@@ -192,3 +192,21 @@ For authenticated SMTP, use a DSN such as `smtps://username:password@smtp.exampl
 Variables explicitly injected by Compose (including database credentials, test database connection settings, APP_ENV and role-specific Python paths) cannot be overridden through Symfony Dotenv. Configure infrastructure variables through Compose instead. Settings consumed directly by shell scripts must also be provided explicitly to those scripts or containers; Symfony Dotenv is not a shell environment file.
 
 The test setup script defaults to the dedicated `db-test` service, never to `db`. It recreates the two configured test databases. For tests outside Compose, explicitly set `DB_TEST_HOST` and `DB_TEST_PORT` in the shell, along with any custom test database names and credentials. Use the same values for setup and PHPUnit. Never point test setup at a production database server. Both test environments disable mail and live Overpass requests by default. PHPUnit also sets its own application environment and mail transport. The local Compose and Symfony files are excluded from Git and the image build context.
+
+## Standalone production deployment (in progress)
+
+Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It uses the four production image targets, no source/vendor bind mounts, no development tools, and no published database or Redis ports. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.
+
+Create a private interpolation file from `.env.compose.prod.example`, then fill in the required values using independent randomly generated credentials. The example is not a deployable configuration.
+
+```sh
+umask 077
+cp -n .env.compose.prod.example .env.compose.prod.local
+chmod 600 .env.compose.prod.local
+# Edit the file before running the configuration check.
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml config --quiet
+```
+
+Use the same explicit file and project name for every production command. Variables beginning with `PROD_` are intentionally separate from development defaults. Only mapped variables are injected into containers; the database root password is passed only to MariaDB. Compose interpolation uses the host environment first. Never publish resolved Compose configuration containing credentials. Environment variables remain visible to users who can inspect the containers. The local file is excluded by the existing `.env.*.local` rules.
+
+The app and workers share named data and upload volumes, with separate named var volumes to avoid sharing Symfony caches across containers. Persistent volume initialization, migration/installation, additional runtime restrictions, secret validation and proxy configuration are subsequent changes in this PR. Existing volumes may mask packaged data. Do not start a public production deployment from this initial configuration before those steps and integration tests are complete. Mail delivery is disabled until configured; registration and web setup/update are disabled by default.
