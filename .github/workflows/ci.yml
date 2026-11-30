@@ -44,6 +44,8 @@ jobs:
         run: |
           bash -n docker/setup-test-db.sh
           bash -n docker/remove-production-build-tools.sh
+          bash -n docker/initialize-production-volumes.sh
+          bash -n tests/shell/production-volume-test.sh
           for script in docker/runalyze-entrypoint*.sh; do
             bash -n "$script"
           done
