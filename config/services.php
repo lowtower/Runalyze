@@ -228,8 +228,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(LegacyCache::class)
         ->arg('$path', '%app.data_directory%');
 
-    $services->set(LoadAccountData::class)
-        ->tag('doctrine.fixture.orm');
+    if (in_array($containerConfigurator->env(), ['dev', 'test', 'test_empty'], true)) {
+        $services->set(LoadAccountData::class)
+            ->tag('doctrine.fixture.orm');
+    }
 
 
 
