@@ -32,12 +32,17 @@ x-production-depends-on: &production-depends-on
   redis:
     condition: service_healthy
 
+x-application-depends-on: &application-depends-on
+  <<: *production-depends-on
+  database-check:
+    condition: service_completed_successfully
+
 x-production-worker: &production-worker
   user: www-data
   environment:
     <<: *production-environment
     ENTRYPOINT_ROLE: worker
-  depends_on: *production-depends-on
+  depends_on: *application-depends-on
   restart: unless-stopped
 
 services:
@@ -62,6 +67,25 @@ services:
       - garmin-var:/mnt/runalyze-volumes/garmin-var:nocopy
     restart: "no"
 
+  database-check:
+    image: runalyze-app:${PROD_IMAGE_TAG:-prod}
+    build:
+      context: .
+      target: app
+      args: *production-build-args
+    user: www-data
+    environment:
+      <<: *production-environment
+      ENTRYPOINT_ROLE: worker
+      PYTHON3_PATH: /usr/bin/python3
+    command: ["bash", "docker/prepare-production-database.sh", "check"]
+    depends_on: *production-depends-on
+    volumes:
+      - app-data:/var/www/html/data
+      - app-var:/var/www/html/var
+      - uploads:/var/www/html/public/uploads
+    restart: "no"
+
   app:
     image: runalyze-app:${PROD_IMAGE_TAG:-prod}
     build:
@@ -72,7 +96,7 @@ services:
       <<: *production-environment
       ENTRYPOINT_ROLE: app
       PYTHON3_PATH: /usr/bin/python3
-    depends_on: *production-depends-on
+    depends_on: *application-depends-on
     ports:
       - "${PROD_APP_BIND_ADDRESS:-127.0.0.1}:${PROD_APP_PORT:-8080}:80"
     volumes:

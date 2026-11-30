@@ -80,6 +80,7 @@ if [[ "$target" == app ]]; then
     run_image "$image" setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- "${command[@]}"
     run_image "$image" apache2ctl configtest
     bash tests/shell/production-volume-test.sh "$image"
+    bash tests/shell/production-database-test.sh "$image"
 else
     run_image "$image" "${command[@]}"
     run_image "$image" bash -euc 'grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status'
