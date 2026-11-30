@@ -9,6 +9,7 @@ mkdir -p "$tmp/project" "$tmp/bin"
 for script in "$project_dir"/docker/runalyze-entrypoint*.sh; do
     sed -e "s|/var/www/html|$tmp/project|g" \
         -e "s|/tmp/composer-cache|$tmp/composer-cache|g" \
+        -e "s|/usr/local/etc/runalyze-build-env|$tmp/build-env|g" \
         "$script" > "$tmp/$(basename "$script")"
 done
 
@@ -27,6 +28,8 @@ chmod +x "$tmp/bin/mock"
 for command in chown chmod setfacl php composer mysqladmin hostname; do
     ln -s mock "$tmp/bin/$command"
 done
+
+printf 'dev\n' > "$tmp/build-env"
 
 cd "$tmp/project"
 mkdir -p data/cache var/cache data/sessions var/sessions var/log public/uploads vendor
@@ -88,20 +91,33 @@ assert_preserved
 
 rm vendor/autoload.php
 seed_files
+assert_startup_rejected() {
+    local expected="$1"
+    shift
+    : > "$tmp/calls"
+    if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" "$@" \
+        bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1; then
+        echo "Expected startup rejection: $expected" >&2
+        exit 1
+    fi
+    grep -Fq "$expected" "$tmp/output"
+    [[ ! -s "$tmp/calls" ]]
+    [[ -f data/cache/marker && -f var/cache/marker ]]
+    assert_preserved
+}
+
+printf 'prod\n' > "$tmp/build-env"
 for role in app worker; do
-    for environment in prod test ''; do
-        : > "$tmp/calls"
-        if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$role" APP_ENV="$environment" \
-            bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1; then
-            echo "Missing dependencies unexpectedly accepted: $role / $environment" >&2
-            exit 1
-        fi
-        grep -Fq 'Missing vendor/autoload.php' "$tmp/output"
-        [[ ! -s "$tmp/calls" ]]
-        [[ -f data/cache/marker && -f var/cache/marker ]]
-        assert_preserved
-    done
+    assert_startup_rejected 'Missing vendor/autoload.php' ENTRYPOINT_ROLE="$role" APP_ENV=prod
+    assert_startup_rejected 'APP_ENV must be dev or prod' ENTRYPOINT_ROLE="$role" APP_ENV=test
+    assert_startup_rejected 'APP_ENV must be dev or prod' ENTRYPOINT_ROLE="$role"
+    assert_startup_rejected 'APP_ENV does not match' ENTRYPOINT_ROLE="$role" APP_ENV=dev
 done
+printf 'dev\n' > "$tmp/build-env"
+assert_startup_rejected 'APP_ENV does not match' ENTRYPOINT_ROLE=app APP_ENV=prod
+rm "$tmp/build-env"
+assert_startup_rejected 'Missing image environment marker' ENTRYPOINT_ROLE=app APP_ENV=dev
+printf 'dev\n' > "$tmp/build-env"
 
 : > "$tmp/calls"
 run_entrypoint app
@@ -125,9 +141,27 @@ for script in download-timezone-sqlite.sh download-disposable-email-domains.sh; 
     printf '#!/usr/bin/env bash\nexit 99\n' > "bin/$script"
 done
 
+printf 'prod\n' > "$tmp/build-env"
+# Synthetic values only; no real credentials are used.
+valid_secret=fixture-secret-not-for-real-use-0123456789
+valid_password=fixture-database-password
+
+for role in app worker; do
+    assert_startup_rejected 'APP_DEBUG=0' ENTRYPOINT_ROLE="$role" APP_ENV=prod
+    assert_startup_rejected 'APP_DEBUG=0' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=1
+    assert_startup_rejected 'APP_SECRET' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0
+    assert_startup_rejected 'APP_SECRET' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET=short
+    assert_startup_rejected 'APP_SECRET' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET=62c82650eba513817df5fe826747ec32
+    assert_startup_rejected 'DATABASE_PASSWORD' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret"
+    for password in runalyze root password changeme '   '; do
+        assert_startup_rejected 'DATABASE_PASSWORD' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$password"
+    done
+done
+
 for role in worker app; do
     : > "$tmp/calls"
     env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$role" APP_ENV=prod \
+        APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
         bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1 || {
         cat "$tmp/output" >&2
         exit 1
