@@ -69,6 +69,14 @@ podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public/in
 
 All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
 
+## Docker build context
+
+The root `.dockerignore` excludes runtime files (activity imports, backups, generated posters, SRTM downloads, caches, sessions, views and uploads) and local configuration or credentials (local Dotenv files including compiled `.env.local.php`, legacy local configuration, Symfony private decryption keys and Composer `auth.json`).
+
+Static application data remains in the build context; the entire `data/` directory is not excluded. These rules apply to image builds, not the development source bind mount. The bind mount still makes local runtime data and configuration available to the running development containers. They do not remove data from previously built images or build caches. If an earlier image may contain sensitive local data, do not distribute it and review existing images and build caches separately.
+
+Keep new local runtime paths and secret files covered by the ignore rules. Do not rely on `.dockerignore` to protect secrets stored in arbitrary filenames.
+
 ## Symfony configuration
 
 The committed `.env` contains development defaults. `.env.dist` is a reference for non-development configuration, not a complete production deployment. Supply a unique application secret and database password for production; do not copy development credentials.
