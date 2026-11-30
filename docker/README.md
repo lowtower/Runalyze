@@ -8,6 +8,31 @@ docker compose up -d
 
 With a compatible Podman Compose provider, use `podman compose` instead.
 
+## Rootless Podman troubleshooting on openSUSE
+
+If the frontend container remains in the Created state and Podman reports a Conmon error, check the available cgroup controllers. A missing memory controller can prevent the frontend container from starting with its configured memory limits, while the other services still start.
+
+```sh
+podman info --format '{{.Host.CgroupControllers}}'
+podman run --rm --memory=2g --memory-reservation=1g docker.io/library/node:22 node --version
+systemctl cat "user@$(id -u).service"
+```
+
+On SUSE systems, the vendor drop-in `20-defaults-SUSE.conf` may reset controller delegation with an empty `Delegate=`. If the memory controller is available in `/sys/fs/cgroup/cgroup.controllers` but missing from the user manager, an administrator can enable the needed controllers for the affected user with a higher-priority drop-in:
+
+```sh
+sudo mkdir -p "/etc/systemd/system/user@$(id -u).service.d"
+sudo tee "/etc/systemd/system/user@$(id -u).service.d/90-podman-delegate.conf" >/dev/null <<'EOF'
+[Service]
+Delegate=cpu cpuset io memory pids
+EOF
+sudo systemctl daemon-reload
+podman compose down
+sudo reboot
+```
+
+Save work before rebooting. Do not use `down -v`; persistent database volumes must be retained. After logging in again, repeat the controller and memory-limit checks, then start the stack. This fix was verified by the maintainer on openSUSE. It is a host configuration change, not a requirement to disable SELinux or remove the frontend memory limits. Other distributions or systems with restrictions on parent slices may need different configuration.
+
 ## Compose configuration
 
 Compose reads the shell environment and, by default, the project root `.env` for interpolation. Only variables explicitly mapped in the Compose configuration are passed to containers. Shell variables take precedence over values in the interpolation file.
@@ -98,6 +123,20 @@ Do not bind-mount a writable source checkout in production. Provision any mounte
 Only the development app (`APP_ENV=dev`) may install missing Composer dependencies at startup. Other environments fail immediately when `vendor/autoload.php` is missing, for both app and worker roles. Build images with their dependencies instead of downloading them during startup. The existing development fallback is retained for the shared vendor volume.
 
 The image installs a dispatcher (`runalyze-entrypoint.sh`) alongside its common, development and non-development helper scripts. Development continues to use the setup lock, cache cleanup, readiness marker and startup downloads. Production startup requires preinstalled dependencies and preprovisioned writable runtime directories and never invokes the development lock, cache cleanup, Composer or download scripts. Neither production role recursively changes permissions. Worker image targets default to `ENTRYPOINT_ROLE=worker`. Database readiness and runtime data provisioning must be handled by the deployment, not by the production worker waiting for the app. Production volume initialization and data provisioning remain follow-up work.
+
+## Production image verification
+
+CI builds all four production image targets and runs `tests/shell/production-image-test.sh` against each image, using synthetic runtime credentials and no network or source mounts during container checks. It verifies startup rejection for unsafe configuration and missing runtime directories, PHP settings, absence of development tools, source ownership, writable runtime paths, worker identity and no_new_privs. The app also checks Apache configuration; specialized workers check their Python packages and the poster converter.
+
+To reproduce with Docker, provision external data as described below, then run:
+
+```sh
+for target in app worker worker-poster worker-garmin; do
+    bash tests/shell/production-image-test.sh "$target"
+done
+```
+
+These checks do not start a live database, Redis, Apache HTTP server or queue consumer. Full deployment and end-to-end smoke tests remain separate. The first builds may expose pre-existing image dependency problems.
 
 ## External runtime data
 

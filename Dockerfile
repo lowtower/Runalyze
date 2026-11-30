@@ -333,4 +333,3 @@ ENV PATH="/opt/venv/bin:$PATH"
 RUN python3 -m pip install --no-cache-dir garminconnect \
     && python3 -m pip check \
     && python3 -c "import gpxtrackposter.cli; import garminconnect"
-
