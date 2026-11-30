@@ -4,6 +4,27 @@ log() {
     echo "[runalyze] $(date '+%Y-%m-%d %H:%M:%S') - $*"
 }
 
+validate_image_environment() {
+    local build_environment
+    if ! IFS= read -r build_environment < /usr/local/etc/runalyze-build-env; then
+        log "ERROR: Missing image environment marker. Rebuild the image." >&2
+        exit 1
+    fi
+
+    case "${APP_ENV:-}" in
+        dev|prod) ;;
+        *)
+            log "ERROR: APP_ENV must be dev or prod." >&2
+            exit 1
+            ;;
+    esac
+
+    if [ "$APP_ENV" != "$build_environment" ]; then
+        log "ERROR: APP_ENV does not match the image build environment. Rebuild the image." >&2
+        exit 1
+    fi
+}
+
 require_dependencies() {
     if [ ! -f vendor/autoload.php ]; then
         log "ERROR: Missing vendor/autoload.php. Rebuild the image with its Composer dependencies." >&2

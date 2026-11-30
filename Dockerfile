@@ -18,6 +18,11 @@ FROM docker.io/php:$PHP_VERSION-cli AS base
 ARG DEBIAN_FRONTEND
 ARG APP_ENV
 
+# Record the build environment outside the application checkout.
+RUN set -eu; \
+    case "$APP_ENV" in dev|prod) ;; *) echo "APP_ENV must be dev or prod." >&2; exit 1 ;; esac; \
+    printf '%s\n' "$APP_ENV" > /usr/local/etc/runalyze-build-env
+
 ENV APP_ENV=$APP_ENV \
     TZ=Europe/Berlin \
     LANG=C.UTF-8 \
@@ -158,6 +163,11 @@ FROM docker.io/php:$PHP_VERSION-apache AS app
 
 ARG DEBIAN_FRONTEND
 ARG APP_ENV
+
+# Record the build environment outside the application checkout.
+RUN set -eu; \
+    case "$APP_ENV" in dev|prod) ;; *) echo "APP_ENV must be dev or prod." >&2; exit 1 ;; esac; \
+    printf '%s\n' "$APP_ENV" > /usr/local/etc/runalyze-build-env
 
 ENV APP_ENV=$APP_ENV \
     TZ=Europe/Berlin \

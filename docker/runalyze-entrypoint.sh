@@ -15,6 +15,8 @@ ENTRYPOINT_ROLE="${ENTRYPOINT_ROLE:-app}"
 entrypoint_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${entrypoint_dir}/runalyze-entrypoint-common.sh"
 
+validate_image_environment
+
 if [ "${APP_ENV:-}" = "dev" ]; then
     source "${entrypoint_dir}/runalyze-entrypoint-dev.sh"
     initialize_development
