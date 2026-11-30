@@ -6,9 +6,11 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 mkdir -p "$tmp/project" "$tmp/bin"
-sed -e "s|/var/www/html|$tmp/project|g" \
-    -e "s|/tmp/composer-cache|$tmp/composer-cache|g" \
-    "$project_dir/docker/runalyze-entrypoint.sh" > "$tmp/entrypoint.sh"
+for script in "$project_dir"/docker/runalyze-entrypoint*.sh; do
+    sed -e "s|/var/www/html|$tmp/project|g" \
+        -e "s|/tmp/composer-cache|$tmp/composer-cache|g" \
+        "$script" > "$tmp/$(basename "$script")"
+done
 
 cat > "$tmp/bin/mock" <<'MOCK'
 #!/usr/bin/env bash
@@ -40,7 +42,7 @@ seed_files() {
 
 run_entrypoint() {
     env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$1" APP_ENV=dev \
-        bash "$tmp/entrypoint.sh" true > "$tmp/output" 2>&1 || {
+        bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1 || {
         cat "$tmp/output" >&2
         exit 1
     }
@@ -90,7 +92,7 @@ for role in app worker; do
     for environment in prod test ''; do
         : > "$tmp/calls"
         if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$role" APP_ENV="$environment" \
-            bash "$tmp/entrypoint.sh" true > "$tmp/output" 2>&1; then
+            bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1; then
             echo "Missing dependencies unexpectedly accepted: $role / $environment" >&2
             exit 1
         fi
@@ -108,10 +110,39 @@ grep -Fxq 'composer install --no-interaction --ignore-platform-reqs' "$tmp/calls
 
 rm vendor/autoload.php
 if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=app APP_ENV=dev COMPOSER_SKIP_AUTOLOAD=1 \
-    bash "$tmp/entrypoint.sh" true > "$tmp/output" 2>&1; then
+    bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1; then
     echo 'Expected startup to fail if Composer does not generate an autoloader.' >&2
     exit 1
 fi
 grep -Fq 'Composer did not generate vendor/autoload.php' "$tmp/output"
+
+touch vendor/autoload.php
+seed_files
+rm -f var/.entrypoint-cache-ready var/.entrypoint-setup.lock
+
+mkdir -p bin
+for script in download-timezone-sqlite.sh download-disposable-email-domains.sh; do
+    printf '#!/usr/bin/env bash\nexit 99\n' > "bin/$script"
+done
+
+for role in worker app; do
+    : > "$tmp/calls"
+    env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$role" APP_ENV=prod \
+        bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1 || {
+        cat "$tmp/output" >&2
+        exit 1
+    }
+    assert_preserved
+    [[ -f data/cache/marker && -f var/cache/marker ]]
+    [[ ! -e var/.entrypoint-cache-ready && ! -e var/.entrypoint-setup.lock ]]
+    if grep -E '^(mysqladmin|composer|php) ' "$tmp/calls"; then
+        echo 'Non-development startup unexpectedly invoked a development command.' >&2
+        exit 1
+    fi
+    if [[ "$role" == worker && -s "$tmp/calls" ]]; then
+        echo 'Production worker unexpectedly changed permissions.' >&2
+        exit 1
+    fi
+done
 
 echo 'Entrypoint restart, permission-scope and dependency tests passed.'
