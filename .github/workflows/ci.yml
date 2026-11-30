@@ -80,6 +80,9 @@ jobs:
       - name: Test PHP environment configuration
         run: bash tests/shell/php-configuration-test.sh
 
+      - name: Validate Composer manifest and lockfile
+        run: composer validate --no-check-publish
+
       - name: Install Composer dependencies
         uses: ramsey/composer-install@v4
 
