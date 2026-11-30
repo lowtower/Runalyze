@@ -13,6 +13,8 @@ data/import
 data/poster
 data/srtm
 data/views
+data/timezone.sqlite.download.*
+data/email/disposable-domains.txt.download.*
 public/uploads
 
 # Local configuration and credentials

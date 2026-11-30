@@ -72,6 +72,11 @@ RUN set -eux; \
 # Copy/link sources
 COPY --link . ./
 
+# Production builds require explicitly provisioned runtime data in the build context.
+RUN if [ "$APP_ENV" = "prod" ]; then \
+      test -s data/timezone.sqlite && test -s data/email/disposable-domains.txt; \
+    fi
+
 # Generate the autoloader with the application's source files in place.
 RUN set -eux; \
     if [ "$APP_ENV" = "prod" ]; then \
@@ -243,6 +248,11 @@ RUN set -eux; \
 
 # Copy/link sources
 COPY --link . ./
+
+# Production builds require explicitly provisioned runtime data in the build context.
+RUN if [ "$APP_ENV" = "prod" ]; then \
+      test -s data/timezone.sqlite && test -s data/email/disposable-domains.txt; \
+    fi
 
 # Generate the autoloader with the application's source files in place.
 RUN set -eux; \

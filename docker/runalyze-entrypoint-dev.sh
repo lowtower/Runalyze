@@ -67,11 +67,15 @@ setup() {
 
     # Startup Scripts
     if [ -f "/var/www/html/bin/download-timezone-sqlite.sh" ]; then
-        bash /var/www/html/bin/download-timezone-sqlite.sh
+        if ! bash /var/www/html/bin/download-timezone-sqlite.sh; then
+            log "WARNING: Timezone database could not be provisioned; continuing development startup."
+        fi
     fi
 
     if [ -f "/var/www/html/bin/download-disposable-email-domains.sh" ]; then
-        bash /var/www/html/bin/download-disposable-email-domains.sh
+        if ! bash /var/www/html/bin/download-disposable-email-domains.sh; then
+            log "WARNING: Disposable email domains could not be updated; continuing development startup."
+        fi
     fi
 }
 
