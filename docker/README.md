@@ -71,11 +71,13 @@ All commands should succeed (exit status zero). If the last two checks fail, ins
 
 ## Entrypoint dependencies
 
-Only the development app (`APP_ENV=dev`) may install missing Composer dependencies at startup. Other environments fail immediately when `vendor/autoload.php` is missing, for both app and worker roles. Build images with their dependencies instead of downloading them during startup. The existing development fallback is retained for the shared vendor volume; production-specific initialization is handled in the remaining entrypoint work.
+Only the development app (`APP_ENV=dev`) may install missing Composer dependencies at startup. Other environments fail immediately when `vendor/autoload.php` is missing, for both app and worker roles. Build images with their dependencies instead of downloading them during startup. The existing development fallback is retained for the shared vendor volume.
+
+The image installs a dispatcher (`runalyze-entrypoint.sh`) alongside its common, development and non-development helper scripts. Development continues to use the setup lock, cache cleanup, readiness marker and startup downloads. Non-development startup requires preinstalled dependencies, creates runtime directories and never invokes the development lock, cache cleanup, Composer or download scripts. The app still prepares runtime directory permissions; workers do not recursively change shared permissions. Worker image targets default to `ENTRYPOINT_ROLE=worker`. Database readiness and runtime data provisioning must be handled by the deployment, not by the production worker waiting for the app. Production image ownership, user identity and data provisioning remain follow-up work.
 
 ## Restart behavior
 
-The app entrypoint clears only `data/cache/` and `var/cache/` during startup. Application logs in `var/log/` and session files in `data/sessions/` (Symfony's configured session path) and `var/sessions/` are no longer deleted by startup cleanup.
+The development app entrypoint clears only `data/cache/` and `var/cache/` during startup. Application logs in `var/log/` and session files in `data/sessions/` (Symfony's configured session path) and `var/sessions/` are no longer deleted by startup cleanup.
 
 The development bind mount keeps these directories across restarts and container recreation as long as the checkout and its runtime files are retained. Symfony/PHP session expiry, cookie settings, application secret changes, Monolog log rotation and explicit maintenance commands still apply. The test database service remains temporary. Container-local Apache logs are not covered by this guarantee.
 

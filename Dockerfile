@@ -83,13 +83,15 @@ RUN set -eux; \
 COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/99-runalyze.ini
 
 # Entrypoint
-COPY docker/runalyze-entrypoint.sh /usr/local/bin/
+COPY docker/runalyze-entrypoint*.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/runalyze-entrypoint.sh
 
 ###############################################################################
 # Workers (CLI only, one queue per target)
 ###############################################################################
 FROM base AS worker
+
+ENV ENTRYPOINT_ROLE=worker
 
 ENTRYPOINT ["/usr/local/bin/runalyze-entrypoint.sh"]
 
@@ -255,7 +257,7 @@ COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/99-runalyze.ini
 COPY docker/apache/runalyze.conf /etc/apache2/sites-available/000-default.conf
 
 # Entrypoint
-COPY docker/runalyze-entrypoint.sh /usr/local/bin/
+COPY docker/runalyze-entrypoint*.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/runalyze-entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/runalyze-entrypoint.sh"]
 
