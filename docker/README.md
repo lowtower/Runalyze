@@ -79,6 +79,12 @@ podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public/in
 
 All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
 
+## Production image tools
+
+The `full` image target is development-only. Production builds use `app`, `worker`, `worker-poster` or `worker-garmin`. Both PHP image families still use Composer and Git at build time because several dependencies are installed from Git repositories. After production autoload generation, the build removes Composer, Git, the extension-installer executable, Composer caches and Git metadata in `vendor/`. The build fails if any of the three build-tool commands is still available. Editors, ACL tooling and interactive shell customizations are installed/configured only in the development app.
+
+Archive utilities and other existing runtime tools are retained for legacy imports, exports and worker functionality. Package dependencies are not automatically removed. This is a runtime filesystem cleanup, not a fully isolated builder stage: earlier image layers can still contain build-tool files. Do not treat it as a secret-removal mechanism or claim a reduced compressed image size without measuring it. Production image builds and runtime verification follow separately.
+
 ## Production filesystem and worker identity
 
 Production builds prepare the runtime directories and make application source and Composer dependencies root-owned and non-writable by the application user. Only the existing runtime roots `data/`, `var/` and `public/uploads/` are owned by `www-data`. The legacy cache still uses the data root, so static files inside `data/` are not individually protected against writes by that user yet.
