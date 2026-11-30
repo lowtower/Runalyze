@@ -25,6 +25,8 @@ x-production-environment: &production-environment
   SQLITE_MOD_SPATIALITE: mod_spatialite.so
 
 x-production-depends-on: &production-depends-on
+  volume-init:
+    condition: service_completed_successfully
   db:
     condition: service_healthy
   redis:
@@ -39,6 +41,27 @@ x-production-worker: &production-worker
   restart: unless-stopped
 
 services:
+  volume-init:
+    image: runalyze-app:${PROD_IMAGE_TAG:-prod}
+    build:
+      context: .
+      target: app
+      args: *production-build-args
+    user: root
+    network_mode: none
+    entrypoint: ["bash", "/var/www/html/docker/initialize-production-volumes.sh"]
+    environment:
+      APP_ENV: prod
+      REFRESH_PACKAGED_DATA: ${PROD_REFRESH_PACKAGED_DATA:-false}
+    volumes:
+      - app-data:/mnt/runalyze-volumes/data:nocopy
+      - uploads:/mnt/runalyze-volumes/uploads:nocopy
+      - app-var:/mnt/runalyze-volumes/app-var:nocopy
+      - backup-var:/mnt/runalyze-volumes/backup-var:nocopy
+      - poster-var:/mnt/runalyze-volumes/poster-var:nocopy
+      - garmin-var:/mnt/runalyze-volumes/garmin-var:nocopy
+    restart: "no"
+
   app:
     image: runalyze-app:${PROD_IMAGE_TAG:-prod}
     build:

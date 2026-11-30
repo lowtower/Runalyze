@@ -34,10 +34,11 @@ with open(sys.argv[1]) as file:
 
 services = config["services"]
 targets = {"app": "app", "worker-backup": "worker", "worker-poster": "worker-poster", "worker-garmin": "worker-garmin"}
-assert set(services) == set(targets) | {"db", "redis"}
+assert set(services) == set(targets) | {"db", "redis", "volume-init"}
 for name, target in targets.items():
     service = services[name]
     environment = service["environment"]
+    assert service["depends_on"]["volume-init"]["condition"] == "service_completed_successfully"
     assert service["build"]["target"] == target
     assert service["build"]["args"]["APP_ENV"] == "prod"
     assert environment["APP_ENV"] == "prod"
@@ -51,6 +52,14 @@ for name, target in targets.items():
     if name != "app":
         assert service["user"] == "www-data"
         assert not service.get("ports")
+initializer = services["volume-init"]
+assert initializer["network_mode"] == "none"
+assert initializer["user"] == "root"
+assert initializer["restart"] == "no"
+assert initializer["build"]["target"] == "app"
+assert initializer["environment"] == {"APP_ENV": "prod", "REFRESH_PACKAGED_DATA": "false"}
+assert {v["target"] for v in initializer["volumes"]} == {"/mnt/runalyze-volumes/" + name for name in ("data", "uploads", "app-var", "backup-var", "poster-var", "garmin-var")}
+assert all(v["type"] == "volume" and v["volume"]["nocopy"] for v in initializer["volumes"])
 assert not services["db"].get("ports")
 assert not services["redis"].get("ports")
 assert services["app"]["ports"][0]["host_ip"] == "127.0.0.1"
