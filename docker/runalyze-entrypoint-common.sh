@@ -32,23 +32,38 @@ require_dependencies() {
     fi
 }
 
+runtime_directories=(
+    data
+    var
+    data/backup-tool/backup
+    data/backup-tool/import
+    data/cache
+    data/import
+    data/poster
+    data/sessions
+    data/views
+    var/cache
+    var/cache/legacy/cache
+    var/email
+    var/log
+    var/poster
+    var/queue
+    var/sessions
+    public/uploads
+)
+
 create_runtime_directories() {
-    mkdir -p \
-      data/backup-tool/backup \
-      data/backup-tool/import \
-      data/cache \
-      data/import \
-      data/poster \
-      data/sessions \
-      data/views \
-      var/cache \
-      var/cache/legacy/cache \
-      var/email \
-      var/log \
-      var/poster \
-      var/queue \
-      var/sessions \
-      public/uploads
+    mkdir -p "${runtime_directories[@]}"
+}
+
+require_writable_runtime_directories() {
+    local directory
+    for directory in "${runtime_directories[@]}"; do
+        if [ ! -d "$directory" ] || [ ! -w "$directory" ] || [ ! -x "$directory" ]; then
+            log "ERROR: Runtime directory '$directory' must be writable and accessible to www-data. Provision the volume before startup." >&2
+            exit 1
+        fi
+    done
 }
 
 grant_runtime_permissions() {
