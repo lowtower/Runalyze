@@ -29,6 +29,24 @@ for command in chown chmod setfacl php composer mysqladmin hostname; do
     ln -s mock "$tmp/bin/$command"
 done
 
+cat > "$tmp/bin/id" <<'MOCK'
+#!/usr/bin/env bash
+case "$*" in
+    '-u www-data') echo 33 ;;
+    '-u') echo "${TEST_UID:-0}" ;;
+    *) exit 1 ;;
+esac
+MOCK
+cat > "$tmp/bin/setpriv" <<'MOCK'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'setpriv %s\n' "$*" >> "$CALL_LOG"
+while [[ "$1" != -- ]]; do shift; done
+shift
+exec "$@"
+MOCK
+chmod +x "$tmp/bin/id" "$tmp/bin/setpriv"
+
 printf 'dev\n' > "$tmp/build-env"
 
 cd "$tmp/project"
@@ -136,6 +154,9 @@ touch vendor/autoload.php
 seed_files
 rm -f var/.entrypoint-cache-ready var/.entrypoint-setup.lock
 
+# The production image provisions these paths before startup.
+mkdir -p data/backup-tool/backup data/backup-tool/import data/import data/poster data/views \
+    var/cache/legacy/cache var/email var/poster var/queue
 mkdir -p bin
 for script in download-timezone-sqlite.sh download-disposable-email-domains.sh; do
     printf '#!/usr/bin/env bash\nexit 99\n' > "bin/$script"
@@ -173,10 +194,32 @@ for role in worker app; do
         echo 'Non-development startup unexpectedly invoked a development command.' >&2
         exit 1
     fi
-    if [[ "$role" == worker && -s "$tmp/calls" ]]; then
-        echo 'Production worker unexpectedly changed permissions.' >&2
+    if grep -E '^(chown|chmod|setfacl) ' "$tmp/calls"; then
+        echo 'Production startup unexpectedly changed permissions.' >&2
         exit 1
+    fi
+    grep -Fq 'setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- bash -c' "$tmp/calls"
+    if [[ "$role" == worker ]]; then
+        grep -Fxq 'setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- true' "$tmp/calls"
     fi
 done
 
-echo 'Entrypoint restart, permission-scope and dependency tests passed.'
+rmdir var/queue
+: > "$tmp/calls"
+if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=worker APP_ENV=prod \
+    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
+    bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1; then
+    echo 'Expected startup to reject an unprovisioned runtime directory.' >&2
+    exit 1
+fi
+grep -Fq "Runtime directory 'var/queue'" "$tmp/output"
+[[ ! -e var/queue ]]
+mkdir var/queue
+
+: > "$tmp/calls"
+env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=worker APP_ENV=prod TEST_UID=33 \
+    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
+    bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1
+grep -Fxq 'setpriv --no-new-privs -- true' "$tmp/calls"
+
+echo 'Entrypoint restart, permission-scope, dependency and privilege tests passed.'
