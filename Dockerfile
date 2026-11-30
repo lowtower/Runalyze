@@ -85,7 +85,16 @@ RUN set -eux; \
       composer dump-autoload --no-interaction; \
     fi
 
-COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/99-runalyze.ini
+# Install the shared settings and only the selected environment override.
+COPY docker/php/runalyze*.ini /tmp/runalyze-php/
+RUN set -eux; \
+    cp /tmp/runalyze-php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze-common.ini; \
+    if [ "$APP_ENV" = "dev" ]; then \
+      cp /tmp/runalyze-php/runalyze-dev.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    else \
+      cp /tmp/runalyze-php/runalyze-prod.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    fi; \
+    rm -rf /tmp/runalyze-php
 
 # Entrypoint
 COPY docker/runalyze-entrypoint*.sh /usr/local/bin/
@@ -263,7 +272,16 @@ RUN set -eux; \
     fi
 
 # Apache
-COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/99-runalyze.ini
+# Install the shared settings and only the selected environment override.
+COPY docker/php/runalyze*.ini /tmp/runalyze-php/
+RUN set -eux; \
+    cp /tmp/runalyze-php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze-common.ini; \
+    if [ "$APP_ENV" = "dev" ]; then \
+      cp /tmp/runalyze-php/runalyze-dev.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    else \
+      cp /tmp/runalyze-php/runalyze-prod.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    fi; \
+    rm -rf /tmp/runalyze-php
 COPY docker/apache/runalyze.conf /etc/apache2/sites-available/000-default.conf
 
 # Entrypoint

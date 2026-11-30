@@ -9,6 +9,7 @@ on:
       - main
       - chore/unify-environment-configuration
       - chore/harden-development-containers
+      - chore/separate-entrypoints
 
 permissions:
   contents: read
@@ -63,6 +64,9 @@ jobs:
           php-version: ${{ env.PHP_VERSION }}
           extensions: ctype, iconv, pdo_mysql, pdo_sqlite, sqlite3
           coverage: none
+
+      - name: Test PHP environment configuration
+        run: bash tests/shell/php-configuration-test.sh
 
       - name: Install Composer dependencies
         uses: ramsey/composer-install@v4
