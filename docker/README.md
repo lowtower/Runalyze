@@ -49,6 +49,14 @@ Published ports bind to IPv4 loopback by default. This prevents accidental expos
 
 All five bind address variables default to `127.0.0.1`. To allow access to the app from another device, set `APP_BIND_ADDRESS` to an appropriate host interface IPv4 address in `.env.compose.local` and recreate the containers. Setting it to `0.0.0.0` exposes the app on all IPv4 interfaces; only do so intentionally on a trusted network. Keep the database and development tools on loopback unless remote access is specifically needed. These settings do not affect inter-container networking.
 
+## PHP configuration
+
+Both PHP image families install the shared `docker/php/runalyze.ini` and exactly one environment override in the PHP configuration scan directory. Builds with `APP_ENV=dev` use `runalyze-dev.ini`; other builds use `runalyze-prod.ini`.
+
+Development displays PHP errors and checks OPcache timestamps so source edits are visible. Production logs errors without displaying them, disables PHP version exposure through PHP's own response header and disables OPcache timestamp validation. Shared resource limits, timezone and SQLite extension settings remain unchanged.
+
+PHP configuration is selected at build time, not by changing the runtime `APP_ENV`. Rebuild the image when changing environments. Deploy production code changes through new images and container recreation; production is not intended for live source edits. This configuration does not replace Symfony debug/secret validation or HTTP server hardening.
+
 ## Runtime directory permissions
 
 The application entrypoint grants shared write permissions to `data/`, `var/` and `public/uploads/` only. It no longer recursively changes ownership, modes or ACLs of the entire web root. The remaining `data/` and `var/` permissions are intentionally retained for compatibility with the legacy file cache, downloads, imports, backups and Symfony runtime files.
