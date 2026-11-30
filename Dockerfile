@@ -43,6 +43,7 @@ RUN set -eux; \
       unzip \
       hostname \
       tzdata \
+      util-linux \
     ; \
     rm -rf /var/lib/apt/lists/*
 
@@ -88,6 +89,11 @@ RUN set -eux; \
       composer dump-autoload --no-dev --no-interaction; \
     else \
       composer dump-autoload --no-interaction; \
+    fi
+
+# Prepare production runtime paths once, without modifying development bind mounts.
+RUN if [ "$APP_ENV" = "prod" ]; then \
+      bash docker/prepare-production-permissions.sh; \
     fi
 
 # Install the shared settings and only the selected environment override.
@@ -195,6 +201,7 @@ RUN set -eux; \
       unzip \
       zip \
       tzdata \
+      util-linux \
       nano \
       vim-tiny \
       ca-certificates \
@@ -282,6 +289,11 @@ RUN set -eux; \
     fi
 
 # Apache
+# Prepare production runtime paths once, without modifying development bind mounts.
+RUN if [ "$APP_ENV" = "prod" ]; then \
+      bash docker/prepare-production-permissions.sh; \
+    fi
+
 # Install the shared settings and only the selected environment override.
 COPY docker/php/runalyze*.ini /tmp/runalyze-php/
 RUN set -eux; \

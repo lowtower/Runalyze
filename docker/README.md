@@ -61,7 +61,7 @@ Production app and worker containers require the following real runtime environm
 
 ## Runtime directory permissions
 
-The application entrypoint grants shared write permissions to `data/`, `var/` and `public/uploads/` only. It no longer recursively changes ownership, modes or ACLs of the entire web root. The remaining `data/` and `var/` permissions are intentionally retained for compatibility with the legacy file cache, downloads, imports, backups and Symfony runtime files.
+The development application entrypoint grants shared write permissions to `data/`, `var/` and `public/uploads/` only. It no longer recursively changes ownership, modes or ACLs of the entire web root. The remaining `data/` and `var/` permissions are intentionally retained for compatibility with the legacy file cache, downloads, imports, backups and Symfony runtime files.
 
 The checkout is still a development bind mount, not a read-only production image. Existing checkouts may retain ownership or ACLs from previous versions of the entrypoint. This change does not automatically revoke those permissions or overwrite developer-specific permissions.
 
@@ -79,11 +79,19 @@ podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public/in
 
 All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
 
+## Production filesystem and worker identity
+
+Production builds prepare the runtime directories and make application source and Composer dependencies root-owned and non-writable by the application user. Only the existing runtime roots `data/`, `var/` and `public/uploads/` are owned by `www-data`. The legacy cache still uses the data root, so static files inside `data/` are not individually protected against writes by that user yet.
+
+Production startup never recursively changes permissions or creates missing runtime directories. It checks access to the prepared directories as `www-data` and fails if a deployment volume is not provisioned. The app keeps the normal root Apache supervisor; Apache request processes use `www-data`. Production worker commands are executed as `www-data` with `no_new_privs` (using `setpriv`); an already unprivileged container must use the same user. Workers use `var/` as their home directory. Production startup uses umask 0027.
+
+Do not bind-mount a writable source checkout in production. Provision any mounted runtime volumes for the image's application UID/GID before starting services. The final volume initialization and container restrictions belong to the deployment configuration. Development permissions and worker execution are unchanged.
+
 ## Entrypoint dependencies
 
 Only the development app (`APP_ENV=dev`) may install missing Composer dependencies at startup. Other environments fail immediately when `vendor/autoload.php` is missing, for both app and worker roles. Build images with their dependencies instead of downloading them during startup. The existing development fallback is retained for the shared vendor volume.
 
-The image installs a dispatcher (`runalyze-entrypoint.sh`) alongside its common, development and non-development helper scripts. Development continues to use the setup lock, cache cleanup, readiness marker and startup downloads. Non-development startup requires preinstalled dependencies, creates runtime directories and never invokes the development lock, cache cleanup, Composer or download scripts. The app still prepares runtime directory permissions; workers do not recursively change shared permissions. Worker image targets default to `ENTRYPOINT_ROLE=worker`. Database readiness and runtime data provisioning must be handled by the deployment, not by the production worker waiting for the app. Production image ownership, user identity and data provisioning remain follow-up work.
+The image installs a dispatcher (`runalyze-entrypoint.sh`) alongside its common, development and non-development helper scripts. Development continues to use the setup lock, cache cleanup, readiness marker and startup downloads. Production startup requires preinstalled dependencies and preprovisioned writable runtime directories and never invokes the development lock, cache cleanup, Composer or download scripts. Neither production role recursively changes permissions. Worker image targets default to `ENTRYPOINT_ROLE=worker`. Database readiness and runtime data provisioning must be handled by the deployment, not by the production worker waiting for the app. Production volume initialization and data provisioning remain follow-up work.
 
 ## External runtime data
 

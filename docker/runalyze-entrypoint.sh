@@ -23,6 +23,14 @@ if [ "${APP_ENV:-}" = "dev" ]; then
 else
     source "${entrypoint_dir}/runalyze-entrypoint-prod.sh"
     initialize_production
+
+    if [ "${ENTRYPOINT_ROLE}" = "worker" ]; then
+        export HOME=/var/www/html/var
+        if [ "$(id -u)" = "0" ]; then
+            exec setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- "$@"
+        fi
+        exec setpriv --no-new-privs -- "$@"
+    fi
 fi
 
 exec "$@"
