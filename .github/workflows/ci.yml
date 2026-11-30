@@ -40,6 +40,12 @@ jobs:
           bash -n docker/runalyze-entrypoint.sh
           bash tests/shell/setup-test-db-test.sh
 
+      - name: Test entrypoint restart behavior and permission scope
+        run: bash tests/shell/entrypoint-test.sh
+
+      - name: Test Docker build context exclusions
+        run: bash tests/shell/docker-build-context-test.sh
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
