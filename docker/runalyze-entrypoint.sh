@@ -65,14 +65,17 @@ setup() {
         find "$dir" -mindepth 1 -not -name ".gitignore" -not -name ".gitkeep" -delete
     done
 
-    chown -R www-data:www-data data var public || true
-    find data var public -type d -exec chmod 2775 {} +
-    find data var public -type f -exec chmod  664 {} +
+    # Only grant permissions to runtime paths, not to the web root or source assets.
+    local -a writable_paths=(data var public/uploads)
 
-    setfacl -R -m   u:www-data:rwx data var public
-    setfacl -R -m d:u:www-data:rwx data var public
-    setfacl -R -m   g:www-data:rwx data var public
-    setfacl -R -m d:g:www-data:rwx data var public
+    chown -R www-data:www-data "${writable_paths[@]}" || true
+    find "${writable_paths[@]}" -type d -exec chmod 2775 {} +
+    find "${writable_paths[@]}" -type f -exec chmod 664 {} +
+
+    setfacl -R -m u:www-data:rwx "${writable_paths[@]}"
+    setfacl -R -m d:u:www-data:rwx "${writable_paths[@]}"
+    setfacl -R -m g:www-data:rwx "${writable_paths[@]}"
+    setfacl -R -m d:g:www-data:rwx "${writable_paths[@]}"
 
     if [ ! -f vendor/autoload.php ]; then
         log "Installing PHP dependencies with Composer ..."
