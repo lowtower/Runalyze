@@ -10,6 +10,7 @@ on:
       - chore/unify-environment-configuration
       - chore/harden-development-containers
       - chore/separate-entrypoints
+      - chore/harden-production-images
 
 permissions:
   contents: read
@@ -35,6 +36,9 @@ jobs:
         run: |
           docker compose config --quiet
           docker compose --profile garmin config --quiet
+
+      - name: Validate standalone production Compose configuration
+        run: bash tests/shell/production-compose-test.sh
 
       - name: Test database setup safeguards
         run: |
