@@ -30,10 +30,9 @@ ENV APP_ENV=$APP_ENV \
     LC_ALL=C.UTF-8 \
     COMPOSER_CACHE_DIR=/tmp/composer-cache
 
-# Install only what the workers need: git/unzip for composer's fallback
-# install (runalyze/* are installed from source, see composer.json). Python
-# is deliberately NOT part of the base: only the poster and garmin workers
-# need it, the backup worker stays a plain PHP-CLI image.
+# Git is needed for Composer's source installs (runalyze/*); production
+# removes it after generating the autoloader. Python stays out of the
+# backup worker and is added only by the specialized worker targets.
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
@@ -87,6 +86,7 @@ RUN if [ "$APP_ENV" = "prod" ]; then \
 RUN set -eux; \
     if [ "$APP_ENV" = "prod" ]; then \
       composer dump-autoload --no-dev --no-interaction; \
+      bash docker/remove-production-build-tools.sh; \
     else \
       composer dump-autoload --no-interaction; \
     fi
@@ -195,15 +195,12 @@ ENV APP_ENV=$APP_ENV \
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-      acl \
       locales \
       git \
       unzip \
       zip \
       tzdata \
       util-linux \
-      nano \
-      vim-tiny \
       ca-certificates \
       curl \
       mariadb-client \
@@ -213,6 +210,9 @@ RUN set -eux; \
       python3 \
       librsvg2-bin \
     ; \
+    if [ "$APP_ENV" = "dev" ]; then \
+      apt-get install -y --no-install-recommends acl nano vim-tiny; \
+    fi; \
     a2enmod rewrite headers expires; \
     rm -rf /var/lib/apt/lists/*
 
@@ -227,9 +227,12 @@ RUN printf '%s\n' 'en_US.UTF-8 UTF-8' 'de_DE.UTF-8 UTF-8' > /etc/locale.gen; \
     dpkg-reconfigure --frontend=noninteractive locales; \
     update-locale LANG=en_US.UTF-8
 
-RUN echo 'umask 0002' >> /etc/bash.bashrc
-RUN echo 'alias ll="ls -lrt --color"' >> /etc/bash.bashrc
-RUN printf '%s\n' "PS1='\n\[\e[1;33m\]\t\[\e[0m\] -\[\e[1;32m\] \h\[\e[0m\] - \[\e[1;36m\]\u\[\e[0m\] - \[\e[1;37m\]\w \n\s - \!: '" >> /etc/bash.bashrc
+# Interactive shell customizations are development-only.
+RUN if [ "$APP_ENV" = "dev" ]; then \
+      echo 'umask 0002' >> /etc/bash.bashrc; \
+      echo 'alias ll="ls -lrt --color"' >> /etc/bash.bashrc; \
+      printf '%s\n' "PS1='\n\[\e[1;33m\]\t\[\e[0m\] -\[\e[1;32m\] \h\[\e[0m\] - \[\e[1;36m\]\u\[\e[0m\] - \[\e[1;37m\]\w \n\s - \!: '" >> /etc/bash.bashrc; \
+    fi
 
 # Install PHP Extensions
 COPY --from=php_extension_installer /usr/bin/install-php-extensions /usr/local/bin/
@@ -284,6 +287,7 @@ RUN if [ "$APP_ENV" = "prod" ]; then \
 RUN set -eux; \
     if [ "$APP_ENV" = "prod" ]; then \
       composer dump-autoload --no-dev --no-interaction; \
+      bash docker/remove-production-build-tools.sh; \
     else \
       composer dump-autoload --no-interaction; \
     fi
@@ -320,6 +324,8 @@ CMD ["apache2-foreground"]
 ###############################################################################
 FROM app AS full
 
+RUN test "$APP_ENV" = dev || { echo 'The full image target is development-only.' >&2; exit 1; }
+
 # Reuse the populated poster environment and add the Garmin dependencies.
 COPY --from=worker-poster /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
@@ -327,3 +333,4 @@ ENV PATH="/opt/venv/bin:$PATH"
 RUN python3 -m pip install --no-cache-dir garminconnect \
     && python3 -m pip check \
     && python3 -c "import gpxtrackposter.cli; import garminconnect"
+

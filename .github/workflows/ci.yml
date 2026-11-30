@@ -39,6 +39,7 @@ jobs:
       - name: Test database setup safeguards
         run: |
           bash -n docker/setup-test-db.sh
+          bash -n docker/remove-production-build-tools.sh
           for script in docker/runalyze-entrypoint*.sh; do
             bash -n "$script"
           done
