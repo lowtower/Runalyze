@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+image="${1:?Specify the production app image}"
+name="runalyze-db-test-$$"
+tmp="$(mktemp -d)"
+cleanup() {
+    docker rm -f -v "$name" >/dev/null 2>&1 || true
+    docker network rm "$name" >/dev/null 2>&1 || true
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+docker network create "$name" >/dev/null
+docker run -d --name "$name" --network "$name" --network-alias db \
+    -e MARIADB_DATABASE=runalyze_ci -e MARIADB_USER=runalyze_ci \
+    -e MARIADB_PASSWORD=fixture-database-password \
+    -e MARIADB_ROOT_PASSWORD=fixture-root-password \
+    docker.io/library/mariadb:12.3 >/dev/null
+for ((attempt=0; attempt<60; attempt++)); do
+    if docker exec "$name" healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1; then
+        break
+    fi
+    sleep 2
+done
+docker exec "$name" healthcheck.sh --connect --innodb_initialized
+
+maintenance() {
+    docker run --rm --network "$name" --user www-data \
+        -e APP_ENV=prod -e APP_DEBUG=0 \
+        -e APP_SECRET=fixture-secret-not-for-real-use-0123456789 \
+        -e DATABASE_HOST=db -e DATABASE_PORT=3306 \
+        -e DATABASE_NAME=runalyze_ci -e DATABASE_USER=runalyze_ci \
+        -e DATABASE_PREFIX=runalyze_ -e DATABASE_PASSWORD=fixture-database-password \
+        -e MAILER_DSN=null://null -e ENTRYPOINT_ROLE=worker \
+        "$image" bash docker/prepare-production-database.sh "$1"
+}
+
+query() {
+    docker exec -e MYSQL_PWD=fixture-database-password "$name" \
+        mariadb --no-defaults --batch --skip-column-names \
+        --user=runalyze_ci --database=runalyze_ci --execute="$1"
+}
+
+expect_failure() {
+    local action="$1" expected="$2"
+    if maintenance "$action" >"$tmp/error" 2>&1; then
+        echo "Expected $action to fail." >&2
+        exit 1
+    fi
+    if ! grep -Fq "$expected" "$tmp/error"; then
+        cat "$tmp/error" >&2
+        exit 1
+    fi
+}
+
+expect_failure check 'Missing application tables or migration history'
+expect_failure migrate 'Missing application tables or migration history'
+query 'CREATE TABLE partial_install (id INT PRIMARY KEY)'
+expect_failure install 'Installation requires an entirely empty database'
+[[ "$(query 'SELECT COUNT(*) FROM partial_install')" == 0 ]]
+query 'DROP TABLE partial_install'
+
+maintenance install
+maintenance check
+expect_failure install 'Installation requires an entirely empty database'
+
+query 'CREATE TABLE deployment_fixture (id INT PRIMARY KEY); INSERT INTO deployment_fixture VALUES (42)'
+maintenance migrate
+maintenance check
+[[ "$(query 'SELECT id FROM deployment_fixture')" == 42 ]]
+[[ "$(query 'SELECT COUNT(*) FROM messenger_messages')" == 0 ]]
+
+query 'TRUNCATE TABLE runalyze_migration_versions'
+expect_failure check 'Empty migration history'
+expect_failure migrate 'Empty migration history'
+[[ "$(query 'SELECT id FROM deployment_fixture')" == 42 ]]
+
+echo 'Production database installation and migration checks passed.'

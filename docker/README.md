@@ -209,11 +209,11 @@ docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml co
 
 Use the same explicit file and project name for every production command. Variables beginning with `PROD_` are intentionally separate from development defaults. Only mapped variables are injected into containers; the database root password is passed only to MariaDB. Compose interpolation uses the host environment first. Never publish resolved Compose configuration containing credentials. Environment variables remain visible to users who can inspect the containers. The local file is excluded by the existing `.env.*.local` rules.
 
-The app and workers share named data and upload volumes, with separate named var volumes to avoid sharing Symfony caches across containers. Migration/installation, additional runtime restrictions, secret validation and proxy configuration are subsequent changes in this PR. The volume-init service runs before the app and workers; it seeds their named volumes as described below. Do not start a public production deployment from this initial configuration before those steps and integration tests are complete. Mail delivery is disabled until configured; registration and web setup/update are disabled by default.
+The app and workers share named data and upload volumes, with separate named var volumes to avoid sharing Symfony caches across containers. Additional runtime restrictions, secret validation and proxy configuration are subsequent changes in this PR. The volume-init service runs before the app and workers; it seeds their named volumes as described below. Do not start a public production deployment from this initial configuration before those steps and integration tests are complete. Mail delivery is disabled until configured; registration and web setup/update are disabled by default.
 
 ### Production volume initialization
 
-The one-shot `volume-init` service mounts all six application volumes at separate paths, with copy-up disabled. It uses the app image's unmasked `data/`, `var/` and `public/uploads/` as the seed source. Empty volume roots are assigned to www-data; copying then runs as www-data. Existing populated volumes must already be writable by that user. The initializer never recursively changes permissions, deletes data, or overwrites existing files by default. An unexpected symlink or incompatible directory causes initialization to fail. The app and workers depend on successful initialization, not on each other's startup. The optional Garmin var volume is prepared even when its profile is disabled.
+The one-shot `volume-init` service mounts all six application volumes at separate paths, with copy-up disabled. It uses the app image's unmasked `data/`, `var/` and `public/uploads/` as the seed source. Empty volume roots are assigned to www-data; copying then runs as www-data. Existing populated volumes must already be writable by that user. The initializer never recursively changes permissions, deletes data, or overwrites existing files by default. An unexpected symlink or incompatible directory causes initialization to fail. The app and workers depend on successful volume initialization and database readiness, not on each other's startup. The optional Garmin var volume is prepared even when its profile is disabled.
 
 For a new installation or maintenance after building the release images, explicitly stop the app and workers before re-running initialization. Do not initialize a volume concurrently with running application processes. For example, using the explicit production Compose file:
 
@@ -226,3 +226,28 @@ docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml ru
 The packaged timezone database and disposable domain list are copied when missing. Existing snapshots are retained by default; a warning identifies differences from the image. For an intentional refresh, back up the data volume, stop all application services, and run initialization with `PROD_REFRESH_PACKAGED_DATA=true` set in the shell. Only those two managed snapshot files are replaced atomically, one file at a time; other existing data remains unchanged. This is not a transaction across both files. The check requires readable, nonempty snapshots; it does not revalidate their content. Other packaged static files are only seeded when missing, so release-specific changes to existing static data need an explicit migration. No data downloads occur during volume initialization.
 
 The Docker CI tests use fresh named volumes, seed fixtures, rerun initialization, refresh snapshots, verify user access and reject symlinks. Podman Compose support for `service_completed_successfully` and `nocopy` must be checked on the actual deployment host; a successful Docker CI run does not establish that compatibility.
+
+### Production database installation and migration
+
+The `database-check` service runs as www-data with the application database credentials, after volume initialization and MariaDB/Redis health checks. It is a startup gate, not an automatic migration job. It checks the required installer tables, Messenger table and Doctrine migration history using the existing Symfony console command. A new, partial or outdated schema blocks app and worker startup. It does not validate every column, index or constraint.
+
+Use a dedicated empty database for a fresh installation. Provision data and build the images first, then use an explicit Compose command (shown for Docker):
+
+```sh
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml up -d db redis
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm --no-deps volume-init
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm database-check bash docker/prepare-production-database.sh install
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml up -d
+```
+
+The install action refuses any database containing tables or views, even if they are unrelated to the configured prefix. It uses the existing `runalyze:install:database` command, which imports the current baseline SQL and records the migrations as executed. No web installer or writable source checkout is required. The filesystem installer is intentionally not invoked. The Messenger transports are set up explicitly and the resulting schema/migration history is checked before returning success.
+
+For upgrades, back up the database and application volumes, stop **all** application services and workers, build the release images, review pending migrations, provision volumes, then explicitly run:
+
+```sh
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm database-check bash docker/prepare-production-database.sh migrate
+```
+
+The migrate action refuses missing or empty migration history; it uses Doctrine migrations, not schema:update or baseline SQL. Unregistered executed migration versions are rejected. The database user requires DDL privileges for these operations; a separate least-privilege migration account remains a possible improvement. Do not run installation/migration concurrently with other maintenance commands or live application processes. MariaDB DDL is not fully transactional: if installation or migration fails, inspect the database and restore the backup or repair explicitly rather than automatically retrying installation on a partially populated database. The web setup/update routes remain disabled. The default check service can be rerun before starting app/worker containers, but is not continuous schema monitoring.
+
+CI tests the actual production app image against an isolated temporary MariaDB service: fresh database rejection by the gate, partial install rejection, explicit installation, repeated install rejection, migration of an already current schema, preservation of a fixture row and refusal of missing migration history. A real upgrade from an older supported release and full HTTP/queue integration remain separate validation work.

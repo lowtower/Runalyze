@@ -34,11 +34,12 @@ with open(sys.argv[1]) as file:
 
 services = config["services"]
 targets = {"app": "app", "worker-backup": "worker", "worker-poster": "worker-poster", "worker-garmin": "worker-garmin"}
-assert set(services) == set(targets) | {"db", "redis", "volume-init"}
+assert set(services) == set(targets) | {"db", "redis", "volume-init", "database-check"}
 for name, target in targets.items():
     service = services[name]
     environment = service["environment"]
     assert service["depends_on"]["volume-init"]["condition"] == "service_completed_successfully"
+    assert service["depends_on"]["database-check"]["condition"] == "service_completed_successfully"
     assert service["build"]["target"] == target
     assert service["build"]["args"]["APP_ENV"] == "prod"
     assert environment["APP_ENV"] == "prod"
@@ -60,6 +61,13 @@ assert initializer["build"]["target"] == "app"
 assert initializer["environment"] == {"APP_ENV": "prod", "REFRESH_PACKAGED_DATA": "false"}
 assert {v["target"] for v in initializer["volumes"]} == {"/mnt/runalyze-volumes/" + name for name in ("data", "uploads", "app-var", "backup-var", "poster-var", "garmin-var")}
 assert all(v["type"] == "volume" and v["volume"]["nocopy"] for v in initializer["volumes"])
+database_check = services["database-check"]
+assert database_check["user"] == "www-data"
+assert database_check["restart"] == "no"
+assert database_check["command"] == ["bash", "docker/prepare-production-database.sh", "check"]
+assert database_check["depends_on"]["volume-init"]["condition"] == "service_completed_successfully"
+assert database_check["depends_on"]["db"]["condition"] == "service_healthy"
+assert "MARIADB_ROOT_PASSWORD" not in database_check["environment"]
 assert not services["db"].get("ports")
 assert not services["redis"].get("ports")
 assert services["app"]["ports"][0]["host_ip"] == "127.0.0.1"
