@@ -87,6 +87,39 @@ jobs:
       - name: TwigCS
         run: composer twig:lint
 
+  production-images:
+    name: Production images (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [app, workers]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Provision external runtime data
+        run: |
+          if ! command -v sqlite3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends sqlite3
+          fi
+          bash bin/download-timezone-sqlite.sh
+          bash bin/download-disposable-email-domains.sh
+
+      - name: Build and verify production images
+        env:
+          IMAGE_GROUP: ${{ matrix.group }}
+        run: |
+          if [ "$IMAGE_GROUP" = app ]; then
+            bash tests/shell/production-image-test.sh app
+          else
+            for target in worker worker-poster worker-garmin; do
+              bash tests/shell/production-image-test.sh "$target"
+            done
+          fi
+
   tests:
     name: PHPUnit (PHP ${{ matrix.php-version }})
     needs: qa
