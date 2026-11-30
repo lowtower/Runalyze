@@ -49,6 +49,26 @@ Published ports bind to IPv4 loopback by default. This prevents accidental expos
 
 All five bind address variables default to `127.0.0.1`. To allow access to the app from another device, set `APP_BIND_ADDRESS` to an appropriate host interface IPv4 address in `.env.compose.local` and recreate the containers. Setting it to `0.0.0.0` exposes the app on all IPv4 interfaces; only do so intentionally on a trusted network. Keep the database and development tools on loopback unless remote access is specifically needed. These settings do not affect inter-container networking.
 
+## Runtime directory permissions
+
+The application entrypoint grants shared write permissions to `data/`, `var/` and `public/uploads/` only. It no longer recursively changes ownership, modes or ACLs of the entire web root. The remaining `data/` and `var/` permissions are intentionally retained for compatibility with the legacy file cache, downloads, imports, backups and Symfony runtime files.
+
+The checkout is still a development bind mount, not a read-only production image. Existing checkouts may retain ownership or ACLs from previous versions of the entrypoint. This change does not automatically revoke those permissions or overwrite developer-specific permissions.
+
+For an existing checkout, inspect the ownership, modes and ACLs of the web root and restore source-file permissions to the intended host developer account as appropriate. Do not recursively reset `public/uploads/` or other runtime data. Rootless Podman uses mapped UIDs; check ownership inside the container before making any host-side corrections.
+
+After recreating the app container, verify permissions from the perspective of the Apache user:
+
+```sh
+podman compose exec app runuser -u www-data -- test -w /var/www/html/public/uploads
+podman compose exec app runuser -u www-data -- test -w /var/www/html/var/cache
+podman compose exec app runuser -u www-data -- test -w /var/www/html/data/sessions
+podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public
+podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public/index.php
+```
+
+All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
+
 ## Symfony configuration
 
 The committed `.env` contains development defaults. `.env.dist` is a reference for non-development configuration, not a complete production deployment. Supply a unique application secret and database password for production; do not copy development credentials.
