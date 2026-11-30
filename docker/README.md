@@ -75,6 +75,19 @@ Only the development app (`APP_ENV=dev`) may install missing Composer dependenci
 
 The image installs a dispatcher (`runalyze-entrypoint.sh`) alongside its common, development and non-development helper scripts. Development continues to use the setup lock, cache cleanup, readiness marker and startup downloads. Non-development startup requires preinstalled dependencies, creates runtime directories and never invokes the development lock, cache cleanup, Composer or download scripts. The app still prepares runtime directory permissions; workers do not recursively change shared permissions. Worker image targets default to `ENTRYPOINT_ROLE=worker`. Database readiness and runtime data provisioning must be handled by the deployment, not by the production worker waiting for the app. Production image ownership, user identity and data provisioning remain follow-up work.
 
+## External runtime data
+
+Production startup does not fetch external data. Prepare the required files explicitly in a controlled checkout before building any production image target. The provisioning commands require Bash, curl and the sqlite3 CLI:
+
+```sh
+composer download:timezone-database
+composer download:disposable-domains-list
+```
+
+The timezone download reuses an existing nonempty SQLite database only if its integrity and required `tz_world` data pass validation. To replace a valid database, provision a new copy in a separate checkout or staging directory and verify it before deployment. The domain-list command explicitly refreshes the list. Both commands download to a temporary file in the destination directory, validate the result and atomically replace the destination only on success. A failed download returns a nonzero exit status and leaves the existing file unchanged. Development startup logs a warning and continues if either operation fails.
+
+Production builds require nonempty `data/timezone.sqlite` and `data/email/disposable-domains.txt` in the build context. These data files must remain available at runtime, including when a volume masks the image's `data/` directory. Do not mount an empty data directory without provisioning these files. Deployment/volume initialization will be defined in the production Compose work. Rebuild and redeploy to roll out an updated data snapshot; do not rely on startup network requests. The upstream URLs are not immutable or cryptographically pinned; record and review the data snapshot/checksums when preparing a production release.
+
 ## Restart behavior
 
 The development app entrypoint clears only `data/cache/` and `var/cache/` during startup. Application logs in `var/log/` and session files in `data/sessions/` (Symfony's configured session path) and `var/sessions/` are no longer deleted by startup cleanup.

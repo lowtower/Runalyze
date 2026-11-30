@@ -19,6 +19,8 @@ excluded=(
     data/poster/marker
     data/srtm/marker
     data/views/marker
+    data/timezone.sqlite.download.fixture
+    data/email/disposable-domains.txt.download.fixture
     var/log/marker
     public/uploads/marker
     .env.local
@@ -34,6 +36,8 @@ included=(
     .env
     .env.dev
     data/static-marker.txt
+    data/timezone.sqlite
+    data/email/disposable-domains.txt
     config/secrets/prod/prod.encrypt.public.php
     public/index.php
     docker/runalyze-entrypoint.sh
