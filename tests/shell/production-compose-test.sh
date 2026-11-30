@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# Check that the committed development defaults cannot satisfy production
+# interpolation. Remove any inherited production credentials for this test.
+unset PROD_APP_SECRET PROD_DATABASE_PASSWORD PROD_DB_ROOT_PASSWORD PROD_PUBLIC_URL
+if docker compose --env-file .env -f docker-compose.prod.yaml config --quiet >"$tmp/error" 2>&1; then
+    echo 'Production Compose accepted missing credentials.' >&2
+    exit 1
+fi
+grep -Fq 'PROD_APP_SECRET' "$tmp/error" || grep -Fq 'PROD_DATABASE_PASSWORD' "$tmp/error" || grep -Fq 'PROD_DB_ROOT_PASSWORD' "$tmp/error" || grep -Fq 'PROD_PUBLIC_URL' "$tmp/error"
+
+cat > "$tmp/prod.env" <<'EOF'
+PROD_APP_SECRET=fixture-secret-not-for-real-use-0123456789
+PROD_DATABASE_PASSWORD=fixture-database-password
+PROD_DB_ROOT_PASSWORD=fixture-database-root-password
+PROD_PUBLIC_URL=https://runalyze.example.invalid
+EOF
+
+compose=(docker compose --env-file "$tmp/prod.env" -f docker-compose.prod.yaml)
+"${compose[@]}" config --quiet
+"${compose[@]}" --profile garmin config --format json > "$tmp/config.json"
+
+python3 - "$tmp/config.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    config = json.load(file)
+
+services = config["services"]
+targets = {"app": "app", "worker-backup": "worker", "worker-poster": "worker-poster", "worker-garmin": "worker-garmin"}
+assert set(services) == set(targets) | {"db", "redis"}
+for name, target in targets.items():
+    service = services[name]
+    environment = service["environment"]
+    assert service["build"]["target"] == target
+    assert service["build"]["args"]["APP_ENV"] == "prod"
+    assert environment["APP_ENV"] == "prod"
+    assert environment["APP_DEBUG"] == "0"
+    assert environment["UPDATE_DISABLED"] == "yes"
+    assert environment["USER_CAN_REGISTER"] == "false"
+    assert environment["DATABASE_PASSWORD"] == services["db"]["environment"]["MARIADB_PASSWORD"]
+    assert "MARIADB_ROOT_PASSWORD" not in environment
+    assert all(v["type"] == "volume" for v in service["volumes"])
+    assert {v["target"] for v in service["volumes"]} == {"/var/www/html/data", "/var/www/html/var", "/var/www/html/public/uploads"}
+    if name != "app":
+        assert service["user"] == "www-data"
+        assert not service.get("ports")
+assert not services["db"].get("ports")
+assert not services["redis"].get("ports")
+assert services["app"]["ports"][0]["host_ip"] == "127.0.0.1"
+assert services["worker-garmin"]["profiles"] == ["garmin"]
+PY
+
+echo 'Standalone production Compose configuration checks passed.'
