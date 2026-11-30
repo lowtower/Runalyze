@@ -76,8 +76,13 @@ setup() {
     setfacl -R -m d:g:www-data:rwx "${writable_paths[@]}"
 
     if [ ! -f vendor/autoload.php ]; then
-        log "Installing PHP dependencies with Composer ..."
+        log "Installing development PHP dependencies with Composer ..."
         composer install --no-interaction --ignore-platform-reqs
+
+        if [ ! -f vendor/autoload.php ]; then
+            log "ERROR: Composer did not generate vendor/autoload.php." >&2
+            exit 1
+        fi
     fi
 
     # Show useful debugging info on startup.
@@ -130,6 +135,12 @@ wait_for_cache_ready() {
 
     log "Cache is ready, continuing."
 }
+
+# Non-development images must contain their dependencies at build time.
+if [ "${APP_ENV:-}" != "dev" ] && [ ! -f vendor/autoload.php ]; then
+    log "ERROR: Missing vendor/autoload.php. Rebuild the image with its Composer dependencies." >&2
+    exit 1
+fi
 
 mkdir -p "$(dirname "${LOCK_FILE}")"
 

@@ -69,6 +69,10 @@ podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public/in
 
 All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
 
+## Entrypoint dependencies
+
+Only the development app (`APP_ENV=dev`) may install missing Composer dependencies at startup. Other environments fail immediately when `vendor/autoload.php` is missing, for both app and worker roles. Build images with their dependencies instead of downloading them during startup. The existing development fallback is retained for the shared vendor volume; production-specific initialization is handled in the remaining entrypoint work.
+
 ## Restart behavior
 
 The app entrypoint clears only `data/cache/` and `var/cache/` during startup. Application logs in `var/log/` and session files in `data/sessions/` (Symfony's configured session path) and `var/sessions/` are no longer deleted by startup cleanup.

@@ -8,6 +8,7 @@ on:
     branches:
       - main
       - chore/unify-environment-configuration
+      - chore/harden-development-containers
 
 permissions:
   contents: read
