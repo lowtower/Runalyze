@@ -35,6 +35,20 @@ The app, workers, MariaDB and phpMyAdmin use the same interpolated database cred
 
 Migrate old Compose overrides `DB_NAME`, `DB_USER` and `DB_PASSWORD` to `DATABASE_NAME`, `DATABASE_USER` and `DATABASE_PASSWORD`. Do not put Compose database credential overrides solely in Symfony's local Dotenv files. Doctrine reads the individual `DATABASE_*` settings directly; a database connection URL is not used.
 
+## Published development ports
+
+Published ports bind to IPv4 loopback by default. This prevents accidental exposure of development services to the local network while preserving access from the host.
+
+| Service | Bind address variable | Default host port |
+| --- | --- | --- |
+| App | `APP_BIND_ADDRESS` | 8080 |
+| MariaDB | `DB_BIND_ADDRESS` | 3307 |
+| phpMyAdmin | `PMA_BIND_ADDRESS` | 8081 |
+| MailHog SMTP | `MAILHOG_SMTP_BIND_ADDRESS` | 1025 |
+| MailHog UI | `MAILHOG_UI_BIND_ADDRESS` | 8025 |
+
+All five bind address variables default to `127.0.0.1`. To allow access to the app from another device, set `APP_BIND_ADDRESS` to an appropriate host interface IPv4 address in `.env.compose.local` and recreate the containers. Setting it to `0.0.0.0` exposes the app on all IPv4 interfaces; only do so intentionally on a trusted network. Keep the database and development tools on loopback unless remote access is specifically needed. These settings do not affect inter-container networking.
+
 ## Symfony configuration
 
 The committed `.env` contains development defaults. `.env.dist` is a reference for non-development configuration, not a complete production deployment. Supply a unique application secret and database password for production; do not copy development credentials.
