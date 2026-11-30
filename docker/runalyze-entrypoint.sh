@@ -54,13 +54,11 @@ setup() {
 
     rm -f "${READY_FILE}"
 
-    log "Cleaning caches, logs and sessions ..."
+    # Keep persistent runtime state; only remove regenerable caches.
+    log "Cleaning caches ..."
     for dir in \
         data/cache \
-        data/sessions \
-        var/cache \
-        var/log \
-        var/sessions
+        var/cache
     do
         find "$dir" -mindepth 1 -not -name ".gitignore" -not -name ".gitkeep" -delete
     done
