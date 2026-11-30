@@ -51,6 +51,7 @@
         "symfony/security-http": "^8.1",
         "symfony/translation": "^8.1",
         "symfony/twig-bridge": "^8.1",
+        "symfony/twig-bundle": "^8.1",
         "symfony/validator": "^8.1",
         "symfony/yaml": "^8.1",
         "twig/twig": "^3.31"

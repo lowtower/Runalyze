@@ -76,6 +76,10 @@ command=(bash -euc '
         }
     '\''
 ')
+# Boot the real production kernel; an autoloader check alone does not detect
+# bundles or services missing from the no-dev dependency set.
+run_image --user www-data -e ENTRYPOINT_ROLE=worker "$image" php bin/console --env=prod --no-interaction about
+
 if [[ "$target" == app ]]; then
     run_image "$image" setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- "${command[@]}"
     run_image "$image" apache2ctl configtest
