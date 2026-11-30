@@ -58,6 +58,10 @@
         <exclude>
             <directory>src/*/Tests</directory>
         </exclude>
+        <deprecationTrigger>
+        </deprecationTrigger>
+        <issueTriggerResolvers>
+        </issueTriggerResolvers>
     </source>
 
     <logging>
