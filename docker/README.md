@@ -69,6 +69,18 @@ podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public/in
 
 All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
 
+## Restart behavior
+
+The app entrypoint clears only `data/cache/` and `var/cache/` during startup. Application logs in `var/log/` and session files in `data/sessions/` (Symfony's configured session path) and `var/sessions/` are no longer deleted by startup cleanup.
+
+The development bind mount keeps these directories across restarts and container recreation as long as the checkout and its runtime files are retained. Symfony/PHP session expiry, cookie settings, application secret changes, Monolog log rotation and explicit maintenance commands still apply. The test database service remains temporary. Container-local Apache logs are not covered by this guarantee.
+
+To clear Symfony caches explicitly, use the appropriate environment, for example:
+
+```sh
+podman compose exec app php bin/console cache:clear --env=dev
+```
+
 ## Docker build context
 
 The root `.dockerignore` excludes runtime files (activity imports, backups, generated posters, SRTM downloads, caches, sessions, views and uploads) and local configuration or credentials (local Dotenv files including compiled `.env.local.php`, legacy local configuration, Symfony private decryption keys and Composer `auth.json`).
