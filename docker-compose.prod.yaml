@@ -1,8 +1,5 @@
 name: runalyze-prod
 
-x-production-build-args: &production-build-args
-  APP_ENV: prod
-
 x-production-environment: &production-environment
   APP_ENV: prod
   APP_DEBUG: "0"
@@ -59,11 +56,7 @@ services:
   volume-init:
     <<: *restricted-runtime
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
-    image: runalyze-app:${PROD_IMAGE_TAG:-prod}
-    build:
-      context: .
-      target: app
-      args: *production-build-args
+    image: ${PROD_APP_IMAGE:?Set PROD_APP_IMAGE from the release manifest}
     user: root
     network_mode: none
     entrypoint: ["bash", "/var/www/html/docker/initialize-production-volumes.sh"]
@@ -80,11 +73,7 @@ services:
 
   database-check:
     <<: *restricted-runtime
-    image: runalyze-app:${PROD_IMAGE_TAG:-prod}
-    build:
-      context: .
-      target: app
-      args: *production-build-args
+    image: ${PROD_APP_IMAGE:?Set PROD_APP_IMAGE from the release manifest}
     user: www-data
     environment:
       <<: *production-environment
@@ -100,11 +89,7 @@ services:
   app:
     security_opt:
       - no-new-privileges:true
-    image: runalyze-app:${PROD_IMAGE_TAG:-prod}
-    build:
-      context: .
-      target: app
-      args: *production-build-args
+    image: ${PROD_APP_IMAGE:?Set PROD_APP_IMAGE from the release manifest}
     environment:
       <<: *production-environment
       ENTRYPOINT_ROLE: app
@@ -127,22 +112,14 @@ services:
 
   worker-backup:
     <<: *production-worker
-    image: runalyze-worker:${PROD_IMAGE_TAG:-prod}
-    build:
-      context: .
-      target: worker
-      args: *production-build-args
+    image: ${PROD_BACKUP_IMAGE:?Set PROD_BACKUP_IMAGE from the release manifest}
     volumes:
       - app-data:/var/www/html/data:nocopy
       - backup-var:/var/www/html/var:nocopy
 
   worker-poster:
     <<: *production-worker
-    image: runalyze-worker-poster:${PROD_IMAGE_TAG:-prod}
-    build:
-      context: .
-      target: worker-poster
-      args: *production-build-args
+    image: ${PROD_POSTER_IMAGE:?Set PROD_POSTER_IMAGE from the release manifest}
     environment:
       <<: *production-environment
       ENTRYPOINT_ROLE: worker
@@ -153,11 +130,7 @@ services:
 
   worker-garmin:
     <<: *production-worker
-    image: runalyze-worker-garmin:${PROD_IMAGE_TAG:-prod}
-    build:
-      context: .
-      target: worker-garmin
-      args: *production-build-args
+    image: ${PROD_GARMIN_IMAGE:?Set PROD_GARMIN_IMAGE from the release manifest}
     profiles: [garmin]
     volumes:
       - app-data:/var/www/html/data:nocopy
