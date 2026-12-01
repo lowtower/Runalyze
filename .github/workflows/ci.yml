@@ -141,14 +141,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  production-images:
-    name: Production images (${{ matrix.group }})
+  build-production-images:
+    name: Build production images
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [app, workers]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -162,17 +158,81 @@ jobs:
           bash bin/download-timezone-sqlite.sh
           bash bin/download-disposable-email-domains.sh
 
-      - name: Build and verify production images
+      - name: Build each production target once
+        run: |
+          for target in app worker worker-poster worker-garmin; do
+            docker build --build-arg APP_ENV=prod --target "$target" -t "runalyze-ci-$target:prod" .
+          done
+
+      - name: Package images for validation
+        run: |
+          for group in app workers; do
+            bash tests/shell/production-image-artifact.sh save "$RUNNER_TEMP/production-$group" "$group"
+          done
+
+      - name: Upload app image
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-image-app
+          path: ${{ runner.temp }}/production-app/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload worker images
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-image-workers
+          path: ${{ runner.temp }}/production-workers/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+
+  production-images:
+    name: Production images (${{ matrix.group }})
+    needs: build-production-images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [app, workers]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download app image
+        uses: actions/download-artifact@v8
+        with:
+          name: production-image-app
+          path: ${{ runner.temp }}/production-app
+
+      - name: Download worker images
+        if: matrix.group == 'workers'
+        uses: actions/download-artifact@v8
+        with:
+          name: production-image-workers
+          path: ${{ runner.temp }}/production-workers
+
+      - name: Load and verify image identity
         env:
           IMAGE_GROUP: ${{ matrix.group }}
         run: |
-          if [ "$IMAGE_GROUP" = app ]; then
-            bash tests/shell/production-image-test.sh app
+          bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-app" app
+          if [[ "$IMAGE_GROUP" == workers ]]; then
+            bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-workers" workers
+          fi
+
+      - name: Verify prebuilt production images
+        env:
+          IMAGE_GROUP: ${{ matrix.group }}
+        run: |
+          if [[ "$IMAGE_GROUP" == app ]]; then
+            bash tests/shell/production-image-test.sh app --no-build
           else
             for target in worker worker-poster worker-garmin; do
-              bash tests/shell/production-image-test.sh "$target"
+              bash tests/shell/production-image-test.sh "$target" --no-build
             done
-            docker build --build-arg APP_ENV=prod --target app -t runalyze-ci-app:prod .
             bash tests/shell/production-compose-startup-test.sh runalyze-ci-app:prod workers
           fi
 
