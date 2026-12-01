@@ -64,8 +64,11 @@ final class RestoreMigrationDatabasePrefixBindingPassTest extends TestCase
 
 final class MigrationWithPrefix extends AbstractMigration
 {
-    public function __construct(Connection $connection, LoggerInterface $logger, private readonly string $DatabasePrefix)
-    {
+    public function __construct(
+        Connection $connection,
+        LoggerInterface $logger,
+        private readonly string $DatabasePrefix
+    ) {
         parent::__construct($connection, $logger);
     }
 
