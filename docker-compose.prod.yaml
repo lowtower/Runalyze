@@ -72,7 +72,6 @@ services:
       REFRESH_PACKAGED_DATA: ${PROD_REFRESH_PACKAGED_DATA:-false}
     volumes:
       - app-data:/mnt/runalyze-volumes/data:nocopy
-      - uploads:/mnt/runalyze-volumes/uploads:nocopy
       - app-var:/mnt/runalyze-volumes/app-var:nocopy
       - backup-var:/mnt/runalyze-volumes/backup-var:nocopy
       - poster-var:/mnt/runalyze-volumes/poster-var:nocopy
@@ -96,7 +95,6 @@ services:
     volumes:
       - app-data:/var/www/html/data:nocopy
       - app-var:/var/www/html/var:nocopy
-      - uploads:/var/www/html/public/uploads:nocopy
     restart: "no"
 
   app:
@@ -117,7 +115,6 @@ services:
     volumes:
       - app-data:/var/www/html/data:nocopy
       - app-var:/var/www/html/var:nocopy
-      - uploads:/var/www/html/public/uploads:nocopy
     healthcheck:
       test:
         - CMD-SHELL
@@ -138,7 +135,6 @@ services:
     volumes:
       - app-data:/var/www/html/data:nocopy
       - backup-var:/var/www/html/var:nocopy
-      - uploads:/var/www/html/public/uploads:nocopy
 
   worker-poster:
     <<: *production-worker
@@ -154,7 +150,6 @@ services:
     volumes:
       - app-data:/var/www/html/data:nocopy
       - poster-var:/var/www/html/var:nocopy
-      - uploads:/var/www/html/public/uploads:nocopy
 
   worker-garmin:
     <<: *production-worker
@@ -167,7 +162,6 @@ services:
     volumes:
       - app-data:/var/www/html/data:nocopy
       - garmin-var:/var/www/html/var:nocopy
-      - uploads:/var/www/html/public/uploads:nocopy
 
   db:
     image: docker.io/library/mariadb:12.3
@@ -207,7 +201,6 @@ services:
 volumes:
   app-data:
   app-var:
-  uploads:
   backup-var:
   poster-var:
   garmin-var:

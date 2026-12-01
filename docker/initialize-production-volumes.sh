@@ -7,7 +7,7 @@ validate_image_environment
 [[ "$APP_ENV" == prod ]] || { log 'ERROR: Volume initialization requires a production image.' >&2; exit 1; }
 
 volume_root=/mnt/runalyze-volumes
-volume_names=(data uploads app-var backup-var poster-var garmin-var)
+volume_names=(data app-var backup-var poster-var garmin-var)
 refresh="${REFRESH_PACKAGED_DATA:-false}"
 case "$refresh" in
     true|false) ;;
@@ -88,7 +88,6 @@ seed_missing_tree() {
 }
 
 seed_missing_tree data "$volume_root/data"
-seed_missing_tree public/uploads "$volume_root/uploads"
 for name in app-var backup-var poster-var garmin-var; do
     seed_missing_tree var "$volume_root/$name"
 done

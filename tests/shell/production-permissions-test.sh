@@ -22,7 +22,8 @@ setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- bash -
             exit 1
         fi
     done
-    for path in data/sessions var/cache public/uploads; do
+    [[ ! -e public/uploads ]]
+    for path in data/sessions var/cache; do
         touch "$path/fixture"
         rm "$path/fixture"
     done

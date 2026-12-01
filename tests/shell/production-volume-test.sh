@@ -3,7 +3,7 @@ set -euo pipefail
 
 image="${1:?Specify the production app image}"
 prefix="runalyze-volume-test-$$"
-names=(data uploads app-var backup-var poster-var garmin-var)
+names=(data app-var backup-var poster-var garmin-var)
 mounts=()
 tmp="$(mktemp -d)"
 cleanup() {
@@ -38,7 +38,6 @@ inspect_volumes '
     cmp data/timezone.sqlite "$root/data/timezone.sqlite"
     cmp data/email/disposable-domains.txt "$root/data/email/disposable-domains.txt"
     printf "%s\n" session > "$root/data/sessions/fixture"
-    printf "%s\n" upload > "$root/uploads/fixture"
     printf "%s\n" custom-snapshot > "$root/data/email/disposable-domains.txt"
     for name in app-var backup-var poster-var garmin-var; do
         printf "%s\n" "$name" > "$root/$name/log/fixture"
@@ -57,7 +56,6 @@ inspect_volumes '
     cmp data/timezone.sqlite "$root/data/timezone.sqlite"
     cmp data/email/disposable-domains.txt "$root/data/email/disposable-domains.txt"
     grep -Fxq session "$root/data/sessions/fixture"
-    grep -Fxq upload "$root/uploads/fixture"
     for name in app-var backup-var poster-var garmin-var; do
         grep -Fxq "$name" "$root/$name/log/fixture"
     done
@@ -71,14 +69,13 @@ docker run --rm --network none --user www-data \
     -e ENTRYPOINT_ROLE=worker \
     --mount "type=volume,source=$prefix-data,target=/var/www/html/data,volume-nocopy" \
     --mount "type=volume,source=$prefix-backup-var,target=/var/www/html/var,volume-nocopy" \
-    --mount "type=volume,source=$prefix-uploads,target=/var/www/html/public/uploads,volume-nocopy" \
     "$image" true
 
 # Refuse to repair or overwrite an unexpected symbolic link.
 inspect_volumes '
     root=/mnt/runalyze-volumes
     rm "$root/data/email/disposable-domains.txt"
-    ln -s "$root/uploads/fixture" "$root/data/email/disposable-domains.txt"
+    ln -s "$root/data/sessions/fixture" "$root/data/email/disposable-domains.txt"
 '
 if initialize true > "$tmp/error" 2>&1; then
     rm -f "$tmp/error"
@@ -87,6 +84,6 @@ if initialize true > "$tmp/error" 2>&1; then
 fi
 grep -Fq 'Unexpected symlink' "$tmp/error"
 rm -f "$tmp/error"
-inspect_volumes 'grep -Fxq upload /mnt/runalyze-volumes/uploads/fixture'
+inspect_volumes 'grep -Fxq session /mnt/runalyze-volumes/data/sessions/fixture'
 
 echo 'Production named volume initialization tests passed.'
