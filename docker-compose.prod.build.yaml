@@ -1,0 +1,25 @@
+# Local production-image builds only; never ship this file with a release.
+x-production-build-args: &production-build-args
+  APP_ENV: prod
+
+services:
+  app:
+    build:
+      context: .
+      target: app
+      args: *production-build-args
+  worker-backup:
+    build:
+      context: .
+      target: worker
+      args: *production-build-args
+  worker-poster:
+    build:
+      context: .
+      target: worker-poster
+      args: *production-build-args
+  worker-garmin:
+    build:
+      context: .
+      target: worker-garmin
+      args: *production-build-args
