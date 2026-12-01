@@ -180,6 +180,7 @@ assert config["samesite"] == "lax"
     echo 'Production proxy, router and cookie configuration checks passed.'
     bash tests/shell/production-volume-test.sh "$image"
     bash tests/shell/production-database-test.sh "$image"
+    bash tests/shell/production-compose-startup-test.sh "$image"
 else
     run_image "$image" "${command[@]}"
     run_image "$image" bash -euc 'grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status'
