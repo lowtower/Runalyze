@@ -16,7 +16,6 @@ concurrency:
 
 env:
   PHP_VERSION: '8.5.13'
-  COVERAGE_CACHE_PREFIX: coverage-xdebug-
 
 jobs:
   qa:
@@ -28,9 +27,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Validate development Compose configuration
-        run: |
-          docker compose config --quiet
-          docker compose --profile garmin config --quiet
+        run: bash tests/shell/development-compose-test.sh
 
       - name: Validate standalone production Compose configuration
         run: bash tests/shell/production-compose-test.sh
@@ -196,7 +193,7 @@ jobs:
     name: PHPUnit (PHP ${{ matrix.php-version }})
     needs: qa
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       coverage_report: ${{ steps.coverage.outputs.report }}
     strategy:
@@ -243,57 +240,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ matrix.php-version }}
-          extensions: ctype, iconv, pdo_mysql, pdo_sqlite, sqlite3
-          coverage: xdebug
+      - name: Build development PHP test image
+        run: docker build --build-arg APP_ENV=dev --build-arg PHP_VERSION="${{ matrix.php-version }}" --target app-runtime -t runalyze-ci-phpunit:dev .
 
-      - name: Install system dependencies
+      - name: Verify test runtime has no application dependencies
         run: |
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
-          fi
-          sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
-          sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends mariadb-client libsqlite3-mod-spatialite sqlite3
+          docker run --rm --network none --entrypoint bash runalyze-ci-phpunit:dev -euc '
+            test ! -e /var/www/html/composer.json
+            test ! -e /var/www/html/vendor
+            test ! -e /var/www/html/src
+            composer --version
+            php --ri xdebug
+          '
 
-      - name: Resolve spatialite module path
+      - name: Fingerprint coverage runtime
+        id: coverage-runtime
         run: |
-          MODULE_PATH="$(dpkg -L libsqlite3-mod-spatialite | grep -m1 'mod_spatialite.so$' || true)"
-          if [ -n "$MODULE_PATH" ]; then
-            echo "SQLITE_MOD_SPATIALITE=$MODULE_PATH" >> "$GITHUB_ENV"
-          fi
-
-      - name: Install Composer dependencies
-        uses: ramsey/composer-install@v4
-
-      - name: Download test data
-        run: |
-          composer download:timezone-database
-          composer download:disposable-domains-list
-          composer download:tif-testfiles || true
-
-      - name: Prepare test databases
-        run: composer test:setup
+          fingerprint="$(bash tests/shell/coverage-runtime-fingerprint.sh runalyze-ci-phpunit:dev)"
+          [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          echo "Coverage runtime fingerprint: $fingerprint"
 
       - name: Run PHPUnit with coverage
-        run: |
-          mkdir -p var/log var/coverage
-          composer test:coverage-clover
+        run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev .
 
-      - name: Save branch coverage baseline
+      - name: Prepare branch coverage baseline
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
         run: |
           mkdir -p coverage-baseline/var/coverage
           cp var/coverage/clover.xml coverage-baseline/var/coverage/clover.xml
 
-      - name: Store branch coverage baseline in cache
+      - name: Store branch coverage baseline
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
         uses: actions/cache/save@v6
         with:
           path: coverage-baseline/var/coverage/clover.xml
-          key: ${{ env.COVERAGE_CACHE_PREFIX }}${{ github.sha }}
+          key: coverage-container-v2-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.sha }}
 
       - name: Detect PHPUnit coverage scope changes
         if: github.event_name == 'pull_request'
@@ -316,7 +298,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: coverage-baseline/var/coverage/clover.xml
-          key: ${{ env.COVERAGE_CACHE_PREFIX }}${{ github.event.pull_request.base.sha }}
+          key: coverage-container-v2-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.event.pull_request.base.sha }}
 
       - name: Checkout pull request base revision
         if: >-
@@ -336,23 +318,22 @@ jobs:
         if: >-
           github.event_name == 'pull_request' &&
           (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
-        working-directory: coverage-baseline
-        run: |
-          composer install --no-interaction --prefer-dist --no-progress --no-scripts
-          composer download:timezone-database
-          composer download:disposable-domains-list
-          composer download:tif-testfiles || true
-          composer test:setup
-          mkdir -p var/log var/coverage
-          composer test:coverage-clover
+        run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
 
       - name: Compare code coverage
         if: github.event_name == 'pull_request'
         id: coverage
-        env:
-          BASELINE_COVERAGE: coverage-baseline/var/coverage/clover.xml
-          PULL_REQUEST_COVERAGE: var/coverage/clover.xml
-        run: php .github/scripts/compare-coverage.php
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/var/www/html,readonly" \
+            --mount "type=bind,source=$GITHUB_STEP_SUMMARY,target=/tmp/coverage-summary" \
+            --mount "type=bind,source=$GITHUB_OUTPUT,target=/tmp/coverage-output" \
+            --env GITHUB_STEP_SUMMARY=/tmp/coverage-summary \
+            --env GITHUB_OUTPUT=/tmp/coverage-output \
+            --env BASELINE_COVERAGE=coverage-baseline/var/coverage/clover.xml \
+            --env PULL_REQUEST_COVERAGE=var/coverage/clover.xml \
+            --workdir /var/www/html --entrypoint php runalyze-ci-phpunit:dev \
+            .github/scripts/compare-coverage.php
 
       - name: Upload PHPUnit results
         if: always()

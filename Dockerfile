@@ -167,7 +167,7 @@ CMD ["php", "bin/console", "messenger:consume", "garmin", "--time-limit=3600", "
 ###############################################################################
 # Web Server
 ###############################################################################
-FROM docker.io/php:$PHP_VERSION-apache AS app
+FROM docker.io/php:$PHP_VERSION-apache AS app-runtime
 
 ARG DEBIAN_FRONTEND
 ARG APP_ENV
@@ -262,11 +262,30 @@ RUN if [ "$APP_ENV" = "prod" ]; then \
 
 WORKDIR /var/www/html
 
+COPY --from=composer /usr/bin/composer /usr/bin/composer
+
+# Install the shared settings and only the selected environment override.
+COPY docker/php/runalyze*.ini /tmp/runalyze-php/
+RUN set -eux; \
+    cp /tmp/runalyze-php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze-common.ini; \
+    if [ "$APP_ENV" = "dev" ]; then \
+      cp /tmp/runalyze-php/runalyze-dev.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    else \
+      cp /tmp/runalyze-php/runalyze-prod.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    fi; \
+    rm -rf /tmp/runalyze-php
+
+###############################################################################
+# Application image: locked dependencies and application sources
+###############################################################################
+FROM app-runtime AS app
+
+ARG APP_ENV
+
 # Composer: dependencies before the sources (layer caching), --no-dev for
 # prod, and no swallowed failures (set -eux). Autoload generation is
 # skipped until the sources for the inc/ classmap have been copied
 # (see the dump-autoload step below).
-COPY --from=composer /usr/bin/composer /usr/bin/composer
 COPY --link composer.* ./
 RUN set -eux; \
     mkdir -p inc; \
@@ -300,16 +319,6 @@ RUN if [ "$APP_ENV" = "prod" ]; then \
       bash docker/prepare-production-permissions.sh; \
     fi
 
-# Install the shared settings and only the selected environment override.
-COPY docker/php/runalyze*.ini /tmp/runalyze-php/
-RUN set -eux; \
-    cp /tmp/runalyze-php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze-common.ini; \
-    if [ "$APP_ENV" = "dev" ]; then \
-      cp /tmp/runalyze-php/runalyze-dev.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
-    else \
-      cp /tmp/runalyze-php/runalyze-prod.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
-    fi; \
-    rm -rf /tmp/runalyze-php
 COPY docker/apache/runalyze.conf /etc/apache2/sites-available/000-default.conf
 
 # Entrypoint
