@@ -7,6 +7,9 @@ on:
   pull_request:
     branches:
       - main
+      - chore/unify-environment-configuration
+      - chore/harden-development-containers
+      - chore/separate-entrypoints
 
 permissions:
   contents: read
@@ -28,12 +31,46 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Validate development Compose configuration
+        run: |
+          docker compose config --quiet
+          docker compose --profile garmin config --quiet
+
+      - name: Test database setup safeguards
+        run: |
+          bash -n docker/setup-test-db.sh
+          bash -n docker/remove-production-build-tools.sh
+          for script in docker/runalyze-entrypoint*.sh; do
+            bash -n "$script"
+          done
+          bash tests/shell/setup-test-db-test.sh
+
+      - name: Test entrypoint restart behavior and permission scope
+        run: bash tests/shell/entrypoint-test.sh
+
+      - name: Test production runtime permissions
+        run: sudo bash tests/shell/production-permissions-test.sh
+
+      - name: Test Docker build context exclusions
+        run: bash tests/shell/docker-build-context-test.sh
+
+      - name: Test atomic data downloads
+        run: |
+          if ! command -v sqlite3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends sqlite3
+          fi
+          bash tests/shell/download-data-test.sh
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: ctype, iconv, pdo_mysql, pdo_sqlite, sqlite3
           coverage: none
+
+      - name: Test PHP environment configuration
+        run: bash tests/shell/php-configuration-test.sh
 
       - name: Install Composer dependencies
         uses: ramsey/composer-install@v4
@@ -49,6 +86,39 @@ jobs:
 
       - name: TwigCS
         run: composer twig:lint
+
+  production-images:
+    name: Production images (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [app, workers]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Provision external runtime data
+        run: |
+          if ! command -v sqlite3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends sqlite3
+          fi
+          bash bin/download-timezone-sqlite.sh
+          bash bin/download-disposable-email-domains.sh
+
+      - name: Build and verify production images
+        env:
+          IMAGE_GROUP: ${{ matrix.group }}
+        run: |
+          if [ "$IMAGE_GROUP" = app ]; then
+            bash tests/shell/production-image-test.sh app
+          else
+            for target in worker worker-poster worker-garmin; do
+              bash tests/shell/production-image-test.sh "$target"
+            done
+          fi
 
   tests:
     name: PHPUnit (PHP ${{ matrix.php-version }})
@@ -114,7 +184,7 @@ jobs:
             sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
           fi
           sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
-          sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends mariadb-client libsqlite3-mod-spatialite
+          sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y --no-install-recommends mariadb-client libsqlite3-mod-spatialite sqlite3
 
       - name: Resolve spatialite module path
         run: |

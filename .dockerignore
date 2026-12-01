@@ -3,12 +3,28 @@
 .vscode
 node_modules
 vendor
+# Runtime data must never be copied into an image.
 var
-data/cache
+data/cache*
 data/sessions
+data/backup-tool/backup
+data/backup-tool/import
+data/import
+data/poster
+data/srtm
+data/views
+data/timezone.sqlite.download.*
+data/email/disposable-domains.txt.download.*
 public/uploads
+
+# Local configuration and credentials
 .env.local
 .env.*.local
+.env.local.php
+data/config.yml
+config/config_test.yml
+config/secrets/*/*.decrypt.private.php
+auth.json
 
 # frontend build tooling is not used inside the images (the PHP images serve
 # the committed build outputs in public/assets; the npm/esbuild build runs in

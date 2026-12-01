@@ -18,6 +18,11 @@ FROM docker.io/php:$PHP_VERSION-cli AS base
 ARG DEBIAN_FRONTEND
 ARG APP_ENV
 
+# Record the build environment outside the application checkout.
+RUN set -eu; \
+    case "$APP_ENV" in dev|prod) ;; *) echo "APP_ENV must be dev or prod." >&2; exit 1 ;; esac; \
+    printf '%s\n' "$APP_ENV" > /usr/local/etc/runalyze-build-env
+
 ENV APP_ENV=$APP_ENV \
     TZ=Europe/Berlin \
     LANG=C.UTF-8 \
@@ -25,10 +30,9 @@ ENV APP_ENV=$APP_ENV \
     LC_ALL=C.UTF-8 \
     COMPOSER_CACHE_DIR=/tmp/composer-cache
 
-# Install only what the workers need: git/unzip for composer's fallback
-# install (runalyze/* are installed from source, see composer.json). Python
-# is deliberately NOT part of the base: only the poster and garmin workers
-# need it, the backup worker stays a plain PHP-CLI image.
+# Git is needed for Composer's source installs (runalyze/*); production
+# removes it after generating the autoloader. Python stays out of the
+# backup worker and is added only by the specialized worker targets.
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
@@ -38,6 +42,7 @@ RUN set -eux; \
       unzip \
       hostname \
       tzdata \
+      util-linux \
     ; \
     rm -rf /var/lib/apt/lists/*
 
@@ -72,24 +77,46 @@ RUN set -eux; \
 # Copy/link sources
 COPY --link . ./
 
+# Production builds require explicitly provisioned runtime data in the build context.
+RUN if [ "$APP_ENV" = "prod" ]; then \
+      test -s data/timezone.sqlite && test -s data/email/disposable-domains.txt; \
+    fi
+
 # Generate the autoloader with the application's source files in place.
 RUN set -eux; \
     if [ "$APP_ENV" = "prod" ]; then \
       composer dump-autoload --no-dev --no-interaction; \
+      bash docker/remove-production-build-tools.sh; \
     else \
       composer dump-autoload --no-interaction; \
     fi
 
-COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/99-runalyze.ini
+# Prepare production runtime paths once, without modifying development bind mounts.
+RUN if [ "$APP_ENV" = "prod" ]; then \
+      bash docker/prepare-production-permissions.sh; \
+    fi
+
+# Install the shared settings and only the selected environment override.
+COPY docker/php/runalyze*.ini /tmp/runalyze-php/
+RUN set -eux; \
+    cp /tmp/runalyze-php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze-common.ini; \
+    if [ "$APP_ENV" = "dev" ]; then \
+      cp /tmp/runalyze-php/runalyze-dev.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    else \
+      cp /tmp/runalyze-php/runalyze-prod.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    fi; \
+    rm -rf /tmp/runalyze-php
 
 # Entrypoint
-COPY docker/runalyze-entrypoint.sh /usr/local/bin/
+COPY docker/runalyze-entrypoint*.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/runalyze-entrypoint.sh
 
 ###############################################################################
 # Workers (CLI only, one queue per target)
 ###############################################################################
 FROM base AS worker
+
+ENV ENTRYPOINT_ROLE=worker
 
 ENTRYPOINT ["/usr/local/bin/runalyze-entrypoint.sh"]
 
@@ -143,6 +170,11 @@ FROM docker.io/php:$PHP_VERSION-apache AS app
 ARG DEBIAN_FRONTEND
 ARG APP_ENV
 
+# Record the build environment outside the application checkout.
+RUN set -eu; \
+    case "$APP_ENV" in dev|prod) ;; *) echo "APP_ENV must be dev or prod." >&2; exit 1 ;; esac; \
+    printf '%s\n' "$APP_ENV" > /usr/local/etc/runalyze-build-env
+
 ENV APP_ENV=$APP_ENV \
     TZ=Europe/Berlin \
     LANG=C.UTF-8 \
@@ -163,14 +195,12 @@ ENV APP_ENV=$APP_ENV \
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-      acl \
       locales \
       git \
       unzip \
       zip \
       tzdata \
-      nano \
-      vim-tiny \
+      util-linux \
       ca-certificates \
       curl \
       mariadb-client \
@@ -180,6 +210,9 @@ RUN set -eux; \
       python3 \
       librsvg2-bin \
     ; \
+    if [ "$APP_ENV" = "dev" ]; then \
+      apt-get install -y --no-install-recommends acl nano vim-tiny; \
+    fi; \
     a2enmod rewrite headers expires; \
     rm -rf /var/lib/apt/lists/*
 
@@ -194,9 +227,12 @@ RUN printf '%s\n' 'en_US.UTF-8 UTF-8' 'de_DE.UTF-8 UTF-8' > /etc/locale.gen; \
     dpkg-reconfigure --frontend=noninteractive locales; \
     update-locale LANG=en_US.UTF-8
 
-RUN echo 'umask 0002' >> /etc/bash.bashrc
-RUN echo 'alias ll="ls -lrt --color"' >> /etc/bash.bashrc
-RUN printf '%s\n' "PS1='\n\[\e[1;33m\]\t\[\e[0m\] -\[\e[1;32m\] \h\[\e[0m\] - \[\e[1;36m\]\u\[\e[0m\] - \[\e[1;37m\]\w \n\s - \!: '" >> /etc/bash.bashrc
+# Interactive shell customizations are development-only.
+RUN if [ "$APP_ENV" = "dev" ]; then \
+      echo 'umask 0002' >> /etc/bash.bashrc; \
+      echo 'alias ll="ls -lrt --color"' >> /etc/bash.bashrc; \
+      printf '%s\n' "PS1='\n\[\e[1;33m\]\t\[\e[0m\] -\[\e[1;32m\] \h\[\e[0m\] - \[\e[1;36m\]\u\[\e[0m\] - \[\e[1;37m\]\w \n\s - \!: '" >> /etc/bash.bashrc; \
+    fi
 
 # Install PHP Extensions
 COPY --from=php_extension_installer /usr/bin/install-php-extensions /usr/local/bin/
@@ -242,20 +278,40 @@ RUN set -eux; \
 # Copy/link sources
 COPY --link . ./
 
+# Production builds require explicitly provisioned runtime data in the build context.
+RUN if [ "$APP_ENV" = "prod" ]; then \
+      test -s data/timezone.sqlite && test -s data/email/disposable-domains.txt; \
+    fi
+
 # Generate the autoloader with the application's source files in place.
 RUN set -eux; \
     if [ "$APP_ENV" = "prod" ]; then \
       composer dump-autoload --no-dev --no-interaction; \
+      bash docker/remove-production-build-tools.sh; \
     else \
       composer dump-autoload --no-interaction; \
     fi
 
 # Apache
-COPY docker/php/runalyze.ini /usr/local/etc/php/conf.d/99-runalyze.ini
+# Prepare production runtime paths once, without modifying development bind mounts.
+RUN if [ "$APP_ENV" = "prod" ]; then \
+      bash docker/prepare-production-permissions.sh; \
+    fi
+
+# Install the shared settings and only the selected environment override.
+COPY docker/php/runalyze*.ini /tmp/runalyze-php/
+RUN set -eux; \
+    cp /tmp/runalyze-php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze-common.ini; \
+    if [ "$APP_ENV" = "dev" ]; then \
+      cp /tmp/runalyze-php/runalyze-dev.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    else \
+      cp /tmp/runalyze-php/runalyze-prod.ini /usr/local/etc/php/conf.d/99-runalyze-environment.ini; \
+    fi; \
+    rm -rf /tmp/runalyze-php
 COPY docker/apache/runalyze.conf /etc/apache2/sites-available/000-default.conf
 
 # Entrypoint
-COPY docker/runalyze-entrypoint.sh /usr/local/bin/
+COPY docker/runalyze-entrypoint*.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/runalyze-entrypoint.sh
 ENTRYPOINT ["/usr/local/bin/runalyze-entrypoint.sh"]
 
@@ -267,6 +323,8 @@ CMD ["apache2-foreground"]
 # compose command overrides. Production keeps the lean split targets.
 ###############################################################################
 FROM app AS full
+
+RUN test "$APP_ENV" = dev || { echo 'The full image target is development-only.' >&2; exit 1; }
 
 # Reuse the populated poster environment and add the Garmin dependencies.
 COPY --from=worker-poster /opt/venv /opt/venv

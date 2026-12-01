@@ -1,0 +1,194 @@
+# Development environment configuration
+
+The default Compose files are for development. They mount the checkout into the app and all workers. Start the stack with:
+
+```sh
+docker compose up -d
+```
+
+With a compatible Podman Compose provider, use `podman compose` instead.
+
+## Rootless Podman troubleshooting on openSUSE
+
+If the frontend container remains in the Created state and Podman reports a Conmon error, check the available cgroup controllers. A missing memory controller can prevent the frontend container from starting with its configured memory limits, while the other services still start.
+
+```sh
+podman info --format '{{.Host.CgroupControllers}}'
+podman run --rm --memory=2g --memory-reservation=1g docker.io/library/node:22 node --version
+systemctl cat "user@$(id -u).service"
+```
+
+On SUSE systems, the vendor drop-in `20-defaults-SUSE.conf` may reset controller delegation with an empty `Delegate=`. If the memory controller is available in `/sys/fs/cgroup/cgroup.controllers` but missing from the user manager, an administrator can enable the needed controllers for the affected user with a higher-priority drop-in:
+
+```sh
+sudo mkdir -p "/etc/systemd/system/user@$(id -u).service.d"
+sudo tee "/etc/systemd/system/user@$(id -u).service.d/90-podman-delegate.conf" >/dev/null <<'EOF'
+[Service]
+Delegate=cpu cpuset io memory pids
+EOF
+sudo systemctl daemon-reload
+podman compose down
+sudo reboot
+```
+
+Save work before rebooting. Do not use `down -v`; persistent database volumes must be retained. After logging in again, repeat the controller and memory-limit checks, then start the stack. This fix was verified by the maintainer on openSUSE. It is a host configuration change, not a requirement to disable SELinux or remove the frontend memory limits. Other distributions or systems with restrictions on parent slices may need different configuration.
+
+## Compose configuration
+
+Compose reads the shell environment and, by default, the project root `.env` for interpolation. Only variables explicitly mapped in the Compose configuration are passed to containers. Shell variables take precedence over values in the interpolation file.
+
+Use an optional, untracked `.env.compose.local` for local infrastructure overrides. For example:
+
+```dotenv
+APP_PORT=8080
+DB_PORT=3307
+DATABASE_NAME=runalyze
+DATABASE_USER=runalyze
+DATABASE_PASSWORD=replace-with-local-password
+DB_ROOT_PASSWORD=replace-with-local-root-password
+```
+
+Use the same file when creating or recreating the stack:
+
+```sh
+docker compose --env-file .env.compose.local up -d
+```
+
+The explicit env file replaces Compose's default interpolation file; the Compose configuration supplies defaults for omitted variables. Alternatively, export the infrastructure variables in the shell before invoking Compose.
+
+The app, workers, MariaDB and phpMyAdmin use the same interpolated database credentials. `DATABASE_HOST=db` and `DATABASE_PORT=3306` are fixed inside the development network. `DB_PORT` is only the published host port. Changing MariaDB initialization variables does not change existing database accounts in an initialized volume; update those accounts separately before changing credentials.
+
+Migrate old Compose overrides `DB_NAME`, `DB_USER` and `DB_PASSWORD` to `DATABASE_NAME`, `DATABASE_USER` and `DATABASE_PASSWORD`. Do not put Compose database credential overrides solely in Symfony's local Dotenv files. Doctrine reads the individual `DATABASE_*` settings directly; a database connection URL is not used.
+
+## Published development ports
+
+Published ports bind to IPv4 loopback by default. This prevents accidental exposure of development services to the local network while preserving access from the host.
+
+| Service | Bind address variable | Default host port |
+| --- | --- | --- |
+| App | `APP_BIND_ADDRESS` | 8080 |
+| MariaDB | `DB_BIND_ADDRESS` | 3307 |
+| phpMyAdmin | `PMA_BIND_ADDRESS` | 8081 |
+| MailHog SMTP | `MAILHOG_SMTP_BIND_ADDRESS` | 1025 |
+| MailHog UI | `MAILHOG_UI_BIND_ADDRESS` | 8025 |
+
+All five bind address variables default to `127.0.0.1`. To allow access to the app from another device, set `APP_BIND_ADDRESS` to an appropriate host interface IPv4 address in `.env.compose.local` and recreate the containers. Setting it to `0.0.0.0` exposes the app on all IPv4 interfaces; only do so intentionally on a trusted network. Keep the database and development tools on loopback unless remote access is specifically needed. These settings do not affect inter-container networking.
+
+## PHP configuration
+
+Both PHP image families install the shared `docker/php/runalyze.ini` and exactly one environment override in the PHP configuration scan directory. Builds with `APP_ENV=dev` use `runalyze-dev.ini`; other builds use `runalyze-prod.ini`.
+
+Development displays PHP errors and checks OPcache timestamps so source edits are visible. Production logs errors without displaying them, disables PHP version exposure through PHP's own response header and disables OPcache timestamp validation. Shared resource limits, timezone and SQLite extension settings remain unchanged.
+
+PHP configuration is selected at build time, not by changing the runtime `APP_ENV`. Only `dev` and `prod` are supported image build environments. The entrypoint compares the runtime environment to a marker stored in `/usr/local/etc/runalyze-build-env`; mismatches and missing markers require rebuilding the image. Symfony `test` and `test_empty` remain available for console and PHPUnit commands in the development container. Deploy production code changes through new images and container recreation; production is not intended for live source edits. HTTP server hardening remains separate.
+
+Production app and worker containers require the following real runtime environment variables before initialization: `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET` (unique, at least 32 characters, not the committed development secret) and `DATABASE_PASSWORD` (nonblank, not a known default such as `runalyze`, `root` or `password`). Generate independent random credentials, for example with `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Supply secrets through the deployment environment, never build arguments, committed Dotenv files or command-line literals. Production Compose and secret injection follow in PR 5. The checks reject known unsafe defaults but do not measure password entropy. They apply to normal container startup through the entrypoint, not arbitrary commands that bypass it.
+
+## Runtime directory permissions
+
+The development application entrypoint grants shared write permissions to `data/`, `var/` and `public/uploads/` only. It no longer recursively changes ownership, modes or ACLs of the entire web root. The remaining `data/` and `var/` permissions are intentionally retained for compatibility with the legacy file cache, downloads, imports, backups and Symfony runtime files.
+
+The checkout is still a development bind mount, not a read-only production image. Existing checkouts may retain ownership or ACLs from previous versions of the entrypoint. This change does not automatically revoke those permissions or overwrite developer-specific permissions.
+
+For an existing checkout, inspect the ownership, modes and ACLs of the web root and restore source-file permissions to the intended host developer account as appropriate. Do not recursively reset `public/uploads/` or other runtime data. Rootless Podman uses mapped UIDs; check ownership inside the container before making any host-side corrections.
+
+After recreating the app container, verify permissions from the perspective of the Apache user:
+
+```sh
+podman compose exec app runuser -u www-data -- test -w /var/www/html/public/uploads
+podman compose exec app runuser -u www-data -- test -w /var/www/html/var/cache
+podman compose exec app runuser -u www-data -- test -w /var/www/html/data/sessions
+podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public
+podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public/index.php
+```
+
+All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
+
+## Production image tools
+
+The `full` image target is development-only. Production builds use `app`, `worker`, `worker-poster` or `worker-garmin`. Both PHP image families still use Composer and Git at build time because several dependencies are installed from Git repositories. After production autoload generation, the build removes Composer, Git, the extension-installer executable, Composer caches and Git metadata in `vendor/`. The build fails if any of the three build-tool commands is still available. Editors, ACL tooling and interactive shell customizations are installed/configured only in the development app.
+
+Archive utilities and other existing runtime tools are retained for legacy imports, exports and worker functionality. Package dependencies are not automatically removed. This is a runtime filesystem cleanup, not a fully isolated builder stage: earlier image layers can still contain build-tool files. Do not treat it as a secret-removal mechanism or claim a reduced compressed image size without measuring it. Production image builds and runtime verification follow separately.
+
+## Production filesystem and worker identity
+
+Production builds prepare the runtime directories and make application source and Composer dependencies root-owned and non-writable by the application user. Only the existing runtime roots `data/`, `var/` and `public/uploads/` are owned by `www-data`. The legacy cache still uses the data root, so static files inside `data/` are not individually protected against writes by that user yet.
+
+Production startup never recursively changes permissions or creates missing runtime directories. It checks access to the prepared directories as `www-data` and fails if a deployment volume is not provisioned. The app keeps the normal root Apache supervisor; Apache request processes use `www-data`. Production worker commands are executed as `www-data` with `no_new_privs` (using `setpriv`); an already unprivileged container must use the same user. Workers use `var/` as their home directory. Production startup uses umask 0027.
+
+Do not bind-mount a writable source checkout in production. Provision any mounted runtime volumes for the image's application UID/GID before starting services. The final volume initialization and container restrictions belong to the deployment configuration. Development permissions and worker execution are unchanged.
+
+## Entrypoint dependencies
+
+Only the development app (`APP_ENV=dev`) may install missing Composer dependencies at startup. Other environments fail immediately when `vendor/autoload.php` is missing, for both app and worker roles. Build images with their dependencies instead of downloading them during startup. The existing development fallback is retained for the shared vendor volume.
+
+The image installs a dispatcher (`runalyze-entrypoint.sh`) alongside its common, development and non-development helper scripts. Development continues to use the setup lock, cache cleanup, readiness marker and startup downloads. Production startup requires preinstalled dependencies and preprovisioned writable runtime directories and never invokes the development lock, cache cleanup, Composer or download scripts. Neither production role recursively changes permissions. Worker image targets default to `ENTRYPOINT_ROLE=worker`. Database readiness and runtime data provisioning must be handled by the deployment, not by the production worker waiting for the app. Production volume initialization and data provisioning remain follow-up work.
+
+## Production image verification
+
+CI builds all four production image targets and runs `tests/shell/production-image-test.sh` against each image, using synthetic runtime credentials and no network or source mounts during container checks. It verifies startup rejection for unsafe configuration and missing runtime directories, PHP settings, absence of development tools, source ownership, writable runtime paths, worker identity and no_new_privs. The app also checks Apache configuration; specialized workers check their Python packages and the poster converter.
+
+To reproduce with Docker, provision external data as described below, then run:
+
+```sh
+for target in app worker worker-poster worker-garmin; do
+    bash tests/shell/production-image-test.sh "$target"
+done
+```
+
+These checks do not start a live database, Redis, Apache HTTP server or queue consumer. Full deployment and end-to-end smoke tests remain separate. The first builds may expose pre-existing image dependency problems.
+
+## External runtime data
+
+Production startup does not fetch external data. Prepare the required files explicitly in a controlled checkout before building any production image target. The provisioning commands require Bash, curl and the sqlite3 CLI:
+
+```sh
+composer download:timezone-database
+composer download:disposable-domains-list
+```
+
+The timezone download reuses an existing nonempty SQLite database only if its integrity and required `tz_world` data pass validation. To replace a valid database, provision a new copy in a separate checkout or staging directory and verify it before deployment. The domain-list command explicitly refreshes the list. Both commands download to a temporary file in the destination directory, validate the result and atomically replace the destination only on success. A failed download returns a nonzero exit status and leaves the existing file unchanged. Development startup logs a warning and continues if either operation fails.
+
+Production builds require nonempty `data/timezone.sqlite` and `data/email/disposable-domains.txt` in the build context. These data files must remain available at runtime, including when a volume masks the image's `data/` directory. Do not mount an empty data directory without provisioning these files. Deployment/volume initialization will be defined in the production Compose work. Rebuild and redeploy to roll out an updated data snapshot; do not rely on startup network requests. The upstream URLs are not immutable or cryptographically pinned; record and review the data snapshot/checksums when preparing a production release.
+
+## Restart behavior
+
+The development app entrypoint clears only `data/cache/` and `var/cache/` during startup. Application logs in `var/log/` and session files in `data/sessions/` (Symfony's configured session path) and `var/sessions/` are no longer deleted by startup cleanup.
+
+The development bind mount keeps these directories across restarts and container recreation as long as the checkout and its runtime files are retained. Symfony/PHP session expiry, cookie settings, application secret changes, Monolog log rotation and explicit maintenance commands still apply. The test database service remains temporary. Container-local Apache logs are not covered by this guarantee.
+
+To clear Symfony caches explicitly, use the appropriate environment, for example:
+
+```sh
+podman compose exec app php bin/console cache:clear --env=dev
+```
+
+## Docker build context
+
+The root `.dockerignore` excludes runtime files (activity imports, backups, generated posters, SRTM downloads, caches, sessions, views and uploads) and local configuration or credentials (local Dotenv files including compiled `.env.local.php`, legacy local configuration, Symfony private decryption keys and Composer `auth.json`).
+
+Static application data remains in the build context; the entire `data/` directory is not excluded. These rules apply to image builds, not the development source bind mount. The bind mount still makes local runtime data and configuration available to the running development containers. They do not remove data from previously built images or build caches. If an earlier image may contain sensitive local data, do not distribute it and review existing images and build caches separately.
+
+Keep new local runtime paths and secret files covered by the ignore rules. Do not rely on `.dockerignore` to protect secrets stored in arbitrary filenames.
+
+## Symfony configuration
+
+The committed `.env` contains development defaults. `.env.dist` is a reference for non-development configuration, not a complete production deployment. Supply a unique application secret and database password for production; do not copy development credentials.
+
+Symfony reads Dotenv files directly from the mounted checkout. Compose no longer injects the entire `.env.local` as real environment variables. A local file is not required for startup.
+
+Symfony's usual precedence is `.env`, `.env.local`, `.env.<environment>`, then `.env.<environment>.local`, with real environment variables taking precedence. The standard test environment skips `.env.local`. For development-specific overrides, prefer `.env.dev.local`, especially for `APP_SECRET` and `APP_DEBUG` because `.env.dev` defines those defaults.
+
+For example, in `.env.dev.local`:
+
+```dotenv
+MAILER_DSN=smtp://mailhog:1025
+REDIS_URL=redis://redis:6379
+MAIL_LOCALDOMAIN=http://localhost:8080
+```
+
+For authenticated SMTP, use a DSN such as `smtps://username:password@smtp.example.com:465` with URL-encoded credentials. Do not commit credentials.
+
+Variables explicitly injected by Compose (including database credentials, test database connection settings, APP_ENV and role-specific Python paths) cannot be overridden through Symfony Dotenv. Configure infrastructure variables through Compose instead. Settings consumed directly by shell scripts must also be provided explicitly to those scripts or containers; Symfony Dotenv is not a shell environment file.
+
+The test setup script defaults to the dedicated `db-test` service, never to `db`. It recreates the two configured test databases. For tests outside Compose, explicitly set `DB_TEST_HOST` and `DB_TEST_PORT` in the shell, along with any custom test database names and credentials. Use the same values for setup and PHPUnit. Never point test setup at a production database server. Both test environments disable mail and live Overpass requests by default. PHPUnit also sets its own application environment and mail transport. The local Compose and Symfony files are excluded from Git and the image build context.
