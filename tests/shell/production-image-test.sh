@@ -42,7 +42,7 @@ expect_rejection 'DATABASE_PASSWORD' -e DATABASE_PASSWORD=runalyze
 expect_rejection 'DATABASE_PASSWORD' -e DATABASE_PASSWORD=short
 expect_rejection 'UPDATE_DISABLED=yes' -e UPDATE_DISABLED=no
 expect_rejection 'MAIL_LOCALDOMAIN' -e MAIL_LOCALDOMAIN=http://runalyze.example.invalid
-for proxy in REMOTE_ADDR private_ranges 0.0.0.0 :: 192.0.2.0/24 invalid '192.0.2.10,'; do
+for proxy in REMOTE_ADDR private_ranges 0.0.0.0 :: 192.0.2.0/24 invalid --help '192.0.2.10,'; do
     expect_rejection 'SYMFONY_TRUSTED_PROXIES' -e "SYMFONY_TRUSTED_PROXIES=$proxy"
 done
 expect_rejection "Runtime directory 'var" --tmpfs /var/www/html/var
