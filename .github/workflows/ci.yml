@@ -340,7 +340,7 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: coverage-baseline/var/coverage/clover.xml
-          key: coverage-container-v2-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.sha }}
+          key: coverage-container-v3-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.sha }}
 
       - name: Detect PHPUnit coverage scope changes
         if: github.event_name == 'pull_request'
@@ -363,7 +363,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: coverage-baseline/var/coverage/clover.xml
-          key: coverage-container-v2-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.event.pull_request.base.sha }}
+          key: coverage-container-v3-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.event.pull_request.base.sha }}
 
       - name: Checkout pull request base revision
         if: >-
