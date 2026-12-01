@@ -120,8 +120,13 @@ verify_image worker-poster "$(release_reference PROD_POSTER_IMAGE)"
 if [[ -f "$backup/worker-garmin-repo-digests.json" ]]; then
     verify_image worker-garmin "$(release_reference PROD_GARMIN_IMAGE)"
 fi
-verify_image db docker.io/library/mariadb:12.3
-verify_image redis docker.io/library/redis:6.2-alpine
+# Resolve the actual service image names from the verified Compose file so
+# future upstream tag changes cannot silently select a different image.
+service_images="$("${compose[@]}" config --format json | python3 -c 'import json, sys; services=json.load(sys.stdin)["services"]; print(services["db"]["image"]); print(services["redis"]["image"])')"
+mapfile -t service_references <<< "$service_images"
+[[ "${#service_references[@]}" == 2 ]] || fail 'Expected database and Redis image references.'
+verify_image db "${service_references[0]}"
+verify_image redis "${service_references[1]}"
 app_image="$("$engine" image inspect --format '{{.Id}}' "$app_reference")"
 
 # Validate every archive before creating any volume. The host Python check
@@ -137,6 +142,8 @@ import tarfile
 with tarfile.open(sys.argv[1], "r:gz") as archive:
     seen = set()
     links = set()
+    hardlinks = {}
+    regular = set()
     members = []
     for member in archive:
         name = posixpath.normpath(member.name)
@@ -153,9 +160,16 @@ with tarfile.open(sys.argv[1], "r:gz") as archive:
             if member.linkname.startswith("/") or target == ".." or target.startswith("../"):
                 raise SystemExit("Unsafe archive link")
             links.add(name)
+            if member.islnk():
+                hardlinks[name] = target
+        elif member.isfile():
+            regular.add(name)
         members.append(name)
     if "." not in seen:
         raise SystemExit("Missing archive root")
+    for target in hardlinks.values():
+        if target not in regular:
+            raise SystemExit("Hardlink target is not a regular archive member")
     for name in members:
         parent = posixpath.dirname(name)
         while parent not in ("", "."):
