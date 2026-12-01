@@ -39,3 +39,23 @@ Stop if any command fails. Verify volume-init and database-check exited successf
 Do not use the empty-database installer on an existing database. Retain the previous bundle and private configuration, stop all app and worker containers including Garmin, take consistent database and persistent-volume backups, and validate restore and migration on a disposable copy first. The database maintenance command supports an explicit migrate action, not an automatic migration at application startup. Never delete persistent volumes automatically. A schema-changing upgrade may require restoration of the matching backup rather than merely switching image digests.
 
 Controlled deployment and rollback automation, historical migration, real GPS poster rendering and target-host validation remain separate release requirements. This wrapper is a Compose invocation helper, not a deployment orchestrator. No production deployment is authorized by the presence of a bundle.
+
+## Cold system backup
+
+The backup helper requires Bash, GNU coreutils, GNU tar and util-linux flock on the host. Use a private, persistent backup directory (mode 0700, owned by the operator), outside the release. Use the same backup directory for every maintenance operation for this project. The lock prevents concurrent cooperating backup invocations on this host; it does not prevent independent Compose commands, external writers, other hosts or direct volume access. Arrange an exclusive maintenance window, disable automated restarts and stop external writers before proceeding.
+
+Use the currently installed release, not the candidate upgrade. Preserve the private configuration and previous release separately in secure storage. Set the project name to the actual existing Compose project. Stop all application services first (allow enough time for workers to finish), then stop MariaDB and Redis cleanly. Do not remove containers or volumes:
+
+```bash
+project=runalyze-prod
+mkdir -m 700 /srv/runalyze/backups
+./compose.sh ../runalyze-prod.env --project-name "$project" --profile garmin stop -t 120 app worker-backup worker-poster worker-garmin
+./compose.sh ../runalyze-prod.env --project-name "$project" stop -t 120 db redis
+./backup.sh ../runalyze-prod.env "$project" /srv/runalyze/backups
+```
+
+Omit an absent Garmin service from the stop command if the Compose provider requires it. The backup requires existing app, volume-init, database and Redis containers and the normal named-volume attachments. It rejects missing volumes, running services, other running container mounts, unsuccessful database/Redis shutdown and mismatching installed application images. The helper archives all seven volumes, preserving numeric ownership, modes, ACLs and extended attributes supported by GNU tar. It runs the existing app image with a read-only volume mount, no network and limited capabilities. No restore, startup, migration or volume deletion is performed. Keep services stopped until the backup is complete. If backup fails, investigate before any upgrade.
+
+The successful backup directory contains seven compressed tar archives, SHA-256 checksums, project and service image identity metadata, repository digests when available, the release image manifest, release.env and standalone Compose file. Private environment files and passwords are not copied as separate files, but application volumes and database files can themselves contain personal data, sessions, tokens or secrets. Treat the entire backup as sensitive, use encrypted storage and an appropriate off-host retention policy. Copy the completed backup and verify it independently with `sha256sum --strict --check SHA256SUMS`. The checksums and readable archive listings are not evidence of a successful restore.
+
+This is a physical cold backup, not a portable SQL dump. Restore requires compatible MariaDB/Redis images, storage driver and UID/GID mappings, including rootless user namespaces. Keep the actual service image digests and access to those images; image IDs alone cannot retrieve missing images. Validate recovery using disposable volumes before relying on it for schema-changing upgrades. Restore tooling, controlled start/migration/rollback, crash or power-loss durability guarantees, and rootless Podman validation are not established by this helper.
