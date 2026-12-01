@@ -243,8 +243,29 @@ jobs:
       - name: Build development PHP test image
         run: docker build --build-arg APP_ENV=dev --build-arg PHP_VERSION="${{ matrix.php-version }}" --target app -t runalyze-ci-phpunit:dev .
 
+      - name: Fingerprint coverage runtime
+        id: coverage-runtime
+        run: |
+          fingerprint="$(bash tests/shell/coverage-runtime-fingerprint.sh runalyze-ci-phpunit:dev)"
+          [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          echo "Coverage runtime fingerprint: $fingerprint"
+
       - name: Run PHPUnit with coverage
         run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev .
+
+      - name: Prepare branch coverage baseline
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: |
+          mkdir -p coverage-baseline/var/coverage
+          cp var/coverage/clover.xml coverage-baseline/var/coverage/clover.xml
+
+      - name: Store branch coverage baseline
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        uses: actions/cache/save@v6
+        with:
+          path: coverage-baseline/var/coverage/clover.xml
+          key: coverage-container-v2-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.sha }}
 
       - name: Detect PHPUnit coverage scope changes
         if: github.event_name == 'pull_request'
@@ -261,8 +282,18 @@ jobs:
             echo "PHPUnit configuration changed; recalculating base coverage with the PR's configuration."
           fi
 
+      - name: Restore base branch coverage
+        if: github.event_name == 'pull_request' && steps.coverage-scope.outputs.changed == 'false'
+        id: baseline-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: coverage-baseline/var/coverage/clover.xml
+          key: coverage-container-v2-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.event.pull_request.base.sha }}
+
       - name: Checkout pull request base revision
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request' &&
+          (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
@@ -274,7 +305,9 @@ jobs:
         run: cp phpunit.xml.dist coverage-baseline/phpunit.xml.dist
 
       - name: Measure base branch coverage
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request' &&
+          (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
         run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
 
       - name: Compare code coverage
