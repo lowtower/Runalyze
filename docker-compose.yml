@@ -1,6 +1,3 @@
-x-worker-build-args: &worker-build-args
-  APP_ENV: ${APP_ENV:-dev}
-
 # Only container infrastructure settings are injected as real environment variables.
 # Symfony reads its local Dotenv files directly from the mounted source directory.
 x-app-environment: &app-environment
@@ -52,7 +49,8 @@ services:
     # build, one artifact, every role served via ENTRYPOINT_ROLE and compose
     # command overrides. The lean split targets (app, worker, worker-poster,
     # worker-garmin) remain available for production deployments.
-    image: runalyze43-full:${APP_ENV:-dev}
+    image: localhost/runalyze43-full:${APP_ENV:-dev}
+    pull_policy: never
     build:
       context: .
       dockerfile: Dockerfile
@@ -100,12 +98,8 @@ services:
     restart: unless-stopped
 
   worker-backup:
-    image: runalyze43-full:${APP_ENV:-dev}
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: full
-      args: *worker-build-args
+    image: localhost/runalyze43-full:${APP_ENV:-dev}
+    pull_policy: never
     container_name: runalyze43-worker-backup
     entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
     command: ["php", "bin/console", "messenger:consume", "backup", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
@@ -115,12 +109,8 @@ services:
     restart: unless-stopped
 
   worker-poster:
-    image: runalyze43-full:${APP_ENV:-dev}
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: full
-      args: *worker-build-args
+    image: localhost/runalyze43-full:${APP_ENV:-dev}
+    pull_policy: never
     container_name: runalyze43-worker-poster
     entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
     command: ["php", "bin/console", "messenger:consume", "poster", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
@@ -133,12 +123,8 @@ services:
     restart: unless-stopped
 
   worker-garmin:
-    image: runalyze43-full:${APP_ENV:-dev}
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: full
-      args: *worker-build-args
+    image: localhost/runalyze43-full:${APP_ENV:-dev}
+    pull_policy: never
     container_name: runalyze43-worker-garmin
     entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
     command: ["php", "bin/console", "messenger:consume", "garmin", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]

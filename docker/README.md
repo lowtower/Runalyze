@@ -1,18 +1,30 @@
 # Development environment configuration
 
-The default Compose files are for development. They mount the checkout into the app and all workers. Start the stack with:
+The default Compose files are for development. They mount the checkout into the app and all workers. Only the app service builds the shared `localhost/runalyze43-full:dev` image; the workers reuse it without pulling or building it. The explicit local registry prefix prevents accidental lookup of the development image on a public registry.
+
+Build the image before the first startup and after changing build inputs (including Composer dependencies):
 
 ```sh
-docker compose up -d
+docker compose build app
+docker compose up -d --no-build
 ```
 
-With a compatible Podman Compose provider, use `podman compose` instead.
+With a compatible Podman Compose provider, use:
+
+```sh
+podman compose build app
+podman compose up -d --no-build
+```
+
+Run the startup command only if the build succeeds. Use `--profile garmin` before `up` to include the optional Garmin worker. Starting an individual worker also requires the shared image to exist locally. The explicit two-step workflow avoids relying on provider-specific ordering of builds and image resolution. It also avoids repeated builds of the same tag, a possible cause of a previously observed Podman Compose build failure. The exact cause of that failure was not established.
+
+Existing local Docker images with the old unqualified tag may remain until removed manually; do not prune persistent volumes. The image contents and the four specialized production targets are unchanged.
 
 ## Branch and release workflow
 
 `develop` is the integration branch and intended repository default. `main` is the stable release branch. Start feature and fix branches from `develop` and open pull requests against it. Promote a tested development revision through a release pull request from `develop` to `main`. For an urgent production fix, branch from `main`, merge through a pull request into `main`, then merge the resulting `main` back into `develop` through a pull request. Preserve shared branch history; do not force-push either permanent branch. Prefer merge commits for promotion and back-merges so the common history is retained.
 
-CI runs on pushes to both permanent branches and on pull requests (including temporary stacked branches). The PHPUnit coverage gate compares against the exact pull request base commit; a missing cached baseline is recalculated. Pushes to either permanent branch save coverage keyed by the commit SHA. Existing static analysis, dependency audits and production image smoke tests remain required validation.
+CI runs on pushes to both permanent branches and on pull requests (including temporary stacked branches). The PHPUnit job builds the shared `app-runtime` target with `APP_ENV=dev` (PHP, system libraries, PHP configuration and the Composer executable only; no application sources or installed Composer packages) and uses it for both the PR revision and its exact base revision, with separate checkout mounts and container-local SQLite databases. MariaDB and Redis remain disposable GitHub Actions services. The CLI test container bypasses the web entrypoint and explicitly installs each revision's Composer dependencies and prepares the test databases before PHPUnit. This avoids installing SpatiaLite and the MariaDB client from the Ubuntu runner's package sources. The coverage gate restores the exact base commit's coverage only when the runtime fingerprint matches and the PHPUnit configuration is unchanged. Pushes to `main` and `develop` save coverage under `coverage-container-v2-<runtime-fingerprint>-<commit-sha>`. The fingerprint includes installed package and extension versions, PHP configuration, service image IDs, runner kernel and the test execution scripts/workflow, not the application image ID. Cache misses or changes to PHPUnit configuration trigger a fresh base measurement in the same built image. The former host-runtime cache is never reused. Coverage artifacts remain available. A reusable immutable CI runtime image can be evaluated as part of #448. Existing static analysis, dependency audits and production image smoke tests remain required validation.
 
 Repository administrators should set `develop` as the default branch and enable rulesets for `main` and `develop` requiring pull requests, resolved conversations, successful required CI checks, and blocking force pushes and deletion. For a single maintainer, do not require an independent reviewer unless one is available. Configure the required checks only after the workflow has run successfully on the new targets. The conditional coverage-comment job is informational; the actual coverage gate runs in PHPUnit. Dependabot version updates follow the default branch; keep security updates enabled and review their target branches separately. No production publishing or deployment is enabled by this branch policy. The release pipeline is tracked in #448.
 
