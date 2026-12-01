@@ -94,9 +94,9 @@ services:
     command: ["bash", "docker/prepare-production-database.sh", "check"]
     depends_on: *production-depends-on
     volumes:
-      - app-data:/var/www/html/data
-      - app-var:/var/www/html/var
-      - uploads:/var/www/html/public/uploads
+      - app-data:/var/www/html/data:nocopy
+      - app-var:/var/www/html/var:nocopy
+      - uploads:/var/www/html/public/uploads:nocopy
     restart: "no"
 
   app:
@@ -115,9 +115,9 @@ services:
     ports:
       - "${PROD_APP_BIND_ADDRESS:-127.0.0.1}:${PROD_APP_PORT:-8080}:80"
     volumes:
-      - app-data:/var/www/html/data
-      - app-var:/var/www/html/var
-      - uploads:/var/www/html/public/uploads
+      - app-data:/var/www/html/data:nocopy
+      - app-var:/var/www/html/var:nocopy
+      - uploads:/var/www/html/public/uploads:nocopy
     healthcheck:
       test:
         - CMD-SHELL
@@ -136,9 +136,9 @@ services:
       target: worker
       args: *production-build-args
     volumes:
-      - app-data:/var/www/html/data
-      - backup-var:/var/www/html/var
-      - uploads:/var/www/html/public/uploads
+      - app-data:/var/www/html/data:nocopy
+      - backup-var:/var/www/html/var:nocopy
+      - uploads:/var/www/html/public/uploads:nocopy
 
   worker-poster:
     <<: *production-worker
@@ -152,9 +152,9 @@ services:
       ENTRYPOINT_ROLE: worker
       PYTHON3_PATH: /opt/venv/bin/python3
     volumes:
-      - app-data:/var/www/html/data
-      - poster-var:/var/www/html/var
-      - uploads:/var/www/html/public/uploads
+      - app-data:/var/www/html/data:nocopy
+      - poster-var:/var/www/html/var:nocopy
+      - uploads:/var/www/html/public/uploads:nocopy
 
   worker-garmin:
     <<: *production-worker
@@ -165,9 +165,9 @@ services:
       args: *production-build-args
     profiles: [garmin]
     volumes:
-      - app-data:/var/www/html/data
-      - garmin-var:/var/www/html/var
-      - uploads:/var/www/html/public/uploads
+      - app-data:/var/www/html/data:nocopy
+      - garmin-var:/var/www/html/var:nocopy
+      - uploads:/var/www/html/public/uploads:nocopy
 
   db:
     image: docker.io/library/mariadb:12.3
