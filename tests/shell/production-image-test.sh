@@ -42,6 +42,9 @@ expect_rejection 'DATABASE_PASSWORD' -e DATABASE_PASSWORD=runalyze
 expect_rejection 'DATABASE_PASSWORD' -e DATABASE_PASSWORD=short
 expect_rejection 'UPDATE_DISABLED=yes' -e UPDATE_DISABLED=no
 expect_rejection 'MAIL_LOCALDOMAIN' -e MAIL_LOCALDOMAIN=http://runalyze.example.invalid
+for proxy in REMOTE_ADDR private_ranges 0.0.0.0 :: 192.0.2.0/24 invalid '192.0.2.10,'; do
+    expect_rejection 'SYMFONY_TRUSTED_PROXIES' -e "SYMFONY_TRUSTED_PROXIES=$proxy"
+done
 expect_rejection "Runtime directory 'var" --tmpfs /var/www/html/var
 
 # The Apache supervisor starts as root; check filesystem access as its
@@ -103,6 +106,78 @@ run_image "${restricted[@]}" "$image" bash -euc '
 if [[ "$target" == app ]]; then
     run_image "$image" setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- "${command[@]}"
     run_image --security-opt no-new-privileges:true "$image" apache2ctl configtest
+    # Exercise Symfony's actual production request handling with no network
+    # access. Simulate both a trusted proxy and a direct, untrusted client.
+    run_image "${restricted[@]}" -e SYMFONY_TRUSTED_PROXIES=192.0.2.10,2001:db8::10 \
+        -e SYMFONY_TRUSTED_HOSTS='.*' -e SYMFONY_TRUSTED_HEADERS=x-forwarded-host \
+        "$image" php -r '
+        require "vendor/autoload.php";
+        new Symfony\Component\Dotenv\Dotenv()->bootEnv(".env");
+        $kernel = new App\Kernel("prod", false);
+        $kernel->boot();
+
+        $headers = [
+            "HTTP_X_FORWARDED_PROTO" => "https",
+            "HTTP_X_FORWARDED_HOST" => "untrusted.example.invalid",
+            "HTTP_X_FORWARDED_PORT" => "443",
+            "HTTP_X_FORWARDED_FOR" => "198.51.100.10",
+        ];
+        foreach (["192.0.2.10", "2001:db8::10"] as $proxy) {
+            $request = Symfony\Component\HttpFoundation\Request::create(
+                "http://runalyze.example.invalid/", server: $headers + ["REMOTE_ADDR" => $proxy]
+            );
+            if (!$request->isSecure() || $request->getHost() !== "runalyze.example.invalid" || $request->getPort() !== 443 || $request->getClientIp() !== "198.51.100.10") {
+                throw new RuntimeException("Trusted proxy configuration is incorrect");
+            }
+        }
+        $direct = Symfony\Component\HttpFoundation\Request::create(
+            "http://runalyze.example.invalid/", server: $headers + ["REMOTE_ADDR" => "192.0.2.20"]
+        );
+        if ($direct->isSecure() || $direct->getClientIp() !== "192.0.2.20") {
+            throw new RuntimeException("Untrusted forwarding headers were accepted");
+        }
+
+        try {
+            Symfony\Component\HttpFoundation\Request::create("http://runalyzeXexample.invalid/")->getHost();
+            throw new RuntimeException("Unexpected host accepted");
+        } catch (Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException $exception) {
+        }
+
+        $container = $kernel->getContainer();
+        $context = $container->get("router")->getContext();
+        if ($context->getHost() !== "runalyze.example.invalid" || $context->getScheme() !== "https") {
+            throw new RuntimeException("Unexpected CLI router context");
+        }
+        $options = $container->getParameter("session.storage.options");
+        if ($options["cookie_secure"] !== true || $options["cookie_httponly"] !== true) {
+            throw new RuntimeException("Unexpected session cookie configuration");
+        }
+        $kernel->shutdown();
+    '
+    run_image "${restricted[@]}" -e SYMFONY_TRUSTED_PROXIES= "$image" php -r '
+        require "vendor/autoload.php";
+        new Symfony\Component\Dotenv\Dotenv()->bootEnv(".env");
+        $kernel = new App\Kernel("prod", false);
+        $kernel->boot();
+        $request = Symfony\Component\HttpFoundation\Request::create(
+            "http://runalyze.example.invalid/", server: ["REMOTE_ADDR" => "192.0.2.10", "HTTP_X_FORWARDED_PROTO" => "https"]
+        );
+        if ($request->isSecure()) {
+            throw new RuntimeException("Forwarded headers trusted without an explicit proxy");
+        }
+        $kernel->shutdown();
+    '
+    run_image "${restricted[@]}" "$image" php bin/console --env=prod --no-interaction \
+        debug:config security firewalls.default.remember_me --format=json | python3 -c '
+import json
+import sys
+
+config = json.load(sys.stdin)
+assert config["secure"] is True
+assert config["httponly"] is True
+assert config["samesite"] == "lax"
+'
+    echo 'Production proxy, router and cookie configuration checks passed.'
     bash tests/shell/production-volume-test.sh "$image"
     bash tests/shell/production-database-test.sh "$image"
 else

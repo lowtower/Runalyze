@@ -19,6 +19,7 @@ x-production-environment: &production-environment
   MAILER_DSN: ${PROD_MAILER_DSN:-null://null}
   MAIL_SENDER: ${PROD_MAIL_SENDER:-runalyze@example.invalid}
   MAIL_LOCALDOMAIN: ${PROD_PUBLIC_URL:?Set PROD_PUBLIC_URL to the external HTTPS URL}
+  SYMFONY_TRUSTED_PROXIES: ${PROD_TRUSTED_PROXIES:-}
   USER_CAN_REGISTER: ${PROD_USER_CAN_REGISTER:-false}
   USER_DISABLE_ACCOUNT_ACTIVATION: "false"
   UPDATE_DISABLED: "yes"
@@ -118,7 +119,9 @@ services:
       - app-var:/var/www/html/var
       - uploads:/var/www/html/public/uploads
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/"]
+      test:
+        - CMD-SHELL
+        - 'host="${MAIL_LOCALDOMAIN#https://}"; curl -fsS -o /dev/null -H "Host: ${host%/}" http://127.0.0.1/'
       interval: 15s
       timeout: 5s
       retries: 20

@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # Check that the committed development defaults cannot satisfy production
 # interpolation. Remove any inherited production credentials for this test.
-unset PROD_APP_SECRET PROD_DATABASE_PASSWORD PROD_DB_ROOT_PASSWORD PROD_PUBLIC_URL
+unset PROD_APP_SECRET PROD_DATABASE_PASSWORD PROD_DB_ROOT_PASSWORD PROD_PUBLIC_URL PROD_TRUSTED_PROXIES
 if docker compose --env-file .env -f docker-compose.prod.yaml config --quiet >"$tmp/error" 2>&1; then
     echo 'Production Compose accepted missing credentials.' >&2
     exit 1
@@ -44,6 +44,8 @@ for name, target in targets.items():
     assert service["build"]["args"]["APP_ENV"] == "prod"
     assert environment["APP_ENV"] == "prod"
     assert environment["APP_DEBUG"] == "0"
+    assert environment["SYMFONY_TRUSTED_PROXIES"] == ""
+    assert environment["MAIL_LOCALDOMAIN"] == "https://runalyze.example.invalid"
     assert environment["UPDATE_DISABLED"] == "yes"
     assert environment["USER_CAN_REGISTER"] == "false"
     assert environment["DATABASE_PASSWORD"] == services["db"]["environment"]["MARIADB_PASSWORD"]
@@ -82,6 +84,8 @@ assert "MARIADB_ROOT_PASSWORD" not in database_check["environment"]
 assert not services["db"].get("ports")
 assert not services["redis"].get("ports")
 assert services["app"]["ports"][0]["host_ip"] == "127.0.0.1"
+assert services["app"]["healthcheck"]["test"][0] == "CMD-SHELL"
+assert 'Host: ' in services["app"]["healthcheck"]["test"][1]
 assert services["worker-garmin"]["profiles"] == ["garmin"]
 PY
 
