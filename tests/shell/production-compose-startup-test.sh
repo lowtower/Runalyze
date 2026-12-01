@@ -35,6 +35,8 @@ cleanup() {
     if [[ "$status" != 0 ]]; then
         "${compose[@]}" ps -a >&2 || true
         "${compose[@]}" logs --no-color volume-init database-check app >&2 || true
+        docker inspect --format '{{json .State}}' "$proxy_name" >&2 || true
+        docker logs "$proxy_name" >&2 || true
     fi
     docker rm -f "$proxy_name" >/dev/null 2>&1 || true
     "${compose[@]}" down --volumes --remove-orphans >&2 || true
@@ -155,14 +157,19 @@ echo 'Production HTTP login, setup route, host and static asset checks passed.'
 
 # Use a dedicated test proxy with a real, locally trusted TLS certificate.
 # Its address, rather than a whole Docker network, is trusted by Symfony.
-mkdir "$tmp/tls"
+mkdir -m 0700 "$tmp/tls"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
     -subj "/CN=$public_host" -addext "subjectAltName=DNS:$public_host" \
     -keyout "$tmp/tls/key.pem" -out "$tmp/tls/cert.pem" > /dev/null 2>&1
+# The mounted private key belongs to the host test user. Root without
+# DAC_OVERRIDE cannot read another user's mode-0600 key.
+chmod 0600 "$tmp/tls/key.pem"
 docker run -d --name "$proxy_name" --network "${project}_default" \
+    --user "$(id -u):$(id -g)" \
     --publish 127.0.0.1::8443 --read-only --cap-drop ALL --security-opt no-new-privileges:true \
     --mount "type=bind,source=$tmp/tls,target=/tls,readonly" \
     --entrypoint python3 "$image" -u -c "$(cat tests/shell/production-test-proxy.py)"
+[[ "$(docker inspect --format '{{.State.Running}}' "$proxy_name")" == true ]]
 proxy_ip="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$proxy_name")"
 [[ -n "$proxy_ip" ]]
 export PROD_TRUSTED_PROXIES="$proxy_ip"
@@ -174,13 +181,18 @@ recreate_app() {
     [[ -n "$app_id" && "$app_id" != "$previous" ]]
     wait_for_app
 }
-recreate_app
 
 proxy_endpoint="$(docker port "$proxy_name" 8443/tcp)"
 [[ "$proxy_endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
 origin="https://$public_host"
 tls_curl=(curl --noproxy '*' --silent --show-error --connect-timeout 5 --max-time 30
     --cacert "$tmp/tls/cert.pem" --connect-to "$public_host:443:$proxy_endpoint")
+
+# Verify the TLS listener before changing the app configuration, with a
+# bounded retry for container startup. Never ignore certificate errors.
+"${tls_curl[@]}" --retry 10 --retry-connrefused --retry-delay 1 --retry-max-time 30 \
+    --fail --output /dev/null "$origin/"
+recreate_app
 
 tls_request() {
     local expected="$1" path="$2" status
