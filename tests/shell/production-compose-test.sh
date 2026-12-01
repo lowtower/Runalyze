@@ -51,7 +51,7 @@ for name, target in targets.items():
     assert environment["DATABASE_PASSWORD"] == services["db"]["environment"]["MARIADB_PASSWORD"]
     assert "MARIADB_ROOT_PASSWORD" not in environment
     assert all(v["type"] == "volume" and v["volume"]["nocopy"] for v in service["volumes"])
-    assert {v["target"] for v in service["volumes"]} == {"/var/www/html/data", "/var/www/html/var", "/var/www/html/public/uploads"}
+    assert {v["target"] for v in service["volumes"]} == {"/var/www/html/data", "/var/www/html/var"}
     assert "no-new-privileges:true" in service["security_opt"]
     if name != "app":
         assert service["read_only"] is True
@@ -69,7 +69,7 @@ assert "no-new-privileges:true" in initializer["security_opt"]
 assert initializer["restart"] == "no"
 assert initializer["build"]["target"] == "app"
 assert initializer["environment"] == {"APP_ENV": "prod", "REFRESH_PACKAGED_DATA": "false"}
-assert {v["target"] for v in initializer["volumes"]} == {"/mnt/runalyze-volumes/" + name for name in ("data", "uploads", "app-var", "backup-var", "poster-var", "garmin-var")}
+assert {v["target"] for v in initializer["volumes"]} == {"/mnt/runalyze-volumes/" + name for name in ("data", "app-var", "backup-var", "poster-var", "garmin-var")}
 assert all(v["type"] == "volume" and v["volume"]["nocopy"] for v in initializer["volumes"])
 database_check = services["database-check"]
 assert database_check["user"] == "www-data"
@@ -78,6 +78,8 @@ assert database_check["cap_drop"] == ["ALL"]
 assert "no-new-privileges:true" in database_check["security_opt"]
 assert database_check["restart"] == "no"
 assert all(v["type"] == "volume" and v["volume"]["nocopy"] for v in database_check["volumes"])
+assert {v["target"] for v in database_check["volumes"]} == {"/var/www/html/data", "/var/www/html/var"}
+assert set(config["volumes"]) == {"app-data", "app-var", "backup-var", "poster-var", "garmin-var", "database-data", "redis-data"}
 assert database_check["command"] == ["bash", "docker/prepare-production-database.sh", "check"]
 assert database_check["depends_on"]["volume-init"]["condition"] == "service_completed_successfully"
 assert database_check["depends_on"]["db"]["condition"] == "service_healthy"

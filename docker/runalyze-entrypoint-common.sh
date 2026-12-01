@@ -49,7 +49,6 @@ runtime_directories=(
     var/poster
     var/queue
     var/sessions
-    public/uploads
 )
 
 create_runtime_directories() {
@@ -68,7 +67,7 @@ require_writable_runtime_directories() {
 
 grant_runtime_permissions() {
     # Only grant permissions to runtime paths, not to the web root or source assets.
-    local -a writable_paths=(data var public/uploads)
+    local -a writable_paths=(data var)
 
     chown -R www-data:www-data "${writable_paths[@]}" || true
     find "${writable_paths[@]}" -type d -exec chmod 2775 {} +

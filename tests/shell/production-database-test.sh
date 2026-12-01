@@ -31,7 +31,6 @@ maintenance() {
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
         --mount type=volume,target=/var/www/html/data \
         --mount type=volume,target=/var/www/html/var \
-        --mount type=volume,target=/var/www/html/public/uploads \
         -e APP_ENV=prod -e APP_DEBUG=0 -e UPDATE_DISABLED=yes -e MAIL_LOCALDOMAIN=https://runalyze.example.invalid \
         -e APP_SECRET=fixture-secret-not-for-real-use-0123456789 \
         -e DATABASE_HOST=db -e DATABASE_PORT=3306 \
