@@ -1,12 +1,24 @@
 # Development environment configuration
 
-The default Compose files are for development. They mount the checkout into the app and all workers. Start the stack with:
+The default Compose files are for development. They mount the checkout into the app and all workers. Only the app service builds the shared `localhost/runalyze43-full:dev` image; the workers reuse it without pulling or building it. The explicit local registry prefix prevents accidental lookup of the development image on a public registry.
+
+Build the image before the first startup and after changing build inputs (including Composer dependencies):
 
 ```sh
-docker compose up -d
+docker compose build app
+docker compose up -d --no-build
 ```
 
-With a compatible Podman Compose provider, use `podman compose` instead.
+With a compatible Podman Compose provider, use:
+
+```sh
+podman compose build app
+podman compose up -d --no-build
+```
+
+Run the startup command only if the build succeeds. Use `--profile garmin` before `up` to include the optional Garmin worker. Starting an individual worker also requires the shared image to exist locally. The explicit two-step workflow avoids relying on provider-specific ordering of builds and image resolution. It also avoids repeated builds of the same tag, a possible cause of a previously observed Podman Compose build failure. The exact cause of that failure was not established.
+
+Existing local Docker images with the old unqualified tag may remain until removed manually; do not prune persistent volumes. The image contents and the four specialized production targets are unchanged.
 
 ## Branch and release workflow
 
