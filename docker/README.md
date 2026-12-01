@@ -8,6 +8,14 @@ docker compose up -d
 
 With a compatible Podman Compose provider, use `podman compose` instead.
 
+## Branch and release workflow
+
+`develop` is the integration branch and intended repository default. `main` is the stable release branch. Start feature and fix branches from `develop` and open pull requests against it. Promote a tested development revision through a release pull request from `develop` to `main`. For an urgent production fix, branch from `main`, merge through a pull request into `main`, then merge the resulting `main` back into `develop` through a pull request. Preserve shared branch history; do not force-push either permanent branch. Prefer merge commits for promotion and back-merges so the common history is retained.
+
+CI runs on pushes to both permanent branches and on pull requests (including temporary stacked branches). The PHPUnit coverage gate compares against the exact pull request base commit; a missing cached baseline is recalculated. Pushes to either permanent branch save coverage keyed by the commit SHA. Existing static analysis, dependency audits and production image smoke tests remain required validation.
+
+Repository administrators should set `develop` as the default branch and enable rulesets for `main` and `develop` requiring pull requests, resolved conversations, successful required CI checks, and blocking force pushes and deletion. For a single maintainer, do not require an independent reviewer unless one is available. Configure the required checks only after the workflow has run successfully on the new targets. The conditional coverage-comment job is informational; the actual coverage gate runs in PHPUnit. Dependabot version updates follow the default branch; keep security updates enabled and review their target branches separately. No production publishing or deployment is enabled by this branch policy. The release pipeline is tracked in #448.
+
 ## Rootless Podman troubleshooting on openSUSE
 
 If the frontend container remains in the Created state and Podman reports a Conmon error, check the available cgroup controllers. A missing memory controller can prevent the frontend container from starting with its configured memory limits, while the other services still start.
