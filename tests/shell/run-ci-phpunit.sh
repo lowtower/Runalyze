@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 2 ]]; then
+    echo "Usage: $0 IMAGE CHECKOUT_DIRECTORY" >&2
+    exit 2
+fi
+
+image="$1"
+checkout="$(cd "$2" && pwd)"
+
+# GitHub Actions service containers expose MariaDB and Redis on the runner.
+# Keep the schema setup and PHPUnit in one container so they share /dev/shm.
+docker run --rm --network host --shm-size=512m \
+    --user "$(id -u):$(id -g)" \
+    --env HOME=/tmp --env COMPOSER_HOME=/tmp/composer \
+    --env TZ --env TEST_TIMEZONE --env DATABASE_PREFIX \
+    --env DB_TEST_HOST --env DB_TEST_PORT --env DB_TEST_USER --env DB_TEST_PASSWORD \
+    --env DB_UNITTEST_NAME --env DB_TEST_EMPTY_NAME \
+    --env TEST_SQLITE_PATH --env REDIS_URL --env MAILER_DSN \
+    --mount "type=bind,source=$checkout,target=/var/www/html" \
+    --workdir /var/www/html --entrypoint bash "$image" -euo pipefail -c '
+        # The development image sets APP_ENV=dev; use the checked-out Dotenv
+        # configuration, as on the previous host-based CI runner.
+        unset APP_ENV
+        export XDEBUG_MODE=off
+        SQLITE_MOD_SPATIALITE="$(dpkg -L libsqlite3-mod-spatialite | grep -m1 "/mod_spatialite.so$")"
+        export SQLITE_MOD_SPATIALITE
+        test -f "$SQLITE_MOD_SPATIALITE"
+        php -v
+        composer install --no-interaction --prefer-dist --no-progress --no-scripts
+        composer download:timezone-database
+        composer download:disposable-domains-list
+        composer download:tif-testfiles || true
+        composer test:setup
+        mkdir -p var/log var/coverage
+        composer test:coverage-clover
+    '
