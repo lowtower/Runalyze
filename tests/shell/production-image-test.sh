@@ -68,6 +68,30 @@ command=(bash -euc '
         [[ ! -w "$path" ]]
     done
     [[ ! -e public/uploads ]]
+    # Check the copied source tree before exercising runtime behavior.
+    for path in .env composer.json composer.lock symfony.lock dashboard.php \
+        inc/install/structure.sql src/Kernel.php bin/console \
+        call/perl/fittorunalyze.pl call/perl/ttbincnv \
+        config/bundles.php config/services.php config/routes.php \
+        docker/initialize-production-volumes.sh docker/prepare-production-database.sh \
+        docker/runalyze-entrypoint-common.sh public/index.php public/assets/css/runalyze-style.css; do
+        [[ -f "$path" && -r "$path" ]] || { echo "Missing required runtime file: $path" >&2; exit 1; }
+    done
+    for path in plugins lib migrations templates translations; do
+        [[ -d "$path" && -r "$path" ]] || { echo "Missing runtime directory: $path" >&2; exit 1; }
+    done
+    for path in .git .github .gitea .env.dev .env.test .env.test_empty .env.dist \
+        .env.compose.prod.example .env.local .env.local.php .env.prod.local \
+        auth.json Dockerfile docker-compose.yml docker-compose.prod.yaml \
+        docker-compose.override.yaml tests phpunit.xml.dist phpunit-baseline.xml \
+        phpstan.dist.neon rector.php ecs.php assets scripts docs node_modules \
+        package.json package-lock.json bin/deploy_rsa.enc bin/travis_build.sh \
+        bin/download-tif-testfiles.sh docker/setup-test-db.sh docker/mysql \
+        config/services_test.php config/services_test_empty.php \
+        config/packages/debug.php config/packages/liip_test_fixtures.php \
+        config/packages/web_profiler.php config/routes/web_profiler.php; do
+        [[ ! -e "$path" && ! -L "$path" ]] || { echo "Unexpected production file: $path" >&2; exit 1; }
+    done
     for path in data/sessions var/cache; do
         touch "$path/image-test"
         rm "$path/image-test"
