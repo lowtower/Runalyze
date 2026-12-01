@@ -58,7 +58,7 @@ validate_production_configuration() {
                 exit(1);
             }
         }
-    ' "$proxies"; then
+    ' -- "$proxies"; then
         log "ERROR: SYMFONY_TRUSTED_PROXIES must contain only explicit proxy IP addresses." >&2
         exit 1
     fi
