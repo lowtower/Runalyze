@@ -1,20 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Updating disposable email domains
-echo "Updating disposable email domains list ..."
-for i in {1..3}; do
-    tmp="./data/email/disposable-domains.txt"
-    domain="https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt"
-    if curl -fsSLo "$tmp" "$domain"; then
-        echo "✓ Updated disposable domains list successfully"
-        break
-    else
-        if [ $i -lt 3 ]; then
-            echo "⚠ Attempt $i failed, retrying in 5 seconds..."
-            sleep 5
-        else
-            echo "⚠ Could not update list, using existing version"
-        fi
-    fi
-done
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source bin/download-data-common.sh
+
+download_atomically data/email/disposable-domains.txt \
+    'https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.txt' \
+    validate_domain_list
