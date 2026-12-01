@@ -36,7 +36,7 @@ final class RestoreMigrationDatabasePrefixBindingPassTest extends TestCase
             spl_autoload_unregister($autoload);
         }
 
-        self::assertSame([], $definition->getBindings());
+        $this->assertSame([], $definition->getBindings());
     }
 
     public function testRestoresPrefixBindingForTaggedMigrationsWithoutReplacingExistingBindings(): void
@@ -55,10 +55,10 @@ final class RestoreMigrationDatabasePrefixBindingPassTest extends TestCase
         new RestoreMigrationDatabasePrefixBindingPass()->process($container);
 
         $bindings = $definition->getBindings();
-        self::assertSame($connectionBinding, $bindings[Connection::class]);
-        self::assertSame('%app.database_prefix%', $bindings['$DatabasePrefix']->getValues()[0]);
-        self::assertSame([], $withoutPrefix->getBindings());
-        self::assertSame([], $untagged->getBindings());
+        $this->assertSame($connectionBinding, $bindings[Connection::class]);
+        $this->assertSame('%app.database_prefix%', $bindings['$DatabasePrefix']->getValues()[0]);
+        $this->assertSame([], $withoutPrefix->getBindings());
+        $this->assertSame([], $untagged->getBindings());
     }
 }
 
@@ -67,6 +67,11 @@ final class MigrationWithPrefix extends AbstractMigration
     public function __construct(Connection $connection, LoggerInterface $logger, private readonly string $DatabasePrefix)
     {
         parent::__construct($connection, $logger);
+    }
+
+    public function getDescription(): string
+    {
+        return $this->DatabasePrefix;
     }
 
     public function up(Schema $schema): void {}
