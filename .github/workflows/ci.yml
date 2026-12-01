@@ -141,14 +141,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  production-images:
-    name: Production images (${{ matrix.group }})
+  build-production-images:
+    name: Build production images
+    outputs:
+      app-artifact: ${{ steps.app-artifact.outputs.artifact-id }}
+      workers-artifact: ${{ steps.workers-artifact.outputs.artifact-id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [app, workers]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -162,17 +161,83 @@ jobs:
           bash bin/download-timezone-sqlite.sh
           bash bin/download-disposable-email-domains.sh
 
-      - name: Build and verify production images
+      - name: Build each production target once
+        run: |
+          for target in app worker worker-poster worker-garmin; do
+            docker build --build-arg APP_ENV=prod --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --label "org.opencontainers.image.revision=$GITHUB_SHA" --target "$target" -t "runalyze-ci-$target:prod" .
+          done
+
+      - name: Package images for validation
+        run: |
+          for group in app workers; do
+            bash tests/shell/production-image-artifact.sh save "$RUNNER_TEMP/production-$group" "$group"
+          done
+
+      - name: Upload app image
+        id: app-artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-image-app-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-app/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload worker images
+        id: workers-artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-image-workers-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-workers/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  production-images:
+    name: Production images (${{ matrix.group }})
+    needs: build-production-images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [app, workers]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download app image
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.app-artifact }}
+          path: ${{ runner.temp }}/production-app
+
+      - name: Download worker images
+        if: matrix.group == 'workers'
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.workers-artifact }}
+          path: ${{ runner.temp }}/production-workers
+
+      - name: Load and verify image identity
         env:
           IMAGE_GROUP: ${{ matrix.group }}
         run: |
-          if [ "$IMAGE_GROUP" = app ]; then
-            bash tests/shell/production-image-test.sh app
+          bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-app" app
+          if [[ "$IMAGE_GROUP" == workers ]]; then
+            bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-workers" workers
+          fi
+
+      - name: Verify prebuilt production images
+        env:
+          IMAGE_GROUP: ${{ matrix.group }}
+        run: |
+          if [[ "$IMAGE_GROUP" == app ]]; then
+            bash tests/shell/production-image-test.sh app --no-build
           else
             for target in worker worker-poster worker-garmin; do
-              bash tests/shell/production-image-test.sh "$target"
+              bash tests/shell/production-image-test.sh "$target" --no-build
             done
-            docker build --build-arg APP_ENV=prod --target app -t runalyze-ci-app:prod .
             bash tests/shell/production-compose-startup-test.sh runalyze-ci-app:prod workers
           fi
 
@@ -365,6 +430,59 @@ jobs:
             echo "::error::Statement coverage decreased or could not be determined."
             exit 1
           fi
+
+  publish-production-images:
+    name: Publish tested production images
+    needs: [build-production-images, production-images, qa, dependency-audit, tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GHCR_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release-publishing
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout trusted release revision
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download tested app image
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.app-artifact }}
+          path: ${{ runner.temp }}/production-app
+
+      - name: Download tested worker images
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.workers-artifact }}
+          path: ${{ runner.temp }}/production-workers
+
+      - name: Load and verify tested image identities
+        run: |
+          bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-app" app
+          bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-workers" workers
+
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publish and verify production image digests
+        run: bash .github/scripts/publish-production-images.sh "$RUNNER_TEMP/production-manifest"
+
+      - name: Upload production image manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-image-manifest-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/production-manifest/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Logout from GHCR
+        if: always()
+        run: docker logout ghcr.io
 
   coverage-comment:
     name: Publish coverage report
