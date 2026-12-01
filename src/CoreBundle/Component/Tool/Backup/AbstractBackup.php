@@ -4,12 +4,15 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
 use Runalyze\Util\File\GZipWriter;
 use Symfony\Component\Filesystem\Filesystem;
+use Throwable;
 
 abstract class AbstractBackup
 {
     protected GZipWriter $Writer;
 
     protected string $Filename;
+
+    private readonly string $temporaryFilename;
 
     public function __construct(
         string $filename,
@@ -18,7 +21,16 @@ abstract class AbstractBackup
         protected string $Prefix,
         protected string $RunalyzeVersion
     ) {
-        $this->Writer = new GZipWriter(md5($filename));
+        $filesystem = new Filesystem();
+        $this->temporaryFilename = $filesystem->tempnam(dirname($filename), '.backup-', '.tmp');
+
+        try {
+            $this->Writer = new GZipWriter($this->temporaryFilename);
+        } catch (Throwable $exception) {
+            $filesystem->remove($this->temporaryFilename);
+            throw $exception;
+        }
+
         $this->Filename = $filename;
     }
 
@@ -28,51 +40,57 @@ abstract class AbstractBackup
             $this->PDO->stopAddingAccountID();
         }
 
-        $this->startBackup();
+        $filesystem = new Filesystem();
 
-        // REMINDER: think about required order, e.g.
-        // - plugin before plugin_conf
-        // - sport/type/route before training
-        // - training before trackdata/swimdata/hrv
-        // - equipment_Type before equipment_sport before equipment before activity_equipment
-        // - tag before activity_tag
-        $Tables = [
-            $this->Prefix . 'account',
-            $this->Prefix . 'conf',
-            $this->Prefix . 'dataset',
-            $this->Prefix . 'plugin',
-            $this->Prefix . 'plugin_conf',
-            $this->Prefix . 'sport',
-            $this->Prefix . 'type',
-            $this->Prefix . 'user',
-            $this->Prefix . 'route',
-            $this->Prefix . 'training',
-            $this->Prefix . 'trackdata',
-            $this->Prefix . 'swimdata',
-            $this->Prefix . 'hrv',
-            $this->Prefix . 'equipment_type',
-            $this->Prefix . 'equipment_sport',
-            $this->Prefix . 'equipment',
-            $this->Prefix . 'equipment_to_sport',
-            $this->Prefix . 'activity_equipment',
-            $this->Prefix . 'tag',
-            $this->Prefix . 'activity_tag',
-            $this->Prefix . 'raceresult',
-        ];
+        try {
+            $this->startBackup();
 
-        foreach ($Tables as $TableName) {
-            $this->saveTableRows($TableName);
+            // REMINDER: think about required order, e.g.
+            // - plugin before plugin_conf
+            // - sport/type/route before training
+            // - training before trackdata/swimdata/hrv
+            // - equipment_Type before equipment_sport before equipment before activity_equipment
+            // - tag before activity_tag
+            $Tables = [
+                $this->Prefix . 'account',
+                $this->Prefix . 'conf',
+                $this->Prefix . 'dataset',
+                $this->Prefix . 'plugin',
+                $this->Prefix . 'plugin_conf',
+                $this->Prefix . 'sport',
+                $this->Prefix . 'type',
+                $this->Prefix . 'user',
+                $this->Prefix . 'route',
+                $this->Prefix . 'training',
+                $this->Prefix . 'trackdata',
+                $this->Prefix . 'swimdata',
+                $this->Prefix . 'hrv',
+                $this->Prefix . 'equipment_type',
+                $this->Prefix . 'equipment_sport',
+                $this->Prefix . 'equipment',
+                $this->Prefix . 'equipment_to_sport',
+                $this->Prefix . 'activity_equipment',
+                $this->Prefix . 'tag',
+                $this->Prefix . 'activity_tag',
+                $this->Prefix . 'raceresult',
+            ];
+
+            foreach ($Tables as $TableName) {
+                $this->saveTableRows($TableName);
+            }
+
+            $this->finishBackup();
+
+            $this->Writer->finish();
+            $filesystem->rename($this->temporaryFilename, $this->Filename);
+        } finally {
+            if ($this->PDO instanceof \PDOforRunalyze) {
+                $this->PDO->startAddingAccountID();
+            }
+
+            $this->Writer->finish();
+            $filesystem->remove($this->temporaryFilename);
         }
-
-        $this->finishBackup();
-
-        if ($this->PDO instanceof \PDOforRunalyze) {
-            $this->PDO->startAddingAccountID();
-        }
-
-        $this->Writer->finish();
-        $fs = new Filesystem();
-        $fs->rename(md5($this->Filename), $this->Filename);
     }
 
     protected function startBackup() {}

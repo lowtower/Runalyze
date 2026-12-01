@@ -131,6 +131,8 @@ jobs:
             for target in worker worker-poster worker-garmin; do
               bash tests/shell/production-image-test.sh "$target"
             done
+            docker build --build-arg APP_ENV=prod --target app -t runalyze-ci-app:prod .
+            bash tests/shell/production-compose-startup-test.sh runalyze-ci-app:prod workers
           fi
 
   tests:

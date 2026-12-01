@@ -53,6 +53,7 @@ RUN ln -snf /usr/share/zoneinfo/Europe/Berlin /etc/localtime; \
 COPY --from=php_extension_installer /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions \
     bcmath \
+    gettext \
     intl \
     pdo_mysql \
     opcache

@@ -3,6 +3,11 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 image="${1:?Specify the already built production app image}"
+mode="${2:-http}"
+case "$mode" in
+    http|workers) ;;
+    *) echo "Unsupported smoke test mode: $mode" >&2; exit 1 ;;
+esac
 docker image inspect "$image" >/dev/null
 
 # Isolate this test from any existing development or production project.
@@ -12,6 +17,7 @@ project="runalyze-startup-ci-$$-${suffix,,}"
 tag="$project"
 tagged_image="runalyze-app:$tag"
 proxy_name="$project-proxy"
+worker_images=()
 
 # The fixture file must take precedence over any inherited deployment values.
 while IFS='=' read -r name value; do
@@ -30,22 +36,35 @@ PROD_IMAGE_TAG=$tag
 EOF
 
 compose=(docker compose --project-name "$project" --env-file "$tmp/prod.env" -f docker-compose.prod.yaml)
+if [[ "$mode" == workers ]]; then
+    compose+=(--profile garmin)
+fi
 cleanup() {
     local status=$?
     if [[ "$status" != 0 ]]; then
         "${compose[@]}" ps -a >&2 || true
         "${compose[@]}" logs --no-color volume-init database-check app >&2 || true
+        if [[ "$mode" == workers ]]; then
+            "${compose[@]}" logs --no-color worker-backup worker-poster worker-garmin >&2 || true
+        fi
         docker inspect --format '{{json .State}}' "$proxy_name" >&2 || true
         docker logs "$proxy_name" >&2 || true
     fi
     docker rm -f "$proxy_name" >/dev/null 2>&1 || true
     "${compose[@]}" down --volumes --remove-orphans >&2 || true
-    docker image rm "$tagged_image" >/dev/null 2>&1 || true
+    docker image rm "$tagged_image" "${worker_images[@]}" >/dev/null 2>&1 || true
     rm -rf "$tmp"
 }
 trap cleanup EXIT
 
 docker tag "$image" "$tagged_image"
+if [[ "$mode" == workers ]]; then
+    for target in worker worker-poster worker-garmin; do
+        docker image inspect "runalyze-ci-$target:prod" >/dev/null
+        worker_images+=("runalyze-$target:$tag")
+        docker tag "runalyze-ci-$target:prod" "runalyze-$target:$tag"
+    done
+fi
 "${compose[@]}" pull db redis
 
 container_id() {
@@ -97,6 +116,141 @@ app_id="$(container_id app)"
 '
 
 echo 'Production Compose startup dependency checks passed.'
+
+
+create_smoke_account() {
+# Create a test-only account through the existing Doctrine entity and
+# registration component. The fixture is passed to the production image on
+# stdin, not installed into the image or exposed through a web endpoint.
+"${compose[@]}" run -T --rm --no-deps --pull never database-check php <<'PHP'
+<?php
+require 'vendor/autoload.php';
+
+new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
+$kernel = new App\Kernel('prod', false);
+$kernel->boot();
+$manager = $kernel->getContainer()->get('doctrine')->getManager();
+$account = new Runalyze\Bundle\CoreBundle\Entity\Account()
+    ->setUsername('smoke_user')
+    ->setMail('smoke_user@example.invalid');
+$hasher = new Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher(
+    new Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory([
+        Runalyze\Bundle\CoreBundle\Entity\Account::class => ['algorithm' => 'auto'],
+    ])
+);
+$registration = new Runalyze\Bundle\CoreBundle\Component\Account\Registration($manager, $hasher);
+$registration->setAccount($account);
+$registration->setPassword('fixture-login-password');
+$registration->registerAccount();
+$kernel->shutdown();
+PHP
+}
+
+if [[ "$mode" == workers ]]; then
+    create_smoke_account
+
+    # Dispatch through the real application bus, not synthetic transport rows.
+    "${compose[@]}" run -T --rm --no-deps --pull never database-check php <<'PHP'
+<?php
+require 'vendor/autoload.php';
+
+new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
+$kernel = new App\Kernel('prod', false);
+$kernel->boot();
+$container = $kernel->getContainer();
+$manager = $container->get('doctrine')->getManager();
+$account = $manager->getRepository(Runalyze\Bundle\CoreBundle\Entity\Account::class)
+    ->findOneBy(['username' => 'smoke_user']);
+$sport = $manager->getRepository(Runalyze\Bundle\CoreBundle\Entity\Sport::class)
+    ->findOneBy(['account' => $account, 'name' => 'Running']);
+if ($account === null || $sport === null) {
+    throw new RuntimeException('Missing smoke test account or sport.');
+}
+$bus = $container->get('messenger.default_bus');
+$bus->dispatch(new Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage($account->getId(), 'json'));
+$bus->dispatch(new Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage(
+    $account->getId(), 2024, ['circular'], $sport->getId(), 'Smoke test', 'A2',
+    '#000000', '#FF0000', '#FFFFFF', '#00FF00'
+));
+$kernel->shutdown();
+PHP
+
+    query_db() {
+        "${compose[@]}" exec -T db bash -euc '
+            MYSQL_PWD="$MARIADB_PASSWORD" mariadb --batch --skip-column-names \
+                --user="$MARIADB_USER" --database="$MARIADB_DATABASE" --execute="$1"
+        ' _ "$1"
+    }
+
+    [[ "$(query_db "SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'backup'")" == 1 ]]
+    [[ "$(query_db "SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'poster'")" == 1 ]]
+
+    # Dependencies are already ready. Do not rerun the volume initializer
+    # while the app is running. Use the actual image CMDs, without overrides.
+    timeout 240 "${compose[@]}" up -d --no-deps --no-build --pull never worker-backup worker-poster worker-garmin
+
+    assert_worker_running() {
+        local queue="$1" id
+        id="$(container_id "worker-$queue")"
+        [[ -n "$id" ]]
+        [[ "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "$id")" == 'true 0' ]]
+        docker inspect "$id" | python3 -c '
+import json
+import sys
+container = json.load(sys.stdin)[0]
+assert container["Config"]["Cmd"][:4] == ["php", "bin/console", "messenger:consume", sys.argv[1]]
+assert container["Config"]["User"] == "www-data"
+assert container["HostConfig"]["ReadonlyRootfs"]
+assert container["HostConfig"]["CapDrop"] == ["ALL"]
+assert len(container["Mounts"]) == 3
+assert all(mount["Type"] == "volume" for mount in container["Mounts"])
+' "$queue"
+        "${compose[@]}" exec -T "worker-$queue" bash -euc '
+            [[ "$(id -u)" == "$(id -u www-data)" ]]
+            grep -Eq "^CapEff:[[:space:]]+0+$" /proc/1/status
+            grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/1/status
+            [[ ! -w public/index.php ]]
+        '
+    }
+
+    # The fixture contains no GPS activities. The poster handler must report
+    # STATE_FAILED (no data), acknowledge the message and clean its JSON files.
+    # The backup handler must generate a real archive for the registered user.
+    for ((attempt=0; attempt<90; attempt++)); do
+        if [[ "$(query_db 'SELECT COUNT(*) FROM messenger_messages')" == 0 ]] &&
+           [[ "$(query_db 'SELECT COUNT(*) FROM runalyze_notification WHERE messageType = 3')" == 1 ]] &&
+           [[ "$(query_db "SELECT COUNT(*) FROM runalyze_notification WHERE messageType = 2 AND data = '2'")" == 1 ]]; then
+            break
+        fi
+        sleep 2
+    done
+    [[ "$(query_db 'SELECT COUNT(*) FROM messenger_messages')" == 0 ]]
+    [[ "$(query_db 'SELECT COUNT(*) FROM runalyze_notification WHERE messageType = 3')" == 1 ]]
+    [[ "$(query_db "SELECT COUNT(*) FROM runalyze_notification WHERE messageType = 2 AND data = '2'")" == 1 ]]
+    for queue in backup poster garmin; do
+        assert_worker_running "$queue"
+    done
+
+    # Read the worker's actual output from the Apache container through the
+    # shared data volume. No source mount or privileged command is used.
+    "${compose[@]}" exec -T --user www-data app bash -euc '
+        shopt -s nullglob
+        archives=(data/backup-tool/backup/*-runalyze-backup-*.json.gz)
+        [[ "${#archives[@]}" == 1 ]]
+        gzip -t "${archives[0]}"
+        gzip -dc "${archives[0]}" > /tmp/smoke-backup.json
+        grep -Fq '\''{"TABLE":"runalyze_sport"}'\'' /tmp/smoke-backup.json
+        grep -Fq '\''"name":"Running"'\'' /tmp/smoke-backup.json
+        rm /tmp/smoke-backup.json
+        [[ -z "$(find data/backup-tool/backup -name ".backup-*.tmp" -print -quit)" ]]
+    '
+    "${compose[@]}" exec -T worker-poster bash -euc '
+        [[ -d var/tmp && -z "$(find var/tmp -mindepth 1 -print -quit)" ]]
+    '
+    echo 'Production worker queue, backup archive and poster no-data checks passed.'
+    exit 0
+fi
+
 
 # Wait for the real Apache healthcheck, which uses the configured public Host.
 wait_for_app() {
@@ -212,31 +366,7 @@ tls_request 200 /en/login \
     -H 'X-Forwarded-Port: 1234' -H 'Forwarded: proto=http;host=unexpected.example.invalid'
 grep -Fq "<base href=\"$origin/\">" "$tmp/body"
 
-# Create a test-only account through the existing Doctrine entity and
-# registration component. The fixture is passed to the production image on
-# stdin, not installed into the image or exposed through a web endpoint.
-"${compose[@]}" run -T --rm --no-deps --pull never database-check php <<'PHP'
-<?php
-require 'vendor/autoload.php';
-
-new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
-$kernel = new App\Kernel('prod', false);
-$kernel->boot();
-$manager = $kernel->getContainer()->get('doctrine')->getManager();
-$account = new Runalyze\Bundle\CoreBundle\Entity\Account()
-    ->setUsername('smoke_user')
-    ->setMail('smoke_user@example.invalid');
-$hasher = new Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher(
-    new Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory([
-        Runalyze\Bundle\CoreBundle\Entity\Account::class => ['algorithm' => 'auto'],
-    ])
-);
-$registration = new Runalyze\Bundle\CoreBundle\Component\Account\Registration($manager, $hasher);
-$registration->setAccount($account);
-$registration->setPassword('fixture-login-password');
-$registration->registerAccount();
-$kernel->shutdown();
-PHP
+create_smoke_account
 
 # Submit the actual token rendered by the form. Symfony's stateless
 # authenticate token also checks the browser's Origin/Referer.
