@@ -228,4 +228,13 @@ env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=worker APP_EN
     bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1
 grep -Fxq 'setpriv --no-new-privs -- true' "$tmp/calls"
 
+# Production startup diagnostics must not corrupt machine-readable command output.
+for role in app worker; do
+    env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$role" APP_ENV=prod \
+        APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$valid_origin" \
+        bash "$tmp/runalyze-entrypoint.sh" printf '%s\n' '{"status":"ok"}' > "$tmp/stdout" 2> "$tmp/stderr"
+    [[ "$(cat "$tmp/stdout")" == '{"status":"ok"}' ]]
+    grep -Fq "Starting production role '$role'." "$tmp/stderr"
+done
+
 echo 'Entrypoint restart, permission-scope, dependency and privilege tests passed.'

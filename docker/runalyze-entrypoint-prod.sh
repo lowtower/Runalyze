@@ -92,5 +92,5 @@ initialize_production() {
         exit 1
     fi
 
-    log "Starting production role '${ENTRYPOINT_ROLE}'."
+    log "Starting production role '${ENTRYPOINT_ROLE}'." >&2
 }
