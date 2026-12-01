@@ -291,9 +291,9 @@ prod=(docker compose --env-file .env.compose.prod.local -f docker-compose.prod.y
 # If Garmin synchronization is enabled:
 # "${prod[@]}" --profile garmin build worker-garmin
 "${prod[@]}" up -d --wait --wait-timeout 180 db redis
-"${prod[@]}" run --rm --no-deps --no-build volume-init
+"${prod[@]}" run --rm --no-deps --pull never volume-init
 # Fresh empty database only:
-"${prod[@]}" run --rm --no-deps --no-build database-check bash docker/prepare-production-database.sh install
+"${prod[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh install
 "${prod[@]}" up -d --no-build
 "${prod[@]}" ps -a
 ```
