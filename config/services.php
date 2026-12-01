@@ -155,12 +155,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('redis.default.dsn', '%env(string:REDIS_URL)%');
 
-    $parameters->set('router.request_context.host', 'localhost');
-
-    $parameters->set('router.request_context.scheme', 'http');
-
-    $parameters->set('router.request_context.base_url', '');
-
     $parameters->set('session.handler_id', 'session.handler.native_file');
 
     $services = $containerConfigurator->services();
@@ -228,8 +222,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(LegacyCache::class)
         ->arg('$path', '%app.data_directory%');
 
-    $services->set(LoadAccountData::class)
-        ->tag('doctrine.fixture.orm');
+    if (in_array($containerConfigurator->env(), ['dev', 'test', 'test_empty'], true)) {
+        $services->set(LoadAccountData::class)
+            ->tag('doctrine.fixture.orm');
+    }
 
 
 

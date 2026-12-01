@@ -84,11 +84,11 @@ assert_preserved
 [[ -f data/cache/.gitignore && -f var/cache/.gitkeep ]]
 [[ -f var/.entrypoint-cache-ready ]]
 
-grep -Fxq 'chown -R www-data:www-data data var public/uploads' "$tmp/calls"
-grep -Fxq 'chmod 2775 data var public/uploads' "$tmp/calls" || grep -Eq '^chmod 2775 .*public/uploads' "$tmp/calls"
-grep -Fxq 'chmod 664 public/uploads/marker' "$tmp/calls" || grep -Eq '^chmod 664 .*public/uploads/marker' "$tmp/calls"
+grep -Fxq 'chown -R www-data:www-data data var' "$tmp/calls"
+grep -Eq '^chmod 2775 .*data.*var' "$tmp/calls"
+grep -Eq '^chmod 664 .*data/sessions/marker' "$tmp/calls"
 [[ "$(grep -c '^setfacl ' "$tmp/calls")" -eq 4 ]]
-if grep -E '^(chown|chmod|setfacl) .* (public|public/index\.php)( |$)' "$tmp/calls"; then
+if grep -E '^(chown|chmod|setfacl) .* (public|public/[^ ]+)( |$)' "$tmp/calls"; then
     echo 'Unexpected permission change outside the writable paths.' >&2
     exit 1
 fi
@@ -166,6 +166,7 @@ printf 'prod\n' > "$tmp/build-env"
 # Synthetic values only; no real credentials are used.
 valid_secret=fixture-secret-not-for-real-use-0123456789
 valid_password=fixture-database-password
+valid_origin=https://runalyze.example.invalid
 
 for role in app worker; do
     assert_startup_rejected 'APP_DEBUG=0' ENTRYPOINT_ROLE="$role" APP_ENV=prod
@@ -174,15 +175,20 @@ for role in app worker; do
     assert_startup_rejected 'APP_SECRET' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET=short
     assert_startup_rejected 'APP_SECRET' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET=62c82650eba513817df5fe826747ec32
     assert_startup_rejected 'DATABASE_PASSWORD' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret"
-    for password in runalyze root password changeme '   '; do
+    for password in runalyze root password changeme short "$valid_secret" '   '; do
         assert_startup_rejected 'DATABASE_PASSWORD' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$password"
+    done
+    assert_startup_rejected 'UPDATE_DISABLED=yes' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password"
+    assert_startup_rejected 'UPDATE_DISABLED=yes' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=no
+    for url in '' http://runalyze.example.invalid https://runalyze.example.invalid/path https://runalyze.example.invalid:99999; do
+        assert_startup_rejected 'MAIL_LOCALDOMAIN' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$url"
     done
 done
 
 for role in worker app; do
     : > "$tmp/calls"
     env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$role" APP_ENV=prod \
-        APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
+        APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$valid_origin" \
         bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1 || {
         cat "$tmp/output" >&2
         exit 1
@@ -207,7 +213,7 @@ done
 rmdir var/queue
 : > "$tmp/calls"
 if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=worker APP_ENV=prod \
-    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
+    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$valid_origin" \
     bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1; then
     echo 'Expected startup to reject an unprovisioned runtime directory.' >&2
     exit 1
@@ -218,8 +224,25 @@ mkdir var/queue
 
 : > "$tmp/calls"
 env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=worker APP_ENV=prod TEST_UID=33 \
-    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
+    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$valid_origin" \
     bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1
 grep -Fxq 'setpriv --no-new-privs -- true' "$tmp/calls"
+
+# Production startup diagnostics must not corrupt machine-readable command output.
+for role in app worker; do
+    env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$role" APP_ENV=prod \
+        APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$valid_origin" \
+        bash "$tmp/runalyze-entrypoint.sh" printf '%s\n' '{"status":"ok"}' > "$tmp/stdout" 2> "$tmp/stderr"
+    [[ "$(cat "$tmp/stdout")" == '{"status":"ok"}' ]]
+    grep -Fq "Starting production role '$role'." "$tmp/stderr"
+done
+
+# Existing legacy upload contents are preserved, but a fresh startup must
+# not recreate the retired directory.
+mv public/uploads "$tmp/retired-uploads"
+printf 'dev\n' > "$tmp/build-env"
+run_entrypoint app
+[[ ! -e public/uploads ]]
+grep -Fxq 'marker: public/uploads' "$tmp/retired-uploads/marker"
 
 echo 'Entrypoint restart, permission-scope, dependency and privilege tests passed.'
