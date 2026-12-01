@@ -57,12 +57,19 @@ for id in "$database" "$redis"; do
         fail 'Database and Redis must have completed a clean shutdown.'
 done
 
-app_reference="$(sed -n 's/^PROD_APP_IMAGE=//p' "$root/release.env")"
-[[ "$app_reference" =~ ^ghcr\.io/[a-z0-9_.-]+/[a-z0-9_.-]+-app@sha256:[0-9a-f]{64}$ ]] ||
-    fail 'Expected an immutable application image reference.'
-app_image="$("$engine" image inspect --format '{{.Id}}' "$app_reference")"
+release_image() {
+    local variable="$1" reference id
+    reference="$(sed -n "s/^$variable=//p" "$root/release.env")"
+    [[ "$reference" =~ ^ghcr\.io/[a-z0-9_.-]+/[a-z0-9_.-]+@sha256:[0-9a-f]{64}$ ]] ||
+        fail "Expected an immutable reference for $variable."
+    id="$("$engine" image inspect --format '{{.Id}}' "$reference")"
+    [[ "${id#sha256:}" =~ ^[0-9a-f]{64}$ ]] || fail "Invalid image ID for $variable."
+    printf '%s\n' "$id"
+}
+
+app_image="$(release_image PROD_APP_IMAGE)"
 actual_image="$("$engine" inspect --format '{{.Image}}' "$app")"
-[[ "${app_image#sha256:}" == "${actual_image#sha256:}" && "${app_image#sha256:}" =~ ^[0-9a-f]{64}$ ]] ||
+[[ "${app_image#sha256:}" == "${actual_image#sha256:}" ]] ||
     fail 'The selected release does not match the existing app container.'
 
 declare -A volumes
@@ -106,7 +113,16 @@ for service in app db redis worker-backup worker-poster worker-garmin; do
     fi
     [[ "$id" =~ ^[0-9a-f]{12,64}$ ]] || fail "Expected one existing $service container."
     image="$("$engine" inspect --format '{{.Image}}' "$id")"
+    case "$service" in
+        app) expected="$app_image" ;;
+        worker-backup) expected="$(release_image PROD_BACKUP_IMAGE)" ;;
+        worker-poster) expected="$(release_image PROD_POSTER_IMAGE)" ;;
+        worker-garmin) expected="$(release_image PROD_GARMIN_IMAGE)" ;;
+        db|redis) expected="$image" ;;
+    esac
+    [[ "${expected#sha256:}" == "${image#sha256:}" ]] || fail "Release image mismatch for $service."
     printf '%s_image=%s\n' "$service" "$image" >> "$temporary/metadata.txt"
+    "$engine" image inspect --format "{{json .RepoDigests}}" "$image" > "$temporary/$service-repo-digests.json"
 done
 cp -- "$root/images.json" "$root/release.env" "$root/docker-compose.prod.yaml" "$temporary/"
 
@@ -126,7 +142,7 @@ done
 assert_offline
 (
     cd "$temporary"
-    sha256sum -- *.tar.gz metadata.txt images.json release.env docker-compose.prod.yaml > SHA256SUMS
+    sha256sum -- *.tar.gz *-repo-digests.json metadata.txt images.json release.env docker-compose.prod.yaml > SHA256SUMS
     sha256sum --strict --check SHA256SUMS >&2
 )
 [[ ! -e "$final" ]] || fail 'Backup destination already exists.'
