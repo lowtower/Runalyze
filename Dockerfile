@@ -11,6 +11,34 @@ FROM docker.io/composer/composer:2 AS composer
 FROM docker.io/mlocati/php-extension-installer:latest AS php_extension_installer
 
 ###############################################################################
+# Application sources: production is an explicit allowlist, development
+# retains the broad checkout copy. Both app and worker images use this tree.
+###############################################################################
+FROM scratch AS sources-dev
+COPY --link . /sources/
+
+FROM scratch AS sources-prod
+COPY .env composer.json composer.lock symfony.lock dashboard.php /sources/
+COPY inc/ /sources/inc/
+COPY plugins/ /sources/plugins/
+COPY src/ /sources/src/
+COPY lib/ /sources/lib/
+COPY call/ /sources/call/
+COPY migrations/ /sources/migrations/
+COPY templates/ /sources/templates/
+COPY translations/ /sources/translations/
+COPY public/ /sources/public/
+COPY config/bundles.php config/locales.php config/preload.php config/reference.php config/routes.php config/services.php /sources/config/
+COPY config/packages/cache.php config/packages/csrf.php config/packages/doctrine.php config/packages/doctrine_migrations.php config/packages/framework.php config/packages/http_discovery.php config/packages/mailer.php config/packages/messenger.php config/packages/monolog.php config/packages/property_info.php config/packages/reprise.yaml config/packages/routing.php config/packages/security.php config/packages/snc_redis.php config/packages/translation.php config/packages/twig.php config/packages/validator.php /sources/config/packages/
+COPY config/routes/framework.php config/routes/security.php /sources/config/routes/
+COPY bin/console bin/download-data-common.sh bin/download-disposable-email-domains.sh bin/download-timezone-sqlite.sh /sources/bin/
+COPY data/timezone.sqlite /sources/data/timezone.sqlite
+COPY data/email/disposable-domains.txt /sources/data/email/disposable-domains.txt
+COPY docker/initialize-production-volumes.sh docker/prepare-production-database.sh docker/prepare-production-permissions.sh docker/remove-production-build-tools.sh docker/runalyze-entrypoint-common.sh /sources/docker/
+
+FROM sources-${APP_ENV} AS application-sources
+
+###############################################################################
 # Shared CLI Base (workers)
 ###############################################################################
 FROM docker.io/php:$PHP_VERSION-cli AS base
@@ -65,7 +93,7 @@ WORKDIR /var/www/html
 # generation is skipped until the sources for the inc/ classmap have been
 # copied (see the dump-autoload step below).
 COPY --from=composer /usr/bin/composer /usr/bin/composer
-COPY --link composer.* ./
+COPY composer.json composer.lock ./
 RUN set -eux; \
     mkdir -p inc; \
     if [ "$APP_ENV" = "dev" ]; then \
@@ -75,8 +103,8 @@ RUN set -eux; \
     fi; \
     composer --version
 
-# Copy/link sources
-COPY --link . ./
+# Copy the selected source tree without linked COPY layers in production.
+COPY --from=application-sources /sources/ ./
 
 # Production builds require explicitly provisioned runtime data in the build context.
 RUN if [ "$APP_ENV" = "prod" ]; then \
@@ -286,7 +314,7 @@ ARG APP_ENV
 # prod, and no swallowed failures (set -eux). Autoload generation is
 # skipped until the sources for the inc/ classmap have been copied
 # (see the dump-autoload step below).
-COPY --link composer.* ./
+COPY composer.json composer.lock ./
 RUN set -eux; \
     mkdir -p inc; \
     if [ "$APP_ENV" = "dev" ]; then \
@@ -296,8 +324,8 @@ RUN set -eux; \
     fi; \
     composer --version
 
-# Copy/link sources
-COPY --link . ./
+# Copy the selected source tree without linked COPY layers in production.
+COPY --from=application-sources /sources/ ./
 
 # Production builds require explicitly provisioned runtime data in the build context.
 RUN if [ "$APP_ENV" = "prod" ]; then \
