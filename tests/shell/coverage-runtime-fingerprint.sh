@@ -13,8 +13,9 @@ image="${1:?Usage: coverage-runtime-fingerprint.sh IMAGE}"
         php -v
         php -i | sed -E "/^(PHP Version|PHP API|Zend Extension|PHP Extension|Thread Safety|Debug Build|Configure Command) /!d"
         dpkg-query -W -f="\${Package} \${Version}\\n" | LC_ALL=C sort
-        find /usr/local/etc/php /usr/local/lib/php/extensions -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
-        sha256sum /usr/local/bin/php /usr/bin/composer
+        php -r '"'"'foreach (get_loaded_extensions() as $name) { echo $name, " ", phpversion($name), PHP_EOL; }'"'"' | LC_ALL=C sort
+        find /usr/local/etc/php -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+        composer --version
     '
     # Include the runner kernel, test-service images and execution contract.
     uname -r
