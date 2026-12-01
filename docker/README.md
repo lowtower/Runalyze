@@ -136,7 +136,7 @@ for target in app worker worker-poster worker-garmin; do
 done
 ```
 
-These checks do not start a live database, Redis, Apache HTTP server or queue consumer. Full deployment and end-to-end smoke tests remain separate. The first builds may expose pre-existing image dependency problems.
+The image tests now also boot the production kernel, exercise database maintenance against MariaDB, and check the standalone Compose startup dependency graph with real MariaDB, Redis and Apache containers. Full HTTP, TLS and queue smoke tests remain separate.
 
 ## External runtime data
 
@@ -149,7 +149,7 @@ composer download:disposable-domains-list
 
 The timezone download reuses an existing nonempty SQLite database only if its integrity and required `tz_world` data pass validation. To replace a valid database, provision a new copy in a separate checkout or staging directory and verify it before deployment. The domain-list command explicitly refreshes the list. Both commands download to a temporary file in the destination directory, validate the result and atomically replace the destination only on success. A failed download returns a nonzero exit status and leaves the existing file unchanged. Development startup logs a warning and continues if either operation fails.
 
-Production builds require nonempty `data/timezone.sqlite` and `data/email/disposable-domains.txt` in the build context. These data files must remain available at runtime, including when a volume masks the image's `data/` directory. Do not mount an empty data directory without provisioning these files. Deployment/volume initialization will be defined in the production Compose work. Rebuild and redeploy to roll out an updated data snapshot; do not rely on startup network requests. The upstream URLs are not immutable or cryptographically pinned; record and review the data snapshot/checksums when preparing a production release.
+Production builds require nonempty `data/timezone.sqlite` and `data/email/disposable-domains.txt` in the build context. These data files must remain available at runtime, including when a volume masks the image's `data/` directory. Do not mount an empty data directory without provisioning these files. The production Compose volume initializer seeds these files before application startup. Rebuild and redeploy to roll out an updated data snapshot; do not rely on startup network requests. The upstream URLs are not immutable or cryptographically pinned; record and review the data snapshot/checksums when preparing a production release.
 
 ## Restart behavior
 
@@ -193,7 +193,7 @@ Variables explicitly injected by Compose (including database credentials, test d
 
 The test setup script defaults to the dedicated `db-test` service, never to `db`. It recreates the two configured test databases. For tests outside Compose, explicitly set `DB_TEST_HOST` and `DB_TEST_PORT` in the shell, along with any custom test database names and credentials. Use the same values for setup and PHPUnit. Never point test setup at a production database server. Both test environments disable mail and live Overpass requests by default. PHPUnit also sets its own application environment and mail transport. The local Compose and Symfony files are excluded from Git and the image build context.
 
-## Standalone production deployment (in progress)
+## Standalone production deployment
 
 Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It uses the four production image targets, no source/vendor bind mounts, no development tools, and no published database or Redis ports. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.
 
@@ -209,11 +209,11 @@ docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml co
 
 Use the same explicit file and project name for every production command. Variables beginning with `PROD_` are intentionally separate from development defaults. Only mapped variables are injected into containers; the database root password is passed only to MariaDB. Compose interpolation uses the host environment first. Never publish resolved Compose configuration containing credentials. Environment variables remain visible to users who can inspect the containers. The local file is excluded by the existing `.env.*.local` rules.
 
-The app and workers share named data and upload volumes, with separate named var volumes to avoid sharing Symfony caches across containers. Runtime restrictions, additional startup validation and reverse proxy configuration are described below. The volume-init service runs before the app and workers; it seeds their named volumes as described below. Do not start a public production deployment from this initial configuration before those steps and integration tests are complete. Mail delivery is disabled until configured; registration and web setup/update are disabled by default.
+The app and workers share named data and upload volumes, with separate named var volumes to avoid sharing Symfony caches across containers. Runtime restrictions, additional startup validation and reverse proxy configuration are described below. The volume-init service runs before the app and workers; it seeds their named volumes as described below. Validate the complete deployment on the target host before exposing it publicly; HTTP/TLS and queue smoke tests remain separate. Mail delivery is disabled until configured; registration and web setup/update are disabled by default.
 
 ### Production volume initialization
 
-The one-shot `volume-init` service mounts all six application volumes at separate paths, with copy-up disabled. It uses the app image's unmasked `data/`, `var/` and `public/uploads/` as the seed source. Empty volume roots are assigned to www-data; copying then runs as www-data. Existing populated volumes must already be writable by that user. The initializer never recursively changes permissions, deletes data, or overwrites existing files by default. An unexpected symlink or incompatible directory causes initialization to fail. The app and workers depend on successful volume initialization and database readiness, not on each other's startup. The optional Garmin var volume is prepared even when its profile is disabled.
+The one-shot `volume-init` service mounts all six application volumes at separate paths, with copy-up disabled on both initialization and application mounts. This makes the initializer the only source of initial volume contents. It uses the app image's unmasked `data/`, `var/` and `public/uploads/` as the seed source. Empty volume roots are assigned to www-data; copying then runs as www-data. Existing populated volumes must already be writable by that user. The initializer never recursively changes permissions, deletes data, or overwrites existing files by default. An unexpected symlink or incompatible directory causes initialization to fail. The app and workers depend on successful volume initialization and database readiness, not on each other's startup. The optional Garmin var volume is prepared even when its profile is disabled.
 
 For a new installation or maintenance after building the release images, explicitly stop the app and workers before re-running initialization. Do not initialize a volume concurrently with running application processes. For example, using the explicit production Compose file:
 
@@ -271,3 +271,33 @@ Configure the external HTTPS proxy to preserve the public Host (including the pu
 Symfony uses the public origin as the default URI for URL generation outside HTTP requests. Production session and remember-me cookies are always Secure and HttpOnly; SameSite remains Lax. Development and test retain their previous cookie defaults. Host/header settings derived by the entrypoint apply to normal container startup; arbitrary commands via docker exec do not necessarily inherit exports made by PID 1. Use the normal entrypoint for production maintenance (for example the documented Compose run database-check commands). Production entrypoint startup diagnostics go to stderr so structured command output (such as JSON) remains usable on stdout. Do not bypass it for serving HTTP.
 
 The CI checks Symfony request interpretation for trusted IPv4 and IPv6 proxies, spoofed headers from untrusted clients, ignored forwarded Host, rejection of a wrong Host, an empty proxy list, public CLI routing and resolved cookie configuration in the real production app image. A running external proxy, browser cookies over TLS and full HTTP/queue integration remain to be tested end to end.
+
+### Release build and deployment checklist
+
+Use a clean release checkout; do not build from a development tree containing local runtime data. The build copies the checked-out public assets. Verify that the release includes the expected frontend assets (if rebuilding them, use the project's Node 22 build workflow before building the image). Node modules, development tooling and source bind mounts are not part of the production runtime. Provision and record the external data snapshots before the image build:
+
+```sh
+bash bin/download-timezone-sqlite.sh
+bash bin/download-disposable-email-domains.sh
+sha256sum data/timezone.sqlite data/email/disposable-domains.txt
+```
+
+Set a release-specific `PROD_IMAGE_TAG` in the private environment file (for example the release version plus commit identifier). Use a new tag for each build and retain the previous known-good images. The upstream base images, external data sources and some Python dependencies are not fully pinned, so a tag alone does not guarantee reproducible builds. The following examples use Bash and Docker Compose v2 from the repository root:
+
+```bash
+prod=(docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml)
+"${prod[@]}" config --quiet
+"${prod[@]}" build app worker-backup worker-poster
+# If Garmin synchronization is enabled:
+# "${prod[@]}" --profile garmin build worker-garmin
+"${prod[@]}" up -d --wait --wait-timeout 180 db redis
+"${prod[@]}" run --rm --no-deps --no-build volume-init
+# Fresh empty database only:
+"${prod[@]}" run --rm --no-deps --no-build database-check bash docker/prepare-production-database.sh install
+"${prod[@]}" up -d --no-build
+"${prod[@]}" ps -a
+```
+
+For an existing deployment, first save the current release configuration (including credentials, securely), take a consistent database backup and back up the application volumes. Stop all app/worker containers, including Garmin when enabled, before snapshot refresh or migration. Build the new images, wait for the database and Redis, initialize the volumes, and use the explicit `migrate` action instead of `install`. Recreate the application containers from the new tag only after maintenance succeeds. Verify `volume-init` and `database-check` have exited successfully and that app/worker containers are running. Never use `down --volumes` or the test database setup script against a deployment. Rolling back application code alone may not undo schema changes; restore a matching tested backup when migrations are incompatible. Backup/restore procedures must be tested separately for the selected storage and database engine.
+
+The CI startup test uses a unique disposable Compose project, synthetic credentials, an already built production app image, an ephemeral loopback port and fresh named volumes. It verifies the real Compose dependency gate on an empty database, explicit installation through `database-check`, successful recheck and release of the Apache app service, including runtime volume access. The test removes only its disposable project and volumes. It does not assert HTTP response contents, real TLS, worker message execution, a historical database upgrade, or Podman Compose compatibility. Those require subsequent smoke tests and target-host validation.
