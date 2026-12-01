@@ -85,7 +85,10 @@ assert not services["db"].get("ports")
 assert not services["redis"].get("ports")
 assert services["app"]["ports"][0]["host_ip"] == "127.0.0.1"
 assert services["app"]["healthcheck"]["test"][0] == "CMD-SHELL"
-assert 'Host: ' in services["app"]["healthcheck"]["test"][1]
+healthcheck = services["app"]["healthcheck"]["test"][1]
+assert '${MAIL_LOCALDOMAIN#https://}' in healthcheck
+assert '${host%/}' in healthcheck
+assert 'Host: ' in healthcheck
 assert services["worker-garmin"]["profiles"] == ["garmin"]
 PY
 
