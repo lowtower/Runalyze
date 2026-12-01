@@ -58,4 +58,28 @@ Omit an absent Garmin service from the stop command if the Compose provider requ
 
 The successful backup directory contains seven compressed tar archives, SHA-256 checksums, project and service image identity metadata, repository digests when available, the release image manifest, release.env and standalone Compose file. Private environment files and passwords are not copied as separate files, but application volumes and database files can themselves contain personal data, sessions, tokens or secrets. Treat the entire backup as sensitive, use encrypted storage and an appropriate off-host retention policy. Copy the completed backup and verify it independently with `sha256sum --strict --check SHA256SUMS`. The checksums and readable archive listings are not evidence of a successful restore.
 
-This is a physical cold backup, not a portable SQL dump. Restore requires compatible MariaDB/Redis images, storage driver and UID/GID mappings, including rootless user namespaces. Keep the actual service image digests and access to those images; image IDs alone cannot retrieve missing images. Validate recovery using disposable volumes before relying on it for schema-changing upgrades. Restore tooling, controlled start/migration/rollback, crash or power-loss durability guarantees, and rootless Podman validation are not established by this helper.
+This is a physical cold backup, not a portable SQL dump. Restore requires compatible MariaDB/Redis images, storage driver and UID/GID mappings, including rootless user namespaces. Keep the actual service image digests and access to those images; image IDs alone cannot retrieve missing images. Validate recovery using disposable volumes before relying on it for schema-changing upgrades. Controlled start/migration/rollback, crash or power-loss durability guarantees, and rootless Podman validation are not established by this helper.
+
+
+## Non-destructive recovery
+
+Use a verified backup and the exact release from which it was taken. Keep the original project and all its volumes intact. The recovery helper also requires Python 3 on the host for archive member validation. Use the same container engine, storage and user namespace/UID/GID mapping as the backup. The original app/worker digest references and the exact MariaDB and Redis images must already be available locally; restore refuses mismatching image IDs, including changed upstream tags. Retain the original image references and access to their contents. An operator must resolve any changed service tags to the recorded original images before recovery. Never change a database server version as part of physical restore.
+
+Use a separate private configuration with the original database credentials and app secret, a different loopback port and an isolated public origin if testing alongside the original project. Disable any outgoing mail or external integration effects in a recovery test. Select an entirely new project ending in -recovery or -recovery-<identifier>. It must have no existing project containers or named volumes. Keep exclusive access to the engine during recovery; the shared backup-directory lock is cooperative, not a global engine lock.
+
+```bash
+./restore.sh ../recovery.env /srv/runalyze/backups/<backup-directory> runalyze-prod-recovery --confirm-new-volumes
+```
+
+All backup checksums, expected files, release metadata, image IDs and archive member paths/types are checked before creating any volume. Extraction restores numeric ownership, modes, ACLs and supported extended attributes into new empty volumes using restricted, networkless containers. Existing volumes are never overwritten or deleted. If extraction fails, the new volumes remain for inspection; do not start an incomplete recovery or retry in that project. Use a new project after investigating. The helper does not start services or modify the original project.
+
+After successful extraction, start the recovery database and Redis with local images only, then use the normal schema check and application dependency gates. Do not run install or migrate against the recovered data as part of testing the original release.
+
+```bash
+recovery=(./compose.sh ../recovery.env --project-name runalyze-prod-recovery)
+"${recovery[@]}" up -d --no-build --pull never --wait --wait-timeout 180 db redis
+"${recovery[@]}" up -d --no-build --pull never --wait --wait-timeout 180 app worker-backup worker-poster
+"${recovery[@]}" ps -a
+```
+
+Verify database records, Redis state, application files, schema status, app health and representative functions. Start workers only in a controlled environment where their effects are safe; enable Garmin only when required. An explicit traffic switch, live rollback and historical schema migration are separate operations. The isolated Docker integration test exercises recovery with a disposable project; rootless Podman and real-host validation remain required.
