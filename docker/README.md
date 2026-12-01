@@ -215,7 +215,7 @@ The test setup script defaults to the dedicated `db-test` service, never to `db`
 
 ## Standalone production deployment
 
-Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It uses the four production image targets, no source/vendor bind mounts, no development tools, and no published database or Redis ports. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.
+Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It requires four explicit application image references and has no build directives, source/vendor bind mounts, no development tools, and no published database or Redis ports. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.
 
 Create a private interpolation file from `.env.compose.prod.example`, then fill in the required values using independent randomly generated credentials. The example is not a deployable configuration.
 
@@ -292,9 +292,27 @@ Symfony uses the public origin as the default URI for URL generation outside HTT
 
 The CI checks Symfony request interpretation for trusted IPv4 and IPv6 proxies, spoofed headers from untrusted clients, ignored forwarded Host, rejection of a wrong Host, an empty proxy list, public CLI routing and resolved cookie configuration in the real production app image. The isolated TLS proxy, HTTP cookie headers and representative queue integration are exercised by the smoke checks below. A real browser and the deployment's external proxy remain outside CI coverage.
 
-### Release build and deployment checklist
+### Registry release deployment and local builds
 
-Use a clean release checkout; do not build from a development tree containing local runtime data. The build copies the checked-out public assets. Verify that the release includes the expected frontend assets (if rebuilding them, use the project's Node 22 build workflow before building the image). Node modules, development tooling and source bind mounts are not part of the production runtime. Provision and record the external data snapshots before the image build:
+For a release, use the four complete GHCR digest references from the verified `images.json` manifest as `PROD_APP_IMAGE`, `PROD_BACKUP_IMAGE`, `PROD_POSTER_IMAGE`, and `PROD_GARMIN_IMAGE`. All four are required even when Garmin is disabled. The same app reference is used by the app, volume initializer and database check. Do not mix references from different releases. The standalone Compose file has no build directives or source mounts. It accepts arbitrary nonempty image references for isolated local tests; digest format and manifest consistency must be enforced by the subsequent release-bundle tooling, not by Compose interpolation alone. MariaDB and Redis still use their existing upstream version tags; pinning these dependencies is separate follow-up work.
+
+Registry deployment does not require the repository checkout or Composer. Authenticate to GHCR with read-only package access if required by package visibility. For example, from a directory containing the standalone Compose file and private interpolation file:
+
+```bash
+prod=(docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml)
+"${prod[@]}" config --quiet
+"${prod[@]}" --profile garmin pull
+"${prod[@]}" up -d --wait --wait-timeout 180 db redis
+"${prod[@]}" run --rm --no-deps --pull never volume-init
+# Fresh empty database only:
+"${prod[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh install
+"${prod[@]}" up -d --no-build --pull never
+"${prod[@]}" ps -a
+```
+
+Include the Garmin profile on startup when required. For an existing deployment, securely save the current release configuration, stop all app/worker containers (including Garmin), take consistent database and application volume backups, initialize the volumes, and run the explicit `migrate` action instead of `install`. Recreate containers only after maintenance succeeds. Verify the one-shot services and application health. Never run `down --volumes` or the test database setup script against a deployment. Rolling back application code alone may not undo schema changes; restore a matching tested backup when migrations are incompatible. Automated deployment, manifest validation and rollback orchestration are not implemented yet.
+
+For isolated local production-image builds only, use a clean checkout, provision the managed data snapshots and verify the committed public assets:
 
 ```sh
 bash bin/download-timezone-sqlite.sh
@@ -302,23 +320,21 @@ bash bin/download-disposable-email-domains.sh
 sha256sum data/timezone.sqlite data/email/disposable-domains.txt
 ```
 
-Set a release-specific `PROD_IMAGE_TAG` in the private environment file (for example the release version plus commit identifier). Use a new tag for each build and retain the previous known-good images. The upstream base images, external data sources and some Python dependencies are not fully pinned, so a tag alone does not guarantee reproducible builds. The following examples use Bash and Docker Compose v2 from the repository root:
+Use a separate private environment file for local testing, with synthetic credentials, a disposable project name and these local image references:
 
-```bash
-prod=(docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml)
-"${prod[@]}" config --quiet
-"${prod[@]}" build app worker-backup worker-poster
-# If Garmin synchronization is enabled:
-# "${prod[@]}" --profile garmin build worker-garmin
-"${prod[@]}" up -d --wait --wait-timeout 180 db redis
-"${prod[@]}" run --rm --no-deps --pull never volume-init
-# Fresh empty database only:
-"${prod[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh install
-"${prod[@]}" up -d --no-build
-"${prod[@]}" ps -a
+```dotenv
+PROD_APP_IMAGE=localhost/runalyze-app:local-prod
+PROD_BACKUP_IMAGE=localhost/runalyze-worker:local-prod
+PROD_POSTER_IMAGE=localhost/runalyze-worker-poster:local-prod
+PROD_GARMIN_IMAGE=localhost/runalyze-worker-garmin:local-prod
 ```
 
-For an existing deployment, first save the current release configuration (including credentials, securely), take a consistent database backup and back up the application volumes. Stop all app/worker containers, including Garmin when enabled, before snapshot refresh or migration. Build the new images, wait for the database and Redis, initialize the volumes, and use the explicit `migrate` action instead of `install`. Recreate the application containers from the new tag only after maintenance succeeds. Verify `volume-init` and `database-check` have exited successfully and that app/worker containers are running. Never use `down --volumes` or the test database setup script against a deployment. Rolling back application code alone may not undo schema changes; restore a matching tested backup when migrations are incompatible. Backup/restore procedures must be tested separately for the selected storage and database engine.
+```bash
+local_build=(docker compose --project-name runalyze-prod-local --env-file .env.compose.prod.local -f docker-compose.prod.yaml -f docker-compose.prod.build.yaml)
+"${local_build[@]}" --profile garmin build app worker-backup worker-poster worker-garmin
+```
+
+Start the disposable local project using the same project name and environment file, but only the standalone Compose file and explicit `--no-build --pull never` after pulling db and redis. Follow the empty-database installation sequence above. The override is never part of a shipped release. Local tags must never be substituted for a verified registry digest in an actual deployment.
 
 The CI startup test uses a unique disposable Compose project, synthetic credentials, an already built production app image, an ephemeral loopback port and fresh named volumes. It verifies the real Compose dependency gate on an empty database, explicit installation through `database-check`, successful recheck and release of the Apache app service, including runtime volume access. The test removes only its disposable project and volumes. The additional HTTP, TLS and worker checks are described below. A historical database upgrade and Podman Compose compatibility still require target-host validation.
 
@@ -372,6 +388,6 @@ CI builds each production target once, saves two compressed Docker image archive
 
 Publishing is disabled by default. Before enabling it, configure the GitHub environment `release-publishing` with deployment branch restrictions to `main` only and a required reviewer where the repository plan supports this feature. Keep the existing protected branch rules. Verify package access and repository linkage; new package visibility must be reviewed by the maintainer. Only then set the repository Actions variable `GHCR_PUBLISH_ENABLED` to `true`. Remove or unset this variable to disable publication. A successful push CI on `main` (after promotion through a release PR) is the only publishing trigger; PRs and develop pushes cannot publish. The separate publishing job depends on the build, both production test jobs, QA, dependency audits and PHPUnit. Its token has packages:write and contents:read; all build and test jobs retain contents:read only. No PAT or deployment credentials are required.
 
-The publishing job reloads the same artifact IDs, checks archive integrity and image identity, pushes the four images and pulls their digest references to compare configuration IDs with the tested images. No build occurs in this job. Names are `ghcr.io/<owner>/<repository>-app`, `-worker`, `-worker-poster`, and `-worker-garmin`. Tags use `sha-<commit>-run-<run-id>-<attempt>`; no floating latest tag is pushed. Tags are not inherently immutable; deploy by the recorded digest instead. The successful manifest artifact contains `images.json` with the commit, run, platform, tags, digest references and tested image IDs, plus its checksum. It is not a signed attestation. The initial workflow targets linux/amd64 only. A partial push can leave registry tags but produces no completed manifest; do not deploy such a set. No automatic deployment or production Compose registry conversion is enabled yet.
+The publishing job reloads the same artifact IDs, checks archive integrity and image identity, pushes the four images and pulls their digest references to compare configuration IDs with the tested images. No build occurs in this job. Names are `ghcr.io/<owner>/<repository>-app`, `-worker`, `-worker-poster`, and `-worker-garmin`. Tags use `sha-<commit>-run-<run-id>-<attempt>`; no floating latest tag is pushed. Tags are not inherently immutable; deploy by the recorded digest instead. The successful manifest artifact contains `images.json` with the commit, run, platform, tags, digest references and tested image IDs, plus its checksum. It is not a signed attestation. The initial workflow targets linux/amd64 only. A partial push can leave registry tags but produces no completed manifest; do not deploy such a set. The standalone production Compose file accepts the published digest references. Automatic deployment and release-bundle generation are not enabled yet.
 
 The additional archive transfer consumes CI storage and time; monitor its cost before extending retention. Keep the two existing production smoke job names in required checks. The new build job is a prerequisite of both. The publishing job is conditional and must not be required for PRs.
