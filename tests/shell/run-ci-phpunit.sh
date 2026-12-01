@@ -24,6 +24,10 @@ docker run --rm --network host --shm-size=512m \
         # configuration, as on the previous host-based CI runner.
         unset APP_ENV
         export XDEBUG_MODE=off
+        # Do not reuse the root-owned Composer cache from the image build.
+        export COMPOSER_HOME="$(mktemp -d /tmp/composer-home.XXXXXX)"
+        export COMPOSER_CACHE_DIR="$COMPOSER_HOME/cache"
+        mkdir -p "$COMPOSER_CACHE_DIR"
         SQLITE_MOD_SPATIALITE="$(dpkg -L libsqlite3-mod-spatialite | grep -m1 "/mod_spatialite.so$")"
         export SQLITE_MOD_SPATIALITE
         test -f "$SQLITE_MOD_SPATIALITE"
