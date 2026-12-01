@@ -403,3 +403,8 @@ The wrapper checks internal checksums, explicitly selects the bundled Compose fi
 ### Cold system backup
 
 The standalone release includes `backup.sh`, an offline system backup helper for all seven existing named volumes. It is separate from the user-level backup worker. See the bundled release README for the exclusive maintenance procedure, required clean shutdown, cooperative lock, read-only archive access, sensitive backup storage and physical restore compatibility. The production worker integration test exercises the helper with real disposable Docker volumes and a synthetic registry-reference lookup; actual GHCR and rootless Podman are not required for this test. Successful archive checks are not a restore test. No automated restore or deployment is enabled.
+
+
+### Non-destructive system recovery
+
+The release includes `restore.sh`, which validates a complete cold backup and the matching release and image identities before creating seven new named volumes for an explicitly confirmed recovery project. It rejects existing target volumes, checksum errors and unsafe archive members, preserves numeric ownership and does not start services or remove any volume. The existing disposable worker integration test restores the actual cold backup into a second project, checks database records, Redis state, user backup files and app startup/HTTP. See the bundled README for prerequisites and physical recovery limitations. No automatic rollback or target-host cutover is enabled.
