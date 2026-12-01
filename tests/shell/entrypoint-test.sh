@@ -166,6 +166,7 @@ printf 'prod\n' > "$tmp/build-env"
 # Synthetic values only; no real credentials are used.
 valid_secret=fixture-secret-not-for-real-use-0123456789
 valid_password=fixture-database-password
+valid_origin=https://runalyze.example.invalid
 
 for role in app worker; do
     assert_startup_rejected 'APP_DEBUG=0' ENTRYPOINT_ROLE="$role" APP_ENV=prod
@@ -174,15 +175,20 @@ for role in app worker; do
     assert_startup_rejected 'APP_SECRET' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET=short
     assert_startup_rejected 'APP_SECRET' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET=62c82650eba513817df5fe826747ec32
     assert_startup_rejected 'DATABASE_PASSWORD' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret"
-    for password in runalyze root password changeme '   '; do
+    for password in runalyze root password changeme short "$valid_secret" '   '; do
         assert_startup_rejected 'DATABASE_PASSWORD' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$password"
+    done
+    assert_startup_rejected 'UPDATE_DISABLED=yes' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password"
+    assert_startup_rejected 'UPDATE_DISABLED=yes' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=no
+    for url in '' http://runalyze.example.invalid https://runalyze.example.invalid/path https://runalyze.example.invalid:99999; do
+        assert_startup_rejected 'MAIL_LOCALDOMAIN' ENTRYPOINT_ROLE="$role" APP_ENV=prod APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$url"
     done
 done
 
 for role in worker app; do
     : > "$tmp/calls"
     env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE="$role" APP_ENV=prod \
-        APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
+        APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$valid_origin" \
         bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1 || {
         cat "$tmp/output" >&2
         exit 1
@@ -207,7 +213,7 @@ done
 rmdir var/queue
 : > "$tmp/calls"
 if env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=worker APP_ENV=prod \
-    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
+    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$valid_origin" \
     bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1; then
     echo 'Expected startup to reject an unprovisioned runtime directory.' >&2
     exit 1
@@ -218,7 +224,7 @@ mkdir var/queue
 
 : > "$tmp/calls"
 env -i PATH="$tmp/bin:$PATH" CALL_LOG="$tmp/calls" ENTRYPOINT_ROLE=worker APP_ENV=prod TEST_UID=33 \
-    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" \
+    APP_DEBUG=0 APP_SECRET="$valid_secret" DATABASE_PASSWORD="$valid_password" UPDATE_DISABLED=yes MAIL_LOCALDOMAIN="$valid_origin" \
     bash "$tmp/runalyze-entrypoint.sh" true > "$tmp/output" 2>&1
 grep -Fxq 'setpriv --no-new-privs -- true' "$tmp/calls"
 
