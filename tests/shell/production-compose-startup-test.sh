@@ -74,7 +74,7 @@ fi
 
 # Installation is deliberately explicit, using the same credentials, network,
 # volume mounts and runtime restrictions as the actual production service.
-timeout 240 "${compose[@]}" run --rm --no-deps --no-build database-check \
+timeout 240 "${compose[@]}" run --rm --no-deps --pull never database-check \
     bash docker/prepare-production-database.sh install
 "${compose[@]}" rm -f database-check
 
