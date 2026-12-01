@@ -4,14 +4,8 @@ on:
   push:
     branches:
       - main
+      - develop
   pull_request:
-    branches:
-      - main
-      - chore/unify-environment-configuration
-      - chore/harden-development-containers
-      - chore/separate-entrypoints
-      - chore/harden-production-images
-      - chore/production-deployment
 
 permissions:
   contents: read
@@ -22,7 +16,7 @@ concurrency:
 
 env:
   PHP_VERSION: '8.5.13'
-  COVERAGE_CACHE_PREFIX: coverage-main-xdebug-
+  COVERAGE_CACHE_PREFIX: coverage-xdebug-
 
 jobs:
   qa:
@@ -288,14 +282,14 @@ jobs:
           mkdir -p var/log var/coverage
           composer test:coverage-clover
 
-      - name: Save main branch coverage baseline
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Save branch coverage baseline
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
         run: |
           mkdir -p coverage-baseline/var/coverage
           cp var/coverage/clover.xml coverage-baseline/var/coverage/clover.xml
 
-      - name: Store main branch coverage baseline in cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Store branch coverage baseline in cache
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
         uses: actions/cache/save@v6
         with:
           path: coverage-baseline/var/coverage/clover.xml
