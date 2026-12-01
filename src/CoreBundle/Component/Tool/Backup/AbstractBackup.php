@@ -26,9 +26,9 @@ abstract class AbstractBackup
 
         try {
             $this->Writer = new GZipWriter($this->temporaryFilename);
-        } catch (Throwable $exception) {
+        } catch (Throwable $throwable) {
             $filesystem->remove($this->temporaryFilename);
-            throw $exception;
+            throw $throwable;
         }
 
         $this->Filename = $filename;
