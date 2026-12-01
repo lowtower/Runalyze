@@ -82,20 +82,20 @@ Development displays PHP errors and checks OPcache timestamps so source edits ar
 
 PHP configuration is selected at build time, not by changing the runtime `APP_ENV`. Only `dev` and `prod` are supported image build environments. The entrypoint compares the runtime environment to a marker stored in `/usr/local/etc/runalyze-build-env`; mismatches and missing markers require rebuilding the image. Symfony `test` and `test_empty` remain available for console and PHPUnit commands in the development container. Deploy production code changes through new images and container recreation; production is not intended for live source edits. HTTP server hardening remains separate.
 
-Production app and worker containers require the following real runtime environment variables before initialization: `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET` (unique, at least 32 characters, not the committed development secret) and `DATABASE_PASSWORD` (nonblank, not a known default such as `runalyze`, `root` or `password`). Generate independent random credentials, for example with `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Supply secrets through the deployment environment, never build arguments, committed Dotenv files or command-line literals. Production Compose and secret injection follow in PR 5. The checks reject known unsafe defaults but do not measure password entropy. They apply to normal container startup through the entrypoint, not arbitrary commands that bypass it.
+Production app and worker containers require the following real runtime environment variables before initialization: `APP_ENV=prod`, `APP_DEBUG=0`, `APP_SECRET` (unique, at least 32 characters, not the committed development secret) and `DATABASE_PASSWORD` (at least 16 characters, distinct from the secret, not a known default such as `runalyze`, `root` or `password`), `UPDATE_DISABLED=yes` and `MAIL_LOCALDOMAIN` (the external HTTPS origin). Generate independent random credentials, for example with `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'`. Supply secrets through the deployment environment, never build arguments, committed Dotenv files or command-line literals. Production Compose maps these variables from its dedicated production environment file. The checks reject known unsafe defaults but do not measure password entropy. They apply to normal container startup through the entrypoint, not arbitrary commands that bypass it.
 
 ## Runtime directory permissions
 
-The development application entrypoint grants shared write permissions to `data/`, `var/` and `public/uploads/` only. It no longer recursively changes ownership, modes or ACLs of the entire web root. The remaining `data/` and `var/` permissions are intentionally retained for compatibility with the legacy file cache, downloads, imports, backups and Symfony runtime files.
+The development application entrypoint grants shared write permissions to `data/` and `var/` only. It no longer recursively changes ownership, modes or ACLs of the entire web root. The remaining `data/` and `var/` permissions are intentionally retained for compatibility with the legacy file cache, downloads, imports, backups and Symfony runtime files.
 
 The checkout is still a development bind mount, not a read-only production image. Existing checkouts may retain ownership or ACLs from previous versions of the entrypoint. This change does not automatically revoke those permissions or overwrite developer-specific permissions.
 
-For an existing checkout, inspect the ownership, modes and ACLs of the web root and restore source-file permissions to the intended host developer account as appropriate. Do not recursively reset `public/uploads/` or other runtime data. Rootless Podman uses mapped UIDs; check ownership inside the container before making any host-side corrections.
+For an existing checkout, inspect the ownership, modes and ACLs of the web root and restore source-file permissions to the intended host developer account as appropriate. Do not recursively reset runtime data or delete legacy upload files without inspecting them. Rootless Podman uses mapped UIDs; check ownership inside the container before making any host-side corrections.
 
 After recreating the app container, verify permissions from the perspective of the Apache user:
 
 ```sh
-podman compose exec app runuser -u www-data -- test -w /var/www/html/public/uploads
+podman compose exec app runuser -u www-data -- test -w /var/www/html/var
 podman compose exec app runuser -u www-data -- test -w /var/www/html/var/cache
 podman compose exec app runuser -u www-data -- test -w /var/www/html/data/sessions
 podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public
@@ -112,7 +112,7 @@ Archive utilities and other existing runtime tools are retained for legacy impor
 
 ## Production filesystem and worker identity
 
-Production builds prepare the runtime directories and make application source and Composer dependencies root-owned and non-writable by the application user. Only the existing runtime roots `data/`, `var/` and `public/uploads/` are owned by `www-data`. The legacy cache still uses the data root, so static files inside `data/` are not individually protected against writes by that user yet.
+Production builds prepare the runtime directories and make application source and Composer dependencies root-owned and non-writable by the application user. Only the existing runtime roots `data/` and `var/` are owned by `www-data`. The legacy cache still uses the data root, so static files inside `data/` are not individually protected against writes by that user yet.
 
 Production startup never recursively changes permissions or creates missing runtime directories. It checks access to the prepared directories as `www-data` and fails if a deployment volume is not provisioned. The app keeps the normal root Apache supervisor; Apache request processes use `www-data`. Production worker commands are executed as `www-data` with `no_new_privs` (using `setpriv`); an already unprivileged container must use the same user. Workers use `var/` as their home directory. Production startup uses umask 0027.
 
@@ -136,7 +136,7 @@ for target in app worker worker-poster worker-garmin; do
 done
 ```
 
-These checks do not start a live database, Redis, Apache HTTP server or queue consumer. Full deployment and end-to-end smoke tests remain separate. The first builds may expose pre-existing image dependency problems.
+The image tests now also boot the production kernel, exercise database maintenance against MariaDB, and check the standalone Compose startup dependency graph with real MariaDB, Redis and Apache containers. Full HTTP, TLS and queue smoke tests remain separate.
 
 ## External runtime data
 
@@ -149,7 +149,7 @@ composer download:disposable-domains-list
 
 The timezone download reuses an existing nonempty SQLite database only if its integrity and required `tz_world` data pass validation. To replace a valid database, provision a new copy in a separate checkout or staging directory and verify it before deployment. The domain-list command explicitly refreshes the list. Both commands download to a temporary file in the destination directory, validate the result and atomically replace the destination only on success. A failed download returns a nonzero exit status and leaves the existing file unchanged. Development startup logs a warning and continues if either operation fails.
 
-Production builds require nonempty `data/timezone.sqlite` and `data/email/disposable-domains.txt` in the build context. These data files must remain available at runtime, including when a volume masks the image's `data/` directory. Do not mount an empty data directory without provisioning these files. Deployment/volume initialization will be defined in the production Compose work. Rebuild and redeploy to roll out an updated data snapshot; do not rely on startup network requests. The upstream URLs are not immutable or cryptographically pinned; record and review the data snapshot/checksums when preparing a production release.
+Production builds require nonempty `data/timezone.sqlite` and `data/email/disposable-domains.txt` in the build context. These data files must remain available at runtime, including when a volume masks the image's `data/` directory. Do not mount an empty data directory without provisioning these files. The production Compose volume initializer seeds these files before application startup. Rebuild and redeploy to roll out an updated data snapshot; do not rely on startup network requests. The upstream URLs are not immutable or cryptographically pinned; record and review the data snapshot/checksums when preparing a production release.
 
 ## Restart behavior
 
@@ -192,3 +192,146 @@ For authenticated SMTP, use a DSN such as `smtps://username:password@smtp.exampl
 Variables explicitly injected by Compose (including database credentials, test database connection settings, APP_ENV and role-specific Python paths) cannot be overridden through Symfony Dotenv. Configure infrastructure variables through Compose instead. Settings consumed directly by shell scripts must also be provided explicitly to those scripts or containers; Symfony Dotenv is not a shell environment file.
 
 The test setup script defaults to the dedicated `db-test` service, never to `db`. It recreates the two configured test databases. For tests outside Compose, explicitly set `DB_TEST_HOST` and `DB_TEST_PORT` in the shell, along with any custom test database names and credentials. Use the same values for setup and PHPUnit. Never point test setup at a production database server. Both test environments disable mail and live Overpass requests by default. PHPUnit also sets its own application environment and mail transport. The local Compose and Symfony files are excluded from Git and the image build context.
+
+## Standalone production deployment
+
+Use `docker-compose.prod.yaml` explicitly, never merge it with the development Compose files. The default project name is `runalyze-prod`; keep it distinct from development. It uses the four production image targets, no source/vendor bind mounts, no development tools, and no published database or Redis ports. The optional Garmin worker uses the `garmin` profile. Only the HTTP app port is published, on loopback by default for a host-side HTTPS reverse proxy. Choose a different local port if the development stack is already using 8080.
+
+Create a private interpolation file from `.env.compose.prod.example`, then fill in the required values using independent randomly generated credentials. The example is not a deployable configuration.
+
+```sh
+umask 077
+cp -n .env.compose.prod.example .env.compose.prod.local
+chmod 600 .env.compose.prod.local
+# Edit the file before running the configuration check.
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml config --quiet
+```
+
+Use the same explicit file and project name for every production command. Variables beginning with `PROD_` are intentionally separate from development defaults. Only mapped variables are injected into containers; the database root password is passed only to MariaDB. Compose interpolation uses the host environment first. Never publish resolved Compose configuration containing credentials. Environment variables remain visible to users who can inspect the containers. The local file is excluded by the existing `.env.*.local` rules.
+
+The app and workers share a named data volume, with separate named var volumes to avoid sharing Symfony caches across containers. Runtime restrictions, additional startup validation and reverse proxy configuration are described below. The volume-init service runs before the app and workers; it seeds their named volumes as described below. Validate the complete deployment on the target host before exposing it publicly; HTTP/TLS and queue smoke tests remain separate. Mail delivery is disabled until configured; registration and web setup/update are disabled by default.
+
+### Production volume initialization
+
+The one-shot `volume-init` service mounts all five application volumes at separate paths, with copy-up disabled on both initialization and application mounts. This makes the initializer the only source of initial volume contents. It uses the app image's unmasked `data/` and `var/` as the seed source. Empty volume roots are assigned to www-data; copying then runs as www-data. Existing populated volumes must already be writable by that user. The initializer never recursively changes permissions, deletes data, or overwrites existing files by default. An unexpected symlink or incompatible directory causes initialization to fail. The app and workers depend on successful volume initialization and database readiness, not on each other's startup. The optional Garmin var volume is prepared even when its profile is disabled.
+
+For a new installation or maintenance after building the release images, explicitly stop the app and workers before re-running initialization. Do not initialize a volume concurrently with running application processes. For example, using the explicit production Compose file:
+
+```sh
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml stop app worker-backup worker-poster
+# Also stop worker-garmin if enabled.
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm --no-deps volume-init
+```
+
+The packaged timezone database and disposable domain list are copied when missing. Existing snapshots are retained by default; a warning identifies differences from the image. For an intentional refresh, back up the data volume, stop all application services, and run initialization with `PROD_REFRESH_PACKAGED_DATA=true` set in the shell. Only those two managed snapshot files are replaced atomically, one file at a time; other existing data remains unchanged. This is not a transaction across both files. The check requires readable, nonempty snapshots; it does not revalidate their content. Other packaged static files are only seeded when missing, so release-specific changes to existing static data need an explicit migration. No data downloads occur during volume initialization.
+
+The Docker CI tests use fresh named volumes, seed fixtures, rerun initialization, refresh snapshots, verify user access and reject symlinks. Podman Compose support for `service_completed_successfully` and `nocopy` must be checked on the actual deployment host; a successful Docker CI run does not establish that compatibility.
+
+### Production database installation and migration
+
+The `database-check` service runs as www-data with the application database credentials, after volume initialization and MariaDB/Redis health checks. It is a startup gate, not an automatic migration job. It checks the required installer tables, Messenger table and Doctrine migration history using the existing Symfony console command. A new, partial or outdated schema blocks app and worker startup. It does not validate every column, index or constraint.
+
+Use a dedicated empty database for a fresh installation. Provision data and build the images first, then use an explicit Compose command (shown for Docker):
+
+```sh
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml up -d db redis
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm --no-deps volume-init
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm database-check bash docker/prepare-production-database.sh install
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml up -d
+```
+
+The install action refuses any database containing tables or views, even if they are unrelated to the configured prefix. It uses the existing `runalyze:install:database` command, which imports the current baseline SQL and records the migrations as executed. No web installer or writable source checkout is required. The filesystem installer is intentionally not invoked. The Messenger transports are set up explicitly and the resulting schema/migration history is checked before returning success.
+
+For upgrades, back up the database and application volumes, stop **all** application services and workers, build the release images, review pending migrations, provision volumes, then explicitly run:
+
+```sh
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm database-check bash docker/prepare-production-database.sh migrate
+```
+
+The migrate action refuses missing or empty migration history; it uses Doctrine migrations, not schema:update or baseline SQL. Unregistered executed migration versions are rejected. The database user requires DDL privileges for these operations; a separate least-privilege migration account remains a possible improvement. Do not run installation/migration concurrently with other maintenance commands or live application processes. MariaDB DDL is not fully transactional: if installation or migration fails, inspect the database and restore the backup or repair explicitly rather than automatically retrying installation on a partially populated database. The web setup/update routes remain disabled. The default check service can be rerun before starting app/worker containers, but is not continuous schema monitoring.
+
+CI tests the actual production app image against an isolated temporary MariaDB service: fresh database rejection by the gate, partial install rejection, explicit installation, repeated install rejection, migration of an already current schema, preservation of a fixture row and refusal of missing migration history. A real upgrade from an older supported release remains separate validation work. HTTP and representative queue integration are covered by the smoke checks below.
+
+### Production runtime restrictions
+
+Workers and database-check run as www-data with all Linux capabilities dropped, no-new-privileges, a read-only root filesystem and a writable /tmp tmpfs (nosuid,nodev). The data and per-service var named volumes remain writable. Volume initialization has a read-only root filesystem and only the five capabilities needed to provision ownership and drop privileges. The Apache app retains its root supervisor and default capability set, with no-new-privileges enabled; it is not yet a read-only-root container. MariaDB and Redis vendor entrypoints are unchanged.
+
+The production entrypoint rejects short or default application database passwords, passwords equal to APP_SECRET, enabled web setup/update and public URLs that do not match the supported HTTPS origin syntax (hostname or IPv4, optional port and trailing slash; no subpath or IPv6 literal). This is a structural URL check, not a certificate or DNS check. Generate independent random credentials including the MariaDB root password; the application does not receive or validate the root password. Length and default checks are not entropy checks. The public URL is mapped from PROD_PUBLIC_URL; HTTPS must actually be provided by the external reverse proxy. Proxy trust, cookie configuration and HTTP integration are described below.
+
+CI checks configuration rejection and runs kernel boot, named-volume initialization and MariaDB maintenance with the restricted runtime flags. Representative end-to-end message handling and Apache HTTP operation under the production restrictions are covered by the smoke checks below.
+
+### HTTPS reverse proxy and public URL
+
+Set `PROD_PUBLIC_URL` to the external HTTPS origin. Set `PROD_TRUSTED_PROXIES` to a comma-separated list of exact reverse proxy IP addresses as observed by the application container, with no spaces. IPv4 and IPv6 proxy addresses are supported; CIDRs, unspecified addresses and shortcuts such as REMOTE_ADDR are rejected. An empty list means no proxy is trusted. The actual source address can differ between Docker and rootless Podman; verify it on the target host rather than assuming a bridge address.
+
+The production entrypoint exports Symfony's native SYMFONY_TRUSTED_HOSTS, SYMFONY_TRUSTED_PROXIES and SYMFONY_TRUSTED_HEADERS variables. The only allowed Host is derived from the configured public origin, and only X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Port are trusted from explicitly listed proxies. Forwarded Host is not trusted. Do not expose the backend directly to clients or place untrusted services behind an address that is configured as a trusted proxy.
+
+Configure the external HTTPS proxy to preserve the public Host (including the public port if nonstandard), discard client-supplied forwarding headers, set X-Forwarded-For to the actual client address, X-Forwarded-Proto to https and X-Forwarded-Port to the public port. Forward to the loopback HTTP app port. TLS terminates at the external proxy; certificates and firewall rules must be managed there. The app health check uses the public Host header on loopback, not a forged forwarded header.
+
+Symfony uses the public origin as the default URI for URL generation outside HTTP requests. Production session and remember-me cookies are always Secure and HttpOnly; SameSite remains Lax. Development and test retain their previous cookie defaults. Host/header settings derived by the entrypoint apply to normal container startup; arbitrary commands via docker exec do not necessarily inherit exports made by PID 1. Use the normal entrypoint for production maintenance (for example the documented Compose run database-check commands). Production entrypoint startup diagnostics go to stderr so structured command output (such as JSON) remains usable on stdout. Do not bypass it for serving HTTP.
+
+The CI checks Symfony request interpretation for trusted IPv4 and IPv6 proxies, spoofed headers from untrusted clients, ignored forwarded Host, rejection of a wrong Host, an empty proxy list, public CLI routing and resolved cookie configuration in the real production app image. The isolated TLS proxy, HTTP cookie headers and representative queue integration are exercised by the smoke checks below. A real browser and the deployment's external proxy remain outside CI coverage.
+
+### Release build and deployment checklist
+
+Use a clean release checkout; do not build from a development tree containing local runtime data. The build copies the checked-out public assets. Verify that the release includes the expected frontend assets (if rebuilding them, use the project's Node 22 build workflow before building the image). Node modules, development tooling and source bind mounts are not part of the production runtime. Provision and record the external data snapshots before the image build:
+
+```sh
+bash bin/download-timezone-sqlite.sh
+bash bin/download-disposable-email-domains.sh
+sha256sum data/timezone.sqlite data/email/disposable-domains.txt
+```
+
+Set a release-specific `PROD_IMAGE_TAG` in the private environment file (for example the release version plus commit identifier). Use a new tag for each build and retain the previous known-good images. The upstream base images, external data sources and some Python dependencies are not fully pinned, so a tag alone does not guarantee reproducible builds. The following examples use Bash and Docker Compose v2 from the repository root:
+
+```bash
+prod=(docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml)
+"${prod[@]}" config --quiet
+"${prod[@]}" build app worker-backup worker-poster
+# If Garmin synchronization is enabled:
+# "${prod[@]}" --profile garmin build worker-garmin
+"${prod[@]}" up -d --wait --wait-timeout 180 db redis
+"${prod[@]}" run --rm --no-deps --pull never volume-init
+# Fresh empty database only:
+"${prod[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh install
+"${prod[@]}" up -d --no-build
+"${prod[@]}" ps -a
+```
+
+For an existing deployment, first save the current release configuration (including credentials, securely), take a consistent database backup and back up the application volumes. Stop all app/worker containers, including Garmin when enabled, before snapshot refresh or migration. Build the new images, wait for the database and Redis, initialize the volumes, and use the explicit `migrate` action instead of `install`. Recreate the application containers from the new tag only after maintenance succeeds. Verify `volume-init` and `database-check` have exited successfully and that app/worker containers are running. Never use `down --volumes` or the test database setup script against a deployment. Rolling back application code alone may not undo schema changes; restore a matching tested backup when migrations are incompatible. Backup/restore procedures must be tested separately for the selected storage and database engine.
+
+The CI startup test uses a unique disposable Compose project, synthetic credentials, an already built production app image, an ephemeral loopback port and fresh named volumes. It verifies the real Compose dependency gate on an empty database, explicit installation through `database-check`, successful recheck and release of the Apache app service, including runtime volume access. The test removes only its disposable project and volumes. The additional HTTP, TLS and worker checks are described below. A historical database upgrade and Podman Compose compatibility still require target-host validation.
+
+### Production HTTP smoke checks
+
+The existing isolated production Compose startup test also waits for the actual Apache healthcheck and exercises the published loopback HTTP port with the configured Host. It checks the anonymous redirect to the English login page, the rendered login form including CSRF field, absence of PHP/profiler headers, GET and POST rejection of all five setup/update routes, rejection of an unexpected Host and availability of the packaged CSS asset. These checks use the real production kernel and database, not the PHPUnit test environment. The HTTPS/session extension uses an isolated Python standard-library TLS proxy and a temporary certificate trusted explicitly by curl. It derives the exact proxy IP at runtime, checks spoofed forwarding headers, rejects cross-origin login with valid credentials, checks actual Secure/HttpOnly/SameSite cookie headers and verifies that the session alone survives app container replacement. Account creation uses the existing registration component through a test-only stdin script; neither the proxy nor fixture code is installed in production images. The test does not run a real browser or validate an operator's reverse proxy, public certificate or message processing. The existing test fixture is disposable and no actual deployment is used.
+
+### Production worker smoke checks
+
+The worker CI job reuses the three already verified worker images and builds the app image for a separate disposable Compose project. The shared startup test has a `workers` mode: install the database, create a fixture account using the existing registration component, dispatch real backup and poster messages through Symfony's message bus, and start all three workers (including the optional Garmin profile) using their unmodified image commands. The test checks the actual queue assignments, unprivileged read-only runtimes, drained queues without failed messages, backup-ready and poster-no-data notifications, and a valid gzip backup containing the fixture sport, readable by the app from the shared data volume. It also checks poster temporary-file cleanup. The poster fixture deliberately has no GPS data; this is not a successful rendering test. Garmin is only checked as an idle consumer because no Garmin message handler is currently routed. Both handlers store their final output in shared data; intermediate poster JSON/SVG and Symfony caches stay in per-service var volumes. This does not constitute a complete audit of every shared application path.
+
+The backup writer now uses a private, uniquely named temporary file in the backup destination directory rather than the immutable project root; completed archives are renamed in place and the temporary file is cleaned up on failure. Worker images include gettext for legacy translation calls. No application source bind mounts are needed.
+
+### Retired public upload directory
+
+The application no longer provisions or grants write permissions to `public/uploads`. An application-path grep supplied by the maintainer found only activity-upload cache/logging references and a bundled JavaScript match; the inspected local directory contained no files. The actual imports, backups and generated posters use the existing data and var runtime directories outside the document root.
+
+The production Compose definition no longer mounts or initializes an uploads volume. Fresh images do not contain this directory, and the development entrypoint does not recreate it. The shared Apache virtual host explicitly denies the retired URL and filesystem path, including any leftover files in older development checkouts; .htaccess overrides are disabled there. The build-context exclusion is retained intentionally to avoid packaging legacy files. Tests check the absence of the directory in new production images, the reduced mount set, preservation of old files without granting new permissions, and HTTP rejection of the retired path.
+
+No existing host directory or named volume is deleted automatically. For a deployment previously using the uploads volume, inspect and back up any contents before deciding whether to remove the now-unused volume manually. Do not remove other application volumes. If custom integrations actually require public uploads, review their storage and authorization design before restoring an upload feature.
+
+### Dependency security audits
+
+CI now audits the committed Composer lockfile twice (production-only and including development dependencies) and the npm lockfile including build dependencies. These checks do not install or update application packages or run package scripts. Composer reports abandoned packages for review without failing solely on abandonment; its vulnerability/policy failures remain blocking. npm fails for known advisories at any severity. JSON results are retained in the `dependency-audit-lockfiles` artifact. The existing Dependabot version update configuration remains unchanged.
+
+The production worker image job also runs `bash tests/shell/production-python-audit.sh /path/to/report-directory` after building and testing both Python worker targets. It inventories each actual image by ID and exports its installed virtual-environment packages with `pip freeze --all`, including transitive dependencies and pip. A separate disposable host virtual environment with pip-audit 2.10.1 checks those exact versions without resolving or installing them. Findings and audit errors fail CI; both worker reports are collected when an audit finds vulnerabilities. The JSON reports, full inventories and documented exclusions are available in `dependency-audit-python-workers`. The locally installed GpxTrackPoster fork is explicitly recorded as not covered by the PyPI advisory audit. Any unexpected direct URL or unpinned requirement fails inventory validation. Audit tooling is not added to runtime images.
+
+These are known-advisory checks, not a source-code audit or complete software supply-chain attestation. The custom `runalyze/*` Composer package repositories include movable Git tag/branch references; in particular glossary/translations use `main` and GpxTrackPoster uses `runalyze`. Their source code is not reliably covered by public package advisory databases. The Python dependencies are resolved at image build time without a project-owned lockfile, and base images, system packages, PHP extensions, manually vendored browser libraries, external data snapshots and GitHub Actions are outside the coverage of these three package audits. Pinning source revisions and Python dependency sets and adding an image/system-package scanner are separate hardening tasks. Do not treat an omitted or unknown package as verified safe. No advisory suppression is used.
+
+#### Audit baseline (2026-12-01)
+
+The [initial CI audit](https://github.com/lowtower/Runalyze/actions/runs/46620510848) reported twelve entries representing six distinct CVEs in pip 25.1.1 in each Python worker: CVE-2025-8869, CVE-2026-1703, CVE-2026-3219, CVE-2026-6357, CVE-2026-8643 and CVE-2026-13346. The shared Python worker stage now upgrades pip to at least 26.2 before installing application dependencies. The [verification run](https://github.com/lowtower/Runalyze/actions/runs/46622445219) for commit `4e5b4c4` installed pip 26.3 and reported no known vulnerabilities in either audited Python environment. Both Composer audits returned no advisories or abandoned packages; npm reported zero vulnerabilities. The coverage gate and all CI jobs passed. This is a point-in-time result for the audited versions, not a guarantee of future security. The exclusions described above still apply.
+
+### Remaining release validation
+
+The isolated Docker CI checks establish fresh installation, startup gating, HTTP and fixture TLS/session behavior, restricted worker operation, representative backup processing and poster no-data handling. Before deploying to a real host, validate its Compose provider (especially rootless Podman), actual proxy IP and TLS configuration, backup restoration and migration from the deployed database version using a disposable copy. Generate a real GPS-based poster and verify the resulting image through the application; validate Garmin synchronization when a handler is available. The shared development `full` image poster dependency regression is tracked separately in [PR #447](https://github.com/lowtower/Runalyze/pull/447) and is not established by the production worker checks. No target-host deployment is implied by a green CI run.
