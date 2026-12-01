@@ -2,25 +2,48 @@
 set -euo pipefail
 
 image="${1:?Usage: coverage-runtime-fingerprint.sh IMAGE}"
+temporary="$(mktemp -d)"
+trap 'rm -rf "$temporary"' EXIT
 
-# Hash the actual installed runtime, not the application image ID: source
-# changes must not invalidate an otherwise compatible base coverage report.
-{
-    docker run --rm --network none --entrypoint bash "$image" -euo pipefail -c '
-        export XDEBUG_MODE=coverage
-        uname -m
-        cat /etc/os-release
-        php -v
-        php -i | sed -E "/^(PHP Version|PHP API|Zend Extension|PHP Extension|Thread Safety|Debug Build|Configure Command) /!d"
-        dpkg-query -W -f="\${Package} \${Version}\\n" | LC_ALL=C sort
-        php -r '"'"'foreach (get_loaded_extensions() as $name) { echo $name, " ", phpversion($name), PHP_EOL; }'"'"' | LC_ALL=C sort
-        find /usr/local/etc/php -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
-        composer --version
-    '
-    # Include the runner kernel, test-service images and execution contract.
-    uname -r
-    for service in mariadb:12.3 redis:6.2-alpine; do
-        docker image inspect --format '{{.Id}}' "$service"
-    done
-    sha256sum Dockerfile tests/shell/run-ci-phpunit.sh .github/workflows/ci.yml "$0"
-} | sha256sum | cut -d ' ' -f1
+# Keep the coverage-relevant runtime contract, without hashing unrelated
+# workflow jobs, OS package updates, build timestamps or runner kernels.
+docker run --rm --network none --entrypoint bash "$image" -euo pipefail -c '
+    export XDEBUG_MODE=coverage LC_ALL=C
+    uname -m
+    . /etc/os-release
+    printf "os=%s:%s\n" "$ID" "$VERSION_ID"
+    php -r '"'"'
+        echo "php=", PHP_VERSION, PHP_EOL;
+        echo "int_size=", PHP_INT_SIZE, PHP_EOL;
+        echo "zts=", PHP_ZTS, PHP_EOL;
+        echo "debug=", PHP_DEBUG, PHP_EOL;
+        foreach (get_loaded_extensions() as $name) {
+            echo $name, "=", phpversion($name), PHP_EOL;
+        }
+    '"'"' | sort
+    dpkg-query -W -f="\${Package} \${Version}\\n" |
+        grep -E "^(libsqlite3-|libspatialite|spatialite-bin |sqlite3 |libicu|libxml2|libmariadb|mariadb-client|tzdata )" |
+        sort
+    find /usr/local/etc/php -type f -print0 | sort -z | xargs -0 sha256sum
+    composer --version 2>/dev/null | sed -E "s/^(Composer version [^ ]+).*/\1/"
+' > "$temporary/php-runtime"
+
+# Service versions matter for integration-test execution. Keep exact service
+# image identities, but avoid the unrelated host kernel and image build ID.
+for service in mariadb:12.3 redis:6.2-alpine; do
+    printf '%s ' "$service"
+    docker image inspect --format '{{.Id}}' "$service"
+done > "$temporary/services"
+
+sha256sum tests/shell/run-ci-phpunit.sh "$0" > "$temporary/test-contract"
+
+# Diagnostics go to stderr; stdout remains exactly one fingerprint.
+for component in php-runtime services test-contract; do
+    printf 'Coverage component %s: %s\n' "$component" "$(sha256sum "$temporary/$component" | cut -d ' ' -f1)" >&2
+    cat "$temporary/$component" >&2
+done
+
+(
+    cd "$temporary"
+    sha256sum php-runtime services test-contract
+) | sha256sum | cut -d ' ' -f1
