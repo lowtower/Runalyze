@@ -32,6 +32,9 @@ jobs:
       - name: Validate standalone production Compose configuration
         run: bash tests/shell/production-compose-test.sh
 
+      - name: Test release bundle generation and verification
+        run: python3 tests/shell/release-bundle-test.py
+
       - name: Test database setup safeguards
         run: |
           bash -n docker/setup-test-db.sh
@@ -477,6 +480,22 @@ jobs:
         with:
           name: production-image-manifest-${{ github.run_attempt }}
           path: ${{ runner.temp }}/production-manifest/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Assemble standalone release bundle
+        run: |
+          python3 .github/scripts/build-release-bundle.py \
+            --manifest "$RUNNER_TEMP/production-manifest" \
+            --output "$RUNNER_TEMP/release-bundle" \
+            --repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+
+      - name: Upload standalone release bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: runalyze-release-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-bundle/
           if-no-files-found: error
           retention-days: 90
 
