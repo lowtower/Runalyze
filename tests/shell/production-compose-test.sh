@@ -7,7 +7,11 @@ trap 'rm -rf "$tmp"' EXIT
 
 # Check that the committed development defaults cannot satisfy production
 # interpolation. Remove any inherited production credentials for this test.
-unset PROD_APP_SECRET PROD_DATABASE_PASSWORD PROD_DB_ROOT_PASSWORD PROD_PUBLIC_URL PROD_TRUSTED_PROXIES
+while IFS='=' read -r name value; do
+    if [[ "$name" =~ ^PROD_[A-Z0-9_]+$ ]]; then
+        unset "$name"
+    fi
+done < .env.compose.prod.example
 if docker compose --env-file .env -f docker-compose.prod.yaml config --quiet >"$tmp/error" 2>&1; then
     echo 'Production Compose accepted missing credentials.' >&2
     exit 1
@@ -19,6 +23,10 @@ PROD_APP_SECRET=fixture-secret-not-for-real-use-0123456789
 PROD_DATABASE_PASSWORD=fixture-database-password
 PROD_DB_ROOT_PASSWORD=fixture-database-root-password
 PROD_PUBLIC_URL=https://runalyze.example.invalid
+PROD_APP_IMAGE=ghcr.io/example/runalyze-app@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+PROD_BACKUP_IMAGE=ghcr.io/example/runalyze-worker@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+PROD_POSTER_IMAGE=ghcr.io/example/runalyze-worker-poster@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+PROD_GARMIN_IMAGE=ghcr.io/example/runalyze-worker-garmin@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 EOF
 
 compose=(docker compose --env-file "$tmp/prod.env" -f docker-compose.prod.yaml)
@@ -33,6 +41,12 @@ with open(sys.argv[1]) as file:
     config = json.load(file)
 
 services = config["services"]
+assert all("build" not in service for service in services.values())
+expected_images = {
+    name: f"ghcr.io/example/runalyze-{target}@sha256:{digit * 64}"
+    for name, target, digit in [("app", "app", "a"), ("worker-backup", "worker", "b"),
+                               ("worker-poster", "worker-poster", "c"), ("worker-garmin", "worker-garmin", "d")]
+}
 targets = {"app": "app", "worker-backup": "worker", "worker-poster": "worker-poster", "worker-garmin": "worker-garmin"}
 assert set(services) == set(targets) | {"db", "redis", "volume-init", "database-check"}
 for name, target in targets.items():
@@ -40,8 +54,8 @@ for name, target in targets.items():
     environment = service["environment"]
     assert service["depends_on"]["volume-init"]["condition"] == "service_completed_successfully"
     assert service["depends_on"]["database-check"]["condition"] == "service_completed_successfully"
-    assert service["build"]["target"] == target
-    assert service["build"]["args"]["APP_ENV"] == "prod"
+    assert service["image"] == expected_images[name]
+    assert "build" not in service
     assert environment["APP_ENV"] == "prod"
     assert environment["APP_DEBUG"] == "0"
     assert environment["SYMFONY_TRUSTED_PROXIES"] == ""
@@ -67,11 +81,12 @@ assert initializer["cap_drop"] == ["ALL"]
 assert set(initializer["cap_add"]) == {"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID"}
 assert "no-new-privileges:true" in initializer["security_opt"]
 assert initializer["restart"] == "no"
-assert initializer["build"]["target"] == "app"
+assert initializer["image"] == services["app"]["image"]
 assert initializer["environment"] == {"APP_ENV": "prod", "REFRESH_PACKAGED_DATA": "false"}
 assert {v["target"] for v in initializer["volumes"]} == {"/mnt/runalyze-volumes/" + name for name in ("data", "app-var", "backup-var", "poster-var", "garmin-var")}
 assert all(v["type"] == "volume" and v["volume"]["nocopy"] for v in initializer["volumes"])
 database_check = services["database-check"]
+assert database_check["image"] == services["app"]["image"]
 assert database_check["user"] == "www-data"
 assert database_check["read_only"] is True
 assert database_check["cap_drop"] == ["ALL"]
@@ -95,4 +110,32 @@ assert 'Host: ' in healthcheck
 assert services["worker-garmin"]["profiles"] == ["garmin"]
 PY
 
-echo 'Standalone production Compose configuration checks passed.'
+# Every application reference is mandatory, including the optional worker.
+for variable in PROD_APP_IMAGE PROD_BACKUP_IMAGE PROD_POSTER_IMAGE PROD_GARMIN_IMAGE; do
+    grep -v "^$variable=" "$tmp/prod.env" > "$tmp/missing.env"
+    if docker compose --env-file "$tmp/missing.env" -f docker-compose.prod.yaml --profile garmin config --quiet >"$tmp/error" 2>&1; then
+        echo "Production Compose accepted missing $variable." >&2
+        exit 1
+    fi
+    grep -Fq "$variable" "$tmp/error"
+done
+
+# Local build configuration is explicit and builds each target only once.
+sed -E 's#ghcr.io/example/(runalyze-[a-z-]+)@sha256:[a-f0-9]+#localhost/\1:local-prod#' "$tmp/prod.env" > "$tmp/local.env"
+docker compose --env-file "$tmp/local.env" -f docker-compose.prod.yaml -f docker-compose.prod.build.yaml --profile garmin config --format json > "$tmp/local.json"
+python3 - "$tmp/local.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as file:
+    services = json.load(file)["services"]
+targets = {"app": "app", "worker-backup": "worker", "worker-poster": "worker-poster", "worker-garmin": "worker-garmin"}
+assert {name for name, service in services.items() if "build" in service} == set(targets)
+for name, target in targets.items():
+    assert services[name]["build"]["target"] == target
+    assert services[name]["build"]["args"]["APP_ENV"] == "prod"
+    assert services[name]["image"] == f"localhost/runalyze-{target}:local-prod"
+assert services["volume-init"]["image"] == services["database-check"]["image"] == services["app"]["image"]
+PY
+
+echo 'Standalone production Compose and local build override checks passed.'
