@@ -44,6 +44,8 @@ jobs:
           bash -n tests/shell/production-database-test.sh
           bash -n tests/shell/production-volume-test.sh
           bash -n tests/shell/production-compose-startup-test.sh
+          bash -n tests/shell/production-system-backup-test.sh
+          bash -n docker/release/backup.sh
           for script in docker/runalyze-entrypoint*.sh; do
             bash -n "$script"
           done
