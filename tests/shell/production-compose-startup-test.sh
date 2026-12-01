@@ -253,6 +253,7 @@ assert all(mount["Type"] == "volume" for mount in container["Mounts"])
         [[ -d var/tmp && -z "$(find var/tmp -mindepth 1 -print -quit)" ]]
     '
     echo 'Production worker queue, backup archive and poster no-data checks passed.'
+    bash tests/shell/production-system-backup-test.sh "$project" "$tmp/prod.env" "$tag"
     exit 0
 fi
 
