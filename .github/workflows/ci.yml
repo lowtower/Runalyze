@@ -10,6 +10,8 @@ on:
       - chore/unify-environment-configuration
       - chore/harden-development-containers
       - chore/separate-entrypoints
+      - chore/harden-production-images
+      - chore/production-deployment
 
 permissions:
   contents: read
@@ -36,10 +38,18 @@ jobs:
           docker compose config --quiet
           docker compose --profile garmin config --quiet
 
+      - name: Validate standalone production Compose configuration
+        run: bash tests/shell/production-compose-test.sh
+
       - name: Test database setup safeguards
         run: |
           bash -n docker/setup-test-db.sh
           bash -n docker/remove-production-build-tools.sh
+          bash -n docker/initialize-production-volumes.sh
+          bash -n docker/prepare-production-database.sh
+          bash -n tests/shell/production-database-test.sh
+          bash -n tests/shell/production-volume-test.sh
+          bash -n tests/shell/production-compose-startup-test.sh
           for script in docker/runalyze-entrypoint*.sh; do
             bash -n "$script"
           done
@@ -72,6 +82,9 @@ jobs:
       - name: Test PHP environment configuration
         run: bash tests/shell/php-configuration-test.sh
 
+      - name: Validate Composer manifest and lockfile
+        run: composer validate --no-check-publish
+
       - name: Install Composer dependencies
         uses: ramsey/composer-install@v4
 
@@ -86,6 +99,56 @@ jobs:
 
       - name: TwigCS
         run: composer twig:lint
+
+  dependency-audit:
+    name: Dependency audit (Composer and npm)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+
+      - name: Audit production PHP dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/dependency-audit"
+          composer --no-plugins --no-scripts audit --locked --no-dev --abandoned=report --format=json \
+            | tee "$RUNNER_TEMP/dependency-audit/composer-production.json"
+
+      - name: Audit all PHP dependencies
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/dependency-audit"
+          composer --no-plugins --no-scripts audit --locked --abandoned=report --format=json \
+            | tee "$RUNNER_TEMP/dependency-audit/composer-all.json"
+
+      - name: Audit JavaScript lockfile
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/dependency-audit"
+          node --version
+          npm --version
+          npm audit --package-lock-only --include=dev --audit-level=low --ignore-scripts --json \
+            | tee "$RUNNER_TEMP/dependency-audit/npm.json"
+
+      - name: Upload dependency audit reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dependency-audit-lockfiles
+          path: ${{ runner.temp }}/dependency-audit/
+          if-no-files-found: error
+          retention-days: 7
 
   production-images:
     name: Production images (${{ matrix.group }})
@@ -118,7 +181,22 @@ jobs:
             for target in worker worker-poster worker-garmin; do
               bash tests/shell/production-image-test.sh "$target"
             done
+            docker build --build-arg APP_ENV=prod --target app -t runalyze-ci-app:prod .
+            bash tests/shell/production-compose-startup-test.sh runalyze-ci-app:prod workers
           fi
+
+      - name: Audit Python dependencies from the built worker images
+        if: matrix.group == 'workers'
+        run: bash tests/shell/production-python-audit.sh "$RUNNER_TEMP/python-audit"
+
+      - name: Upload Python dependency audit reports
+        if: always() && matrix.group == 'workers'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dependency-audit-python-workers
+          path: ${{ runner.temp }}/python-audit/
+          if-no-files-found: warn
+          retention-days: 7
 
   tests:
     name: PHPUnit (PHP ${{ matrix.php-version }})

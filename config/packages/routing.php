@@ -12,6 +12,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         $containerConfigurator->extension('framework', [
             'router' => [
                 'strict_requirements' => null,
+                'default_uri' => '%env(MAIL_LOCALDOMAIN)%',
             ],
         ]);
     }

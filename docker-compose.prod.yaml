@@ -1,0 +1,208 @@
+name: runalyze-prod
+
+x-production-build-args: &production-build-args
+  APP_ENV: prod
+
+x-production-environment: &production-environment
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_SECRET: ${PROD_APP_SECRET:?Set PROD_APP_SECRET in the production environment file}
+  TZ: ${PROD_TZ:-Europe/Berlin}
+  DATABASE_HOST: db
+  DATABASE_PORT: 3306
+  DATABASE_NAME: ${PROD_DATABASE_NAME:-runalyze}
+  DATABASE_USER: ${PROD_DATABASE_USER:-runalyze}
+  DATABASE_PASSWORD: ${PROD_DATABASE_PASSWORD:?Set PROD_DATABASE_PASSWORD in the production environment file}
+  DATABASE_PREFIX: ${PROD_DATABASE_PREFIX:-runalyze_}
+  DATABASE_SERVER_VERSION: ${PROD_DATABASE_SERVER_VERSION:-12.3.3-MariaDB}
+  REDIS_URL: redis://redis:6379
+  MAILER_DSN: ${PROD_MAILER_DSN:-null://null}
+  MAIL_SENDER: ${PROD_MAIL_SENDER:-runalyze@example.invalid}
+  MAIL_LOCALDOMAIN: ${PROD_PUBLIC_URL:?Set PROD_PUBLIC_URL to the external HTTPS URL}
+  SYMFONY_TRUSTED_PROXIES: ${PROD_TRUSTED_PROXIES:-}
+  USER_CAN_REGISTER: ${PROD_USER_CAN_REGISTER:-false}
+  USER_DISABLE_ACCOUNT_ACTIVATION: "false"
+  UPDATE_DISABLED: "yes"
+  SQLITE_MOD_SPATIALITE: mod_spatialite.so
+
+x-production-depends-on: &production-depends-on
+  volume-init:
+    condition: service_completed_successfully
+  db:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+
+x-application-depends-on: &application-depends-on
+  <<: *production-depends-on
+  database-check:
+    condition: service_completed_successfully
+
+x-restricted-runtime: &restricted-runtime
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,mode=1777
+
+x-production-worker: &production-worker
+  <<: *restricted-runtime
+  user: www-data
+  environment:
+    <<: *production-environment
+    ENTRYPOINT_ROLE: worker
+  depends_on: *application-depends-on
+  restart: unless-stopped
+
+services:
+  volume-init:
+    <<: *restricted-runtime
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    image: runalyze-app:${PROD_IMAGE_TAG:-prod}
+    build:
+      context: .
+      target: app
+      args: *production-build-args
+    user: root
+    network_mode: none
+    entrypoint: ["bash", "/var/www/html/docker/initialize-production-volumes.sh"]
+    environment:
+      APP_ENV: prod
+      REFRESH_PACKAGED_DATA: ${PROD_REFRESH_PACKAGED_DATA:-false}
+    volumes:
+      - app-data:/mnt/runalyze-volumes/data:nocopy
+      - app-var:/mnt/runalyze-volumes/app-var:nocopy
+      - backup-var:/mnt/runalyze-volumes/backup-var:nocopy
+      - poster-var:/mnt/runalyze-volumes/poster-var:nocopy
+      - garmin-var:/mnt/runalyze-volumes/garmin-var:nocopy
+    restart: "no"
+
+  database-check:
+    <<: *restricted-runtime
+    image: runalyze-app:${PROD_IMAGE_TAG:-prod}
+    build:
+      context: .
+      target: app
+      args: *production-build-args
+    user: www-data
+    environment:
+      <<: *production-environment
+      ENTRYPOINT_ROLE: worker
+      PYTHON3_PATH: /usr/bin/python3
+    command: ["bash", "docker/prepare-production-database.sh", "check"]
+    depends_on: *production-depends-on
+    volumes:
+      - app-data:/var/www/html/data:nocopy
+      - app-var:/var/www/html/var:nocopy
+    restart: "no"
+
+  app:
+    security_opt:
+      - no-new-privileges:true
+    image: runalyze-app:${PROD_IMAGE_TAG:-prod}
+    build:
+      context: .
+      target: app
+      args: *production-build-args
+    environment:
+      <<: *production-environment
+      ENTRYPOINT_ROLE: app
+      PYTHON3_PATH: /usr/bin/python3
+    depends_on: *application-depends-on
+    ports:
+      - "${PROD_APP_BIND_ADDRESS:-127.0.0.1}:${PROD_APP_PORT:-8080}:80"
+    volumes:
+      - app-data:/var/www/html/data:nocopy
+      - app-var:/var/www/html/var:nocopy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'host="$${MAIL_LOCALDOMAIN#https://}"; curl -fsS -o /dev/null -H "Host: $${host%/}" http://127.0.0.1/'
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  worker-backup:
+    <<: *production-worker
+    image: runalyze-worker:${PROD_IMAGE_TAG:-prod}
+    build:
+      context: .
+      target: worker
+      args: *production-build-args
+    volumes:
+      - app-data:/var/www/html/data:nocopy
+      - backup-var:/var/www/html/var:nocopy
+
+  worker-poster:
+    <<: *production-worker
+    image: runalyze-worker-poster:${PROD_IMAGE_TAG:-prod}
+    build:
+      context: .
+      target: worker-poster
+      args: *production-build-args
+    environment:
+      <<: *production-environment
+      ENTRYPOINT_ROLE: worker
+      PYTHON3_PATH: /opt/venv/bin/python3
+    volumes:
+      - app-data:/var/www/html/data:nocopy
+      - poster-var:/var/www/html/var:nocopy
+
+  worker-garmin:
+    <<: *production-worker
+    image: runalyze-worker-garmin:${PROD_IMAGE_TAG:-prod}
+    build:
+      context: .
+      target: worker-garmin
+      args: *production-build-args
+    profiles: [garmin]
+    volumes:
+      - app-data:/var/www/html/data:nocopy
+      - garmin-var:/var/www/html/var:nocopy
+
+  db:
+    image: docker.io/library/mariadb:12.3
+    environment:
+      MARIADB_DATABASE: ${PROD_DATABASE_NAME:-runalyze}
+      MARIADB_USER: ${PROD_DATABASE_USER:-runalyze}
+      MARIADB_PASSWORD: ${PROD_DATABASE_PASSWORD:?Set PROD_DATABASE_PASSWORD in the production environment file}
+      MARIADB_ROOT_PASSWORD: ${PROD_DB_ROOT_PASSWORD:?Set PROD_DB_ROOT_PASSWORD in the production environment file}
+      TZ: ${PROD_TZ:-Europe/Berlin}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --sql-mode=TRADITIONAL
+      - --max-allowed-packet=134217728
+    volumes:
+      - database-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/library/redis:6.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  app-var:
+  backup-var:
+  poster-var:
+  garmin-var:
+  database-data:
+  redis-data:
