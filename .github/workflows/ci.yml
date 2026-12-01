@@ -243,6 +243,16 @@ jobs:
       - name: Build development PHP test image
         run: docker build --build-arg APP_ENV=dev --build-arg PHP_VERSION="${{ matrix.php-version }}" --target app-runtime -t runalyze-ci-phpunit:dev .
 
+      - name: Verify test runtime has no application dependencies
+        run: |
+          docker run --rm --network none --entrypoint bash runalyze-ci-phpunit:dev -euc '
+            test ! -e /var/www/html/composer.json
+            test ! -e /var/www/html/vendor
+            test ! -e /var/www/html/src
+            composer --version
+            php --ri xdebug
+          '
+
       - name: Fingerprint coverage runtime
         id: coverage-runtime
         run: |
