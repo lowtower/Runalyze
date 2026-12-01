@@ -137,7 +137,8 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 # Python virtual environment shared by the poster and Garmin workers
-RUN python3 -m venv /opt/venv
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/python3 -m pip install --no-cache-dir --upgrade "pip>=26.2"
 ENV PATH="/opt/venv/bin:$PATH"
 
 ###############################################################################
