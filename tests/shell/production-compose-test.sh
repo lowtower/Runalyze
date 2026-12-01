@@ -50,12 +50,20 @@ for name, target in targets.items():
     assert "MARIADB_ROOT_PASSWORD" not in environment
     assert all(v["type"] == "volume" for v in service["volumes"])
     assert {v["target"] for v in service["volumes"]} == {"/var/www/html/data", "/var/www/html/var", "/var/www/html/public/uploads"}
+    assert "no-new-privileges:true" in service["security_opt"]
     if name != "app":
+        assert service["read_only"] is True
+        assert service["cap_drop"] == ["ALL"]
+        assert service["tmpfs"] == ["/tmp:rw,nosuid,nodev,mode=1777"]
         assert service["user"] == "www-data"
         assert not service.get("ports")
 initializer = services["volume-init"]
 assert initializer["network_mode"] == "none"
 assert initializer["user"] == "root"
+assert initializer["read_only"] is True
+assert initializer["cap_drop"] == ["ALL"]
+assert set(initializer["cap_add"]) == {"CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID"}
+assert "no-new-privileges:true" in initializer["security_opt"]
 assert initializer["restart"] == "no"
 assert initializer["build"]["target"] == "app"
 assert initializer["environment"] == {"APP_ENV": "prod", "REFRESH_PACKAGED_DATA": "false"}
@@ -63,6 +71,9 @@ assert {v["target"] for v in initializer["volumes"]} == {"/mnt/runalyze-volumes/
 assert all(v["type"] == "volume" and v["volume"]["nocopy"] for v in initializer["volumes"])
 database_check = services["database-check"]
 assert database_check["user"] == "www-data"
+assert database_check["read_only"] is True
+assert database_check["cap_drop"] == ["ALL"]
+assert "no-new-privileges:true" in database_check["security_opt"]
 assert database_check["restart"] == "no"
 assert database_check["command"] == ["bash", "docker/prepare-production-database.sh", "check"]
 assert database_check["depends_on"]["volume-init"]["condition"] == "service_completed_successfully"

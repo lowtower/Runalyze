@@ -15,6 +15,8 @@ runtime_env=(
     -e APP_SECRET=fixture-secret-not-for-real-use-0123456789
     -e DATABASE_PASSWORD=fixture-database-password
     -e MAILER_DSN=null://null
+    -e UPDATE_DISABLED=yes
+    -e MAIL_LOCALDOMAIN=https://runalyze.example.invalid
 )
 run_image() {
     docker run --rm --network none "${runtime_env[@]}" "$@"
@@ -37,6 +39,9 @@ expect_rejection 'APP_ENV does not match' -e APP_ENV=dev
 expect_rejection 'APP_DEBUG=0' -e APP_DEBUG=1
 expect_rejection 'APP_SECRET' -e APP_SECRET=
 expect_rejection 'DATABASE_PASSWORD' -e DATABASE_PASSWORD=runalyze
+expect_rejection 'DATABASE_PASSWORD' -e DATABASE_PASSWORD=short
+expect_rejection 'UPDATE_DISABLED=yes' -e UPDATE_DISABLED=no
+expect_rejection 'MAIL_LOCALDOMAIN' -e MAIL_LOCALDOMAIN=http://runalyze.example.invalid
 expect_rejection "Runtime directory 'var" --tmpfs /var/www/html/var
 
 # The Apache supervisor starts as root; check filesystem access as its
@@ -78,11 +83,26 @@ command=(bash -euc '
 ')
 # Boot the real production kernel; an autoloader check alone does not detect
 # bundles or services missing from the no-dev dependency set.
-run_image --user www-data -e ENTRYPOINT_ROLE=worker "$image" php bin/console --env=prod --no-interaction about
+restricted=(
+    --read-only --cap-drop ALL --security-opt no-new-privileges:true
+    --tmpfs /tmp:rw,nosuid,nodev,mode=1777
+    --mount type=volume,target=/var/www/html/data
+    --mount type=volume,target=/var/www/html/var
+    --mount type=volume,target=/var/www/html/public/uploads
+    --user www-data -e ENTRYPOINT_ROLE=worker
+)
+run_image "${restricted[@]}" "$image" php bin/console --env=prod --no-interaction about
+run_image "${restricted[@]}" "$image" bash -euc '
+    grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status
+    grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status
+    awk '\''$5 == "/" && $6 ~ /^ro(,|$)/ { found = 1 } END { exit !found }'\'' /proc/self/mountinfo
+    touch /tmp/runtime-check
+    rm /tmp/runtime-check
+'
 
 if [[ "$target" == app ]]; then
     run_image "$image" setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- "${command[@]}"
-    run_image "$image" apache2ctl configtest
+    run_image --security-opt no-new-privileges:true "$image" apache2ctl configtest
     bash tests/shell/production-volume-test.sh "$image"
     bash tests/shell/production-database-test.sh "$image"
 else

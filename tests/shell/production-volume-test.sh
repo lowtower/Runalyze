@@ -21,6 +21,8 @@ done
 
 initialize() {
     docker run --rm --network none "${mounts[@]}" \
+        --read-only --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add SETUID --cap-add SETGID \
+        --security-opt no-new-privileges:true --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
         -e APP_ENV=prod -e "REFRESH_PACKAGED_DATA=$1" \
         --entrypoint bash "$image" /var/www/html/docker/initialize-production-volumes.sh
 }
@@ -62,7 +64,8 @@ inspect_volumes '
 '
 
 docker run --rm --network none --user www-data \
-    -e APP_ENV=prod -e APP_DEBUG=0 \
+    --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+    -e APP_ENV=prod -e APP_DEBUG=0 -e UPDATE_DISABLED=yes -e MAIL_LOCALDOMAIN=https://runalyze.example.invalid \
     -e APP_SECRET=fixture-secret-not-for-real-use-0123456789 \
     -e DATABASE_PASSWORD=fixture-database-password \
     -e ENTRYPOINT_ROLE=worker \

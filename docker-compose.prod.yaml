@@ -37,7 +37,16 @@ x-application-depends-on: &application-depends-on
   database-check:
     condition: service_completed_successfully
 
+x-restricted-runtime: &restricted-runtime
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,mode=1777
+
 x-production-worker: &production-worker
+  <<: *restricted-runtime
   user: www-data
   environment:
     <<: *production-environment
@@ -47,6 +56,8 @@ x-production-worker: &production-worker
 
 services:
   volume-init:
+    <<: *restricted-runtime
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
     image: runalyze-app:${PROD_IMAGE_TAG:-prod}
     build:
       context: .
@@ -68,6 +79,7 @@ services:
     restart: "no"
 
   database-check:
+    <<: *restricted-runtime
     image: runalyze-app:${PROD_IMAGE_TAG:-prod}
     build:
       context: .
@@ -87,6 +99,8 @@ services:
     restart: "no"
 
   app:
+    security_opt:
+      - no-new-privileges:true
     image: runalyze-app:${PROD_IMAGE_TAG:-prod}
     build:
       context: .
