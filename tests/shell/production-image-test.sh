@@ -33,7 +33,11 @@ expect_rejection() {
     fi
 }
 
-docker build --build-arg APP_ENV=prod --target "$target" -t "$image" .
+case "${2:-build}" in
+    build) docker build --build-arg APP_ENV=prod --target "$target" -t "$image" . ;;
+    --no-build) docker image inspect "$image" >/dev/null ;;
+    *) echo 'Expected build or --no-build.' >&2; exit 2 ;;
+esac
 
 expect_rejection 'APP_ENV does not match' -e APP_ENV=dev
 expect_rejection 'APP_DEBUG=0' -e APP_DEBUG=1
