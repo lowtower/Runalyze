@@ -93,3 +93,56 @@ app_id="$(container_id app)"
 '
 
 echo 'Production Compose startup dependency checks passed.'
+
+# Wait for the real Apache healthcheck, which uses the configured public Host.
+for ((attempt=0; attempt<60; attempt++)); do
+    if [[ "$(docker inspect --format '{{.State.Health.Status}}' "$app_id")" == healthy ]]; then
+        break
+    fi
+    sleep 2
+done
+[[ "$(docker inspect --format '{{.State.Health.Status}}' "$app_id")" == healthy ]]
+
+endpoint="$("${compose[@]}" port app 80)"
+[[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+base_url="http://$endpoint"
+public_host=runalyze.example.invalid
+
+request() {
+    local expected="$1" method="$2" path="$3" host="${4:-$public_host}" status
+    status="$(curl --noproxy '*' --silent --show-error --connect-timeout 5 --max-time 20 \
+        --request "$method" --header "Host: $host" \
+        --dump-header "$tmp/headers" --output "$tmp/body" --write-out '%{http_code}' \
+        "$base_url$path")"
+    if [[ "$status" != "$expected" ]]; then
+        printf 'Expected %s for %s %s, got %s\n' "$expected" "$method" "$path" "$status" >&2
+        cat "$tmp/headers" >&2
+        exit 1
+    fi
+}
+
+request 302 GET /
+grep -Eiq '^Location: /en/login[[:space:]]*$' "$tmp/headers"
+request 200 GET /en/login
+grep -Fq 'name="_username"' "$tmp/body"
+grep -Fq 'name="_password"' "$tmp/body"
+grep -Fq 'name="_csrf_token"' "$tmp/body"
+if grep -Eiq '^(X-Powered-By|X-Debug-Token|X-Debug-Token-Link):' "$tmp/headers"; then
+    echo 'Unexpected PHP or profiler response header.' >&2
+    exit 1
+fi
+
+# These routes are enabled in the test environment but must not be reachable
+# over HTTP in the installed production application, even with POST.
+for path in /install /install/start /install/finish /update /update/start; do
+    request 404 GET "$path"
+    request 404 POST "$path"
+done
+
+request 400 GET /en/login unexpected.example.invalid
+request 200 GET /assets/css/runalyze-style.css
+grep -Eiq '^Content-Type: text/css([;[:space:]]|$)' "$tmp/headers"
+[[ -s "$tmp/body" ]]
+
+echo 'Production HTTP login, setup route, host and static asset checks passed.'
+

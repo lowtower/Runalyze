@@ -11,6 +11,7 @@ on:
       - chore/harden-development-containers
       - chore/separate-entrypoints
       - chore/harden-production-images
+      - chore/production-deployment
 
 permissions:
   contents: read
