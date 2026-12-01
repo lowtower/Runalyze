@@ -32,7 +32,10 @@ PROD_DATABASE_PASSWORD=fixture-database-password
 PROD_DB_ROOT_PASSWORD=fixture-database-root-password
 PROD_PUBLIC_URL=https://runalyze.example.invalid
 PROD_APP_PORT=0
-PROD_IMAGE_TAG=$tag
+PROD_APP_IMAGE=$tagged_image
+PROD_BACKUP_IMAGE=runalyze-worker:$tag
+PROD_POSTER_IMAGE=runalyze-worker-poster:$tag
+PROD_GARMIN_IMAGE=runalyze-worker-garmin:$tag
 EOF
 
 compose=(docker compose --project-name "$project" --env-file "$tmp/prod.env" -f docker-compose.prod.yaml)
