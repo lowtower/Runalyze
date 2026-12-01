@@ -268,8 +268,10 @@ CMD ["apache2-foreground"]
 ###############################################################################
 FROM app AS full
 
-# Reuse the gpxtrackposter venv from the worker-python stage: it is
-# self-contained and its python3 symlink resolves against the system
-# python3 that the app stage already ships for the availability check.
-COPY --from=worker-python /opt/venv /opt/venv
+# Reuse the populated poster environment and add the Garmin dependencies.
+COPY --from=worker-poster /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
+
+RUN python3 -m pip install --no-cache-dir garminconnect \
+    && python3 -m pip check \
+    && python3 -c "import gpxtrackposter.cli; import garminconnect"
