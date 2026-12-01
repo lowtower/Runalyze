@@ -35,7 +35,12 @@ for service in mariadb:12.3 redis:6.2-alpine; do
     docker image inspect --format '{{.Id}}' "$service"
 done > "$temporary/services"
 
-sha256sum tests/shell/run-ci-phpunit.sh "$0" > "$temporary/test-contract"
+{
+    sha256sum tests/shell/run-ci-phpunit.sh "$0"
+    # Include the PHPUnit job (service configuration, environment and steps),
+    # rather than unrelated QA, image build or publishing jobs.
+    awk '/^  tests:$/ { active=1 } active && /^  [a-zA-Z0-9_-]+:$/ && !/^  tests:$/ { exit } active { print }' .github/workflows/ci.yml | sha256sum
+} > "$temporary/test-contract"
 
 # Diagnostics go to stderr; stdout remains exactly one fingerprint.
 for component in php-runtime services test-contract; do
