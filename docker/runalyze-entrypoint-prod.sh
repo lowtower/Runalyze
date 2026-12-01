@@ -34,16 +34,35 @@ validate_production_configuration() {
     # A single external HTTPS origin. Subpath deployments and IPv6 literals
     # require separate proxy configuration.
     local origin="${MAIL_LOCALDOMAIN:-}"
-    local port
-    if [[ ! "$origin" =~ ^https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:([0-9]{1,5}))?/?$ ]]; then
+    local hostname port
+    if [[ ! "$origin" =~ ^https://([a-zA-Z0-9][a-zA-Z0-9.-]*)(:([0-9]{1,5}))?/?$ ]]; then
         log "ERROR: Production requires MAIL_LOCALDOMAIN to be an HTTPS origin (hostname and optional port)." >&2
         exit 1
     fi
-    port="${BASH_REMATCH[2]}"
+    hostname="${BASH_REMATCH[1],,}"
+    port="${BASH_REMATCH[3]}"
     if [[ -n "$port" ]] && (( 10#$port < 1 || 10#$port > 65535 )); then
         log "ERROR: Invalid port in MAIL_LOCALDOMAIN." >&2
         exit 1
     fi
+
+    # Symfony 8.1 supports these environment variables natively. Derive a
+    # literal host pattern; never accept an operator-supplied wildcard host.
+    export SYMFONY_TRUSTED_HOSTS="^${hostname//./\\.}$"
+    export SYMFONY_TRUSTED_HEADERS=x-forwarded-for,x-forwarded-proto,x-forwarded-port
+
+    local proxies="${SYMFONY_TRUSTED_PROXIES:-}"
+    if [[ -n "$proxies" ]] && ! php -r '
+        foreach (explode(",", $argv[1]) as $proxy) {
+            if (filter_var($proxy, FILTER_VALIDATE_IP) === false || in_array(inet_pton($proxy), [inet_pton("0.0.0.0"), inet_pton("::")], true)) {
+                exit(1);
+            }
+        }
+    ' "$proxies"; then
+        log "ERROR: SYMFONY_TRUSTED_PROXIES must contain only explicit proxy IP addresses." >&2
+        exit 1
+    fi
+    export SYMFONY_TRUSTED_PROXIES="$proxies"
 }
 
 initialize_production() {

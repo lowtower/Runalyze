@@ -155,12 +155,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('redis.default.dsn', '%env(string:REDIS_URL)%');
 
-    $parameters->set('router.request_context.host', 'localhost');
-
-    $parameters->set('router.request_context.scheme', 'http');
-
-    $parameters->set('router.request_context.base_url', '');
-
     $parameters->set('session.handler_id', 'session.handler.native_file');
 
     $services = $containerConfigurator->services();
