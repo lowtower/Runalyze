@@ -87,7 +87,8 @@ def build(args):
         (root / "compose.sh").chmod(0o755)
         # Keep release identity separate from operator-owned configuration.
         example = (ROOT / ".env.compose.prod.example").read_text().splitlines()
-        example = [line for line in example if not any(line.startswith(variable + "=") for variable in TARGETS)]
+        example = [line for line in example if not any(line.startswith(variable + "=") for variable in TARGETS.values())]
+        example = [line for line in example if line != "# Copy exact digest references from the verified release manifest."]
         (root / ".env.compose.prod.example").write_text("\n".join(example) + "\n")
         (root / "release.env").write_text("".join(f"{key}={value}\n" for key, value in references.items()))
         files = sorted(root.iterdir(), key=lambda path: path.name)
