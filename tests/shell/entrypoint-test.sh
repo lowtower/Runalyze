@@ -84,11 +84,11 @@ assert_preserved
 [[ -f data/cache/.gitignore && -f var/cache/.gitkeep ]]
 [[ -f var/.entrypoint-cache-ready ]]
 
-grep -Fxq 'chown -R www-data:www-data data var public/uploads' "$tmp/calls"
-grep -Fxq 'chmod 2775 data var public/uploads' "$tmp/calls" || grep -Eq '^chmod 2775 .*public/uploads' "$tmp/calls"
-grep -Fxq 'chmod 664 public/uploads/marker' "$tmp/calls" || grep -Eq '^chmod 664 .*public/uploads/marker' "$tmp/calls"
+grep -Fxq 'chown -R www-data:www-data data var' "$tmp/calls"
+grep -Eq '^chmod 2775 .*data.*var' "$tmp/calls"
+grep -Eq '^chmod 664 .*data/sessions/marker' "$tmp/calls"
 [[ "$(grep -c '^setfacl ' "$tmp/calls")" -eq 4 ]]
-if grep -E '^(chown|chmod|setfacl) .* (public|public/index\.php)( |$)' "$tmp/calls"; then
+if grep -E '^(chown|chmod|setfacl) .* (public|public/[^ ]+)( |$)' "$tmp/calls"; then
     echo 'Unexpected permission change outside the writable paths.' >&2
     exit 1
 fi
@@ -236,5 +236,13 @@ for role in app worker; do
     [[ "$(cat "$tmp/stdout")" == '{"status":"ok"}' ]]
     grep -Fq "Starting production role '$role'." "$tmp/stderr"
 done
+
+# Existing legacy upload contents are preserved, but a fresh startup must
+# not recreate the retired directory.
+mv public/uploads "$tmp/retired-uploads"
+printf 'dev\n' > "$tmp/build-env"
+run_entrypoint app
+[[ ! -e public/uploads ]]
+grep -Fxq 'marker: public/uploads' "$tmp/retired-uploads/marker"
 
 echo 'Entrypoint restart, permission-scope, dependency and privilege tests passed.'

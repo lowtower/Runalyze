@@ -63,7 +63,8 @@ command=(bash -euc '
     for path in . public public/index.php src inc config vendor vendor/autoload.php; do
         [[ ! -w "$path" ]]
     done
-    for path in data/sessions var/cache public/uploads; do
+    [[ ! -e public/uploads ]]
+    for path in data/sessions var/cache; do
         touch "$path/image-test"
         rm "$path/image-test"
     done
@@ -91,7 +92,6 @@ restricted=(
     --tmpfs /tmp:rw,nosuid,nodev,mode=1777
     --mount type=volume,target=/var/www/html/data
     --mount type=volume,target=/var/www/html/var
-    --mount type=volume,target=/var/www/html/public/uploads
     --user www-data -e ENTRYPOINT_ROLE=worker
 )
 run_image "${restricted[@]}" "$image" php bin/console --env=prod --no-interaction about

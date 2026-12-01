@@ -11,5 +11,5 @@ chown -R root:root .
 chmod -R go-w .
 
 # Retain the legacy runtime data root until its consumers are migrated.
-chown -R www-data:www-data data var public/uploads
-chmod -R u+rwX,go-rwx data var public/uploads
+chown -R www-data:www-data data var
+chmod -R u+rwX,go-rwx data var

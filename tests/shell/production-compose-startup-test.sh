@@ -111,7 +111,8 @@ app_id="$(container_id app)"
     test -s data/timezone.sqlite
     test -s data/email/disposable-domains.txt
     test -w var/cache
-    test -w public/uploads
+    test ! -e public/uploads
+    test ! -w public
     test ! -w public/index.php
 '
 
@@ -202,7 +203,8 @@ assert container["Config"]["Cmd"][:4] == ["php", "bin/console", "messenger:consu
 assert container["Config"]["User"] == "www-data"
 assert container["HostConfig"]["ReadonlyRootfs"]
 assert container["HostConfig"]["CapDrop"] == ["ALL"]
-assert len(container["Mounts"]) == 3
+assert len(container["Mounts"]) == 2
+assert {mount["Destination"] for mount in container["Mounts"]} == {"/var/www/html/data", "/var/www/html/var"}
 assert all(mount["Type"] == "volume" for mount in container["Mounts"])
 ' "$queue"
         "${compose[@]}" exec -T "worker-$queue" bash -euc '
@@ -309,46 +311,13 @@ grep -Eiq '^Content-Type: text/css([;[:space:]]|$)' "$tmp/headers"
 
 echo 'Production HTTP login, setup route, host and static asset checks passed.'
 
-# Use a valid small PNG plus harmless PHP probes in the actual writable
-# upload volume. No fixture is installed in the production image.
-"${compose[@]}" exec -T --user www-data app bash -euc '
-    directory=public/uploads/security-smoke
-    mkdir "$directory"
-    printf "%s" "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=" | base64 -d > "$directory/image.png"
-    printf "%s\n" "SetHandler application/x-httpd-php" > "$directory/.htaccess"
-    for file in probe.php probe.PHP probe.phtml probe.phar probe.php.png probe.png.php probe.svg probe.html probe.js .hidden.png payload.png; do
-        printf "%s" '\''<?php echo "UPLOAD_PROBE_EXECUTED";'\'' > "$directory/$file"
-    done
-    ln -s ../../index.php "$directory/link.png"
-'
-
-request 200 GET /uploads/security-smoke/image.png
-grep -Eiq '^Content-Type: image/png([;[:space:]]|$)' "$tmp/headers"
-grep -Eiq '^X-Content-Type-Options: nosniff[[:space:]]*$' "$tmp/headers"
-printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=' | base64 -d > "$tmp/expected.png"
-cmp "$tmp/expected.png" "$tmp/body"
-
-# A misleading raster extension must not activate PHP or the uploaded
-# .htaccess. The static response must contain the original harmless bytes.
-request 200 GET /uploads/security-smoke/payload.png
-grep -Eiq '^Content-Type: image/png([;[:space:]]|$)' "$tmp/headers"
-grep -Eiq '^X-Content-Type-Options: nosniff[[:space:]]*$' "$tmp/headers"
-printf '%s' '<?php echo "UPLOAD_PROBE_EXECUTED";' > "$tmp/expected-probe"
-cmp "$tmp/expected-probe" "$tmp/body"
-
-for file in probe.php probe.PHP probe.phtml probe.phar probe.php.png probe.png.php probe.svg probe.html probe.js .hidden.png .htaccess link.png; do
-    request 403 GET "/uploads/security-smoke/$file"
-    if grep -Fq 'UPLOAD_PROBE_EXECUTED' "$tmp/body"; then
-        echo "Upload probe exposed or executed: $file" >&2
-        exit 1
-    fi
-done
-request 403 GET /uploads/security-smoke/
-request 404 GET /uploads/security-smoke/image.png/extra
-request 404 GET /uploads/security-smoke/missing.png
-"${compose[@]}" exec -T --user www-data app rm -rf public/uploads/security-smoke
-
-echo 'Production static-only upload security checks passed.'
+# The retired upload path must not be writable or served, even when a
+# development checkout or an older deployment still contains legacy files.
+request 403 GET /uploads
+request 403 GET /uploads/
+request 403 GET /uploads/retired.png
+request 403 GET /uploads/retired.php
+echo 'Retired upload URL is blocked.'
 
 # Use a dedicated test proxy with a real, locally trusted TLS certificate.
 # Its address, rather than a whole Docker network, is trusted by Symfony.
