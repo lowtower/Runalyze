@@ -26,6 +26,7 @@ else
 
     if [ "${ENTRYPOINT_ROLE}" = "worker" ]; then
         export HOME=/var/www/html/var
+        rm -f /tmp/runalyze-worker-ready
         if [ "$(id -u)" = "0" ]; then
             exec setpriv --reuid=www-data --regid=www-data --init-groups --no-new-privs -- "$@"
         fi
