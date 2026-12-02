@@ -27,7 +27,7 @@ final class GpxTest extends AbstractActivityParserTestCase
     public function testRejectsUnsupportedXml(string $content, string $message): void
     {
         $this->expectException(UnsupportedFileException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessageIsOrContains($message);
 
         $this->Parser->setFileContent($content);
     }
