@@ -127,7 +127,8 @@ class ReleaseBundleTest(unittest.TestCase):
         private.write_text("PROD_APP_SECRET=fixture-only\nPROD_DATABASE_PASSWORD=fixture-only\n"
                            "PROD_DB_ROOT_PASSWORD=fixture-only\nPROD_PUBLIC_URL=https://example.invalid\n")
         environment = {key: value for key, value in os.environ.items() if not key.startswith(("PROD_", "COMPOSE_"))}
-        environment["RUNALYZE_CONTAINER_ENGINE"] = "docker"
+        environment["RUNALYZE_CONTAINER_ENGINE"] = os.environ.get("RELEASE_BUNDLE_TEST_ENGINE", "docker")
+        self.assertIn(environment["RUNALYZE_CONTAINER_ENGINE"], ("docker", "podman"))
 
         def compose(*args, env=environment):
             return subprocess.run([str(release / "compose.sh"), str(private), *args],
@@ -140,18 +141,30 @@ class ReleaseBundleTest(unittest.TestCase):
                                 "worker-backup": "worker", "worker-poster": "worker-poster",
                                 "worker-garmin": "worker-garmin"}.items():
             self.assertEqual(services[service]["image"], self.data["images"][target]["reference"])
+        self.assertEqual(services["app"]["environment"]["APP_SECRET"], "fixture-only")
+        self.assertEqual(services["app"]["environment"]["DATABASE_PASSWORD"], "fixture-only")
+        self.assertEqual(services["app"]["environment"]["MAIL_LOCALDOMAIN"], "https://example.invalid")
         self.assertTrue(all("build" not in service for service in services.values()))
         self.assertTrue(all(volume["type"] == "volume" for service in services.values() for volume in service.get("volumes", [])))
-        self.assertNotEqual(compose("config", env=dict(environment, PROD_APP_IMAGE="wrong:tag")).returncode, 0)
+        for variable in TARGETS.values():
+            with self.subTest(variable=variable):
+                rejected = compose("config", env=dict(environment, **{f"PROD_{variable}_IMAGE": "wrong:tag"}))
+                self.assertNotEqual(rejected.returncode, 0)
+                self.assertIn(f"Unset inherited PROD_{variable}_IMAGE", rejected.stderr)
+        self.assertNotEqual(compose("--env-file", "other.env", "config").returncode, 0)
         self.assertNotEqual(compose("-f", "other.yaml", "config").returncode, 0)
         self.assertNotEqual(compose("build").returncode, 0)
         with private.open("a") as stream:
             stream.write("PROD_APP_IMAGE=wrong:tag\n")
-        self.assertNotEqual(compose("config").returncode, 0)
+        rejected = compose("config")
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("Private environment must not define release image references", rejected.stderr)
         private.write_text(private.read_text().replace("PROD_APP_IMAGE=wrong:tag\n", ""))
         with (release / "release.env").open("a") as stream:
             stream.write("# Tampered\n")
-        self.assertNotEqual(compose("config").returncode, 0)
+        rejected = compose("config")
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("release.env: FAILED", rejected.stderr)
 
 
 if __name__ == "__main__":
