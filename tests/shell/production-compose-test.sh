@@ -41,6 +41,7 @@ compose=(docker compose --env-file "$tmp/prod.env" -f docker-compose.prod.yaml)
 
 python3 - "$tmp/config.json" <<'PY'
 import json
+import re
 import sys
 
 with open(sys.argv[1]) as file:
@@ -105,6 +106,8 @@ assert database_check["command"] == ["bash", "docker/prepare-production-database
 assert database_check["depends_on"]["volume-init"]["condition"] == "service_completed_successfully"
 assert database_check["depends_on"]["db"]["condition"] == "service_healthy"
 assert "MARIADB_ROOT_PASSWORD" not in database_check["environment"]
+for name, prefix in {"db": "docker.io/library/mariadb:12.3", "redis": "docker.io/library/redis:6.2-alpine"}.items():
+    assert re.fullmatch(re.escape(prefix) + r"@sha256:[0-9a-f]{64}", services[name]["image"]), name
 assert not services["db"].get("ports")
 assert not services["redis"].get("ports")
 assert services["app"]["ports"][0]["host_ip"] == "127.0.0.1"
