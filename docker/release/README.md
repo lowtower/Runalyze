@@ -83,3 +83,16 @@ recovery=(./compose.sh ../recovery.env --project-name runalyze-prod-recovery)
 ```
 
 Verify database records, Redis state, application files, schema status, app health and representative functions. Start workers only in a controlled environment where their effects are safe; enable Garmin only when required. An explicit traffic switch, live rollback and historical schema migration are separate operations. The isolated Docker integration test exercises recovery with a disposable project; rootless Podman and real-host validation remain required.
+
+
+## Controlled application upgrade
+
+Use the candidate release's deploy.sh with the currently installed, verified release directory, the unchanged private environment file, the existing project name and the stable private backup directory. Both release bundles must have the same Compose topology and repository. All existing services except optional Garmin must be running; Garmin, if present, must be running. Both releases' images must be available as required by preflight. The helper downloads only the four candidate application images and verifies their IDs against the candidate manifest. It never pulls MariaDB or Redis, and requires their local tags to resolve to the original running image IDs.
+
+```bash
+./deploy.sh /srv/runalyze/releases/current-release /srv/runalyze/runalyze-prod.env runalyze-prod /srv/runalyze/backups --confirm-upgrade
+```
+
+Arrange an exclusive maintenance window, disable automated restarts, stop external writers and remove public traffic before the command. Do not edit the private environment or release files during deployment. A cooperative host-local lock covers preflight, writer shutdown, clean datastore shutdown, cold backup, datastore restart, volume initialization, explicit migration, schema check, dependency gate refresh and application health verification. The existing datastore containers are retained. The helper stops application writers on a failure after maintenance starts, records the failed stage and retains the backup. It never automatically deletes volumes or restarts an older application against a possibly migrated schema. Review the journal and recover in a new project if needed; do not blindly retry. Inspect external HTTPS, sessions, representative application functions and worker behavior before restoring traffic.
+
+This initial implementation is for existing installations only, with unchanged Compose topology, database/Redis images and private configuration. Infrastructure or database server upgrades require a separate reviewed procedure. It uses Docker Compose wait semantics; rootless Podman provider compatibility and actual historical migration remain to be validated. The QA test uses deterministic engine fixtures to check sequencing and failure gates, not a real two-release upgrade. Real deployment is not enabled by this helper.
