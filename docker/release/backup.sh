@@ -34,7 +34,11 @@ fail() {
 
 # Use the same private backup directory across releases. This is a cooperative
 # host-local lock, not protection against independent container-engine actions.
-exec 9<"$destination"
+if [[ "${RUNALYZE_MAINTENANCE_LOCK_FD:-}" == 9 ]]; then
+    [[ /proc/$/fd/9 -ef "$destination" ]] || fail 'Inherited maintenance lock points to another directory.'
+else
+    exec 9<"$destination"
+fi
 flock -n 9 || fail 'Another maintenance operation holds the backup directory lock.'
 "${compose[@]}" config --quiet
 
