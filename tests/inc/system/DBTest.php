@@ -6,7 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\System;
 
 use PHPUnit\Framework\TestCase;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
+#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
+#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 final class DBTest extends TestCase
 {
     public function testConnectDoesNotReplaceAnAlreadyEstablishedConnection(): void
