@@ -10,6 +10,24 @@ mkdir -p "$temporary/bin" "$temporary/old" "$temporary/new"
 mkdir -m 700 "$temporary/backups"
 export PATH="$temporary/bin:$PATH"
 touch "$temporary/private.env"
+# Exercise the real backup helper's lock validation before any engine call.
+mkdir -m 700 "$temporary/other"
+(
+    exec 9<"$temporary/backups"
+    flock -n 9
+    if RUNALYZE_MAINTENANCE_LOCK_FD=9 bash "$root/docker/release/backup.sh" "$temporary/private.env" runalyze-test "$temporary/other" > "$temporary/output" 2> "$temporary/error"; then
+        exit 1
+    fi
+    grep -F 'Inherited maintenance lock points to another directory' "$temporary/error"
+    # The helper must pass lock validation and reach its Compose wrapper.
+    mkdir "$temporary/lock-fixture"
+    printf '#!/usr/bin/env bash\necho LOCK_VALIDATED >&2\nexit 42\n' > "$temporary/lock-fixture/compose.sh"
+    status=0
+    RUNALYZE_MAINTENANCE_LOCK_FD=9 RUNALYZE_BACKUP_RELEASE="$temporary/lock-fixture" bash "$root/docker/release/backup.sh" "$temporary/private.env" runalyze-test "$temporary/backups" > "$temporary/output" 2> "$temporary/error" || status=$?
+    [[ "$status" == 42 ]]
+    grep -Fx LOCK_VALIDATED "$temporary/error"
+)
+
 cp "$root/docker/release/deploy.sh" "$temporary/new/"
 for release in old new; do
     cp "$root/docker-compose.prod.yaml" "$temporary/$release/"
