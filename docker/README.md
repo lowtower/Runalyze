@@ -408,3 +408,8 @@ The standalone release includes `backup.sh`, an offline system backup helper for
 ### Non-destructive system recovery
 
 The release includes `restore.sh`, which validates a complete cold backup and the matching release and image identities before creating seven new named volumes for an explicitly confirmed recovery project. It rejects existing target volumes, checksum errors and unsafe archive members, preserves numeric ownership and does not start services or remove any volume. The existing disposable worker integration test restores the actual cold backup into a second project, checks database records, Redis state, user backup files and app startup/HTTP. See the bundled README for prerequisites and physical recovery limitations. No automatic rollback or target-host cutover is enabled.
+
+
+### Controlled application upgrade
+
+The candidate release contains `deploy.sh` for existing installations with unchanged Compose topology and database/Redis images. It validates both releases, pulls and verifies candidate application images, holds a shared maintenance lock through the mandatory cold backup and explicit migration, checks schema and health, and records the deployment journal. Failures after shutdown stop application writers without destructive rollback. See the bundled README for prerequisites and operator recovery. Deterministic QA fixtures exercise sequencing and failure gates; actual two-release migration and rootless Podman validation remain pending.
