@@ -119,6 +119,8 @@ for service in app db redis worker-backup worker-poster worker-garmin; do
         continue
     fi
     [[ "$id" =~ ^[0-9a-f]{12,64}$ ]] || fail "Expected one existing $service container."
+    state="$("$engine" inspect --format '{{.State.Status}} {{.State.ExitCode}}' "$id")"
+    [[ "$state" == 'exited 0' ]] || fail "Unclean shutdown for $service: $state."
     image="$("$engine" inspect --format '{{.Image}}' "$id")"
     case "$service" in
         app) expected="$app_image" ;;
