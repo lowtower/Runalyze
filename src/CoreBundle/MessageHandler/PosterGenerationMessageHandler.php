@@ -123,7 +123,7 @@ class PosterGenerationMessageHandler
                     throw new RuntimeException('Generated SVG file does not exist: ' . $svgFile);
                 }
 
-                $exitCode = $converter->callConverter($this->generatePoster->generate(), $hashFinalFile);
+                $exitCode = $converter->callConverter($svgFile, $hashFinalFile);
 
                 if ($exitCode > 0) {
                     throw new RuntimeException('Error while converting with error-code=' . $exitCode);
