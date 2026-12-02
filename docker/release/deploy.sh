@@ -210,7 +210,19 @@ record verifying-application
 for service in "${services[@]}"; do
     id="$("${new[@]}" ps -q "$service")"
     [[ "$id" =~ ^[0-9a-f]{12,64}$ ]] || fail "Expected one running $service container."
-    health="$("$engine" inspect --format '{{.State.Health.Status}}' "$id")"
+    # Some Compose/engine combinations return before the first health probe.
+    # Only a genuinely healthy container may pass; a terminal failure is fatal.
+    for ((attempt=0; attempt<90; attempt++)); do
+        health="$("$engine" inspect --format '{{.State.Health.Status}}' "$id")"
+        case "$health" in
+            healthy) break ;;
+            starting)
+                [[ "$("$engine" inspect --format '{{.State.Running}}' "$id")" == true ]] || break
+                sleep 2
+                ;;
+            *) break ;;
+        esac
+    done
     printf 'health_%s=%s\n' "$service" "$health" >> "$journal"
     [[ "$health" == healthy ]] || fail "Application service not healthy: $service."
 done
