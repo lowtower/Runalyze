@@ -163,5 +163,26 @@ run_fixture bash -euc '
 query "DELETE FROM messenger_messages WHERE queue_name='shutdown_fixture'" >/dev/null
 run_fixture bash -euc 'rm -rf var/shutdown-ci var/cache/prod'
 docker rm "$consumer" >/dev/null
-"${compose[@]}" start worker-backup
+# Do not rerun dependency gates against the already running project.
+"${compose[@]}" up -d --no-deps --no-recreate --no-build --pull never worker-backup
+worker_id="$("${compose[@]}" ps -q worker-backup)"
+[[ "$worker_id" =~ ^[0-9a-f]{12,64}$ ]]
+# Docker reports running before Symfony has registered its signal handlers.
+# Wait for the actual PID 1 to catch SIGTERM, rather than using a fixed sleep.
+worker_ready() {
+    docker exec "$worker_id" php -r '
+        $status = file_get_contents("/proc/1/status");
+        if (!preg_match("/^SigCgt:\\s+([0-9a-f]+)$/mi", $status, $matches)) {
+            exit(1);
+        }
+        // SIGTERM is signal 15, represented by bit 14.
+        exit((hexdec(substr($matches[1], -4)) & 0x4000) !== 0 ? 0 : 1);
+    '
+}
+for ((attempt=0; attempt<100; attempt++)); do
+    if worker_ready; then break; fi
+    sleep 0.2
+done
+worker_ready
+echo 'Regular backup worker is ready to handle SIGTERM.'
 echo 'In-flight Messenger SIGTERM, completion, acknowledgement and pending-message checks passed.'
