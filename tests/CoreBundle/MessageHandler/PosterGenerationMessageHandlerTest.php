@@ -283,7 +283,9 @@ final class PosterGenerationMessageHandlerTest extends TestCase
         $svgFile = $directory . '/generated.svg';
         file_put_contents($svgFile, '<svg xmlns="http://www.w3.org/2000/svg"/>');
         $converter = $directory . '/converter';
-        file_put_contents($converter, <<<'SH'
+        file_put_contents(
+            $converter,
+            <<<'SH'
 #!/bin/sh
 set -eu
 while [ "$#" -gt 3 ]; do shift; done
