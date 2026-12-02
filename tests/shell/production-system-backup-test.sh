@@ -104,7 +104,7 @@ recovery_compose=(docker compose --project-name "$recovery" --env-file "$fixture
 cleanup_recovery() {
     local status=$?
     if [[ "$status" != 0 ]]; then
-        "${recovery_compose[@]}" logs --no-color db redis database-check app >&2 || true
+        "${recovery_compose[@]}" logs --no-color db redis volume-init database-check app worker-backup worker-poster worker-garmin >&2 || true
     fi
     "${recovery_compose[@]}" down --volumes --remove-orphans >&2 || true
     # Only the unique disposable CI recovery project's volumes are removed.
@@ -153,6 +153,16 @@ docker volume rm "${recovery}_app-data" >/dev/null
 [[ -z "$(docker volume ls --format '{{.Name}}' | grep -F "${recovery}_" || true)" ]]
 
 "${restore[@]}"
+# The volume root itself must retain its archived UID/GID and mode.
+# Otherwise www-data cannot provision an already populated restored volume.
+for key in app-data app-var backup-var poster-var garmin-var database-data redis-data; do
+    original="$(docker run --rm --pull never --network none --user 0:0 --mount "type=volume,source=${project}_$key,target=/inspect,readonly,volume-nocopy" --entrypoint stat "runalyze-app:$tag" -c '%u:%g:%a' /inspect)"
+    restored="$(docker run --rm --pull never --network none --user 0:0 --mount "type=volume,source=${recovery}_$key,target=/inspect,readonly,volume-nocopy" --entrypoint stat "runalyze-app:$tag" -c '%u:%g:%a' /inspect)"
+    if [[ "$original" != "$restored" ]]; then
+        printf 'Volume root metadata mismatch for %s: original=%s restored=%s\n' "$key" "$original" "$restored" >&2
+        exit 1
+    fi
+done
 reject_restore 'Recovery volume already exists' "${restore[@]}"
 [[ -z "$("${compose[@]}" ps -q)" ]]
 [[ -z "$("${recovery_compose[@]}" ps -q)" ]]
