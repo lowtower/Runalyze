@@ -191,7 +191,7 @@ for key in "${keys[@]}"; do
     "$engine" run --rm -i --pull never --network none --read-only --user 0:0 \
         --cap-drop ALL --cap-add DAC_OVERRIDE --cap-add CHOWN --cap-add FOWNER --cap-add FSETID \
         --security-opt no-new-privileges:true \
-        --mount "type=volume,source=$volume,target=/restore,volume-nocopy" \
+        --volume "$volume:/restore:rw,nocopy" \
         --entrypoint bash "$app_image" -euc '
             [[ -z "$(find /restore -mindepth 1 -maxdepth 1 -print -quit)" ]] ||
                 { echo "Recovery volume is not empty." >&2; exit 1; }

@@ -1,12 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Invoked only by the disposable production worker startup test.
+# Invoked only by the disposable Docker or rootless Podman startup test.
 project="${1:?Specify the disposable Compose project}"
 fixture="${2:?Specify its synthetic environment file}"
 tag="${3:?Specify its local image tag}"
-[[ "$project" =~ ^runalyze-startup-ci-[0-9]+-[a-z0-9]+$ ]]
-[[ "$project" == "$tag" ]]
+engine="${4:-docker}"
+case "$engine" in
+    docker)
+        [[ "$project" =~ ^runalyze-startup-ci-[0-9]+-[a-z0-9]+$ && "$project" == "$tag" ]]
+        ;;
+    podman)
+        [[ "$project" =~ ^runalyze-podman-ci-[0-9]+-[a-z0-9]+$ && "$tag" == prod ]]
+        [[ "$(id -u)" != 0 && "$(podman info --format '{{.Host.Security.Rootless}}')" == true ]]
+        ;;
+    *) exit 2 ;;
+esac
+image_prefix=runalyze-
+if [[ "$engine" == podman ]]; then image_prefix=localhost/runalyze-ci-; fi
+app_image="${image_prefix}app:$tag"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 temporary="$(mktemp -d)"
 trap 'rm -rf -- "$temporary"' EXIT
@@ -20,26 +32,27 @@ grep -vE '^PROD_(APP|BACKUP|POSTER|GARMIN)_IMAGE=' "$fixture" > "$temporary/priv
 # Only resolve the synthetic GHCR references to the already tested local
 # images. All Compose, container inspection, mounts and tar operations use
 # the real engine; no registry is contacted.
-export REAL_DOCKER
-REAL_DOCKER="$(command -v docker)"
-export BACKUP_TEST_TAG="$tag"
-cat > "$temporary/bin/docker" <<'SH'
+export REAL_ENGINE BACKUP_TEST_TAG BACKUP_TEST_IMAGE_PREFIX
+REAL_ENGINE="$(command -v "$engine")"
+BACKUP_TEST_TAG="$tag"
+BACKUP_TEST_IMAGE_PREFIX="$image_prefix"
+cat > "$temporary/bin/$engine" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 args=("$@")
 if [[ "${1:-}" == image && "${2:-}" == inspect ]]; then
     last="${args[-1]}"
     if [[ "$last" =~ ^ghcr\.io/example/runalyze-(app|worker|worker-poster|worker-garmin)@sha256:[0-9a-f]{64}$ ]]; then
-        args[-1]="runalyze-${BASH_REMATCH[1]}:$BACKUP_TEST_TAG"
+        args[-1]="$BACKUP_TEST_IMAGE_PREFIX${BASH_REMATCH[1]}:$BACKUP_TEST_TAG"
     fi
 fi
 if [[ "${BACKUP_TEST_FAIL_ARCHIVE:-0}" == 1 && "${1:-}" == run ]]; then
     echo 'Synthetic archive failure' >&2
     exit 1
 fi
-exec "$REAL_DOCKER" "${args[@]}"
+exec "$REAL_ENGINE" "${args[@]}"
 SH
-chmod 700 "$temporary/bin/docker"
+chmod 700 "$temporary/bin/$engine"
 digest="$(printf 'a%.0s' {1..64})"
 cat > "$release/release.env" <<EOF
 PROD_APP_IMAGE=ghcr.io/example/runalyze-app@sha256:$digest
@@ -49,9 +62,9 @@ PROD_GARMIN_IMAGE=ghcr.io/example/runalyze-worker-garmin@sha256:$digest
 EOF
 (cd "$release"; sha256sum backup.sh restore.sh compose.sh docker-compose.prod.yaml images.json release.env > SHA256SUMS)
 export PATH="$temporary/bin:$PATH"
-export RUNALYZE_CONTAINER_ENGINE=docker
+export RUNALYZE_CONTAINER_ENGINE="$engine"
 backup=(bash "$release/backup.sh" "$temporary/private.env" "$project" "$backup_root")
-compose=(docker compose --project-name "$project" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
+compose=("$engine" compose --project-name "$project" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
 
 expect_failure() {
     local expected="$1"
@@ -79,7 +92,7 @@ started=$SECONDS
 "${compose[@]}" stop -t 60 app worker-backup worker-poster worker-garmin
 for service in app worker-backup worker-poster worker-garmin; do
     id="$("${compose[@]}" ps -a -q "$service")"
-    state="$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}}' "$id")"
+    state="$("$engine" inspect --format '{{.State.Status}} {{.State.ExitCode}}' "$id")"
     printf 'Shutdown %s: %s\n' "$service" "$state"
     if [[ "$state" != 'exited 0' ]]; then
         "${compose[@]}" logs --no-color "$service" >&2
@@ -113,7 +126,7 @@ echo 'Production cold system backup, rejection and archive checks passed.'
 
 recovery="$project-recovery"
 restore=(bash "$release/restore.sh" "$temporary/private.env" "$result" "$recovery" --confirm-new-volumes)
-recovery_compose=(docker compose --project-name "$recovery" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
+recovery_compose=("$engine" compose --project-name "$recovery" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
 cleanup_recovery() {
     local status=$?
     if [[ "$status" != 0 ]]; then
@@ -122,7 +135,7 @@ cleanup_recovery() {
     "${recovery_compose[@]}" down --volumes --remove-orphans >&2 || true
     # Only the unique disposable CI recovery project's volumes are removed.
     for key in app-data app-var backup-var poster-var garmin-var database-data redis-data; do
-        docker volume rm "${recovery}_$key" >/dev/null 2>&1 || true
+        "$engine" volume rm "${recovery}_$key" >/dev/null 2>&1 || true
     done
     rm -rf -- "$temporary"
 }
@@ -160,17 +173,17 @@ reject_restore 'Unsafe archive member path' "${restore[@]}"
 mv "$temporary/original-redis.tar.gz" "$result/redis-data.tar.gz"
 cp "$temporary/original-sums" "$result/SHA256SUMS"
 
-docker volume create "${recovery}_app-data" >/dev/null
+"$engine" volume create "${recovery}_app-data" >/dev/null
 reject_restore 'Recovery volume already exists' "${restore[@]}"
-docker volume rm "${recovery}_app-data" >/dev/null
-[[ -z "$(docker volume ls --format '{{.Name}}' | grep -F "${recovery}_" || true)" ]]
+"$engine" volume rm "${recovery}_app-data" >/dev/null
+[[ -z "$("$engine" volume ls --format '{{.Name}}' | grep -F "${recovery}_" || true)" ]]
 
 "${restore[@]}"
 # The volume root itself must retain its archived UID/GID and mode.
 # Otherwise www-data cannot provision an already populated restored volume.
 for key in app-data app-var backup-var poster-var garmin-var database-data redis-data; do
-    original="$(docker run --rm --pull never --network none --user 0:0 --mount "type=volume,source=${project}_$key,target=/inspect,readonly,volume-nocopy" --entrypoint stat "runalyze-app:$tag" -c '%u:%g:%a' /inspect)"
-    restored="$(docker run --rm --pull never --network none --user 0:0 --mount "type=volume,source=${recovery}_$key,target=/inspect,readonly,volume-nocopy" --entrypoint stat "runalyze-app:$tag" -c '%u:%g:%a' /inspect)"
+    original="$("$engine" run --rm --pull never --network none --user 0:0 --volume "${project}_$key:/inspect:ro,nocopy" --entrypoint stat "$app_image" -c '%u:%g:%a' /inspect)"
+    restored="$("$engine" run --rm --pull never --network none --user 0:0 --volume "${recovery}_$key:/inspect:ro,nocopy" --entrypoint stat "$app_image" -c '%u:%g:%a' /inspect)"
     if [[ "$original" != "$restored" ]]; then
         printf 'Volume root metadata mismatch for %s: original=%s restored=%s\n' "$key" "$original" "$restored" >&2
         exit 1
