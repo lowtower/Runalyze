@@ -92,7 +92,7 @@ cmp "$temporary/before" "$temporary/after"
 "${compose[@]}" rm -f database-check
 timeout 300 "${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180 app worker-backup worker-poster worker-garmin
 
-# Exercise the configured migration-aware password hasher through Symfony.
+# Exercise Symfony's migration-aware password hasher with the production algorithms.
 # No password upgrade is simulated in SQL: the real repository persists it.
 "${compose[@]}" exec -T --user www-data app php <<'PHP'
 <?php
@@ -110,7 +110,8 @@ $manager = $kernel->getContainer()->get('doctrine')->getManager();
 $repository = $manager->getRepository(Account::class);
 $account = $repository->findOneBy(['username' => 'historical_user']);
 $hasher = new UserPasswordHasher(new PasswordHasherFactory([
-    Account::class => ['algorithm' => 'auto', 'migrate_from' => [new Sha256SaltedEncoder()]],
+    Account::class => ['algorithm' => 'auto', 'migrate_from' => ['legacy_sha256salted']],
+    'legacy_sha256salted' => new Sha256SaltedEncoder(),
 ]));
 if ($account === null || !$hasher->isPasswordValid($account, 'fixture-history-password') || !$hasher->needsRehash($account)) {
     throw new RuntimeException('Legacy password could not be verified or did not require migration.');
