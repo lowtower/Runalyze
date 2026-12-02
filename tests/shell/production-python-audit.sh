@@ -18,13 +18,14 @@ for target in worker-poster worker-garmin; do
     image="runalyze-ci-$target:prod"
     docker image inspect --format '{{.Id}}' "$image" > "$output/$target-image.txt"
 
-    # Audit the exact installed versions, including transitives and pip itself.
+    # Audit all installed distributions, including transitive dependencies, without pip.
     # No installation or resolution takes place inside the production image.
-    docker run --rm --network none --read-only --cap-drop ALL \
+    docker run --rm -i --network none --read-only --cap-drop ALL \
         --security-opt no-new-privileges:true --user www-data \
-        --entrypoint /opt/venv/bin/python "$image" -m pip freeze --all \
-        > "$output/$target-freeze.txt"
-    test -s "$output/$target-freeze.txt"
+        --entrypoint /opt/venv/bin/python "$image" -I - \
+        < "$(dirname "${BASH_SOURCE[0]}")/production-python-inventory.py" \
+        > "$output/$target-inventory.txt"
+    test -s "$output/$target-inventory.txt"
 
     # The poster fork is installed from the local Composer source checkout,
     # not PyPI. Preserve its direct URL in the inventory and report the gap.
@@ -36,7 +37,7 @@ import sys
 
 target, directory = sys.argv[1:]
 directory = Path(directory)
-lines = (directory / f"{target}-freeze.txt").read_text().splitlines()
+lines = (directory / f"{target}-inventory.txt").read_text().splitlines()
 requirements = []
 excluded = []
 for line in lines:
