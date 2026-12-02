@@ -164,6 +164,14 @@ trap 'exit 143' TERM
 record stopping-writers
 maintenance=true
 "${old[@]}" stop -t 120 "${services[@]}"
+# A successful Compose stop does not prove that the processes exited
+# gracefully: the engine may have escalated to SIGKILL after its timeout.
+for service in "${services[@]}"; do
+    id="$(container_id "$service")"
+    state="$("$engine" inspect --format '{{.State.Status}} {{.State.ExitCode}}' "$id")"
+    printf 'shutdown_%s=%s\n' "$service" "$state" >> "$journal"
+    [[ "$state" == 'exited 0' ]] || fail "Unclean shutdown for $service: $state. Inspect outstanding work before retrying."
+done
 record stopping-datastores
 "${old[@]}" stop -t 120 db redis
 record backup
