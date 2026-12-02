@@ -17,11 +17,11 @@ final class WorkerReadinessListener
         private readonly string $markerPath = '/tmp/runalyze-worker-ready'
     ) {}
 
-    #[AsEventListener(event: WorkerRunningEvent::class)]
-    #[AsEventListener(event: WorkerMessageReceivedEvent::class)]
     /**
      * @throws RuntimeException
      */
+    #[AsEventListener(event: WorkerRunningEvent::class)]
+    #[AsEventListener(event: WorkerMessageReceivedEvent::class)]
     public function markReady(): void
     {
         if ($this->ready) {
