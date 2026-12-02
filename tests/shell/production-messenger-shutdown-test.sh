@@ -100,9 +100,7 @@ docker build --network none --pull=false -t "$image" "$temporary"
 
 # Reuse the production worker configuration, network and named volumes.
 # Isolate the fixture queue from the real backup/poster/Garmin consumers.
-export PROD_BACKUP_IMAGE="$image"
 fixture_compose=(docker compose --project-name "$project" --env-file "$fixture" -f "$root/docker-compose.prod.yaml")
-unset PROD_BACKUP_IMAGE
 run_fixture() {
     PROD_BACKUP_IMAGE="$image" "${fixture_compose[@]}" run --rm --no-deps --pull never -T worker-backup "$@"
 }
@@ -130,7 +128,7 @@ query() {
     "${compose[@]}" exec -T db bash -euc 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb --batch --skip-column-names --user="$MARIADB_USER" --database="$MARIADB_DATABASE" --execute="$1"' _ "$1"
 }
 [[ "$(query "SELECT COUNT(*) FROM messenger_messages WHERE queue_name='shutdown_fixture'")" == 2 ]]
-PROD_BACKUP_IMAGE="$image" "${fixture_compose[@]}" run -d --no-deps --pull never --name "$consumer" worker-backup php bin/console messenger:consume shutdown_fixture --time-limit=120 --no-interaction
+PROD_BACKUP_IMAGE="$image" "${fixture_compose[@]}" run -d --no-deps --pull never --name "$consumer" worker-backup php bin/console messenger:consume shutdown_fixture --time-limit=120 --no-interaction -vv
 for ((attempt=0; attempt<100; attempt++)); do
     if docker exec "$consumer" test -f var/shutdown-ci/first.started; then break; fi
     sleep 0.2
@@ -142,10 +140,10 @@ docker exec "$consumer" test ! -f var/shutdown-ci/second.started
 docker kill --signal TERM "$consumer" >/dev/null
 # Confirm the worker handles the signal while the first handler is blocked.
 for ((attempt=0; attempt<100; attempt++)); do
-    if docker logs "$consumer" 2>&1 | grep -Ei 'Received signal|Stopping worker|stop signal' >/dev/null; then break; fi
+    if docker logs "$consumer" 2>&1 | grep -Ei 'Received signal|Stopping worker|stop signal|signal received' >/dev/null; then break; fi
     sleep 0.2
 done
-docker logs "$consumer" 2>&1 | grep -Ei 'Received signal|Stopping worker|stop signal'
+docker logs "$consumer" 2>&1 | grep -Ei 'Received signal|Stopping worker|stop signal|signal received'
 [[ "$(docker inspect --format '{{.State.Running}}' "$consumer")" == true ]]
 docker exec "$consumer" touch var/shutdown-ci/first.release
 [[ "$(timeout 30 docker wait "$consumer")" == 0 ]]
