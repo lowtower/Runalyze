@@ -3,6 +3,9 @@ set -euo pipefail
 umask 077
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -n "${RUNALYZE_BACKUP_RELEASE:-}" ]]; then
+    root="$(realpath -e "$RUNALYZE_BACKUP_RELEASE")"
+fi
 [[ "$#" == 3 ]] || {
     echo 'Usage: backup.sh PRIVATE_ENV_FILE PROJECT_NAME BACKUP_DIRECTORY' >&2
     exit 2
