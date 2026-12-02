@@ -13,6 +13,10 @@
             <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
             <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
+            <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
+            <directory suffix="Test.php">tests/inc/core/Metrics/Temperature/Unit</directory>
+            <directory suffix="Test.php">tests/inc/core/Metrics/Time/Unit</directory>
+            <directory suffix="Test.php">tests/inc/core/Metrics/Weight/Unit</directory>
         </testsuite>
     </testsuites>
 
@@ -21,6 +25,10 @@
             <directory suffix=".php">inc/core/Mathematics</directory>
             <directory suffix=".php">inc/core/Calculation/Math</directory>
             <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
+            <directory suffix=".php">inc/core/Metrics/Distance/Unit</directory>
+            <directory suffix=".php">inc/core/Metrics/Temperature/Unit</directory>
+            <directory suffix=".php">inc/core/Metrics/Time/Unit</directory>
+            <directory suffix=".php">inc/core/Metrics/Weight/Unit</directory>
         </include>
     </source>
 </phpunit>
