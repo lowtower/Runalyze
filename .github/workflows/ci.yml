@@ -49,6 +49,7 @@ jobs:
           bash -n docker/release/restore.sh
           bash -n docker/release/deploy.sh
           bash -n tests/shell/production-upgrade-integration-test.sh
+          bash -n tests/shell/production-messenger-shutdown-test.sh
           bash tests/shell/production-deploy-test.sh
           for script in docker/runalyze-entrypoint*.sh; do
             bash -n "$script"
