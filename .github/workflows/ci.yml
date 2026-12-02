@@ -513,7 +513,7 @@ jobs:
 
   publish-production-images:
     name: Publish tested production images
-    needs: [build-production-images, production-images, qa, dependency-audit, tests]
+    needs: [build-production-images, production-images, production-podman, qa, dependency-audit, tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GHCR_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
