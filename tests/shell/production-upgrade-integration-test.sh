@@ -214,8 +214,8 @@ recovered=(bash "$new/compose.sh" "$temporary/private.env" --project-name "$reco
 ' | grep -Fx migrated
 "${recovered[@]}" exec -T db bash -euc '
     export MYSQL_PWD="$MARIADB_PASSWORD"
-    mariadb --batch --skip-column-names --user="$MARIADB_USER" --database="$MARIADB_DATABASE" --execute="SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=\x27upgrade_ci_partial\x27"
-' | grep -Fx 0
+    mariadb --batch --skip-column-names --user="$MARIADB_USER" --database="$MARIADB_DATABASE" --execute="$1"
+' _ "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='upgrade_ci_partial'" | grep -Fx 0
 "${recovered[@]}" exec -T redis redis-cli GET runalyze:upgrade-fixture | grep -Fx preserved
 endpoint="$("${recovered[@]}" port app 80)"
 [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
