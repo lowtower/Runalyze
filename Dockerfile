@@ -148,6 +148,9 @@ FROM base AS worker
 
 ENV ENTRYPOINT_ROLE=worker
 
+COPY docker/worker-healthcheck.php /usr/local/bin/runalyze-worker-healthcheck.php
+HEALTHCHECK --interval=5s --timeout=3s --start-period=60s --retries=3 CMD ["php", "/usr/local/bin/runalyze-worker-healthcheck.php"]
+
 ENTRYPOINT ["/usr/local/bin/runalyze-entrypoint.sh"]
 
 CMD ["php", "bin/console", "messenger:consume", "backup", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
