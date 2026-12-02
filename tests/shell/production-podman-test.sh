@@ -102,13 +102,55 @@ endpoint="$("${compose[@]}" port app 80)"
 curl --noproxy '*' -fsS --max-time 20 -H 'Host: runalyze.example.invalid' "http://$endpoint/en/login" > "$temporary/login"
 grep -Fq 'name="_csrf_token"' "$temporary/login"
 
-# Keep datastores available until every application writer exits cleanly.
-"${compose[@]}" stop -t 60 app worker-backup worker-poster worker-garmin
-for service in app worker-backup worker-poster worker-garmin; do
-    assert_completed "$service" 0
-    echo "Rootless Podman $service exited 0."
+# Populate the same real account and user-backup fixture as Docker before
+# invoking the shared physical backup/restore test (which stops the writers).
+"${compose[@]}" exec -T --user www-data app php <<'PHP'
+<?php
+require 'vendor/autoload.php';
+
+new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
+$kernel = new App\Kernel('prod', false);
+$kernel->boot();
+$container = $kernel->getContainer();
+$manager = $container->get('doctrine')->getManager();
+$account = new Runalyze\Bundle\CoreBundle\Entity\Account()
+    ->setUsername('smoke_user')
+    ->setMail('smoke_user@example.invalid');
+$hasher = new Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher(
+    new Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory([
+        Runalyze\Bundle\CoreBundle\Entity\Account::class => ['algorithm' => 'auto'],
+    ])
+);
+$registration = new Runalyze\Bundle\CoreBundle\Component\Account\Registration($manager, $hasher);
+$registration->setAccount($account);
+$registration->setPassword('fixture-login-password');
+$registration->registerAccount();
+$container->get('messenger.default_bus')->dispatch(
+    new Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage($account->getId(), 'json')
+);
+$kernel->shutdown();
+PHP
+
+backup_ready() {
+    "${compose[@]}" exec -T --user www-data app bash -euc '
+        shopt -s nullglob
+        archives=(data/backup-tool/backup/*-runalyze-backup-*.json.gz)
+        [[ "${#archives[@]}" == 1 ]]
+        gzip -t "${archives[0]}"
+    '
+}
+for ((attempt=0; attempt<90; attempt++)); do
+    if backup_ready; then break; fi
+    sleep 2
 done
-"${compose[@]}" stop -t 60 db redis
-assert_completed db 0
-assert_completed redis 0
-echo 'Rootless Podman production startup, volume access, health and graceful shutdown checks passed.'
+backup_ready
+# Require acknowledgement before stopping the worker.
+for ((attempt=0; attempt<90; attempt++)); do
+    count="$("${compose[@]}" exec -T db bash -euc 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb --batch --skip-column-names --user="$MARIADB_USER" --database="$MARIADB_DATABASE" --execute="SELECT COUNT(*) FROM messenger_messages"')"
+    if [[ "$count" == 0 ]]; then break; fi
+    sleep 2
+done
+[[ "$count" == 0 ]]
+echo 'Rootless Podman real user backup fixture completed and acknowledged.'
+bash tests/shell/production-system-backup-test.sh "$project" "$temporary/prod.env" prod podman
+echo 'Rootless Podman production startup, volume access, health, graceful shutdown and physical recovery checks passed.'
