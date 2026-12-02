@@ -142,7 +142,7 @@ for key in "${keys[@]}"; do
     # It runs without a network or access to host paths or deployment secrets.
     "$engine" run --rm --pull never --network none --read-only --user 0:0 \
         --cap-drop ALL --cap-add DAC_OVERRIDE --security-opt no-new-privileges:true \
-        --mount "type=volume,source=${volumes[$key]},target=/backup,readonly,volume-nocopy" \
+        --volume "${volumes[$key]}:/backup:ro,nocopy" \
         --entrypoint tar "$app_image" --numeric-owner --acls --xattrs --one-file-system \
         -C /backup -czf - . > "$temporary/$key.tar.gz"
     tar -tzf "$temporary/$key.tar.gz" >/dev/null
