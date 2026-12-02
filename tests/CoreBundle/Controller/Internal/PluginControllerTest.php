@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
+#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
