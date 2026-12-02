@@ -50,6 +50,7 @@ jobs:
           bash -n docker/release/deploy.sh
           bash -n tests/shell/production-upgrade-integration-test.sh
           bash -n tests/shell/production-poster-test.sh
+          bash -n tests/shell/production-historical-migration-test.sh
           bash -n tests/shell/production-messenger-shutdown-test.sh
           bash -n tests/shell/production-podman-test.sh
           bash tests/shell/production-deploy-test.sh
@@ -251,6 +252,7 @@ jobs:
               bash tests/shell/production-image-test.sh "$target" --no-build
             done
             bash tests/shell/production-compose-startup-test.sh runalyze-ci-app:prod workers
+            bash tests/shell/production-historical-migration-test.sh docker
           fi
 
       - name: Audit Python dependencies from the built worker images
@@ -333,7 +335,9 @@ jobs:
           done
 
       - name: Verify rootless production lifecycle
-        run: bash tests/shell/production-podman-test.sh
+        run: |
+          bash tests/shell/production-podman-test.sh
+          bash tests/shell/production-historical-migration-test.sh podman
 
   tests:
     name: PHPUnit (PHP ${{ matrix.php-version }})
