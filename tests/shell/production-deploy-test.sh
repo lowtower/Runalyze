@@ -149,37 +149,7 @@ run_case() {
             grep -F 'Unclean shutdown for worker-backup: exited 137' "$temporary/error"
             ! grep -q '^compose stop .* db redis' "$temporary/calls"
             ! grep -qx backup "$temporary/calls"
-            ! grep -q ' migrate "$temporary/calls"
-            ! grep -q '^compose start' "$temporary/calls"
             ! grep -q ' migrate$' "$temporary/calls"
-            ;;
-        migration)
-            grep -q ' migrate$' "$temporary/calls"
-            ! grep -q '^compose up ' "$temporary/calls"
-            ;;
-        startup)
-            grep -q ' migrate$' "$temporary/calls"
-            grep -q '^compose up ' "$temporary/calls"
-            tail -1 "$temporary/calls" | grep -q '^compose stop'
-            ;;
-        success)
-            grep -q 'Deployment complete' "$temporary/output"
-            grep -q '^compose up .*--no-deps.*--wait-timeout' "$temporary/calls"
-            grep -q '^compose exec ' "$temporary/calls"
-            ! grep -q '^compose down' "$temporary/calls"
-            ;;
-    esac
-}
-for failure in pull shutdown backup migration startup success; do
-    run_case "$failure"
-done
-(
-    flock -n 9
-    if "${deploy[@]}" > "$temporary/output" 2> "$temporary/error"; then exit 1; fi
-    grep -F 'holds the backup directory lock' "$temporary/error"
-) 9<"$temporary/backups"
-echo 'Production deployment orchestration and failure gates passed.'
- "$temporary/calls"
             ;;
         backup)
             grep -qx backup "$temporary/calls"
@@ -203,7 +173,7 @@ echo 'Production deployment orchestration and failure gates passed.'
             ;;
     esac
 }
-for failure in pull backup migration startup success; do
+for failure in pull shutdown backup migration startup success; do
     run_case "$failure"
 done
 (
