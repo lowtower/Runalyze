@@ -423,3 +423,8 @@ The production worker smoke test exercises the actual deployment helper against 
 ### In-flight Messenger shutdown fixture
 
 The production worker integration test derives a temporary worker image with a test-only message and handler. It uses a dedicated Doctrine queue and filesystem handshake to stop the actual Messenger consumer with SIGTERM while the first of two messages is being handled. The test requires signal handling while the handler remains blocked, completion and acknowledgement of the first message, exit status zero, and an untouched second message still pending. It removes the fixture queue/cache and resumes the normal backup worker before the existing cold backup/upgrade checks. No test-only handler is shipped in production images. This demonstrates Messenger lifecycle behavior under Docker; actual long-running Python subprocess handling and rootless Podman are separate validation requirements.
+
+
+### Production worker readiness
+
+All specialized worker images inherit the same lightweight readiness healthcheck. Production Messenger events record a container-local marker, and the probe verifies PID 1 is the consumer with a registered SIGTERM handler. CI checks non-consumer rejection, healthy real workers, readiness while a fixture handler is blocked, resumed worker readiness, and fail-closed deployment when a writer is unhealthy. The probe does not assert continuous queue connectivity or bound the duration of a message handler. The shared development full image does not inherit the production worker healthcheck.
