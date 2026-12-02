@@ -192,8 +192,11 @@ record migrating
 "${new[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh migrate
 record checking-schema
 "${new[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh check
+record refreshing-dependency-gates
+"${new[@]}" up --no-deps --force-recreate --no-build --pull never --exit-code-from volume-init volume-init
+"${new[@]}" up --no-deps --force-recreate --no-build --pull never --exit-code-from database-check database-check
 record starting-application
-"${new[@]}" up -d --no-build --pull never --wait --wait-timeout 180 "${services[@]}"
+"${new[@]}" up -d --no-deps --force-recreate --no-build --pull never --wait --wait-timeout 180 "${services[@]}"
 record verifying-application
 "${new[@]}" exec -T --user www-data app php bin/console --env=prod --no-interaction about >/dev/null
 # Verify the same datastore containers remain in use.
