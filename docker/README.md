@@ -428,3 +428,10 @@ The production worker integration test derives a temporary worker image with a t
 ### Production worker readiness
 
 All specialized worker images inherit the same lightweight readiness healthcheck. Production Messenger events record a container-local marker, and the probe verifies PID 1 is the consumer with a registered SIGTERM handler. CI checks non-consumer rejection, healthy real workers, readiness while a fixture handler is blocked, resumed worker readiness, and fail-closed deployment when a writer is unhealthy. The probe does not assert continuous queue connectivity or bound the duration of a message handler. The shared development full image does not inherit the production worker healthcheck.
+
+
+### Rootless Podman production compatibility (initial CI scope)
+
+The `Production images (rootless Podman)` job loads the existing Docker-built image artifacts into rootless Podman storage and verifies their recorded image IDs. It explicitly selects Docker Compose as the external provider through `PODMAN_COMPOSE_PROVIDER` and the rootless Podman socket. The disposable production project checks the empty-database startup gate, explicit installation, named-volume permissions, app login, all three worker healthchecks and clean shutdown. The job reports the actual engine/provider versions and UID/GID mappings. It does not rebuild or publish the production images.
+
+This first job tests the engine through its Docker-compatible API and native Podman inspection. It does not establish compatibility with the native `podman-compose` provider, the release wrapper's multiple environment files, physical backup/restore or the deployment orchestrator under Podman. Those remain follow-up checks. The new job is initially independent of the existing publication prerequisites and branch rules; enable it as a required release gate only after the supported provider/version contract has been validated.
