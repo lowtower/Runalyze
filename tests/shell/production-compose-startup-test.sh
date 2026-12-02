@@ -191,13 +191,16 @@ PHP
 
     # Dependencies are already ready. Do not rerun the volume initializer
     # while the app is running. Use the actual image CMDs, without overrides.
-    timeout 240 "${compose[@]}" up -d --no-deps --no-build --pull never worker-backup worker-poster worker-garmin
+    timeout 240 "${compose[@]}" up -d --no-deps --no-build --pull never --wait --wait-timeout 180 worker-backup worker-poster worker-garmin
 
     assert_worker_running() {
         local queue="$1" id
         id="$(container_id "worker-$queue")"
         [[ -n "$id" ]]
         [[ "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "$id")" == 'true 0' ]]
+        [[ "$(docker inspect --format '{{.State.Health.Status}}' "$id")" == healthy ]]
+        docker exec "$id" php /usr/local/bin/runalyze-worker-healthcheck.php
+        echo "Worker $queue is healthy."
         docker inspect "$id" | python3 -c '
 import json
 import sys
