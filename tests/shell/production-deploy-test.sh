@@ -109,6 +109,8 @@ case "$1" in
         ;;
     inspect)
         case "$3" in
+            '{{.State.Status}} {{.State.ExitCode}}')
+                if [[ "${FAIL_STAGE:-}" == shutdown && "$last" == 2* ]]; then echo 'exited 137'; else echo 'exited 0'; fi;;
             '{{.State.Running}}') echo true;;
             '{{.State.Health.Status}}') echo healthy;;
             '{{.Config.Image}}')
@@ -143,6 +145,12 @@ run_case() {
             ! grep -q '^compose stop' "$temporary/calls"
             ! grep -qx backup "$temporary/calls"
             ;;
+        shutdown)
+            grep -F 'Unclean shutdown for worker-backup: exited 137' "$temporary/error"
+            ! grep -q '^compose stop .* db redis' "$temporary/calls"
+            ! grep -qx backup "$temporary/calls"
+            ! grep -q ' migrate$' "$temporary/calls"
+            ;;
         backup)
             grep -qx backup "$temporary/calls"
             ! grep -q '^compose start' "$temporary/calls"
@@ -165,7 +173,7 @@ run_case() {
             ;;
     esac
 }
-for failure in pull backup migration startup success; do
+for failure in pull shutdown backup migration startup success; do
     run_case "$failure"
 done
 (
