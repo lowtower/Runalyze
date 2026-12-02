@@ -310,16 +310,19 @@ jobs:
             else
               targets=(worker worker-poster worker-garmin)
             fi
-            # Docker archives qualify unnamespaced image names as docker.io/library.
-            # Verify the imported identity before assigning an explicit local tag.
-            actual="$(for target in "${targets[@]}"; do
-              podman image inspect --format '{{.Id}}' "docker.io/library/runalyze-ci-$target:prod"
-            done | sed 's/^sha256://')"
-            expected="$(sed 's/^sha256://' "$directory/image-ids.txt")"
-            [[ "$actual" == "$expected" ]]
-            for target in "${targets[@]}"; do
-              podman tag "docker.io/library/runalyze-ci-$target:prod" "localhost/runalyze-ci-$target:prod"
-              [[ "$(podman image inspect --format '{{.Id}}' "localhost/runalyze-ci-$target:prod")" == "$(podman image inspect --format '{{.Id}}' "docker.io/library/runalyze-ci-$target:prod")" ]]
+            # Resolve by the recorded content identity, not archive-dependent tags.
+            mapfile -t expected < "$directory/image-ids.txt"
+            [[ "${#expected[@]}" == "${#targets[@]}" ]]
+            for index in "${!targets[@]}"; do
+              target="${targets[$index]}"
+              id="${expected[$index]#sha256:}"
+              [[ "$id" =~ ^[0-9a-f]{64}$ ]]
+              actual="$(podman image inspect --format '{{.Id}}' "$id")"
+              [[ "${actual#sha256:}" == "$id" ]]
+              podman tag "$id" "localhost/runalyze-ci-$target:prod"
+              actual="$(podman image inspect --format '{{.Id}}' "localhost/runalyze-ci-$target:prod")"
+              [[ "${actual#sha256:}" == "$id" ]]
+              echo "Verified imported $target image: sha256:$id"
             done
           done
 
