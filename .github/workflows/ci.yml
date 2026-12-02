@@ -266,10 +266,14 @@ jobs:
           retention-days: 7
 
   production-podman:
-    name: Production images (rootless Podman)
+    name: Production images (rootless Podman, ${{ matrix.provider }})
     needs: build-production-images
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [docker-compose, podman-compose]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -287,6 +291,7 @@ jobs:
           path: ${{ runner.temp }}/production-workers
 
       - name: Select rootless Podman and Docker Compose provider
+        if: matrix.provider == 'docker-compose'
         run: |
           test "$(id -u)" != 0
           podman version
@@ -298,6 +303,19 @@ jobs:
           echo "PODMAN_COMPOSE_PROVIDER=$provider" >> "$GITHUB_ENV"
           systemctl --user start podman.socket
           test -S "$XDG_RUNTIME_DIR/podman/podman.sock"
+
+      - name: Select native podman-compose 1.6.0 provider
+        if: matrix.provider == 'podman-compose'
+        run: |
+          test "$(id -u)" != 0
+          podman version
+          test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
+          python3 -m venv "$RUNNER_TEMP/podman-compose-venv"
+          "$RUNNER_TEMP/podman-compose-venv/bin/python" -m pip install --disable-pip-version-check 'podman-compose==1.6.0'
+          "$RUNNER_TEMP/podman-compose-venv/bin/python" -m pip check
+          provider="$RUNNER_TEMP/podman-compose-venv/bin/podman-compose"
+          "$provider" version
+          echo "PODMAN_COMPOSE_PROVIDER=$provider" >> "$GITHUB_ENV"
 
       - name: Load the exact prebuilt images into rootless storage
         run: |
