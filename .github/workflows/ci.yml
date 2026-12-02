@@ -38,6 +38,9 @@ jobs:
       - name: Test production image security policy
         run: python3 tests/shell/production-image-security-policy-test.py
 
+      - name: Test production Python distribution inventory
+        run: python3 tests/shell/production-python-inventory-test.py
+
       - name: Test database setup safeguards
         run: |
           bash -n docker/setup-test-db.sh
