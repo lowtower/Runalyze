@@ -113,7 +113,14 @@ case "$1" in
                 if [[ "${FAIL_STAGE:-}" == shutdown && "$last" == 2* ]]; then echo 'exited 137'; else echo 'exited 0'; fi;;
             '{{.State.Running}}') echo true;;
             '{{.State.Health.Status}}')
-                if [[ "${FAIL_STAGE:-}" == readiness && "$last" == 2* ]]; then echo unhealthy; else echo healthy; fi;;
+                if [[ "${FAIL_STAGE:-}" == readiness && "$last" == 2* ]]; then
+                    echo unhealthy
+                elif [[ "${FAIL_STAGE:-}" == delayed-readiness && "$last" == 2* && ! -e "$DEPLOY_TEST_ROOT/worker-ready" ]]; then
+                    touch "$DEPLOY_TEST_ROOT/worker-ready"
+                    echo starting
+                else
+                    echo healthy
+                fi;;
             '{{.Config.Image}}')
                 if [[ "$last" == 4* ]]; then echo mariadb:12.3; else echo redis:6.2-alpine; fi;;
             '{{.Image}}')
@@ -136,10 +143,11 @@ run_case() {
     local failure="$1"
     rm -rf "$temporary/backups/completed"
     : > "$temporary/calls"
+    rm -f "$temporary/worker-ready"
     if FAIL_STAGE="$failure" "${deploy[@]}" > "$temporary/output" 2> "$temporary/error"; then
-        [[ "$failure" == success ]] || { cat "$temporary/error"; exit 1; }
+        [[ "$failure" == success || "$failure" == delayed-readiness ]] || { cat "$temporary/error"; exit 1; }
     else
-        [[ "$failure" != success ]] || { cat "$temporary/error"; exit 1; }
+        [[ "$failure" != success && "$failure" != delayed-readiness ]] || { cat "$temporary/error"; exit 1; }
     fi
     case "$failure" in
         pull)
@@ -197,7 +205,11 @@ run_case() {
             tail -1 "$temporary/calls" | grep -q '^compose stop'
             if grep -q 'Deployment complete' "$temporary/output"; then exit 1; fi
             ;;
-        success)
+        success|delayed-readiness)
+            if [[ "$failure" == delayed-readiness ]]; then
+                [[ -f "$temporary/worker-ready" ]]
+                [[ "$(grep -c "^engine inspect --format {{.State.Health.Status}} 222" "$temporary/calls")" == 2 ]]
+            fi
             grep -q 'Deployment complete' "$temporary/output"
             grep -q '^compose up .*--no-deps.*--wait-timeout' "$temporary/calls"
             grep -q '^compose exec ' "$temporary/calls"
@@ -208,7 +220,7 @@ run_case() {
             ;;
     esac
 }
-for failure in pull shutdown backup migration startup readiness success; do
+for failure in pull shutdown backup migration startup readiness delayed-readiness success; do
     run_case "$failure"
 done
 (

@@ -1,11 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Invoked only after the disposable production worker backup/restore test.
+# Invoked only after the disposable Docker or rootless Podman backup/restore test.
 project="${1:?Specify the disposable Compose project}"
 fixture="${2:?Specify its synthetic environment file}"
 tag="${3:?Specify its local image tag}"
-[[ "$project" =~ ^runalyze-startup-ci-[0-9]+-[a-z0-9]+$ && "$project" == "$tag" ]]
+engine="${4:-docker}"
+case "$engine" in
+    docker)
+        [[ "$project" =~ ^runalyze-startup-ci-[0-9]+-[a-z0-9]+$ && "$project" == "$tag" ]]
+        image_prefix=runalyze-
+        ;;
+    podman)
+        [[ "$project" =~ ^runalyze-podman-ci-[0-9]+-[a-z0-9]+$ && "$tag" == prod ]]
+        [[ "$(id -u)" != 0 && "$(podman info --format '{{.Host.Security.Rootless}}')" == true ]]
+        image_prefix=localhost/runalyze-ci-
+        ;;
+    *) exit 2 ;;
+esac
+export UPGRADE_TEST_IMAGE_PREFIX="$image_prefix"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 temporary="$(mktemp -d)"
 old="$temporary/old"
@@ -14,13 +27,13 @@ broken="$temporary/broken"
 backup_root="$temporary/backups"
 mkdir -p "$old" "$new" "$broken" "$temporary/bin" "$temporary/build"
 mkdir -m 700 "$backup_root"
-export UPGRADE_REAL_DOCKER
-UPGRADE_REAL_DOCKER="$(command -v docker)"
+export UPGRADE_REAL_ENGINE
+UPGRADE_REAL_ENGINE="$(command -v "$engine")"
 export UPGRADE_TEST_TAG="$tag" UPGRADE_TEST_ROOT="$temporary"
-export RUNALYZE_CONTAINER_ENGINE=docker
+export RUNALYZE_CONTAINER_ENGINE="$engine"
 recovery="$project-recovery-upgrade"
-compose=("$UPGRADE_REAL_DOCKER" compose --project-name "$project" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
-recovery_compose=("$UPGRADE_REAL_DOCKER" compose --project-name "$recovery" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
+compose=("$UPGRADE_REAL_ENGINE" compose --project-name "$project" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
+recovery_compose=("$UPGRADE_REAL_ENGINE" compose --project-name "$recovery" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
 
 cleanup() {
     local status=$?
@@ -30,8 +43,12 @@ cleanup() {
         "${recovery_compose[@]}" logs --no-color volume-init database-check app db redis >&2 || true
     fi
     "${recovery_compose[@]}" down --volumes --remove-orphans >&2 || true
+    for key in app-data app-var backup-var poster-var garmin-var database-data redis-data; do
+        "$UPGRADE_REAL_ENGINE" volume rm "${recovery}_$key" >/dev/null 2>&1 || true
+    done
+    # The source project is still owned by the outer disposable test.
     for target in app worker worker-poster worker-garmin; do
-        "$UPGRADE_REAL_DOCKER" image rm "runalyze-$target:$tag-upgrade" "runalyze-$target:$tag-broken" >/dev/null 2>&1 || true
+        "$UPGRADE_REAL_ENGINE" image rm "${image_prefix}$target:$tag-upgrade" "${image_prefix}$target:$tag-broken" >/dev/null 2>&1 || true
     done
     rm -rf "$temporary"
 }
@@ -88,11 +105,39 @@ final class Version20990101000001 extends AbstractMigration
 }
 PHP
 
+build_options=(--network none --pull=false)
+if [[ "$engine" == podman ]]; then
+    # OCI image configuration cannot represent Docker HEALTHCHECK metadata.
+    build_options+=(--format docker)
+fi
+
 for target in app worker worker-poster worker-garmin; do
-    printf 'FROM runalyze-%s:%s\nLABEL org.runalyze.test.release=upgrade\nCOPY Version20990101000000.php /var/www/html/migrations/\n' "$target" "$tag" > "$temporary/build/Dockerfile"
-    "$UPGRADE_REAL_DOCKER" build --network none --pull=false -t "runalyze-$target:$tag-upgrade" "$temporary/build"
-    printf 'FROM runalyze-%s:%s-upgrade\nLABEL org.runalyze.test.release=broken\nCOPY Version20990101000001.php /var/www/html/migrations/\n' "$target" "$tag" > "$temporary/build/Dockerfile"
-    "$UPGRADE_REAL_DOCKER" build --network none --pull=false -t "runalyze-$target:$tag-broken" "$temporary/build"
+    printf 'FROM %s%s:%s\nLABEL org.runalyze.test.release=upgrade\nCOPY Version20990101000000.php /var/www/html/migrations/\n' "$image_prefix" "$target" "$tag" > "$temporary/build/Dockerfile"
+    "$UPGRADE_REAL_ENGINE" build "${build_options[@]}" -t "${image_prefix}$target:$tag-upgrade" "$temporary/build"
+    printf 'FROM %s%s:%s-upgrade\nLABEL org.runalyze.test.release=broken\nCOPY Version20990101000001.php /var/www/html/migrations/\n' "$image_prefix" "$target" "$tag" > "$temporary/build/Dockerfile"
+    "$UPGRADE_REAL_ENGINE" build "${build_options[@]}" -t "${image_prefix}$target:$tag-broken" "$temporary/build"
+    # Fail before deployment if deriving the fixtures discarded health metadata.
+    if [[ "$target" != app ]]; then
+        for suffix in '' -upgrade -broken; do
+            reference="${image_prefix}$target:$tag$suffix"
+            "$UPGRADE_REAL_ENGINE" image inspect "$reference" | python3 -c '
+import json
+import sys
+
+image = json.load(sys.stdin)[0]
+config = image.get("Config") or {}
+# Docker exposes Config.Healthcheck; Podman can expose HealthCheck at image level.
+health = config.get("Healthcheck") or config.get("HealthCheck") or image.get("HealthCheck") or image.get("Healthcheck")
+expected = ["CMD", "php", "/usr/local/bin/runalyze-worker-healthcheck.php"]
+if not isinstance(health, dict) or health.get("Test") != expected:
+    print("Image keys:", sorted(image), file=sys.stderr)
+    print("Config keys:", sorted(config), file=sys.stderr)
+    print("Healthcheck metadata:", json.dumps(health), file=sys.stderr)
+    raise SystemExit("Missing or changed worker healthcheck: " + sys.argv[1])
+' "$reference"
+        done
+        echo "Worker healthcheck preserved in all releases for $target."
+    fi
 done
 
 grep -vE '^PROD_(APP|BACKUP|POSTER|GARMIN)_IMAGE=' "$fixture" > "$temporary/private.env"
@@ -115,9 +160,9 @@ images = {}
 lines = []
 for target, variable in targets.items():
     ref = f"ghcr.io/example/runalyze-{target}@sha256:{digit * 64}"
-    local = f"runalyze-{target}:{tag}{suffix}"
-    identity = subprocess.check_output([os.environ["UPGRADE_REAL_DOCKER"], "image", "inspect", "--format", "{{.Id}}", local], text=True).strip()
-    images[target] = {"reference": ref, "image_id": identity}
+    local = f"{os.environ['UPGRADE_TEST_IMAGE_PREFIX']}{target}:{tag}{suffix}"
+    identity = subprocess.check_output([os.environ["UPGRADE_REAL_ENGINE"], "image", "inspect", "--format", "{{.Id}}", local], text=True).strip()
+    images[target] = {"reference": ref, "image_id": "sha256:" + identity.removeprefix("sha256:")}
     lines.append(f"PROD_{variable}_IMAGE={ref}\n")
 (directory / "images.json").write_text(json.dumps({"schema_version": 1, "platform": "linux/amd64", "repository": "example/Runalyze", "commit": digit * 40, "images": images}))
 (directory / "release.env").write_text("".join(lines))
@@ -127,8 +172,8 @@ done
 
 # Translate only synthetic registry lookups and interpolation references.
 # The actual Compose commands, cold backup, migration, restore, containers
-# and health checks all execute against the real Docker daemon.
-cat > "$temporary/bin/docker" <<'SH'
+# and health checks all execute against the selected real container engine.
+cat > "$temporary/bin/$engine" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 translate() {
@@ -137,7 +182,7 @@ translate() {
         target="${BASH_REMATCH[1]}"
         digit="${BASH_REMATCH[2]}"
         case "$digit" in a) suffix=;; b) suffix=-upgrade;; c) suffix=-broken;; esac
-        printf 'runalyze-%s:%s%s\n' "$target" "$UPGRADE_TEST_TAG" "$suffix"
+        printf '%s%s:%s%s\n' "$UPGRADE_TEST_IMAGE_PREFIX" "$target" "$UPGRADE_TEST_TAG" "$suffix"
     else
         printf '%s\n' "$reference"
     fi
@@ -146,7 +191,7 @@ args=("$@")
 if [[ "${1:-}" == pull ]]; then
     local_ref="$(translate "${args[-1]}")"
     [[ "$local_ref" != "${args[-1]}" ]]
-    exec "$UPGRADE_REAL_DOCKER" image inspect "$local_ref"
+    exec "$UPGRADE_REAL_ENGINE" image inspect "$local_ref"
 fi
 if [[ "${1:-}" == image && "${2:-}" == inspect ]]; then
     args[-1]="$(translate "${args[-1]}")"
@@ -163,9 +208,9 @@ if [[ "${1:-}" == compose ]]; then
         fi
     done
 fi
-exec "$UPGRADE_REAL_DOCKER" "${args[@]}"
+exec "$UPGRADE_REAL_ENGINE" "${args[@]}"
 SH
-chmod 700 "$temporary/bin/docker"
+chmod 700 "$temporary/bin/$engine"
 export PATH="$temporary/bin:$PATH"
 
 # The previous backup/restore test left the source project stopped.
@@ -188,7 +233,9 @@ for service in app worker-backup worker-poster worker-garmin; do
     target="$service"
     [[ "$service" != worker-backup ]] || target=worker
     id="$("${compose[@]}" ps -q "$service")"
-    [[ "$(docker inspect --format '{{.Image}}' "$id")" == "$(docker image inspect --format '{{.Id}}' "runalyze-$target:$tag-upgrade")" ]]
+    actual="$("$engine" inspect --format '{{.Image}}' "$id")"
+    expected="$("$engine" image inspect --format '{{.Id}}' "${image_prefix}$target:$tag-upgrade")"
+    [[ "${actual#sha256:}" == "${expected#sha256:}" ]]
 done
 echo 'Actual production upgrade and Doctrine fixture migration passed.'
 

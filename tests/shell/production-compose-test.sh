@@ -16,7 +16,13 @@ if docker compose --env-file .env -f docker-compose.prod.yaml config --quiet >"$
     echo 'Production Compose accepted missing credentials.' >&2
     exit 1
 fi
-grep -Fq 'PROD_APP_SECRET' "$tmp/error" || grep -Fq 'PROD_DATABASE_PASSWORD' "$tmp/error" || grep -Fq 'PROD_DB_ROOT_PASSWORD' "$tmp/error" || grep -Fq 'PROD_PUBLIC_URL' "$tmp/error"
+# Compose may report a missing image reference before a missing credential.
+# Verify the failure reason and test each required variable independently below.
+if ! grep -Eq 'PROD_(APP_SECRET|DATABASE_PASSWORD|DB_ROOT_PASSWORD|PUBLIC_URL|APP_IMAGE|BACKUP_IMAGE|POSTER_IMAGE|GARMIN_IMAGE)' "$tmp/error"; then
+    cat "$tmp/error" >&2
+    echo 'Unexpected failure when validating missing production settings.' >&2
+    exit 1
+fi
 
 cat > "$tmp/prod.env" <<'EOF'
 PROD_APP_SECRET=fixture-secret-not-for-real-use-0123456789
@@ -110,14 +116,18 @@ assert 'Host: ' in healthcheck
 assert services["worker-garmin"]["profiles"] == ["garmin"]
 PY
 
-# Every application reference is mandatory, including the optional worker.
-for variable in PROD_APP_IMAGE PROD_BACKUP_IMAGE PROD_POSTER_IMAGE PROD_GARMIN_IMAGE; do
+# Every credential and application reference is mandatory, including the optional worker.
+for variable in PROD_APP_SECRET PROD_DATABASE_PASSWORD PROD_DB_ROOT_PASSWORD PROD_PUBLIC_URL PROD_APP_IMAGE PROD_BACKUP_IMAGE PROD_POSTER_IMAGE PROD_GARMIN_IMAGE; do
     grep -v "^$variable=" "$tmp/prod.env" > "$tmp/missing.env"
     if docker compose --env-file "$tmp/missing.env" -f docker-compose.prod.yaml --profile garmin config --quiet >"$tmp/error" 2>&1; then
         echo "Production Compose accepted missing $variable." >&2
         exit 1
     fi
-    grep -Fq "$variable" "$tmp/error"
+    if ! grep -Fq "$variable" "$tmp/error"; then
+        cat "$tmp/error" >&2
+        echo "Unexpected failure when validating missing $variable." >&2
+        exit 1
+    fi
 done
 
 # Local build configuration is explicit and builds each target only once.
