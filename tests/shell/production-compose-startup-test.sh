@@ -254,6 +254,7 @@ assert all(mount["Type"] == "volume" for mount in container["Mounts"])
     '
     echo 'Production worker queue, backup archive and poster no-data checks passed.'
     bash tests/shell/production-system-backup-test.sh "$project" "$tmp/prod.env" "$tag"
+    bash tests/shell/production-upgrade-integration-test.sh "$project" "$tmp/prod.env" "$tag"
     exit 0
 fi
 

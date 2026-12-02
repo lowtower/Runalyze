@@ -38,7 +38,7 @@ fail() {
 # Use the same private backup directory across releases. This is a cooperative
 # host-local lock, not protection against independent container-engine actions.
 if [[ "${RUNALYZE_MAINTENANCE_LOCK_FD:-}" == 9 ]]; then
-    [[ /proc/$/fd/9 -ef "$destination" ]] || fail 'Inherited maintenance lock points to another directory.'
+    [[ /proc/self/fd/9 -ef "$destination" ]] || fail 'Inherited maintenance lock points to another directory.'
 else
     exec 9<"$destination"
 fi
