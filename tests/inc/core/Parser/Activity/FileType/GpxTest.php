@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\FileType\Gpx;
 use Runalyze\Util\LocalTime;
@@ -19,6 +21,69 @@ final class GpxTest extends AbstractActivityParserTestCase
     protected function setUp(): void
     {
         $this->Parser = new Gpx();
+    }
+
+    #[DataProvider('invalidXmlProvider')]
+    public function testRejectsUnsupportedXml(string $content, string $message): void
+    {
+        $this->expectException(UnsupportedFileException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->Parser->setFileContent($content);
+    }
+
+    public static function invalidXmlProvider(): iterable
+    {
+        yield 'empty' => ['', 'Invalid XML document.'];
+        yield 'no markup' => ['not XML', 'Invalid XML document.'];
+        yield 'DTD' => ['<!DOCTYPE gpx><gpx/>', 'XML document type and entity declarations'];
+        yield 'entity declaration' => ['<!DOCTYPE gpx [<!ENTITY example "fixture">]><gpx/>', 'XML document type and entity declarations'];
+        yield 'UTF-16' => [mb_convert_encoding('<gpx/>', 'UTF-16LE', 'UTF-8'), 'Unsupported XML encoding.'];
+        yield 'unsupported declaration' => ['<?xml version="1.0" encoding="UTF-7"?><gpx/>', 'Unsupported XML encoding.'];
+    }
+
+    public function testRestoresLibxmlErrorModeAfterSuccessfulParse(): void
+    {
+        $previous = libxml_use_internal_errors(false);
+
+        try {
+            $this->Parser->setFileContent("\xEF\xBB\xBF<gpx/>");
+
+            $this->assertFalse(libxml_use_internal_errors());
+            $this->assertSame([], libxml_get_errors());
+        } finally {
+            libxml_use_internal_errors($previous);
+        }
+    }
+
+    public function testRestoresLibxmlErrorModeAfterMalformedXml(): void
+    {
+        $previous = libxml_use_internal_errors(false);
+
+        try {
+            $this->expectException(UnsupportedFileException::class);
+
+            $this->Parser->setFileContent('<gpx>');
+        } finally {
+            $this->assertFalse(libxml_use_internal_errors());
+            $this->assertSame([], libxml_get_errors());
+            libxml_use_internal_errors($previous);
+        }
+    }
+
+    public function testRejectsExcessiveXmlDepth(): void
+    {
+        $this->expectException(UnsupportedFileException::class);
+
+        $this->Parser->setFileContent('<gpx>' . str_repeat('<node>', 300) . str_repeat('</node>', 300) . '</gpx>');
+    }
+
+    public function testAcceptsLegacyLatin1Declaration(): void
+    {
+        $this->Parser->setFileContent('<?xml version="1.0" encoding="ISO-8859-1"?><gpx><metadata><name>' . "\xE4" . '</name></metadata></gpx>');
+        $this->Parser->parse();
+
+        $this->assertSame(0, $this->Parser->getNumberOfActivities());
     }
 
     public function testStandardFile(): void
