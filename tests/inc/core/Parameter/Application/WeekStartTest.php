@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
-#[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
+#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
+#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 final class WeekStartTest extends \PHPUnit\Framework\TestCase
 {
     protected WeekStart $Object;
