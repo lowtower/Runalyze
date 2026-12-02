@@ -206,6 +206,14 @@ record refreshing-dependency-gates
 record starting-application
 "${new[@]}" up -d --no-deps --force-recreate --no-build --pull never --wait --wait-timeout 180 "${services[@]}"
 record verifying-application
+# Compose --wait must include healthy workers, not merely running ones.
+for service in "${services[@]}"; do
+    id="$("${new[@]}" ps -q "$service")"
+    [[ "$id" =~ ^[0-9a-f]{12,64}$ ]] || fail "Expected one running $service container."
+    health="$("$engine" inspect --format '{{.State.Health.Status}}' "$id")"
+    printf 'health_%s=%s\n' "$service" "$health" >> "$journal"
+    [[ "$health" == healthy ]] || fail "Application service not healthy: $service."
+done
 "${new[@]}" exec -T --user www-data app php bin/console --env=prod --no-interaction about >/dev/null
 # Verify the same datastore containers remain in use.
 for service in db redis; do

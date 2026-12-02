@@ -112,7 +112,8 @@ case "$1" in
             '{{.State.Status}} {{.State.ExitCode}}')
                 if [[ "${FAIL_STAGE:-}" == shutdown && "$last" == 2* ]]; then echo 'exited 137'; else echo 'exited 0'; fi;;
             '{{.State.Running}}') echo true;;
-            '{{.State.Health.Status}}') echo healthy;;
+            '{{.State.Health.Status}}')
+                if [[ "${FAIL_STAGE:-}" == readiness && "$last" == 2* ]]; then echo unhealthy; else echo healthy; fi;;
             '{{.Config.Image}}')
                 if [[ "$last" == 4* ]]; then echo mariadb:12.3; else echo redis:6.2-alpine; fi;;
             '{{.Image}}')
@@ -142,38 +143,72 @@ run_case() {
     fi
     case "$failure" in
         pull)
-            ! grep -q '^compose stop' "$temporary/calls"
-            ! grep -qx backup "$temporary/calls"
+            if grep -q '^compose stop' "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
+            if grep -qx backup "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
             ;;
         shutdown)
             grep -F 'Unclean shutdown for worker-backup: exited 137' "$temporary/error"
-            ! grep -q '^compose stop .* db redis' "$temporary/calls"
-            ! grep -qx backup "$temporary/calls"
-            ! grep -q ' migrate$' "$temporary/calls"
+            if grep -q '^compose stop .* db redis' "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
+            if grep -qx backup "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
+            if grep -q ' migrate$' "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
             ;;
         backup)
             grep -qx backup "$temporary/calls"
-            ! grep -q '^compose start' "$temporary/calls"
-            ! grep -q ' migrate$' "$temporary/calls"
+            if grep -q '^compose start' "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
+            if grep -q ' migrate$' "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
             ;;
         migration)
             grep -q ' migrate$' "$temporary/calls"
-            ! grep -q '^compose up ' "$temporary/calls"
+            if grep -q '^compose up ' "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
             ;;
         startup)
             grep -q ' migrate$' "$temporary/calls"
             grep -q '^compose up ' "$temporary/calls"
             tail -1 "$temporary/calls" | grep -q '^compose stop'
             ;;
+        readiness)
+            grep -F 'Application service not healthy: worker-backup.' "$temporary/error"
+            grep -q ' migrate$' "$temporary/calls"
+            grep -q '^compose up .*--wait-timeout' "$temporary/calls"
+            tail -1 "$temporary/calls" | grep -q '^compose stop'
+            if grep -q 'Deployment complete' "$temporary/output"; then exit 1; fi
+            ;;
         success)
             grep -q 'Deployment complete' "$temporary/output"
             grep -q '^compose up .*--no-deps.*--wait-timeout' "$temporary/calls"
             grep -q '^compose exec ' "$temporary/calls"
-            ! grep -q '^compose down' "$temporary/calls"
+            if grep -q '^compose down' "$temporary/calls"; then
+                echo 'Unexpected operation in deployment test.' >&2
+                exit 1
+            fi
             ;;
     esac
 }
-for failure in pull shutdown backup migration startup success; do
+for failure in pull shutdown backup migration startup readiness success; do
     run_case "$failure"
 done
 (
