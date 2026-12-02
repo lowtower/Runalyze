@@ -137,7 +137,7 @@ services:
       - garmin-var:/var/www/html/var:nocopy
 
   db:
-    image: docker.io/library/mariadb:12.3
+    image: docker.io/library/mariadb:12.3@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
     environment:
       MARIADB_DATABASE: ${PROD_DATABASE_NAME:-runalyze}
       MARIADB_USER: ${PROD_DATABASE_USER:-runalyze}
@@ -160,7 +160,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: docker.io/library/redis:6.2-alpine
+    image: docker.io/library/redis:6.2-alpine@sha256:3f9c6e23ed6bea3b41d0ef709fc164c1a0b7c00d5a21a60e0e9c33ada5496881
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis-data:/data
