@@ -72,7 +72,7 @@ final class PosterGenerationMessageHandlerTest extends TestCase
         new Filesystem()->remove($this->temporaryDirectories);
     }
 
-    private function createHandler(?string $dataDirectory = null): PosterGenerationMessageHandler
+    private function createHandler(?string $dataDirectory = null, string $rsvgPath = '/usr/bin/rsvg-convert'): PosterGenerationMessageHandler
     {
         return new PosterGenerationMessageHandler(
             $this->loggerMock,
@@ -85,7 +85,7 @@ final class PosterGenerationMessageHandlerTest extends TestCase
             $this->accountMailerMock,
             new PosterGenerationStateResolver(),
             $dataDirectory ?? sys_get_temp_dir(),
-            '/usr/bin/rsvg-convert'
+            $rsvgPath
         );
     }
 
@@ -273,6 +273,54 @@ final class PosterGenerationMessageHandlerTest extends TestCase
 
         $handler = $this->createHandler();
         $handler($this->createMessage());
+    }
+
+    public function testInvokeGeneratesEachPosterOnlyOnce(): void
+    {
+        $this->arrangeSportOfRequestingAccount();
+        $directory = $this->createJsonDirectory(withJsonFile: true);
+        mkdir($directory . '/poster');
+        $svgFile = $directory . '/generated.svg';
+        file_put_contents($svgFile, '<svg xmlns="http://www.w3.org/2000/svg"/>');
+        $converter = $directory . '/converter';
+        file_put_contents($converter, <<<'SH'
+#!/bin/sh
+set -eu
+while [ "$#" -gt 3 ]; do shift; done
+test -f "$1"
+test "$2" = '-o'
+cp "$1" "$3"
+SH
+        );
+        chmod($converter, 0700);
+
+        $this->generateJsonDataMock->method('getPathToJsonFiles')
+            ->willReturn($directory);
+        $this->fileHandlerMock->method('buildFinalFileName')
+            ->willReturn('result.png');
+
+        $generatePoster = $this->createMock(GeneratePoster::class);
+        $generatePoster->expects($this->once())
+            ->method('generate')
+            ->willReturn($svgFile);
+        $generatePoster->expects($this->once())
+            ->method('deleteSvg');
+        $this->generatePosterMock = $generatePoster;
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())
+            ->method('error');
+        $this->loggerMock = $logger;
+
+        $accountMailer = $this->createMock(AccountMailer::class);
+        $accountMailer->expects($this->once())
+            ->method('sendPosterGeneratedTo');
+        $this->accountMailerMock = $accountMailer;
+
+        $handler = $this->createHandler($directory, $converter);
+        $handler($this->createMessage());
+
+        $this->assertFileEquals($svgFile, $directory . '/poster/result.png');
     }
 
     public function testInvokeLogsErrorAndSendsNoMailWhenPosterCommandCannotBeBuilt(): void
