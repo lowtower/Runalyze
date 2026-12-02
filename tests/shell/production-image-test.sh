@@ -227,10 +227,25 @@ else
 fi
 
 if [[ "$target" == worker-poster || "$target" == worker-garmin ]]; then
+    run_image "$image" bash -euc '
+        for package in python3-venv python3.13-venv python3-pip-whl python3-setuptools-whl; do
+            if dpkg-query -W -f="\${db:Status-Status}" "$package" 2>/dev/null | grep -qx installed; then
+                echo "Unexpected Python bootstrap package: $package" >&2
+                exit 1
+            fi
+        done
+    '
     run_image "$image" /opt/venv/bin/python3 -I -c '
 import importlib.util
 import pathlib
+import ssl
+import sys
+import zlib
 
+assert sys.prefix == "/opt/venv"
+assert sys.prefix != sys.base_prefix
+assert ssl.create_default_context().cert_store_stats()["x509_ca"] > 0
+assert zlib.decompress(zlib.compress(b"runtime")) == b"runtime"
 assert importlib.util.find_spec("pip") is None
 assert not list(pathlib.Path("/opt/venv/bin").glob("pip*"))
 '
