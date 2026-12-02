@@ -86,7 +86,8 @@ def build(args):
         shutil.copyfile(ROOT / "docker/release/compose.sh", root / "compose.sh")
         shutil.copyfile(ROOT / "docker/release/backup.sh", root / "backup.sh")
         shutil.copyfile(ROOT / "docker/release/restore.sh", root / "restore.sh")
-        for script in ("compose.sh", "backup.sh", "restore.sh"):
+        shutil.copyfile(ROOT / "docker/release/deploy.sh", root / "deploy.sh")
+        for script in ("compose.sh", "backup.sh", "restore.sh", "deploy.sh"):
             (root / script).chmod(0o755)
         # Keep release identity separate from operator-owned configuration.
         example = (ROOT / ".env.compose.prod.example").read_text().splitlines()
