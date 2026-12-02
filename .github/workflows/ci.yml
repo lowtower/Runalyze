@@ -310,11 +310,17 @@ jobs:
             else
               targets=(worker worker-poster worker-garmin)
             fi
+            # Docker archives qualify unnamespaced image names as docker.io/library.
+            # Verify the imported identity before assigning an explicit local tag.
             actual="$(for target in "${targets[@]}"; do
-              podman image inspect --format '{{.Id}}' "localhost/runalyze-ci-$target:prod"
+              podman image inspect --format '{{.Id}}' "docker.io/library/runalyze-ci-$target:prod"
             done | sed 's/^sha256://')"
             expected="$(sed 's/^sha256://' "$directory/image-ids.txt")"
             [[ "$actual" == "$expected" ]]
+            for target in "${targets[@]}"; do
+              podman tag "docker.io/library/runalyze-ci-$target:prod" "localhost/runalyze-ci-$target:prod"
+              [[ "$(podman image inspect --format '{{.Id}}' "localhost/runalyze-ci-$target:prod")" == "$(podman image inspect --format '{{.Id}}' "docker.io/library/runalyze-ci-$target:prod")" ]]
+            done
           done
 
       - name: Verify rootless production lifecycle
