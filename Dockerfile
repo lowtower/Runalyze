@@ -183,7 +183,8 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends librsvg2-bin; \
     rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir vendor/runalyze/gpxtrackposter/.
+RUN pip install --no-cache-dir vendor/runalyze/gpxtrackposter/. \
+    && pip check
 
 CMD ["php", "bin/console", "messenger:consume", "poster", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
 
@@ -192,7 +193,8 @@ CMD ["php", "bin/console", "messenger:consume", "poster", "--time-limit=3600", "
 ###############################################################################
 FROM worker-python AS worker-garmin
 
-RUN pip install --no-cache-dir garminconnect
+RUN pip install --no-cache-dir garminconnect \
+    && pip check
 
 CMD ["php", "bin/console", "messenger:consume", "garmin", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
 
