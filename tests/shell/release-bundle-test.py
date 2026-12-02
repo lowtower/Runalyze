@@ -114,11 +114,12 @@ class ReleaseBundleTest(unittest.TestCase):
         release = next(extracted.iterdir())
         self.assertEqual({path.name for path in release.iterdir()}, {
             "docker-compose.prod.yaml", "images.json", "release.env", ".env.compose.prod.example",
-            "README.md", "compose.sh", "backup.sh", "restore.sh", "SHA256SUMS",
+            "README.md", "compose.sh", "backup.sh", "restore.sh", "deploy.sh", "SHA256SUMS",
         })
         subprocess.run(["sha256sum", "--strict", "--check", "SHA256SUMS"], cwd=release, check=True)
         self.assertTrue(os.access(release / "backup.sh", os.X_OK))
         self.assertTrue(os.access(release / "restore.sh", os.X_OK))
+        self.assertTrue(os.access(release / "deploy.sh", os.X_OK))
         for target, name in TARGETS.items():
             self.assertIn(f"PROD_{name}_IMAGE={self.data['images'][target]['reference']}\n", (release / "release.env").read_text())
             self.assertNotIn(f"PROD_{name}_IMAGE=", (release / ".env.compose.prod.example").read_text())
