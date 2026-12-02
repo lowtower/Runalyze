@@ -413,3 +413,8 @@ The release includes `restore.sh`, which validates a complete cold backup and th
 ### Controlled application upgrade
 
 The candidate release contains `deploy.sh` for existing installations with unchanged Compose topology and database/Redis images. It validates both releases, pulls and verifies candidate application images, holds a shared maintenance lock through the mandatory cold backup and explicit migration, checks schema and health, and records the deployment journal. Failures after shutdown stop application writers without destructive rollback. See the bundled README for prerequisites and operator recovery. Deterministic QA fixtures exercise sequencing and failure gates; actual two-release migration and rootless Podman validation remain pending.
+
+
+### Upgrade integration fixture
+
+The production worker smoke test exercises the actual deployment helper against its existing disposable Docker project after backup and restore checks. Test-only derived images reuse the validated application and worker images and add a successful Doctrine migration, then a deliberately failing migration that leaves a partial MariaDB schema change. Synthetic registry references resolve to local image tags; no GHCR access is required. The test verifies the successful migration and exact candidate image identities, preserved database and Redis state, unchanged datastore containers, fail-closed writer shutdown after the broken migration, and recovery of the pre-failure backup into a separate project. These fixture migrations do not model a historical production schema. Rootless Podman and actual authorized registry releases remain separate validation requirements.
