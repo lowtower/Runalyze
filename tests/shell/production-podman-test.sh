@@ -152,6 +152,7 @@ for ((attempt=0; attempt<90; attempt++)); do
 done
 [[ "$count" == 0 ]]
 echo 'Rootless Podman real user backup fixture completed and acknowledged.'
+bash tests/shell/production-poster-test.sh "$project" "$temporary/prod.env" podman
 bash tests/shell/production-messenger-shutdown-test.sh "$project" "$temporary/prod.env" prod podman
 bash tests/shell/production-system-backup-test.sh "$project" "$temporary/prod.env" prod podman
 echo 'Rootless Podman production startup, volume access, health, graceful shutdown and physical recovery checks passed.'
