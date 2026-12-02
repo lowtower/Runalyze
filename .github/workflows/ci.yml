@@ -35,6 +35,9 @@ jobs:
       - name: Test release bundle generation and verification
         run: python3 tests/shell/release-bundle-test.py
 
+      - name: Test production image security policy
+        run: python3 tests/shell/production-image-security-policy-test.py
+
       - name: Test database setup safeguards
         run: |
           bash -n docker/setup-test-db.sh
@@ -270,6 +273,61 @@ jobs:
           path: ${{ runner.temp }}/python-audit/
           if-no-files-found: warn
           retention-days: 7
+
+  production-image-security:
+    name: Production image security and SBOM
+    needs: build-production-images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download app image
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.app-artifact }}
+          path: ${{ runner.temp }}/production-app
+
+      - name: Download worker images
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.workers-artifact }}
+          path: ${{ runner.temp }}/production-workers
+
+      - name: Load and verify image identities
+        run: |
+          bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-app" app
+          bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-workers" workers
+
+      - name: Install checksum-pinned Trivy
+        run: |
+          archive="$RUNNER_TEMP/trivy_0.77.0_Linux-64bit.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
+            --output "$archive"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $archive" | sha256sum --strict --check
+          mkdir -p "$RUNNER_TEMP/trivy-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/trivy-bin" trivy
+          echo "$RUNNER_TEMP/trivy-bin" >> "$GITHUB_PATH"
+
+      - name: Scan exact production images and generate SBOMs
+        run: bash tests/shell/production-image-security.sh "$RUNNER_TEMP/image-security"
+
+      - name: Enforce publication vulnerability threshold
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GHCR_PUBLISH_ENABLED == 'true'
+        run: python3 tests/shell/production-image-security-policy.py "$RUNNER_TEMP/image-security" --enforce
+
+      - name: Upload image security reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-image-security-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/image-security/
+          if-no-files-found: error
+          retention-days: 90
 
   production-podman:
     name: Production images (rootless Podman)
@@ -524,7 +582,7 @@ jobs:
 
   publish-production-images:
     name: Publish tested production images
-    needs: [build-production-images, production-images, production-podman, qa, dependency-audit, tests]
+    needs: [build-production-images, production-images, production-podman, production-image-security, qa, dependency-audit, tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GHCR_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30

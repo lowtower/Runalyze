@@ -408,6 +408,10 @@ Track evidence in #448. Publication is separate from deployment and must be expl
 
 Do not expose a real service or migrate real data until the target-host qualification and a separate deployment decision are complete. No SSH or other remote deployment credentials are required for publication; the current operator workflow is host-side pull.
 
+### Production image security inventory
+
+The separate image security job loads the same verified app and worker artifacts, installs Trivy 0.77.0 from its immutable release with a repository-pinned SHA-256 checksum, and scans the four local Docker images without rebuilding or pushing. It records exact image IDs, scanner version, unfiltered vulnerability JSON and CycloneDX SBOMs in a 90-day artifact. The policy checks image identity, operating-system package inventory and nonempty SBOMs. Scanner or evidence errors fail CI. Findings of every severity are retained, including findings without a fix; no ignore list is configured. During initial qualification findings are informational on PRs and ordinary pushes, but HIGH or CRITICAL findings block the explicitly enabled main publication. Review the baseline before enabling publication. The publishing job requires this security job. Add its stable check to both branch rulesets after its first successful CI run. These inventories are not signed attestations, do not guarantee complete component detection, and do not scan the separately pinned MariaDB/Redis images.
+
 ## Versioned release bundle
 
 After all four GHCR digest references have been verified, the publishing job validates the manifest checksum, exact repository, commit, run and attempt, platform, schema, target set, unique JSON keys, image tags, digest reference format and image IDs. It generates `runalyze-release-<commit-prefix>-<run-id>-<attempt>.tar.gz` and an adjacent SHA-256 checksum. The artifact contains the standalone Compose file, manifest, generated release.env, secret-free operator configuration template, Compose wrapper, backup/restore/deployment helpers, operator README and internal checksums. No build override, source checkout or real credentials are included.
