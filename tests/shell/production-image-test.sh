@@ -56,12 +56,19 @@ expect_rejection "Runtime directory 'var" --tmpfs /var/www/html/var
 command=(bash -euc '
     [[ "$(id -u)" == "$(id -u www-data)" ]]
     [[ "$(cat /usr/local/etc/runalyze-build-env)" == prod ]]
-    for tool in composer git install-php-extensions; do
+    for tool in composer git install-php-extensions gcc g++ make autoconf dpkg-buildpackage re2c; do
         if command -v "$tool" >/dev/null; then
             echo "Unexpected production tool: $tool" >&2
             exit 1
         fi
     done
+    for package in linux-libc-dev libc6-dev gcc g++ autoconf dpkg-dev make re2c; do
+        if dpkg-query -W -f="\${db:Status-Status}" "$package" 2>/dev/null | grep -qx installed; then
+            echo "Unexpected production build package: $package" >&2
+            exit 1
+        fi
+    done
+    dpkg --compare-versions "$(dpkg-query -W -f="\${Version}" libzstd1)" ge "1.5.7+dfsg-1+deb13u1"
     [[ -z "$(find vendor -name .git -print -quit)" ]]
     [[ ! -e vendor/bin/phpunit && ! -d vendor/symfony/web-profiler-bundle ]]
     for path in . public public/index.php src inc config vendor vendor/autoload.php; do

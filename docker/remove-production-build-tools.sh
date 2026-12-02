@@ -13,11 +13,18 @@ find vendor -name .git -prune -exec rm -rf -- {} +
 rm -f /usr/bin/composer /usr/local/bin/install-php-extensions
 rm -rf /tmp/composer-cache /root/.cache/composer /root/.composer/cache
 
-# Keep runtime libraries and archive tools; do not autoremove dependencies.
-apt-get purge -y git git-man
+# Remove the build toolchain inherited from the official PHP images after
+# compiling extensions. Keep runtime libraries; do not autoremove packages.
+apt-get purge -y git git-man autoconf dpkg-dev gcc g++ make re2c pkg-config libc6-dev linux-libc-dev
+
+# Refresh the installed compression library from the configured Debian
+# repositories and require the fixed version identified in the image audit.
+apt-get update
+apt-get install -y --no-install-recommends --only-upgrade libzstd1
+dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge '1.5.7+dfsg-1+deb13u1'
 rm -rf /var/lib/apt/lists/*
 
-for tool in composer git install-php-extensions; do
+for tool in composer git install-php-extensions gcc g++ make autoconf dpkg-buildpackage re2c; do
     if command -v "$tool" >/dev/null; then
         echo "Unexpected production build tool: $tool" >&2
         exit 1
