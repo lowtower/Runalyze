@@ -1,6 +1,6 @@
 # RUNALYZE standalone release
 
-This bundle contains the exact four application image digest references verified by the publishing workflow. It requires a compatible Docker Compose v2 or Podman Compose provider, Bash, GNU coreutils, persistent container storage and access to GHCR. No source checkout, Composer, PHP or local application build is required. The initial release platform is linux/amd64. MariaDB and Redis use upstream tag-plus-digest references pinned in the checksummed Compose file. The tag is descriptive; the digest selects the image. The four application references remain in images.json and release.env.
+This bundle contains the exact four application image digest references verified by the publishing workflow. It requires Docker Compose v2 with Docker or rootless Podman using Docker Compose as its external provider, Bash, GNU coreutils, persistent container storage and access to GHCR. Native podman-compose is not qualified for production. No source checkout, Composer, PHP or local application build is required. The initial release platform is linux/amd64. MariaDB and Redis use upstream tag-plus-digest references pinned in the checksummed Compose file. The tag is descriptive; the digest selects the image. The four application references remain in images.json and release.env.
 
 ## Verify and configure
 
@@ -38,7 +38,7 @@ Stop if any command fails. Verify volume-init and database-check exited successf
 
 Do not use the empty-database installer on an existing database. Retain the previous bundle and private configuration, stop all app and worker containers including Garmin, take consistent database and persistent-volume backups, and validate restore and migration on a disposable copy first. The database maintenance command supports an explicit migrate action, not an automatic migration at application startup. Never delete persistent volumes automatically. A schema-changing upgrade may require restoration of the matching backup rather than merely switching image digests.
 
-Controlled deployment and rollback automation, historical migration, real GPS poster rendering and target-host validation remain separate release requirements. This wrapper is a Compose invocation helper, not a deployment orchestrator. No production deployment is authorized by the presence of a bundle.
+Use the controlled upgrade and isolated recovery helpers below. CI covers synthetic migration upgrades, a historical installer-schema password migration fixture and real grid GPS poster rendering on both supported engine configurations. Registry-backed release and target-host validation remain separate requirements. The Compose wrapper itself is not a deployment orchestrator. No production deployment is authorized by the presence of a bundle.
 
 ## Cold system backup
 
@@ -58,7 +58,7 @@ Omit an absent Garmin service from the stop command if the Compose provider requ
 
 The successful backup directory contains seven compressed tar archives, SHA-256 checksums, project and service image identity metadata, repository digests when available, the release image manifest, release.env and standalone Compose file. Private environment files and passwords are not copied as separate files, but application volumes and database files can themselves contain personal data, sessions, tokens or secrets. Treat the entire backup as sensitive, use encrypted storage and an appropriate off-host retention policy. Copy the completed backup and verify it independently with `sha256sum --strict --check SHA256SUMS`. The checksums and readable archive listings are not evidence of a successful restore.
 
-This is a physical cold backup, not a portable SQL dump. Restore requires compatible MariaDB/Redis images, storage driver and UID/GID mappings, including rootless user namespaces. Keep the actual service image digests and access to those images; image IDs alone cannot retrieve missing images. Validate recovery using disposable volumes before relying on it for schema-changing upgrades. Cold backup, isolated restore and controlled upgrade are exercised in disposable Docker and rootless Podman projects using Docker Compose. Crash or power-loss durability and actual historical database migration are not established by these tests.
+This is a physical cold backup, not a portable SQL dump. Restore requires compatible MariaDB/Redis images, storage driver and UID/GID mappings, including rootless user namespaces. Keep the actual service image digests and access to those images; image IDs alone cannot retrieve missing images. Validate recovery using disposable volumes before relying on it for schema-changing upgrades. Cold backup, isolated restore and controlled upgrade are exercised in disposable Docker and rootless Podman projects using Docker Compose. Crash or power-loss durability and recovery of a historical production backup are not established by these tests.
 
 
 ## Non-destructive recovery
@@ -82,7 +82,7 @@ recovery=(./compose.sh ../recovery.env --project-name runalyze-prod-recovery)
 "${recovery[@]}" ps -a
 ```
 
-Verify database records, Redis state, application files, schema status, app health and representative functions. Start workers only in a controlled environment where their effects are safe; enable Garmin only when required. An explicit traffic switch, live rollback and historical schema migration are separate operations. The isolated Docker integration test exercises recovery with a disposable project; rootless Podman and real-host validation remain required.
+Verify database records, Redis state, application files, schema status, app health and representative functions. Start workers only in a controlled environment where their effects are safe; enable Garmin only when required. An explicit traffic switch, live rollback and historical schema migration are separate operations. Disposable Docker and rootless Podman integration tests exercise isolated recovery; registry-backed and real-host validation remain required.
 
 
 ## Controlled application upgrade
@@ -95,7 +95,7 @@ Use the candidate release's deploy.sh with the currently installed, verified rel
 
 Arrange an exclusive maintenance window, disable automated restarts, stop external writers and remove public traffic before the command. Do not edit the private environment or release files during deployment. A cooperative host-local lock covers preflight, writer shutdown, clean datastore shutdown, cold backup, datastore restart, volume initialization, explicit migration, schema check, dependency gate refresh and application health verification. The existing datastore containers are retained. The helper stops application writers on a failure after maintenance starts, records the failed stage and retains the backup. It never automatically deletes volumes or restarts an older application against a possibly migrated schema. Review the journal and recover in a new project if needed; do not blindly retry. Inspect external HTTPS, sessions, representative application functions and worker behavior before restoring traffic.
 
-This initial implementation is for existing installations only, with unchanged Compose topology, database/Redis images and private configuration. Infrastructure or database server upgrades require a separate reviewed procedure. Changing a datastore digest (including a tag-to-digest transition) changes the Compose file and is deliberately refused by deploy.sh; do not bypass the topology or image identity checks. Docker Compose with Docker and rootless Podman is exercised in actual two-release integration tests with synthetic Doctrine migrations. Native podman-compose is not qualified for production. Actual historical migration remains to be validated. Real deployment is not enabled by this helper.
+This initial implementation is for existing installations only, with unchanged Compose topology, database/Redis images and private configuration. Infrastructure or database server upgrades require a separate reviewed procedure. Changing a datastore digest (including a tag-to-digest transition) changes the Compose file and is deliberately refused by deploy.sh; do not bypass the topology or image identity checks. Docker Compose with Docker and rootless Podman is exercised in actual two-release integration tests with synthetic Doctrine migrations. Native podman-compose is not qualified for production. A separate historical installer-schema fixture validates the November 2026 password migration on both engines; it does not establish upgrade compatibility from every older release or recovery of an actual historical backup. Real deployment is not enabled by this helper.
 
 
 ### Graceful shutdown requirement
