@@ -400,8 +400,11 @@ jobs:
 
       - name: Fingerprint coverage runtime
         id: coverage-runtime
+        env:
+          MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
+          REDIS_CONTAINER: ${{ job.services.redis.id }}
         run: |
-          fingerprint="$(bash tests/shell/coverage-runtime-fingerprint.sh runalyze-ci-phpunit:dev)"
+          fingerprint="$(bash tests/shell/coverage-runtime-fingerprint.sh runalyze-ci-phpunit:dev "$MARIADB_CONTAINER" "$REDIS_CONTAINER")"
           [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
           echo "Coverage runtime fingerprint: $fingerprint"
