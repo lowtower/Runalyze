@@ -101,3 +101,8 @@ This initial implementation is for existing installations only, with unchanged C
 ### Graceful shutdown requirement
 
 Messenger worker images include PCNTL so Symfony can handle SIGTERM and finish the current message before exiting. Keep the existing 120-second deployment stop timeout; if a task cannot finish within it, investigate its runtime and outstanding queue work before retrying. A successful Compose stop alone does not establish a clean shutdown. The upgrade helper requires exit status zero for every application writer before stopping the datastores, and the cold backup helper refuses unclean exits. An existing installation using older images without signal handling may need an explicitly reviewed maintenance procedure before its first upgrade. Do not bypass these checks or automatically restart the application against an uncertain schema.
+
+
+### Worker readiness
+
+The three production worker images provide an inherited image healthcheck. The production-only Messenger listener records readiness in container-local `/tmp` after a receive-loop event or a message received event. The probe requires the current PID 1 to be a Messenger consumer with a SIGTERM handler and the readiness marker. The entrypoint removes any previous marker on startup. The deployment helper waits for healthy application and enabled worker containers and checks their actual health states before recording completion. No Compose topology change is required. This is a startup/readiness probe, not a continuous queue-connectivity check or a watchdog for an indefinitely blocked handler; it does not consume messages, restart unhealthy containers, or require a full Symfony kernel boot per probe. Long-running messages can remain healthy while processing.
