@@ -124,9 +124,15 @@ for target in app worker worker-poster worker-garmin; do
 import json
 import sys
 
-config = json.load(sys.stdin)[0]["Config"]
-health = config.get("Healthcheck") or config.get("HealthCheck")
-if not health or health.get("Test") != ["CMD", "php", "/usr/local/bin/runalyze-worker-healthcheck.php"]:
+image = json.load(sys.stdin)[0]
+config = image.get("Config") or {}
+# Docker exposes Config.Healthcheck; Podman can expose HealthCheck at image level.
+health = config.get("Healthcheck") or config.get("HealthCheck") or image.get("HealthCheck") or image.get("Healthcheck")
+expected = ["CMD", "php", "/usr/local/bin/runalyze-worker-healthcheck.php"]
+if not isinstance(health, dict) or health.get("Test") != expected:
+    print("Image keys:", sorted(image), file=sys.stderr)
+    print("Config keys:", sorted(config), file=sys.stderr)
+    print("Healthcheck metadata:", json.dumps(health), file=sys.stderr)
     raise SystemExit("Missing or changed worker healthcheck: " + sys.argv[1])
 ' "$reference"
         done
