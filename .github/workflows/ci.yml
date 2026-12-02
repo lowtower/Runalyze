@@ -50,6 +50,7 @@ jobs:
           bash -n docker/release/deploy.sh
           bash -n tests/shell/production-upgrade-integration-test.sh
           bash -n tests/shell/production-messenger-shutdown-test.sh
+          bash -n tests/shell/production-podman-test.sh
           bash tests/shell/production-deploy-test.sh
           for script in docker/runalyze-entrypoint*.sh; do
             bash -n "$script"
@@ -263,6 +264,61 @@ jobs:
           path: ${{ runner.temp }}/python-audit/
           if-no-files-found: warn
           retention-days: 7
+
+  production-podman:
+    name: Production images (rootless Podman)
+    needs: build-production-images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download app image
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.app-artifact }}
+          path: ${{ runner.temp }}/production-app
+
+      - name: Download worker images
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.workers-artifact }}
+          path: ${{ runner.temp }}/production-workers
+
+      - name: Select rootless Podman and Docker Compose provider
+        run: |
+          test "$(id -u)" != 0
+          podman version
+          test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
+          provider="$RUNNER_TEMP/podman-docker-compose"
+          docker_cli="$(command -v docker)"
+          printf '#!/usr/bin/env bash\nexec "%s" compose "$@"\n' "$docker_cli" > "$provider"
+          chmod 700 "$provider"
+          echo "PODMAN_COMPOSE_PROVIDER=$provider" >> "$GITHUB_ENV"
+          systemctl --user start podman.socket
+          test -S "$XDG_RUNTIME_DIR/podman/podman.sock"
+
+      - name: Load the exact prebuilt images into rootless storage
+        run: |
+          for group in app workers; do
+            directory="$RUNNER_TEMP/production-$group"
+            (cd "$directory"; sha256sum --strict --check SHA256SUMS)
+            podman load -i "$directory/images.tar.gz"
+            if [[ "$group" == app ]]; then
+              targets=(app)
+            else
+              targets=(worker worker-poster worker-garmin)
+            fi
+            actual="$(for target in "${targets[@]}"; do
+              podman image inspect --format '{{.Id}}' "localhost/runalyze-ci-$target:prod"
+            done | sed 's/^sha256://')"
+            expected="$(sed 's/^sha256://' "$directory/image-ids.txt")"
+            [[ "$actual" == "$expected" ]]
+          done
+
+      - name: Verify rootless production lifecycle
+        run: bash tests/shell/production-podman-test.sh
 
   tests:
     name: PHPUnit (PHP ${{ matrix.php-version }})
