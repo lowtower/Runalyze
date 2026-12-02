@@ -11,12 +11,16 @@
     <testsuites>
         <testsuite name="Unit">
             <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
+            <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
+            <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
         </testsuite>
     </testsuites>
 
     <source>
         <include>
             <directory suffix=".php">inc/core/Mathematics</directory>
+            <directory suffix=".php">inc/core/Calculation/Math</directory>
+            <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
         </include>
     </source>
 </phpunit>
