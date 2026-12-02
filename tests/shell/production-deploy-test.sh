@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+temporary="$(mktemp -d)"
+trap 'rm -rf -- "$temporary"' EXIT
+export DEPLOY_TEST_ROOT="$temporary"
+export RUNALYZE_CONTAINER_ENGINE=docker
+mkdir -p "$temporary/bin" "$temporary/old" "$temporary/new"
+mkdir -m 700 "$temporary/backups"
+export PATH="$temporary/bin:$PATH"
+touch "$temporary/private.env"
+cp "$root/docker/release/deploy.sh" "$temporary/new/"
+for release in old new; do
+    cp "$root/docker-compose.prod.yaml" "$temporary/$release/"
+    python3 - "$temporary/$release" "$release" <<'PY'
+import json
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+digit = "a" if sys.argv[2] == "old" else "b"
+targets = {"app": "APP", "worker": "BACKUP", "worker-poster": "POSTER", "worker-garmin": "GARMIN"}
+images = {}
+lines = []
+for target, variable in targets.items():
+    ref = f"ghcr.io/example/runalyze-{target}@sha256:{digit * 64}"
+    images[target] = {"reference": ref, "image_id": "sha256:" + digit * 64}
+    lines.append(f"PROD_{variable}_IMAGE={ref}\n")
+(root / "images.json").write_text(json.dumps({"schema_version": 1, "platform": "linux/amd64", "repository": "example/Runalyze", "commit": digit * 40, "images": images}))
+(root / "release.env").write_text("".join(lines))
+PY
+    cat > "$temporary/$release/compose.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+shift 5
+echo "compose $*" >> "$DEPLOY_TEST_ROOT/calls"
+case "$1" in
+    config)
+        if [[ "$*" == *json* ]]; then
+            echo '{"services":{"db":{"image":"mariadb:12.3"},"redis":{"image":"redis:6.2-alpine"}}}'
+        fi
+        ;;
+    ps)
+        case "${*: -1}" in
+            app) printf '1%.0s' {1..64};;
+            worker-backup) printf '2%.0s' {1..64};;
+            worker-poster) printf '3%.0s' {1..64};;
+            worker-garmin) exit 0;;
+            db) printf '4%.0s' {1..64};;
+            redis) printf '5%.0s' {1..64};;
+        esac
+        echo
+        ;;
+    run)
+        if [[ "$*" == *' migrate' && "${FAIL_STAGE:-}" == migration ]]; then exit 23; fi
+        ;;
+    up)
+        if [[ "$*" == *'--wait-timeout'* && "${FAIL_STAGE:-}" == startup ]]; then exit 24; fi
+        ;;
+esac
+SH
+done
+cat > "$temporary/new/backup.sh" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo backup >> "$DEPLOY_TEST_ROOT/calls"
+[[ "${RUNALYZE_MAINTENANCE_LOCK_FD:-}" == 9 ]]
+[[ /proc/$$/fd/9 -ef "$3" ]]
+[[ "$RUNALYZE_BACKUP_RELEASE" == "$DEPLOY_TEST_ROOT/old" ]]
+flock -n 9
+[[ "${FAIL_STAGE:-}" != backup ]] || exit 22
+mkdir "$3/completed"
+echo data > "$3/completed/fixture"
+(cd "$3/completed"; sha256sum fixture > SHA256SUMS)
+echo "$3/completed"
+SH
+cat > "$temporary/bin/docker" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "engine $*" >> "$DEPLOY_TEST_ROOT/calls"
+last="${*: -1}"
+case "$1" in
+    pull) [[ "${FAIL_STAGE:-}" != pull ]];;
+    image)
+        case "$last" in
+            *@sha256:*) echo "${last##*@}";;
+            mariadb:12.3) printf 'sha256:'; printf 'c%.0s' {1..64}; echo;;
+            redis:6.2-alpine) printf 'sha256:'; printf 'd%.0s' {1..64}; echo;;
+            *) exit 2;;
+        esac
+        ;;
+    inspect)
+        case "$3" in
+            '{{.State.Running}}') echo true;;
+            '{{.State.Health.Status}}') echo healthy;;
+            '{{.Config.Image}}')
+                if [[ "$last" == 4* ]]; then echo mariadb:12.3; else echo redis:6.2-alpine; fi;;
+            '{{.Image}}')
+                case "$last" in
+                    4*) digit=c;;
+                    5*) digit=d;;
+                    *) digit=a;;
+                esac
+                printf 'sha256:'; printf '%s' "$(printf '%*s' 64 '' | tr ' ' "$digit")"; echo;;
+            *) exit 2;;
+        esac
+        ;;
+    *) exit 2;;
+esac
+SH
+chmod +x "$temporary/bin/docker"
+deploy=(bash "$temporary/new/deploy.sh" "$temporary/old" "$temporary/private.env" runalyze-test "$temporary/backups" --confirm-upgrade)
+
+run_case() {
+    local failure="$1"
+    rm -rf "$temporary/backups/completed"
+    : > "$temporary/calls"
+    if FAIL_STAGE="$failure" "${deploy[@]}" > "$temporary/output" 2> "$temporary/error"; then
+        [[ "$failure" == success ]] || { cat "$temporary/error"; exit 1; }
+    else
+        [[ "$failure" != success ]] || { cat "$temporary/error"; exit 1; }
+    fi
+    case "$failure" in
+        pull)
+            ! grep -q '^compose stop' "$temporary/calls"
+            ! grep -qx backup "$temporary/calls"
+            ;;
+        backup)
+            grep -qx backup "$temporary/calls"
+            ! grep -q '^compose start' "$temporary/calls"
+            ! grep -q ' migrate$' "$temporary/calls"
+            ;;
+        migration)
+            grep -q ' migrate$' "$temporary/calls"
+            ! grep -q '^compose up ' "$temporary/calls"
+            ;;
+        startup)
+            grep -q ' migrate$' "$temporary/calls"
+            grep -q '^compose up ' "$temporary/calls"
+            tail -1 "$temporary/calls" | grep -q '^compose stop'
+            ;;
+        success)
+            grep -q 'Deployment complete' "$temporary/output"
+            grep -q '^compose up .*--no-deps.*--wait-timeout' "$temporary/calls"
+            grep -q '^compose exec ' "$temporary/calls"
+            ! grep -q '^compose down' "$temporary/calls"
+            ;;
+    esac
+}
+for failure in pull backup migration startup success; do
+    run_case "$failure"
+done
+(
+    flock -n 9
+    if "${deploy[@]}" > "$temporary/output" 2> "$temporary/error"; then exit 1; fi
+    grep -F 'holds the backup directory lock' "$temporary/error"
+) 9<"$temporary/backups"
+echo 'Production deployment orchestration and failure gates passed.'
