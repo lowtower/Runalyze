@@ -20,6 +20,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
+#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
