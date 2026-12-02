@@ -105,11 +105,33 @@ final class Version20990101000001 extends AbstractMigration
 }
 PHP
 
+build_options=(--network none --pull=false)
+if [[ "$engine" == podman ]]; then
+    # OCI image configuration cannot represent Docker HEALTHCHECK metadata.
+    build_options+=(--format docker)
+fi
+
 for target in app worker worker-poster worker-garmin; do
     printf 'FROM %s%s:%s\nLABEL org.runalyze.test.release=upgrade\nCOPY Version20990101000000.php /var/www/html/migrations/\n' "$image_prefix" "$target" "$tag" > "$temporary/build/Dockerfile"
-    "$UPGRADE_REAL_ENGINE" build --network none --pull=false -t "${image_prefix}$target:$tag-upgrade" "$temporary/build"
+    "$UPGRADE_REAL_ENGINE" build "${build_options[@]}" -t "${image_prefix}$target:$tag-upgrade" "$temporary/build"
     printf 'FROM %s%s:%s-upgrade\nLABEL org.runalyze.test.release=broken\nCOPY Version20990101000001.php /var/www/html/migrations/\n' "$image_prefix" "$target" "$tag" > "$temporary/build/Dockerfile"
-    "$UPGRADE_REAL_ENGINE" build --network none --pull=false -t "${image_prefix}$target:$tag-broken" "$temporary/build"
+    "$UPGRADE_REAL_ENGINE" build "${build_options[@]}" -t "${image_prefix}$target:$tag-broken" "$temporary/build"
+    # Fail before deployment if deriving the fixtures discarded health metadata.
+    if [[ "$target" != app ]]; then
+        for suffix in '' -upgrade -broken; do
+            reference="${image_prefix}$target:$tag$suffix"
+            "$UPGRADE_REAL_ENGINE" image inspect "$reference" | python3 -c '
+import json
+import sys
+
+config = json.load(sys.stdin)[0]["Config"]
+health = config.get("Healthcheck") or config.get("HealthCheck")
+if not health or health.get("Test") != ["CMD", "php", "/usr/local/bin/runalyze-worker-healthcheck.php"]:
+    raise SystemExit("Missing or changed worker healthcheck: " + sys.argv[1])
+' "$reference"
+        done
+        echo "Worker healthcheck preserved in all releases for $target."
+    fi
 done
 
 grep -vE '^PROD_(APP|BACKUP|POSTER|GARMIN)_IMAGE=' "$fixture" > "$temporary/private.env"
