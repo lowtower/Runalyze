@@ -196,7 +196,7 @@ for key in "${keys[@]}"; do
             [[ -z "$(find /restore -mindepth 1 -maxdepth 1 -print -quit)" ]] ||
                 { echo "Recovery volume is not empty." >&2; exit 1; }
             exec tar --numeric-owner --same-owner --same-permissions --acls --xattrs \
-                --keep-old-files -C /restore -xzf -
+                --overwrite-dir -C /restore -xzf -
         ' < "$backup/$key.tar.gz"
     echo "Restored $key." >&2
 done
