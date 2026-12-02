@@ -13,7 +13,7 @@ trap 'rm -rf -- "$temporary"' EXIT
 release="$temporary/release"
 backup_root="$temporary/backups"
 mkdir -m 700 "$release" "$backup_root" "$temporary/bin"
-cp "$root/docker/release/"{compose,backup}.sh "$release/"
+cp "$root/docker/release/"{compose,backup,restore}.sh "$release/"
 cp "$root/docker-compose.prod.yaml" "$release/"
 printf '{"test_fixture":true}\n' > "$release/images.json"
 grep -vE '^PROD_(APP|BACKUP|POSTER|GARMIN)_IMAGE=' "$fixture" > "$temporary/private.env"
@@ -47,7 +47,7 @@ PROD_BACKUP_IMAGE=ghcr.io/example/runalyze-worker@sha256:$digest
 PROD_POSTER_IMAGE=ghcr.io/example/runalyze-worker-poster@sha256:$digest
 PROD_GARMIN_IMAGE=ghcr.io/example/runalyze-worker-garmin@sha256:$digest
 EOF
-(cd "$release"; sha256sum backup.sh compose.sh docker-compose.prod.yaml images.json release.env > SHA256SUMS)
+(cd "$release"; sha256sum backup.sh restore.sh compose.sh docker-compose.prod.yaml images.json release.env > SHA256SUMS)
 export PATH="$temporary/bin:$PATH"
 export RUNALYZE_CONTAINER_ENGINE=docker
 backup=(bash "$release/backup.sh" "$temporary/private.env" "$project" "$backup_root")
@@ -97,3 +97,93 @@ result="$("${backup[@]}")"
 )
 [[ -z "$("${compose[@]}" ps -q)" ]]
 echo 'Production cold system backup, rejection and archive checks passed.'
+
+recovery="$project-recovery"
+restore=(bash "$release/restore.sh" "$temporary/private.env" "$result" "$recovery" --confirm-new-volumes)
+recovery_compose=(docker compose --project-name "$recovery" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
+cleanup_recovery() {
+    local status=$?
+    if [[ "$status" != 0 ]]; then
+        "${recovery_compose[@]}" logs --no-color db redis volume-init database-check app worker-backup worker-poster worker-garmin >&2 || true
+    fi
+    "${recovery_compose[@]}" down --volumes --remove-orphans >&2 || true
+    # Only the unique disposable CI recovery project's volumes are removed.
+    for key in app-data app-var backup-var poster-var garmin-var database-data redis-data; do
+        docker volume rm "${recovery}_$key" >/dev/null 2>&1 || true
+    done
+    rm -rf -- "$temporary"
+}
+trap cleanup_recovery EXIT
+
+reject_restore() {
+    local expected="$1"
+    shift
+    if "$@" > "$temporary/restore-output" 2> "$temporary/restore-error"; then
+        echo "Expected restore failure: $expected" >&2
+        exit 1
+    fi
+    grep -F "$expected" "$temporary/restore-error"
+}
+
+reject_restore 'Specify a new recovery project' bash "$release/restore.sh" "$temporary/private.env" "$result" "$project" --confirm-new-volumes
+cp "$result/SHA256SUMS" "$temporary/original-sums"
+printf '\n' >> "$result/SHA256SUMS"
+reject_restore 'Unexpected checksum entries' "${restore[@]}"
+cp "$temporary/original-sums" "$result/SHA256SUMS"
+
+# Inject an unsafe archive with valid checksums to exercise member validation.
+mv "$result/redis-data.tar.gz" "$temporary/original-redis.tar.gz"
+python3 - "$result/redis-data.tar.gz" <<'PY'
+import io
+import sys
+import tarfile
+with tarfile.open(sys.argv[1], "w:gz") as archive:
+    member = tarfile.TarInfo("../outside")
+    member.size = 1
+    archive.addfile(member, io.BytesIO(b"x"))
+PY
+(cd "$result"; sed -i '/  redis-data.tar.gz$/d' SHA256SUMS; sha256sum redis-data.tar.gz >> SHA256SUMS)
+reject_restore 'Unsafe archive member path' "${restore[@]}"
+mv "$temporary/original-redis.tar.gz" "$result/redis-data.tar.gz"
+cp "$temporary/original-sums" "$result/SHA256SUMS"
+
+docker volume create "${recovery}_app-data" >/dev/null
+reject_restore 'Recovery volume already exists' "${restore[@]}"
+docker volume rm "${recovery}_app-data" >/dev/null
+[[ -z "$(docker volume ls --format '{{.Name}}' | grep -F "${recovery}_" || true)" ]]
+
+"${restore[@]}"
+# The volume root itself must retain its archived UID/GID and mode.
+# Otherwise www-data cannot provision an already populated restored volume.
+for key in app-data app-var backup-var poster-var garmin-var database-data redis-data; do
+    original="$(docker run --rm --pull never --network none --user 0:0 --mount "type=volume,source=${project}_$key,target=/inspect,readonly,volume-nocopy" --entrypoint stat "runalyze-app:$tag" -c '%u:%g:%a' /inspect)"
+    restored="$(docker run --rm --pull never --network none --user 0:0 --mount "type=volume,source=${recovery}_$key,target=/inspect,readonly,volume-nocopy" --entrypoint stat "runalyze-app:$tag" -c '%u:%g:%a' /inspect)"
+    if [[ "$original" != "$restored" ]]; then
+        printf 'Volume root metadata mismatch for %s: original=%s restored=%s\n' "$key" "$original" "$restored" >&2
+        exit 1
+    fi
+done
+reject_restore 'Recovery volume already exists' "${restore[@]}"
+[[ -z "$("${compose[@]}" ps -q)" ]]
+[[ -z "$("${recovery_compose[@]}" ps -q)" ]]
+# Only the disposable project is started. The source remains stopped.
+"${recovery_compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180 db redis
+"${recovery_compose[@]}" exec -T redis redis-cli GET runalyze:backup-fixture | grep -Fx preserved
+"${recovery_compose[@]}" exec -T db sh -euc '
+    export MYSQL_PWD="$MARIADB_PASSWORD"
+    mariadb --batch --skip-column-names -u "$MARIADB_USER" "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM runalyze_account WHERE username = '\''smoke_user'\''"
+' | grep -Fx 1
+"${recovery_compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180 app worker-backup worker-poster worker-garmin
+"${recovery_compose[@]}" exec -T --user www-data app bash -euc '
+    test -r data/timezone.sqlite
+    shopt -s nullglob
+    archives=(data/backup-tool/backup/*-runalyze-backup-*.json.gz)
+    [[ "${#archives[@]}" == 1 ]]
+    gzip -t "${archives[0]}"
+'
+endpoint="$("${recovery_compose[@]}" port app 80)"
+[[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
+curl --noproxy '*' -fsS --max-time 20 -H 'Host: runalyze.example.invalid' "http://$endpoint/en/login" > "$temporary/recovery-login"
+grep -Fq 'name="_csrf_token"' "$temporary/recovery-login"
+[[ -z "$("${compose[@]}" ps -q)" ]]
+echo 'Production cold system restore and recovered application checks passed.'
