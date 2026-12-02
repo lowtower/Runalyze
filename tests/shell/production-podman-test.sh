@@ -154,3 +154,5 @@ done
 echo 'Rootless Podman real user backup fixture completed and acknowledged.'
 bash tests/shell/production-system-backup-test.sh "$project" "$temporary/prod.env" prod podman
 echo 'Rootless Podman production startup, volume access, health, graceful shutdown and physical recovery checks passed.'
+bash tests/shell/production-upgrade-integration-test.sh "$project" "$temporary/prod.env" prod podman
+echo 'Rootless Podman production upgrade, failed migration and isolated recovery checks passed.'
