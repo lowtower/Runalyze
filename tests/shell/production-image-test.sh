@@ -226,6 +226,16 @@ else
     run_image "$image" bash -euc 'grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status'
 fi
 
+if [[ "$target" == worker-poster || "$target" == worker-garmin ]]; then
+    run_image "$image" /opt/venv/bin/python3 -I -c '
+import importlib.util
+import pathlib
+
+assert importlib.util.find_spec("pip") is None
+assert not list(pathlib.Path("/opt/venv/bin").glob("pip*"))
+'
+fi
+
 case "$target" in
     worker-poster)
         run_image "$image" /opt/venv/bin/python3 -c 'import gpxtrackposter'
