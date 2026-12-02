@@ -92,6 +92,9 @@ jobs:
       - name: Install Composer dependencies
         uses: ramsey/composer-install@v4
 
+      - name: Run standalone unit tests without database services
+        run: composer test:unit
+
       - name: Rector (dry-run)
         run: composer rector
 
