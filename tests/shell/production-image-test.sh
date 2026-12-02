@@ -210,6 +210,7 @@ assert config["samesite"] == "lax"
     bash tests/shell/production-database-test.sh "$image"
     bash tests/shell/production-compose-startup-test.sh "$image"
 else
+    run_image "$image" php -r 'if (!extension_loaded("pcntl") || !function_exists("pcntl_signal") || !function_exists("pcntl_async_signals")) { exit(1); }'
     run_image "$image" "${command[@]}"
     run_image "$image" bash -euc 'grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status'
 fi
