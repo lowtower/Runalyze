@@ -210,6 +210,10 @@ assert config["samesite"] == "lax"
     bash tests/shell/production-database-test.sh "$image"
     bash tests/shell/production-compose-startup-test.sh "$image"
 else
+    if run_image "$image" php /usr/local/bin/runalyze-worker-healthcheck.php; then
+        echo "A non-consumer process must not be reported healthy." >&2
+        exit 1
+    fi
     run_image "$image" php -r 'if (!extension_loaded("pcntl") || !function_exists("pcntl_signal") || !function_exists("pcntl_async_signals")) { exit(1); }'
     run_image "$image" "${command[@]}"
     run_image "$image" bash -euc 'grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status'
