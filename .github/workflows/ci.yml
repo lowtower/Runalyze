@@ -299,6 +299,11 @@ jobs:
           systemctl --user start podman.socket
           test -S "$XDG_RUNTIME_DIR/podman/podman.sock"
 
+      - name: Validate standalone release bundle with rootless Podman
+        env:
+          RELEASE_BUNDLE_TEST_ENGINE: podman
+        run: python3 tests/shell/release-bundle-test.py
+
       - name: Load the exact prebuilt images into rootless storage
         run: |
           for group in app workers; do
