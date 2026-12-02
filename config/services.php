@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
 use Runalyze\Bundle\CoreBundle\EntityListener\EquipmentUpdateSubscriber;
 use Runalyze\Bundle\CoreBundle\EventListener\TablePrefixSubscriber;
+use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
@@ -362,6 +363,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(FileHandler::class)
         ->arg('$DataDir', '%app.data_directory%');
+
+    if ($containerConfigurator->env() === 'prod') {
+        $services->set(WorkerReadinessListener::class);
+    }
 
     $services->set(BackupGenerationMessageHandler::class)
         ->arg('$dataDirectory', '%app.data_directory%')
