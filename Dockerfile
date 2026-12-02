@@ -170,7 +170,11 @@ RUN set -eux; \
 
 # Python virtual environment shared by the poster and Garmin workers
 RUN python3 -m venv /opt/venv \
-    && /opt/venv/bin/python3 -m pip install --no-cache-dir --upgrade "pip>=26.2"
+    && /opt/venv/bin/python3 -m pip install --no-cache-dir --upgrade "pip>=26.2" \
+    && if [ "$APP_ENV" = "prod" ]; then \
+      apt-get purge -y python3-venv python3.13-venv python3-pip-whl python3-setuptools-whl; \
+      /opt/venv/bin/python3 -m pip --version; \
+    fi
 ENV PATH="/opt/venv/bin:$PATH"
 
 ###############################################################################
