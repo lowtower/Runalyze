@@ -182,8 +182,8 @@ reject_restore 'Recovery volume already exists' "${restore[@]}"
 # The volume root itself must retain its archived UID/GID and mode.
 # Otherwise www-data cannot provision an already populated restored volume.
 for key in app-data app-var backup-var poster-var garmin-var database-data redis-data; do
-    original="$("$engine" run --rm --pull never --network none --user 0:0 --mount "type=volume,source=${project}_$key,target=/inspect,readonly,volume-nocopy" --entrypoint stat "$app_image" -c '%u:%g:%a' /inspect)"
-    restored="$("$engine" run --rm --pull never --network none --user 0:0 --mount "type=volume,source=${recovery}_$key,target=/inspect,readonly,volume-nocopy" --entrypoint stat "$app_image" -c '%u:%g:%a' /inspect)"
+    original="$("$engine" run --rm --pull never --network none --user 0:0 --volume "${project}_$key:/inspect:ro,nocopy" --entrypoint stat "$app_image" -c '%u:%g:%a' /inspect)"
+    restored="$("$engine" run --rm --pull never --network none --user 0:0 --volume "${recovery}_$key:/inspect:ro,nocopy" --entrypoint stat "$app_image" -c '%u:%g:%a' /inspect)"
     if [[ "$original" != "$restored" ]]; then
         printf 'Volume root metadata mismatch for %s: original=%s restored=%s\n' "$key" "$original" "$restored" >&2
         exit 1
