@@ -105,7 +105,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
             $this->Footer .= HTML::info(Ajax::window('<a href="' . $Linker->urlToClimbScore() . '">' . __('Climb Score view') . '</a>', 'normal'));
         }
 
-        if (! Request::isOnSharedPage()) {
+        if (! $this->Context->isShared()) {
             $this->Footer .= HTML::info(Ajax::window('<a href="' . $Linker->urlToElevationInfo() . '">' . __('More about elevation') . '</a>', 'normal'));
         }
 
