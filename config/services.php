@@ -156,8 +156,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('redis.default.dsn', '%env(string:REDIS_URL)%');
 
-    $parameters->set('session.handler_id', 'session.handler.native_file');
-
     $services = $containerConfigurator->services();
 
     $services->defaults()
@@ -224,30 +222,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$path', '%app.data_directory%');
 
     if (in_array($containerConfigurator->env(), ['dev', 'test', 'test_empty'], true)) {
-        $services->set(LoadAccountData::class)
-            ->tag('doctrine.fixture.orm');
+        $services->set(LoadAccountData::class);
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     $services->load('Runalyze\\Bundle\\CoreBundle\\EntityListener\\', __DIR__ . '/../src/CoreBundle/EntityListener/{ActivityListener,RaceResultListener,RouteListener,UserListener}.php');
 
@@ -258,9 +234,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'lazy' => true,
         ]);
 
-
-
-
     $services->load('Runalyze\\Bundle\\CoreBundle\\Form\\', __DIR__ . '/../src/CoreBundle/Form/{ActivityType,BodyValuesType,EquipmentCategoryType,EquipmentType,MultiImporterType,RaceResultType}.php');
 
     $services->load('Runalyze\\Bundle\\CoreBundle\\Form\\Settings\\', __DIR__ . '/../src/CoreBundle/Form/Settings/{SportType,SportTypeType}.php');
@@ -268,11 +241,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->load('Runalyze\\Bundle\\CoreBundle\\Form\\Tools\\', __DIR__ . '/../src/CoreBundle/Form/Tools/{Anova/AnovaType,PosterType,TrendAnalysis/TrendAnalysisType}.php');
 
     $services->load('Runalyze\\Bundle\\CoreBundle\\Form\\Type\\', __DIR__ . '/../src/CoreBundle/Form/Type/{ActivityEquipmentType,ActivityLapIntensityChoiceType,ActivityTypeChoiceType,DistanceType,ElevationType,EnergyType,EnergyKcalType,HrZoneBoundType,PowerType,SportChoiceType,TemperatureType,WeightType,WindSpeedType}.php');
-
-
-
-
-
 
     $services->set(AutomaticReloadFlagSetter::class);
 
@@ -466,7 +434,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$SilentExceptions', true);
 
     $services->set(SessionRequestProcessor::class);
-
 
     $services->set(DisposableDomainProvider::class)
         ->arg('$projectDir', '%kernel.project_dir%');
