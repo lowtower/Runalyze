@@ -160,8 +160,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         try {
             $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
                 ->execute([$sportId, $accountId, 'Running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public, title) VALUES (?, ?, ?, ?, 1800, 5, ?, ?)')
-                ->execute([$id, $accountId, $sportId, $activity->getTime(), (int) $isPublic, 'Tempo & hills']);
+            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public, title, partner) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)')
+                ->execute([$id, $accountId, $sportId, $activity->getTime(), (int) $isPublic, 'Tempo & hills', 'Alex & Sam']);
             Cache::delete('training' . $id);
             unset(Factory::$StaticCache['sport']);
 
@@ -173,6 +173,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 'SCRIPT_FILENAME' => '/var/www/public/index.php',
             ]);
             $this->assertStatusCode(200, $this->Client);
+
+            $this->assertSame('Alex & Sam', $page->filter('.boxed-value a[href*="partner"]')->text());
 
             $sharedUrl = $base . '/shared/' . base_convert((string) $id, 10, 35);
             $this->assertCount($isPublic ? 1 : 0, $page->filter('.panel-menu a[href="' . $sharedUrl . '"]'));

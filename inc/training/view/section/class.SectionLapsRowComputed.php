@@ -39,7 +39,7 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
 
     protected function addInfoLink()
     {
-        if (! Request::isOnSharedPage()) {
+        if (! $this->Context->isShared()) {
             $Linker = new Linker($this->Context->activity());
             $InfoLink = Ajax::window('<a href="' . $Linker->urlToRoundsInfo() . '">' . __('More details about your laps') . '</a>', 'big');
 
