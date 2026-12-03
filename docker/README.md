@@ -420,7 +420,23 @@ To check a candidate offline, download its `production-image-security-<attempt>`
 python3 tests/shell/production-image-security-policy.py /path/to/extracted-image-security --enforce
 ```
 
-Use the command's exit status to verify the threshold and refer to the unfiltered JSON to review findings. The inventory covers the four application images and both pinned datastore images. Use the policy from the exact candidate revision: older four-image artifacts do not meet the new six-image evidence requirements. The GHCR manifest still contains only the four application images; datastore references remain in the checksummed Compose file. Review signed provenance separately.
+Use the command's exit status to verify the threshold and refer to the unfiltered JSON to review findings. The inventory covers the four application images and both pinned datastore images. Use the policy from the exact candidate revision: older four-image artifacts do not meet the new six-image evidence requirements. The GHCR manifest still contains only the four application images; datastore references remain in the checksummed Compose file. Registry image and release bundle attestations remain separate follow-up work.
+
+### Signed production archive provenance qualification
+
+Run the regular CI workflow manually on `develop`. After all seven prerequisite jobs succeed, the `Attest validated production archives` job downloads the exact app and worker artifacts, checks their checksums and loaded image IDs, and signs the two archives and their identity/checksum records using GitHub Artifact Attestations (SLSA build provenance, Sigstore). The signing job alone receives OIDC and attestation write permissions; it has no package write access. It verifies all six files against the signed bundle, repository, CI workflow, develop ref and exact source commit on a GitHub-hosted runner. Download `production-archive-provenance-<attempt>` and the corresponding app and worker artifacts from the same run and attempt. The archives expire after seven days; retain them together with the 90-day signature bundle if needed.
+
+For independent verification, use a current GitHub CLI and the exact trusted source commit from the run:
+
+```bash
+gh attestation verify /path/to/production-app/images.tar.gz \
+  --bundle /path/to/attestation.jsonl --repo lowtower/Runalyze \
+  --signer-workflow lowtower/Runalyze/.github/workflows/ci.yml \
+  --source-ref refs/heads/develop --source-digest "$EXPECTED_COMMIT" \
+  --deny-self-hosted-runners
+```
+
+Repeat for both archives and their identity/checksum files. The archive digest is not a registry manifest digest. This manual qualification is not a release prerequisite yet, does not certify vulnerability absence, and never publishes to GHCR. A successful report-only security scan can still contain blocking findings. The signing step does not establish a complete reproducible-build dependency inventory or a particular SLSA build level.
 
 ### Qualifying datastore image updates
 
