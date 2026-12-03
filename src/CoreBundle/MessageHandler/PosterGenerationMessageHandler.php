@@ -38,7 +38,8 @@ class PosterGenerationMessageHandler
      * @throws InvalidArgumentException if the data directory does not exist
      */
     public function __construct(
-        #[WithMonologChannel('queue')] private readonly LoggerInterface $logger,
+        #[WithMonologChannel('queue')]
+        private readonly LoggerInterface $logger,
         private readonly AccountRepository $accountRepository,
         private readonly SportRepository $sportRepository,
         private readonly NotificationRepository $notificationRepository,
