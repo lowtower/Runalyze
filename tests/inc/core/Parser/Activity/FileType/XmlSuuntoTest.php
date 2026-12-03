@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\FileType\XmlSuunto;
 use Runalyze\Util\LocalTime;
@@ -16,6 +17,51 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
     protected function setUp(): void
     {
         $this->Parser = new XmlSuunto();
+    }
+
+    #[DataProvider('unsupportedXmlProvider')]
+    public function testRejectsUnsupportedXmlBeforeWrapping(string $content): void
+    {
+        $this->expectException(UnsupportedFileException::class);
+
+        $this->Parser->setFileContent($content);
+    }
+
+    public static function unsupportedXmlProvider(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'no markup' => ['not XML'];
+        yield 'DTD before header' => ['<!DOCTYPE header><header/><Samples/>'];
+        yield 'unsupported encoding' => ['<?xml version="1.0" encoding="UTF-7"?><header/><Samples/>'];
+        yield 'UTF-16' => [mb_convert_encoding('<header/><Samples/>', 'UTF-16LE', 'UTF-8')];
+        yield 'unterminated declaration' => ['<?xml version="1.0"'];
+    }
+
+    public function testImportsWithoutXmlDeclaration(): void
+    {
+        $content = file_get_contents($this->pathToTestFiles() . 'xml/Suunto-Ambit-reduced.xml');
+        $this->assertIsString($content);
+        $end = strpos($content, '?>');
+        $this->assertNotFalse($end);
+
+        $this->parseFileContent($this->Parser, substr($content, $end + 2));
+
+        $this->assertEqualsWithDelta(0.264, $this->Container->ActivityData->Distance, 0.001);
+    }
+
+    public function testPreservesLatin1Declaration(): void
+    {
+        $content = file_get_contents($this->pathToTestFiles() . 'xml/Suunto-Ambit-reduced.xml');
+        $this->assertIsString($content);
+        $end = strpos($content, '?>');
+        $this->assertNotFalse($end);
+
+        $content = '<?xml version="1.0" encoding="ISO-8859-1"?>'
+            . '<!-- ' . "\xE4" . ' -->' . substr($content, $end + 2);
+
+        $this->parseFileContent($this->Parser, $content);
+
+        $this->assertEqualsWithDelta(0.264, $this->Container->ActivityData->Distance, 0.001);
     }
 
     public function testIncorrectXmlFile(): void
