@@ -28,5 +28,9 @@ for target in app worker worker-poster worker-garmin; do
     fi
 done
 
-python3 "$OLDPWD/tests/shell/production-image-security-policy.py" "$output" || status=1
-exit "$status"
+(( status == 0 )) || exit "$status"
+summary=()
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    summary=(--summary "$GITHUB_STEP_SUMMARY")
+fi
+python3 "$OLDPWD/tests/shell/production-image-security-policy.py" "$output" "${summary[@]}"
