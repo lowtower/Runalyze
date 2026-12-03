@@ -422,6 +422,12 @@ python3 tests/shell/production-image-security-policy.py /path/to/extracted-image
 
 Use the command's exit status to verify the threshold and refer to the unfiltered JSON to review findings. The inventory covers the four application images and both pinned datastore images. Use the policy from the exact candidate revision: older four-image artifacts do not meet the new six-image evidence requirements. The GHCR manifest still contains only the four application images; datastore references remain in the checksummed Compose file. Review signed provenance separately.
 
+### Qualifying datastore image updates
+
+Run the manual **Datastore image qualification** workflow from the default branch and enter explicit official MariaDB and Redis candidate tags (prefer the currently supported version series). The workflow resolves the tags to immutable upstream digests, pulls linux/amd64, and scans both the current Compose pins and the candidate pair with the same Trivy database. It records the resolved references, image IDs, complete vulnerability reports and CycloneDX SBOMs in a separate `datastore-qualification-<attempt>` artifact. Compare the baseline and candidate reports, including newly introduced findings, not just totals. A successful workflow means evidence collection succeeded; neither a successful run nor a passing datastore-only threshold authorizes publication.
+
+The workflow never modifies the repository, starts database services or publishes images. If candidates are suitable, update the production Compose and PHPUnit service pins together in a separately reviewed PR with `ci:images`, and validate the full Docker/rootless Podman lifecycle. Existing installation upgrades still require a separately qualified datastore maintenance procedure. The full six-image release policy remains mandatory; datastore-only evidence cannot be used with `--enforce`.
+
 ## Versioned release bundle
 
 After all four GHCR digest references have been verified, the publishing job validates the manifest checksum, exact repository, commit, run and attempt, platform, schema, target set, unique JSON keys, image tags, digest reference format and image IDs. It generates `runalyze-release-<commit-prefix>-<run-id>-<attempt>.tar.gz` and an adjacent SHA-256 checksum. The artifact contains the standalone Compose file, manifest, generated release.env, secret-free operator configuration template, Compose wrapper, backup/restore/deployment helpers, operator README and internal checksums. No build override, source checkout or real credentials are included.
