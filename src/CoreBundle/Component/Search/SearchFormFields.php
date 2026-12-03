@@ -20,8 +20,12 @@ use SessionAccountHandler;
  */
 class SearchFormFields
 {
+    /**
+     * @param array<string, mixed> $filters
+     */
     public function __construct(
-        private readonly ConfigurationManager $configurationManager
+        private readonly ConfigurationManager $configurationManager,
+        private readonly array $filters
     ) {}
 
     /**
@@ -46,7 +50,7 @@ class SearchFormFields
             'label' => __('Sport') . $this->shortLinksForSportField(),
             'layout' => 'w100 with33erLabel',
             'options' => $this->dbOptions('sport', 'name'),
-            'selected' => $this->postArray('sportid'),
+            'selected' => $this->filterArray('sportid'),
             'placeholder' => __('Choose sport(s)'),
         ];
     }
@@ -80,7 +84,7 @@ class SearchFormFields
             'label' => __('Weather'),
             'layout' => 'w50 with33erLabel',
             'options' => $options,
-            'selected' => $this->postArray('weatherid'),
+            'selected' => $this->filterArray('weatherid'),
             'placeholder' => __('Choose weather conditions'),
         ];
     }
@@ -96,7 +100,7 @@ class SearchFormFields
             'label' => $label,
             'layout' => 'w50 with33erLabel',
             'options' => $this->dbOptions($table, $key),
-            'selected' => $this->postArray($name),
+            'selected' => $this->filterArray($name),
             'placeholder' => $placeholder,
         ];
     }
@@ -131,8 +135,8 @@ class SearchFormFields
             'kind' => 'time_range',
             'label' => __('Time range'),
             'layout' => 'w50 with33erLabel',
-            'from' => $this->postString('date-from') ?? '',
-            'to' => $this->postString('date-to') ?? '',
+            'from' => $this->filterString('date-from') ?? '',
+            'to' => $this->filterString('date-to') ?? '',
         ];
     }
 
@@ -146,12 +150,12 @@ class SearchFormFields
             'label' => __('Sorting'),
             'layout' => 'w50 with33erLabel',
             'byOptions' => $this->sortByOptions(),
-            'bySelected' => $this->postString('search-sort-by'),
+            'bySelected' => $this->filterString('search-sort-by'),
             'orderOptions' => [
                 'DESC' => __('descending'),
                 'ASC' => __('ascending'),
             ],
-            'orderSelected' => $this->postString('search-sort-order'),
+            'orderSelected' => $this->filterString('search-sort-order'),
         ];
     }
 
@@ -243,7 +247,7 @@ class SearchFormFields
             'label' => __('Notes'),
             'layout' => 'w100 with33erLabel',
             'size' => 'full-size',
-            'value' => $this->postString('notes') ?? '',
+            'value' => $this->filterString('notes') ?? '',
             'hiddenOperator' => 'like',
         ];
     }
@@ -253,7 +257,7 @@ class SearchFormFields
      */
     private function durationConditionField(string $name, string $label): array
     {
-        $value = $this->postString($name) ?? '';
+        $duration = new Duration($this->filterString($name) ?? '');
 
         return [
             'kind' => 'condition',
@@ -262,9 +266,9 @@ class SearchFormFields
             'layout' => 'w33',
             'size' => 'small-size',
             'unit' => '',
-            'value' => ($value == 0) ? '' : Duration::format($value),
+            'value' => $duration->seconds() == 0 ? '' : $duration->string(),
             'operators' => $this->numericOperators(),
-            'operator' => $this->postOperator($name, 'gt'),
+            'operator' => $this->filterOperator($name, 'gt'),
             'placeholder' => 'h:mm:ss',
         ];
     }
@@ -281,9 +285,9 @@ class SearchFormFields
             'layout' => 'w33',
             'size' => 'small-size',
             'unit' => $unit,
-            'value' => $this->postString($name) ?? '',
+            'value' => $this->filterString($name) ?? '',
             'operators' => $this->numericOperators(),
-            'operator' => $this->postOperator($name),
+            'operator' => $this->filterOperator($name),
             'placeholder' => null,
         ];
     }
@@ -300,9 +304,9 @@ class SearchFormFields
             'layout' => 'w33',
             'size' => 'middle-size',
             'unit' => '',
-            'value' => $this->postString($name) ?? '',
+            'value' => $this->filterString($name) ?? '',
             'operators' => $this->stringOperators(),
-            'operator' => $this->postOperator($name),
+            'operator' => $this->filterOperator($name),
             'placeholder' => null,
         ];
     }
@@ -349,7 +353,7 @@ class SearchFormFields
                 '1' => __('Yes'),
                 '0' => __('No'),
             ],
-            'selected' => $this->postString($name) ?? '',
+            'selected' => $this->filterString($name) ?? '',
         ];
     }
 
@@ -365,7 +369,7 @@ class SearchFormFields
                 . sprintf(__('Our multi editor is limited to a maximum of %d activities.'), SearchResults::MAX_LIMIT_FOR_MULTI_EDITOR)
                 . '">' . __('Send to multi editor') . '</span>',
             'layout' => 'w33',
-            'checked' => ! empty($_POST['send-to-multi-editor']),
+            'checked' => ! empty($this->filters['send-to-multi-editor']),
         ];
     }
 
@@ -402,33 +406,33 @@ class SearchFormFields
         ];
     }
 
-    private function postString(string $name): ?string
+    private function filterString(string $name): ?string
     {
-        if (! isset($_POST[$name]) || is_array($_POST[$name])) {
+        if (! isset($this->filters[$name]) || is_array($this->filters[$name])) {
             return null;
         }
 
-        return (string) $_POST[$name];
+        return (string) $this->filters[$name];
     }
 
     /**
      * @return list<string>
      */
-    private function postArray(string $name): array
+    private function filterArray(string $name): array
     {
-        if (! isset($_POST[$name]) || ! is_array($_POST[$name])) {
+        if (! isset($this->filters[$name]) || ! is_array($this->filters[$name])) {
             return [];
         }
 
-        return array_map(strval(...), array_values($_POST[$name]));
+        return array_map(strval(...), array_values($this->filters[$name]));
     }
 
-    private function postOperator(string $name, string $default = 'eq'): string
+    private function filterOperator(string $name, string $default = 'eq'): string
     {
-        if (! isset($_POST['opt'][$name]) || ! is_string($_POST['opt'][$name])) {
+        if (! isset($this->filters['opt'][$name]) || ! is_string($this->filters['opt'][$name])) {
             return $default;
         }
 
-        return $_POST['opt'][$name];
+        return $this->filters['opt'][$name];
     }
 }
