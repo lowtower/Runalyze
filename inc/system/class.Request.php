@@ -63,15 +63,4 @@ class Request
 
         return isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
     }
-
-    public static function param(string $key): string
-    {
-        $request = self::current();
-
-        if ($request instanceof SymfonyRequest) {
-            return $request->query->get($key) ?? $request->request->get($key) ?? '';
-        }
-
-        return $_GET[$key] ?? $_POST[$key] ?? '';
-    }
 }

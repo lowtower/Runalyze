@@ -16,7 +16,7 @@ use SessionAccountHandler;
 final class SearchResultsTest extends DatabaseTestCase
 {
     #[DataProvider('dateRanges')]
-    public function testDateRangeFiltersInLocalTimeWithoutRewritingTheForm(
+    public function testDateRangeFiltersInLocalTime(
         string|array $from,
         string|array $to,
         int $midnight,
@@ -31,24 +31,19 @@ final class SearchResultsTest extends DatabaseTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $previousPost = $_POST;
+        $filters = [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportId,
+            'date-from' => $from,
+            'date-to' => $to,
+        ];
         $previousTimezone = date_default_timezone_get();
         try {
             date_default_timezone_set('Europe/Berlin');
-            $_POST = [
-                'send-to-multi-editor' => '1',
-                'sportid' => $sportId,
-                'date-from' => $from,
-                'date-to' => $to,
-            ];
-
-            $results = new SearchResults($this->createStub(ConfigurationManager::class));
+            $results = new SearchResults($this->createStub(ConfigurationManager::class), $filters);
 
             $this->assertSame($valid ? [$ids[2], $ids[1]] : [], $results->getIdsForMultiEditor());
-            $this->assertSame($from, $_POST['date-from']);
-            $this->assertSame($to, $_POST['date-to']);
         } finally {
-            $_POST = $previousPost;
             date_default_timezone_set($previousTimezone);
         }
     }
@@ -76,24 +71,19 @@ final class SearchResultsTest extends DatabaseTestCase
         $slower = (int) $this->DB->lastInsertId();
         $insert->execute([$accountId, $sportId, 1700000002, 1506, 0]);
 
-        $previousPost = $_POST;
         $configuration = $this->createStub(ConfigurationManager::class);
-        try {
-            $_POST = [
-                'send-to-multi-editor' => '1',
-                'sportid' => $sportId,
-                'pace' => '5:00,6',
-                'opt' => [
-                    'pace' => 'is',
-                ],
-            ];
+        $filters = [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportId,
+            'pace' => '5:00,6',
+            'opt' => [
+                'pace' => 'is',
+            ],
+        ];
 
-            $this->assertSame([$slower, $faster], new SearchResults($configuration)->getIdsForMultiEditor());
+        $this->assertSame([$slower, $faster], new SearchResults($configuration, $filters)->getIdsForMultiEditor());
 
-            $_POST['opt']['pace'] = 'gt';
-            $this->assertSame([$slower], new SearchResults($configuration)->getIdsForMultiEditor());
-        } finally {
-            $_POST = $previousPost;
-        }
+        $filters['opt']['pace'] = 'gt';
+        $this->assertSame([$slower], new SearchResults($configuration, $filters)->getIdsForMultiEditor());
     }
 }
