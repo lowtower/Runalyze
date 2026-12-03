@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 use DataBrowserShared;
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
+use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
@@ -20,7 +21,6 @@ use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Feed;
 use Runalyze\View\Leaflet\Activity;
-use SharedLinker;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -79,7 +79,7 @@ class SharedController extends AbstractController
         }
 
         $account = $activity->getAccount();
-        $request->attributes->set(SharedLinker::ACCOUNT_ATTRIBUTE, $account->getId());
+        $request->attributes->set(SharedAthleteRequest::ACCOUNT_ID_ATTRIBUTE, $account->getId());
         $publicList = $this->configurationManager
             ->getList($account)
             ->getPrivacy()
@@ -144,7 +144,7 @@ class SharedController extends AbstractController
             return $this->render('shared/invalid_athlete.html.twig');
         }
 
-        $request->attributes->set(SharedLinker::ACCOUNT_ATTRIBUTE, $account->getId());
+        $request->attributes->set(SharedAthleteRequest::ACCOUNT_ID_ATTRIBUTE, $account->getId());
         $athleteUrl = $this->generateUrl('shared-athlete', [
             'username' => $account->getUsername(),
         ]);

@@ -3,12 +3,18 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
+use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\DataBrowserMode;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -31,7 +37,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         parent::setUp();
 
         $request = SymfonyRequest::create('/athlete/another-user?user=another-user');
-        $request->attributes->set(SharedLinker::ACCOUNT_ATTRIBUTE, self::ACCOUNT_ID);
+        $request->attributes->set(SharedAthleteRequest::ACCOUNT_ID_ATTRIBUTE, self::ACCOUNT_ID);
 
         $requestStack = new RequestStack([$request]);
         Request::setRequestStack($requestStack);
@@ -71,7 +77,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
     public function testThatAPublicActivityIsRenderedWithThePublicLinkColumn(): void
     {
-        $data = $this->dataBrowser(false)->templateData();
+        $data = $this->dataBrowser(false)->templateData($this->sharedActivityUrls());
 
         $this->assertFalse($data['all_days_empty']);
 
@@ -84,17 +90,41 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         }
 
         $this->assertNotNull($publicRow, 'The public activity must be rendered as a clickable training row.');
+        $this->assertStringContainsString($this->expectedPublicActivityUrl(), (string) $publicRow['row_attributes']);
         $this->assertSame('<td class="link">' . Icon::$ADD_SMALL_GREEN . '</td>', $publicRow['additional_columns_html']);
         $this->assertCount(1, array_filter($data['days'], static fn (array $row): bool => ! $row['is_empty']));
     }
 
     public function testOwnerCanIncludeAReadOnlyRowForPrivateActivity(): void
     {
-        $data = $this->dataBrowser(true)->templateData();
+        $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
         $rows = array_values(array_filter($data['days'], static fn (array $row): bool => ! $row['is_empty']));
 
         $this->assertCount(2, $rows);
         $this->assertCount(1, array_filter($rows, static fn (array $row): bool => $row['row_attributes'] === ''));
+    }
+
+    public function testShortActivitiesUsePublicRoutesOnlyForPublicActivities(): void
+    {
+        $this->DB->exec('UPDATE ' . PREFIX . 'sport SET short = 1 WHERE id = ' . self::SPORT_ID);
+        $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
+        $shortLinks = implode('', array_column($data['days'], 'short_links_html'));
+
+        $this->assertStringContainsString($this->expectedPublicActivityUrl(), $shortLinks);
+        $this->assertStringNotContainsString('Training.load(' . self::PRIVATE_TRAINING_ID, $shortLinks);
+    }
+
+    private function sharedActivityUrls(): SharedActivityUrlGenerator
+    {
+        $routes = new RouteCollection();
+        $routes->add('shared-activity', new Route('/shared/{activityHash}'));
+
+        return new SharedActivityUrlGenerator(new UrlGenerator($routes, new RequestContext('/runalyze', 'GET', 'example.test', 'https')));
+    }
+
+    private function expectedPublicActivityUrl(): string
+    {
+        return 'https://example.test/runalyze/shared/' . base_convert((string) self::PUBLIC_TRAINING_ID, 10, 35);
     }
 
     public function testPublicListSportLinkSelectsAnUnfilteredSport(): void

@@ -155,15 +155,14 @@ class Ajax
 
     /**
      * Get onclick-string for loading training
-     * @param ?int $id ID of the training
      */
-    public static function trainingLinkAsOnclick(?int $id): string
+    public static function trainingLinkAsOnclick(int $id, ?string $publicUrl = null): string
     {
-        if (Request::isOnSharedPage()) {
-            return 'onclick="Pace.restart();Runalyze.Training.load(' . $id . ", '" . SharedLinker::getUrlFor($id) . '\', event)"';
-        }
+        $url = $publicUrl === null
+            ? 'false'
+            : htmlspecialchars(json_encode($publicUrl, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), ENT_QUOTES);
 
-        return 'onclick="Pace.restart();Runalyze.Training.load(' . $id . ', false, event)"';
+        return 'onclick="Pace.restart();Runalyze.Training.load(' . $id . ', ' . $url . ', event)"';
     }
 
     /**
