@@ -22,7 +22,7 @@ class ActivityEquipmentType extends AbstractTokenStorageAwareType implements Dat
     public function __construct(TokenStorageInterface $tokenStorage, ConfigurationManager $configurationManager)
     {
         parent::__construct($tokenStorage);
-        $this->setConfigurationManager($configurationManager);
+        $this->ConfigurationManager = $configurationManager;
     }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void

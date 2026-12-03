@@ -7,12 +7,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 
 trait ConfigurationManagerAwareTrait
 {
-    protected ConfigurationManager $ConfigurationManager;
-
-    public function setConfigurationManager(ConfigurationManager $manager): void
-    {
-        $this->ConfigurationManager = $manager;
-    }
+    protected readonly ConfigurationManager $ConfigurationManager;
 
     public function getConfigurationList(): RunalyzeConfigurationList
     {
