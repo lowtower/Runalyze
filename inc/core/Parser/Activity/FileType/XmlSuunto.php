@@ -74,21 +74,35 @@ class XmlSuunto extends AbstractSingleParser implements FileContentAwareParserIn
     protected $NumRRIntervals = 0;
 
     /**
-     * @param string $content
+     * @throws UnsupportedFileException
      */
-    public function setFileContent($content): void
+    public function setFileContent(string $content): void
     {
+        $content = $this->removeBomFromFileContent($content);
+        $this->assertSupportedXml($content);
         $this->setFileContentInTrait($this->addRootElement($content));
     }
 
     /**
-     * @param string $fileContent
+     * @throws UnsupportedFileException
      */
-    protected function addRootElement($fileContent): string
+    protected function addRootElement(string $fileContent): string
     {
-        $fileContent = substr($fileContent, strpos($fileContent, '>') + 1);
+        $declaration = '';
 
-        return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<root>" . $fileContent . '</root>';
+        if (str_starts_with($fileContent, '<?xml ') || str_starts_with($fileContent, "<?xml\t")
+            || str_starts_with($fileContent, "<?xml\n") || str_starts_with($fileContent, "<?xml\r")) {
+            $end = strpos($fileContent, '?>');
+
+            if ($end === false) {
+                throw new UnsupportedFileException('Invalid XML document.');
+            }
+
+            $declaration = substr($fileContent, 0, $end + 2);
+            $fileContent = substr($fileContent, $end + 2);
+        }
+
+        return $declaration . '<root>' . $fileContent . '</root>';
     }
 
     public function parse(): void
