@@ -14,7 +14,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ],
         'session' => [
             'storage_factory_id' => 'session.storage.factory.native',
-            'handler_id' => '%session.handler_id%',
+            'handler_id' => 'session.handler.native_file',
             'save_path' => '%app.data_directory%/sessions',
             'cookie_secure' => $containerConfigurator->env() === 'prod' ? true : 'auto',
             'cookie_httponly' => true,
