@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Factory;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
@@ -131,7 +132,7 @@ final class TrainingViewTest extends DatabaseTestCase
     public function testThatTheSharedActivityViewOmitsThePrivateToolbarAndNavigation(): void
     {
         $request = SymfonyRequest::create('/shared/training');
-        $request->attributes->set(SharedLinker::ACCOUNT_ATTRIBUTE, self::ACCOUNT_ID);
+        $request->attributes->set(SharedAthleteRequest::ACCOUNT_ID_ATTRIBUTE, self::ACCOUNT_ID);
 
         $requestStack = new RequestStack([$request]);
         Request::setRequestStack($requestStack);

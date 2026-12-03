@@ -293,4 +293,47 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Weekly chart:', $crawler->filter('.panel-heading h1')->text());
         $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
     }
+
+    public function testPublicAthleteRowsOpenTheSharedActivityInTheDeploymentPath(): void
+    {
+        $publicActivity = $this->createTrainingForAccount($this->Account, isPublic: true);
+        $privateActivity = $this->createTrainingForAccount($this->Account, isPublic: false);
+        $em = $this->getEntityManager();
+        foreach (['TRAINING_LIST_PUBLIC', 'TRAINING_LIST_ALL'] as $key) {
+            $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey($key)->setValue('true'));
+        }
+        $em->flush();
+
+        $db = DB::getInstance();
+        $db->beginTransaction();
+        try {
+            $sportId = $publicActivity->getSport()->getId();
+            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
+                ->execute([$sportId, $this->Account->getId(), 'Running']);
+            $insert = $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)');
+            foreach ([$publicActivity, $privateActivity] as $activity) {
+                $insert->execute([$activity->getId(), $this->Account->getId(), $sportId, $activity->getTime(), (int) $activity->isPublic()]);
+            }
+            unset(Factory::$StaticCache['sport']);
+
+            $base = 'https://example.test/runalyze';
+            $time = $publicActivity->getTime();
+            $crawler = $this->Client->request('GET', $base . '/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400), server: [
+                'SCRIPT_NAME' => '/runalyze/index.php',
+                'SCRIPT_FILENAME' => '/var/www/public/index.php',
+            ]);
+
+            $this->assertStatusCode(200, $this->Client);
+            $rows = $crawler->filter('#data-browser-container tr.training');
+            $this->assertCount(2, $rows);
+            $this->assertCount(1, $rows->filter('[onclick]'));
+            $this->assertStringContainsString(
+                $base . '/shared/' . $this->encodeActivityHash($publicActivity->getId()),
+                (string) $rows->filter('#training_' . $publicActivity->getId())->attr('onclick')
+            );
+        } finally {
+            $db->rollBack();
+            unset(Factory::$StaticCache['sport']);
+        }
+    }
 }

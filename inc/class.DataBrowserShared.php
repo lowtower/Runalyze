@@ -23,6 +23,7 @@ class DataBrowserShared extends DataBrowser
     /**
      * Boolean flag: show public link for trainings
      */
+    #[\Override]
     protected bool $ShowPublicLink = true;
 
     protected bool $ShowEditLink = false;
