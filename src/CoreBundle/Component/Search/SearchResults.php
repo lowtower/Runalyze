@@ -6,7 +6,6 @@ use Ajax;
 use DB;
 use Icon;
 use PDOforRunalyze;
-use Request;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Elevation;
@@ -160,8 +159,6 @@ class SearchResults
 
     private int $totalNumberOfTrainings = 0;
 
-    private int $page = 0;
-
     private readonly int $resultsPerPage;
 
     private int $accountId;
@@ -172,11 +169,16 @@ class SearchResults
 
     private DatasetQuery $datasetQuery;
 
+    /**
+     * @param array<string, mixed> $filters
+     */
     public function __construct(
         private readonly ConfigurationManager $configurationManager,
+        private readonly array $filters,
+        private int $page = 0,
         private readonly bool $withResults = true
     ) {
-        $this->resultsPerPage = (isset($_POST['resultsPerPage']) && is_numeric($_POST['resultsPerPage'])) ? $_POST['resultsPerPage'] : 20;
+        $this->resultsPerPage = (isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage'])) ? $this->filters['resultsPerPage'] : 20;
 
         if ($this->withResults) {
             $this->initDataset();
@@ -199,7 +201,6 @@ class SearchResults
         $where = $this->getWhere();
 
         $this->totalNumberOfTrainings = DB::getInstance()->query('SELECT COUNT(*) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1')->fetchColumn();
-        $this->page = (int) Request::param('page');
 
         if (($this->page - 1) * $this->resultsPerPage > $this->totalNumberOfTrainings) {
             $this->page--;
@@ -226,7 +227,7 @@ class SearchResults
 
     private function columnFromRaceResultIfRequired(): string
     {
-        if (isset($_POST['is_race']) && $_POST['is_race'] != '') {
+        if (isset($this->filters['is_race']) && $this->filters['is_race'] != '') {
             return ', `rr`.`activity_id`';
         }
 
@@ -235,7 +236,7 @@ class SearchResults
 
     private function joinRaceResultIfRequired(): string
     {
-        if (isset($_POST['is_race']) && $_POST['is_race'] != '') {
+        if (isset($this->filters['is_race']) && $this->filters['is_race'] != '') {
             return 'LEFT JOIN `' . PREFIX . 'raceresult` AS `rr` ON `t`.`id` = `rr`.`activity_id`';
         }
 
@@ -248,16 +249,11 @@ class SearchResults
 
         $this->addSpecialConditions($conditions);
 
-        if (isset($_POST['s']) && (string) $_POST['s'] !== '') {
-            $duration = new Duration($_POST['s']);
-            $_POST['s'] = $duration->seconds();
-        }
-
         foreach ($this->allowedKeys as $key) {
-            if (isset($_POST[$key])) {
-                if (is_array($_POST[$key])) {
+            if (isset($this->filters[$key])) {
+                if (is_array($this->filters[$key])) {
                     $this->addConditionForArray($key, $conditions);
-                } elseif ((string) $_POST[$key] !== '') {
+                } elseif ((string) $this->filters[$key] !== '') {
                     $this->addConditionFor($key, $conditions);
                 }
             }
@@ -273,23 +269,23 @@ class SearchResults
      */
     private function addSpecialConditions(array &$conditions): void
     {
-        if (isset($_POST['sportid'])) {
+        if (isset($this->filters['sportid'])) {
             $this->addSportCondition($conditions);
         }
 
-        if (isset($_POST['date-from']) && isset($_POST['date-to'])) {
+        if (isset($this->filters['date-from']) && isset($this->filters['date-to'])) {
             $this->addTimeRangeCondition($conditions);
         }
 
-        if (isset($_POST['pace']) && $_POST['pace'] != '') {
+        if (isset($this->filters['pace']) && $this->filters['pace'] != '') {
             $this->addPaceCondition($conditions);
         }
 
-        if (isset($_POST['gradient']) && $_POST['gradient'] != '') {
+        if (isset($this->filters['gradient']) && $this->filters['gradient'] != '') {
             $this->addGradientCondition($conditions);
         }
 
-        if (isset($_POST['is_race']) && $_POST['is_race'] != '') {
+        if (isset($this->filters['is_race']) && $this->filters['is_race'] != '') {
             $this->addIsRaceCondition($conditions);
         }
     }
@@ -299,7 +295,7 @@ class SearchResults
      */
     private function addPaceCondition(array &$conditions): void
     {
-        $value = (int) round(new Duration($_POST['pace'])->seconds());
+        $value = (int) round(new Duration($this->filters['pace'])->seconds());
         $sign = $this->signForKey('pace');
 
         $conditions[] = '`t`.`distance` > 0';
@@ -311,7 +307,7 @@ class SearchResults
      */
     private function addGradientCondition(array &$conditions): void
     {
-        $value = 10 * (float) str_replace(',', '.', $_POST['gradient']);
+        $value = 10 * (float) str_replace(',', '.', $this->filters['gradient']);
 
         $conditions[] = '`t`.`distance` > 0';
         $conditions[] = '`t`.`elevation` > 0';
@@ -323,7 +319,7 @@ class SearchResults
      */
     private function addIsRaceCondition(array &$conditions): void
     {
-        if ($_POST['is_race'] == 1) {
+        if ($this->filters['is_race'] == 1) {
             $conditions[] = '`rr`.`activity_id` IS NOT NULL';
         } else {
             $conditions[] = '`rr`.`activity_id` IS NULL';
@@ -339,7 +335,7 @@ class SearchResults
     {
         $array = array_map(
             fn ($value): int => (int) $value,
-            $_POST[$key]
+            $this->filters[$key]
         );
 
         $conditions[] = '`t`.`' . $key . '` IN(' . implode(',', $array) . ')';
@@ -352,12 +348,17 @@ class SearchResults
      */
     private function addConditionFor(string $key, array &$conditions): void
     {
-        $sign = (isset($_POST['opt'][$key])) ? $this->signFor($_POST['opt'][$key]) : '=';
+        $sign = (isset($this->filters['opt'][$key])) ? $this->signFor($this->filters['opt'][$key]) : '=';
+
+        $value = $this->filters[$key];
+        if ($key === 's') {
+            $value = new Duration($value)->seconds();
+        }
 
         if ($sign === ' LIKE ') {
-            $conditions[] = '`t`.`' . $key . '` ' . $sign . ' "%' . DB::getInstance()->escape($_POST[$key], false) . '%"';
+            $conditions[] = '`t`.`' . $key . '` ' . $sign . ' "%' . DB::getInstance()->escape($value, false) . '%"';
         } else {
-            $value = $this->transformValueForDatabase($key, $_POST[$key]);
+            $value = $this->transformValueForDatabase($key, $value);
 
             $conditions[] = '`t`.`' . $key . '` ' . $sign . ' ' . DB::getInstance()->escape($value);
 
@@ -412,8 +413,8 @@ class SearchResults
 
     private function signForKey(string $key): string
     {
-        if (isset($_POST['opt'][$key])) {
-            return $this->signFor($_POST['opt'][$key]);
+        if (isset($this->filters['opt'][$key])) {
+            return $this->signFor($this->filters['opt'][$key]);
         }
 
         return '=';
@@ -422,7 +423,7 @@ class SearchResults
     /**
      * Equality sign
      *
-     * @param mixed $postSign from $_POST
+     * @param mixed $postSign
      */
     private function signFor($postSign): string
     {
@@ -443,8 +444,8 @@ class SearchResults
      */
     private function addTimeRangeCondition(array &$conditions): void
     {
-        $fromInput = $_POST['date-from'];
-        $toInput = $_POST['date-to'];
+        $fromInput = $this->filters['date-from'];
+        $toInput = $this->filters['date-to'];
         if ($toInput === '') {
             return;
         }
@@ -488,81 +489,81 @@ class SearchResults
      */
     private function addSportCondition(array &$conditions): void
     {
-        if (is_array($_POST['sportid'])) {
+        if (is_array($this->filters['sportid'])) {
             $array = array_map(
                 fn ($value): int => (int) $value,
-                $_POST['sportid']
+                $this->filters['sportid']
             );
 
             $conditions[] = '`t`.`sportid` IN(' . implode(',', $array) . ')';
         } else {
-            $conditions[] = '`t`.`sportid`="' . (int) $_POST['sportid'] . '"';
+            $conditions[] = '`t`.`sportid`="' . (int) $this->filters['sportid'] . '"';
         }
     }
 
     private function getEquipmentCondition(): string
     {
-        if (! isset($_POST['equipmentid'])) {
+        if (! isset($this->filters['equipmentid'])) {
             return '';
         }
 
-        if (is_array($_POST['equipmentid'])) {
+        if (is_array($this->filters['equipmentid'])) {
             $array = array_map(
                 fn ($value): int => (int) $value,
-                $_POST['equipmentid']
+                $this->filters['equipmentid']
             );
 
             return 'INNER JOIN (SELECT `ae`.`activityid` FROM `' . PREFIX . 'activity_equipment` AS `ae` WHERE `ae`.`equipmentid` IN(' . implode(',', $array) . ')) AS `suba` ON `suba`.`activityid` = `t`.`id`';
         }
 
-        return 'INNER JOIN `' . PREFIX . 'activity_equipment` AS `ae` ON `ae`.`activityid` = `t`.`id` AND `ae`.`equipmentid`="' . (int) $_POST['equipmentid'] . '"';
+        return 'INNER JOIN `' . PREFIX . 'activity_equipment` AS `ae` ON `ae`.`activityid` = `t`.`id` AND `ae`.`equipmentid`="' . (int) $this->filters['equipmentid'] . '"';
     }
 
     private function getTagCondition(): string
     {
-        if (! isset($_POST['tagid'])) {
+        if (! isset($this->filters['tagid'])) {
             return '';
         }
 
-        if (is_array($_POST['tagid'])) {
+        if (is_array($this->filters['tagid'])) {
             $array = array_map(
                 fn ($value): int => (int) $value,
-                $_POST['tagid']
+                $this->filters['tagid']
             );
 
             return 'INNER JOIN (SELECT `at`.`activityid` FROM `' . PREFIX . 'activity_tag` AS `at` WHERE `at`.`tagid` IN(' . implode(',', $array) . ')) AS `subb` ON `subb`.`activityid` = `t`.`id`';
         }
 
-        return 'INNER JOIN `' . PREFIX . 'activity_tag` AS `at` ON `at`.`activityid` = `t`.`id` AND `at`.`tagid`="' . (int) $_POST['tagid'] . '"';
+        return 'INNER JOIN `' . PREFIX . 'activity_tag` AS `at` ON `at`.`activityid` = `t`.`id` AND `at`.`tagid`="' . (int) $this->filters['tagid'] . '"';
     }
 
     private function getOrder(): string
     {
-        $order = (! isset($_POST['search-sort-order'])) ? 'DESC' : $this->db->escape($_POST['search-sort-order'], false);
+        $order = (! isset($this->filters['search-sort-order'])) ? 'DESC' : $this->db->escape($this->filters['search-sort-order'], false);
 
-        if (isset($_POST['search-sort-by'])) {
-            if ($_POST['search-sort-by'] == 'vo2max' && $this->configurationManager->getList()->getVO2max()->useCorrectionForElevation()) {
+        if (isset($this->filters['search-sort-by'])) {
+            if ($this->filters['search-sort-by'] == 'vo2max' && $this->configurationManager->getList()->getVO2max()->useCorrectionForElevation()) {
                 return ' ORDER BY IF(`t`.`vo2max_with_elevation`>0, `t`.`vo2max_with_elevation`, `t`.`vo2max`) ' . $order;
             }
 
-            if ($_POST['search-sort-by'] == 'pace') { // addConditionsForOrder() guarantees that distance > 0
+            if ($this->filters['search-sort-by'] == 'pace') { // addConditionsForOrder() guarantees that distance > 0
                 return ' ORDER BY `t`.`s`/`t`.`distance` ' . $order;
             }
 
-            if ($_POST['search-sort-by'] == 'gradient') { // addConditionsForOrder() guarantees that distance > 0
+            if ($this->filters['search-sort-by'] == 'gradient') { // addConditionsForOrder() guarantees that distance > 0
                 return ' ORDER BY `t`.`elevation`/`t`.`distance` ' . $order;
             }
 
-            if ($_POST['search-sort-by'] == 'flight_time') {
+            if ($this->filters['search-sort-by'] == 'flight_time') {
                 return ' ORDER BY (30000/`t`.`cadence` - `t`.`groundcontact`) ' . $order;
             }
 
-            if ($_POST['search-sort-by'] == 'flight_ratio') {
+            if ($this->filters['search-sort-by'] == 'flight_ratio') {
                 return ' ORDER BY (1 - `t`.`cadence` * `t`.`groundcontact` / 30000) ' . $order;
             }
 
-            if (in_array($_POST['search-sort-by'], $this->allowedKeys)) {
-                return ' ORDER BY `t`.' . $this->db->escape($_POST['search-sort-by'], false) . ' ' . $order;
+            if (in_array($this->filters['search-sort-by'], $this->allowedKeys)) {
+                return ' ORDER BY `t`.' . $this->db->escape($this->filters['search-sort-by'], false) . ' ' . $order;
             }
         }
 
@@ -576,22 +577,22 @@ class SearchResults
      */
     private function addConditionsForOrder(array &$conditions): void
     {
-        if (! isset($_POST['search-sort-by'])) {
+        if (! isset($this->filters['search-sort-by'])) {
             return;
         }
 
-        if ($_POST['search-sort-by'] == 'pace') {
+        if ($this->filters['search-sort-by'] == 'pace') {
             $conditions[] = '`t`.`distance` > 0';
-        } elseif ($_POST['search-sort-by'] == 'gradient') {
+        } elseif ($this->filters['search-sort-by'] == 'gradient') {
             $conditions[] = '`t`.`distance` > 0';
             $conditions[] = '`t`.`elevation` > 0';
-        } elseif ($_POST['search-sort-by'] == 'flight_time' || $_POST['search-sort-by'] == 'flight_ratio') {
+        } elseif ($this->filters['search-sort-by'] == 'flight_time' || $this->filters['search-sort-by'] == 'flight_ratio') {
             $conditions[] = '`t`.`cadence` > 0';
             $conditions[] = '`t`.`groundcontact` > 0';
-        } elseif (in_array($_POST['search-sort-by'], $this->keysThatShouldIgnoreZero)) {
-            $conditions[] = '`t`.`' . $_POST['search-sort-by'] . '` != 0';
-        } elseif (in_array($_POST['search-sort-by'], $this->keysThatShouldIgnoreNull)) {
-            $conditions[] = '`t`.`' . $_POST['search-sort-by'] . '` IS NOT NULL';
+        } elseif (in_array($this->filters['search-sort-by'], $this->keysThatShouldIgnoreZero)) {
+            $conditions[] = '`t`.`' . $this->filters['search-sort-by'] . '` != 0';
+        } elseif (in_array($this->filters['search-sort-by'], $this->keysThatShouldIgnoreNull)) {
+            $conditions[] = '`t`.`' . $this->filters['search-sort-by'] . '` IS NOT NULL';
         }
     }
 
@@ -612,7 +613,7 @@ class SearchResults
 
     public function multiEditorRequested(): bool
     {
-        return isset($_POST['send-to-multi-editor']);
+        return isset($this->filters['send-to-multi-editor']);
     }
 
     /**
