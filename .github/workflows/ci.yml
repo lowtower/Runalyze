@@ -334,6 +334,7 @@ jobs:
 
   production-podman:
     name: Production images (rootless Podman)
+    if: github.event_name != 'pull_request' || github.base_ref != 'develop'
     needs: build-production-images
     runs-on: ubuntu-24.04
     timeout-minutes: 30
