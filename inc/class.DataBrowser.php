@@ -115,7 +115,7 @@ class DataBrowser
      */
     protected int $AdditionalColumns = 2;
 
-    protected bool $ShowPublicLink = false;
+    protected bool $isShared = false;
 
     /**
      * Boolean flag: has current view no activities
@@ -144,7 +144,7 @@ class DataBrowser
     protected function initInternalObjects()
     {
         $this->DB = DB::getInstance();
-        $this->DatasetConfig = new Dataset\Configuration($this->DB, $this->AccountID);
+        $this->DatasetConfig = new Dataset\Configuration($this->DB, $this->AccountID, isShared: $this->isShared);
         $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $this->DB, $this->AccountID);
         $this->DatasetQuery->setAdditionalColumns(['is_public']);
 
@@ -268,7 +268,7 @@ class DataBrowser
         $showActiveDaysOnly = Configuration::DataBrowser()->showActiveDaysOnly();
 
         $Table = new View\Dataset\Table($this->DatasetConfig);
-        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(), $this->AccountID, sharedActivityUrls: $sharedActivityUrls);
+        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(), $this->AccountID, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared);
 
         $this->Table = $Table;
         $this->Context = $Context;
@@ -409,7 +409,7 @@ class DataBrowser
             return '';
         }
 
-        if (! $this->ShowPublicLink) {
+        if (! $this->isShared) {
             return Ajax::trainingLinkAsOnclick($id);
         }
 
@@ -719,7 +719,7 @@ class DataBrowser
         $addLink = '';
         $weekDay = Time::weekday($localTime->format('w'), true);
 
-        if (Configuration::DataBrowser()->showCreateLink() && ! Request::isOnSharedPage()) {
+        if (Configuration::DataBrowser()->showCreateLink() && ! $this->isShared) {
             $addLink = $this->getAddLinkForDate($localTime->toServerTimestamp());
         }
 

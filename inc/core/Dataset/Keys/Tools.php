@@ -70,7 +70,7 @@ class Tools extends AbstractKey
      */
     public function stringFor(Context $context): string
     {
-        if (! \Request::isOnSharedPage() && $context->activity()->id() > 0) {
+        if (! $context->isShared() && $context->activity()->id() > 0) {
             return $this->getCodeForDropdown(self::inlineDropdownWithRealLinks($context));
         }
 
