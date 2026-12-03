@@ -29,16 +29,11 @@ class ConfigTabs
     private static $Messages = [];
 
     /**
-     * Internal array with all tabs
-     * @var array
+     * @var array<string, ConfigTab>
      */
-    protected $Tabs = [];
+    private array $Tabs = [];
 
-    /**
-     * Default key
-     * @var string
-     */
-    protected $defaultKey = '';
+    private string $defaultKey = '';
 
     /**
      * Add message after submit
@@ -66,10 +61,12 @@ class ConfigTabs
     /**
      * Display tabs
      */
-    public function display(): void
+    public function display(string $key, bool $submitted, bool $showContainer): void
     {
-        if (Request::param('form') === 'true') {
-            $this->Tabs[$this->getCurrentKey()]->parsePostData();
+        $tab = $this->Tabs[$key === '' ? $this->defaultKey : $key] ?? null;
+
+        if ($submitted && $tab !== null) {
+            $tab->parsePostData();
 
             $SubmitInfo = '<p class="okay"><em>' . __('The settings have been saved.') . '</em></p>';
 
@@ -81,42 +78,14 @@ class ConfigTabs
             echo Ajax::getReloadCommand();
         }
 
-        if ($this->hasToShowDiv()) {
+        if ($showContainer) {
             echo '<div id="' . self::$TABS_ID . '">';
         }
 
-        $this->displayCurrentTab();
+        $tab?->display();
 
-        if ($this->hasToShowDiv()) {
+        if ($showContainer) {
             echo '</div>';
         }
-    }
-
-    /**
-     * Has to show surrounding div and navigation?
-     */
-    private function hasToShowDiv(): bool
-    {
-        return Request::param('key') === '' || Request::param('form') === 'true' || Request::param('external') === 'true';
-    }
-
-    protected function displayCurrentTab()
-    {
-        $CurrentKey = $this->getCurrentKey();
-
-        if (isset($this->Tabs[$CurrentKey])) {
-            $this->Tabs[$CurrentKey]->display();
-        }
-    }
-
-    protected function getCurrentKey(): string
-    {
-        $CurrentKey = Request::param('key');
-
-        if (empty($CurrentKey)) {
-            return $this->defaultKey;
-        }
-
-        return $CurrentKey;
     }
 }
