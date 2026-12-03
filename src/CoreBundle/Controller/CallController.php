@@ -93,25 +93,31 @@ class CallController extends AbstractController
      * @throws Throwable if the legacy config tabs throw
      */
     #[Route(path: '/settings', name: 'settings', methods: ['GET', 'POST'])]
-    public function windowConfigAction(): Response
+    public function windowConfigAction(Request $request): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
+        $key = (string) ($request->query->get('key') ?? $request->request->get('key') ?? '');
+        $form = ($request->query->get('form') ?? $request->request->get('form')) === 'true';
+        $external = ($request->query->get('external') ?? $request->request->get('external')) === 'true';
+        $submitted = $request->isMethod('POST') && $form;
+        $showContainer = $key === '' || $form || $external;
+
         new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
 
-        $legacyContent = $this->legacyPluginOutputRenderer->render(function (): void {
+        $legacyContent = $this->legacyPluginOutputRenderer->render(function () use ($key, $submitted, $showContainer): void {
             $ConfigTabs = new ConfigTabs();
             $ConfigTabs->addDefaultTab(new ConfigTabGeneral());
             $ConfigTabs->addTab(new ConfigTabPlugins(
                 $this->pluginInstallationManager,
                 $this->pluginSettingsProvider
             ));
-            $ConfigTabs->display();
+            $ConfigTabs->display($key, $submitted, $showContainer);
 
             echo Ajax::wrapJSforDocumentReady('Runalyze.Overlay.removeClasses();');
         })->getContent();
 
-        return $this->legacyContentResponseFactory->create($legacyContent, $this->requestStack->getCurrentRequest());
+        return $this->legacyContentResponseFactory->create($legacyContent, $request);
     }
 
     #[Route(path: '/call/ajax.change.Config.php', methods: ['GET'])]
