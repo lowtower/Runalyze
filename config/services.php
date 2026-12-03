@@ -482,7 +482,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(PosterGenerationStateResolver::class);
 
     $services->set(PosterGenerationMessageHandler::class)
-        ->arg('$logger', service('monolog.logger.queue'))
         ->arg('$dataDirectory', '%app.data_directory%')
         ->arg('$rsvgPath', '%app.rsvg_path%');
 
