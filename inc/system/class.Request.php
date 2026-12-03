@@ -5,6 +5,7 @@
  * @package Runalyze\System
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -27,9 +28,9 @@ class Request
         return self::$RequestStack?->getCurrentRequest();
     }
 
-    public static function attribute(string $key): mixed
+    public static function sharedAccountId(): ?int
     {
-        return self::current()?->attributes->get($key);
+        return SharedAthleteRequest::accountId(self::current());
     }
 
     public static function Uri(): string
@@ -45,7 +46,7 @@ class Request
 
     public static function isOnSharedPage(): bool
     {
-        return SharedLinker::isOnSharedPage();
+        return self::sharedAccountId() !== null;
     }
 
     /**
