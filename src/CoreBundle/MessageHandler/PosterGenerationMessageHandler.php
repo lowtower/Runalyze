@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\MessageHandler;
 
 use Exception;
 use InvalidArgumentException;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\PosterGeneratedMessage;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Converter\AbstractSvgToPngConverter;
@@ -37,7 +38,7 @@ class PosterGenerationMessageHandler
      * @throws InvalidArgumentException if the data directory does not exist
      */
     public function __construct(
-        private readonly LoggerInterface $logger,
+        #[WithMonologChannel('queue')] private readonly LoggerInterface $logger,
         private readonly AccountRepository $accountRepository,
         private readonly SportRepository $sportRepository,
         private readonly NotificationRepository $notificationRepository,
