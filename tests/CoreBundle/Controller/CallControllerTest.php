@@ -255,6 +255,32 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="headline"', $content);
     }
 
+    #[DataProvider('settingsTabRequests')]
+    public function testWindowConfigActionSelectsAndSubmitsTabs(
+        string $method,
+        string $query,
+        bool $showContainer,
+        bool $showPlugins,
+        bool $showSaved
+    ): void {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $page = $this->Client->xmlHttpRequest($method, '/settings?' . $query);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount((int) $showContainer, $page->filter('#config-tabs'));
+        $this->assertCount((int) $showPlugins, $page->filter('#config_tab_plugins'));
+        $this->assertCount((int) $showSaved, $page->filter('#submit-info'));
+    }
+
+    public static function settingsTabRequests(): iterable
+    {
+        yield 'tab fragment' => ['GET', 'key=config_tab_plugins', false, true, false];
+        yield 'external tab' => ['GET', 'key=config_tab_plugins&external=true', true, true, false];
+        yield 'form URL in a GET' => ['GET', 'key=config_tab_plugins&form=true', true, true, false];
+        yield 'submitted tab' => ['POST', 'key=config_tab_plugins&form=true', true, true, true];
+        yield 'unknown submitted tab' => ['POST', 'key=unknown&form=true', true, false, false];
+    }
+
     public function testAjaxChangeConfigActionRequiresAuthentication(): void
     {
         $this->Client->request('GET', '/call/ajax.change.Config.php');
