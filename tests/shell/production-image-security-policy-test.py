@@ -99,6 +99,27 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             policy.review(self.directory)
 
+    def test_datastore_only_review_does_not_require_application_reports(self):
+        for target in set(policy.TARGETS) - set(policy.DATASTORES):
+            (self.directory / f"{target}-vulnerabilities.json").unlink()
+        summary = self.directory / "summary.md"
+        self.assertEqual(0, policy.review(self.directory, summary=summary, datastores_only=True))
+        self.assertIn("not release qualification", summary.read_text())
+        self.assertNotIn("| `app` |", summary.read_text())
+        with self.assertRaises(FileNotFoundError):
+            policy.review(self.directory, True)
+
+    def test_datastore_only_review_cannot_enforce_publication(self):
+        with self.assertRaisesRegex(ValueError, "requires all six"):
+            policy.review(self.directory, True, datastores_only=True)
+
+    def test_datastore_only_review_reports_blocked_candidate(self):
+        self.write_report("redis", "CRITICAL")
+        summary = self.directory / "summary.md"
+        self.assertEqual(0, policy.review(self.directory, summary=summary, datastores_only=True))
+        self.assertIn("Blocked by HIGH or CRITICAL findings.", summary.read_text())
+        self.assertIn("| `redis` | 0 | 1 |", summary.read_text())
+
     def test_wrong_image_identity_is_rejected(self):
         self.write_report("app", image_id="sha256:" + "b" * 64)
         with self.assertRaises(ValueError):
