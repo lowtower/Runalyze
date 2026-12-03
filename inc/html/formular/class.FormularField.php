@@ -35,14 +35,15 @@ abstract class FormularField extends HtmlTag
 
     /**
      * Construct a new field
-     * @param string|array $value, default: loading from $_POST
+     * @param string|array $value An empty value falls back to $_POST when $readPost is true.
      */
     public function __construct(
         protected string $name,
         protected string $label,
-        $value = ''
+        $value = '',
+        bool $readPost = true
     ) {
-        if (is_array($value)) {
+        if (! $readPost || is_array($value)) {
             $this->value = $value;
         } elseif (strlen($value)) {
             $this->value = $value;

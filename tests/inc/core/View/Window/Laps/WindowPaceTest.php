@@ -6,6 +6,7 @@ namespace Runalyze\View\Window\Laps;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
@@ -55,19 +56,12 @@ final class WindowPaceTest extends TestCase
         ]));
         $context->method('dataview')->willReturn($dataview);
 
-        $post = $_POST;
-        $_POST = [
-            'distance' => '1',
-            'demanded-pace' => '5:00',
-        ];
-
         ob_start();
         try {
-            new Window($context)->display();
+            new Window($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info')->display();
             $html = (string) ob_get_contents();
         } finally {
             ob_end_clean();
-            $_POST = $post;
         }
 
         $this->assertStringContainsString('<td>' . $lap . '</td>', $html);
