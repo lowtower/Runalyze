@@ -66,6 +66,8 @@ case "$1" in
             worker-garmin) exit 0;;
             db) printf '4%.0s' {1..64};;
             redis) printf '5%.0s' {1..64};;
+            volume-init) printf '6%.0s' {1..64};;
+            database-check) printf '7%.0s' {1..64};;
         esac
         echo
         ;;
@@ -111,6 +113,10 @@ case "$1" in
         case "$3" in
             '{{.State.Status}} {{.State.ExitCode}}')
                 if [[ "${FAIL_STAGE:-}" == shutdown && "$last" == 2* ]]; then echo 'exited 137'; else echo 'exited 0'; fi;;
+            '{{.State.Status}}')
+                [[ "$last" == 6* || "$last" == 7* ]]
+                echo exited
+                ;;
             '{{.State.Running}}') echo true;;
             '{{.State.Health.Status}}')
                 if [[ "${FAIL_STAGE:-}" == readiness && "$last" == 2* ]]; then
@@ -132,6 +138,14 @@ case "$1" in
                 printf 'sha256:'; printf '%s' "$(printf '%*s' 64 '' | tr ' ' "$digit")"; echo;;
             *) exit 2;;
         esac
+        ;;
+    wait)
+        [[ "$last" == 6* || "$last" == 7* ]]
+        if [[ "$last" == 7* && "${FAIL_STAGE:-}" == dependency-gate ]]; then
+            echo 37
+        else
+            echo 0
+        fi
         ;;
     *) exit 2;;
 esac
@@ -193,9 +207,18 @@ run_case() {
                 exit 1
             fi
             ;;
+        dependency-gate)
+            grep -F 'Dependency gate database-check did not exit successfully (state exited, exit 37).' "$temporary/error"
+            grep -qx 'compose logs --no-color --tail 100 database-check' "$temporary/calls"
+            grep -qx 'compose stop -t 10 database-check' "$temporary/calls"
+            if grep -q '^compose up .*--wait-timeout' "$temporary/calls"; then
+                echo 'Deployment started the application after a failed dependency gate.' >&2
+                exit 1
+            fi
+            ;;
         startup)
             grep -q ' migrate$' "$temporary/calls"
-            grep -q '^compose up ' "$temporary/calls"
+            grep -q '^compose up .*--wait-timeout' "$temporary/calls"
             tail -1 "$temporary/calls" | grep -q '^compose stop'
             ;;
         readiness)
@@ -211,6 +234,8 @@ run_case() {
                 [[ "$(grep -c "^engine inspect --format {{.State.Health.Status}} 222" "$temporary/calls")" == 2 ]]
             fi
             grep -q 'Deployment complete' "$temporary/output"
+            grep -Eq '^engine wait 6{64}$' "$temporary/calls"
+            grep -Eq '^engine wait 7{64}$' "$temporary/calls"
             grep -q '^compose up .*--no-deps.*--wait-timeout' "$temporary/calls"
             grep -q '^compose exec ' "$temporary/calls"
             if grep -q '^compose down' "$temporary/calls"; then
@@ -220,7 +245,7 @@ run_case() {
             ;;
     esac
 }
-for failure in pull shutdown backup migration startup readiness delayed-readiness success; do
+for failure in pull shutdown backup migration dependency-gate startup readiness delayed-readiness success; do
     run_case "$failure"
 done
 (
