@@ -39,6 +39,8 @@ final class ActivityEquipmentTypeTest extends TestCase
         $this->assertInstanceOf(Collection::class, $choices[2]);
         $this->assertSame([$firstMultiple, $secondMultiple], $choices[2]->getValues());
 
-        $this->assertSame($equipment, $formType->reverseTransform($choices + [3 => null])->getValues());
+        $this->assertSame($equipment, $formType->reverseTransform($choices + [
+            3 => null,
+        ])->getValues());
     }
 }
