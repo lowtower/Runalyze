@@ -147,12 +147,32 @@ record() {
 }
 refresh_dependency_gate() {
     local service="$1" status=0
-    timeout --kill-after=10s 120s "${new[@]}" up --no-deps --force-recreate --no-build --pull never --exit-code-from "$service" "$service" ||
-        status=$?
-    if (( status == 124 || status == 137 )); then
-        echo "Dependency gate $service did not finish (exit $status, timeout 120s)." >&2
+    # Compose's attached event stream can stay open after a Podman container exits.
+    timeout --kill-after=10s 120s bash -euc '
+        engine="$1"
+        service="$2"
+        shift 2
+        "$@" up --detach --no-deps --force-recreate --no-build --pull never "$service"
+        id="$("$@" ps -a -q "$service")"
+        if [[ ! "$id" =~ ^[0-9a-f]{12,64}$ ]]; then
+            echo "Expected one dependency gate container for $service." >&2
+            exit 1
+        fi
+
+        exit_code="$("$engine" wait "$id")"
+        state="$("$engine" inspect --format "{{.State.Status}}" "$id")"
+        if [[ "$state" != exited || "$exit_code" != 0 ]]; then
+            echo "Dependency gate $service did not exit successfully (state $state, exit $exit_code)." >&2
+            exit 1
+        fi
+    ' bash "$engine" "$service" "${new[@]}" || status=$?
+    if (( status != 0 )); then
+        echo "Dependency gate $service failed (status $status, timeout 120s)." >&2
         timeout --kill-after=5s 10s "${new[@]}" ps -a "$service" >&2 || true
         timeout --kill-after=5s 10s "${new[@]}" logs --no-color --tail 100 "$service" >&2 || true
+        if ! timeout --kill-after=5s 20s "${new[@]}" stop -t 10 "$service" >&2; then
+            echo "Verify $service is stopped before retrying deployment." >&2
+        fi
     fi
     return "$status"
 }
