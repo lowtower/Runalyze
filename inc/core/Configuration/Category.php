@@ -8,8 +8,8 @@
 namespace Runalyze\Configuration;
 
 use DB;
+use Request;
 use Runalyze\Parameter;
-use SharedLinker;
 
 /**
  * Configuration category
@@ -160,7 +160,7 @@ abstract class Category
 
     final protected function updateValue(Handle $Handle): void
     {
-        if ($this->hasUserID() && ! SharedLinker::isOnSharedPage()) {
+        if ($this->hasUserID() && ! Request::isOnSharedPage()) {
             $where = '`accountid`=' . $this->userID();
             $where .= ' AND `key`=' . DB::getInstance()->escape($Handle->key());
 
@@ -208,7 +208,7 @@ abstract class Category
             }
         }
 
-        if (! SharedLinker::isOnSharedPage() && $this->hasUserID()) {
+        if (! Request::isOnSharedPage() && $this->hasUserID()) {
             $this->correctDatabaseFor($KeysInDatabase);
         }
     }

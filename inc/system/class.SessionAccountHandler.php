@@ -42,9 +42,7 @@ class SessionAccountHandler
      */
     public static function getId(): int
     {
-        $sharedAccountId = SharedLinker::getUserId();
-
-        return $sharedAccountId > 0 ? $sharedAccountId : (self::$Account['id'] ?? -1);
+        return Request::sharedAccountId() ?? self::$Account['id'] ?? -1;
     }
 
     /**
