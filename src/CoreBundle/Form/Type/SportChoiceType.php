@@ -25,7 +25,7 @@ class SportChoiceType extends AbstractTokenStorageAwareType
         ConfigurationManager $configurationManager
     ) {
         parent::__construct($tokenStorage);
-        $this->setConfigurationManager($configurationManager);
+        $this->ConfigurationManager = $configurationManager;
     }
 
     public function configureOptions(OptionsResolver $resolver): void
