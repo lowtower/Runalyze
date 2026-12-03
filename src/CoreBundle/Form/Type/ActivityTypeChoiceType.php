@@ -21,7 +21,7 @@ class ActivityTypeChoiceType extends AbstractTokenStorageAwareType
     public function __construct(TokenStorageInterface $tokenStorage, ConfigurationManager $configurationManager)
     {
         parent::__construct($tokenStorage);
-        $this->setConfigurationManager($configurationManager);
+        $this->ConfigurationManager = $configurationManager;
     }
 
     public function configureOptions(OptionsResolver $resolver): void

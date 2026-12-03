@@ -36,7 +36,11 @@ class PolicyTest(unittest.TestCase):
         (self.directory / f"{target}-vulnerabilities.json").write_text(json.dumps(report))
 
     def test_clean_reports_pass(self):
-        self.assertEqual(0, policy.review(self.directory, True))
+        summary = self.directory / "summary.md"
+        summary.write_text("Existing job summary\n")
+        self.assertEqual(0, policy.review(self.directory, True, summary))
+        self.assertTrue(summary.read_text().startswith("Existing job summary\n"))
+        self.assertIn("Severity threshold passed.", summary.read_text())
 
     def test_high_and_critical_findings_block_publication_only(self):
         for severity in ("HIGH", "CRITICAL"):
@@ -49,15 +53,27 @@ class PolicyTest(unittest.TestCase):
         self.write_report("app", "MEDIUM")
         self.assertEqual(0, policy.review(self.directory, True))
 
+    def test_report_only_summary_shows_blocked_threshold(self):
+        self.write_report("worker-poster", "HIGH")
+        self.write_report("worker-garmin", "CRITICAL")
+        summary = self.directory / "summary.md"
+        self.assertEqual(0, policy.review(self.directory, summary=summary))
+        markdown = summary.read_text()
+        self.assertIn("Blocked by HIGH or CRITICAL findings.", markdown)
+        self.assertIn("| `worker-poster` | 1 | 0 |", markdown)
+        self.assertIn("| `worker-garmin` | 0 | 1 |", markdown)
+
     def test_wrong_image_identity_is_rejected(self):
         self.write_report("app", image_id="sha256:" + "b" * 64)
         with self.assertRaises(ValueError):
             policy.review(self.directory)
 
     def test_missing_sbom_is_rejected(self):
-        (self.directory / "worker-sbom.cdx.json").unlink()
+        (self.directory / "worker-garmin-sbom.cdx.json").unlink()
+        summary = self.directory / "summary.md"
         with self.assertRaises(FileNotFoundError):
-            policy.review(self.directory)
+            policy.review(self.directory, summary=summary)
+        self.assertFalse(summary.exists())
 
 
 if __name__ == "__main__":
