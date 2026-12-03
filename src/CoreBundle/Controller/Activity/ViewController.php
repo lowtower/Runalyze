@@ -6,6 +6,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use ElevationInfo;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecorator;
@@ -169,7 +170,7 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/splits-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function splitsInfoAction(int $id, ?Account $account = null): Response
+    public function splitsInfoAction(int $id, Request $request, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -180,12 +181,17 @@ class ViewController extends AbstractController
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
+        $options = LapWindowOptions::fromRequest($request);
+        $formAction = $this->generateUrl('runalyze_core_activity_view_splitsinfo', [
+            'id' => $id,
+        ]);
+
         return $this->legacyContentResponseFactory->create(
-            $this->legacyPluginOutputRenderer->render(function () use ($context): void {
-                $window = new Window($context);
+            $this->legacyPluginOutputRenderer->render(function () use ($context, $options, $formAction): void {
+                $window = new Window($context, $options, $formAction);
                 $window->display();
             })->getContent(),
-            $this->requestStack->getCurrentRequest()
+            $request
         );
     }
 
