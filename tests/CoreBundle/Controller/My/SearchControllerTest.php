@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
+use DB;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -81,6 +82,44 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="searchResult"', $content);
         $this->assertStringNotContainsString('panel-heading', $content);
         $this->assertStringNotContainsString('id="search"', $content);
+    }
+
+    public function testLegacySearchLinkPrefillsTheFormAndKeepsQueryPagination(): void
+    {
+        $db = DB::getInstance();
+        $accountId = $this->Account->getId();
+        $db->beginTransaction();
+        try {
+            $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`accountid`, `name`) VALUES (?, ?)')
+                ->execute([$accountId, 'Running']);
+            $sportId = (int) $db->lastInsertId();
+
+            $training = $db->prepare('INSERT INTO `' . PREFIX . 'training`
+                (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, 5)');
+            foreach ([1500, 1500, 1800] as $i => $seconds) {
+                $training->execute([$accountId, $sportId, gmmktime(12, 0, $i, 6, 1, 2025), $seconds]);
+            }
+
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $crawler = $this->Client->request(
+                'POST',
+                '/my/search?get=true&page=2&time-gt=01.06.2025&time-lt=01.06.2025&val%5Bs%5D=25%3A00',
+                [
+                    'page' => 1,
+                    'resultsPerPage' => 1,
+                    'time-gt' => '01.06.2024',
+                ]
+            );
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame('01.06.2025', $crawler->filter('#date-from')->attr('value'));
+            $this->assertSame('25:00', $crawler->filter('#search input[name="s"]')->attr('value'));
+            $this->assertStringContainsString('Found 2 activities', $crawler->filter('#searchResult')->text());
+            $this->assertCount(1, $crawler->filter('#search-back'));
+            $this->assertCount(0, $crawler->filter('#search-next'));
+        } finally {
+            $db->rollBack();
+        }
     }
 
     public function testSearchActionRedirectsToTheMultiEditorWhenRequested(): void
