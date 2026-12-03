@@ -28,15 +28,18 @@ class Configuration
      */
     protected $ShowAllKeys = false;
 
+    private bool $isShared = false;
+
     /**
      * Load dataset configuration from database
      * @param \PDO $pdo database connection
      * @param int $accountID
      * @param bool $fallbackToDefault
      */
-    public function __construct(\PDO $pdo, $accountID, $fallbackToDefault = true)
+    public function __construct(\PDO $pdo, $accountID, $fallbackToDefault = true, bool $isShared = false)
     {
         if ($this->Data === null) {
+            $this->isShared = $isShared;
             $completeData = $pdo->query('SELECT `keyid`, `active`, `style`, `privacy` FROM `' . PREFIX . 'dataset` WHERE `accountid`="' . $accountID . '" ORDER BY `position` ASC')->fetchAll();
 
             if ($completeData === [] && $fallbackToDefault) {
@@ -96,7 +99,7 @@ class Configuration
         $activeKeys = [];
 
         foreach ($this->Data as $keyid => $keyData) {
-            if (($keyData['privacy'] != DatasetPrivacyProfile::PRIVATE_KEY || ! \Request::isOnSharedPage()) && $keyData['active'] == 1) {
+            if (($keyData['privacy'] != DatasetPrivacyProfile::PRIVATE_KEY || ! $this->isShared) && $keyData['active'] == 1) {
                 $activeKeys[] = $keyid;
             }
         }

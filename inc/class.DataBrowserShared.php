@@ -20,11 +20,8 @@ class DataBrowserShared extends DataBrowser
     #[\Override]
     protected int $AdditionalColumns = 3;
 
-    /**
-     * Boolean flag: show public link for trainings
-     */
     #[\Override]
-    protected bool $ShowPublicLink = true;
+    protected bool $isShared = true;
 
     protected bool $ShowEditLink = false;
 
