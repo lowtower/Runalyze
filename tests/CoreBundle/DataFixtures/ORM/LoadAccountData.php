@@ -2,14 +2,14 @@
 
 namespace Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM;
 
-use Doctrine\Common\DataFixtures\AbstractFixture;
+use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-final class LoadAccountData extends AbstractFixture implements OrderedFixtureInterface
+final class LoadAccountData extends Fixture implements OrderedFixtureInterface
 {
     public function __construct(
         private readonly ?UserPasswordHasherInterface $passwordHasher = null

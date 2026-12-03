@@ -306,8 +306,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$path', '%app.data_directory%');
 
     if (in_array($containerConfigurator->env(), ['dev', 'test', 'test_empty'], true)) {
-        $services->set(LoadAccountData::class)
-            ->tag('doctrine.fixture.orm');
+        $services->set(LoadAccountData::class);
     }
 
     $services->set(ActivityListener::class);
