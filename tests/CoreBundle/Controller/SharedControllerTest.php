@@ -159,8 +159,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)')
                 ->execute([$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']);
             $db->prepare('INSERT INTO `' . PREFIX . 'training`
-                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1)')
-                ->execute([$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime()]);
+                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?)')
+                ->execute([$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & Sam']);
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $activity->getId());
 
@@ -178,6 +178,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $athleteUrl = $basePath . '/athlete/' . $this->Account->getUsername();
             $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $activityUrl . '"][target="_blank"] .fa-link'));
             $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $athleteUrl . '"][target="_blank"] .fa-table'));
+            $this->assertCount(1, $crawler->filter('.boxed-value')->reduce(
+                static fn ($value): bool => $value->text() === 'Alex & Sam'
+            ));
+            $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
         } finally {
             $db->rollBack();
             unset(Factory::$StaticCache['sport']);

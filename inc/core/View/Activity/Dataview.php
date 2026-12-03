@@ -462,10 +462,6 @@ class Dataview
 
     public function partnerAsLinks(): string
     {
-        if (\Request::isOnSharedPage()) {
-            return $this->partner();
-        }
-
         $links = [];
 
         foreach ($this->Activity->partner()->asArray() as $partner) {
