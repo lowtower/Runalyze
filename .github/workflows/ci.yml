@@ -6,6 +6,12 @@ on:
       - main
       - develop
   pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -166,6 +172,13 @@ jobs:
   build-production-images:
     name: Build production images
     needs: tests
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && (
+        github.base_ref == 'main' ||
+        contains(github.event.pull_request.labels.*.name, 'ci:images')
+      ))
     outputs:
       app-artifact: ${{ steps.app-artifact.outputs.artifact-id }}
       workers-artifact: ${{ steps.workers-artifact.outputs.artifact-id }}
@@ -219,6 +232,13 @@ jobs:
   production-images:
     name: Production images (${{ matrix.group }})
     needs: build-production-images
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && (
+        github.base_ref == 'main' ||
+        contains(github.event.pull_request.labels.*.name, 'ci:images')
+      ))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -281,6 +301,13 @@ jobs:
   production-image-security:
     name: Production image security and SBOM
     needs: build-production-images
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && (
+        github.base_ref == 'main' ||
+        contains(github.event.pull_request.labels.*.name, 'ci:images')
+      ))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -335,7 +362,13 @@ jobs:
 
   production-podman:
     name: Production images (rootless Podman)
-    if: github.event_name != 'pull_request' || github.base_ref != 'develop'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && (
+        github.base_ref == 'main' ||
+        contains(github.event.pull_request.labels.*.name, 'ci:images')
+      ))
     needs: build-production-images
     runs-on: ubuntu-24.04
     timeout-minutes: 30
