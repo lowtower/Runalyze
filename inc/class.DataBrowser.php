@@ -115,6 +115,8 @@ class DataBrowser
      */
     protected int $AdditionalColumns = 2;
 
+    protected bool $ShowPublicLink = false;
+
     /**
      * Boolean flag: has current view no activities
      */
@@ -305,13 +307,12 @@ class DataBrowser
                     $id = (int) $Training['id'];
                     $wkClass = (bool) ($Training['is_race'] ?? false) ? ' wk' : '';
                     $rowTrClass = ($t == 0) ? $trClass : '';
+                    $onclick = $this->activityOnclick($Context);
 
                     $days[] = [
                         'tr_class' => $rowTrClass,
                         'row_class' => ' training' . $wkClass,
-                        'row_attributes' => (Request::isOnSharedPage() && ! ($Training['is_public'] ?? false))
-                            ? ''
-                            : ' id="training_' . $id . '" ' . Ajax::trainingLinkAsOnclick($id),
+                        'row_attributes' => $onclick === '' ? '' : ' id="training_' . $id . '" ' . $onclick,
                         'show_date_cells' => ($t == 0),
                         'short_links_html' => ($t == 0) ? $shortLinksHtml : '',
                         'date_html' => $this->dateString($day['date']),
@@ -393,15 +394,28 @@ class DataBrowser
 
         foreach ($shorts as $short) {
             $context->setActivityData($short);
-
-            if (Request::isOnSharedPage() && ! $context->activity()->isPublic()) {
-                $html .= $table->codeForShortLink($context);
-            } else {
-                $html .= '<span class="link" ' . Ajax::trainingLinkAsOnclick($context->activity()->id()) . '>' . $table->codeForShortLink($context) . '</span>';
-            }
+            $onclick = $this->activityOnclick($context);
+            $link = $table->codeForShortLink($context);
+            $html .= $onclick === '' ? $link : '<span class="link" ' . $onclick . '>' . $link . '</span>';
         }
 
         return $html;
+    }
+
+    private function activityOnclick(Dataset\Context $context): string
+    {
+        $id = $context->activity()->id();
+        if ($id === null || $id <= 0) {
+            return '';
+        }
+
+        if (! $this->ShowPublicLink) {
+            return Ajax::trainingLinkAsOnclick($id);
+        }
+
+        $url = $context->publicActivityUrl();
+
+        return $url === null ? '' : Ajax::trainingLinkAsOnclick($id, $url);
     }
 
     private function calendarLocaleJson(): string
