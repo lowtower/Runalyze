@@ -115,6 +115,7 @@ jobs:
 
   dependency-audit:
     name: Dependency audit (Composer and npm)
+    needs: tests
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -165,6 +166,7 @@ jobs:
 
   build-production-images:
     name: Build production images
+    needs: tests
     outputs:
       app-artifact: ${{ steps.app-artifact.outputs.artifact-id }}
       workers-artifact: ${{ steps.workers-artifact.outputs.artifact-id }}
@@ -334,6 +336,7 @@ jobs:
 
   production-podman:
     name: Production images (rootless Podman)
+    if: github.event_name != 'pull_request' || github.base_ref != 'develop'
     needs: build-production-images
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -411,7 +414,6 @@ jobs:
     outputs:
       coverage_report: ${{ steps.coverage.outputs.report }}
     strategy:
-      fail-fast: false
       matrix:
         php-version: ['8.5.13']
     services:
@@ -656,7 +658,6 @@ jobs:
     name: Publish coverage report
     needs: tests
     if: >-
-      always() &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       needs.tests.outputs.coverage_report != ''

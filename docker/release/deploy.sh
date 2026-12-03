@@ -145,6 +145,17 @@ record() {
     printf '%s %s\n' "$(date -u +%FT%TZ)" "$stage" >> "$journal"
     echo "Deployment: $stage" >&2
 }
+refresh_dependency_gate() {
+    local service="$1" status=0
+    timeout --kill-after=10s 120s "${new[@]}" up --no-deps --force-recreate --no-build --pull never --exit-code-from "$service" "$service" ||
+        status=$?
+    if (( status == 124 || status == 137 )); then
+        echo "Dependency gate $service did not finish (exit $status, timeout 120s)." >&2
+        timeout --kill-after=5s 10s "${new[@]}" ps -a "$service" >&2 || true
+        timeout --kill-after=5s 10s "${new[@]}" logs --no-color --tail 100 "$service" >&2 || true
+    fi
+    return "$status"
+}
 maintenance=false
 cleanup() {
     local status=$?
@@ -201,8 +212,8 @@ record migrating
 record checking-schema
 "${new[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh check
 record refreshing-dependency-gates
-"${new[@]}" up --no-deps --force-recreate --no-build --pull never --exit-code-from volume-init volume-init
-"${new[@]}" up --no-deps --force-recreate --no-build --pull never --exit-code-from database-check database-check
+refresh_dependency_gate volume-init
+refresh_dependency_gate database-check
 record starting-application
 "${new[@]}" up -d --no-deps --force-recreate --no-build --pull never --wait --wait-timeout 180 "${services[@]}"
 record verifying-application
