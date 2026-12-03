@@ -19,9 +19,6 @@ use Runalyze\Bundle\CoreBundle\EventListener\TablePrefixSubscriber;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
-use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
-use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -164,11 +161,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->load('Runalyze\\Bundle\\CoreBundle\\Services\\', __DIR__ . '/../src/CoreBundle/Services/{DoctrinePluginConfigurationStorage,LegacyContentResponseFactory,LegacyPluginOutputRenderer,PluginDiscovery,PluginInstallationManager,PluginSettingsProvider}.php');
 
-    $services->set(PanelRegistry::class);
-
-    $services->set(StatisticsRegistry::class);
-
-    $services->set(StatisticsFilterFactory::class);
+    $services->load('Runalyze\\Bundle\\CoreBundle\\Plugin\\', __DIR__ . '/../src/CoreBundle/Plugin/{Panel,Statistics}')
+        ->exclude(__DIR__ . '/../src/CoreBundle/Plugin/Statistics/StatisticsInstallation.php');
 
     $services->load('Runalyze\\Plugins\\', __DIR__ . '/../plugins/{Panels,Statistics}/*/Controller/**/*.php');
 
