@@ -7,6 +7,7 @@ use Doctrine\Persistence\ObjectManager;
 use GuzzleHttp\Client;
 use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkRouteNameEvaluationCommand;
+use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
@@ -14,33 +15,86 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
+use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
 use Runalyze\Bundle\CoreBundle\EntityListener\EquipmentUpdateSubscriber;
+use Runalyze\Bundle\CoreBundle\EntityListener\RaceResultListener;
+use Runalyze\Bundle\CoreBundle\EntityListener\RouteListener;
+use Runalyze\Bundle\CoreBundle\EntityListener\UserListener;
+use Runalyze\Bundle\CoreBundle\EventListener\AccountLastActionListener;
+use Runalyze\Bundle\CoreBundle\EventListener\ConsoleExceptionListener;
+use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
+use Runalyze\Bundle\CoreBundle\EventListener\MaintenanceListener;
+use Runalyze\Bundle\CoreBundle\EventListener\RecalculationTasksPerformerListener;
 use Runalyze\Bundle\CoreBundle\EventListener\TablePrefixSubscriber;
+use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
+use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
+use Runalyze\Bundle\CoreBundle\Form\ActivityType;
+use Runalyze\Bundle\CoreBundle\Form\BodyValuesType;
+use Runalyze\Bundle\CoreBundle\Form\EquipmentCategoryType;
+use Runalyze\Bundle\CoreBundle\Form\EquipmentType;
+use Runalyze\Bundle\CoreBundle\Form\MultiImporterType;
+use Runalyze\Bundle\CoreBundle\Form\RaceResultType;
+use Runalyze\Bundle\CoreBundle\Form\Settings\SportType;
+use Runalyze\Bundle\CoreBundle\Form\Settings\SportTypeType;
+use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaType;
+use Runalyze\Bundle\CoreBundle\Form\Tools\PosterType;
+use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisType;
+use Runalyze\Bundle\CoreBundle\Form\Type\ActivityEquipmentType;
+use Runalyze\Bundle\CoreBundle\Form\Type\ActivityLapIntensityChoiceType;
+use Runalyze\Bundle\CoreBundle\Form\Type\ActivityTypeChoiceType;
+use Runalyze\Bundle\CoreBundle\Form\Type\DistanceType;
+use Runalyze\Bundle\CoreBundle\Form\Type\ElevationType;
+use Runalyze\Bundle\CoreBundle\Form\Type\EnergyKcalType;
+use Runalyze\Bundle\CoreBundle\Form\Type\EnergyType;
+use Runalyze\Bundle\CoreBundle\Form\Type\HrZoneBoundType;
+use Runalyze\Bundle\CoreBundle\Form\Type\PowerType;
+use Runalyze\Bundle\CoreBundle\Form\Type\SportChoiceType;
+use Runalyze\Bundle\CoreBundle\Form\Type\TemperatureType;
+use Runalyze\Bundle\CoreBundle\Form\Type\WeightType;
+use Runalyze\Bundle\CoreBundle\Form\Type\WindSpeedType;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
+use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
+use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
+use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
+use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
+use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
+use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
+use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
+use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
+use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
+use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\PrivacyGuard;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
 use Runalyze\Bundle\CoreBundle\Services\SessionRequestProcessor;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
+use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
+use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
@@ -162,19 +216,33 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->autowire(true)
         ->autoconfigure(true);
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Services\\', __DIR__ . '/../src/CoreBundle/Services/{DoctrinePluginConfigurationStorage,LegacyContentResponseFactory,LegacyPluginOutputRenderer,PluginDiscovery,PluginInstallationManager,PluginSettingsProvider}.php');
+    $services->set(DoctrinePluginConfigurationStorage::class);
+
+    $services->set(LegacyContentResponseFactory::class);
+
+    $services->set(LegacyPluginOutputRenderer::class);
+
+    $services->set(PluginDiscovery::class);
+
+    $services->set(PluginInstallationManager::class);
+
+    $services->set(PluginSettingsProvider::class);
 
     $services->set(PanelRegistry::class);
 
-    $services->set(StatisticsRegistry::class);
-
     $services->set(StatisticsFilterFactory::class);
+
+    $services->set(StatisticsRegistry::class);
 
     $services->load('Runalyze\\Plugins\\', __DIR__ . '/../plugins/{Panels,Statistics}/*/Controller/**/*.php');
 
     $containerConfigurator->import(__DIR__ . '/../plugins/{Panels,Statistics}/*/config/services.php');
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Services\\', __DIR__ . '/../src/CoreBundle/Services/{Dashboard/DashboardStatisticsProvider,SharedAthleteStatisticsProvider,SumPlotFactory}.php');
+    $services->set(DashboardStatisticsProvider::class);
+
+    $services->set(SharedAthleteStatisticsProvider::class);
+
+    $services->set(SumPlotFactory::class);
 
     $services->alias(PluginConfigurationStorageInterface::class, DoctrinePluginConfigurationStorage::class);
 
@@ -206,7 +274,19 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'priority' => 150,
         ]);
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/{AccountLastActionListener,ConsoleExceptionListener,LocaleListener,MaintenanceListener,RecalculationTasksPerformerListener,UserLocaleListener,UserTimezoneListener}.php');
+    $services->set(AccountLastActionListener::class);
+
+    $services->set(ConsoleExceptionListener::class);
+
+    $services->set(LocaleListener::class);
+
+    $services->set(MaintenanceListener::class);
+
+    $services->set(RecalculationTasksPerformerListener::class);
+
+    $services->set(UserLocaleListener::class);
+
+    $services->set(UserTimezoneListener::class);
 
     $services->set(Sha256SaltedEncoder::class);
 
@@ -216,7 +296,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TablePrefixSubscriber::class)
         ->arg('$prefix', '%app.database_prefix%');
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\', __DIR__ . '/../src/CoreBundle/{Component/Account/Registration,Services/AccountChecker,Services/AccountMailer}.php');
+    $services->set(AccountChecker::class);
+
+    $services->set(AccountMailer::class);
+
+    $services->set(Registration::class);
 
     $services->set(LegacyCache::class)
         ->arg('$path', '%app.data_directory%');
@@ -226,7 +310,13 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             ->tag('doctrine.fixture.orm');
     }
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\EntityListener\\', __DIR__ . '/../src/CoreBundle/EntityListener/{ActivityListener,RaceResultListener,RouteListener,UserListener}.php');
+    $services->set(ActivityListener::class);
+
+    $services->set(RaceResultListener::class);
+
+    $services->set(RouteListener::class);
+
+    $services->set(UserListener::class);
 
     $services->set(EquipmentUpdateSubscriber::class)
         ->tag('doctrine.event_listener', [
@@ -235,19 +325,67 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'lazy' => true,
         ]);
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Form\\', __DIR__ . '/../src/CoreBundle/Form/{ActivityType,BodyValuesType,EquipmentCategoryType,EquipmentType,MultiImporterType,RaceResultType}.php');
+    $services->set(ActivityType::class);
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Form\\Settings\\', __DIR__ . '/../src/CoreBundle/Form/Settings/{SportType,SportTypeType}.php');
+    $services->set(BodyValuesType::class);
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Form\\Tools\\', __DIR__ . '/../src/CoreBundle/Form/Tools/{Anova/AnovaType,PosterType,TrendAnalysis/TrendAnalysisType}.php');
+    $services->set(EquipmentCategoryType::class);
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Form\\Type\\', __DIR__ . '/../src/CoreBundle/Form/Type/{ActivityEquipmentType,ActivityLapIntensityChoiceType,ActivityTypeChoiceType,DistanceType,ElevationType,EnergyType,EnergyKcalType,HrZoneBoundType,PowerType,SportChoiceType,TemperatureType,WeightType,WindSpeedType}.php');
+    $services->set(EquipmentType::class);
+
+    $services->set(MultiImporterType::class);
+
+    $services->set(RaceResultType::class);
+
+    $services->set(SportType::class);
+
+    $services->set(SportTypeType::class);
+
+    $services->set(AnovaType::class);
+
+    $services->set(PosterType::class);
+
+    $services->set(TrendAnalysisType::class);
+
+    $services->set(ActivityEquipmentType::class);
+
+    $services->set(ActivityLapIntensityChoiceType::class);
+
+    $services->set(ActivityTypeChoiceType::class);
+
+    $services->set(DistanceType::class);
+
+    $services->set(ElevationType::class);
+
+    $services->set(EnergyKcalType::class);
+
+    $services->set(EnergyType::class);
+
+    $services->set(HrZoneBoundType::class);
+
+    $services->set(PowerType::class);
+
+    $services->set(SportChoiceType::class);
+
+    $services->set(TemperatureType::class);
+
+    $services->set(WeightType::class);
+
+    $services->set(WindSpeedType::class);
 
     $services->set(AutomaticReloadFlagSetter::class);
 
     $services->set(PrivacyGuard::class);
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Services\\Activity\\', __DIR__ . '/../src/CoreBundle/Services/Activity/{ActivityContextFactory,ActivityShareMenu,AgeGradeLookup,DataSeriesRemover,SharedActivityUrlGenerator}.php');
+    $services->set(ActivityContextFactory::class);
+
+    $services->set(ActivityShareMenu::class);
+
+    $services->set(AgeGradeLookup::class);
+
+    $services->set(DataSeriesRemover::class);
+
+    $services->set(SharedActivityUrlGenerator::class);
 
     $services->set(ConfigurationManager::class);
 
@@ -360,7 +498,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TtbinConverter::class)
         ->arg('$PathToConverter', '%kernel.project_dir%/%app.ttbin_path%');
 
-    $services->load('Runalyze\\Bundle\\CoreBundle\\Services\\Import\\', __DIR__ . '/../src/CoreBundle/Services/Import/{ActivityContextAdapterFactory,ActivityDataContainerToActivityContextConverter,WeatherForecast}.php');
+    $services->set(ActivityContextAdapterFactory::class);
+
+    $services->set(ActivityDataContainerToActivityContextConverter::class);
+
+    $services->set(WeatherForecast::class);
 
     $services->set(FileImporter::class)
         ->arg('$DirectoryForFailedImports', '%app.data_directory%/import/activity/failed')
