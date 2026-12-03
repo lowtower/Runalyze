@@ -6,7 +6,23 @@ import re
 from collections import Counter
 from pathlib import Path
 
-TARGETS = ("app", "worker", "worker-poster", "worker-garmin")
+DATASTORES = {"db": "mariadb", "redis": "redis"}
+TARGETS = ("app", "worker", "worker-poster", "worker-garmin", *DATASTORES)
+
+
+def validate_datastore_reference(directory: Path, target: str, report: dict) -> None:
+    reference = (directory / f"{target}-reference.txt").read_text().strip()
+    repository = DATASTORES[target]
+    match = re.fullmatch(
+        rf"docker\.io/library/{repository}:[^\s@]+@(sha256:[0-9a-f]{{64}})",
+        reference,
+    )
+    if not match:
+        raise ValueError(f"{target}: invalid pinned datastore reference")
+    digest = match.group(1)
+    accepted = {f"{prefix}{repository}@{digest}" for prefix in ("docker.io/library/", "library/", "")}
+    if not accepted.intersection(report["Metadata"].get("RepoDigests") or []):
+        raise ValueError(f"{target}: scan repository digest mismatch")
 
 
 def review(directory: Path, enforce: bool = False, summary: Path | None = None) -> int:
@@ -19,6 +35,8 @@ def review(directory: Path, enforce: bool = False, summary: Path | None = None) 
         report = json.loads((directory / f"{target}-vulnerabilities.json").read_text())
         if report["Metadata"]["ImageID"] != image_id:
             raise ValueError(f"{target}: scan image identity mismatch")
+        if target in DATASTORES:
+            validate_datastore_reference(directory, target, report)
         if not report.get("Results"):
             raise ValueError(f"{target}: empty scan results")
         if not any(result.get("Class") == "os-pkgs" and result.get("Packages") for result in report["Results"]):

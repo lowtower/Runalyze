@@ -19,6 +19,11 @@ class PolicyTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.directory = Path(self.temporary.name)
         self.image_id = "sha256:" + "a" * 64
+        self.digest = "sha256:" + "c" * 64
+        for target, repository in policy.DATASTORES.items():
+            (self.directory / f"{target}-reference.txt").write_text(
+                f"docker.io/library/{repository}:fixture@{self.digest}"
+            )
         for target in policy.TARGETS:
             (self.directory / f"{target}-image.txt").write_text(self.image_id)
             self.write_report(target)
@@ -33,6 +38,10 @@ class PolicyTest(unittest.TestCase):
             "Results": [{"Class": "os-pkgs", "Packages": [{"Name": "fixture"}],
                          "Vulnerabilities": findings}],
         }
+        if target in policy.DATASTORES:
+            report["Metadata"]["RepoDigests"] = [
+                f"{policy.DATASTORES[target]}@{self.digest}"
+            ]
         (self.directory / f"{target}-vulnerabilities.json").write_text(json.dumps(report))
 
     def test_clean_reports_pass(self):
@@ -62,6 +71,33 @@ class PolicyTest(unittest.TestCase):
         self.assertIn("Blocked by HIGH or CRITICAL findings.", markdown)
         self.assertIn("| `worker-poster` | 1 | 0 |", markdown)
         self.assertIn("| `worker-garmin` | 0 | 1 |", markdown)
+
+    def test_datastore_findings_block_publication(self):
+        for target in policy.DATASTORES:
+            with self.subTest(target=target):
+                self.write_report(target, "HIGH")
+                summary = self.directory / "summary.md"
+                self.assertEqual(0, policy.review(self.directory, summary=summary))
+                self.assertEqual(1, policy.review(self.directory, True))
+                self.assertIn(f"| `{target}` | 1 | 0 |", summary.read_text())
+                self.write_report(target)
+
+    def test_unpinned_datastore_reference_is_rejected(self):
+        (self.directory / "db-reference.txt").write_text("docker.io/library/mariadb:latest")
+        with self.assertRaisesRegex(ValueError, "invalid pinned datastore reference"):
+            policy.review(self.directory)
+
+    def test_wrong_datastore_digest_is_rejected(self):
+        (self.directory / "redis-reference.txt").write_text(
+            "docker.io/library/redis:fixture@sha256:" + "d" * 64
+        )
+        with self.assertRaisesRegex(ValueError, "scan repository digest mismatch"):
+            policy.review(self.directory)
+
+    def test_missing_datastore_report_is_rejected(self):
+        (self.directory / "db-vulnerabilities.json").unlink()
+        with self.assertRaises(FileNotFoundError):
+            policy.review(self.directory)
 
     def test_wrong_image_identity_is_rejected(self):
         self.write_report("app", image_id="sha256:" + "b" * 64)
