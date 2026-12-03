@@ -4,7 +4,34 @@ This bundle contains the exact four application image digest references verified
 
 ## Verify and configure
 
-Verify the archive against the adjacent .sha256 file obtained from the trusted workflow artifact before extracting it. Then run `sha256sum --strict --check SHA256SUMS` inside the extracted directory before executing its scripts. Checksums detect corruption, not malicious replacement of the bundle; obtain artifacts from a trusted repository and successful authorized workflow run. This is not a signed attestation.
+Obtain the release artifact (archive, adjacent .sha256 file and attestation.jsonl) from a successful authorized publishing workflow run. Use a current GitHub CLI to verify the signed provenance **before extracting or executing anything**. Obtain the expected full source commit independently from the approved release revision, not from the unverified archive.
+
+```bash
+export GH_REPO=lowtower/Runalyze
+archive='runalyze-release-REPLACE-WITH-ACTUAL-FILENAME.tar.gz'
+# Set archive to the actual filename and EXPECTED_COMMIT to the approved full SHA.
+for file in "$archive" "$archive.sha256"; do
+    gh attestation verify "$file" --bundle attestation.jsonl --repo "$GH_REPO" \
+      --signer-workflow "$GH_REPO/.github/workflows/ci.yml" \
+      --source-ref refs/heads/main --source-digest "$EXPECTED_COMMIT" \
+      --deny-self-hosted-runners || exit 1
+done
+sha256sum --strict --check "$archive.sha256" || exit 1
+```
+
+After extracting the verified archive, run `sha256sum --strict --check SHA256SUMS` inside the extracted directory before executing its scripts. Verify the four OCI references independently (jq and read-only registry authentication may be required):
+
+```bash
+references="$(jq -er '.images[].reference' images.json)" || exit 1
+while IFS= read -r reference; do
+    gh attestation verify "oci://$reference" --repo "$GH_REPO" \
+      --signer-workflow "$GH_REPO/.github/workflows/ci.yml" \
+      --source-ref refs/heads/main --source-digest "$EXPECTED_COMMIT" \
+      --deny-self-hosted-runners || exit 1
+done <<< "$references"
+```
+
+Stop on any verification failure. These manual verification steps are prerequisites to deployment; the Compose and maintenance wrappers still check local integrity, not signatures. Signatures establish provenance, not vulnerability absence. A failed publishing run can leave images or attestations in GHCR; their presence alone is not authorization to deploy.
 
 Create a private configuration outside the extracted release directory:
 

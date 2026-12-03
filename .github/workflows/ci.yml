@@ -695,6 +695,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout trusted release revision
         uses: actions/checkout@v7
@@ -726,6 +728,67 @@ jobs:
       - name: Publish and verify production image digests
         run: bash .github/scripts/publish-production-images.sh "$RUNNER_TEMP/production-manifest"
 
+      - name: Validate manifest and prepare attestation subjects
+        id: subjects
+        run: |
+          python3 - "$RUNNER_TEMP/production-manifest" <<'PY'
+          import importlib.util
+          import os
+          import sys
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("release", ".github/scripts/build-release-bundle.py")
+          release = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(release)
+          references = release.validate_manifest(
+              Path(sys.argv[1]), os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_SHA"],
+              os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"],
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              for target, variable in release.TARGETS.items():
+                  name, digest = references[variable].split("@")
+                  output.write(f"{target}-name={name}\n{target}-digest={digest}\n")
+          PY
+
+      - name: Attest app OCI image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.subjects.outputs.app-name }}
+          subject-digest: ${{ steps.subjects.outputs.app-digest }}
+          push-to-registry: true
+
+      - name: Attest worker OCI image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.subjects.outputs.worker-name }}
+          subject-digest: ${{ steps.subjects.outputs.worker-digest }}
+          push-to-registry: true
+
+      - name: Attest worker-poster OCI image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.subjects.outputs.worker-poster-name }}
+          subject-digest: ${{ steps.subjects.outputs.worker-poster-digest }}
+          push-to-registry: true
+
+      - name: Attest worker-garmin OCI image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.subjects.outputs.worker-garmin-name }}
+          subject-digest: ${{ steps.subjects.outputs.worker-garmin-digest }}
+          push-to-registry: true
+
+      - name: Verify published OCI attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jq -er '.images[].reference' "$RUNNER_TEMP/production-manifest/images.json" > "$RUNNER_TEMP/release-references.txt"
+          while IFS= read -r reference; do
+            gh attestation verify "oci://$reference" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
+              --source-ref refs/heads/main --source-digest "$GITHUB_SHA" \
+              --deny-self-hosted-runners
+          done < "$RUNNER_TEMP/release-references.txt"
+
       - name: Upload production image manifest
         uses: actions/upload-artifact@v7
         with:
@@ -741,6 +804,27 @@ jobs:
             --output "$RUNNER_TEMP/release-bundle" \
             --repository "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" \
             --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+
+      - name: Attest standalone release bundle
+        id: release-attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/release-bundle/*.tar.gz
+            ${{ runner.temp }}/release-bundle/*.tar.gz.sha256
+
+      - name: Verify signed release bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.release-attestation.outputs.bundle-path }}
+        run: |
+          for file in "$RUNNER_TEMP"/release-bundle/*.tar.gz "$RUNNER_TEMP"/release-bundle/*.tar.gz.sha256; do
+            gh attestation verify "$file" --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
+              --source-ref refs/heads/main --source-digest "$GITHUB_SHA" \
+              --deny-self-hosted-runners
+          done
+          cp "$BUNDLE" "$RUNNER_TEMP/release-bundle/attestation.jsonl"
 
       - name: Upload standalone release bundle
         uses: actions/upload-artifact@v7
