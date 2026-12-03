@@ -7,7 +7,6 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Request;
 use Runalyze\Dataset\Context;
 use SearchLink;
 
@@ -68,7 +67,7 @@ class MainEquipment extends AbstractEquipment
                 $Equipment = $Factory->equipment((int) $id);
 
                 if ($Equipment->typeid() === $mainTypeID) {
-                    $names[] = Request::isOnSharedPage() ? $Factory->equipment((int) $id)->name() : SearchLink::to('equipmentid', (int) $id, $Factory->equipment((int) $id)->name());
+                    $names[] = $context->isShared() ? $Factory->equipment((int) $id)->name() : SearchLink::to('equipmentid', (int) $id, $Factory->equipment((int) $id)->name());
                 }
             }
 

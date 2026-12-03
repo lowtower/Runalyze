@@ -66,7 +66,7 @@ class Elevation extends AbstractKey
     public function stringFor(Context $context): string
     {
         if ($context->activity()->elevation() > 0) {
-            if ($context->activity()->id() > 0 && ! \Request::isOnSharedPage()) {
+            if ($context->activity()->id() > 0 && ! $context->isShared()) {
                 return '<a class="window" href="activity/' . $context->activity()->id() . '/elevation-info">' . $context->dataview()->elevation()->string() . '</a>';
             }
 

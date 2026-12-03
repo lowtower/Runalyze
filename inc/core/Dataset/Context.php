@@ -64,7 +64,8 @@ class Context
         $dataOrObject,
         private readonly int $accountID,
         private readonly ?Model\Sport\Entity $summarySport = null,
-        private readonly ?SharedActivityUrlGenerator $sharedActivityUrls = null
+        private readonly ?SharedActivityUrlGenerator $sharedActivityUrls = null,
+        private readonly bool $isShared = false
     ) {
         if (is_array($dataOrObject)) {
             $this->setActivityData($dataOrObject);
@@ -124,6 +125,11 @@ class Context
         $id = $this->Activity->id();
 
         return $id > 0 && $this->Activity->isPublic() ? $this->sharedActivityUrls?->generate($id) : null;
+    }
+
+    public function isShared(): bool
+    {
+        return $this->isShared;
     }
 
     public function hasSport(): bool
