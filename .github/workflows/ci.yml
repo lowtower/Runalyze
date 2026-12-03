@@ -616,6 +616,75 @@ jobs:
             exit 1
           fi
 
+  attest-production-archives:
+    name: Attest validated production archives
+    needs: [build-production-images, production-images, production-podman, production-image-security, qa, dependency-audit, tests]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout trusted revision
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download validated app archive
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.app-artifact }}
+          path: ${{ runner.temp }}/production-app
+
+      - name: Download validated worker archive
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-production-images.outputs.workers-artifact }}
+          path: ${{ runner.temp }}/production-workers
+
+      - name: Verify archive checksums and image identities
+        run: |
+          for group in app workers; do
+            bash tests/shell/production-image-artifact.sh load "$RUNNER_TEMP/production-$group" "$group"
+          done
+
+      - name: Attest validated archives and identity records
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/production-app/images.tar.gz
+            ${{ runner.temp }}/production-app/image-ids.txt
+            ${{ runner.temp }}/production-app/SHA256SUMS
+            ${{ runner.temp }}/production-workers/images.tar.gz
+            ${{ runner.temp }}/production-workers/image-ids.txt
+            ${{ runner.temp }}/production-workers/SHA256SUMS
+
+      - name: Verify signed archive provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          for group in app workers; do
+            for file in images.tar.gz image-ids.txt SHA256SUMS; do
+              gh attestation verify "$RUNNER_TEMP/production-$group/$file" \
+                --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ci.yml" \
+                --source-ref refs/heads/develop --source-digest "$GITHUB_SHA" \
+                --deny-self-hosted-runners
+            done
+          done
+
+      - name: Upload signed provenance bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-archive-provenance-${{ github.run_attempt }}
+          path: ${{ steps.attest.outputs.bundle-path }}
+          if-no-files-found: error
+          retention-days: 90
+
   publish-production-images:
     name: Publish tested production images
     needs: [build-production-images, production-images, production-podman, production-image-security, qa, dependency-audit, tests]
