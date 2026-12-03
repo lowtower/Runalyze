@@ -6,7 +6,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
+use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\DataBrowserMode;
+use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
@@ -102,6 +104,31 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
         $this->assertCount(2, $rows);
         $this->assertCount(1, array_filter($rows, static fn (array $row): bool => $row['row_attributes'] === ''));
+    }
+
+    public function testDatasetColumnsAndControlsFollowTheBrowserVisibility(): void
+    {
+        $columns = $this->DB->prepare('INSERT INTO ' . PREFIX . 'dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)');
+        $columns->execute([Keys::TITLE, self::ACCOUNT_ID, 1, DatasetPrivacyProfile::PRIVATE_KEY]);
+        $columns->execute([Keys::SETTING, self::ACCOUNT_ID, 2, DatasetPrivacyProfile::PUBLIC_KEY]);
+        $columns->execute([Keys::SHARED_LINK, self::ACCOUNT_ID, 3, DatasetPrivacyProfile::PUBLIC_KEY]);
+        $this->DB->prepare('UPDATE ' . PREFIX . 'training SET title = ? WHERE id = ?')
+            ->execute(['Private column value', self::PUBLIC_TRAINING_ID]);
+
+        $privateData = new DataBrowser(self::ACCOUNT_ID, [
+            'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
+            'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
+        ])->templateData($this->sharedActivityUrls());
+        $privateCells = implode('', array_column($privateData['days'], 'cells_html'));
+        $this->assertStringContainsString('Private column value', $privateCells);
+        $this->assertStringContainsString('data-action="privacy"', $privateCells);
+
+        Request::setRequestStack(new RequestStack());
+        $publicData = $this->dataBrowser(false)->templateData($this->sharedActivityUrls());
+        $publicCells = implode('', array_column($publicData['days'], 'cells_html'));
+        $this->assertStringNotContainsString('Private column value', $publicCells);
+        $this->assertStringNotContainsString('data-action="privacy"', $publicCells);
+        $this->assertStringContainsString($this->expectedPublicActivityUrl(), $publicCells);
     }
 
     public function testShortActivitiesUsePublicRoutesOnlyForPublicActivities(): void
