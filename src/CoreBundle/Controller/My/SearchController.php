@@ -30,25 +30,19 @@ class SearchController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        // The search code reads the superglobals directly. Keep them in sync with the
-        // current request - a no-op for regular requests handled by the web server,
-        // required for sub-requests and the test client, where the superglobals are
-        // not populated.
-        $_GET = $request->query->all();
-        $_POST = $request->request->all();
+        $query = $request->query->all();
+        $filters = $request->request->all();
+        $legacyLink = ($query['get'] ?? null) === 'true';
 
         new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
 
-        $showResults = ! empty($_POST);
-
-        if (isset($_GET['get']) && $_GET['get'] == 'true') {
-            $_POST = array_merge($_POST, $_GET);
-            $showResults = true;
-
-            $this->transformOldParamsToNewParams();
+        if ($legacyLink) {
+            $filters = $this->normalizeLegacyFilters(array_merge($filters, $query));
         }
 
-        $searchResults = new SearchResults($this->configurationManager, $showResults);
+        $showResults = $filters !== [];
+        $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
+        $searchResults = new SearchResults($this->configurationManager, $filters, $page, $showResults);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [
@@ -56,33 +50,29 @@ class SearchController extends AbstractController
             ]);
         }
 
-        $showForm = empty($_POST) || $request->query->get('get') == 'true';
-
+        $showForm = ! $showResults || $legacyLink;
         if ($showForm) {
-            $this->setDefaultValues();
+            $filters['sportid'] ??= array_map(fn (\Runalyze\Model\Sport\Entity $Sport): int => (int) $Sport->id(), \Runalyze\Context::Factory()->allSports());
+            $filters['date-from'] ??= date('d.m.Y', START_TIME);
+            $filters['date-to'] ??= date('d.m.Y');
         }
 
         return $this->render('my/search.html.twig', [
             'showForm' => $showForm,
-            'fields' => new SearchFormFields($this->configurationManager)->fields(),
+            'fields' => $showForm ? new SearchFormFields($this->configurationManager, $filters)->fields() : [],
             'results' => $searchResults->templateData($sharedActivityUrls),
         ]);
     }
 
-    private function setDefaultValues(): void
+    /**
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    private function normalizeLegacyFilters(array $filters): array
     {
-        $_POST['sportid'] ??= array_map(fn (\Runalyze\Model\Sport\Entity $Sport): int => (int) $Sport->id(), \Runalyze\Context::Factory()->allSports());
-
-        $_POST['date-from'] ??= date('d.m.Y', START_TIME);
-
-        $_POST['date-to'] ??= date('d.m.Y');
-    }
-
-    private function transformOldParamsToNewParams(): void
-    {
-        if (isset($_POST['val']) && is_array($_POST['val'])) {
-            foreach ($_POST['val'] as $key => $value) {
-                $_POST[$key] = $value;
+        if (isset($filters['val']) && is_array($filters['val'])) {
+            foreach ($filters['val'] as $key => $value) {
+                $filters[$key] = $value;
             }
         }
 
@@ -94,9 +84,11 @@ class SearchController extends AbstractController
         ];
 
         foreach ($oldToNewParamMap as $oldParam => $newParam) {
-            if (isset($_POST[$oldParam])) {
-                $_POST[$newParam] = $_POST[$oldParam];
+            if (isset($filters[$oldParam])) {
+                $filters[$newParam] = $filters[$oldParam];
             }
         }
+
+        return $filters;
     }
 }

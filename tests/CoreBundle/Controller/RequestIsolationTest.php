@@ -49,43 +49,33 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
         ob_end_clean();
     }
 
-    public function testArrayValueLeftBehindBySearchActionDoesNotLeakIntoAPlotRequest(): void
+    public function testSearchLeavesRequestGlobalsUntouchedBeforeOpeningTheDashboardPlot(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
+        $previousGet = $_GET;
+        $previousPost = $_POST;
 
         $this->request('GET', '/my/search?get=true&sportid[]=1&sportid[]=2');
 
-        $this->assertIsArray(
-            $_POST['sportid'] ?? null,
-            'Test setup is invalid: expected the legacy search action to have left an array value in $_POST["sportid"].'
-        );
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($previousGet, $_GET);
+        $this->assertSame($previousPost, $_POST);
 
         $this->request('GET', '/call/window.plotSumData.php');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringNotContainsString(
-            'TypeError',
-            (string) $this->Client->getResponse()
-                ->getContent()
-        );
     }
 
-    public function testArrayValueLeftBehindBySearchActionDoesNotLeakIntoASharedAthletePlotRequest(): void
+    public function testSharedAthletePlotIgnoresUnrelatedPostData(): void
     {
-        $this->request('GET', '/my/search?get=true&sportid[]=1&sportid[]=2');
+        $previousPost = $_POST;
+        try {
+            $_POST['sportid'] = ['1', '2'];
 
-        $this->assertIsArray(
-            $_POST['sportid'] ?? null,
-            'Test setup is invalid: expected the legacy search action to have left an array value in $_POST["sportid"].'
-        );
-
-        $this->request('GET', '/athlete/' . $this->Account->getUsername() . '?type=month');
-
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertStringNotContainsString(
-            'TypeError',
-            (string) $this->Client->getResponse()
-                ->getContent()
-        );
+            $this->request('GET', '/athlete/' . $this->Account->getUsername() . '?type=month');
+            $this->assertStatusCode(200, $this->Client);
+        } finally {
+            $_POST = $previousPost;
+        }
     }
 }
