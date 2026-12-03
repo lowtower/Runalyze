@@ -1,0 +1,64 @@
+name: Datastore image qualification
+
+on:
+  workflow_dispatch:
+    inputs:
+      mariadb_tag:
+        description: Official MariaDB candidate tag
+        required: true
+        type: string
+      redis_tag:
+        description: Official Redis candidate tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    name: Compare pinned and candidate datastore images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install checksum-pinned Trivy
+        run: |
+          archive="$RUNNER_TEMP/trivy_0.77.0_Linux-64bit.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
+            --output "$archive"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $archive" | sha256sum --strict --check
+          mkdir -p "$RUNNER_TEMP/trivy-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/trivy-bin" trivy
+          echo "$RUNNER_TEMP/trivy-bin" >> "$GITHUB_PATH"
+
+      - name: Scan current pins
+        env:
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/datastore-trivy-cache
+        run: |
+          echo '## Current production pins' >> "$GITHUB_STEP_SUMMARY"
+          bash tests/shell/production-image-security.sh "$RUNNER_TEMP/datastore-qualification/baseline" baseline
+
+      - name: Scan candidate tags
+        env:
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/datastore-trivy-cache
+          SKIP_TRIVY_DB_DOWNLOAD: "true"
+          MARIADB_TAG: ${{ inputs.mariadb_tag }}
+          REDIS_TAG: ${{ inputs.redis_tag }}
+        run: |
+          echo '## Candidate images' >> "$GITHUB_STEP_SUMMARY"
+          bash tests/shell/production-image-security.sh "$RUNNER_TEMP/datastore-qualification/candidate" candidate "$MARIADB_TAG" "$REDIS_TAG"
+
+      - name: Upload qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: datastore-qualification-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/datastore-qualification/
+          if-no-files-found: error
+          retention-days: 90
