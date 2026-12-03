@@ -337,6 +337,59 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testSplitsInfoUsesTheSubmittedDistanceAndRouteActivity(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $id = $activity->getId();
+        $sportId = $activity->getSport()->getId();
+        $accountId = $this->Account->getId();
+        $db = DB::getInstance();
+        $db->beginTransaction();
+        try {
+            $db->prepare('INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)')
+                ->execute([$accountId, $this->Account->getUsername(), $this->Account->getMail()]);
+            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
+                ->execute([$sportId, $accountId, 'Running']);
+            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, 590, 2)')
+                ->execute([$id, $accountId, $sportId, $activity->getTime()]);
+            $db->prepare('INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)')
+                ->execute([$id, $accountId, '0|280|450|590', '0|1|1.5|2']);
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $id);
+            Cache::delete('trackdata' . $id);
+
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $action = '/runalyze/activity/' . $id . '/splits-info';
+            $url = 'https://example.test' . $action;
+            $server = [
+                'SCRIPT_NAME' => '/runalyze/index.php',
+                'SCRIPT_FILENAME' => '/var/www/public/index.php',
+                'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+            ];
+            $initialPage = $this->Client->request('GET', $url, server: $server);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame('1', $initialPage->filter('#rounds-configurator input[name="distance"]')->attr('value'));
+
+            $page = $this->Client->request('POST', $url . '?id=999', [
+                'distance' => '1,5',
+                'demanded-pace' => '5:00',
+            ], server: $server);
+
+            $this->assertStatusCode(200, $this->Client);
+            $form = $page->filter('#rounds-configurator');
+            $this->assertSame($action, $form->attr('action'));
+            $this->assertSame((string) $id, $form->filter('input[name="id"]')->attr('value'));
+            $this->assertSame('1.5', $form->filter('input[name="distance"]')->attr('value'));
+            $this->assertSame('5:00', $form->filter('input[name="demanded-pace"]')->attr('value'));
+            $this->assertStringContainsString('7:30', $page->filter('table.zebra-blue tbody tr')->first()->text());
+        } finally {
+            $db->rollBack();
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $id);
+            Cache::delete('trackdata' . $id);
+        }
+    }
+
     public function testElevationInfoActionRequiresAuthentication(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
