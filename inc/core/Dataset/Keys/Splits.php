@@ -71,7 +71,7 @@ class Splits extends AbstractKey
                 $Icon = new Icon(Icon::CLOCK);
                 $Icon->setTooltip($this->stringForActiveLaps($context->activity()->splits()));
 
-                if (! \Request::isOnSharedPage() && $context->activity()->id() > 0) {
+                if (! $context->isShared() && $context->activity()->id() > 0) {
                     return '<a class="window large" data-size="big" href="activity/' . $context->activity()->id() . '/splits-info">' . $Icon->code() . '</a>';
                 }
 

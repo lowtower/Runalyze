@@ -70,7 +70,7 @@ class VO2maxIcon extends AbstractKey
     public function stringFor(Context $context): string
     {
         if ($context->isRunning() && $context->dataview()->usedVO2maxValue() > 0) {
-            if (! \Request::isOnSharedPage() && $context->activity()->id() > 0) {
+            if (! $context->isShared() && $context->activity()->id() > 0) {
                 return '<a class="window" href="activity/' . $context->activity()->id() . '/vo2max-info">' . $context->dataview()->effectiveVO2maxIcon() . '</a>';
             }
 
