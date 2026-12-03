@@ -7,8 +7,8 @@
 
 namespace Runalyze\View\Window\Laps;
 
-use Request;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Configuration;
 use Runalyze\Data\Laps\Calculator;
@@ -64,25 +64,13 @@ class Window
     protected array $ManualTimes = [];
 
     public function __construct(
-        protected Context $Context
+        protected Context $Context,
+        private readonly LapWindowOptions $options,
+        private readonly string $formAction
     ) {
-        $this->prepareProperties();
-        $this->readPropertiesFromRequest();
-        $this->constructLaps();
-    }
-
-    /**
-     * Prepare internal properties
-     */
-    protected function prepareProperties()
-    {
         $this->DemandedTime = new Duration();
-
-        if (isset($_POST['distance'])) {
-            $_POST['distance'] = str_replace(',', '.', $_POST['distance']);
-        } elseif ($this->Context->activity()->splits()->isEmpty()) {
-            $_POST['distance'] = 1;
-        }
+        $this->applyOptions();
+        $this->constructLaps();
     }
 
     /**
@@ -97,22 +85,20 @@ class Window
         return $valueInPreferredUnit;
     }
 
-    /**
-     * Read request
-     */
-    protected function readPropertiesFromRequest()
+    private function applyOptions(): void
     {
-        if ((float) Request::param('distance') > 0) {
-            $this->LapDistance = min($this->Context->trackdata()->totalDistance(), $this->distanceToKm((float) Request::param('distance')));
+        $distance = (float) $this->options->distance;
+        if ($distance > 0) {
+            $this->LapDistance = min($this->Context->trackdata()->totalDistance(), $this->distanceToKm($distance));
         }
 
-        if (Request::param('time') !== '') {
-            $Time = new Duration(Request::param('time'));
+        if ($this->options->time !== '') {
+            $Time = new Duration($this->options->time);
             $this->LapTime = min($this->Context->trackdata()->totalTime(), $Time->seconds());
         }
 
-        if (Request::param('demanded-time') !== '') {
-            $this->DemandedTime->fromString(Request::param('demanded-time'));
+        if ($this->options->demandedTime !== '') {
+            $this->DemandedTime->fromString($this->options->demandedTime);
 
             if ($this->LapDistance > 0) {
                 $this->demandedSecondsPerKilometer = $this->DemandedTime->seconds() / $this->LapDistance;
@@ -122,24 +108,24 @@ class Window
             $this->demandedSecondsPerKilometer = $this->DemandedTime->seconds() / $this->LapDistance;
         }
 
-        if (Request::param('demanded-pace') !== '') {
-            $this->demandedSecondsPerKilometer = new Duration(Request::param('demanded-pace'))->seconds();
+        if ($this->options->demandedPace !== '') {
+            $this->demandedSecondsPerKilometer = new Duration($this->options->demandedPace)->seconds();
             $this->DemandedTime->fromSeconds($this->LapDistance * round($this->demandedSecondsPerKilometer));
         } elseif (round($this->demandedSecondsPerKilometer) === 0.0) {
             $activity = $this->Context->activity();
             $this->demandedSecondsPerKilometer = $activity->distance() > 0.0 ? $activity->duration() / $activity->distance() : 0.0;
         }
 
-        if (Request::param('manual-distances') !== '') {
-            $this->ManualDistances = Calculator::getDistancesFromString(Request::param('manual-distances'));
+        if ($this->options->manualDistances !== '') {
+            $this->ManualDistances = Calculator::getDistancesFromString($this->options->manualDistances);
 
             if (Configuration::General()->distanceUnitSystem()->isImperial()) {
                 $this->ManualDistances = array_map($this->distanceToKm(...), $this->ManualDistances);
             }
         }
 
-        if (Request::param('manual-times') !== '') {
-            $this->ManualTimes = Calculator::getTimesFromString(Request::param('manual-times'));
+        if ($this->options->manualTimes !== '') {
+            $this->ManualTimes = Calculator::getTimesFromString($this->options->manualTimes);
         }
     }
 
@@ -188,7 +174,7 @@ class Window
      */
     protected function constructLapsFromSplits()
     {
-        if ($this->handmadeLapsDiffer() && ! Request::param('calculate-for-splits')) {
+        if ($this->handmadeLapsDiffer() && ! $this->options->calculateForSplits) {
             $this->Laps->readFrom($this->Context->activity()->splits());
             return;
         }
@@ -310,9 +296,10 @@ class Window
      */
     protected function displayForm()
     {
-        $Form = new Form();
+        $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
+        $Form = new Form($this->options, $hasHandmadeSplits);
 
-        if (! $this->Context->activity()->splits()->isEmpty()) {
+        if ($hasHandmadeSplits) {
             if ($this->handmadeLapsDiffer()) {
                 $Form->activateHandmadeDifference();
             }
@@ -320,7 +307,7 @@ class Window
             $Form->activateHandmadeInfo();
         }
 
-        $Form->display();
+        $Form->display($this->formAction, $this->Context->activity()->id());
     }
 
     /**

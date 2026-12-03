@@ -64,20 +64,6 @@ class Request
         return isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
     }
 
-    /**
-     * Get ID send as post or get
-     */
-    public static function sendId(): mixed
-    {
-        $request = self::current();
-
-        if ($request instanceof SymfonyRequest) {
-            return $request->query->get('id') ?? $request->request->get('id') ?? false;
-        }
-
-        return $_GET['id'] ?? $_POST['id'] ?? false;
-    }
-
     public static function param(string $key): string
     {
         $request = self::current();

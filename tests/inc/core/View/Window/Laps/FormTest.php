@@ -6,37 +6,41 @@ namespace Runalyze\View\Window\Laps;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Symfony\Component\DomCrawler\Crawler;
 
 final class FormTest extends TestCase
 {
     #[DataProvider('submittedOptions')]
-    public function testManualSplitOverrideRetainsItsSubmittedState(array $post, bool $checked): void
+    public function testManualSplitOverrideRetainsItsSubmittedState(bool $checked): void
     {
         $previousPost = $_POST;
-        $_POST = $post;
+        $_POST = [
+            'calculate-for-splits' => $checked ? '0' : 'on',
+            'distance' => '42',
+        ];
         ob_start();
         try {
-            $form = new Form();
+            $form = new Form(new LapWindowOptions(calculateForSplits: $checked), hasHandmadeSplits: true);
             $form->activateHandmadeDifference();
-            $form->display();
+            $form->display('/activity/42/splits-info', 42);
             $html = (string) ob_get_contents();
         } finally {
             ob_end_clean();
             $_POST = $previousPost;
         }
 
-        $checkbox = new Crawler($html)->filter('input[name="calculate-for-splits"]');
+        $page = new Crawler($html);
+        $checkbox = $page->filter('input[name="calculate-for-splits"]');
         $this->assertCount(1, $checkbox);
         $this->assertSame('checkbox', $checkbox->attr('type'));
         $this->assertSame($checked, $checkbox->attr('checked') !== null);
+        $this->assertSame('', $page->filter('input[name="distance"]')->attr('value'));
     }
 
     public static function submittedOptions(): iterable
     {
-        yield 'unchecked by default' => [[], false];
-        yield 'checked on resubmission' => [[
-            'calculate-for-splits' => 'on',
-        ], true];
+        yield 'unchecked by default' => [false];
+        yield 'checked on resubmission' => [true];
     }
 }
