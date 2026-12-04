@@ -161,12 +161,7 @@ class Helper
     private static function calculateHFmax(): int
     {
         // TODO: Move to class::UserData - possible problem in loading order?
-        $sharedAccountId = Request::sharedAccountId();
-        if ($sharedAccountId !== null) {
-            $userdata = DB::getInstance()->query('SELECT `pulse_max` FROM `' . PREFIX . 'user` WHERE `accountid`="' . $sharedAccountId . '" AND `pulse_max` > 0  ORDER BY `time` DESC LIMIT 1')->fetch();
-        } else {
-            $userdata = DB::getInstance()->query('SELECT `pulse_max` FROM `' . PREFIX . 'user` WHERE `pulse_max` > 0 AND accountid = ' . SessionAccountHandler::getId() . ' ORDER BY `time` DESC LIMIT 1')->fetch();
-        }
+        $userdata = DB::getInstance()->query('SELECT `pulse_max` FROM `' . PREFIX . 'user` WHERE `pulse_max` > 0 AND accountid = ' . SessionAccountHandler::getId() . ' ORDER BY `time` DESC LIMIT 1')->fetch();
 
         if ($userdata === false || $userdata['pulse_max'] == 0) {
             return 200;
@@ -190,12 +185,7 @@ class Helper
     private static function calculateHFrest(): int
     {
         // TODO: Move to class::UserData - possible problem in loading order?
-        $sharedAccountId = Request::sharedAccountId();
-        if ($sharedAccountId !== null) {
-            $userdata = DB::getInstance()->query('SELECT `pulse_rest` FROM `' . PREFIX . 'user` WHERE `accountid`="' . $sharedAccountId . '" AND `pulse_rest` > 0 ORDER BY `time` DESC LIMIT 1')->fetch();
-        } else {
-            $userdata = DB::getInstance()->query('SELECT `pulse_rest` FROM `' . PREFIX . 'user` WHERE `pulse_rest` > 0 AND accountid = ' . SessionAccountHandler::getId() . ' ORDER BY `time` DESC LIMIT 1')->fetch();
-        }
+        $userdata = DB::getInstance()->query('SELECT `pulse_rest` FROM `' . PREFIX . 'user` WHERE `pulse_rest` > 0 AND accountid = ' . SessionAccountHandler::getId() . ' ORDER BY `time` DESC LIMIT 1')->fetch();
 
         if ($userdata === false) {
             return 60;

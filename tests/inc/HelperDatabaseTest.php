@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Tests\DatabaseTestCase;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -56,6 +59,27 @@ final class HelperDatabaseTest extends DatabaseTestCase
         $this->DB->exec('INSERT INTO `' . PREFIX . 'user` (`time`, `pulse_max`, `accountid`) VALUES (2000000000, 190, ' . $accountId . ')');
 
         $this->assertSame(190, $this->invokePrivateCalculationMethod('calculateHFmax'));
+    }
+
+    public function testHeartRatesAreReadForTheSharedAthlete(): void
+    {
+        $sharedAccountId = 1;
+        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'user` (`time`, `pulse_max`, `pulse_rest`, `accountid`) VALUES (1700000000, ?, ?, ?)');
+        $insert->execute([196, 54, 0]);
+        $insert->execute([183, 47, $sharedAccountId]);
+
+        $request = SymfonyRequest::create('/athlete/shared');
+        $request->attributes->set(SharedAthleteRequest::ACCOUNT_ID_ATTRIBUTE, $sharedAccountId);
+
+        $requestStack = new RequestStack([$request]);
+        Request::setRequestStack($requestStack);
+
+        try {
+            $this->assertSame(183, $this->invokePrivateCalculationMethod('calculateHFmax'));
+            $this->assertSame(47, $this->invokePrivateCalculationMethod('calculateHFrest'));
+        } finally {
+            $requestStack->pop();
+        }
     }
 
     public function testCalculateHFrestReturnsSixtyWhenAccountHasNoUserData(): void

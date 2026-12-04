@@ -8,7 +8,6 @@
 namespace Runalyze\Configuration;
 
 use DB;
-use Request;
 use Runalyze\Parameter;
 
 /**
@@ -30,6 +29,8 @@ abstract class Category
      */
     private ?int $UserID = null;
 
+    private bool $readOnly = false;
+
     /**
      * To load values from database, make sure to call
      * <code>$Category->setUserID($id);</code>
@@ -47,8 +48,10 @@ abstract class Category
     /**
      * @param array $data values from database
      */
-    final public function setUserID(?int $id, ?array $data = null): void
+    final public function setUserID(?int $id, ?array $data = null, bool $readOnly = false): void
     {
+        $this->readOnly = $readOnly;
+
         if ($id !== $this->UserID && $id >= 0) {
             $this->UserID = $id;
             $this->loadValues($data);
@@ -160,7 +163,7 @@ abstract class Category
 
     final protected function updateValue(Handle $Handle): void
     {
-        if ($this->hasUserID() && ! Request::isOnSharedPage()) {
+        if ($this->hasUserID() && ! $this->readOnly) {
             $where = '`accountid`=' . $this->userID();
             $where .= ' AND `key`=' . DB::getInstance()->escape($Handle->key());
 
@@ -208,7 +211,7 @@ abstract class Category
             }
         }
 
-        if (! Request::isOnSharedPage() && $this->hasUserID()) {
+        if ($this->hasUserID() && ! $this->readOnly) {
             $this->correctDatabaseFor($KeysInDatabase);
         }
     }
