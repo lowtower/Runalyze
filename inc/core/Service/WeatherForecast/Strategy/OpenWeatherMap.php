@@ -4,6 +4,7 @@ namespace Runalyze\Service\WeatherForecast\Strategy;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
@@ -44,6 +45,7 @@ class OpenWeatherMap implements StrategyInterface, LoggerAwareInterface, LastExc
         protected string $ApiKey,
         protected ?string $Proxy,
         protected Client $HttpClient,
+        #[WithMonologChannel('external_services')]
         ?LoggerInterface $logger = null,
         ?int $maxAgeInSeconds = null
     ) {
