@@ -115,6 +115,9 @@ class CreateNotificationCommand extends Command
         return true;
     }
 
+    /**
+     * @param string[] $lang
+     */
     protected function validateLanguage(array $lang): bool
     {
         return array_reduce(
@@ -124,6 +127,9 @@ class CreateNotificationCommand extends Command
         );
     }
 
+    /**
+     * @param string[] $accountIds
+     */
     protected function validateAccountIds(array $accountIds): bool
     {
         return array_reduce(
@@ -146,6 +152,9 @@ class CreateNotificationCommand extends Command
         );
     }
 
+    /**
+     * @param string[] $accountIds
+     */
     protected function insertSingleNotifications(Notification $notification, array $accountIds): int
     {
         /** @var NotificationRepository $notificationRepository */
@@ -171,6 +180,8 @@ class CreateNotificationCommand extends Command
     }
 
     /**
+     * @param string[] $lang
+     * @param string[] $excludeLang
      * @param mixed $lastActionBefore
      * @param mixed $lastActionAfter
      * @param mixed $registrationBefore
@@ -203,6 +214,8 @@ class CreateNotificationCommand extends Command
     }
 
     /**
+     * @param string[] $lang
+     * @param string[] $excludeLang
      * @param mixed $lastActionBefore
      * @param mixed $lastActionAfter
      * @param mixed $registrationBefore

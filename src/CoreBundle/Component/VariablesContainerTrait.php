@@ -6,6 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Component;
 
 trait VariablesContainerTrait
 {
+    /**
+     * @var array<string, mixed>
+     */
     protected array $Variables = [];
 
     public function set(string $key, mixed $value): void

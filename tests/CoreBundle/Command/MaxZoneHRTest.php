@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
+use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -50,9 +51,13 @@ final class MaxZoneHRTest extends TestCase
         return $activity;
     }
 
-    private function createContainer(?int $maxHeartRateUser, int $timestamp): StubActivityDataContainer
+    private function createContainer(?int $maxHeartRateUser, int $timestamp): ActivityDataContainer
     {
-        return new StubActivityDataContainer($maxHeartRateUser, $timestamp);
+        $container = new ActivityDataContainer();
+        $container->ActivityData->MaxHeartRateUser = $maxHeartRateUser;
+        $container->Metadata->setTimestamp($timestamp);
+
+        return $container;
     }
 
     public function testIsCollectedIsFalseInitially(): void
@@ -156,49 +161,6 @@ final class MaxZoneHRTest extends TestCase
 
         $this->assertSame(200, $maxZoneHR->MaxHR);
         $this->assertSame(1_700_000_000, $maxZoneHR->Time);
-    }
-}
-
-/**
- * Minimal stand-in for the real activity data container. We only know its
- * shape from how it's used in the codebase
- * ($container->ActivityData->MaxHeartRateUser,
- * $container->Metadata->getTimestamp()); the actual
- * Runalyze\Parser\Activity\Common\Data\ActivityDataContainer class wasn't
- * provided, so this deliberately minimal stub only implements the two
- * accessors MaxZoneHR::collect() actually reads.
- */
-final class StubActivityDataContainer
-{
-    public StubActivityDataForZoneHR $ActivityData;
-
-    public StubMetadataForZoneHR $Metadata;
-
-    public function __construct(
-        ?int $maxHeartRateUser,
-        int $timestamp
-    ) {
-        $this->ActivityData = new StubActivityDataForZoneHR($maxHeartRateUser);
-        $this->Metadata = new StubMetadataForZoneHR($timestamp);
-    }
-}
-
-final class StubActivityDataForZoneHR
-{
-    public function __construct(
-        public ?int $MaxHeartRateUser
-    ) {}
-}
-
-final readonly class StubMetadataForZoneHR
-{
-    public function __construct(
-        private int $timestamp
-    ) {}
-
-    public function getTimestamp(): int
-    {
-        return $this->timestamp;
     }
 }
 

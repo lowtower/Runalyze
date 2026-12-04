@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Configuration\Category\Trimp as LegacyTrimp;
+
+/**
+ * @extends AbstractCategory<LegacyTrimp>
+ */
 class Trimp extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [
@@ -18,6 +26,6 @@ class Trimp extends AbstractCategory
 
     protected function getLegacyCategoryName(): string
     {
-        return \Runalyze\Configuration\Category\Trimp::class;
+        return LegacyTrimp::class;
     }
 }

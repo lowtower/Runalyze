@@ -2,6 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Model\Equipment;
 
+use Runalyze\Bundle\CoreBundle\Entity\Equipment;
+
 class EquipmentStatistics
 {
     /**
@@ -9,6 +11,9 @@ class EquipmentStatistics
      */
     protected array $Equipments;
 
+    /**
+     * @param array<array{0: Equipment, num: int|numeric-string|null, max_pace: float|int|numeric-string|null, max_distance: float|int|numeric-string|null}> $queryResult
+     */
     public function __construct(array $queryResult)
     {
         $activeEquipment = [];

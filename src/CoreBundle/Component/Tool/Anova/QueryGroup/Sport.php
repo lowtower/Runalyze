@@ -15,6 +15,9 @@ class Sport implements QueryGroupInterface
         $queryBuilder->addSelect(sprintf('%s.id as %s', $sportAlias, $as));
     }
 
+    /**
+     * @return array<int|string, string>
+     */
     public function loadAllGroups(EntityManager $entityManager, Account $account, AnovaData $anovaData): array
     {
         $groups = [];

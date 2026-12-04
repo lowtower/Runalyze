@@ -6,6 +6,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
+use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\User;
@@ -61,7 +62,7 @@ class MaxZoneHR
         $this->import = $bool->value();
     }
 
-    public function collect(object|string $activity, $container): void
+    public function collect(object|string $activity, ActivityDataContainer $container): void
     {
         // used this HR if
         // 1. import is allowed by configuration (=IMPORT_MAX_HR_USER)
@@ -70,7 +71,7 @@ class MaxZoneHR
         if ($this->import
             && method_exists($activity, 'getSport') && $activity->getSport()
                 ->isMain()
-            && isset($container->ActivityData->MaxHeartRateUser)
+            && $container->ActivityData->MaxHeartRateUser !== null
             && $container->ActivityData->MaxHeartRateUser > $this->MaxHR) {
             $this->MaxHR = $container->ActivityData->MaxHeartRateUser;
             $this->Time = $container->Metadata->getTimestamp();
@@ -89,9 +90,14 @@ class ActivityBulkImportCommand extends Command
     // move files after import to "this"-folder
     private ?string $moveFolder = null;
 
+    /**
+     * @var array<string, string> File names mapped to error messages.
+     */
     protected array $FailedImports = [];
 
-    // 2 dim-array with 1-Idx=sportId & 2-Idx=Equipment
+    /**
+     * @var array<int|string, list<Equipment>> Equipment grouped by sport ID.
+     */
     private array $sportEquipment = [];
 
     public function __construct(

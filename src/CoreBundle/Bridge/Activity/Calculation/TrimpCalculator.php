@@ -33,6 +33,9 @@ class TrimpCalculator
         $activity->setTrimp($value);
     }
 
+    /**
+     * @return array<int, int|float|null> Heart rate in bpm mapped to duration in seconds.
+     */
     protected function getHeartRateHistogram(Training $activity): array
     {
         if ($activity->hasTrackdata() && $activity->getTrackdata()->hasHeartrate() && $activity->getTrackdata()->hasTime()) {
@@ -45,7 +48,7 @@ class TrimpCalculator
         ];
     }
 
-    protected function checkIfValueIsOutOfRange(?int &$value, Training $activity)
+    protected function checkIfValueIsOutOfRange(?int &$value, Training $activity): void
     {
         if ($value !== null) {
             if ($value > $this->MaximalTrimp) {

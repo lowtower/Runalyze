@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class RouteTest extends \PHPUnit\Framework\TestCase
 {
     protected Route $Route;
@@ -65,5 +66,31 @@ final class RouteTest extends \PHPUnit\Framework\TestCase
         );
 
         $this->assertFalse($this->Route->areMinMaxGeohashSynchronized());
+    }
+
+    public function testCoordinatesAreEmptyWithoutGeohashes(): void
+    {
+        $this->assertSame([[], []], $this->Route->getLatitudesAndLongitudes());
+        $this->assertSame([], $this->Route->getLatitudes());
+        $this->assertSame([], $this->Route->getLongitudes());
+    }
+
+    public function testCorrectedElevationsTakePrecedenceAndPreserveMissingSamples(): void
+    {
+        $original = [100, 105.5, null, 110];
+        $corrected = [101, null, 107.5, 111];
+
+        $this->Route->setElevationsOriginal($original);
+
+        $this->assertSame($original, $this->Route->getElevations());
+
+        $this->Route->setElevationsCorrected($corrected);
+
+        $this->assertSame($corrected, $this->Route->getElevations());
+        $this->assertSame($original, $this->Route->getElevationsOriginal());
+
+        $this->Route->setElevationsCorrected();
+
+        $this->assertSame($original, $this->Route->getElevations());
     }
 }

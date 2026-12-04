@@ -9,7 +9,7 @@ class ElevationsRecalculator
     protected int $NumberOfRoutes = 0;
 
     /**
-     * @var array calculated elevations
+     * @var array<int, array{int, int, int}> Route ID to total, ascent and descent in metres.
      */
     protected array $Results = [];
 
@@ -81,7 +81,7 @@ class ElevationsRecalculator
     }
 
     /**
-     * @return array 'activityid' => array('total', 'up', 'down')
+     * @return array<int, array{int, int, int}> Route ID to total, ascent and descent in metres.
      */
     public function results(): array
     {

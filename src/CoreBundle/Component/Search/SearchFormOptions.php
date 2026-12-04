@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
+use SortDirection;
 
 final readonly class SearchFormOptions
 {
@@ -40,7 +41,7 @@ final readonly class SearchFormOptions
             ->from($entityClass, 'choice')
             ->where('IDENTITY(choice.account) = :accountId')
             ->setParameter('accountId', $accountId)
-            ->orderBy('choice.id', 'ASC')
+            ->orderBy('choice.id', SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
 

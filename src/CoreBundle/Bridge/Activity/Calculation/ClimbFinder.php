@@ -36,7 +36,9 @@ class ClimbFinder
     }
 
     /**
-     * @param array<int, mixed> $indices
+     * @param list<int> $indices
+     * @param list<int|float> $distances [km]
+     * @param list<int|float> $elevations [m]
      */
     protected function createClimbsForIndices(array $indices, array $distances, array $elevations): ClimbCollection
     {
@@ -67,6 +69,10 @@ class ClimbFinder
         return $climbs;
     }
 
+    /**
+     * @param list<int|float> $distances [km]
+     * @param list<int|float> $elevations [m]
+     */
     protected function getClimbProfileFor(array $distances, array $elevations): ClimbProfile
     {
         return ClimbProfile::getClimbProfileFor($distances, $elevations, self::EPSILON_FOR_CLIMB_PROFILE);

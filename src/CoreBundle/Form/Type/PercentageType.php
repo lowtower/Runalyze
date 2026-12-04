@@ -10,6 +10,10 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @extends AbstractType<int|float|numeric-string|null>
+ * @implements DataTransformerInterface<int|float|numeric-string|null, string|null>
+ */
 class PercentageType extends AbstractType implements DataTransformerInterface
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void

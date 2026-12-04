@@ -11,7 +11,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * ChoiceType for LapIntensity in the activity forms.
- * #TSC
+ * @extends AbstractTokenStorageAwareType<LapIntensity|null>
  */
 class ActivityLapIntensityChoiceType extends AbstractTokenStorageAwareType
 {

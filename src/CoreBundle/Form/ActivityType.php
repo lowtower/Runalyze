@@ -45,6 +45,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
+/**
+ * @extends AbstractType<Training>
+ */
 class ActivityType extends AbstractType
 {
     public function __construct(
@@ -302,6 +305,9 @@ class ActivityType extends AbstractType
         ]);
     }
 
+    /**
+     * @param FormInterface<*> $form
+     */
     protected function setStartCoordinates(FormInterface $form, Training $activity): void
     {
         $data = '';
@@ -327,6 +333,9 @@ class ActivityType extends AbstractType
         ]);
     }
 
+    /**
+     * @param FormInterface<*> $form
+     */
     protected function addDataSeriesRemoverFields(FormInterface $form, Training $activity): void
     {
         $choices = DataSeriesRemover::getChoicesForActivity($activity);

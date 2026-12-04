@@ -26,6 +26,9 @@ class GeohashArray extends Type
         return implode('|', GeohashLine::shorten($value));
     }
 
+    /**
+     * @return list<string>|null
+     */
     public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?array
     {
         if (is_resource($value)) {

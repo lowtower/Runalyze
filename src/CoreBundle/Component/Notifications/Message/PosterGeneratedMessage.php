@@ -29,7 +29,7 @@ class PosterGeneratedMessage implements MessageInterface
      */
     protected int $State;
 
-    public function __construct($state = self::STATE_SUCCESS)
+    public function __construct(int|string $state = self::STATE_SUCCESS)
     {
         $this->State = (int) $state;
     }

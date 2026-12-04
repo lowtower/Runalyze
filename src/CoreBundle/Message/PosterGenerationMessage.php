@@ -6,6 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Message;
 
 final readonly class PosterGenerationMessage
 {
+    /**
+     * @param string[] $types
+     */
     public function __construct(
         private int $accountId,
         private int $year,
@@ -29,6 +32,9 @@ final readonly class PosterGenerationMessage
         return $this->year;
     }
 
+    /**
+     * @return string[]
+     */
     public function getTypes(): array
     {
         return $this->types;

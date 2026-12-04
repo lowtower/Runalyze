@@ -10,6 +10,9 @@ use Runalyze\Bundle\CoreBundle\Repository\HrvRepository;
 #[ORM\Entity(repositoryClass: HrvRepository::class)]
 class Hrv implements AccountRelatedEntityInterface
 {
+    /**
+     * @var array<int, int|float|null>|null
+     */
     #[ORM\Column(name: 'data', type: 'pipe_array', nullable: true)]
     private ?array $data = null;
 
@@ -25,6 +28,9 @@ class Hrv implements AccountRelatedEntityInterface
     #[ORM\OneToOne(targetEntity: Training::class, inversedBy: 'hrv')]
     private Training $activity;
 
+    /**
+     * @param array<int, int|float|null>|null $data
+     */
     public function setData(?array $data = null): self
     {
         $this->data = $data;
@@ -32,6 +38,9 @@ class Hrv implements AccountRelatedEntityInterface
         return $this;
     }
 
+    /**
+     * @return array<int, int|float|null>|null
+     */
     public function getData(): ?array
     {
         return $this->data;

@@ -31,6 +31,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
+/**
+ * @extends AbstractType<Sport>
+ */
 class SportType extends AbstractType
 {
     public function __construct(
@@ -180,6 +183,10 @@ class SportType extends AbstractType
         }
     }
 
+    /**
+     * @param array<int|numeric-string> $usedInternalIds
+     * @return array<string, int>
+     */
     protected function getFilteredChoicesForInternalSportId(array $usedInternalIds, ?Sport $sport = null): array
     {
         $choicesWithIdsAsKeys = array_flip(SportProfile::getChoices());

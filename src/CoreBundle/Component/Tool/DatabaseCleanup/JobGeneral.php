@@ -55,7 +55,7 @@ class JobGeneral extends Job
         }
     }
 
-    protected function recalculateInternalConstants()
+    protected function recalculateInternalConstants(): void
     {
         \Helper::recalculateStartTime();
         \Helper::recalculateHFmaxAndHFrest();
@@ -63,7 +63,7 @@ class JobGeneral extends Job
         $this->addMessage(__('Internal constants have been refreshed.'));
     }
 
-    protected function recalculateEquipmentStatistics()
+    protected function recalculateEquipmentStatistics(): void
     {
         $Updater = new Equipment\StatisticsUpdater($this->PDO, $this->AccountId, $this->DatabasePrefix);
         $num = $Updater->run();
@@ -75,7 +75,7 @@ class JobGeneral extends Job
         }
     }
 
-    protected function recalculateVO2maxshape()
+    protected function recalculateVO2maxshape(): void
     {
         $oldValue = Configuration::Data()->vo2maxShape();
         $newValue = Configuration::Data()->recalculateVO2maxShape();
@@ -83,7 +83,7 @@ class JobGeneral extends Job
         $this->addSuccessMessage(__('VO<sub>2</sub>max shape'), number_format($oldValue, 1), number_format($newValue, 1));
     }
 
-    protected function recalculateVO2maxcorrector()
+    protected function recalculateVO2maxcorrector(): void
     {
         $oldValue = Configuration::Data()->vo2maxCorrector();
         $newValue = Configuration::Data()->recalculateVO2maxCorrector();
@@ -91,7 +91,7 @@ class JobGeneral extends Job
         $this->addSuccessMessage(__('VO<sub>2</sub>max corrector'), number_format($oldValue, 4), number_format($newValue, 4));
     }
 
-    protected function recalculateBasicEndurance()
+    protected function recalculateBasicEndurance(): void
     {
         $oldValue = Configuration::Data()->basicEndurance();
         BasicEndurance::recalculateValue();
@@ -100,7 +100,7 @@ class JobGeneral extends Job
         $this->addSuccessMessage(__('Marathon shape'), $oldValue, $newValue);
     }
 
-    protected function recalculateMaximalPerformanceValues()
+    protected function recalculateMaximalPerformanceValues(): void
     {
         $Data = Configuration::Data();
 
@@ -119,7 +119,7 @@ class JobGeneral extends Job
         $this->addSuccessMessage(__('Maximal TRIMP'), $oldTRIMP, $newTRIMP);
     }
 
-    protected function clearCache()
+    protected function clearCache(): void
     {
         \Cache::clean();
 

@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Configuration\Category\VO2max as LegacyVO2max;
+
+/**
+ * @extends AbstractCategory<LegacyVO2max>
+ */
 class VO2max extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [
@@ -66,13 +74,8 @@ class VO2max extends AbstractCategory
         return (int) $this->Variables['VO2MAX_CORRECTION_NEGATIVE_ELEVATION'];
     }
 
-    public function getLegacyCategory(): \Runalyze\Configuration\Category
-    {
-        return parent::getLegacyCategory();
-    }
-
     protected function getLegacyCategoryName(): string
     {
-        return \Runalyze\Configuration\Category\VO2max::class;
+        return LegacyVO2max::class;
     }
 }

@@ -25,11 +25,20 @@ The initial inventory of 165 findings was reduced to zero, confirmed by [CI run 
 
 ## Raise levels incrementally
 
-After level 5 coverage is complete, use scoped runs such as:
+Start with a dedicated level 6 inventory for `src/`, without the production baseline:
 
 ```sh
-vendor/bin/phpstan analyse --configuration=phpstan.dist.neon --level=6 src/
+docker compose exec -T app composer analyse:src:level6 -- --error-format=table -v
 ```
+
+For JSON output, warm the development cache separately:
+
+```sh
+docker compose exec -T app composer cache:dev:warmup
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-src-level-6.neon --error-format=json --no-progress > phpstan-src-level-6.json
+```
+
+The CI check is required and publishes the JSON artifact `phpstan-src-level-6-inventory` on success or failure. Both level 5 checks remain required. The initial 394 findings were reduced to zero, confirmed by [CI run 47442374063](https://github.com/lowtower/Runalyze/actions/runs/47442374063). The dedicated scope deliberately does not inherit the production baseline: existing level 5 findings in `src/` must be classified alongside newly exposed level 6 findings, not hidden. Promote clean scopes to required checks after resolving their findings.
 
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. A scoped configuration must not inherit unrelated baseline entries without accounting for unmatched diagnostics. Keep the existing global check active. Raise the global minimum only once all scopes pass the next level.
 
@@ -41,7 +50,7 @@ Classify findings, resolve them using native types, precise PHPDoc and existing 
 | lib/ | Yes | Not assessed | Not assessed |
 | plugins/ | Yes | Not assessed | Not assessed |
 | public/ | Yes | Not assessed | Not assessed |
-| src/ | Yes | Not assessed | Not assessed |
+| src/ | Yes | Required | Not assessed |
 | tests/ | Yes | Not assessed | Not assessed |
 | migrations/ (verify contents) | No | Not assessed | Not assessed |
 | Other first-party PHP entry points | Inventory required | Not assessed | Not assessed |

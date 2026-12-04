@@ -9,6 +9,9 @@ use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\FormBuilderInterface;
 
+/**
+ * @extends AbstractType<array<string, bool|string|null>>
+ */
 class DatabaseCleanupType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void

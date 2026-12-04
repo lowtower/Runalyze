@@ -1,12 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
+use Runalyze\Activity\LapIntensity;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataTransformerInterface;
 use Symfony\Component\Form\FormBuilderInterface;
 
+/**
+ * @extends AbstractType<Round|null>
+ * @implements DataTransformerInterface<Round|null, array{distance: float, duration: float, intensity: LapIntensity}|null>
+ */
 class ActivityRoundType extends AbstractType implements DataTransformerInterface
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -38,6 +45,9 @@ class ActivityRoundType extends AbstractType implements DataTransformerInterface
         $builder->addViewTransformer($this);
     }
 
+    /**
+     * @return array{distance: float, duration: float, intensity: LapIntensity}|null
+     */
     public function transform(mixed $value): ?array
     {
         if (! ($value instanceof Round)) {

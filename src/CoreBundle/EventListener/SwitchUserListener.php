@@ -19,6 +19,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\User\UserCheckerInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 use Symfony\Component\Security\Http\Event\SwitchUserEvent;
 use Symfony\Component\Security\Http\Firewall\AbstractListener;
@@ -34,6 +35,10 @@ class SwitchUserListener implements FirewallListenerInterface
 {
     private readonly string $providerKey;
 
+    /**
+     * @param UserProviderInterface<UserInterface> $provider
+     * @throws InvalidArgumentException
+     */
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly UserProviderInterface $provider,

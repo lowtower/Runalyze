@@ -26,6 +26,7 @@ class TrendAnalysisData
 
     /**
      * @param Sport[] $sports
+     * @param Type[] $types
      */
     public static function getDefault(array $sports, array $types): self
     {

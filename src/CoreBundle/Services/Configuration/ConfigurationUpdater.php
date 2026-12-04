@@ -87,6 +87,9 @@ class ConfigurationUpdater
         $this->updateInDataConfiguration($account, 'MAX_TRIMP', (string) $trimp);
     }
 
+    /**
+     * @param array<string, string> $values
+     */
     public function updatePrivacyDetails(Account $account, array $values): void
     {
         $list = $this->Manager->getList($account);

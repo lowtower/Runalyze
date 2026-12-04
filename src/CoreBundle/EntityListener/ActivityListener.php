@@ -3,7 +3,9 @@
 namespace Runalyze\Bundle\CoreBundle\EntityListener;
 
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -109,13 +111,13 @@ class ActivityListener
         $this->addStartTimeCheck($activity->getAccount(), $activity->getTime(), true);
     }
 
-    protected function setActivityIdIfEmpty(Training $activity)
+    protected function setActivityIdIfEmpty(Training $activity): void
     {
         $activity->getAdapter()
             ->setActivityIdIfEmpty();
     }
 
-    protected function checkRelatedEntitiesForConsistency(Training $activity, ?PreUpdateEventArgs $args = null)
+    protected function checkRelatedEntitiesForConsistency(Training $activity, ?PreUpdateEventArgs $args = null): void
     {
         if (! $args instanceof PreUpdateEventArgs || $args->hasChangedField('sport')) {
             $this->setSportIfEmpty($activity);
@@ -126,7 +128,7 @@ class ActivityListener
         }
     }
 
-    protected function setSportIfEmpty(Training $activity)
+    protected function setSportIfEmpty(Training $activity): void
     {
         if (! $activity->hasSport()) {
             /** @var Sport $mainSport */
@@ -140,7 +142,7 @@ class ActivityListener
         }
     }
 
-    protected function removeTypeIfInvalidForSport(Training $activity)
+    protected function removeTypeIfInvalidForSport(Training $activity): void
     {
         if ($activity->getType() instanceof Type && $activity->getType()->getSport()->getId() != $activity->getSport()->getId()) {
             $activity->setType();
@@ -155,13 +157,13 @@ class ActivityListener
         }
     }
 
-    protected function calculateEnergyConsumptionIfEmpty(Training $activity)
+    protected function calculateEnergyConsumptionIfEmpty(Training $activity): void
     {
         $activity->getAdapter()
             ->calculateEnergyConsumptionIfEmpty();
     }
 
-    protected function calculateTrimp(Training $activity)
+    protected function calculateTrimp(Training $activity): void
     {
         $dataConfiguration = $this->ConfigurationManager->getList($activity->getAccount())
             ->getData();
@@ -175,7 +177,7 @@ class ActivityListener
             );
     }
 
-    protected function calculateVO2max(Training $activity)
+    protected function calculateVO2max(Training $activity): void
     {
         if (! $activity->getAdapter()->isRunning()) {
             $activity->getAdapter()
@@ -196,42 +198,42 @@ class ActivityListener
             );
     }
 
-    protected function calculatePower(Training $activity)
+    protected function calculatePower(Training $activity): void
     {
         $activity->getAdapter()
             ->calculatePower();
     }
 
-    protected function calculateIfActivityWasAtNight(Training $activity)
+    protected function calculateIfActivityWasAtNight(Training $activity): void
     {
         $activity->getAdapter()
             ->calculateIfActivityWasAtNight();
     }
 
-    protected function calculateClimbScore(Training $activity)
+    protected function calculateClimbScore(Training $activity): void
     {
         $activity->getAdapter()
             ->calculateClimbScore();
     }
 
-    protected function calculateValuesForSwimming(Training $activity)
+    protected function calculateValuesForSwimming(Training $activity): void
     {
         $activity->getAdapter()
             ->calculateValuesForSwimming();
     }
 
-    protected function guessTimezoneBasedOnCoordinates(Training $activity)
+    protected function guessTimezoneBasedOnCoordinates(Training $activity): void
     {
         $activity->getAdapter()
             ->guessTimezoneBasedOnCoordinates($this->TimezoneLookup);
     }
 
-    protected function addStartTimeCheck(Account $account, int $timestamp, bool $isRemoved)
+    protected function addStartTimeCheck(Account $account, int $timestamp, bool $isRemoved): void
     {
         $this->RecalculationManager->addStartTimeCheck($account, $timestamp, $isRemoved);
     }
 
-    protected function scheduleRunningRelatedRecalculationsIfRequired(Training $activity)
+    protected function scheduleRunningRelatedRecalculationsIfRequired(Training $activity): void
     {
         if ($activity->getAdapter()->isRunning()) {
             if ($activity->getAdapter()->isRelevantForCurrentEffectiveVO2maxShape($this->getNumberOfDaysToConsiderForEffectiveVO2maxShape($activity->getAccount()))) {
@@ -244,7 +246,7 @@ class ActivityListener
         }
     }
 
-    protected function scheduleRunningRelatedRecalculationsIfRequiredForUpdate(Training $activity, PreUpdateEventArgs $args)
+    protected function scheduleRunningRelatedRecalculationsIfRequiredForUpdate(Training $activity, PreUpdateEventArgs $args): void
     {
         if ($this->updateRequiresEffectiveVO2maxShapeCalculation($activity, $args)) {
             $this->RecalculationManager->scheduleEffectiveVO2maxShapeCalculation($activity->getAccount());
@@ -355,7 +357,7 @@ class ActivityListener
         ;
     }
 
-    protected function addStatisticsToEquipment(Training $activity)
+    protected function addStatisticsToEquipment(Training $activity): void
     {
         $this->EquipmentRepository->updateEquipment(
             $activity->getEquipment()
@@ -365,7 +367,7 @@ class ActivityListener
         );
     }
 
-    protected function removeStatisticsFromEquipment(Training $activity)
+    protected function removeStatisticsFromEquipment(Training $activity): void
     {
         $this->EquipmentRepository->updateEquipment(
             $activity->getEquipment()
@@ -375,12 +377,15 @@ class ActivityListener
         );
     }
 
-    protected function recomputeOwnChangeSet(Training $activity, PreUpdateEventArgs $args)
+    /**
+     * @throws LogicException
+     */
+    protected function recomputeOwnChangeSet(Training $activity, PreUpdateEventArgs $args): void
     {
         $objectManager = $args->getObjectManager();
 
-        if (! $objectManager instanceof \Doctrine\ORM\EntityManagerInterface) {
-            throw new \LogicException('Expected Doctrine ORM EntityManagerInterface.');
+        if (! $objectManager instanceof EntityManagerInterface) {
+            throw new LogicException('Expected Doctrine ORM EntityManagerInterface.');
         }
 
         $metaData = $objectManager->getClassMetadata(Training::class);

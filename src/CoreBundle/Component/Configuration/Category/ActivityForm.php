@@ -5,8 +5,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Configuration\Category\ActivityForm as LegacyActivityForm;
 use Runalyze\Parameter\Application\DatabaseOrder;
 
+/**
+ * @extends AbstractCategory<LegacyActivityForm>
+ */
 class ActivityForm extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [

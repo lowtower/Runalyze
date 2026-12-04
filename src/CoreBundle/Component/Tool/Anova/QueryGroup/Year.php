@@ -16,6 +16,9 @@ class Year implements QueryGroupInterface
         $queryBuilder->addSelect(sprintf('YEAR(FROM_UNIXTIME(%s.time)) as %s', $alias, $as));
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function loadAllGroups(EntityManager $entityManager, Account $account, AnovaData $anovaData): array
     {
         $startYear = (int) $anovaData->getDateFrom()
