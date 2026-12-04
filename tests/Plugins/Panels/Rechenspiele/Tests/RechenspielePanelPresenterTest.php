@@ -7,6 +7,7 @@ namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -248,7 +249,7 @@ final class RechenspielePanelPresenterTest extends TestCase
         ?TrainingRepository $repository = null,
         array $pluginOptions = [],
         array $configurationOptions = [],
-        ?PluginConfigurationStorageInterface $storage = null
+        (PluginConfigurationStorageInterface&Stub)|null $storage = null
     ): RechenspielePanelPresenter {
         $repository ??= $this->createStub(TrainingRepository::class);
         $clock = $this->createStub(ClockInterface::class);

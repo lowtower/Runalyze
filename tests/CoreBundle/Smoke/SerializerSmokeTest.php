@@ -17,11 +17,6 @@ final class SerializerSmokeTest extends KernelTestCase
         $this->serializer = self::getContainer()->get('serializer');
     }
 
-    public function testSerializerInstantiatesCorrectly(): void
-    {
-        $this->assertNotNull($this->serializer);
-    }
-
     public function testSerializerCanSerializeSimpleObject(): void
     {
         $testData = new class() {

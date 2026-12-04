@@ -30,6 +30,7 @@ final class AbstractKernelTest extends \PHPUnit\Framework\TestCase
     public function testNonNumericKernelWidth(): void
     {
         $this->expectException(\TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid kernel width to verify type enforcement.)
         new AbstractKernelTest_MockTester('abc');
     }
 

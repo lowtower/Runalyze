@@ -93,6 +93,7 @@ final class FileImportResultCollectionTest extends TestCase
         $collection = new FileImportResultCollection();
 
         $this->expectException(InvalidArgumentException::class);
+        // @phpstan-ignore offsetAssign.valueType (Intentionally invalid input to verify runtime validation.)
         $collection[] = new stdClass();
     }
 

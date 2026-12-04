@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Model\Sport;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistic;
 use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
 
 final class SportStatisticsTest extends TestCase
@@ -122,7 +121,6 @@ final class SportStatisticsTest extends TestCase
         $statistics = new SportStatistics(new \DateTime(), [$row]);
         $result = $statistics->getStatisticFor($unknownSport);
 
-        $this->assertInstanceOf(SportStatistic::class, $result);
         $this->assertSame($unknownSport, $result->getSport());
         $this->assertNull($result->getNumberOfActivities());
         $this->assertNull($result->getTotalDistance());

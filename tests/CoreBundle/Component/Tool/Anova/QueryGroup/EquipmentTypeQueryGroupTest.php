@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryGroup;
 
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\QueryBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\EquipmentType as EquipmentTypeQueryGroup;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -13,9 +15,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 
+#[Group('default')]
 final class EquipmentTypeQueryGroupTest extends TestCase
 {
-    public function testConstructorCoercesWellFormedNumericStringToInteger(): void
+    public function testConstructorStoresProvidedId(): void
     {
         $queryGroup = new EquipmentTypeQueryGroup(42);
 
@@ -35,14 +38,25 @@ final class EquipmentTypeQueryGroupTest extends TestCase
         $this->assertSame(7, $property->getValue($queryGroup));
     }
 
-    public function testConstructorThrowsTypeErrorForNonIntegerId(): void
+    #[DataProvider('invalidIds')]
+    public function testConstructorThrowsTypeErrorForNonIntegerId(string|float|bool|null $id): void
     {
         $this->expectException(\TypeError::class);
 
-        new EquipmentTypeQueryGroup('invalid');
-        new EquipmentTypeQueryGroup(null);
-        new EquipmentTypeQueryGroup(1.0);
-        new EquipmentTypeQueryGroup(false);
+        // @phpstan-ignore argument.type (Intentionally invalid ID to verify strict type enforcement.)
+        new EquipmentTypeQueryGroup($id);
+    }
+
+    /**
+     * @return iterable<string, array{string|float|bool|null}>
+     */
+    public static function invalidIds(): iterable
+    {
+        yield 'non-numeric string' => ['invalid'];
+        yield 'numeric string' => ['42'];
+        yield 'null' => [null];
+        yield 'float' => [1.0];
+        yield 'boolean' => [false];
     }
 
     public function testAddSelectionToQueryBuildsExpectedJoinWhereAndDistinct(): void

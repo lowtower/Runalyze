@@ -49,7 +49,7 @@ final class LoginThrottlingTest extends AbstractFixturesAwareWebTestCase
 
     private function lastAuthenticationError(KernelBrowser $client): ?AuthenticationException
     {
-        $session = $client->getRequest()?->getSession();
+        $session = $client->getRequest()->getSession();
 
         $error = $session?->get(SecurityRequestAttributes::AUTHENTICATION_ERROR);
 

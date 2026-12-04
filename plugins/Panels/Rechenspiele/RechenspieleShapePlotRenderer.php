@@ -13,13 +13,13 @@ use Throwable;
 final readonly class RechenspieleShapePlotRenderer
 {
     /**
-     * @param array<string, float> $atl
-     * @param array<string, float> $ctl
-     * @param array<string, float> $tsb
-     * @param array<string, float> $trimp
-     * @param array<string, float> $vo2max
-     * @param array<string, float> $dailyVo2max
-     * @param array<string, int> $marathonShape
+     * @param array<int, float> $atl
+     * @param array<int, float> $ctl
+     * @param array<int, float> $tsb
+     * @param array<int, float> $trimp
+     * @param array<int, float> $vo2max
+     * @param array<int, float> $dailyVo2max
+     * @param array<int, int> $marathonShape
      * @return array{plot_id: string, html: string, javascript: string}
      *
      * @throws Throwable if plot output fails

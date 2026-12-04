@@ -27,13 +27,13 @@ final class GradientCalculatorTest extends TestCase
         $this->calculator = new GradientCalculator();
     }
 
-    private function configureTrackdata(Trackdata $trackData, bool $hasDistance): void
+    private function configureTrackdata(Trackdata&Stub $trackData, bool $hasDistance): void
     {
         $trackData->method('hasDistance')
             ->willReturn($hasDistance);
     }
 
-    private function configureRoute(Route $route, bool $hasElevations): void
+    private function configureRoute(Route&Stub $route, bool $hasElevations): void
     {
         $route->method('hasElevations')
             ->willReturn($hasElevations);

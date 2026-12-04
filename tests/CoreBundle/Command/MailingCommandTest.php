@@ -575,6 +575,8 @@ final class MailingCommandTest extends TestCase
      * @param Account[] $accounts
      * @param string[] $conditions
      * @param array<string, mixed> $parameters
+     * @param-out string[] $conditions
+     * @param-out array<string, mixed> $parameters
      */
     private function configureQueryResult(array $accounts, ?array &$conditions = null, ?array &$parameters = null): AccountRepository&MockObject
     {
