@@ -10,7 +10,7 @@ use Runalyze\Metrics\Common\UnitInterface;
 
 interface QueryValueInterface
 {
-    public function addSelectionToQuery(QueryBuilder $queryBuilder, string $alias, string $as);
+    public function addSelectionToQuery(QueryBuilder $queryBuilder, string $alias, string $as): void;
 
     public function getValueUnit(UnitSystem $unitSystem): UnitInterface;
 }
