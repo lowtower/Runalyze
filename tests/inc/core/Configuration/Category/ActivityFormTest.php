@@ -84,7 +84,6 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
 
     public function testCreationModeReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(ActivityCreationMode::class, $this->object->creationMode());
         $this->assertSame(ActivityCreationMode::UPLOAD, $this->object->creationMode()->value());
         $this->assertTrue($this->object->creationMode()->usesUpload());
     }
@@ -116,19 +115,16 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
 
     public function testOrderSportsReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(DatabaseOrder::class, $this->object->orderSports());
         $this->assertSame(DatabaseOrder::ASC, $this->object->orderSports()->value());
     }
 
     public function testOrderTypesReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(DatabaseOrder::class, $this->object->orderTypes());
         $this->assertSame(DatabaseOrder::ASC, $this->object->orderTypes()->value());
     }
 
     public function testOrderEquipmentReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(DatabaseOrder::class, $this->object->orderEquipment());
         $this->assertSame(DatabaseOrder::ASC, $this->object->orderEquipment()->value());
     }
 

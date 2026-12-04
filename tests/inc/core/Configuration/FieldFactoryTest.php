@@ -71,14 +71,14 @@ final class FieldFactoryTest extends TestCase
         $options = [
             'unit' => 'km',
             'size' => '',
-            'css' => '',
-            'layout' => '',
+            'css' => 'custom-class',
+            'layout' => 'w50',
         ];
 
-        // Must not throw, even though setUnit() does not exist on this fixture.
         $this->callSetAttributesToField($field, $options);
 
-        $this->assertTrue(true);
+        $this->assertSame(['custom-class'], $this->getLayoutClasses($field));
+        $this->assertSame('w50', $this->getLayout($field));
     }
 
     public function testSetAttributesToFieldSkipsSetUnitWhenOptionIsEmpty(): void
@@ -117,13 +117,14 @@ final class FieldFactoryTest extends TestCase
         $options = [
             'unit' => '',
             'size' => 'small',
-            'css' => '',
-            'layout' => '',
+            'css' => 'custom-class',
+            'layout' => 'w50',
         ];
 
         $this->callSetAttributesToField($field, $options);
 
-        $this->assertTrue(true);
+        $this->assertSame(['custom-class'], $this->getLayoutClasses($field));
+        $this->assertSame('w50', $this->getLayout($field));
     }
 
     public function testSetAttributesToFieldAddsLayoutClassWhenCssNonEmpty(): void
