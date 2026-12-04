@@ -62,7 +62,9 @@ final class RouteNameEvalOsmTest extends TestCase
 
     private OsmCsvDataCollection&Stub $coll;
 
-    /** @var ArrayObject<int, HistoryEntry> */
+    /**
+     * @var ArrayObject<int, HistoryEntry>
+     */
     private ArrayObject $history;
 
     protected function setUp(): void
