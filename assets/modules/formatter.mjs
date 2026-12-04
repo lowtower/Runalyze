@@ -1,4 +1,6 @@
-Runalyze.Formatter = (function($, common){
+import * as commonModule from './common.mjs';
+
+export function createFormatter({ common = commonModule, getMoment = () => globalThis.moment } = {}) {
 
     var paceUnits = [
         { appendix: 'min/km', factor: 1.0, isDecimal: false },
@@ -43,6 +45,7 @@ Runalyze.Formatter = (function($, common){
     };
 
     self.formatRaceDuration = function(s) {
+        const moment = getMoment();
         if (s >= 3600) {
             return moment.duration(s, "seconds").format("h:mm:ss");
         } else if (s >= 600) {
@@ -90,4 +93,4 @@ Runalyze.Formatter = (function($, common){
     };
 
     return self;
-})(jQuery, Runalyze.Common);
+}
