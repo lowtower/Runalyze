@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\InputBag;
 
 final class SumPlotFactory
 {
+    /**
+     * @param InputBag<covariant string|int|float|bool|null> $query
+     */
     public function create(int $accountId, InputBag $query, string $navigationUrl): PlotSumData
     {
         if ($query->getString('type') === 'week') {

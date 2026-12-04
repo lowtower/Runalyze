@@ -23,6 +23,9 @@ final readonly class SharedAthleteStatisticsProvider
         private RaceStatisticsSettings $settings
     ) {}
 
+    /**
+     * @return array{totals: array<int, int>, distances: list<array{label: string, cells: array<int, array{count: int, time: string, best: bool}>}>}|null
+     */
     public function getRaceYearComparison(Account $account): ?array
     {
         $repository = $this->doctrine->getRepository(Plugin::class);
