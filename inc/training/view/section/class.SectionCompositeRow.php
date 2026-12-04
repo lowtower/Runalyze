@@ -42,8 +42,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
                 new Leaflet\Activity(
                     'route-' . $this->Context->activity()->id(),
                     $this->Context->route(),
-                    $this->Context->trackdata()
-                    ,
+                    $this->Context->trackdata(),
                     translator: $this->translator
                 )
             );

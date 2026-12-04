@@ -425,8 +425,7 @@ class Dataview
             $Activity->weather()
                 ->windSpeed(),
             new Temperature($Activity->weather()->temperature()->value(), translator: $this->translator),
-            round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1)
-            ,
+            round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1),
             $this->translator
         ));
     }
@@ -436,8 +435,7 @@ class Dataview
         return $this->object($this->HeatIndex, fn (Activity\Entity $Activity): \Runalyze\Data\Weather\HeatIndex => new HeatIndex(
             new Temperature($Activity->weather()->temperature()->value(), translator: $this->translator),
             $Activity->weather()
-                ->humidity()
-            ,
+                ->humidity(),
             $this->translator
         ));
     }
