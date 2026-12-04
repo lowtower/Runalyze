@@ -213,6 +213,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
     {
         $sport = new Sport();
         $sport->setInternalSportId(SportProfile::RUNNING);
+
         $this->Activity->setSport($sport);
         $this->Activity->setDistance(3.6);
         $this->Activity->setS(1800);
