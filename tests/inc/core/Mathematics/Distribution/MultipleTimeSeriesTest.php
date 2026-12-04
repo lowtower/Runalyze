@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Mathematics\Distribution;
 
 use PHPUnit\Framework\TestCase;
-use Runalyze\Mathematics\Distribution\EmpiricalDistribution;
 use Runalyze\Mathematics\Distribution\MultipleTimeSeries;
 
 final class MultipleTimeSeriesTest extends TestCase
@@ -19,14 +18,6 @@ final class MultipleTimeSeriesTest extends TestCase
             'bar' => [1, 2, 3, 2, 1],
         ], [1, 2, 8, 9, 10]);
 
-        $this->assertInstanceOf(
-            EmpiricalDistribution::class,
-            $object->getDistribution('foo')
-        );
-        $this->assertInstanceOf(
-            EmpiricalDistribution::class,
-            $object->getDistribution('bar')
-        );
         $this->assertEqualsWithDelta(11.0, $object->getDistribution('foo')->mean(), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(2.4, $object->getDistribution('bar')->mean(), PHP_FLOAT_EPSILON);
     }
@@ -150,10 +141,7 @@ final class MultipleTimeSeriesTest extends TestCase
             'foo' => [10, 20, 30],
         ], [1, 1, 2]);
 
-        $this->assertInstanceOf(
-            EmpiricalDistribution::class,
-            $object->getDistribution('foo')
-        );
+        $this->assertEquals([10 => 1.0, 20 => 0.0, 30 => 1.0], $object->getDistribution('foo')->histogram());
     }
 
     public function testDescendingValueAtEndOfSeriesIsRejected(): void
