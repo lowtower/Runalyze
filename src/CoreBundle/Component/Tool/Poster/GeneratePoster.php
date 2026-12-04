@@ -34,13 +34,14 @@ class GeneratePoster
         return $this->projectDir . '/var/poster/';
     }
 
-    protected function generateRandomFileName(string $athlete, string $year)
+    protected function generateRandomFileName(string $athlete, string $year): void
     {
         $this->Filename = md5($athlete . $year . time()) . '.svg';
     }
 
     /**
      * @return string path to generated file
+     * @throws ProcessFailedException
      */
     public function generate(): string
     {

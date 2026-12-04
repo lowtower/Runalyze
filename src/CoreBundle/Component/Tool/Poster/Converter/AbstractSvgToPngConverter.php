@@ -6,6 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Converter;
 
 abstract class AbstractSvgToPngConverter
 {
+    /**
+     * @var list<string>
+     */
     protected array $Parameter = [];
 
     protected string $Command;
@@ -13,12 +16,12 @@ abstract class AbstractSvgToPngConverter
     /**
      * @param int|string $height [px]
      */
-    abstract public function setHeight($height);
+    abstract public function setHeight($height): void;
 
     /**
      * @param int|string $width [px]
      */
-    abstract public function setWidth($width);
+    abstract public function setWidth($width): void;
 
     /**
      * @param string $source absolute path to source file
