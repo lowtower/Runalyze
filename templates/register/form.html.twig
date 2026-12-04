@@ -6,9 +6,6 @@ $(function(){
 document.getElementById("registration_textTimezone").value = moment.tz.guess();
 });
 
-function reveal_pass(flag){
-    document.getElementById("registration_plainPassword").setAttribute("type", flag ? "text" : "password");
-}
 </script>
 <style>.input-with-unit input { padding-right: 2px; } .input-with-unit .input-unit:hover { color: inherit; } .input-unit { cursor: pointer; }</style>
 
@@ -22,7 +19,7 @@ function reveal_pass(flag){
         {{ form_label(form.plainPassword) }}
         <span class="input-with-unit">
             {{ form_widget(form.plainPassword) }}
-            <span class="input-unit" onmousedown="reveal_pass(true)" onmouseup="reveal_pass(false)"><i class="fa fa-fw fa-eye"></i></span>
+            <span class="input-unit" role="button" tabindex="0" aria-label="{{ 'Show password'|trans }}" data-password-reveal="{{ form.plainPassword.vars.id }}"><i class="fa fa-fw fa-eye" aria-hidden="true"></i></span>
         </span>
         {{ form_errors(form.plainPassword) }}
     </div>
