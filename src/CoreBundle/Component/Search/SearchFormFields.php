@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
-use DB;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Data\Weather\Condition;
@@ -20,11 +19,12 @@ use Runalyze\Dataset\Keys;
 class SearchFormFields
 {
     /**
+     * @param array<string, array<int, string>> $options
      * @param array<string, mixed> $filters
      */
     public function __construct(
         private readonly RunalyzeConfigurationList $configuration,
-        private readonly int $accountId,
+        private readonly array $options,
         private readonly array $filters
     ) {}
 
@@ -33,7 +33,7 @@ class SearchFormFields
      */
     public function fields(): array
     {
-        return [$this->sportField(), $this->timeRangeField(), $this->sortField(), $this->chosenField('typeid', 'type', 'name', __('Type'), __('Choose activity type(s)')), $this->weatherField(), $this->chosenField('equipmentid', 'equipment', 'name', __('Equipment'), __('Choose equipment')), $this->chosenField('tagid', 'tag', 'tag', __('Tag'), __('Choose tag')), $this->notesField(), $this->numericConditionField('distance', __('Distance'), $this->configuration->getGeneral()->getDistanceUnitSystem()->distanceUnit()), $this->numericConditionField('elevation', __('Elevation'), $this->configuration->getGeneral()->getDistanceUnitSystem()->elevationUnit()), $this->stringConditionField('route', __('Route')), $this->durationConditionField('s', __('Duration')), $this->numericConditionField('gradient', __('Gradient'), '%'), $this->stringConditionField('title', __('Title')), $this->numericConditionField('pace', __('Pace'), '/km'), $this->numericConditionField('cadence', __('Cadence'), 'spm'), $this->stringConditionField('partner', __('Partner')), $this->numericConditionField('pulse_avg', __('avg. HR'), 'bpm'), $this->numericConditionField('stride_length', __('Stride length'), $this->configuration->getGeneral()->getDistanceUnitSystem()->strideLengthUnit()), $this->booleanField('is_public', __('Is public')), $this->numericConditionField('pulse_max', __('max. HR'), 'bpm'), $this->numericConditionField('power', __('Power'), 'W'), $this->booleanField('is_race', __('Is race')), $this->numericConditionField('pulse_avg_active', __('avg. HR') . ' active', 'bpm'), $this->numericConditionField(
+        return [$this->sportField(), $this->timeRangeField(), $this->sortField(), $this->chosenField('typeid', $this->options['type'], __('Type'), __('Choose activity type(s)')), $this->weatherField(), $this->chosenField('equipmentid', $this->options['equipment'], __('Equipment'), __('Choose equipment')), $this->chosenField('tagid', $this->options['tag'], __('Tag'), __('Choose tag')), $this->notesField(), $this->numericConditionField('distance', __('Distance'), $this->configuration->getGeneral()->getDistanceUnitSystem()->distanceUnit()), $this->numericConditionField('elevation', __('Elevation'), $this->configuration->getGeneral()->getDistanceUnitSystem()->elevationUnit()), $this->stringConditionField('route', __('Route')), $this->durationConditionField('s', __('Duration')), $this->numericConditionField('gradient', __('Gradient'), '%'), $this->stringConditionField('title', __('Title')), $this->numericConditionField('pace', __('Pace'), '/km'), $this->numericConditionField('cadence', __('Cadence'), 'spm'), $this->stringConditionField('partner', __('Partner')), $this->numericConditionField('pulse_avg', __('avg. HR'), 'bpm'), $this->numericConditionField('stride_length', __('Stride length'), $this->configuration->getGeneral()->getDistanceUnitSystem()->strideLengthUnit()), $this->booleanField('is_public', __('Is public')), $this->numericConditionField('pulse_max', __('max. HR'), 'bpm'), $this->numericConditionField('power', __('Power'), 'W'), $this->booleanField('is_race', __('Is race')), $this->numericConditionField('pulse_avg_active', __('avg. HR') . ' active', 'bpm'), $this->numericConditionField(
             $this->configuration->getVO2max()->useCorrectionForElevation() ? 'vo2max_with_elevation' : 'vo2max',
             'VO2max'
         ), $this->numericConditionField('vertical_oscillation', __('Vertical oscillation'), 'cm'), $this->booleanField('use_vo2max', __('Uses VO2max')), $this->numericConditionField('trimp', __('TRIMP')), $this->numericConditionField('vertical_ratio', __('Vertical ratio'), '%'), $this->booleanField('is_track', __('Track')), $this->numericConditionField('rpe', __('RPE')), $this->numericConditionField('groundcontact', __('Ground contact'), 'ms'), $this->numericConditionField('temperature', __('Temperature'), $this->configuration->getGeneral()->getTemperatureUnit()->unit()), $this->numericConditionField('kcal', __('Energy'), $this->configuration->getGeneral()->getEnergyUnit()->unit()), $this->numericConditionField('groundcontact_balance', __('Ground Contact Balance'), 'L%'), $this->numericConditionField('wind_speed', __('Wind Speed'), new WindSpeed()->unit()), $this->numericConditionField('fit_performance_condition', __('Performance condition')), $this->numericConditionField('fit_training_effect', __('(Aerob) Training Effect')), $this->numericConditionField('humidity', __('Humidity'), new Humidity()->unit()), $this->numericConditionField('fit_vo2max_estimate', 'VO2max (laut Datei)'), $this->numericConditionField('fit_recovery_time', Keys::get(Keys::FIT_RECOVERY_TIME)->label(), 'h'), $this->numericConditionField('pressure', __('Pressure'), new Pressure()->unit()), $this->numericConditionField('climb_score', __('Climb Score')), $this->numericConditionField('percentage_hilly', __('Percentage Hilly'), '%'), $this->numericConditionField('avg_respiration_rate', 'Respiration rate', 'brpm'), $this->multiEditorField(), $this->resultsPerPageField(), $this->submitField()];
@@ -44,7 +44,7 @@ class SearchFormFields
      */
     private function sportField(): array
     {
-        $options = $this->dbOptions('sport', 'name');
+        $options = $this->options['sport'];
 
         return [
             'kind' => 'multiselect',
@@ -92,40 +92,20 @@ class SearchFormFields
     }
 
     /**
+     * @param array<int, string> $options
      * @return array<string, mixed>
      */
-    private function chosenField(string $name, string $table, string $key, string $label, string $placeholder): array
+    private function chosenField(string $name, array $options, string $label, string $placeholder): array
     {
         return [
             'kind' => 'multiselect',
             'name' => $name,
             'label' => $label,
             'layout' => 'w50 with33erLabel',
-            'options' => $this->dbOptions($table, $key),
+            'options' => $options,
             'selected' => $this->filterArray($name),
             'placeholder' => $placeholder,
         ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function dbOptions(string $table, string $key): array
-    {
-        $options = [];
-
-        $result = DB::getInstance()->query(
-            'SELECT `id`, `' . $key . '` as `value` '
-            . 'FROM `' . PREFIX . $table . '` '
-            . 'WHERE `accountid`=' . $this->accountId . ' '
-            . 'ORDER BY `id` ASC'
-        )->fetchAll();
-
-        foreach ($result as $option) {
-            $options[(string) $option['id']] = (string) $option['value'];
-        }
-
-        return $options;
     }
 
     /**
