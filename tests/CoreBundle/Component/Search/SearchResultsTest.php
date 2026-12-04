@@ -117,6 +117,37 @@ final class SearchResultsTest extends DatabaseTestCase
         $this->assertSame([$ids[1], $ids[0]], $results->getIdsForMultiEditor());
     }
 
+    #[DataProvider('sortDirections')]
+    public function testSortDirectionUsesSupportedValues(string|array|null $order, bool $ascending): void
+    {
+        $sportId = 765432;
+        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)');
+        $ids = [];
+        foreach ([1700000000, 1700000001] as $timestamp) {
+            $insert->execute([self::ACCOUNT_ID, $sportId, $timestamp]);
+            $ids[] = (int) $this->DB->lastInsertId();
+        }
+
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportId,
+            'search-sort-order' => $order,
+        ]);
+
+        $this->assertSame($ascending ? $ids : array_reverse($ids), $results->getIdsForMultiEditor());
+    }
+
+    public static function sortDirections(): iterable
+    {
+        yield 'ascending' => ['ASC', true];
+        yield 'case-insensitive ascending' => [' asc ', true];
+        yield 'descending' => ['DESC', false];
+        yield 'missing direction' => [null, false];
+        yield 'unrecognized direction' => ['unknown', false];
+        yield 'array input' => [['ASC'], false];
+    }
+
     public function testVo2maxFilterAndSortUseTheAccountConfiguration(): void
     {
         $sportId = 765432;
