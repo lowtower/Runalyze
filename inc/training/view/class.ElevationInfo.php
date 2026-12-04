@@ -79,7 +79,7 @@ class ElevationInfo
 
     protected function displayHeader()
     {
-        echo HTML::h1(sprintf(__('Elevation calculation for: %s'), $this->Context->dataview()->titleWithComment()));
+        echo HTML::h1(sprintf(__('Elevation calculation for: %s'), $this->Context->titleWithComment()));
     }
 
     protected function displayStandardValues()

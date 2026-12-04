@@ -174,7 +174,7 @@ class Kml extends AbstractFileExporter
     protected function nameForKml(): string
     {
         return $this->Context->dataview()
-            ->date('Y-m-d') . ': ' . $this->Context->dataview()->titleWithComment();
+            ->date('Y-m-d') . ': ' . $this->Context->titleWithComment();
     }
 
     /**

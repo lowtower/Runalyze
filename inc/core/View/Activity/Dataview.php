@@ -25,7 +25,6 @@ use Runalyze\Data\Weather\HeatIndex;
 use Runalyze\Data\Weather\WindChillFactor;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity;
-use Runalyze\Model\Factory;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Util\LocalTime;
@@ -34,7 +33,6 @@ use Runalyze\View\Icon\EffectiveVO2maxIcon;
 use Runalyze\View\RpeColor;
 use Runalyze\View\Stresscolor;
 use SearchLink;
-use SessionAccountHandler;
 
 class Dataview
 {
@@ -72,28 +70,6 @@ class Dataview
         $value ??= $constructor($this->Activity);
 
         return $value;
-    }
-
-    public function titleByTypeOrSport(): string
-    {
-        $Factory = new Factory(SessionAccountHandler::getId());
-
-        if ($this->Activity->typeid() != 0) {
-            return $Factory->type($this->Activity->typeid())
-                ->name();
-        }
-
-        return $Factory->sport($this->Activity->sportid())
-            ->name();
-    }
-
-    public function titleWithComment(): string
-    {
-        if ($this->Activity->title() !== '') {
-            return $this->titleByTypeOrSport() . ': ' . $this->Activity->title();
-        }
-
-        return $this->titleByTypeOrSport();
     }
 
     /**
