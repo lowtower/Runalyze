@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
+use ArrayObject;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
@@ -98,16 +99,14 @@ final class RouteNameEvalOsmTest extends TestCase
 
     /**
      * @param array<int, ResponseInterface|Throwable> $responses
-     * @param array<int, array<string, mixed>> $historyContainer
+     * @param ArrayObject<int, array<string, mixed>>|null $historyContainer
      */
-    private function createClientWithResponses(array $responses, array &$historyContainer = [], bool $httpErrors = true): Client
+    private function createClientWithResponses(array $responses, ?ArrayObject $historyContainer = null, bool $httpErrors = true): Client
     {
-        $historyContainer = [];
+        $historyContainer ??= new ArrayObject();
         $mock = new MockHandler($responses);
         $stack = HandlerStack::create($mock);
         $stack->push(Middleware::history($historyContainer));
-        $this->assertIsArray($historyContainer);
-        $historyContainer = array_values($historyContainer);
 
         return new Client([
             'handler' => $stack,
@@ -117,9 +116,10 @@ final class RouteNameEvalOsmTest extends TestCase
     }
 
     /**
-     * @param \GuzzleHttp\Psr7\Response[]|\GuzzleHttp\Exception\RequestException[] $responses
+     * @param array<int, ResponseInterface|Throwable> $responses
+     * @param ArrayObject<int, array<string, mixed>>|null $historyContainer
      */
-    private function createServiceWithResponses(array $responses, array &$historyContainer = [], string $proxy = '', ?RouteNameEvalOsmRecordingLogger $logger = null): RouteNameEvalOsm
+    private function createServiceWithResponses(array $responses, ?ArrayObject $historyContainer = null, string $proxy = '', ?RouteNameEvalOsmRecordingLogger $logger = null): RouteNameEvalOsm
     {
         $client = $this->createClientWithResponses($responses, $historyContainer);
 
@@ -273,7 +273,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testEvaluateReturnsNullWhenHttpResponseBodyIsEmpty(): void
     {
-        $history = [];
+        $history = new ArrayObject();
         $service = $this->createServiceWithResponses([new Response(200, [], '')], $history);
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
@@ -353,7 +353,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestSendsPayloadAsRawBodyWithDataPrefix(): void
     {
-        $history = [];
+        $history = new ArrayObject();
         $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
 
         $this->invokeRequest($service, 1, 'my-payload-content');
@@ -363,7 +363,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestSendsUserAgentHeader(): void
     {
-        $history = [];
+        $history = new ArrayObject();
         $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
 
         $this->invokeRequest($service, 1, 'payload');
@@ -373,7 +373,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestIncludesProxyOptionWhenProxyIsConfigured(): void
     {
-        $history = [];
+        $history = new ArrayObject();
         $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history, '127.0.0.1:8080');
 
         $this->invokeRequest($service, 1, 'payload');
@@ -383,7 +383,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestOmitsProxyOptionWhenProxyIsEmpty(): void
     {
-        $history = [];
+        $history = new ArrayObject();
         $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
 
         $this->invokeRequest($service, 1, 'payload');
