@@ -511,25 +511,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$Cache', service('app.cache.activity_uploads'));
 
     $services->set(DarkSky::class)
-        ->arg('$ApiKey', '%app.darksky_api_key%')
-        ->tag('monolog.logger', [
-            'channel' => 'external_services',
-        ]);
+        ->arg('$ApiKey', '%app.darksky_api_key%');
 
     $services->set(OpenWeatherMap::class)
         ->arg('$ApiKey', '%app.openweathermap_api_key%')
         ->arg('$Proxy', '%app.weather_proxy%')
-        ->arg('$maxAgeInSeconds', '%app.weather_max_age_for_current_conditions%')
-        ->tag('monolog.logger', [
-            'channel' => 'external_services',
-        ]);
+        ->arg('$maxAgeInSeconds', '%app.weather_max_age_for_current_conditions%');
 
     $services->set(MeteostatNet::class)
         ->arg('$ApiKey', '%app.meteostatnet_api_key%')
-        ->arg('$Proxy', '%app.weather_proxy%')
-        ->tag('monolog.logger', [
-            'channel' => 'external_services',
-        ]);
+        ->arg('$Proxy', '%app.weather_proxy%');
 
     $services->alias(DatabaseCacheInterface::class, WeathercacheRepository::class);
 
