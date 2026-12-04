@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
@@ -18,7 +19,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 
 final class ActivityContextTest extends TestCase
 {
-    private function createTraining(): Training
+    private function createTraining(): Training&Stub
     {
         return $this->createStub(Training::class);
     }
