@@ -30,7 +30,7 @@ const OUT_FILE = path.resolve('public/assets/js/scripts.min.js');
 
 const jsFiles = [
   'assets/js/polyfill.js',
-  'public/vendor/jquery/dist/jquery.js',
+  'npm:jquery',
   'lib/jquery.metadata.js',
   'public/vendor/tablesorter/js/jquery.tablesorter.js',
   'public/vendor/tablesorter/addons/pager/jquery.tablesorter.pager.js',
@@ -123,7 +123,8 @@ function resolveFile(file) {
     const root = packageRoot(pkg);
     // d3 packages (v3+) expose their entry point as ESM; the classic-script
     // bundle needs the UMD dist build instead (assigns to window.d3).
-    const umd = path.join(root, 'dist', pkg + '.min.js');
+    // Use the full jQuery distribution, as in the original legacy bundle.
+    const umd = path.join(root, 'dist', pkg + (pkg === 'jquery' ? '.js' : '.min.js'));
     if (!fs.existsSync(umd)) {
       throw new Error('UMD build not found for ' + pkg + ' (expected ' + umd + ')');
     }
