@@ -2,6 +2,7 @@
 
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
+use Monolog\Attribute\WithMonologChannel;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
 use Runalyze\Service\ElevationCorrection\Exception\OverQueryLimitException;
 
@@ -9,6 +10,7 @@ use Runalyze\Service\ElevationCorrection\Exception\OverQueryLimitException;
  * @see https://developers.google.com/maps/documentation/elevation/?hl=de&csw=1
  * @see http://maps.googleapis.com/maps/api/elevation/json?locations=0,0&sensor=false
  */
+#[WithMonologChannel('external_services')]
 class GoogleMaps extends AbstractStrategyFromExternalAPI
 {
     use GuessUnknownValuesTrait;

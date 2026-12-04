@@ -3,6 +3,7 @@
 namespace Runalyze\Service\ElevationCorrection\Strategy;
 
 use GuzzleHttp\Client;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Runalyze\Service\ElevationCorrection\Exception\InvalidResponseException;
 use Runalyze\Service\ElevationCorrection\Exception\OverQueryLimitException;
@@ -19,6 +20,7 @@ use Runalyze\Service\ElevationCorrection\Exception\StrategyException;
  * @see http://www.geonames.org/export/credits.html
  * @see http://www.geonames.org/export/webservice-exception.html
  */
+#[WithMonologChannel('external_services')]
 class Geonames extends AbstractStrategyFromExternalAPI
 {
     use GuessUnknownValuesTrait;
