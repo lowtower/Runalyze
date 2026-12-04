@@ -31,7 +31,7 @@ class EquipmentUpdateSubscriber
         }
     }
 
-    protected function updateStatisticsForEquipment(Training $activity, PreUpdateEventArgs $args)
+    protected function updateStatisticsForEquipment(Training $activity, PreUpdateEventArgs $args): void
     {
         $newEquipment = [];
         $removedEquipment = [];
@@ -40,13 +40,13 @@ class EquipmentUpdateSubscriber
         $updates = $unitOfWork->getScheduledCollectionUpdates();
 
         foreach ($updates as $collection) {
-            /** @var PersistentCollection $collection */
             if (
                 $collection->isDirty() && $collection->getTypeClass()
                     ->getName() == Equipment::class
                 && $collection->getOwner() instanceof Training && $collection->getOwner()
                     ->getId() == $activity->getId()
             ) {
+                /** @var PersistentCollection<array-key, Equipment> $collection */
                 $newEquipment = $collection->getInsertDiff();
                 $removedEquipment = $collection->getDeleteDiff();
             }
