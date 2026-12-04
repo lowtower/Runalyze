@@ -106,7 +106,15 @@ class DefaultController extends AbstractPluginsAwareController
 
         if ($statistics->activityId !== null) {
             $context = new ActivityContext($statistics->activityId, $accountId);
-            $trainingView = new TrainingView($context, $this->shareMenu->links($context, $request));
+            /** @var TrainingRepository $repository */
+            $repository = $this->doctrine->getRepository(Training::class);
+            $time = $context->activity()->timestamp();
+            $trainingView = new TrainingView(
+                $context,
+                $this->shareMenu->links($context, $request),
+                $repository->getIdOfPreviousActivityForAccount($account, $statistics->activityId, $time),
+                $repository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time)
+            );
             $content = $this->renderView('activity/training_view.html.twig', $trainingView->templateData());
         } elseif ($statistics->pluginId !== null) {
             $fragmentRequest = $request->duplicate();
