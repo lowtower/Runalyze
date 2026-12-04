@@ -1,6 +1,5 @@
-"""Prepare candidate build configuration after the exact npm release has been identified."""
+"""Prepare candidate build configuration for the pinned npm compatibility candidate."""
 from pathlib import Path
-import sys
 
 build = Path("scripts/build-js.js")
 source = build.read_text()
