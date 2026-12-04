@@ -141,7 +141,11 @@ final class MultipleTimeSeriesTest extends TestCase
             'foo' => [10, 20, 30],
         ], [1, 1, 2]);
 
-        $this->assertEquals([10 => 1.0, 20 => 0.0, 30 => 1.0], $object->getDistribution('foo')->histogram());
+        $this->assertEquals([
+            10 => 1.0,
+            20 => 0.0,
+            30 => 1.0,
+        ], $object->getDistribution('foo')->histogram());
     }
 
     public function testDescendingValueAtEndOfSeriesIsRejected(): void
