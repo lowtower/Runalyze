@@ -30,11 +30,11 @@ final class ActivityDataContainerMergerTest extends \PHPUnit\Framework\TestCase
     public function testThatMergeWorksWithEmptyObjects(): void
     {
         $merger = new ActivityDataContainerMerger($this->FirstContainer, $this->SecondContainer);
-        $this->assertInstanceOf(
-            ActivityDataContainerMerger::class,
-            $merger,
-            'Constructor should return an instance of ActivityDataContainerMerger'
-        );
+        $result = $merger->getResultingContainer();
+
+        $this->assertCount(0, $result->Rounds);
+        $this->assertCount(0, $result->Pauses);
+        $this->assertSame([], $result->RRIntervals);
     }
 
     public function testThatObjectsAreCloned(): void

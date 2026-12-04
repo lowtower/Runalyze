@@ -33,11 +33,16 @@ final class SubSegmentMaximizationTest extends TestCase
         new SubSegmentMaximization([1, 2, 3], [1, 1], [3]);
     }
 
-    public function testConstructorDoesNotThrowWhenSegmentLengthsCountDiffersFromDataCount(): void
+    public function testMaximizeHandlesMoreSegmentLengthsThanDataPoints(): void
     {
         $instance = new SubSegmentMaximization([1, 2, 3], [1, 1, 1], [1, 2, 3, 4, 5]);
 
-        $this->assertInstanceOf(SubSegmentMaximization::class, $instance);
+        $instance->maximize();
+
+        $this->assertSame([1, 2, 3], $instance->getAvailableSegmentLengths());
+        $this->assertEqualsWithDelta(3.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(5.0, $instance->getMaximumForLengthIndex(1), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(6.0, $instance->getMaximumForLengthIndex(2), PHP_FLOAT_EPSILON);
     }
 
     public function testMaximizeFindsExpectedWindowForEquidistantData(): void
