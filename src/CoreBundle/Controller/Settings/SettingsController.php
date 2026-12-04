@@ -226,7 +226,7 @@ class SettingsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         $dataset = $this->getDatasetRepository()
             ->findAllFor($account);

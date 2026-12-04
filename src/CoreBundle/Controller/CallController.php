@@ -51,7 +51,7 @@ class CallController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser()->templateData($sharedActivityUrls));
 
@@ -103,7 +103,7 @@ class CallController extends AbstractController
         $submitted = $request->isMethod('POST') && $form;
         $showContainer = $key === '' || $form || $external;
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         $legacyContent = $this->legacyPluginOutputRenderer->render(function () use ($key, $submitted, $showContainer): void {
             $ConfigTabs = new ConfigTabs();
@@ -161,7 +161,7 @@ class CallController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         $plot = $plotFactory->create($request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 

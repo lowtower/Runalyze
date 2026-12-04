@@ -14,7 +14,6 @@ use Runalyze\View\Activity\Context;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -25,7 +24,6 @@ class ExportController extends AbstractController
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
-        private readonly RequestStack $requestStack,
         private readonly LegacyPluginOutputRenderer $legacyPluginOutputRenderer
     ) {}
 
@@ -43,7 +41,7 @@ class ExportController extends AbstractController
             return new Response();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         $context = new Context($id, $account->getId());
         $exporter = Share\Types::get($typeid, $context);
@@ -68,7 +66,7 @@ class ExportController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         if (File\Types::isValidValue($typeid)) {
-            new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+            new Frontend($this->tokenStorage, $this->parameterBag);
 
             $context = new Context($id, $account->getId());
             $exporter = File\Types::get($typeid, $context);
