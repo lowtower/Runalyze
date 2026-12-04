@@ -26,7 +26,6 @@ use Runalyze\Plugins\Panels\Prognose\PrognoseTrendPlotRenderer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -39,8 +38,7 @@ final class PrognoseWindowController extends AbstractController
         private readonly ConfigurationManager $configurationManager,
         private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TokenStorageInterface $tokenStorage,
-        private readonly ParameterBagInterface $parameterBag,
-        private readonly RequestStack $requestStack
+        private readonly ParameterBagInterface $parameterBag
     ) {}
 
     /**
@@ -69,7 +67,7 @@ final class PrognoseWindowController extends AbstractController
 
         $distances = $prognosePanelPresenter->getPredictionDistances($account, $installation);
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         /** @var TrainingRepository $trainingRepository */
         $trainingRepository = $this->doctrine->getRepository(Training::class);
@@ -133,7 +131,7 @@ final class PrognoseWindowController extends AbstractController
 
         $runningSportId = $this->configurationManager->getList($account)->getGeneral()->getRunningSport();
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         /** @var PluginConfRepository $configurationRepository */
         $configurationRepository = $this->doctrine->getRepository(PluginConf::class);
