@@ -85,7 +85,7 @@ class PowerCalculator
     }
 
     /**
-     * @param array $power [W]
+     * @param float[] $power [W]
      * @param ?int $avgPower [W]
      */
     protected function setPowerValues(Training $activity, array $power, ?int $avgPower): void
@@ -98,7 +98,7 @@ class PowerCalculator
     }
 
     /**
-     * @return array<int, int|mixed[]> [[power_1, ...], avgPower] [W]
+     * @return array{float[], int} [[power_1, ...], avgPower] [W]
      */
     protected function calculatePower(): array
     {

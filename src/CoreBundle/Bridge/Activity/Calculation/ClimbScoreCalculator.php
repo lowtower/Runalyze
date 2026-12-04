@@ -42,6 +42,9 @@ class ClimbScoreCalculator
         return $score;
     }
 
+    /**
+     * @return float[]
+     */
     protected function getFietsIndicesFor(Training $activity): array
     {
         $climbs = $this->climbFinder->findClimbsFor($activity);
