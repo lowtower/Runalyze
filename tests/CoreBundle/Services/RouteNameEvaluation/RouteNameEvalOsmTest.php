@@ -16,6 +16,7 @@ use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\AbstractLogger;
 use ReflectionMethod;
@@ -49,6 +50,9 @@ final class RouteNameEvalOsmRecordingLogger extends AbstractLogger
     }
 }
 
+/**
+ * @phpstan-type HistoryEntry array{request: RequestInterface, response: ResponseInterface|null, error: mixed, options: array<mixed>}
+ */
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RouteNameEvalOsmTest extends TestCase
 {
@@ -98,12 +102,23 @@ final class RouteNameEvalOsmTest extends TestCase
     }
 
     /**
+     * @return ArrayObject<int, HistoryEntry>
+     */
+    private function createHistory(): ArrayObject
+    {
+        /** @var ArrayObject<int, HistoryEntry> $history */
+        $history = new ArrayObject();
+
+        return $history;
+    }
+
+    /**
      * @param array<int, ResponseInterface|Throwable> $responses
-     * @param ArrayObject<int, array<string, mixed>>|null $historyContainer
+     * @param ArrayObject<int, HistoryEntry>|null $historyContainer
      */
     private function createClientWithResponses(array $responses, ?ArrayObject $historyContainer = null, bool $httpErrors = true): Client
     {
-        $historyContainer ??= new ArrayObject();
+        $historyContainer ??= $this->createHistory();
         $mock = new MockHandler($responses);
         $stack = HandlerStack::create($mock);
         $stack->push(Middleware::history($historyContainer));
@@ -117,7 +132,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     /**
      * @param array<int, ResponseInterface|Throwable> $responses
-     * @param ArrayObject<int, array<string, mixed>>|null $historyContainer
+     * @param ArrayObject<int, HistoryEntry>|null $historyContainer
      */
     private function createServiceWithResponses(array $responses, ?ArrayObject $historyContainer = null, string $proxy = '', ?RouteNameEvalOsmRecordingLogger $logger = null): RouteNameEvalOsm
     {
@@ -273,7 +288,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testEvaluateReturnsNullWhenHttpResponseBodyIsEmpty(): void
     {
-        $history = new ArrayObject();
+        $history = $this->createHistory();
         $service = $this->createServiceWithResponses([new Response(200, [], '')], $history);
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
@@ -353,7 +368,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestSendsPayloadAsRawBodyWithDataPrefix(): void
     {
-        $history = new ArrayObject();
+        $history = $this->createHistory();
         $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
 
         $this->invokeRequest($service, 1, 'my-payload-content');
@@ -363,7 +378,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestSendsUserAgentHeader(): void
     {
-        $history = new ArrayObject();
+        $history = $this->createHistory();
         $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
 
         $this->invokeRequest($service, 1, 'payload');
@@ -373,7 +388,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestIncludesProxyOptionWhenProxyIsConfigured(): void
     {
-        $history = new ArrayObject();
+        $history = $this->createHistory();
         $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history, '127.0.0.1:8080');
 
         $this->invokeRequest($service, 1, 'payload');
@@ -383,7 +398,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestOmitsProxyOptionWhenProxyIsEmpty(): void
     {
-        $history = new ArrayObject();
+        $history = $this->createHistory();
         $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
 
         $this->invokeRequest($service, 1, 'payload');
