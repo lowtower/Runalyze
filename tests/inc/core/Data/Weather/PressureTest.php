@@ -9,6 +9,7 @@ final class PressureTest extends \PHPUnit\Framework\TestCase
     public function testNonNumericValue(): void
     {
         $this->expectException(\TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid pressure to verify type enforcement.)
         new Pressure('foobar');
     }
 

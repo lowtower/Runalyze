@@ -54,7 +54,7 @@ final class MessengerTransportsTest extends KernelTestCase
     #[DataProvider('transportNames')]
     public function testTransportDoesNotTouchADatabaseInTheTestEnvironment(string $name): void
     {
-        $this->assertInstanceOf(InMemoryTransport::class, $this->transport($name));
+        $this->assertInstanceOf(InMemoryTransport::class, self::getContainer()->get('messenger.transport.' . $name));
     }
 
     public static function transportNames(): iterable

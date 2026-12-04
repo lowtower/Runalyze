@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
+use PDOforRunalyze;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
 use Runalyze\Configuration;
 use Runalyze\Tests\DatabaseTestCase;
@@ -12,7 +13,7 @@ use Runalyze\Tests\DatabaseTestCase;
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 final class JobLoopTest extends DatabaseTestCase
 {
-    protected \PDO $PDO;
+    protected PDOforRunalyze $PDO;
 
     protected function setUp(): void
     {

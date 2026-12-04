@@ -37,6 +37,7 @@ final class ResourceValueConversionTest extends TestCase
     }
 
     /**
+     * @param GeohashArray::GEOHASH_ARRAY|PipeDelimitedArray::PIPE_ARRAY|PipeDelimitedArrayString::PIPE_ARRAY $typeName
      * @param array<int, mixed> $expected
      */
     #[DataProvider('storedValues')]
@@ -63,6 +64,9 @@ final class ResourceValueConversionTest extends TestCase
         yield 'strings' => [PipeDelimitedArrayString::PIPE_ARRAY, 'a||b', ['a', null, 'b']];
     }
 
+    /**
+     * @param GeohashArray::GEOHASH_ARRAY|PipeDelimitedArray::PIPE_ARRAY|PipeDelimitedArrayString::PIPE_ARRAY $typeName
+     */
     #[DataProvider('typeNames')]
     public function testEmptyResourceIsConvertedToNull(string $typeName): void
     {

@@ -22,9 +22,9 @@ ini_set('date.timezone', $testTimezone);
 putenv('TZ=' . $testTimezone);
 date_default_timezone_set($testTimezone);
 
-if (method_exists(Dotenv::class, 'bootEnv')) {
-    new Dotenv()->bootEnv(__DIR__ . '/../.env');
-}
+require_once __DIR__ . '/../vendor/autoload.php';
+
+new Dotenv()->bootEnv(__DIR__ . '/../.env');
 
 if ($_SERVER['APP_DEBUG']) {
     umask(0000);
@@ -39,8 +39,6 @@ if (! defined('FRONTEND_PATH')) {
 }
 
 define('TESTS_ROOT', __DIR__);
-
-require __DIR__ . '/../vendor/autoload.php';
 
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';

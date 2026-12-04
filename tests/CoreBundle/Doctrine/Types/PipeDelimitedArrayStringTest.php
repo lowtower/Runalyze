@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Doctrine\Types;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Doctrine\Types\PipeDelimitedArray;
 use Runalyze\Bundle\CoreBundle\Doctrine\Types\PipeDelimitedArrayString;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -19,16 +18,8 @@ final class PipeDelimitedArrayStringTest extends TestCase
 
     protected function setUp(): void
     {
-        $type = new PipeDelimitedArrayString();
-        $this->assertInstanceOf(PipeDelimitedArrayString::class, $type);
-
-        $this->type = $type;
+        $this->type = new PipeDelimitedArrayString();
         $this->platform = $this->createStub(AbstractPlatform::class);
-    }
-
-    public function testTypeNameDiffersFromTheNumericArrayType(): void
-    {
-        $this->assertNotSame(PipeDelimitedArray::PIPE_ARRAY, PipeDelimitedArrayString::PIPE_ARRAY);
     }
 
     public function testElementsAreKeptAsStrings(): void
@@ -49,15 +40,6 @@ final class PipeDelimitedArrayStringTest extends TestCase
     public function testElementsThatAreNoStringsAreWrittenUnchanged(): void
     {
         $this->assertSame('1|2.5||x', $this->type->convertToDatabaseValue([1, 2.5, null, 'x'], $this->platform));
-    }
-
-    public function testTheGivenArrayIsNotChanged(): void
-    {
-        $value = ['a', 'b|c'];
-
-        $this->type->convertToDatabaseValue($value, $this->platform);
-
-        $this->assertSame(['a', 'b|c'], $value);
     }
 
     public function testEverythingExceptAFilledArrayIsStoredAsNull(): void

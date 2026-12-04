@@ -28,7 +28,7 @@ final class PlotSumDataTest extends DatabaseTestCase
         $previousAccountId = $account->getValue($this->DB);
         $distanceUnits = Configuration::General()->distanceUnitSystem();
         $previousUnits = $distanceUnits->valueAsString();
-        unset(Factory::$StaticCache['sport']);
+        new Factory()->clearCache('sport');
 
         try {
             $this->DB->setAccountID(0);
@@ -50,7 +50,7 @@ final class PlotSumDataTest extends DatabaseTestCase
         } finally {
             $distanceUnits->setFromString($previousUnits);
             $account->setValue($this->DB, $previousAccountId);
-            unset(Factory::$StaticCache['sport']);
+            new Factory()->clearCache('sport');
         }
     }
 }

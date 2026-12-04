@@ -31,6 +31,7 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
+        // @phpstan-ignore argument.type (Intentionally invalid heat index to verify runtime validation.)
         $obj->set('foobar');
     }
 

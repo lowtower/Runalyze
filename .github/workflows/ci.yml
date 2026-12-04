@@ -118,6 +118,22 @@ jobs:
       - name: TwigCS
         run: composer twig:lint
 
+      - name: PHPStan tests (level 5)
+        id: phpstan-test-inventory
+        run: |
+          set -o pipefail
+          composer cache:test:warmup
+          vendor/bin/phpstan analyse --configuration=phpstan-tests.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-tests.json"
+
+      - name: Upload PHPStan test inventory
+        if: ${{ always() && (steps.phpstan-test-inventory.outcome == 'success' || steps.phpstan-test-inventory.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-test-inventory
+          path: ${{ runner.temp }}/phpstan-tests.json
+          if-no-files-found: warn
+          retention-days: 7
+
   dependency-audit:
     name: Dependency audit (Composer and npm)
     runs-on: ubuntu-24.04
@@ -263,7 +279,7 @@ jobs:
           retention-days: 7
 
   production-images:
-    name: Production images (${{ matrix.group }})
+    name: Production images
     needs: build-production-images
     if: >-
       github.event_name == 'workflow_dispatch' ||

@@ -165,7 +165,7 @@ final class BSplineInterpolationTest extends \PHPUnit\Framework\TestCase
         $Spline->setPoints([1, 2, 3, 4]);
 
         $result = $Spline->evaluateAt(0.5);
-        $this->assertNotNull($result);
+        $this->assertEqualsWithDelta(2.5, $result, PHP_FLOAT_EPSILON);
     }
 
     public function testNoPointsGiven(): void

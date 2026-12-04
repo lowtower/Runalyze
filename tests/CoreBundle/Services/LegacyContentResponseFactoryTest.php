@@ -42,7 +42,7 @@ final class LegacyContentResponseFactoryTest extends TestCase
 
         $response = $factory->create('<p>Legacy content</p>', $request);
 
-        $this->assertInstanceOf(Response::class, $response);
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('<main><p>Legacy content</p></main>', $response->getContent());
     }
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Internal;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -32,6 +34,8 @@ final class ActivityMatcherControllerUnitTest extends TestCase
 
     private RunalyzeConfigurationList $configurationList;
 
+    private Account $account;
+
     private Container $defaultContainer;
 
     private ActivityMatcherController $controller;
@@ -47,8 +51,9 @@ final class ActivityMatcherControllerUnitTest extends TestCase
         $authorizationChecker = $this->createStub(AuthorizationCheckerInterface::class);
         $authorizationChecker->method('isGranted')
             ->willReturn(true);
+        $this->account = $this->createStub(Account::class);
         $tokenStorage = new TokenStorage();
-        $tokenStorage->setToken(new UsernamePasswordToken($this->createStub(Account::class), 'default', ['ROLE_USER']));
+        $tokenStorage->setToken(new UsernamePasswordToken($this->account, 'default', ['ROLE_USER']));
 
         $this->defaultContainer = new Container();
         $this->defaultContainer->set('security.authorization_checker', $authorizationChecker);
@@ -132,11 +137,13 @@ final class ActivityMatcherControllerUnitTest extends TestCase
 
     public function testRepositoryReceivesTrainingOfLoggedInAccountAtParsedTime(): void
     {
+        $localDate = new DateTimeImmutable(self::MATCHING_ID)->setTimezone(new DateTimeZone(date_default_timezone_get()));
+        $expectedTime = $localDate->getTimestamp() + $localDate->getOffset();
         $trainingRepository = $this->createMock(TrainingRepository::class);
         $trainingRepository->expects($this->once())
             ->method('isPossibleDuplicate')
-            ->with(self::callback(static fn (Training $training): bool => $training->getAccount() instanceof Account
-                && is_int($training->getTime())))
+            ->with(self::callback(fn (Training $training): bool => $training->getAccount() === $this->account
+                && $training->getTime() === $expectedTime))
             ->willReturn(false);
 
         $this->controller = $this->createController($trainingRepository);
