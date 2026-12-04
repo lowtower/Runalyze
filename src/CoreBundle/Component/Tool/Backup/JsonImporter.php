@@ -15,8 +15,14 @@ class JsonImporter
      */
     protected array $ReplaceIDs = [];
 
+    /**
+     * @var array<string, array<int|string, int|string>> Existing name-to-ID maps and relation lists.
+     */
     protected array $ExistingData = [];
 
+    /**
+     * @var array<int|string, int|numeric-string>
+     */
     protected array $InternalSportIds = [];
 
     protected JsonImporterResults $Results;
@@ -210,18 +216,19 @@ class JsonImporter
 
     /**
      * @param 'runalyze_conf'|'runalyze_dataset'|'runalyze_plugin'|'runalyze_plugin_conf' $tableName
+     * @throws \LogicException
      */
     private function prepareUpdateStatement(string $tableName): \PDOStatement
     {
         return match ($tableName) {
             'runalyze_conf' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=' . $this->AccountID . ' AND `key`=?'),
             'runalyze_dataset' => $this->DB->prepare('
-						UPDATE `' . $this->DatabasePrefix . 'dataset`
-						SET
-							`active`=?,
-							`style`=?,
-							`position`=?
-						WHERE `accountid`=' . $this->AccountID . ' AND `keyid`=?'),
+                        UPDATE `' . $this->DatabasePrefix . 'dataset`
+                        SET
+                            `active`=?,
+                            `style`=?,
+                            `position`=?
+                        WHERE `accountid`=' . $this->AccountID . ' AND `keyid`=?'),
             'runalyze_plugin' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'plugin` SET `active`=?, `order`=? WHERE `accountid`=' . $this->AccountID . ' AND `key`=?'),
             'runalyze_plugin_conf' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'plugin_conf` SET `value`=? WHERE `pluginid`=? AND `config`=?'),
             default => throw new \LogicException('Unhandled table name'),
