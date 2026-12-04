@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
@@ -16,8 +17,10 @@ class ActivityDataContainerFilter implements LoggerAwareInterface
 
     protected FilterCollection $Filter;
 
-    public function __construct(?LoggerInterface $logger = null)
-    {
+    public function __construct(
+        #[WithMonologChannel('activity_uploads')]
+        ?LoggerInterface $logger = null
+    ) {
         $this->logger = $logger ?: new NullLogger();
 
         $this->initFilterCollection();

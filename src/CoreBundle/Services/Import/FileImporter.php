@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
@@ -48,6 +49,7 @@ class FileImporter implements LoggerAwareInterface
         FitConverter $fitConverter,
         TtbinConverter $ttbinConverter,
         protected ?string $DirectoryForFailedImports = null,
+        #[WithMonologChannel('activity_uploads')]
         ?LoggerInterface $logger = null
     ) {
         $this->ParserMapping = new FileExtensionToParserMapping();
