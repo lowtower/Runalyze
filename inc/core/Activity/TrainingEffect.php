@@ -29,7 +29,7 @@ class TrainingEffect implements ValueInterface
     }
 
     /**
-     * @param float|null $value
+     * @param float|null|string $value
      */
     public function __construct($value = null)
     {
