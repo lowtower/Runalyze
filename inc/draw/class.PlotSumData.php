@@ -8,6 +8,7 @@
 use Runalyze\Activity\Distance;
 use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Configuration;
+use Runalyze\Model\Factory;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\HttpFoundation\InputBag;
 
@@ -85,7 +86,10 @@ abstract class PlotSumData extends Plot
 
     protected string $ParamGroup;
 
+    private readonly Factory $factory;
+
     public function __construct(
+        private readonly int $accountId,
         InputBag $query,
         private readonly string $navigationUrl,
         private readonly string $type
@@ -98,7 +102,8 @@ abstract class PlotSumData extends Plot
         $sportid = $this->ParamSportId !== '' ? (int) $this->ParamSportId : Configuration::General()->runningSport();
 
         $this->Year = $this->getRequestedYear();
-        $this->Sport = \Runalyze\Context::Factory()->sport($sportid);
+        $this->factory = new Factory($accountId);
+        $this->Sport = $this->factory->sport($sportid);
         $this->initTimer();
 
         parent::__construct($this->getCSSid(), 800, 500);
@@ -219,7 +224,7 @@ abstract class PlotSumData extends Plot
         ];
 
         $SportGroup = $this->ParamGroup === 'sport' ? 'types' : $this->ParamGroup;
-        foreach (\Runalyze\Context::Factory()->allSports() as $Sport) {
+        foreach ($this->factory->allSports() as $Sport) {
             $id = (int) $Sport->id();
             $name = $Sport->name();
             if ($CurrentId === $id) {
@@ -376,6 +381,7 @@ abstract class PlotSumData extends Plot
             $num = DB::getInstance()->query('
 				SELECT COUNT(*) FROM `' . PREFIX . 'training`
 				WHERE
+					`accountid` = ' . $this->accountId . ' AND
 					' . $whereSport . '
 					`distance` = 0 AND `s` > 0 AND
 				' . $this->whereDate() . '
@@ -397,7 +403,7 @@ abstract class PlotSumData extends Plot
 			FROM `' . PREFIX . 'training` tr
 			    LEFT JOIN `' . PREFIX . 'raceresult` r ON tr.id = r.activity_id
 			WHERE
-				`tr`.`accountid` = ' . SessionAccountHandler::getId() . ' AND
+				`tr`.`accountid` = ' . $this->accountId . ' AND
 				' . $whereSport . '
 				' . $this->whereDate() . '
 			GROUP BY ' . $this->groupBy() . ', ' . $this->timer()
@@ -501,7 +507,7 @@ abstract class PlotSumData extends Plot
         $Sports = [];
         $idMapping = [];
 
-        foreach (\Runalyze\Context::Factory()->allSports() as $Sport) {
+        foreach ($this->factory->allSports() as $Sport) {
             if ($this->ParamGroup === 'mainsport' && ! $Sport->isMainSport()) {
                 $idMapping[$Sport->id()] = -1;
             } else {
@@ -552,7 +558,7 @@ abstract class PlotSumData extends Plot
             'data' => $emptyData,
         ]];
 
-        foreach (\Runalyze\Context::Factory()->typeForSport((int) $this->Sport->id()) as $Type) {
+        foreach ($this->factory->typeForSport((int) $this->Sport->id()) as $Type) {
             $name = ($Type->abbreviation() == '') ? $Type->name() : $Type->abbreviation();
             $Types[$Type->id()] = [
                 'name' => $name,

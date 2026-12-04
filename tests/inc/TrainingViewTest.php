@@ -28,7 +28,7 @@ final class TrainingViewTest extends DatabaseTestCase
     {
         parent::setUp();
 
-        // The training view loads sport, title and neighbouring activities
+        // The training view loads sport and title
         // through the legacy account handler.
         SessionAccountHandler::setAccount([
             'id' => self::ACCOUNT_ID,
@@ -47,7 +47,6 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->insertAccount();
         $this->insertSport();
         $this->insertTraining(self::TRAINING_ID, '2020-01-15 10:00:00');
-        $this->insertTraining(self::NEXT_TRAINING_ID, '2020-01-16 10:00:00');
     }
 
     protected function tearDown(): void
@@ -241,7 +240,10 @@ final class TrainingViewTest extends DatabaseTestCase
 
     private function trainingViewFor(int $trainingId, bool $isShared = false): TrainingView
     {
-        return new TrainingView(new \Runalyze\View\Activity\Context($trainingId, self::ACCOUNT_ID, $isShared));
+        return new TrainingView(
+            new \Runalyze\View\Activity\Context($trainingId, self::ACCOUNT_ID, $isShared),
+            nextActivityId: self::NEXT_TRAINING_ID
+        );
     }
 
     /**

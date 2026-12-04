@@ -148,10 +148,49 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testNavigationOnAnotherOwnersPublicActivityStaysInTheSignedInAccount(): void
+    {
+        $owner = $this->registerUniqueAccount();
+        $viewer = $this->getEntityManager()->getRepository(Account::class)->find($this->Account->getId());
+        $this->assertInstanceOf(Account::class, $viewer);
+
+        $activity = $this->createTrainingForAccount($owner, isPublic: true);
+        $previous = $this->createTrainingForAccount($viewer)->setTime($activity->getTime() - 10);
+        $next = $this->createTrainingForAccount($viewer)->setTime($activity->getTime() + 10);
+        $ownersPrivateActivity = $this->createTrainingForAccount($owner)->setTime($activity->getTime());
+        $this->getEntityManager()->flush();
+
+        $id = $activity->getId();
+        $db = DB::getInstance();
+        $db->beginTransaction();
+        try {
+            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
+                ->execute([$activity->getSport()->getId(), $owner->getId(), 'Owner running']);
+            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, 1)')
+                ->execute([$id, $owner->getId(), $activity->getSport()->getId(), $activity->getTime()]);
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $id);
+
+            $this->loginClient($this->Client, $viewer, 'default');
+            $page = $this->Client->request('GET', '/activity/' . $id);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $previous->getId() . '"] .fa-chevron-left'));
+            $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
+            $this->assertCount(0, $page->filter('.panel-heading a[href="activity/' . $ownersPrivateActivity->getId() . '"]'));
+        } finally {
+            $db->rollBack();
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $id);
+        }
+    }
+
     #[DataProvider('shareMenuVariants')]
     public function testDisplayActionRendersTheShareMenuWithTheRequestUrl(bool $isPublic, string $host, bool $dashboard = false): void
     {
         $activity = $this->createTrainingForAccount($this->Account, $isPublic);
+        $next = $this->createTrainingForAccount($this->Account)->setTime($activity->getTime());
+        $this->getEntityManager()->flush();
         $id = $activity->getId();
         $sportId = $activity->getSport()->getId();
         $accountId = $this->Account->getId();
@@ -174,6 +213,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
             $this->assertStatusCode(200, $this->Client);
 
+            $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
             $this->assertSame('Alex & Sam', $page->filter('.boxed-value a[href*="partner"]')->text());
 
             $sharedUrl = $base . '/shared/' . base_convert((string) $id, 10, 35);

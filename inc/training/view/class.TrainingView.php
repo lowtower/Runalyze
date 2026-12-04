@@ -29,7 +29,9 @@ class TrainingView
      */
     public function __construct(
         protected \Runalyze\View\Activity\Context $Context,
-        protected array $ToolbarLinks = []
+        protected array $ToolbarLinks = [],
+        private readonly ?int $previousActivityId = null,
+        private readonly ?int $nextActivityId = null
     ) {
         $this->initToolbarLinks();
         $this->initSections();
@@ -223,8 +225,8 @@ class TrainingView
             'is_shared' => $isShared,
             'title' => $this->Context->dataview()->titleWithComment(),
             'toolbar_links' => $this->ToolbarLinks,
-            'navigation_prev' => $isShared ? '' : $this->navigationLink(Linker::prevId($this->Context->activity()->id(), $this->Context->activity()->timestamp()), 'left'),
-            'navigation_next' => $isShared ? '' : $this->navigationLink(Linker::nextId($this->Context->activity()->id(), $this->Context->activity()->timestamp()), 'right'),
+            'navigation_prev' => $isShared ? '' : $this->navigationLink($this->previousActivityId, 'left'),
+            'navigation_next' => $isShared ? '' : $this->navigationLink($this->nextActivityId, 'right'),
             'refresh_icon' => Icon::$REFRESH_SMALL,
             'sections' => $this->sectionsTemplateData(),
             'plots_js' => Ajax::wrapJSforDocumentReady('RunalyzePlot.resizeTrainingCharts();'),
@@ -233,12 +235,10 @@ class TrainingView
 
     /**
      * Link to the previous/next activity or a transparent icon if there is none
-     *
-     * @param bool|int $id id of the neighbouring activity or false
      */
-    private function navigationLink(bool|int $id, string $direction): string
+    private function navigationLink(?int $id, string $direction): string
     {
-        if ($id !== false) {
+        if ($id !== null) {
             return Ajax::trainingLink($id, '<i class="fa fa-fw fa-chevron-' . $direction . '"></i>');
         }
 

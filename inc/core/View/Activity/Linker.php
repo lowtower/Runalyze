@@ -8,13 +8,11 @@
 namespace Runalyze\View\Activity;
 
 use Ajax;
-use DB;
 use Icon;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Model\Activity;
 use Runalyze\Util\LocalTime;
-use SessionAccountHandler;
 
 /**
  * Linker for activities
@@ -128,25 +126,5 @@ class Linker
     public function smallEditLink(): string
     {
         return self::editLink($this->Activity->id());
-    }
-
-    /**
-     * @param int $id activity id
-     */
-    public static function prevId(int $id, int $timestampInNoTimezone): bool|int
-    {
-        $PrevTraining = DB::getInstance()->query('SELECT `id` FROM `' . PREFIX . 'training` WHERE ((`time`<"' . $timestampInNoTimezone . '" AND `id`!=' . $id . ') OR (`time`="' . $timestampInNoTimezone . '" AND `id`<' . $id . ')) AND `accountid` = ' . SessionAccountHandler::getId() . ' ORDER BY `time` DESC, `id` DESC LIMIT 1')->fetch();
-
-        return $PrevTraining['id'] ?? false;
-    }
-
-    /**
-     * @param int $id activity id
-     */
-    public static function nextId(int $id, int $timestampInNoTimezone): bool|int
-    {
-        $NextTraining = DB::getInstance()->query('SELECT `id` FROM `' . PREFIX . 'training` WHERE ((`time`>"' . $timestampInNoTimezone . '" AND `id`!=' . $id . ') OR (`time`="' . $timestampInNoTimezone . '" AND `id`>' . $id . ')) AND `accountid` = ' . SessionAccountHandler::getId() . ' ORDER BY `time` ASC, `id` ASC LIMIT 1')->fetch();
-
-        return $NextTraining['id'] ?? false;
     }
 }
