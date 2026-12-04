@@ -72,4 +72,12 @@ final class HrvTest extends TestCase
         $this->assertSame($this->hrv, $this->hrv->setAccount(new Account()));
         $this->assertSame($this->hrv, $this->hrv->setActivity(new Training()));
     }
+
+    public function testDataPreservesFractionalAndMissingSamples(): void
+    {
+        $data = [800, 810.5, null, 795];
+        $this->hrv->setData($data);
+
+        $this->assertSame($data, $this->hrv->getData());
+    }
 }

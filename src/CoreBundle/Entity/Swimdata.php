@@ -10,9 +10,15 @@ use Runalyze\Bundle\CoreBundle\Repository\SwimdataRepository;
 #[ORM\Entity(repositoryClass: SwimdataRepository::class)]
 class Swimdata implements AccountRelatedEntityInterface
 {
+    /**
+     * @var array<int, int|float|null>|null
+     */
     #[ORM\Column(name: 'stroke', type: 'pipe_array', nullable: true)]
     private ?array $stroke = null;
 
+    /**
+     * @var array<int, int|float|null>|null
+     */
     #[ORM\Column(name: 'stroketype', type: 'pipe_array', nullable: true)]
     private ?array $stroketype = null;
 
@@ -36,6 +42,9 @@ class Swimdata implements AccountRelatedEntityInterface
     #[ORM\OneToOne(targetEntity: Training::class, inversedBy: 'swimdata')]
     private Training $activity;
 
+    /**
+     * @param array<int, int|float|null>|null $stroke
+     */
     public function setStroke(?array $stroke = null): self
     {
         $this->stroke = $stroke;
@@ -43,6 +52,9 @@ class Swimdata implements AccountRelatedEntityInterface
         return $this;
     }
 
+    /**
+     * @return array<int, int|float|null>|null
+     */
     public function getStroke(): ?array
     {
         return $this->stroke;
@@ -53,6 +65,9 @@ class Swimdata implements AccountRelatedEntityInterface
         return $this->stroke !== null;
     }
 
+    /**
+     * @param array<int, int|float|null>|null $strokeType
+     */
     public function setStroketype(?array $strokeType = null): self
     {
         $this->stroketype = $strokeType;
@@ -60,6 +75,9 @@ class Swimdata implements AccountRelatedEntityInterface
         return $this;
     }
 
+    /**
+     * @return array<int, int|float|null>|null
+     */
     public function getStroketype(): ?array
     {
         return $this->stroketype;
