@@ -147,6 +147,8 @@ final class ClimbCollectionTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Climb collection does only accept instances of Climb as elements.');
 
+        // @phpstan-ignore argument.type (Intentionally invalid value to verify runtime validation.)
+
         $collection->offsetSet(0, 'not-a-climb');
     }
 
@@ -156,6 +158,8 @@ final class ClimbCollectionTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
+        // @phpstan-ignore argument.type (Intentionally invalid value to verify runtime validation.)
+
         $collection->offsetSet(0, null);
     }
 
@@ -164,6 +168,7 @@ final class ClimbCollectionTest extends TestCase
         $collection = new ClimbCollection();
 
         try {
+            // @phpstan-ignore argument.type (Intentionally invalid value to verify runtime validation.)
             $collection->offsetSet(0, 'not-a-climb');
         } catch (InvalidArgumentException) {
             $this->assertTrue($collection->isEmpty());
