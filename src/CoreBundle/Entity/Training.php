@@ -177,7 +177,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     private ?int $maxHrUser = null;
 
     /**
-     * @var ?array [bpm]
+     * @var array<int, int|float|string|null>|null [bpm]
      */
     #[ORM\Column(name: 'hr_zone_bounds', type: 'pipe_array', nullable: true)]
     private ?array $hrZoneBounds = null;
@@ -344,7 +344,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     private ?int $fitStandTime = null;
 
     /**
-     * @var ?array [s]
+     * @var array<int, int|float|null>|null [s]
      */
     #[ORM\Column(name: 'fit_seconds_hr_zones', type: 'pipe_array', nullable: true)]
     private ?array $fitSecondsInHrZones = null;
@@ -589,6 +589,9 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     #[ORM\Column(name: 'splits', type: 'runalyze_round_array', length: 16777215, nullable: true)]
     private ?RoundCollection $splits;
 
+    /**
+     * @var array{keys: list<string>, data: list<array<string, mixed>|object>}|null
+     */
     #[ORM\Column(name: 'splits_additional', type: \Doctrine\DBAL\Types\Types::JSON, length: 2147483647, nullable: true)]
     private ?array $splitsAdditional = null;
 
@@ -598,6 +601,9 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     #[ORM\Column(name: 'partner', type: \Doctrine\DBAL\Types\Types::TEXT, length: 65535, nullable: true)]
     private ?string $partner = null;
 
+    /**
+     * @var array<int, array{t_s: int|float, dist_m: int|float, pp_t_s: int|float, pp_dist_m: int|float}>|null
+     */
     #[ORM\Column(name: 'pace_goal', type: \Doctrine\DBAL\Types\Types::JSON, length: 2147483647, nullable: true)]
     private ?array $paceGoal = null;
 
@@ -1063,7 +1069,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     }
 
     /**
-     * @param null|array $hrZoneBounds [bpm]
+     * @param array<int, int|float|string|null>|null $hrZoneBounds [bpm]
      */
     public function setHrZoneBounds(?array $hrZoneBounds): self
     {
@@ -1073,7 +1079,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     }
 
     /**
-     * @return null|array [bpm]
+     * @return array<int, int|float|string|null>|null [bpm]
      */
     public function getHrZoneBounds(): ?array
     {
@@ -1399,7 +1405,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     }
 
     /**
-     * @param null|array $fitSecondsInHrZones [bpm]
+     * @param array<int, int|float|null>|null $fitSecondsInHrZones [s]
      */
     public function setFitSecondsInHrZones(?array $fitSecondsInHrZones): self
     {
@@ -1409,7 +1415,7 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     }
 
     /**
-     * @return null|array [bpm]
+     * @return array<int, int|float|null>|null [s]
      */
     public function getFitSecondsInHrZones(): ?array
     {
@@ -1999,6 +2005,9 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
         return $this->splits;
     }
 
+    /**
+     * @param array{keys: list<string>, data: list<array<string, mixed>|object>}|null $splitsAdditional
+     */
     public function setSplitsAdditional(?array $splitsAdditional): self
     {
         $this->splitsAdditional = $splitsAdditional;
@@ -2006,6 +2015,9 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
         return $this;
     }
 
+    /**
+     * @return array{keys: list<string>, data: list<array<string, mixed>|object>}|null
+     */
     public function getSplitsAdditional(): ?array
     {
         return $this->splitsAdditional;
@@ -2035,6 +2047,9 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
         return $this->partner;
     }
 
+    /**
+     * @param array<int, array{t_s: int|float, dist_m: int|float, pp_t_s: int|float, pp_dist_m: int|float}>|null $paceGoal
+     */
     public function setPaceGoal(?array $paceGoal): self
     {
         $this->paceGoal = $paceGoal;
@@ -2042,6 +2057,9 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
         return $this;
     }
 
+    /**
+     * @return array<int, array{t_s: int|float, dist_m: int|float, pp_t_s: int|float, pp_dist_m: int|float}>|null
+     */
     public function getPaceGoal(): ?array
     {
         return $this->paceGoal;
