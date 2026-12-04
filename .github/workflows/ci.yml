@@ -178,6 +178,12 @@ jobs:
             exit 1
           fi
 
+      - name: Verify clean frontend build
+        run: |
+          echo 'f757e63adaa63dda8b5535080d8daad188902aeaa7f9b59e6020e1b64193e4d2  assets/js/vendor/d3-annotation.js' | sha256sum --strict --check
+          node --test tests/shell/d3-annotation-test.js
+          npm run build
+
       - name: Audit JavaScript lockfile
         if: ${{ !cancelled() }}
         run: |
