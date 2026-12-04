@@ -68,85 +68,85 @@ class Trackdata implements AccountRelatedEntityInterface
     private ?array $groundcontactBalance = null;
 
     /**
-     * @var ?array [%]
+     * @var array<int, int|float|null>|null [%]
      */
     #[ORM\Column(name: 'smo2_0', type: 'pipe_array', nullable: true)]
     private ?array $smo20 = null;
 
     /**
-     * @var ?array [%]
+     * @var array<int, int|float|null>|null [%]
      */
     #[ORM\Column(name: 'smo2_1', type: 'pipe_array', nullable: true)]
     private ?array $smo21 = null;
 
     /**
-     * @var ?array [%]
+     * @var array<int, int|float|null>|null [%]
      */
     #[ORM\Column(name: 'thb_0', type: 'pipe_array', nullable: true)]
     private ?array $thb0 = null;
 
     /**
-     * @var ?array [%]
+     * @var array<int, int|float|null>|null [%]
      */
     #[ORM\Column(name: 'thb_1', type: 'pipe_array', nullable: true)]
     private ?array $thb1 = null;
 
     /**
-     * @var ?array [G]
+     * @var array<int, int|float|null>|null [G]
      */
     #[ORM\Column(name: 'impact_gs_left', type: 'pipe_array', nullable: true)]
     private ?array $impactGsLeft = null;
 
     /**
-     * @var ?array [G]
+     * @var array<int, int|float|null>|null [G]
      */
     #[ORM\Column(name: 'impact_gs_right', type: 'pipe_array', nullable: true)]
     private ?array $impactGsRight = null;
 
     /**
-     * @var ?array [G]
+     * @var array<int, int|float|null>|null [G]
      */
     #[ORM\Column(name: 'braking_gs_left', type: 'pipe_array', nullable: true)]
     private ?array $brakingGsLeft = null;
 
     /**
-     * @var ?array [G]
+     * @var array<int, int|float|null>|null [G]
      */
     #[ORM\Column(name: 'braking_gs_right', type: 'pipe_array', nullable: true)]
     private ?array $brakingGsRight = null;
 
     /**
-     * @var ?array [°]
+     * @var array<int, int|float|null>|null [°]
      */
     #[ORM\Column(name: 'footstrike_type_left', type: 'pipe_array', nullable: true)]
     private ?array $footstrikeTypeLeft = null;
 
     /**
-     * @var ?array [°]
+     * @var array<int, int|float|null>|null [°]
      */
     #[ORM\Column(name: 'footstrike_type_right', type: 'pipe_array', nullable: true)]
     private ?array $footstrikeTypeRight = null;
 
     /**
-     * @var ?array [°]
+     * @var array<int, int|float|null>|null [°]
      */
     #[ORM\Column(name: 'pronation_excursion_left', type: 'pipe_array', nullable: true)]
     private ?array $pronationExcursionLeft = null;
 
     /**
-     * @var ?array [°]
+     * @var array<int, int|float|null>|null [°]
      */
     #[ORM\Column(name: 'pronation_excursion_right', type: 'pipe_array', nullable: true)]
     private ?array $pronationExcursionRight = null;
 
     /**
-     * @var ?array [n]
+     * @var array<int, int|float|null>|null [n]
      */
     #[ORM\Column(name: 'performance_condition', type: 'pipe_array', nullable: true)]
     private ?array $performanceCondition = null;
 
     /**
-     * @var ?array [pm]
+     * @var array<int, int|float|null>|null [pm]
      */
     #[ORM\Column(name: 'respiration_rate', type: 'pipe_array', nullable: true)]
     private ?array $respirationRate = null;
@@ -442,7 +442,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $smo20 [%]
+     * @param array<int, int|float|null>|null $smo20 [%]
      */
     public function setSmo20(?array $smo20 = null): self
     {
@@ -452,7 +452,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [%]
+     * @return array<int, int|float|null>|null [%]
      */
     public function getSmo20(): ?array
     {
@@ -465,7 +465,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $smo21 [%]
+     * @param array<int, int|float|null>|null $smo21 [%]
      */
     public function setSmo21(?array $smo21 = null): self
     {
@@ -475,7 +475,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [%]
+     * @return array<int, int|float|null>|null [%]
      */
     public function getSmo21(): ?array
     {
@@ -488,7 +488,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $thb0 [%]
+     * @param array<int, int|float|null>|null $thb0 [%]
      */
     public function setThb0(?array $thb0 = null): self
     {
@@ -498,7 +498,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [%]
+     * @return array<int, int|float|null>|null [%]
      */
     public function getThb0(): ?array
     {
@@ -511,7 +511,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $thb1 [%]
+     * @param array<int, int|float|null>|null $thb1 [%]
      */
     public function setThb1(?array $thb1 = null): self
     {
@@ -521,7 +521,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [%]
+     * @return array<int, int|float|null>|null [%]
      */
     public function getThb1(): ?array
     {
@@ -534,7 +534,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $impactGsLeft [G]
+     * @param array<int, int|float|null>|null $impactGsLeft [G]
      */
     public function setImpactGsLeft(?array $impactGsLeft = null): self
     {
@@ -544,7 +544,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [G]
+     * @return array<int, int|float|null>|null [G]
      */
     public function getImpactGsLeft(): ?array
     {
@@ -557,7 +557,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $impactGsRight [G]
+     * @param array<int, int|float|null>|null $impactGsRight [G]
      */
     public function setImpactGsRight(?array $impactGsRight = null): self
     {
@@ -567,7 +567,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [G]
+     * @return array<int, int|float|null>|null [G]
      */
     public function getImpactGsRight(): ?array
     {
@@ -580,7 +580,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $brakingGsLeft [G]
+     * @param array<int, int|float|null>|null $brakingGsLeft [G]
      */
     public function setBrakingGsLeft(?array $brakingGsLeft = null): self
     {
@@ -590,7 +590,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [G]
+     * @return array<int, int|float|null>|null [G]
      */
     public function getBrakingGsLeft(): ?array
     {
@@ -603,7 +603,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $brakingGsRight [G]
+     * @param array<int, int|float|null>|null $brakingGsRight [G]
      */
     public function setBrakingGsRight(?array $brakingGsRight = null): self
     {
@@ -613,7 +613,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [G]
+     * @return array<int, int|float|null>|null [G]
      */
     public function getBrakingGsRight(): ?array
     {
@@ -626,7 +626,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $footstrikeTypeLeft [°]
+     * @param array<int, int|float|null>|null $footstrikeTypeLeft [°]
      */
     public function setFootstrikeTypeLeft(?array $footstrikeTypeLeft = null): self
     {
@@ -636,7 +636,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [°]
+     * @return array<int, int|float|null>|null [°]
      */
     public function getFootstrikeTypeLeft(): ?array
     {
@@ -649,7 +649,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $footstrikeTypeRight [°]
+     * @param array<int, int|float|null>|null $footstrikeTypeRight [°]
      */
     public function setFootstrikeTypeRight(?array $footstrikeTypeRight = null): self
     {
@@ -659,7 +659,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [°]
+     * @return array<int, int|float|null>|null [°]
      */
     public function getFootstrikeTypeRight(): ?array
     {
@@ -672,7 +672,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $pronationExcursionLeft [°]
+     * @param array<int, int|float|null>|null $pronationExcursionLeft [°]
      */
     public function setPronationExcursionLeft(?array $pronationExcursionLeft = null): self
     {
@@ -682,7 +682,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [°]
+     * @return array<int, int|float|null>|null [°]
      */
     public function getPronationExcursionLeft(): ?array
     {
@@ -695,7 +695,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $pronationExcursionRight [°]
+     * @param array<int, int|float|null>|null $pronationExcursionRight [°]
      */
     public function setPronationExcursionRight(?array $pronationExcursionRight = null): self
     {
@@ -705,7 +705,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [°]
+     * @return array<int, int|float|null>|null [°]
      */
     public function getPronationExcursionRight(): ?array
     {
@@ -718,7 +718,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $performanceCondition [n]
+     * @param array<int, int|float|null>|null $performanceCondition [n]
      */
     public function setPerformanceCondition(?array $performanceCondition = null): self
     {
@@ -728,7 +728,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [n]
+     * @return array<int, int|float|null>|null [n]
      */
     public function getPerformanceCondition(): ?array
     {
@@ -741,7 +741,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $respirationRate [pm]
+     * @param array<int, int|float|null>|null $respirationRate [pm]
      */
     public function setRespirationRate(?array $respirationRate = null): self
     {
@@ -751,7 +751,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [pm]
+     * @return array<int, int|float|null>|null [pm]
      */
     public function getRespirationRate(): ?array
     {
