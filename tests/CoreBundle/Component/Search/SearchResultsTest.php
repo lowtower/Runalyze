@@ -99,16 +99,22 @@ final class SearchResultsTest extends DatabaseTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, [
+        $configuration = new RunalyzeConfigurationList();
+        $filters = [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'gradient' => '5,5',
             'opt' => [
                 'gradient' => 'ge',
             ],
-        ]);
+        ];
 
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters);
         $this->assertSame([$ids[0]], $results->getIdsForMultiEditor());
+
+        $filters['gradient'] = '0';
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters);
+        $this->assertSame([$ids[1], $ids[0]], $results->getIdsForMultiEditor());
     }
 
     public function testVo2maxFilterAndSortUseTheAccountConfiguration(): void
