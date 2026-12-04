@@ -12,8 +12,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
-use Runalyze\Util\LocalTime;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityDecoratorTest extends TestCase
 {
     private function createDecorator(Training $activity, ?Route $route = null): ActivityDecorator
@@ -102,8 +102,6 @@ final class ActivityDecoratorTest extends TestCase
 
     public function testGetDateTimeWrapsActivityTimeInLocalTime(): void
     {
-        // Training::getTime() is declared as `int` (Unix timestamp), not
-        // \DateTime - confirmed by PHPUnit's return-type check.
         $timestamp = new \DateTime('2026-05-01 07:30:00')->getTimestamp();
 
         $activity = $this->createStub(Training::class);
@@ -113,7 +111,7 @@ final class ActivityDecoratorTest extends TestCase
         $decorator = $this->createDecorator($activity);
         $result = $decorator->getDateTime();
 
-        $this->assertInstanceOf(LocalTime::class, $result);
+        $this->assertSame('UTC', $result->getTimezone()->getName());
         $this->assertSame($timestamp, $result->getTimestamp());
     }
 

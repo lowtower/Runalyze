@@ -6,13 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Adapter\TrackDataAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Model\Trackdata\Entity as EntityModel;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class TrackdataTest extends \PHPUnit\Framework\TestCase
 {
     protected Trackdata $Data;
@@ -27,7 +26,6 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($this->Data->isEmpty());
         $this->assertNull($this->Data->getTime());
         $this->assertNull($this->Data->getDistance());
-        $this->assertInstanceOf(PauseCollection::class, $this->Data->getPauses());
         $this->assertTrue($this->Data->getPauses()->isEmpty());
     }
 
@@ -360,11 +358,6 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($this->Data->isLocked());
     }
 
-    public function testGetAdapterReturnsATrackDataAdapterInstance(): void
-    {
-        $this->assertInstanceOf(TrackDataAdapter::class, $this->Data->getAdapter());
-    }
-
     public function testGetAdapterReturnsTheSameInstanceOnRepeatedCalls(): void
     {
         $first = $this->Data->getAdapter();
@@ -380,16 +373,19 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->Data->getLegacyModel();
     }
 
-    public function testGetLegacyModelReturnsCorrectTypeWhenActivityIsSet(): void
+    public function testGetLegacyModelPreservesTimeAndDistanceWhenActivityIsSet(): void
     {
         $activity = $this->createStub(Training::class);
         $activity->method('getId')
             ->willReturn(123);
 
         $this->Data->setActivity($activity);
+        $this->Data->setTime([0, 30, 60]);
+        $this->Data->setDistance([0.0, 0.1, 0.2]);
 
         $result = $this->Data->getLegacyModel();
 
-        $this->assertInstanceOf(EntityModel::class, $result);
+        $this->assertSame([0, 30, 60], $result->time());
+        $this->assertSame([0.0, 0.1, 0.2], $result->distance());
     }
 }

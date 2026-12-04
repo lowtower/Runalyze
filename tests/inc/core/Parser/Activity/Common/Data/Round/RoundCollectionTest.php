@@ -7,6 +7,7 @@ namespace Runalyze\Tests\Parser\Activity\Common\Data\Round;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
 {
     protected RoundCollection $Collection;
@@ -49,7 +50,7 @@ final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
         $this->assertCount(2, $this->Collection);
         $this->assertNotEmpty($this->Collection);
 
-        $this->assertInstanceOf(Round::class, $this->Collection[0]);
+        $this->assertEquals(285, $this->Collection[0]->getDuration());
         $this->assertEquals(260, $this->Collection[1]->getDuration());
     }
 

@@ -62,10 +62,14 @@ final class RouteNameEvalOsmTest extends TestCase
 
     private OsmCsvDataCollection&Stub $coll;
 
+    /** @var ArrayObject<int, HistoryEntry> */
+    private ArrayObject $history;
+
     protected function setUp(): void
     {
         $this->underTest = new RouteNameEvalOsm('', '', new Client());
         $this->coll = $this->createStub(OsmCsvDataCollection::class);
+        $this->history = $this->createHistory();
     }
 
     private function getSportRunning(): Sport
@@ -114,11 +118,10 @@ final class RouteNameEvalOsmTest extends TestCase
 
     /**
      * @param array<int, ResponseInterface|Throwable> $responses
-     * @param ArrayObject<int, HistoryEntry>|null $historyContainer
      */
-    private function createClientWithResponses(array $responses, ?ArrayObject $historyContainer = null, bool $httpErrors = true): Client
+    private function createClientWithResponses(array $responses, bool $httpErrors = true): Client
     {
-        $historyContainer ??= $this->createHistory();
+        $historyContainer = $this->history;
         $mock = new MockHandler($responses);
         $stack = HandlerStack::create($mock);
         $stack->push(Middleware::history($historyContainer));
@@ -132,11 +135,10 @@ final class RouteNameEvalOsmTest extends TestCase
 
     /**
      * @param array<int, ResponseInterface|Throwable> $responses
-     * @param ArrayObject<int, HistoryEntry>|null $historyContainer
      */
-    private function createServiceWithResponses(array $responses, ?ArrayObject $historyContainer = null, string $proxy = '', ?RouteNameEvalOsmRecordingLogger $logger = null): RouteNameEvalOsm
+    private function createServiceWithResponses(array $responses, string $proxy = '', ?RouteNameEvalOsmRecordingLogger $logger = null): RouteNameEvalOsm
     {
-        $client = $this->createClientWithResponses($responses, $historyContainer);
+        $client = $this->createClientWithResponses($responses);
 
         if ($logger instanceof RouteNameEvalOsmRecordingLogger) {
             return new RouteNameEvalOsm(self::API_URL, $proxy, $client, $logger);
@@ -288,13 +290,12 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testEvaluateReturnsNullWhenHttpResponseBodyIsEmpty(): void
     {
-        $history = $this->createHistory();
-        $service = $this->createServiceWithResponses([new Response(200, [], '')], $history);
+        $service = $this->createServiceWithResponses([new Response(200, [], '')]);
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
 
         $this->assertNull($result);
-        $this->assertCount(1, $history, 'exactly one HTTP request should have been made');
+        $this->assertCount(1, $this->history, 'exactly one HTTP request should have been made');
     }
 
     public function testEvaluateThrowsAndLogsErrorForNonSuccessStatusCode(): void
@@ -368,42 +369,38 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestSendsPayloadAsRawBodyWithDataPrefix(): void
     {
-        $history = $this->createHistory();
-        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
+        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')]);
 
         $this->invokeRequest($service, 1, 'my-payload-content');
 
-        $this->assertSame('data=my-payload-content', (string) $history[0]['request']->getBody());
+        $this->assertSame('data=my-payload-content', (string) $this->history[0]['request']->getBody());
     }
 
     public function testRequestSendsUserAgentHeader(): void
     {
-        $history = $this->createHistory();
-        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
+        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')]);
 
         $this->invokeRequest($service, 1, 'payload');
 
-        $this->assertStringStartsWith('Runalyze/4.3.0 host-', $history[0]['request']->getHeaderLine('User-Agent'));
+        $this->assertStringStartsWith('Runalyze/4.3.0 host-', $this->history[0]['request']->getHeaderLine('User-Agent'));
     }
 
     public function testRequestIncludesProxyOptionWhenProxyIsConfigured(): void
     {
-        $history = $this->createHistory();
-        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history, '127.0.0.1:8080');
+        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], '127.0.0.1:8080');
 
         $this->invokeRequest($service, 1, 'payload');
 
-        $this->assertSame('127.0.0.1:8080', $history[0]['options']['proxy']);
+        $this->assertSame('127.0.0.1:8080', $this->history[0]['options']['proxy']);
     }
 
     public function testRequestOmitsProxyOptionWhenProxyIsEmpty(): void
     {
-        $history = $this->createHistory();
-        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')], $history);
+        $service = $this->createServiceWithResponses([new Response(200, [], 'ok')]);
 
         $this->invokeRequest($service, 1, 'payload');
 
-        $this->assertSame('', $history[0]['options']['proxy']);
+        $this->assertSame('', $this->history[0]['options']['proxy']);
     }
 
     public function testCreateOsmPayloadContainsTimeoutAndCsvHeader(): void
