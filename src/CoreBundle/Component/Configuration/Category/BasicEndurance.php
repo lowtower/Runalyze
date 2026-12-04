@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Configuration\Category\BasicEndurance as LegacyBasicEndurance;
+
+/**
+ * @extends AbstractCategory<LegacyBasicEndurance>
+ */
 class BasicEndurance extends AbstractCategory
 {
     /**
@@ -73,6 +78,6 @@ class BasicEndurance extends AbstractCategory
 
     protected function getLegacyCategoryName(): string
     {
-        return \Runalyze\Configuration\Category\BasicEndurance::class;
+        return LegacyBasicEndurance::class;
     }
 }

@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Configuration\Category\General as LegacyGeneral;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
 
+/**
+ * @extends AbstractCategory<LegacyGeneral>
+ */
 class General extends AbstractCategory
 {
     /**
@@ -63,6 +67,6 @@ class General extends AbstractCategory
 
     protected function getLegacyCategoryName(): string
     {
-        return \Runalyze\Configuration\Category\General::class;
+        return LegacyGeneral::class;
     }
 }

@@ -7,6 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Bundle\CoreBundle\Component\VariablesContainerTrait;
 use Runalyze\Configuration\Category as LegacyCategory;
 
+/**
+ * @template-covariant TLegacy of LegacyCategory
+ */
 abstract class AbstractCategory
 {
     use VariablesContainerTrait;
@@ -28,10 +31,13 @@ abstract class AbstractCategory
     abstract public function getDefaultVariables(): array;
 
     /**
-     * @return class-string<LegacyCategory>
+     * @return class-string<TLegacy>
      */
     abstract protected function getLegacyCategoryName(): string;
 
+    /**
+     * @return TLegacy
+     */
     public function getLegacyCategory(): LegacyCategory
     {
         $className = $this->getLegacyCategoryName();

@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Configuration\Category\Design as LegacyDesign;
+
+/**
+ * @extends AbstractCategory<LegacyDesign>
+ */
 class Design extends AbstractCategory
 {
     /**
@@ -18,6 +23,6 @@ class Design extends AbstractCategory
 
     protected function getLegacyCategoryName(): string
     {
-        return \Runalyze\Configuration\Category\Design::class;
+        return LegacyDesign::class;
     }
 }
