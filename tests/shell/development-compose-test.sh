@@ -12,6 +12,7 @@ docker compose --profile garmin config --format json > "$tmp/garmin.json"
 
 python3 - "$tmp/default.json" "$tmp/garmin.json" <<'PY'
 import json
+import re
 import sys
 
 for path, garmin_enabled in zip(sys.argv[1:], (False, True)):
@@ -22,7 +23,7 @@ for path, garmin_enabled in zip(sys.argv[1:], (False, True)):
     assert {name for name, service in services.items() if service.get("build")} == {"app"}
     frontend = services["frontend"]
     assert frontend["working_dir"] == "/var/www/html"
-    assert frontend["image"] == "docker.io/library/node:22"
+    assert re.fullmatch(r"docker\.io/library/node:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}", frontend["image"])
     assert frontend["command"] == [
         "bash", "-lc",
         "set -e && npm ci --no-audit --no-fund && npm run build && echo 'Build complete'",
