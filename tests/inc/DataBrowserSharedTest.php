@@ -209,6 +209,37 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         }
     }
 
+    public function testPrivateBrowserUsesTheRequestedDaysForCreationLinksAndReverseOrder(): void
+    {
+        $yesterday = LocalTime::fromString('yesterday 00:00:00');
+        $tomorrow = LocalTime::fromString('tomorrow 23:59:59');
+        $options = Configuration::DataBrowser();
+        $previousValues = [
+            'DB_SHOW_CREATELINK_FOR_DAYS' => $options->showCreateLink() ? 'true' : 'false',
+            'DB_REVERSE_MODE' => $options->reverseMode() ? 'true' : 'false',
+            'DB_SHOW_ACTIVE_DAYS_ONLY' => $options->showActiveDaysOnly() ? 'true' : 'false',
+        ];
+        try {
+            $options->setValues([
+                'DB_SHOW_CREATELINK_FOR_DAYS' => 'true',
+                'DB_REVERSE_MODE' => 'true',
+                'DB_SHOW_ACTIVE_DAYS_ONLY' => 'false',
+            ]);
+            $data = new DataBrowser(self::ACCOUNT_ID, [
+                'start' => $yesterday->getTimestamp(),
+                'end' => $tomorrow->getTimestamp(),
+            ])->templateData();
+
+            $dates = array_column($data['days'], 'date_html');
+            $this->assertCount(3, $dates);
+            $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates[0]);
+            $this->assertStringNotContainsString('href=', (string) $dates[0]);
+            $this->assertStringContainsString('href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
+        } finally {
+            $options->setValues($previousValues);
+        }
+    }
+
     private function dataBrowser(bool $showPrivateActivities): DataBrowserShared
     {
         return new DataBrowserShared(self::ACCOUNT_ID, [
