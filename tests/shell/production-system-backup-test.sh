@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Invoked only by the disposable Docker or rootless Podman startup test.
+# Invoked only by the disposable Docker startup test.
 project="${1:?Specify the disposable Compose project}"
 fixture="${2:?Specify its synthetic environment file}"
 tag="${3:?Specify its local image tag}"
@@ -10,14 +10,9 @@ case "$engine" in
     docker)
         [[ "$project" =~ ^runalyze-startup-ci-[0-9]+-[a-z0-9]+$ && "$project" == "$tag" ]]
         ;;
-    podman)
-        [[ "$project" =~ ^runalyze-podman-ci-[0-9]+-[a-z0-9]+$ && "$tag" == prod ]]
-        [[ "$(id -u)" != 0 && "$(podman info --format '{{.Host.Security.Rootless}}')" == true ]]
-        ;;
     *) exit 2 ;;
 esac
 image_prefix=runalyze-
-if [[ "$engine" == podman ]]; then image_prefix=localhost/runalyze-ci-; fi
 app_image="${image_prefix}app:$tag"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 temporary="$(mktemp -d)"
@@ -62,7 +57,6 @@ PROD_GARMIN_IMAGE=ghcr.io/example/runalyze-worker-garmin@sha256:$digest
 EOF
 (cd "$release"; sha256sum backup.sh restore.sh compose.sh docker-compose.prod.yaml images.json release.env > SHA256SUMS)
 export PATH="$temporary/bin:$PATH"
-export RUNALYZE_CONTAINER_ENGINE="$engine"
 backup=(bash "$release/backup.sh" "$temporary/private.env" "$project" "$backup_root")
 compose=("$engine" compose --project-name "$project" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
 
