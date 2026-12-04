@@ -16,8 +16,14 @@ class BestSubSegmentsStatistics
 
     protected ?SubSegmentMaximization $TimeSegments = null;
 
+    /**
+     * @var float[]
+     */
     protected array $Distances = [];
 
+    /**
+     * @var int[]
+     */
     protected array $Times = [];
 
     /**
@@ -79,7 +85,7 @@ class BestSubSegmentsStatistics
     }
 
     /**
-     * @return array{0: array, 1: array} [timeAsDeltas, distanceAsDeltas]
+     * @return array{array<int|float>, array<int|float>} [timeAsDeltas, distanceAsDeltas]
      */
     private function computeDeltas(): array
     {
@@ -107,11 +113,17 @@ class BestSubSegmentsStatistics
         return $this->TimeSegments;
     }
 
+    /**
+     * @return float[]
+     */
     public function getDistances(): array
     {
         return $this->Distances;
     }
 
+    /**
+     * @return int[]
+     */
     public function getTimes(): array
     {
         return $this->Times;

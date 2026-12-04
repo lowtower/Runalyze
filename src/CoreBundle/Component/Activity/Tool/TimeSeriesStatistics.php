@@ -11,6 +11,9 @@ class TimeSeriesStatistics
 {
     protected Trackdata\Entity $Trackdata;
 
+    /**
+     * @var array<string, bool>
+     */
     protected array $AvailableKeys = [];
 
     protected ?MultipleTimeSeries $MultipleTimeSeries = null;

@@ -395,7 +395,7 @@ class SearchResults
         }
     }
 
-    private function transformValueForDatabase(string $key, $value): float|int
+    private function transformValueForDatabase(string $key, mixed $value): float|int
     {
         if (in_array($key, ['distance', 'vertical_oscillation', 'vertical_ratio', 'stride_length', 'groundcontact_balance', 'fit_training_effect', 'fit_anaerobic_training_effect', 'kcal'], true)) {
             $value = (float) str_replace(',', '.', $value);
