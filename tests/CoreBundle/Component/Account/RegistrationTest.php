@@ -148,7 +148,7 @@ final class RegistrationTest extends KernelTestCase
 
         $this->assertSame('icons8-Running', $registration->getRegisteredSportForRunning()->getImg());
         $this->assertSame('icons8-Regular-Biking', $registration->getRegisteredSportForCycling()->getImg());
-        $this->assertInstanceOf(EquipmentType::class, $registration->getRegisteredEquipmentTypeClothes());
+        $this->assertSame(__('Clothes'), $registration->getRegisteredEquipmentTypeClothes()->getName());
     }
 
     #[DataProvider('registeredDataGetters')]

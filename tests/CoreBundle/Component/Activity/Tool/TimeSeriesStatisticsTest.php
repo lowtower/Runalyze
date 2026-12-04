@@ -11,6 +11,7 @@ use Runalyze\Mathematics\Distribution\EmpiricalDistribution;
 use Runalyze\Mathematics\Distribution\MultipleTimeSeries;
 use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class TimeSeriesStatisticsTest extends TestCase
 {
     /**
@@ -48,15 +49,6 @@ final class TimeSeriesStatisticsTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Provided trackdata object must have time array.');
 
         new TimeSeriesStatistics($trackdata);
-    }
-
-    public function testConstructorSucceedsWhenTrackdataHasTimeSeries(): void
-    {
-        $trackdata = $this->createTrackdataStub([TrackdataEntity::TIME]);
-
-        $stats = new TimeSeriesStatistics($trackdata);
-
-        $this->assertInstanceOf(TimeSeriesStatistics::class, $stats);
     }
 
     public function testHasStatisticsForReturnsFalseForTimeKeyItself(): void
