@@ -9,14 +9,7 @@ docker compose build app
 docker compose up -d --no-build
 ```
 
-With a compatible Podman Compose provider, use:
-
-```sh
-podman compose build app
-podman compose up -d --no-build
-```
-
-Run the startup command only if the build succeeds. Use `--profile garmin` before `up` to include the optional Garmin worker. Starting an individual worker also requires the shared image to exist locally. The explicit two-step workflow avoids relying on provider-specific ordering of builds and image resolution. It also avoids repeated builds of the same tag, a possible cause of a previously observed Podman Compose build failure. The exact cause of that failure was not established.
+Run the startup command only if the build succeeds. Use `--profile garmin` before `up` to include the optional Garmin worker. Starting an individual worker also requires the shared image to exist locally. The explicit two-step workflow avoids relying on provider-specific ordering of builds and image resolution.
 
 Existing local Docker images with the old unqualified tag may remain until removed manually; do not prune persistent volumes. The image contents and the four specialized production targets are unchanged.
 
@@ -27,31 +20,6 @@ Existing local Docker images with the old unqualified tag may remain until remov
 CI runs on pushes to both permanent branches and on pull requests (including temporary stacked branches). The PHPUnit job builds the shared `app-runtime` target with `APP_ENV=dev` (PHP, system libraries, PHP configuration and the Composer executable only; no application sources or installed Composer packages) and uses it for both the PR revision and its exact base revision, with separate checkout mounts and container-local SQLite databases. MariaDB and Redis remain disposable GitHub Actions services. The CLI test container bypasses the web entrypoint and explicitly installs each revision's Composer dependencies and prepares the test databases before PHPUnit. This avoids installing SpatiaLite and the MariaDB client from the Ubuntu runner's package sources. The coverage gate restores the exact base commit's coverage only when the runtime fingerprint matches and the PHPUnit configuration is unchanged. Pushes to `main` and `develop` save coverage under `coverage-container-v3-<runtime-fingerprint>-<commit-sha>`. The v3 fingerprint includes PHP and extension versions, selected runtime libraries, PHP configuration, service image IDs and the PHPUnit job execution contract, not the application image ID, host kernel or unrelated CI jobs. Component diagnostics are logged separately. Cache misses or changes to PHPUnit configuration trigger a fresh base measurement in the same built image. The former host-runtime cache is never reused. Coverage artifacts remain available. A reusable immutable CI runtime image can be evaluated as part of #448. Existing static analysis, dependency audits and production image smoke tests remain required validation. After #493, production image jobs run on main pushes, PRs targeting main, PRs labeled `ci:images`, and manual CI dispatches. Apply `ci:images` to production-relevant develop PRs; skipped checks are not production qualification evidence.
 
 Repository administrators should set `develop` as the default branch and enable rulesets for `main` and `develop` requiring pull requests, resolved conversations, successful required CI checks, and blocking force pushes and deletion. For a single maintainer, do not require an independent reviewer unless one is available. Configure the required checks only after the workflow has run successfully on the new targets. The conditional coverage-comment job is informational; the actual coverage gate runs in PHPUnit. Dependabot version updates follow the default branch; keep security updates enabled and review their target branches separately. No production publishing or deployment is enabled by this branch policy. The release pipeline is tracked in #448.
-
-## Rootless Podman troubleshooting on openSUSE
-
-If the frontend container remains in the Created state and Podman reports a Conmon error, check the available cgroup controllers. A missing memory controller can prevent the frontend container from starting with its configured memory limits, while the other services still start.
-
-```sh
-podman info --format '{{.Host.CgroupControllers}}'
-podman run --rm --memory=2g --memory-reservation=1g docker.io/library/node:22 node --version
-systemctl cat "user@$(id -u).service"
-```
-
-On SUSE systems, the vendor drop-in `20-defaults-SUSE.conf` may reset controller delegation with an empty `Delegate=`. If the memory controller is available in `/sys/fs/cgroup/cgroup.controllers` but missing from the user manager, an administrator can enable the needed controllers for the affected user with a higher-priority drop-in:
-
-```sh
-sudo mkdir -p "/etc/systemd/system/user@$(id -u).service.d"
-sudo tee "/etc/systemd/system/user@$(id -u).service.d/90-podman-delegate.conf" >/dev/null <<'EOF'
-[Service]
-Delegate=cpu cpuset io memory pids
-EOF
-sudo systemctl daemon-reload
-podman compose down
-sudo reboot
-```
-
-Save work before rebooting. Do not use `down -v`; persistent database volumes must be retained. After logging in again, repeat the controller and memory-limit checks, then start the stack. This fix was verified by the maintainer on openSUSE. It is a host configuration change, not a requirement to disable SELinux or remove the frontend memory limits. Other distributions or systems with restrictions on parent slices may need different configuration.
 
 ## Compose configuration
 
@@ -110,16 +78,16 @@ The development application entrypoint grants shared write permissions to `data/
 
 The checkout is still a development bind mount, not a read-only production image. Existing checkouts may retain ownership or ACLs from previous versions of the entrypoint. This change does not automatically revoke those permissions or overwrite developer-specific permissions.
 
-For an existing checkout, inspect the ownership, modes and ACLs of the web root and restore source-file permissions to the intended host developer account as appropriate. Do not recursively reset runtime data or delete legacy upload files without inspecting them. Rootless Podman uses mapped UIDs; check ownership inside the container before making any host-side corrections.
+For an existing checkout, inspect the ownership, modes and ACLs of the web root and restore source-file permissions to the intended host developer account as appropriate. Do not recursively reset runtime data or delete legacy upload files without inspecting them. Check ownership inside the container before making any host-side corrections.
 
 After recreating the app container, verify permissions from the perspective of the Apache user:
 
 ```sh
-podman compose exec app runuser -u www-data -- test -w /var/www/html/var
-podman compose exec app runuser -u www-data -- test -w /var/www/html/var/cache
-podman compose exec app runuser -u www-data -- test -w /var/www/html/data/sessions
-podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public
-podman compose exec app runuser -u www-data -- test ! -w /var/www/html/public/index.php
+docker compose exec app runuser -u www-data -- test -w /var/www/html/var
+docker compose exec app runuser -u www-data -- test -w /var/www/html/var/cache
+docker compose exec app runuser -u www-data -- test -w /var/www/html/data/sessions
+docker compose exec app runuser -u www-data -- test ! -w /var/www/html/public
+docker compose exec app runuser -u www-data -- test ! -w /var/www/html/public/index.php
 ```
 
 All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
@@ -180,7 +148,7 @@ The development bind mount keeps these directories across restarts and container
 To clear Symfony caches explicitly, use the appropriate environment, for example:
 
 ```sh
-podman compose exec app php bin/console cache:clear --env=dev
+docker compose exec app php bin/console cache:clear --env=dev
 ```
 
 ## Docker build context
@@ -245,7 +213,7 @@ docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml ru
 
 The packaged timezone database and disposable domain list are copied when missing. Existing snapshots are retained by default; a warning identifies differences from the image. For an intentional refresh, back up the data volume, stop all application services, and run initialization with `PROD_REFRESH_PACKAGED_DATA=true` set in the shell. Only those two managed snapshot files are replaced atomically, one file at a time; other existing data remains unchanged. This is not a transaction across both files. The check requires readable, nonempty snapshots; it does not revalidate their content. Other packaged static files are only seeded when missing, so release-specific changes to existing static data need an explicit migration. No data downloads occur during volume initialization.
 
-The Docker CI tests use fresh named volumes, seed fixtures, rerun initialization, refresh snapshots, verify user access and reject symlinks. Podman Compose support for `service_completed_successfully` and `nocopy` must be checked on the actual deployment host; a successful Docker CI run does not establish that compatibility.
+The Docker CI tests use fresh named volumes, seed fixtures, rerun initialization, refresh snapshots, verify user access and reject symlinks. Verify the Docker Compose version and these features on the deployment host.
 
 ### Production database installation and migration
 
@@ -282,7 +250,7 @@ CI checks configuration rejection and runs kernel boot, named-volume initializat
 
 ### HTTPS reverse proxy and public URL
 
-Set `PROD_PUBLIC_URL` to the external HTTPS origin. Set `PROD_TRUSTED_PROXIES` to a comma-separated list of exact reverse proxy IP addresses as observed by the application container, with no spaces. IPv4 and IPv6 proxy addresses are supported; CIDRs, unspecified addresses and shortcuts such as REMOTE_ADDR are rejected. An empty list means no proxy is trusted. The actual source address can differ between Docker and rootless Podman; verify it on the target host rather than assuming a bridge address.
+Set `PROD_PUBLIC_URL` to the external HTTPS origin. Set `PROD_TRUSTED_PROXIES` to a comma-separated list of exact reverse proxy IP addresses as observed by the application container, with no spaces. IPv4 and IPv6 proxy addresses are supported; CIDRs, unspecified addresses and shortcuts such as REMOTE_ADDR are rejected. An empty list means no proxy is trusted. The actual source address can vary by network configuration; verify it on the target host rather than assuming a bridge address.
 
 The production entrypoint exports Symfony's native SYMFONY_TRUSTED_HOSTS, SYMFONY_TRUSTED_PROXIES and SYMFONY_TRUSTED_HEADERS variables. The only allowed Host is derived from the configured public origin, and only X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Port are trusted from explicitly listed proxies. Forwarded Host is not trusted. Do not expose the backend directly to clients or place untrusted services behind an address that is configured as a trusted proxy.
 
@@ -336,7 +304,7 @@ local_build=(docker compose --project-name runalyze-prod-local --env-file .env.c
 
 Start the disposable local project using the same project name and environment file, but only the standalone Compose file and explicit `--no-build --pull never` after pulling db and redis. Follow the empty-database installation sequence above. The override is never part of a shipped release. Local tags must never be substituted for a verified registry digest in an actual deployment.
 
-The CI startup test uses a unique disposable Compose project, synthetic credentials, an already built production app image, an ephemeral loopback port and fresh named volumes. It verifies the real Compose dependency gate on an empty database, explicit installation through `database-check`, successful recheck and release of the Apache app service, including runtime volume access. The test removes only its disposable project and volumes. The additional HTTP, TLS and worker checks are described below. A historical database upgrade and Podman Compose compatibility still require target-host validation.
+The CI startup test uses a unique disposable Compose project, synthetic credentials, an already built production app image, an ephemeral loopback port and fresh named volumes. It verifies the real Compose dependency gate on an empty database, explicit installation through `database-check`, successful recheck and release of the Apache app service, including runtime volume access. The test removes only its disposable project and volumes. The additional HTTP, TLS and worker checks are described below. A representative historical database upgrade still requires target-host validation.
 
 ### Production HTTP smoke checks
 
@@ -370,7 +338,7 @@ The [initial CI audit](https://github.com/lowtower/Runalyze/actions/runs/4662051
 
 ### Remaining release validation
 
-The disposable CI checks cover fresh installation, startup gating, HTTP and fixture TLS/session behavior, restricted worker operation, representative backup processing and poster handling, including real grid GPS rendering on Docker and rootless Podman. Before deploying to a real host, validate its Compose provider, actual proxy IP and TLS configuration, backup restoration and migration from the deployed database version using a disposable copy. Repeat representative GPS poster rendering and validate Garmin synchronization when a handler is available. The shared development `full` image poster dependency regression is tracked separately in [PR #447](https://github.com/lowtower/Runalyze/pull/447) and is not established by the production worker checks. No target-host deployment is implied by a green CI run.
+The disposable CI checks cover fresh installation, startup gating, HTTP and fixture TLS/session behavior, restricted worker operation, representative backup processing and poster handling, including real grid GPS rendering on Docker. Before deploying to a real host, validate its Compose provider, actual proxy IP and TLS configuration, backup restoration and migration from the deployed database version using a disposable copy. Repeat representative GPS poster rendering and validate Garmin synchronization when a handler is available. The shared development `full` image poster dependency regression is tracked separately in [PR #447](https://github.com/lowtower/Runalyze/pull/447) and is not established by the production worker checks. No target-host deployment is implied by a green CI run.
 
 
 ## Production application source allowlist
@@ -386,18 +354,18 @@ Frontend source assets, local orchestration, test configuration, CI/deployment c
 
 CI builds each production target once, saves two compressed Docker image archives (app and workers), and records image IDs and SHA-256 checksums. The existing app and worker smoke jobs download the exact artifact IDs from that build, verify checksums and loaded IDs, and perform the existing tests without rebuilding. Archives are retained for seven days; a release approval or retry after expiration requires a new complete CI run. The same app image is used by both smoke jobs.
 
-Publishing is disabled by default. Before enabling it, configure the GitHub environment `release-publishing` with deployment branch restrictions to `main` only and a required reviewer where the repository plan supports this feature. Keep the existing protected branch rules. Verify package access and repository linkage; new package visibility must be reviewed by the maintainer. Only then set the repository Actions variable `GHCR_PUBLISH_ENABLED` to `true`. Remove or unset this variable to disable publication. A successful push CI on `main` (after promotion through a release PR) is the only publishing trigger; PRs and develop pushes cannot publish. The separate publishing job depends on the build, both Docker production test jobs, the rootless Podman production lifecycle job, the production image security and SBOM job, QA, dependency audits and PHPUnit. Any failed or skipped required validation prevents publication. Native podman-compose qualification remains a separate manual workflow and is not a publishing prerequisite. The publishing job has packages:write, contents:read, id-token:write and attestations:write; build and test jobs retain contents:read only. The separate manual archive attestation job has its own signing permissions. No PAT or deployment credentials are required.
+Publishing is disabled by default. Before enabling it, configure the GitHub environment `release-publishing` with deployment branch restrictions to `main` only and a required reviewer where the repository plan supports this feature. Keep the existing protected branch rules. Verify package access and repository linkage; new package visibility must be reviewed by the maintainer. Only then set the repository Actions variable `GHCR_PUBLISH_ENABLED` to `true`. Remove or unset this variable to disable publication. A successful push CI on `main` (after promotion through a release PR) is the only publishing trigger; PRs and develop pushes cannot publish. The separate publishing job depends on the build, both Docker production test jobs, the production image security and SBOM job, QA, dependency audits and PHPUnit. Any failed or skipped required validation prevents publication. The publishing job has packages:write, contents:read, id-token:write and attestations:write; build and test jobs retain contents:read only. The separate manual archive attestation job has its own signing permissions. No PAT or deployment credentials are required.
 
 The publishing job reloads the same artifact IDs, checks archive integrity and image identity, pushes the four images and pulls their digest references to compare configuration IDs with the tested images. No build occurs in this job. Names are `ghcr.io/<owner>/<repository>-app`, `-worker`, `-worker-poster`, and `-worker-garmin`. Tags use `sha-<commit>-run-<run-id>-<attempt>`; no floating latest tag is pushed. Tags are not inherently immutable; deploy by the recorded digest instead. The successful manifest artifact contains `images.json` with the commit, run, platform, tags, digest references and tested image IDs, plus its checksum. It is not a signed attestation. The initial workflow targets linux/amd64 only. A partial push can leave registry tags but produces no completed manifest; do not deploy such a set. The standalone production Compose file accepts the published digest references. The publishing job assembles a standalone release bundle after successful digest verification. Automatic deployment is not enabled.
 
-The additional archive transfer consumes CI storage and time; monitor its cost before extending retention. Keep the two Docker production smoke job names, `Build production images`, `Production images (rootless Podman)` and `Production image security and SBOM` in the required checks for both branch rulesets. The publishing job is conditional and must not be required for PRs. The coverage-comment job is informational; the native provider qualification is manual.
+The additional archive transfer consumes CI storage and time; monitor its cost before extending retention. Keep the two Docker production smoke job names, `Build production images` and `Production image security and SBOM` in the required checks for both branch rulesets. The publishing job is conditional and must not be required for PRs. The coverage-comment job is informational..
 
 
 ### First authorized GHCR publication checklist
 
 Track evidence in #448. Publication is separate from deployment and must be explicitly authorized by the maintainer.
 
-- [ ] Verify the repository default branch, main/develop rulesets and required checks, including rootless Podman and production image security. Confirm the release candidate is tested on develop and promoted through a reviewed release PR.
+- [ ] Verify the repository default branch, main/develop rulesets and required checks, including production image security. Confirm the release candidate is tested on develop and promoted through a reviewed release PR.
 - [ ] Configure the GitHub environment `release-publishing` for main only. Require an independent reviewer and prevent self-review if supported and a reviewer is available; otherwise record the actual protection limitations and obtain explicit maintainer approval before enabling the variable. Do not rely on an unconfigured environment as an approval gate.
 - [ ] Review GHCR package ownership, repository Actions access and intended visibility for all four packages. Verify read access for the intended operator; use a read-only package credential for private images and do not store it in the bundle.
 - [ ] Review the release candidate's exact image scan, SBOM and dependency audit artifacts. Confirm the GHCR vulnerability threshold passes before enabling publication. Review known audit exclusions, linux/amd64 compatibility, runtime data snapshots and signed provenance separately.
@@ -442,18 +410,18 @@ Repeat for both archives and their identity/checksum files. The archive digest i
 
 Run the manual **Datastore image qualification** workflow from the default branch and enter explicit official MariaDB and Redis candidate tags (prefer the currently supported version series). The workflow resolves the tags to immutable upstream digests, pulls linux/amd64, and scans both the current Compose pins and the candidate pair with the same Trivy database. It records the resolved references, image IDs, complete vulnerability reports and CycloneDX SBOMs in a separate `datastore-qualification-<attempt>` artifact. Compare the baseline and candidate reports, including newly introduced findings, not just totals. A successful workflow means evidence collection succeeded; neither a successful run nor a passing datastore-only threshold authorizes publication.
 
-The workflow never modifies the repository, starts database services or publishes images. If candidates are suitable, update the production Compose and PHPUnit service pins together in a separately reviewed PR with `ci:images`, and validate the full Docker/rootless Podman lifecycle. Existing installation upgrades still require a separately qualified datastore maintenance procedure. The full six-image release policy remains mandatory; datastore-only evidence cannot be used with `--enforce`.
+The workflow never modifies the repository, starts database services or publishes images. If candidates are suitable, update the production Compose and PHPUnit service pins together in a separately reviewed PR with `ci:images`, and validate the full Docker lifecycle. Existing installation upgrades still require a separately qualified datastore maintenance procedure. The full six-image release policy remains mandatory; datastore-only evidence cannot be used with `--enforce`.
 
 ## Versioned release bundle
 
 After all four GHCR digest references have been verified, the publishing job validates the manifest checksum, exact repository, commit, run and attempt, platform, schema, target set, unique JSON keys, image tags, digest reference format and image IDs. It generates `runalyze-release-<commit-prefix>-<run-id>-<attempt>.tar.gz` and an adjacent SHA-256 checksum. The artifact contains the standalone Compose file, manifest, generated release.env, secret-free operator configuration template, Compose wrapper, backup/restore/deployment helpers, operator README and internal checksums. No build override, source checkout or real credentials are included.
 
-The wrapper checks internal checksums, explicitly selects the bundled Compose file, keeps release references separate from the operator configuration and rejects inherited/private image overrides. It supports Docker or a compatible Podman Compose provider. The QA job exercises the builder and extracted bundle with synthetic manifests and resolves the actual Compose configuration without pulling images or accessing GHCR. See the bundled README for installation prerequisites. This is not a signed attestation or a deployment orchestrator. Archive artifact retention is 90 days; retain authorized releases externally as needed.
+The wrapper checks internal checksums, explicitly selects the bundled Compose file, keeps release references separate from the operator configuration and rejects inherited/private image overrides. It supports Docker Compose. The QA job exercises the builder and extracted bundle with synthetic manifests and resolves the actual Compose configuration without pulling images or accessing GHCR. See the bundled README for installation prerequisites. This is not a signed attestation or a deployment orchestrator. Archive artifact retention is 90 days; retain authorized releases externally as needed.
 
 
 ### Cold system backup
 
-The standalone release includes `backup.sh`, an offline system backup helper for all seven existing named volumes. It is separate from the user-level backup worker. See the bundled release README for the exclusive maintenance procedure, required clean shutdown, cooperative lock, read-only archive access, sensitive backup storage and physical restore compatibility. The production worker integration test exercises the helper with real disposable Docker volumes and a synthetic registry-reference lookup; actual GHCR and rootless Podman are not required for this test. Successful archive checks are not a restore test. No automated restore or deployment is enabled.
+The standalone release includes `backup.sh`, an offline system backup helper for all seven existing named volumes. It is separate from the user-level backup worker. See the bundled release README for the exclusive maintenance procedure, required clean shutdown, cooperative lock, read-only archive access, sensitive backup storage and physical restore compatibility. The production worker integration test exercises the helper with real disposable Docker volumes and a synthetic registry-reference lookup; actual GHCR access is not required for this test. Successful archive checks are not a restore test. No automated restore or deployment is enabled.
 
 
 ### Non-destructive system recovery
@@ -463,17 +431,17 @@ The release includes `restore.sh`, which validates a complete cold backup and th
 
 ### Controlled application upgrade
 
-The candidate release contains `deploy.sh` for existing installations with unchanged Compose topology and database/Redis images. It validates both releases, pulls and verifies candidate application images, holds a shared maintenance lock through the mandatory cold backup and explicit migration, checks schema and health, and records the deployment journal. Failures after shutdown stop application writers without destructive rollback. See the bundled README for prerequisites and operator recovery. Deterministic QA fixtures exercise sequencing and failure gates; actual two-release fixture migration and recovery are validated on Docker and rootless Podman.
+The candidate release contains `deploy.sh` for existing installations with unchanged Compose topology and database/Redis images. It validates both releases, pulls and verifies candidate application images, holds a shared maintenance lock through the mandatory cold backup and explicit migration, checks schema and health, and records the deployment journal. Failures after shutdown stop application writers without destructive rollback. See the bundled README for prerequisites and operator recovery. Deterministic QA fixtures exercise sequencing and failure gates; actual two-release fixture migration and recovery are validated on Docker.
 
 
 ### Upgrade integration fixture
 
-The production worker smoke test exercises the actual deployment helper against its existing disposable Docker project after backup and restore checks. Test-only derived images reuse the validated application and worker images and add a successful Doctrine migration, then a deliberately failing migration that leaves a partial MariaDB schema change. Synthetic registry references resolve to local image tags; no GHCR access is required. The test verifies the successful migration and exact candidate image identities, preserved database and Redis state, unchanged datastore containers, fail-closed writer shutdown after the broken migration, and recovery of the pre-failure backup into a separate project. These fixture migrations do not model a historical production schema. The same integration now runs under rootless Podman; actual authorized registry releases remain a separate validation requirement.
+The production worker smoke test exercises the actual deployment helper against its existing disposable Docker project after backup and restore checks. Test-only derived images reuse the validated application and worker images and add a successful Doctrine migration, then a deliberately failing migration that leaves a partial MariaDB schema change. Synthetic registry references resolve to local image tags; no GHCR access is required. The test verifies the successful migration and exact candidate image identities, preserved database and Redis state, unchanged datastore containers, fail-closed writer shutdown after the broken migration, and recovery of the pre-failure backup into a separate project. These fixture migrations do not model a historical production schema. Actual authorized registry releases remain a separate validation requirement.
 
 
 ### In-flight Messenger shutdown fixture
 
-The production worker integration test derives a temporary worker image with a test-only message and handler. It uses a dedicated Doctrine queue and filesystem handshake to stop the actual Messenger consumer with SIGTERM while the first of two messages is being handled. The test requires signal handling while the handler remains blocked, completion and acknowledgement of the first message, exit status zero, and an untouched second message still pending. It removes the fixture queue/cache and resumes the normal backup worker before the existing cold backup/upgrade checks. No test-only handler is shipped in production images. This demonstrates Messenger lifecycle behavior under Docker; actual long-running Python subprocess handling and rootless Podman are separate validation requirements.
+The production worker integration test derives a temporary worker image with a test-only message and handler. It uses a dedicated Doctrine queue and filesystem handshake to stop the actual Messenger consumer with SIGTERM while the first of two messages is being handled. The test requires signal handling while the handler remains blocked, completion and acknowledgement of the first message, exit status zero, and an untouched second message still pending. It removes the fixture queue/cache and resumes the normal backup worker before the existing cold backup/upgrade checks. No test-only handler is shipped in production images. This demonstrates Messenger lifecycle behavior under Docker; actual long-running Python subprocess handling is tested separately below.
 
 
 ### Production worker readiness
@@ -481,50 +449,31 @@ The production worker integration test derives a temporary worker image with a t
 All specialized worker images inherit the same lightweight readiness healthcheck. Production Messenger events record a container-local marker, and the probe verifies PID 1 is the consumer with a registered SIGTERM handler. CI checks non-consumer rejection, healthy real workers, readiness while a fixture handler is blocked, resumed worker readiness, and fail-closed deployment when a writer is unhealthy. The probe does not assert continuous queue connectivity or bound the duration of a message handler. The shared development full image does not inherit the production worker healthcheck.
 
 
-### Rootless Podman production compatibility (initial CI scope)
+### Physical system backup and recovery
 
-The `Production images (rootless Podman)` job loads the existing Docker-built image artifacts into rootless Podman storage and verifies their recorded image IDs. It explicitly selects Docker Compose as the external provider through `PODMAN_COMPOSE_PROVIDER` and the rootless Podman socket. The disposable production project checks the empty-database startup gate, explicit installation, named-volume permissions, app login, all three worker healthchecks and clean shutdown. The job reports the actual engine/provider versions and UID/GID mappings. It does not rebuild or publish the production images.
-
-The job tests the engine through its Docker-compatible API and native Podman inspection. Subsequent checks described below qualify the release wrapper, physical backup/restore and deployment orchestration with Docker Compose as provider. Native `podman-compose` remains unqualified. Rootless Podman validation is now a publication prerequisite; repository administrators must also require its check in the branch rulesets.
+The shared `production-system-backup-test.sh` uses Docker Compose with a real registered test account, a completed user backup and a persistent Redis fixture. The test stops writers before datastores, invokes the actual release backup/restore scripts, verifies all seven physical archives and negative guards, compares original and recovered numeric volume root ownership/modes, starts a separate recovery project, verifies MariaDB account and Redis data, checks the restored user backup and HTTP login, and leaves the original stopped. Only synthetic GHCR reference inspection is translated to existing local image tags; archive creation, extraction, container and volume operations are real. No registry access or target-host deployment is involved. Upgrade orchestration is covered by the subsequent shared upgrade integration test. The subsequent Python subprocess shutdown test exercises the same production worker lifecycle before cold backup.
 
 
-### Native Podman Compose provider qualification
+### Production upgrade and failed migration recovery
 
-Regular CI uses Docker Compose as the external provider for rootless Podman. Native `podman-compose` is not currently supported for production. The separate **Native podman-compose qualification** workflow (`.github/workflows/native-podman-compose.yml`) is manually dispatched with an exact provider version (default `1.6.0`). It builds each production target once for that qualification run, verifies the image artifacts and uses the same strict `production-podman-test.sh` as regular CI. Failures are not suppressed; the workflow is independent of normal PR checks and does not publish images. Run it from Actions after the workflow exists on the default branch.
-
-CI runs [46857774271](https://github.com/lowtower/Runalyze/actions/runs/46857774271) and [46860098984](https://github.com/lowtower/Runalyze/actions/runs/46860098984) reproduced two blockers with native podman-compose 1.6.0 on Podman 4.9.3: production configuration fails with `ValueError: unknown mount option nocopy` before container creation, and `ps -a` is rejected. Upstream [#1459](https://github.com/containers/podman-compose/issues/1459) documents ignored long-form nocopy; completion-dependency issues #1590/#1330 and wait issues #1534/#1535 also warrant testing. Do not remove nocopy, weaken startup gates or suppress failed checks. Use the already validated Docker Compose provider with rootless Podman for production qualification. The engine version on the runner may differ from the target host.
-
-
-### Standalone release bundle under rootless Podman
-
-The regular rootless Podman job also runs the shared release bundle test suite with `RELEASE_BUNDLE_TEST_ENGINE=podman` using the selected Docker Compose provider. It builds and extracts the real release archive from a synthetic manifest, checks both checksum layers, resolves both environment files through the bundled wrapper, checks exact digest references and private application settings, and rejects image overrides, alternate Compose inputs and tampering. This is a configuration and integrity test without registry access; the subsequent production lifecycle test uses the real prebuilt local images. It does not yet execute physical backup, restore or upgrade from an actual registry-backed bundle under Podman.
-
-
-### Rootless Podman physical system backup and recovery
-
-The shared `production-system-backup-test.sh` supports Docker and rootless Podman with the validated Docker Compose provider. Both use a real registered test account, a completed user backup and a persistent Redis fixture. The test stops writers before datastores, invokes the actual release backup/restore scripts, verifies all seven physical archives and negative guards, compares original and recovered numeric volume root ownership/modes, starts a separate recovery project, verifies MariaDB account and Redis data, checks the restored user backup and HTTP login, and leaves the original stopped. Only synthetic GHCR reference inspection is translated to existing local image tags; archive creation, extraction, container and volume operations are real. No registry access or target-host deployment is involved. Podman upgrade orchestration is covered by the subsequent shared upgrade integration test. The subsequent Python subprocess shutdown test exercises the same production worker lifecycle before cold backup.
-
-
-### Rootless Podman production upgrade and failed migration recovery
-
-The shared `production-upgrade-integration-test.sh` supports Docker and rootless Podman with Docker Compose. It derives test-only candidate images from the four verified prebuilt production images, introduces a successful and a deliberately failing Doctrine migration, and invokes the real release deployment and restore scripts. The source project is restarted after physical recovery testing. The test verifies the successful migration and exact candidate image identities, preserved account and Redis data, unchanged datastore containers, and fail-closed behavior after partially applied DDL. It recovers the last successful release in a separate disposable project and checks the recovered schema, Redis value and HTTP login. Synthetic registry references and pulls are resolved locally; no real registry publication or deployment is performed. Numeric image IDs are normalized to the manifest's canonical sha256 form. Production scripts and publication prerequisites are unchanged pending qualification.
+The shared `production-upgrade-integration-test.sh` uses Docker Compose. It derives test-only candidate images from the four verified prebuilt production images, introduces a successful and a deliberately failing Doctrine migration, and invokes the real release deployment and restore scripts. The source project is restarted after physical recovery testing. The test verifies the successful migration and exact candidate image identities, preserved account and Redis data, unchanged datastore containers, and fail-closed behavior after partially applied DDL. It recovers the last successful release in a separate disposable project and checks the recovered schema, Redis value and HTTP login. Synthetic registry references and pulls are resolved locally; no real registry publication or deployment is performed. Numeric image IDs are normalized to the manifest's canonical sha256 form. Production scripts and publication prerequisites are unchanged pending qualification.
 
 
 ### Immutable production datastore images
 
-The production Compose file pins MariaDB and Redis by upstream tag plus digest; PHPUnit uses the same digests. Both Docker and rootless Podman production jobs pull these exact references from the standalone Compose configuration. The initial digests were taken from the successful #468 PHPUnit CI run, not from a new version selection. The checksummed release Compose file carries these two references, while the GHCR manifest contains the four application images. Development Compose keeps its existing version tags. Review upstream security updates and deliberately update both production Compose and PHPUnit references together; digest pinning does not replace vulnerability monitoring. A datastore digest change requires a separately reviewed infrastructure maintenance procedure: the existing deployment helper refuses a changed Compose file and never upgrades the datastores automatically.
+The production Compose file pins MariaDB and Redis by upstream tag plus digest; PHPUnit uses the same digests. The Docker production jobs pull these exact references from the standalone Compose configuration. The initial digests were taken from the successful #468 PHPUnit CI run, not from a new version selection. The checksummed release Compose file carries these two references, while the GHCR manifest contains the four application images. Development Compose keeps its existing version tags. Review upstream security updates and deliberately update both production Compose and PHPUnit references together; digest pinning does not replace vulnerability monitoring. A datastore digest change requires a separately reviewed infrastructure maintenance procedure: the existing deployment helper refuses a changed Compose file and never upgrades the datastores automatically.
 
 
 ### In-flight Python subprocess shutdown
 
-The shared `production-messenger-shutdown-test.sh` runs on Docker and rootless Podman (Docker Compose provider) using a test-only image derived from the verified poster worker. The fixture handler invokes the packaged virtual environment's Python interpreter through Symfony Process, records its PID and waits for an explicit release marker. SIGTERM is delivered to the Messenger consumer while the child is active. The test requires the consumer to acknowledge the signal while the child remains alive, lets the child finish, checks both child and handler completion markers and exit status zero, and confirms that the current message is acknowledged while the next remains pending and undelivered. No message reaches the failed queue. It removes only the fixture messages/cache/markers and waits for the regular poster worker's actual readiness before cold backup. Podman fixture builds preserve Docker healthcheck metadata. This is a deterministic subprocess lifecycle test, not a real GPS rendering, Garmin API integration or a guarantee that arbitrarily long jobs finish within deployment stop timeouts.
+The shared `production-messenger-shutdown-test.sh` runs on Docker Compose using a test-only image derived from the verified poster worker. The fixture handler invokes the packaged virtual environment's Python interpreter through Symfony Process, records its PID and waits for an explicit release marker. SIGTERM is delivered to the Messenger consumer while the child is active. The test requires the consumer to acknowledge the signal while the child remains alive, lets the child finish, checks both child and handler completion markers and exit status zero, and confirms that the current message is acknowledged while the next remains pending and undelivered. No message reaches the failed queue. It removes only the fixture messages/cache/markers and waits for the regular poster worker's actual readiness before cold backup. This is a deterministic subprocess lifecycle test, not a real GPS rendering, Garmin API integration or a guarantee that arbitrarily long jobs finish within deployment stop timeouts.
 
 
 ### Production GPS poster rendering
 
-The shared `production-poster-test.sh` persists a deterministic synthetic running route with 101 coordinates and a 2 km training through the production Doctrine entities for the existing disposable smoke account. It dispatches a normal grid poster message through Messenger and uses the original poster worker image, without a test handler or external map service. Both Docker and rootless Podman run the test before the shutdown and physical backup checks. Success requires an empty message table, an account-specific success notification, exactly one readable PNG with the expected filename, PNG signature and 4000-pixel height in the shared application data volume, cleaned temporary JSON/SVG files and a ready poster worker. The existing Docker no-data case remains unchanged. This tests the rendering pipeline, not GPS import, all poster layouts or external map services.
+The shared `production-poster-test.sh` persists a deterministic synthetic running route with 101 coordinates and a 2 km training through the production Doctrine entities for the existing disposable smoke account. It dispatches a normal grid poster message through Messenger and uses the original poster worker image, without a test handler or external map service. The Docker tests run the test before the shutdown and physical backup checks. Success requires an empty message table, an account-specific success notification, exactly one readable PNG with the expected filename, PNG signature and 4000-pixel height in the shared application data volume, cleaned temporary JSON/SVG files and a ready poster worker. The existing Docker no-data case remains unchanged. This tests the rendering pipeline, not GPS import, all poster layouts or external map services.
 
 
 ### Historical password schema migration
 
-The production historical migration test imports the unchanged installer schema from commit `9991d2deea3b39050c8e82f0f7a192f5a9387845` (Git blob `5a740d5fd59126b97b758e8bc6385a09358c0543`) into a separate disposable project on Docker and rootless Podman. Its synthetic migration history represents the 65 versions through Version20260924120000. A synthetic legacy account, sport and training are inserted. The actual startup gate must refuse the pending migration; the production maintenance helper then executes Version20261101120000 and verifies the schema. The test compares account/sport/training data before and after, checks the password column width and unchanged SHA-256 hash, exercises Symfony's migration-aware hasher and the real account repository's password upgrade, verifies the persisted modern hash and starts the actual production services. This is a historical installer-schema fixture, not an old running application or a production database dump. It does not exercise browser-triggered password rehash or historical-release backup/restore orchestration; the separate deployment tests cover backup and recovery with synthetic migrations.
+The production historical migration test imports the unchanged installer schema from commit `9991d2deea3b39050c8e82f0f7a192f5a9387845` (Git blob `5a740d5fd59126b97b758e8bc6385a09358c0543`) into a separate disposable project on Docker. Its synthetic migration history represents the 65 versions through Version20260924120000. A synthetic legacy account, sport and training are inserted. The actual startup gate must refuse the pending migration; the production maintenance helper then executes Version20261101120000 and verifies the schema. The test compares account/sport/training data before and after, checks the password column width and unchanged SHA-256 hash, exercises Symfony's migration-aware hasher and the real account repository's password upgrade, verifies the persisted modern hash and starts the actual production services. This is a historical installer-schema fixture, not an old running application or a production database dump. It does not exercise browser-triggered password rehash or historical-release backup/restore orchestration; the separate deployment tests cover backup and recovery with synthetic migrations.
