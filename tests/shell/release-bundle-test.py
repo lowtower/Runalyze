@@ -127,8 +127,6 @@ class ReleaseBundleTest(unittest.TestCase):
         private.write_text("PROD_APP_SECRET=fixture-only\nPROD_DATABASE_PASSWORD=fixture-only\n"
                            "PROD_DB_ROOT_PASSWORD=fixture-only\nPROD_PUBLIC_URL=https://example.invalid\n")
         environment = {key: value for key, value in os.environ.items() if not key.startswith(("PROD_", "COMPOSE_"))}
-        environment["RUNALYZE_CONTAINER_ENGINE"] = os.environ.get("RELEASE_BUNDLE_TEST_ENGINE", "docker")
-        self.assertIn(environment["RUNALYZE_CONTAINER_ENGINE"], ("docker", "podman"))
 
         def compose(*args, env=environment):
             return subprocess.run([str(release / "compose.sh"), str(private), *args],

@@ -11,12 +11,6 @@ case "$engine" in
         [[ "$project" =~ ^runalyze-startup-ci-[0-9]+-[a-z0-9]+$ && "$project" == "$tag" ]]
         image_prefix=runalyze-
         ;;
-    podman)
-        [[ "$project" =~ ^runalyze-podman-ci-[0-9]+-[a-z0-9]+$ && "$tag" == prod ]]
-        [[ "$(id -u)" != 0 && "$(podman info --format '{{.Host.Security.Rootless}}')" == true ]]
-        image_prefix=localhost/runalyze-ci-
-        build_options+=(--format docker)
-        ;;
     *) exit 2 ;;
 esac
 worker_image="${image_prefix}worker-poster:$tag"

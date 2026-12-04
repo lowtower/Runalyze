@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-engine="${1:?Specify docker or podman}"
+engine="${1:?Specify docker}"
 case "$engine" in
     docker) prefix=runalyze-ci- ;;
-    podman)
-        [[ "$(id -u)" != 0 && "$(podman info --format '{{.Host.Security.Rootless}}')" == true ]]
-        prefix=localhost/runalyze-ci-
-        ;;
     *) exit 2 ;;
 esac
 cd "$(dirname "$0")/../.."
