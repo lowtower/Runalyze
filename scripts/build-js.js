@@ -39,7 +39,7 @@ const jsFiles = [
   'lib/jquery.datepicker.js',
   'lib/jquery.chosen.min.js',
   'lib/runalyze.lib.js',
-  'lib/runalyze.lib.common.js',
+  'module:assets/legacy/common.js',
   'lib/runalyze.lib.formatter.js',
   'lib/runalyze.lib.plot.js',
   'lib/runalyze.lib.plot.options.js',
@@ -138,6 +138,19 @@ function resolveFile(file) {
 
 try {
   const chunks = jsFiles.map((file) => {
+    // Bundle explicit ES-module adapters in place, without changing classic-script order.
+    if (file.startsWith('module:')) {
+      const result = esbuild.buildSync({
+        entryPoints: [path.resolve(file.slice('module:'.length))],
+        bundle: true,
+        format: 'iife',
+        platform: 'browser',
+        target: 'es2017',
+        write: false
+      });
+      return '// ---- ' + file + ' ----\n' + result.outputFiles[0].text;
+    }
+
     const resolved = resolveFile(file);
     if (!fs.existsSync(resolved)) {
       throw new Error('Missing file: ' + file + ' (resolved: ' + resolved + '). Did you forget "npm install" or "git add public/vendor"?');
