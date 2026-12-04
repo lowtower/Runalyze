@@ -36,7 +36,7 @@ class Facebook extends AbstractSocialSharer
             'app_id' => self::$APP_ID,
             'link' => $url,
             'picture' => $this->shareImageUrl,
-            'name' => $this->Context->dataview()->titleWithComment(),
+            'name' => $this->Context->titleWithComment(),
             'caption' => $url,
             'description' => $this->text(),
             'redirect_uri' => 'http://www.facebook.com',
