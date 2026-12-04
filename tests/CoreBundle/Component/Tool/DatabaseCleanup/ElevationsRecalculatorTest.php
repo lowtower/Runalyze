@@ -9,30 +9,24 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\ElevationsRecalcul
 #[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
 final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
 {
-    /**
-     * @var \PDO
-     */
-    protected $PDO;
+    protected \PDO $PDO;
 
-    /**
-     * @var int
-     */
-    protected $AccountId = 1;
+    protected int $AccountId = 1;
 
     protected function setUp(): void
     {
         $this->PDO = new \PDO('sqlite::memory:');
         $this->PDO->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
         $this->PDO->exec('CREATE TABLE IF NOT EXISTS `runalyze_route` (
-			`accountid` int,
-			`id` int,
-			`elevation` smallint,
-			`elevation_up` smallint,
-			`elevation_down` smallint,
-			`elevations_original` text,
-			`elevations_corrected` text
-			);
-		');
+            `accountid` int,
+            `id` int,
+            `elevation` smallint,
+            `elevation_up` smallint,
+            `elevation_down` smallint,
+            `elevations_original` text,
+            `elevations_corrected` text
+            );
+        ');
     }
 
     protected function tearDown(): void
@@ -80,5 +74,33 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
             2 => [100, 100, 50],
             3 => [100, 50, 100],
         ], $Job->results());
+    }
+
+    public function testRecalculationOnlyUpdatesRoutesForTheRequestedAccount(): void
+    {
+        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|200|150", "")');
+        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(2, 2, 0, 0, 0, "100|300|150", "")');
+
+        $job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_');
+        $job->run();
+
+        $this->assertSame(1, $job->numberOfRoutes());
+        $this->assertSame([
+            1 => [100, 100, 50],
+        ], $job->results());
+        $this->assertEquals(100, $this->PDO->query('SELECT `elevation` FROM `runalyze_route` WHERE `id`=1')->fetchColumn());
+        $this->assertEquals(0, $this->PDO->query('SELECT `elevation` FROM `runalyze_route` WHERE `id`=2')->fetchColumn());
+    }
+
+    public function testCorrectedElevationsTakePrecedenceOverOriginalElevations(): void
+    {
+        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|300|150", "100|200|150")');
+
+        $job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_');
+        $job->run();
+
+        $this->assertSame([
+            1 => [100, 100, 50],
+        ], $job->results());
     }
 }
