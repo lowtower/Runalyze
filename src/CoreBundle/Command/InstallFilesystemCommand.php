@@ -33,7 +33,7 @@ class InstallFilesystemCommand extends Command
         return \Symfony\Component\Console\Command\Command::SUCCESS;
     }
 
-    protected function tryToCopyHtaccess(OutputInterface $output)
+    protected function tryToCopyHtaccess(OutputInterface $output): void
     {
         $output->writeln('  <info>Copying .htaccess.dist to .htaccess ...</info>');
 
