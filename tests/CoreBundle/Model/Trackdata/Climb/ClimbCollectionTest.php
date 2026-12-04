@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Model\Trackdata\Climb;
 
+use InvalidArgumentException;
+use OutOfBoundsException;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\Climb;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbCollection;
@@ -108,14 +110,14 @@ final class ClimbCollectionTest extends TestCase
         $this->assertSame($climb, $collection[0]);
     }
 
-    #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
-    public function testOffsetGetForMissingIndexTriggersWarning(): void
+    public function testOffsetGetForMissingIndexThrowsException(): void
     {
         $collection = new ClimbCollection();
 
-        $this->expectWarning();
+        $this->expectException(OutOfBoundsException::class);
+        $this->expectExceptionMessage('No climb exists at the requested index.');
 
-        $collection[0];
+        $collection->offsetGet(0);
     }
 
     public function testOffsetSetStoresClimbAtGivenIndex(): void
@@ -142,19 +144,19 @@ final class ClimbCollectionTest extends TestCase
     {
         $collection = new ClimbCollection();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Climb collection does only accept instances of Climb as elements.');
 
-        $collection[0] = 'not-a-climb';
+        $collection->offsetSet(0, 'not-a-climb');
     }
 
     public function testOffsetSetThrowsForNullValue(): void
     {
         $collection = new ClimbCollection();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
-        $collection[0] = null;
+        $collection->offsetSet(0, null);
     }
 
     public function testCollectionIsUnchangedAfterRejectedOffsetSet(): void
@@ -162,13 +164,14 @@ final class ClimbCollectionTest extends TestCase
         $collection = new ClimbCollection();
 
         try {
-            $collection[0] = 'not-a-climb';
-        } catch (\InvalidArgumentException) {
-            // expected, ignored here - assertions follow below
+            $collection->offsetSet(0, 'not-a-climb');
+        } catch (InvalidArgumentException) {
+            $this->assertTrue($collection->isEmpty());
+            $this->assertFalse($collection->offsetExists(0));
+            return;
         }
 
-        $this->assertTrue($collection->isEmpty());
-        $this->assertFalse(isset($collection[0]));
+        $this->fail('Invalid climb was accepted.');
     }
 
     public function testOffsetUnsetRemovesElementAtIndex(): void
