@@ -165,8 +165,7 @@ class ToolsController extends AbstractController
 
         $analysisTable = new VO2maxAnalysis(
             $this->doctrine->getRepository(Training::class),
-            $configuration->getVO2max()
-            ,
+            $configuration->getVO2max(),
             $this->translator
         );
         $races = $analysisTable->getAnalysisForAllRaces(

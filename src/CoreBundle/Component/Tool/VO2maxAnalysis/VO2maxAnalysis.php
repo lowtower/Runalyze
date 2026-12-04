@@ -31,8 +31,7 @@ class VO2maxAnalysis
             $analysisData[] = new RaceAnalysis(
                 $training,
                 $vo2maxFactor,
-                $this->loadUncorrectedShape($account, $sportId, $training->getTime()) * $vo2maxFactor
-                ,
+                $this->loadUncorrectedShape($account, $sportId, $training->getTime()) * $vo2maxFactor,
                 $this->translator
             );
         }

@@ -34,8 +34,7 @@ class SplitsReader
             $this->Laps->add(new Lap(
                 $Split->time(),
                 $Split->distance(),
-                $Split->getIntensity()
-                ,
+                $Split->getIntensity(),
                 $this->translator
             ));
         }
