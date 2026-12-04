@@ -56,7 +56,7 @@ expect_rejection "Runtime directory 'var" --tmpfs /var/www/html/var
 command=(bash -euc '
     [[ "$(id -u)" == "$(id -u www-data)" ]]
     [[ "$(cat /usr/local/etc/runalyze-build-env)" == prod ]]
-    for tool in composer git install-php-extensions gcc g++ make autoconf dpkg-buildpackage re2c; do
+    for tool in node npm npx composer git install-php-extensions gcc g++ make autoconf dpkg-buildpackage re2c; do
         if command -v "$tool" >/dev/null; then
             echo "Unexpected production tool: $tool" >&2
             exit 1
@@ -92,7 +92,7 @@ command=(bash -euc '
         auth.json Dockerfile docker-compose.yml docker-compose.prod.yaml \
         docker-compose.override.yaml tests phpunit.xml.dist phpunit-baseline.xml \
         phpstan.dist.neon rector.php ecs.php assets scripts docs node_modules \
-        package.json package-lock.json bin/deploy_rsa.enc bin/travis_build.sh \
+        package.json package-lock.json vite.config.ts .npmrc bin/deploy_rsa.enc bin/travis_build.sh \
         bin/download-tif-testfiles.sh docker/setup-test-db.sh docker/mysql \
         config/services_test.php config/services_test_empty.php \
         config/packages/debug.php config/packages/liip_test_fixtures.php \
@@ -103,6 +103,25 @@ command=(bash -euc '
         touch "$path/image-test"
         rm "$path/image-test"
     done
+    for path in public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
+        public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css \
+        public/build/entrypoints.json public/build/manifest.json; do
+        [[ -s "$path" && -r "$path" && ! -w "$path" ]]
+    done
+    php -r '\''
+        $entries = json_decode(file_get_contents("public/build/entrypoints.json"), true, flags: JSON_THROW_ON_ERROR);
+        $manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR);
+        $scripts = $entries["entryPoints"]["app"]["js"] ?? [];
+        if (($entries["isProd"] ?? false) !== true || ($entries["devServer"] ?? null) !== null || !$scripts || !$manifest) {
+            throw new RuntimeException("Invalid production frontend manifests");
+        }
+        foreach (array_merge($scripts, array_values($manifest)) as $path) {
+            $file = "public/".ltrim($path, "/");
+            if (!str_starts_with($file, "public/build/") || !is_file($file) || !is_readable($file) || is_writable($file)) {
+                throw new RuntimeException("Invalid production frontend asset: ".$path);
+            }
+        }
+    '\''
     [[ -s data/timezone.sqlite && -r data/timezone.sqlite ]]
     [[ -s data/email/disposable-domains.txt && -r data/email/disposable-domains.txt ]]
     php -r '\''

@@ -198,10 +198,32 @@ jobs:
         run: |
           echo '90d0524bdeeb5f3b71e835e41ad129bf53fd7cd154614d35c063eb1f98660c46  node_modules/d3-svg-annotation/d3-annotation.js' | sha256sum --strict --check
           node --test tests/shell/d3-annotation-test.js
+          rm -f public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
+            public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css
+          rm -rf public/build
           npm run build
           browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           python3 tests/shell/d3-annotation-browser-test.py "$browser" "$RUNNER_TEMP/dependency-audit/annotation"
-          git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map
+          git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
+            public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css public/build
+          test -z "$(git ls-files --others --exclude-standard -- public/build)"
+
+      - name: Qualify the existing development frontend image
+        run: |
+          set -euo pipefail
+          export APP_ENV=dev
+          image="$(docker compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["frontend"]["image"])')"
+          output="$RUNNER_TEMP/dependency-audit"
+          mkdir -p "$output"
+          docker pull "$image"
+          docker image inspect "$image" --format '{{json .RepoDigests}}' | tee "$output/frontend-image-digests.json"
+          docker buildx imagetools inspect "$image" | tee "$output/frontend-image-manifest.txt"
+          # Use the existing service and mounts, not a second image definition.
+          # Explicit locked command also works before #537 merges.
+          docker compose run --rm --no-deps -T frontend bash -lc 'node --version && npm --version && npm ci --no-audit --no-fund && npm run build' | tee "$output/frontend-image-build.txt"
+          git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
+            public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css public/build package.json package-lock.json
+          test -z "$(git ls-files --others --exclude-standard -- public/build)"
 
       - name: Audit JavaScript lockfile
         if: ${{ !cancelled() }}
