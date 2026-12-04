@@ -18,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisData;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class TrendAnalysisDataQueryBuildQueryTest extends TestCase
 {
     private function createQuery(TrendAnalysisData $trendAnalysisData): TrendAnalysisDataQuery

@@ -13,6 +13,9 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @extends AbstractType<string[]>
+ */
 class MultiImporterType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -42,6 +45,10 @@ class MultiImporterType extends AbstractType
         });
     }
 
+    /**
+     * @param FormInterface<*> $form
+     * @param string[] $activityHashes
+     */
     protected function addChoicesToForm(FormInterface $form, array $activityHashes): void
     {
         if ($form->has('activity')) {

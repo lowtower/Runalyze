@@ -51,6 +51,9 @@ class GenerateJsonData
         $this->listSpecialFiles($account, $sport, $year);
     }
 
+    /**
+     * @return list<list<array{lat: float, lng: float}>>
+     */
     protected function getSegmentsFor(string $geohashLine, float $distance): array
     {
         $segments = [];
@@ -86,7 +89,7 @@ class GenerateJsonData
         return $segments;
     }
 
-    protected function listSpecialFiles(Account $account, Sport $sport, int $year)
+    protected function listSpecialFiles(Account $account, Sport $sport, int $year): void
     {
         $races = $this->RaceresultRepository->findForSportAndYear($account, $sport, $year);
 

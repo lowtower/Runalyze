@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Month;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class MonthTest extends TestCase
 {
     protected function setUp(): void

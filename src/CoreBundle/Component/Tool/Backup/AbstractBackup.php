@@ -14,6 +14,9 @@ abstract class AbstractBackup
 
     private readonly string $temporaryFilename;
 
+    /**
+     * @throws Throwable
+     */
     public function __construct(
         string $filename,
         protected int $AccountID,
@@ -93,11 +96,11 @@ abstract class AbstractBackup
         }
     }
 
-    protected function startBackup() {}
+    protected function startBackup(): void {}
 
-    protected function finishBackup() {}
+    protected function finishBackup(): void {}
 
-    private function saveTableRows(string $tableName)
+    private function saveTableRows(string $tableName): void
     {
         $columnInfo = $this->PDO->query('SHOW COLUMNS FROM ' . $tableName)->fetchAll();
 
@@ -114,6 +117,9 @@ abstract class AbstractBackup
         $this->finishTableRows();
     }
 
+    /**
+     * @return list<int|numeric-string>|false
+     */
     private function addConditionToQuery(string &$query, string $tableName): array|false
     {
         $ids = false;
@@ -142,29 +148,44 @@ abstract class AbstractBackup
         return $ids;
     }
 
-    protected function startTableRows(string $tableName) {}
+    protected function startTableRows(string $tableName): void {}
 
-    protected function finishTableRows() {}
+    protected function finishTableRows(): void {}
 
+    /**
+     * @return list<int|numeric-string>
+     */
     private function fetchPluginIDs(): array
     {
         return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'plugin` WHERE `accountid`=' . $this->AccountID)->fetchAll(\PDO::FETCH_COLUMN);
     }
 
+    /**
+     * @return list<int|numeric-string>
+     */
     private function fetchEquipmentIDs(): array
     {
         return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'equipment` WHERE `accountid`=' . $this->AccountID)->fetchAll(\PDO::FETCH_COLUMN);
     }
 
+    /**
+     * @return list<int|numeric-string>
+     */
     private function fetchTagIDs(): array
     {
         return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'tag` WHERE `accountid`=' . $this->AccountID)->fetchAll(\PDO::FETCH_COLUMN);
     }
 
+    /**
+     * @return list<int|numeric-string>
+     */
     private function fetchEquipmentTypeIDs(): array
     {
         return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'equipment_type` WHERE `accountid`=' . $this->AccountID)->fetchAll(\PDO::FETCH_COLUMN);
     }
 
-    abstract protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement);
+    /**
+     * @param list<array<array-key, mixed>> $columnInfo
+     */
+    abstract protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement): void;
 }

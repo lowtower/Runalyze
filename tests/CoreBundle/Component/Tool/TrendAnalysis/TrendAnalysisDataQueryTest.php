@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisData;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Metrics\Common\UnitInterface;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class TrendAnalysisDataQueryTest extends TestCase
 {
     private function createTrendAnalysisDataMock(string $valueEnum = QueryValues::PACE): Stub&TrendAnalysisData

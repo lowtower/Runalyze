@@ -9,6 +9,10 @@ use Symfony\Component\Form\Exception\TransformationFailedException;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 
+/**
+ * @extends AbstractType<string|null>
+ * @implements DataTransformerInterface<string|null, string|null>
+ */
 class HrZoneBoundType extends AbstractType implements DataTransformerInterface
 {
     protected bool $IsRequired = false;

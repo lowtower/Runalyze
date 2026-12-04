@@ -10,6 +10,9 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
+/**
+ * @extends AbstractType<int|null>
+ */
 class HumidityType extends AbstractType
 {
     public function buildView(FormView $view, FormInterface $form, array $options): void

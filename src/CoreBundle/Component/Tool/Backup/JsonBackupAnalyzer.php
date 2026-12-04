@@ -9,12 +9,11 @@ class JsonBackupAnalyzer
     protected string $VersionString = '';
 
     /**
-     * @var array ['table' => #rows]
+     * @var array<string, int> Table name to row count.
      */
     protected array $NumberOf = [];
 
     /**
-     * Construct
      * @param string $fileName absolute path
      * @param string $RunalyzeVersion runalyze version string
      */
@@ -40,9 +39,6 @@ class JsonBackupAnalyzer
         $reader->close();
     }
 
-    /**
-     * Count rows for table
-     */
     public function count(string $tableName): int
     {
         return $this->NumberOf[$tableName] ?? 0;
@@ -79,7 +75,7 @@ class JsonBackupAnalyzer
     }
 
     /**
-     * @return array error messages
+     * @return list<string> Error messages.
      */
     public function errors(): array
     {

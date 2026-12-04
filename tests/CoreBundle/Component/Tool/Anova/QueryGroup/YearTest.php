@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Year;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class YearTest extends TestCase
 {
     public function testAddSelectionToQueryAddsYearExtraction(): void

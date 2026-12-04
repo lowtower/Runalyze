@@ -2,10 +2,17 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
 use Runalyze\Parameter\Application\ElevationMethod;
 
+/**
+ * @extends AbstractCategory<LegacyActivityView>
+ */
 class ActivityView extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [
@@ -55,6 +62,6 @@ class ActivityView extends AbstractCategory
 
     protected function getLegacyCategoryName(): string
     {
-        return \Runalyze\Configuration\Category\ActivityView::class;
+        return LegacyActivityView::class;
     }
 }

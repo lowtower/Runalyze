@@ -11,8 +11,11 @@ use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 
 interface QueryGroupInterface
 {
-    public function addSelectionToQuery(QueryBuilder $queryBuilder, string $alias, string $as, string $sportAlias);
+    public function addSelectionToQuery(QueryBuilder $queryBuilder, string $alias, string $as, string $sportAlias): void;
 
+    /**
+     * @return array<int|string, string>
+     */
     public function loadAllGroups(EntityManager $entityManager, Account $account, AnovaData $anovaData): array;
 
     public function showEmptyGroups(): bool;

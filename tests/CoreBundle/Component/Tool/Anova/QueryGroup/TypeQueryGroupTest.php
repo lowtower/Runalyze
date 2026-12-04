@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class TypeQueryGroupTest extends TestCase
 {
     public function testAddSelectionToQueryJoinsTypeAndSelectsItsId(): void

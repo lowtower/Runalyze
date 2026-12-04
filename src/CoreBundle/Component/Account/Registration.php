@@ -23,7 +23,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class Registration
 {
-    public $Account;
+    public ?Account $Account = null;
 
     private ?Sport $runningSport = null;
 

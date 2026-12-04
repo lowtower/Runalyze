@@ -73,6 +73,17 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals([300, 300, 300, 300], $this->Data->getPace());
     }
 
+    public function testCalculatedRunningDynamicsUseZeroForMissingOrZeroCadence(): void
+    {
+        $this->Data->setTime([0, 300, 600, 900]);
+        $this->Data->setDistance([0.0, 1.0, 2.0, 3.0]);
+        $this->Data->setCadence([90, null, 0, 90]);
+        $this->Data->setVerticalOscillation([110, 110, 110, 110]);
+
+        $this->assertSame([111, 0, 0, 111], $this->Data->getStrideLength());
+        $this->assertSame([99, 0, 0, 99], $this->Data->getVerticalRatio());
+    }
+
     public function testCalculationOfGradientAndGradeAdjustedPace(): void
     {
         $this->Data->setTime(range(0, 900, 15));
@@ -119,7 +130,7 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
     #[DataProvider('provideSimpleFieldAccessors')]
     public function testSimpleFieldSetGetHasRoundTrip(string $hasMethod, string $getMethod, string $setMethod): void
     {
-        $values = [1, 2, 3];
+        $values = [1, 2.5, null, 0];
 
         $this->Data->{$setMethod}($values);
 
@@ -143,6 +154,8 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
     public static function provideSimpleFieldAccessors(): \Iterator
     {
         yield 'heartrate' => ['hasHeartrate', 'getHeartrate', 'setHeartrate'];
+        yield 'cadence' => ['hasCadence', 'getCadence', 'setCadence'];
+        yield 'verticalOscillation' => ['hasVerticalOscillation', 'getVerticalOscillation', 'setVerticalOscillation'];
         yield 'power' => ['hasPower', 'getPower', 'setPower'];
         yield 'temperature' => ['hasTemperature', 'getTemperature', 'setTemperature'];
         yield 'groundcontact' => ['hasGroundcontact', 'getGroundcontact', 'setGroundcontact'];
@@ -213,6 +226,26 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
 
         $this->assertNull($this->getPrivateProperty($this->Data, 'pace'));
         $this->assertSame([1.0, 2.0], $this->getPrivateProperty($this->Data, 'gradient'));
+    }
+
+    public function testTimeAndDistancePreserveNumericSamplesAndMissingValues(): void
+    {
+        $time = [0, 1.5, 3];
+        $distance = [0.0, null, 0.125];
+
+        $this->Data->setTime($time);
+        $this->Data->setDistance($distance);
+
+        $this->assertSame($time, $this->Data->getTime());
+        $this->assertSame($distance, $this->Data->getDistance());
+        $this->assertSame(3, $this->Data->getTotalDuration());
+        $this->assertEqualsWithDelta(0.125, $this->Data->getTotalDistance(), PHP_FLOAT_EPSILON);
+
+        $this->Data->setTime();
+        $this->Data->setDistance();
+
+        $this->assertNull($this->Data->getTime());
+        $this->assertNull($this->Data->getDistance());
     }
 
     public function testGetTotalDurationReturnsZeroWhenTimeIsNotSet(): void

@@ -17,6 +17,9 @@ class JobLoop extends Job
 
     public const string TRIMP = 'activityTrimp';
 
+    /**
+     * @var array<int, array{int, int, int}>
+     */
     protected array $ElevationResults = [];
 
     public function run(): void
@@ -33,7 +36,7 @@ class JobLoop extends Job
         }
     }
 
-    protected function runRouteLoop()
+    protected function runRouteLoop(): void
     {
         require_once __DIR__ . '/ElevationsRecalculator.php';
 
@@ -45,7 +48,7 @@ class JobLoop extends Job
         $this->addMessage(sprintf(__('Elevations have been recalculated for %d routes.'), count($this->ElevationResults)));
     }
 
-    protected function runActivityLoop()
+    protected function runActivityLoop(): void
     {
         $i = 0;
         $Query = $this->getQuery();
@@ -84,7 +87,7 @@ class JobLoop extends Job
     /**
      * @param array<string, mixed> $data
      */
-    protected function calculatorFor(array $data): \Runalyze\Calculation\Activity\Calculator
+    protected function calculatorFor(array $data): Calculator
     {
         $elevations = $this->elevationsFor($data);
 
@@ -104,7 +107,7 @@ class JobLoop extends Job
 
     /**
      * @param array<string, mixed> $data activity data
-     * @return array ('total', 'up', 'down')
+     * @return array{int|numeric-string|null, int|numeric-string|null, int|numeric-string|null} Total, ascent and descent in metres.
      */
     protected function elevationsFor(array $data): array
     {
@@ -161,23 +164,23 @@ class JobLoop extends Job
     {
         return $this->PDO->query(
             'SELECT
-				`' . $this->DatabasePrefix . 'training`.`id`,
-				`' . $this->DatabasePrefix . 'training`.`routeid`,
-				`' . $this->DatabasePrefix . 'training`.`sportid`,
-				`' . $this->DatabasePrefix . 'training`.`typeid`,
-				`' . $this->DatabasePrefix . 'training`.`distance`,
-				`' . $this->DatabasePrefix . 'training`.`s`,
-				`' . $this->DatabasePrefix . 'training`.`pulse_avg`,
-				`' . $this->DatabasePrefix . 'training`.`elevation` as `training_elevation`,
-				`' . $this->DatabasePrefix . 'route`.`elevation`,
-				`' . $this->DatabasePrefix . 'route`.`elevation_up`,
-				`' . $this->DatabasePrefix . 'route`.`elevation_down`,
-				`' . $this->DatabasePrefix . 'trackdata`.`time` as `trackdata_time`,
-				`' . $this->DatabasePrefix . 'trackdata`.`heartrate` as `trackdata_heartrate`
-			FROM `' . $this->DatabasePrefix . 'training`
-			LEFT JOIN `' . $this->DatabasePrefix . 'trackdata` ON `' . $this->DatabasePrefix . 'trackdata`.`activityid` = `' . $this->DatabasePrefix . 'training`.`id`
-			LEFT JOIN `' . $this->DatabasePrefix . 'route` ON `' . $this->DatabasePrefix . 'route`.`id` = `' . $this->DatabasePrefix . 'training`.`routeid`
-			WHERE `' . $this->DatabasePrefix . 'training`.`accountid` = ' . $this->AccountId
+                `' . $this->DatabasePrefix . 'training`.`id`,
+                `' . $this->DatabasePrefix . 'training`.`routeid`,
+                `' . $this->DatabasePrefix . 'training`.`sportid`,
+                `' . $this->DatabasePrefix . 'training`.`typeid`,
+                `' . $this->DatabasePrefix . 'training`.`distance`,
+                `' . $this->DatabasePrefix . 'training`.`s`,
+                `' . $this->DatabasePrefix . 'training`.`pulse_avg`,
+                `' . $this->DatabasePrefix . 'training`.`elevation` as `training_elevation`,
+                `' . $this->DatabasePrefix . 'route`.`elevation`,
+                `' . $this->DatabasePrefix . 'route`.`elevation_up`,
+                `' . $this->DatabasePrefix . 'route`.`elevation_down`,
+                `' . $this->DatabasePrefix . 'trackdata`.`time` as `trackdata_time`,
+                `' . $this->DatabasePrefix . 'trackdata`.`heartrate` as `trackdata_heartrate`
+            FROM `' . $this->DatabasePrefix . 'training`
+            LEFT JOIN `' . $this->DatabasePrefix . 'trackdata` ON `' . $this->DatabasePrefix . 'trackdata`.`activityid` = `' . $this->DatabasePrefix . 'training`.`id`
+            LEFT JOIN `' . $this->DatabasePrefix . 'route` ON `' . $this->DatabasePrefix . 'route`.`id` = `' . $this->DatabasePrefix . 'training`.`routeid`
+            WHERE `' . $this->DatabasePrefix . 'training`.`accountid` = ' . $this->AccountId
         );
     }
 }

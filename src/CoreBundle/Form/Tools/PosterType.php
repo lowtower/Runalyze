@@ -15,6 +15,9 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
+/**
+ * @extends AbstractType<array<string, Sport|int|string|string[]|null>>
+ */
 class PosterType extends AbstractType
 {
     public function __construct(

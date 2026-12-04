@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\TrendAnalysis;
 
 use Doctrine\ORM\AbstractQuery;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\QueryValueInterface;
@@ -18,6 +19,9 @@ class TrendAnalysisDataQuery
 {
     protected QueryValueInterface $QueryValue;
 
+    /**
+     * @var array<int, int|float>
+     */
     protected array $Values = [];
 
     public function __construct(
@@ -37,6 +41,9 @@ class TrendAnalysisDataQuery
         return $this->QueryValue->getValueUnit($unitSystem);
     }
 
+    /**
+     * @return array<int, int|float>
+     */
     public function getResults(TrainingRepository $trainingRepository, Account $account, UnitSystem $unitSystem): array
     {
         $unit = $this->getValueUnit($unitSystem);
@@ -50,7 +57,10 @@ class TrendAnalysisDataQuery
         return $this->Values;
     }
 
-    protected function buildQuery(TrainingRepository $trainingRepository, Account $account): \Doctrine\ORM\Query
+    /**
+     * @return Query<*, *>
+     */
+    protected function buildQuery(TrainingRepository $trainingRepository, Account $account): Query
     {
         $queryBuilder = $trainingRepository->createQueryBuilder('t')
             ->select('t.time')
@@ -68,13 +78,13 @@ class TrendAnalysisDataQuery
         return $queryBuilder->getQuery();
     }
 
-    protected function addSportConditionToQuery(QueryBuilder $queryBuilder)
+    protected function addSportConditionToQuery(QueryBuilder $queryBuilder): void
     {
         $queryBuilder->andWhere($queryBuilder->expr()->in('t.sport', ':sports'));
         $queryBuilder->setParameter(':sports', array_map(fn (Sport $sport): ?int => $sport->getId(), $this->TrendAnalysisData->getSport()));
     }
 
-    protected function addTypeConditionToQuery(QueryBuilder $queryBuilder)
+    protected function addTypeConditionToQuery(QueryBuilder $queryBuilder): void
     {
         $types = $this->TrendAnalysisData->getType();
 

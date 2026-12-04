@@ -53,7 +53,7 @@ class RouteListener
         ;
     }
 
-    protected function calculateElevation(Route $route)
+    protected function calculateElevation(Route $route): void
     {
         $configuration = $this->ConfigurationManager->getList($route->getAccount())
             ->getActivityView();
