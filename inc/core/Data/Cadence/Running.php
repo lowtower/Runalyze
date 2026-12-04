@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Cadence;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Cadence for running in steps per minute
  *
@@ -17,6 +20,16 @@ namespace Runalyze\Data\Cadence;
  */
 class Running extends AbstractCadence
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        int $value = 0,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($value);
+    }
+
     /**
      * Factor for manipulating value
      */
@@ -28,7 +41,7 @@ class Running extends AbstractCadence
      */
     public function label(): string
     {
-        return __('Cadence (running)');
+        return $this->translator->trans('Cadence (running)');
     }
 
     /**
@@ -45,7 +58,7 @@ class Running extends AbstractCadence
      */
     protected function unitExplanation(): string
     {
-        return __('spm = steps per minute');
+        return $this->translator->trans('spm = steps per minute');
     }
 
     /**

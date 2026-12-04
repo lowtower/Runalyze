@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Cadence;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * General cadence in rounds per minute
  *
@@ -17,12 +20,22 @@ namespace Runalyze\Data\Cadence;
  */
 class General extends AbstractCadence
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        int $value = 0,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($value);
+    }
+
     /**
      * @codeCoverageIgnore
      */
     public function label(): string
     {
-        return __('Cadence');
+        return $this->translator->trans('Cadence');
     }
 
     /**
@@ -39,7 +52,7 @@ class General extends AbstractCadence
      */
     protected function unitExplanation(): string
     {
-        return __('rpm = rotations per minute');
+        return $this->translator->trans('rpm = rotations per minute');
     }
 
     /**

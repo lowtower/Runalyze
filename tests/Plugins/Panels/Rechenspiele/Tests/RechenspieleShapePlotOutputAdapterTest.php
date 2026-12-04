@@ -103,6 +103,6 @@ final class RechenspieleShapePlotOutputAdapterTest extends TestCase
 
     private function adapter(): RechenspieleShapePlotOutputAdapter
     {
-        return new RechenspieleShapePlotOutputAdapter(new RechenspieleShapePlotRenderer());
+        return new RechenspieleShapePlotOutputAdapter(new RechenspieleShapePlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator()));
     }
 }

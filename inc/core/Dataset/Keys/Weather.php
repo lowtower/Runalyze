@@ -38,7 +38,7 @@ class Weather extends AbstractKey
      */
     public function label(): string
     {
-        return __('Weather');
+        return $this->translator->trans('Weather');
     }
 
     /**
@@ -69,23 +69,23 @@ class Weather extends AbstractKey
             $TooltipCode = '';
 
             if ($context->hasData('temperature')) {
-                $TooltipCode .= __('Temperature') . ': ' . $weather->temperature()->string() . '<br>';
+                $TooltipCode .= $this->translator->trans('Temperature') . ': ' . $weather->temperature()->string() . '<br>';
             }
 
             if ($context->hasData('humidity')) {
-                $TooltipCode .= __('Humidity') . ': ' . $weather->humidity()->string() . '<br>';
+                $TooltipCode .= $this->translator->trans('Humidity') . ': ' . $weather->humidity()->string() . '<br>';
             }
 
             if ($context->hasData('pressure')) {
-                $TooltipCode .= __('Pressure') . ': ' . $weather->pressure()->string() . '<br>';
+                $TooltipCode .= $this->translator->trans('Pressure') . ': ' . $weather->pressure()->string() . '<br>';
             }
 
             if ($context->hasData('wind_speed')) {
-                $TooltipCode .= __('Wind Speed') . ': ' . $weather->windSpeed()->string() . '<br>';
+                $TooltipCode .= $this->translator->trans('Wind Speed') . ': ' . $weather->windSpeed()->string() . '<br>';
             }
 
             if ($context->hasData('wind_deg')) {
-                $TooltipCode .= __('Wind Degree') . ': ' . $weather->windDegree()->string() . '<br>';
+                $TooltipCode .= $this->translator->trans('Wind Degree') . ': ' . $weather->windDegree()->string() . '<br>';
             }
 
             $icon->setTooltip($TooltipCode);

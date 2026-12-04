@@ -7,8 +7,11 @@ declare(strict_types=1);
  * @package Runalyze\Plot
  */
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
+use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot month data
@@ -16,6 +19,18 @@ use Runalyze\Util\Time;
  */
 class PlotMonthSumData extends PlotSumData
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        InputBag $query,
+        string $navigationUrl,
+        string $type,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($query, $navigationUrl, $type, $translator);
+    }
+
     protected function initTimer(): void
     {
         $this->timerStart = $this->Year === parent::LAST_6_MONTHS ? 7 : 1;
@@ -29,7 +44,7 @@ class PlotMonthSumData extends PlotSumData
 
     protected function getTitle(): string
     {
-        return __('Monthly chart:');
+        return $this->translator->trans('Monthly chart:');
     }
 
     protected function getXLabels(): array
@@ -39,7 +54,7 @@ class PlotMonthSumData extends PlotSumData
         $i = 0;
 
         for ($m = $this->timerStart; $m <= $this->timerEnd; $m++) {
-            $months[] = [$i, Time::month((string) ($m + $add), true)];
+            $months[] = [$i, Time::month($this->translator, (string) ($m + $add), true)];
             $i++;
         }
 

@@ -39,7 +39,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder);
+        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));

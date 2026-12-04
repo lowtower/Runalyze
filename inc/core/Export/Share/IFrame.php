@@ -12,6 +12,9 @@ use FormularFieldset;
 use FormularInputNumber;
 use FormularSubmit;
 use FormularTextarea;
+use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Exporter for: IFrame
@@ -22,6 +25,18 @@ use FormularTextarea;
  */
 class IFrame extends AbstractSnippetSharer
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $context,
+        ?string $publicActivityUrl = null,
+        ?string $shareImageUrl = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $publicActivityUrl, $shareImageUrl, $translator);
+    }
+
     public const int DEFAULT_WIDTH = 500;
 
     public const int DEFAULT_HEIGHT = 500;
@@ -39,7 +54,7 @@ class IFrame extends AbstractSnippetSharer
 
     public function name(): string
     {
-        return __('Widget');
+        return $this->translator->trans('Widget');
     }
 
     /**
@@ -62,36 +77,36 @@ class IFrame extends AbstractSnippetSharer
     {
         $Code = str_replace(["\r", "\n", "\t"], ['', '', ''], $this->codeSnippet($activityUrl));
 
-        $CodeField = new FormularTextarea('code', __('Code'), $Code);
+        $CodeField = new FormularTextarea('code', $this->translator->trans('Code'), $Code);
         $CodeField->addCSSclass('fullwidth');
         $CodeField->addAttribute('rows', '3');
 
-        $FieldsetCode = new FormularFieldset(__('HTML-Code'));
+        $FieldsetCode = new FormularFieldset($this->translator->trans('HTML-Code'));
 
         if ($isLocalhost) {
-            $FieldsetCode->addError(__('Runalyze runs on a local server. Only people in your local network will be able to see the training.'));
+            $FieldsetCode->addError($this->translator->trans('Runalyze runs on a local server. Only people in your local network will be able to see the training.'));
         }
 
         $FieldsetCode->addField($CodeField);
-        $FieldsetCode->addInfo(__('Add this code to your blog/website.'));
+        $FieldsetCode->addInfo($this->translator->trans('Add this code to your blog/website.'));
 
-        $WidthField = new FormularInputNumber('width', __('Width'), (string) $this->width());
+        $WidthField = new FormularInputNumber('width', $this->translator->trans('Width'), (string) $this->width());
         $WidthField->setLayout(FormularFieldset::$LAYOUT_FIELD_W50);
         $WidthField->setMin(200);
         $WidthField->setMax(600);
 
-        $HeightField = new FormularInputNumber('height', __('Height'), (string) $this->height());
+        $HeightField = new FormularInputNumber('height', $this->translator->trans('Height'), (string) $this->height());
         $HeightField->setLayout(FormularFieldset::$LAYOUT_FIELD_W50);
         $HeightField->setMin(200);
         $HeightField->setMax(600);
 
-        $SubmitField = new FormularSubmit(__('Change size'), '');
+        $SubmitField = new FormularSubmit($this->translator->trans('Change size'), '');
 
         $FieldsetCode->addField($WidthField);
         $FieldsetCode->addField($HeightField);
         $FieldsetCode->addField($SubmitField);
 
-        $FieldsetPreview = new FormularFieldset(__('Preview'));
+        $FieldsetPreview = new FormularFieldset($this->translator->trans('Preview'));
         $FieldsetPreview->addBlock($Code);
 
         $Formular = new Formular($this->url());

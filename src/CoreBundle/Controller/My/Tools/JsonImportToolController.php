@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -20,15 +21,21 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/my/tools/backup-import')]
 class JsonImportToolController extends AbstractController
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
-        private readonly RequestStack $requestStack
-    ) {}
+        private readonly RequestStack $requestStack,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     protected function getImportFilePath(): string
     {
@@ -179,7 +186,8 @@ class JsonImportToolController extends AbstractController
             $filePath . $filename,
             \DB::getInstance(),
             $account->getId(),
-            $this->parameterBag->get('app.database_prefix')
+            $this->parameterBag->get('app.database_prefix'),
+            $this->translator
         );
 
         if ($request->request->get('delete_trainings')) {

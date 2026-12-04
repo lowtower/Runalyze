@@ -55,13 +55,7 @@ final class EquipmentPanelPresenterTest extends TestCase
             ->with(3, $account)
             ->willReturn([$equipment]);
 
-        $presenter = new EquipmentPanelPresenter(
-            $equipmentRepository,
-            $equipmentTypeRepository,
-            $configurationStorage,
-            new EquipmentPanelSelectionHandler($equipmentTypeRepository, $configurationStorage),
-            $this->createConfigurationManager(new Kilometer())
-        );
+        $presenter = new EquipmentPanelPresenter($equipmentRepository, $equipmentTypeRepository, $configurationStorage, new EquipmentPanelSelectionHandler($equipmentTypeRepository, $configurationStorage), $this->createConfigurationManager(new Kilometer()), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $data = $presenter->present($account, $installation);
 
@@ -310,13 +304,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         $typeRepository = $this->createStub(EquipmentTypeRepository::class);
         $typeRepository->method('findAllForPanel')->willReturn([$type]);
 
-        $presenter = new EquipmentPanelPresenter(
-            $this->createStub(EquipmentRepository::class),
-            $typeRepository,
-            $storage,
-            new EquipmentPanelSelectionHandler($typeRepository, $storage),
-            $this->createConfigurationManager(new Kilometer())
-        );
+        $presenter = new EquipmentPanelPresenter($this->createStub(EquipmentRepository::class), $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager(new Kilometer()), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $presenter->updateConfiguration($account, $installation, [
             'type' => '3',
@@ -335,13 +323,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         $typeRepository = $this->createMock(EquipmentTypeRepository::class);
         $typeRepository->expects($this->never())->method('findAllForPanel');
 
-        $presenter = new EquipmentPanelPresenter(
-            $this->createStub(EquipmentRepository::class),
-            $typeRepository,
-            $storage,
-            new EquipmentPanelSelectionHandler($typeRepository, $storage),
-            $this->createConfigurationManager(new Kilometer())
-        );
+        $presenter = new EquipmentPanelPresenter($this->createStub(EquipmentRepository::class), $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager(new Kilometer()), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->expectException(InvalidArgumentException::class);
         $presenter->updateConfiguration(
@@ -382,13 +364,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         $equipmentRepository = $this->createStub(EquipmentRepository::class);
         $equipmentRepository->method('findForPanel')->willReturn($equipment);
 
-        return new EquipmentPanelPresenter(
-            $equipmentRepository,
-            $typeRepository,
-            $storage,
-            new EquipmentPanelSelectionHandler($typeRepository, $storage),
-            $this->createConfigurationManager($distanceUnit ?? new Kilometer())
-        );
+        return new EquipmentPanelPresenter($equipmentRepository, $typeRepository, $storage, new EquipmentPanelSelectionHandler($typeRepository, $storage), $this->createConfigurationManager($distanceUnit ?? new Kilometer()), new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function createConfigurationManager(AbstractDistanceUnit $distanceUnit): ConfigurationManager

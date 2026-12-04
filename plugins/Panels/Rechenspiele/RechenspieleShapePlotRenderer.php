@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use Plot;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 /**
@@ -12,6 +13,10 @@ use Throwable;
  */
 final readonly class RechenspieleShapePlotRenderer
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @param array<string, float> $atl
      * @param array<string, float> $ctl
@@ -42,10 +47,10 @@ final readonly class RechenspieleShapePlotRenderer
         ?int $futureEndTimestamp = null
     ): array {
         $plotId = 'form' . $range . $model;
-        $plot = new Plot($plotId, 800, 450);
+        $plot = new Plot($plotId, 800, 450, $this->translator);
 
         $plot->Data[] = [
-            'label' => __('Fitness (CTL)'),
+            'label' => $this->translator->trans('Fitness (CTL)'),
             'color' => '#008800',
             'data' => $ctl,
         ];
@@ -59,12 +64,12 @@ final readonly class RechenspieleShapePlotRenderer
         }
 
         $plot->Data[] = [
-            'label' => __('Fatigue (ATL)'),
+            'label' => $this->translator->trans('Fatigue (ATL)'),
             'color' => '#CC2222',
             'data' => $atl,
         ];
         $plot->Data[] = [
-            'label' => __('avg.') . ' VO2max',
+            'label' => $this->translator->trans('avg.') . ' VO2max',
             'color' => '#000000',
             'data' => $vo2max,
             'yaxis' => 2,
@@ -82,7 +87,7 @@ final readonly class RechenspieleShapePlotRenderer
             'yaxis' => 2,
         ];
         $plot->Data[] = [
-            'label' => __('Marathon shape'),
+            'label' => $this->translator->trans('Marathon shape'),
             'color' => '#CC9322',
             'data' => $marathonShape,
             'yaxis' => 4,
@@ -142,7 +147,7 @@ final readonly class RechenspieleShapePlotRenderer
         $plot->setGridAboveData();
 
         if (! $hasData) {
-            $plot->raiseError(__('No data available.'));
+            $plot->raiseError($this->translator->trans('No data available.'));
         }
 
         $html = Plot::getDivFor($plotId, 800, 450);

@@ -9,6 +9,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Calculation\Math\MovingAverage;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Pace (with cumulative moving average)
@@ -26,20 +27,22 @@ class PaceCumulativeAverage extends Pace
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
         $internalContext = clone $context;
 
         $this->adjustTrackdata($internalContext);
 
-        parent::__construct($internalContext);
+        parent::__construct($internalContext, $translator);
     }
 
     protected function initOptions()
     {
         parent::initOptions();
 
-        $this->Label = __('Moving average');
+        $this->Label = $this->translator->trans('Moving average');
         $this->Color = self::COLOR;
     }
 

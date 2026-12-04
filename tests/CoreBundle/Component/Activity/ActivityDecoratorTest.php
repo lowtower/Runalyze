@@ -20,7 +20,7 @@ final class ActivityDecoratorTest extends TestCase
     {
         $context = new ActivityContext($activity, null, null, $route);
 
-        return new ActivityDecorator($context);
+        return new ActivityDecorator($context, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function createSport(string $name = 'Running'): Sport

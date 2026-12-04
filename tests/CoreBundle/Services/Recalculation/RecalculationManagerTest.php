@@ -34,7 +34,7 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new PreAuthenticatedToken($this->Account, 'bar'));
 
-        $this->ConfigurationManager = new ConfigurationManager($confRepository, $tokenStorage);
+        $this->ConfigurationManager = new ConfigurationManager($confRepository, $tokenStorage, new \Runalyze\Tests\Fake\FakeTranslator());
         $list = $this->ConfigurationManager->getList();
         $list->set('data.START_TIME', '0');
         $list->set('data.VO2MAX_FORM', '0');

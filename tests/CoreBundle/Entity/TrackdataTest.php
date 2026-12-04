@@ -19,7 +19,7 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Data = new Trackdata();
+        $this->Data = new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testEmptyEntity(): void
@@ -63,9 +63,9 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->Data->setCadence([90, 90, 90, 90]);
         $this->Data->setVerticalOscillation([110, 110, 110, 110]);
 
-        $this->Data->setActivity(new Training());
+        $this->Data->setActivity(new Training(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Data->getActivity()
-            ->setRoute(new Route());
+            ->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Data->getActivity()
             ->getRoute()
             ->setElevationsCorrected([0, 50, 100, 50]);
@@ -80,9 +80,9 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->Data->setTime(range(0, 900, 15));
         $this->Data->setDistance(range(0.0, 3.0, 0.05));
 
-        $this->Data->setActivity(new Training());
+        $this->Data->setActivity(new Training(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Data->getActivity()
-            ->setRoute(new Route());
+            ->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Data->getActivity()
             ->getRoute()
             ->setElevationsCorrected(
@@ -325,7 +325,7 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
 
     public function testSetAndGetActivity(): void
     {
-        $activity = new Training();
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->Data->setActivity($activity);
 

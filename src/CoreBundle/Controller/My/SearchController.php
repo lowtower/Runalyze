@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -16,14 +17,20 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SearchController extends AbstractController
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
-        private readonly ConfigurationManager $configurationManager
-    ) {}
+        private readonly ConfigurationManager $configurationManager,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     #[Route(path: '/my/search', name: 'my-search', methods: ['GET', 'POST'])]
     public function searchAction(
@@ -44,7 +51,7 @@ class SearchController extends AbstractController
         $filters = $request->request->all();
         $legacyLink = ($query['get'] ?? null) === 'true';
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         if ($legacyLink) {
             $filters = $this->normalizeLegacyFilters(array_merge($filters, $query));
@@ -52,7 +59,7 @@ class SearchController extends AbstractController
 
         $showResults = $filters !== [];
         $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
-        $searchResults = new SearchResults($configuration, $accountId, $filters, $page, $showResults);
+        $searchResults = new SearchResults($configuration, $accountId, $filters, $page, $showResults, $this->translator);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [
@@ -68,7 +75,7 @@ class SearchController extends AbstractController
 
         return $this->render('my/search.html.twig', [
             'showForm' => $showForm,
-            'fields' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters)->fields() : [],
+            'fields' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters, $this->translator)->fields() : [],
             'results' => $searchResults->templateData($sharedActivityUrls),
         ]);
     }

@@ -41,7 +41,7 @@ class Elevation extends AbstractKey
      */
     public function label(): string
     {
-        return __('Elevation');
+        return $this->translator->trans('Elevation');
     }
 
     /**
@@ -49,7 +49,7 @@ class Elevation extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Elev.');
+        return $this->translator->trans('Elev.');
     }
 
     /**
@@ -57,7 +57,7 @@ class Elevation extends AbstractKey
      */
     public function description(): string
     {
-        return __('Calculated value for total elevation, i.e. maximum of total ascent or descent.');
+        return $this->translator->trans('Calculated value for total elevation, i.e. maximum of total ascent or descent.');
     }
 
     /**

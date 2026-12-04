@@ -79,7 +79,6 @@
         "vincentlanglet/twig-cs-fixer": "^4.2"
     },
     "autoload": {
-        "files": ["src/functions.php"],
         "classmap": ["inc/"],
         "exclude-from-classmap": ["inc/core/"],
         "psr-4": {

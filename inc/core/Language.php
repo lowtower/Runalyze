@@ -20,16 +20,12 @@ class Language implements InterfaceChoosable
 
     public const string COOKIE_KEY = 'lang';
 
-    private static string $LOCALE_DIR = './vendor/runalyze/translations/gettext';
-
     private static string $CURRENT_LANG = 'en';
 
     private static ?array $AVAILABLE_LANGUAGES = null;
 
-    public function __construct(string $language = '', string $domain = 'runalyze')
+    public function __construct(string $language = '')
     {
-        $this->setLocaleDir();
-
         self::readAvailableLanguages();
 
         if (empty($language)) {
@@ -37,8 +33,6 @@ class Language implements InterfaceChoosable
         }
 
         self::setLanguage($language);
-
-        $this->setDomain($domain);
     }
 
     public static function getChoices(): array
@@ -50,11 +44,6 @@ class Language implements InterfaceChoosable
         }
 
         return $languages;
-    }
-
-    protected function setLocaleDir()
-    {
-        self::$LOCALE_DIR = __DIR__ . '/../../vendor/runalyze/translations/gettext';
     }
 
     /**
@@ -72,12 +61,8 @@ class Language implements InterfaceChoosable
             return false;
         }
 
-        $locale = $supportedLanguages[$language][1];
-
         self::$CURRENT_LANG = $language;
 
-        putenv("LANG={$locale}");
-        setlocale(LC_ALL, $locale);
         setlocale(LC_NUMERIC, 'C');
 
         if (! headers_sent() && (! isset($_COOKIE[self::COOKIE_KEY]) || $_COOKIE[self::COOKIE_KEY] != $language)) {
@@ -85,14 +70,6 @@ class Language implements InterfaceChoosable
         }
 
         return true;
-    }
-
-    protected function setDomain(string $domain)
-    {
-        bind_textdomain_codeset($domain, 'UTF-8');
-
-        bindtextdomain($domain, self::$LOCALE_DIR);
-        textdomain($domain);
     }
 
     private static function readAvailableLanguages(): void

@@ -12,13 +12,15 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
 use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TemperatureWindowPresenter
 {
     public function __construct(
         private StatisticsFilterFactory $filterFactory,
         private TrainingRepository $trainingRepository,
-        private ConfigurationManager $configurationManager
+        private ConfigurationManager $configurationManager,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -50,10 +52,10 @@ final readonly class TemperatureWindowPresenter
         }
 
         if ($points === []) {
-            $daily->raiseError(__('No data available.'));
+            $daily->raiseError($this->translator->trans('No data available.'));
         } else {
             $daily->Data[] = [
-                'label' => __('Temperatures') . ' ' . $year,
+                'label' => $this->translator->trans('Temperatures') . ' ' . $year,
                 'data' => $points,
             ];
         }
@@ -82,7 +84,7 @@ final readonly class TemperatureWindowPresenter
         $plot = $this->createPlot('average', $unit, 1);
         $ticks = [];
         for ($i = 0; $i < 12; ++$i) {
-            $ticks[] = [$i, Time::month((string) ($i + 1), true)];
+            $ticks[] = [$i, Time::month($this->translator, (string) ($i + 1), true)];
         }
 
         $plot->setXLabels($ticks);
@@ -105,7 +107,7 @@ final readonly class TemperatureWindowPresenter
         }
 
         if ($months === []) {
-            $plot->raiseError(__('No data available.'));
+            $plot->raiseError($this->translator->trans('No data available.'));
         }
 
         return $plot;
@@ -113,7 +115,7 @@ final readonly class TemperatureWindowPresenter
 
     private function createPlot(string $id, AbstractTemperatureUnit $unit, int $decimals): Plot
     {
-        $plot = new Plot($id, 780, 240);
+        $plot = new Plot($id, 780, 240, $this->translator);
         $plot->setMarginForGrid(5);
         $plot->addYAxis(1, 'left');
         $plot->addYUnit(1, $unit->getAppendix(), $decimals);

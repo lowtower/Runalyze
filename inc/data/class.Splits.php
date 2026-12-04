@@ -6,6 +6,8 @@
  */
 
 use Runalyze\Activity\Duration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class for handling splits
@@ -27,13 +29,19 @@ class Splits
 
     protected bool $transformDistanceUnit = false;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct a new object of Splits
      * @param array|string $data [optional]
      * @param array<string, mixed> $options
      */
-    public function __construct($data = '', array $options = [])
-    {
+    public function __construct(
+        $data = '',
+        array $options = [],
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if (isset($options['transform-unit']) && $options['transform-unit'] === true) {
             $this->transformDistanceUnit = true;
         }
@@ -67,7 +75,7 @@ class Splits
     private function createFromArray(array $array): void
     {
         $this->asArray = [];
-        $factor = $this->transformDistanceUnit ? Runalyze\Configuration::General()->distanceUnitSystem()->distanceToKmFactor() : 1;
+        $factor = $this->transformDistanceUnit ? Runalyze\Configuration::General($this->translator)->distanceUnitSystem()->distanceToKmFactor() : 1;
 
         // TODO escaping
         if (isset($array['km']) && isset($array['time'])) {
@@ -157,7 +165,7 @@ class Splits
 
         foreach ($this->asArray as $split) {
             if ($restingLaps || $split['active']) {
-                $strings[] = $split['km'] . '&nbsp;km&nbsp;' . __('in') . '&nbsp;' . $split['time'] . (! $split['active'] ? '&nbsp;(' . __('Resting') . ')' : '');
+                $strings[] = $split['km'] . '&nbsp;km&nbsp;' . $this->translator->trans('in') . '&nbsp;' . $split['time'] . (! $split['active'] ? '&nbsp;(' . $this->translator->trans('Resting') . ')' : '');
             }
         }
 

@@ -22,7 +22,7 @@ final class ConditionTest extends \PHPUnit\Framework\TestCase
      */
     protected function setUp(): void
     {
-        $this->object = new Condition(0);
+        $this->object = new Condition(0, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     /**

@@ -11,6 +11,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Stroke
@@ -25,8 +26,11 @@ class Stroke extends ActivityPointSeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initDataWithSwimdata($context);
     }
@@ -48,7 +52,7 @@ class Stroke extends ActivityPointSeries
             return;
         }
 
-        $Collector = new DataCollectorWithSwimdata($context->trackdata(), $key, $context->swimdata());
+        $Collector = new DataCollectorWithSwimdata($context->trackdata(), $key, $context->swimdata(), $this->translator);
 
         $this->Data = $Collector->data();
         $this->XAxis = $Collector->xAxis();
@@ -56,10 +60,10 @@ class Stroke extends ActivityPointSeries
 
     protected function initOptions()
     {
-        $this->Label = __('Stroke');
+        $this->Label = $this->translator->trans('Stroke');
         $this->Color = self::COLOR;
 
-        $this->UnitString = _('strokes');
+        $this->UnitString = $this->translator->trans('strokes');
         $this->UnitDecimals = 0;
 
         $this->TickSize = 10;

@@ -11,7 +11,7 @@ final class ActivityPlotPrecisionTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new ActivityPlotPrecision();
+        $this->object = new ActivityPlotPrecision(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testDefaultValueIsTwoHundredPoints(): void

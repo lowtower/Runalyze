@@ -6,10 +6,15 @@ namespace Runalyze\Plugins\Panels\Prognose;
 
 use Plot;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 final readonly class PrognoseTrendPlotRenderer
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @param array<string, float> $prognosis
      * @param array<string, float> $prognosisWithEndurance
@@ -35,15 +40,15 @@ final readonly class PrognoseTrendPlotRenderer
                     continue;
                 }
 
-                $results[new LocalTime($result['time'])->toServerTimestamp() . '000'] = $result['official_time'] * 1000;
+                $results[new LocalTime($result['time'], $this->translator)->toServerTimestamp() . '000'] = $result['official_time'] * 1000;
             }
         }
 
         $plotId = 'formverlauf_' . str_replace('.', '_', (string) $distance);
-        $plot = new Plot($plotId, 800, 450);
+        $plot = new Plot($plotId, 800, 450, $this->translator);
 
         $plot->Data[] = [
-            'label' => __('Prognosis'),
+            'label' => $this->translator->trans('Prognosis'),
             'color' => '#880000',
             'data' => $prognosis,
             'lines' => [
@@ -57,7 +62,7 @@ final readonly class PrognoseTrendPlotRenderer
             ],
         ];
         $plot->Data[] = [
-            'label' => __('Prognosis with marathon shape'),
+            'label' => $this->translator->trans('Prognosis with marathon shape'),
             'color' => '#000088',
             'data' => $prognosisWithEndurance,
             'lines' => [
@@ -71,7 +76,7 @@ final readonly class PrognoseTrendPlotRenderer
             ],
         ];
         $plot->Data[] = [
-            'label' => __('Result'),
+            'label' => $this->translator->trans('Result'),
             'color' => '#000000',
             'data' => $results,
             'lines' => [
@@ -92,7 +97,7 @@ final readonly class PrognoseTrendPlotRenderer
         $plot->setYAxisTimeFormat($prognosis !== [] && max($prognosis) > 1000 * 3600 ? '%H:%M:%S' : '%M:%S');
 
         if (! $hasHistory) {
-            $plot->raiseError(__('No data available.'));
+            $plot->raiseError($this->translator->trans('No data available.'));
         }
 
         $html = Plot::getDivFor($plotId, 800, 450);

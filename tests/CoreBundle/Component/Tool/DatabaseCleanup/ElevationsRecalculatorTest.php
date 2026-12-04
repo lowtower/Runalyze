@@ -47,7 +47,7 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
         $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 3,   0,   0,  0, "", "150|200|100")');
         $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 4, 100,   0,  0, "", "")');
 
-        $Job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_');
+        $Job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_', new \Runalyze\Tests\Fake\FakeTranslator());
         $Job->run();
 
         $Fetch = $this->PDO->prepare('SELECT `elevation`, `elevation_up`, `elevation_down` FROM `runalyze_route` WHERE `id`=:id');

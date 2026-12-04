@@ -18,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Export\Share\Facebook;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Feed;
 use Runalyze\View\Leaflet\Activity;
@@ -28,11 +29,14 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use TrainingView;
 
 class SharedController extends AbstractController
 {
     use AppServiceSubscriberTrait;
+
+    private readonly TranslatorInterface $translator;
 
     public function __construct(
         protected ManagerRegistry $doctrine,
@@ -43,8 +47,11 @@ class SharedController extends AbstractController
         private PrivacyGuard $privacyGuard,
         private Feed $activityFeed,
         private SharedAthleteRequest $sharedAthleteRequest,
-        private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider
-    ) {}
+        private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     protected function getTrainingRepository(): TrainingRepository
     {
@@ -84,11 +91,11 @@ class SharedController extends AbstractController
             ->isListPublic();
 
         return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($activity, $activityId, $account, $publicList, $request, $sharedActivityUrls): Response {
-            new Frontend($this->tokenStorage, $this->parameterBag, isSharedPage: true);
+            new Frontend($this->tokenStorage, $this->parameterBag, isSharedPage: true, translator: $this->translator);
 
             $activityContext = $this->activityContextFactory
                 ->getContext($activity);
-            $activityContextLegacy = new Context($activityId, $account->getId(), isShared: true);
+            $activityContextLegacy = new Context($activityId, $account->getId(), isShared: true, translator: $this->translator);
             $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
                 ->isMapVisible($activity, $activityContext->getRaceResult());
 
@@ -100,7 +107,8 @@ class SharedController extends AbstractController
                     'route' => $hasRoute ? new Activity(
                         'route-' . $activity->getId(),
                         $activityContextLegacy->route(),
-                        $activityContextLegacy->trackdata()
+                        $activityContextLegacy->trackdata(),
+                        translator: $this->translator
                     ) : false,
                 ]);
             }
@@ -111,8 +119,8 @@ class SharedController extends AbstractController
                 'hasPublicList' => $publicList,
                 'activityUrl' => $sharedActivityUrls->generate($activityId),
                 'activityHasRoute' => $hasRoute,
-                'metaTitle' => new Facebook($activityContextLegacy)->metaTitle(),
-                'view' => new TrainingView($activityContextLegacy),
+                'metaTitle' => new Facebook($activityContextLegacy, translator: $this->translator)->metaTitle(),
+                'view' => new TrainingView($activityContextLegacy, translator: $this->translator),
             ]);
         });
     }
@@ -149,7 +157,7 @@ class SharedController extends AbstractController
         ]);
 
         return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls): Response {
-            new Frontend($this->tokenStorage, $this->parameterBag, isSharedPage: true);
+            new Frontend($this->tokenStorage, $this->parameterBag, isSharedPage: true, translator: $this->translator);
 
             if ($request->query->has('type')) {
                 return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
@@ -180,7 +188,7 @@ class SharedController extends AbstractController
                 'accountStatistics' => $accountStatistics,
                 'yearComparisonTable' => $yearComparisonTable,
                 'raceYearComparison' => $raceYearComparison,
-                'dataBrowser' => new DataBrowserShared($account->getId(), $request->query->all(), $privacy->isListShowingAllActivities(), $athleteUrl)
+                'dataBrowser' => new DataBrowserShared($account->getId(), $request->query->all(), $privacy->isListShowingAllActivities(), $athleteUrl, $this->translator)
                     ->templateData($sharedActivityUrls),
                 'username' => $username,
                 'hasPublicList' => $publicList,

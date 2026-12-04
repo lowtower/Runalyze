@@ -21,6 +21,7 @@ use Runalyze\Data\Weather\WindSpeed;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class WeatherStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface, StatisticsRequestHandlerInterface
 {
@@ -33,7 +34,8 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         private TrainingRepository $trainingRepository,
         private EquipmentTypeRepository $equipmentTypeRepository,
         private DoctrinePluginConfigurationStorage $configurationStorage,
-        private ConfigurationManager $configurationManager
+        private ConfigurationManager $configurationManager,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -43,12 +45,12 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
 
     public function getName(): string
     {
-        return __('Weather');
+        return $this->translator->trans('Weather');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('Statistics about weather conditions and temperatures.');
+        return $this->translator->trans('Statistics about weather conditions and temperatures.');
     }
 
     public function getTemplate(): string
@@ -112,7 +114,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         $months = [];
         for ($index = 0; $index < 12; ++$index) {
             $month = ($firstMonth - 1 + $index) % 12 + 1;
-            $months[$month] = Time::month((string) $month, true);
+            $months[$month] = Time::month($this->translator, (string) $month, true);
         }
 
         $configuration = $this->configurationManager->getList($account);
@@ -120,7 +122,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         $unit = $configuration->getUnitSystem()->getTemperatureUnit();
         $extremes = $this->trainingRepository->findWeatherExtremesFor($account, $sport, $from, $until);
         foreach ($extremes['wind'] as &$row) {
-            $row['formatted'] = html_entity_decode(new WindSpeed($row['value'], $units)->string(), ENT_QUOTES, 'UTF-8');
+            $row['formatted'] = html_entity_decode(new WindSpeed($row['value'], $units, $this->translator)->string(), ENT_QUOTES, 'UTF-8');
         }
 
         unset($row);
@@ -173,7 +175,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         foreach (Condition::completeList() as $id) {
             if ($id !== WeatherConditionProfile::UNKNOWN) {
                 $conditions[] = [
-                    'icon' => new Condition($id)->icon()->code(),
+                    'icon' => new Condition($id, $this->translator)->icon()->code(),
                     'counts' => $counts[$id] ?? [],
                 ];
             }
@@ -224,7 +226,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
     private function equipmentTypes(Account $account): array
     {
         $types = [
-            0 => __('none'),
+            0 => $this->translator->trans('none'),
         ];
         foreach ($this->equipmentTypeRepository->findAllForPanel($account) as $type) {
             $types[$type->getId()] = $type->getName();

@@ -20,17 +20,17 @@ class ClimbScore extends AbstractKey
 
     public function label(): string
     {
-        return __('Climb Score');
+        return $this->translator->trans('Climb Score');
     }
 
     public function shortLabel(): string
     {
-        return __('CS');
+        return $this->translator->trans('CS');
     }
 
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             '' // TODO
         );
     }

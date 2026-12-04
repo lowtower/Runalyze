@@ -75,12 +75,12 @@ class ToolsController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $form->getData()['mode'] !== null) {
-            new Frontend($this->tokenStorage, $this->parameterBag);
+            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
             if ($form->getData()['mode'] === 'general') {
-                $job = new JobGeneral($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport());
+                $job = new JobGeneral($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport(), $this->translator);
             } else {
-                $job = new JobLoop($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport());
+                $job = new JobLoop($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport(), $this->translator);
             }
 
             $job->run();
@@ -165,7 +165,8 @@ class ToolsController extends AbstractController
 
         $analysisTable = new VO2maxAnalysis(
             $this->doctrine->getRepository(Training::class),
-            $configuration->getVO2max()
+            $configuration->getVO2max(),
+            $this->translator
         );
         $races = $analysisTable->getAnalysisForAllRaces(
             $correctionFactor,
@@ -211,7 +212,7 @@ class ToolsController extends AbstractController
             /** @var EntityManager $entityManager */
             $entityManager = $this->doctrine
                 ->getManager();
-            $query = new AnovaDataQuery($data);
+            $query = new AnovaDataQuery($data, $this->translator);
             $query->loadAllGroups($entityManager, $account);
 
             return new JsonResponse([

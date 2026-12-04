@@ -59,7 +59,7 @@ final class ActivityMatcherControllerUnitTest extends TestCase
 
     private function createController(TrainingRepository $trainingRepository, ?Container $container = null): ActivityMatcherController
     {
-        $controller = new ActivityMatcherController($trainingRepository, $this->configurationManager);
+        $controller = new ActivityMatcherController($trainingRepository, $this->configurationManager, new \Runalyze\Tests\Fake\FakeTranslator());
         $controller->setContainer($container ?? $this->defaultContainer);
 
         return $controller;

@@ -23,23 +23,30 @@ use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendPlotRenderer;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 final class PrognoseWindowController extends AbstractController
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         private readonly ManagerRegistry $doctrine,
         private readonly ConfigurationManager $configurationManager,
         private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TokenStorageInterface $tokenStorage,
-        private readonly ParameterBagInterface $parameterBag
-    ) {}
+        private readonly ParameterBagInterface $parameterBag,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @throws Throwable if prognosis calculator rendering fails
@@ -67,7 +74,7 @@ final class PrognoseWindowController extends AbstractController
 
         $distances = $prognosePanelPresenter->getPredictionDistances($account, $installation);
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         /** @var TrainingRepository $trainingRepository */
         $trainingRepository = $this->doctrine->getRepository(Training::class);
@@ -76,8 +83,8 @@ final class PrognoseWindowController extends AbstractController
 
         $submittedInput = $request->isMethod('POST') ? $request->request->all() : [];
 
-        $paceUnit = Context::Factory()
-            ->sport(Configuration::General()->runningSport())
+        $paceUnit = Context::Factory($this->translator)
+            ->sport(Configuration::General($this->translator)->runningSport())
             ->getSpeedUnit();
 
         return $this->legacyContentResponseFactory->create(
@@ -87,9 +94,9 @@ final class PrognoseWindowController extends AbstractController
                 $topResults,
                 $distances,
                 $submittedInput,
-                Configuration::Data()->vo2maxShape(),
-                (int) BasicEndurance::getConst(),
-                Configuration::General()->distanceUnitSystem(),
+                Configuration::Data($this->translator)->vo2maxShape(),
+                (int) BasicEndurance::getConst($this->translator),
+                Configuration::General($this->translator)->distanceUnitSystem(),
                 $paceUnit
             ),
             $request
@@ -131,7 +138,7 @@ final class PrognoseWindowController extends AbstractController
 
         $runningSportId = $this->configurationManager->getList($account)->getGeneral()->getRunningSport();
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         /** @var PluginConfRepository $configurationRepository */
         $configurationRepository = $this->doctrine->getRepository(PluginConf::class);

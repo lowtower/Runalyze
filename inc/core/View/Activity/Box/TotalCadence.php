@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for total cadence
@@ -19,15 +21,20 @@ use Runalyze\Profile\Sport\SportProfile;
  */
 class TotalCadence extends AbstractBox
 {
-    public function __construct(\Runalyze\View\Activity\Context $Context)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $TotalCadence = $Context->dataview()
             ->cadence();
         $value = round($TotalCadence->value() * ($Context->activity()->duration() / 60));
         if ($Context->sport()->getInternalProfileEnum() === SportProfile::RUNNING) {
-            $label = __('Number of steps');
+            $label = $this->translator->trans('Number of steps');
         } else {
-            $label = __('Total cadence');
+            $label = $this->translator->trans('Total cadence');
         }
 
         parent::__construct(

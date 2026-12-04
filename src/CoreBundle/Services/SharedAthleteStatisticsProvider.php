@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Statistics\Wettkampf\RaceStatisticsPresenter;
 use Runalyze\Plugins\Statistics\Wettkampf\RaceStatisticsSettings;
 use Runalyze\Plugins\Statistics\Wettkampf\RaceYearComparison;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SharedAthleteStatisticsProvider
 {
@@ -20,7 +21,8 @@ final readonly class SharedAthleteStatisticsProvider
         private ManagerRegistry $doctrine,
         private RaceresultRepository $races,
         private ConfigurationManager $configurationManager,
-        private RaceStatisticsSettings $settings
+        private RaceStatisticsSettings $settings,
+        private TranslatorInterface $translator
     ) {}
 
     public function getRaceYearComparison(Account $account): ?array
@@ -35,6 +37,7 @@ final readonly class SharedAthleteStatisticsProvider
         $general = $this->configurationManager->getList($account)->getGeneral();
 
         return RaceYearComparison::table(
+            $this->translator,
             $this->races->findForStatistics($account, $general->getMainSport()),
             $this->settings->forInstallation($account, $installation)['distances'],
             $general->getDistanceUnitSystem()

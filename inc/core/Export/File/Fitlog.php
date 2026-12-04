@@ -9,8 +9,11 @@ namespace Runalyze\Export\File;
 
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Runalyze\View\Activity\Context;
 use SessionAccountHandler;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Create exporter for fitlog files
@@ -20,6 +23,16 @@ use SessionAccountHandler;
  */
 class Fitlog extends AbstractFileExporter
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     /**
      * @var \SimpleXMLElement
      */
@@ -102,7 +115,7 @@ class Fitlog extends AbstractFileExporter
 
         $Starttime = $this->Context->activity()
             ->timestamp();
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
+        $Trackdata = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
         $Route = ($this->Context->hasRoute() && $this->Context->route()->hasPositionData())
             ? new Route\Loop($this->Context->route()) : null;
 

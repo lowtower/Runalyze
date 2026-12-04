@@ -7,7 +7,9 @@
 
 namespace Runalyze\View\Activity\Plot;
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Elevation
@@ -17,6 +19,16 @@ use Runalyze\View\Activity;
  */
 class Elevation extends ActivityPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $translator);
+    }
+
     protected function setKey()
     {
         $this->key = 'elevation';
@@ -26,8 +38,8 @@ class Elevation extends ActivityPlot
     {
         /** @var \Runalyze\View\Plot\Series[] $allSeries */
         $allSeries = [
-            new Series\Elevation($context),
-            new Series\Gradient($context),
+            new Series\Elevation($context, $this->translator),
+            new Series\Gradient($context, $this->translator),
         ];
 
         $this->addMultipleSeries($allSeries);

@@ -6,14 +6,19 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class BrakingGs extends ActivitySeries
 {
     /**
      * @param bool $isLeft
      */
-    public function __construct(Activity\Context $context, $isLeft = true)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator,
+        $isLeft = true
+    ) {
+        parent::__construct($translator);
         $this->initOptions($isLeft);
         $this->initData($context->trackdata(), $isLeft ? Trackdata::BRAKING_GS_LEFT : Trackdata::BRAKING_GS_RIGHT);
         $this->manipulateData();
@@ -26,7 +31,7 @@ class BrakingGs extends ActivitySeries
 
     protected function initOptions($isLeft)
     {
-        $this->Label = __('Braking Gs') . ' (' . ($isLeft ? __('left') : __('right')) . ')';
+        $this->Label = $this->translator->trans('Braking Gs') . ' (' . ($isLeft ? $this->translator->trans('left') : $this->translator->trans('right')) . ')';
         $this->Color = $isLeft ? 'rgb(241,64,41)' : 'rgb(190,13,0)';
 
         $this->UnitString = 'G';

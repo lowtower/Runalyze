@@ -17,7 +17,7 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
             Keys\Pace::DURATION_SUM_WITH_DISTANCE_KEY => 42,
         ], 0);
 
-        $Configuration = new DefaultConfiguration();
+        $Configuration = new DefaultConfiguration(new \Runalyze\Tests\Fake\FakeTranslator());
 
         foreach ($Configuration->allKeys() as $keyid) {
             $stringValue = Keys::get($keyid)->stringFor($Context);

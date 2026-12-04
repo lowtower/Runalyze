@@ -10,6 +10,9 @@ namespace Runalyze\Export\File;
 use League\Geotools\Coordinate\CoordinateInterface;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Create exporter for kml files
@@ -19,6 +22,16 @@ use Runalyze\Model\Trackdata;
  */
 class Kml extends AbstractFileExporter
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     /**
      * @var \SimpleXMLElement
      */
@@ -123,7 +136,7 @@ class Kml extends AbstractFileExporter
     protected function prepareLoop()
     {
         $this->RouteLoop = new Route\Loop($this->Context->route());
-        $this->TrackdataLoop = new Trackdata\Loop($this->Context->trackdata());
+        $this->TrackdataLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
         $this->Pauses = $this->Context->trackdata()
             ->pauses();
         $this->NumPauses = count($this->Pauses);

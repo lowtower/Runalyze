@@ -8,6 +8,8 @@
 namespace Runalyze\Data\Weather;
 
 use Runalyze\Activity\ValueInterface;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
@@ -21,12 +23,17 @@ class Pressure implements ValueInterface
      */
     protected ?float $Value = null;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct Pressure
      * @param float|null $hectoPascals [hPa]
      */
-    public function __construct(?float $hectoPascals = null)
-    {
+    public function __construct(
+        ?float $hectoPascals = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($hectoPascals);
     }
 
@@ -52,7 +59,7 @@ class Pressure implements ValueInterface
      */
     public function label(): string
     {
-        return __('Pressure');
+        return $this->translator->trans('Pressure');
     }
 
     /**

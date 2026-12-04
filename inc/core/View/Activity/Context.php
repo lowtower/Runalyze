@@ -9,6 +9,8 @@ namespace Runalyze\View\Activity;
 
 use Runalyze\Configuration;
 use Runalyze\Model;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Activity context
@@ -34,12 +36,17 @@ class Context
 
     protected \Runalyze\View\Activity\Dataview $Dataview;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         int $activityID,
         int $accountID,
-        protected readonly bool $isShared = false
+        protected readonly bool $isShared = false,
+        ?TranslatorInterface $translator = null
     ) {
-        $Factory = new Model\Factory($accountID);
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+
+        $Factory = new Model\Factory($accountID, $this->translator);
 
         $this->Activity = $Factory->activity($activityID);
         $this->Trackdata = $Factory->trackdata($activityID);
@@ -52,7 +59,7 @@ class Context
         $this->Swimdata->fillDistanceArray($this->Trackdata);
         $this->Swimdata->fillSwolfArray($this->Trackdata);
 
-        $this->Dataview = new Dataview($this->Activity);
+        $this->Dataview = new Dataview($this->Activity, $this->translator);
     }
 
     public function __clone()
@@ -140,7 +147,7 @@ class Context
             return false;
         }
 
-        $RoutePrivacy = Configuration::Privacy()->RoutePrivacy();
+        $RoutePrivacy = Configuration::Privacy($this->translator)->RoutePrivacy();
 
         if ($RoutePrivacy->showAlways()) {
             return false;

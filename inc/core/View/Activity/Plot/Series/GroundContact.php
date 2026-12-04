@@ -12,6 +12,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 use Plot;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: ground contact time
@@ -26,8 +27,11 @@ class GroundContact extends ActivityPointSeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::GROUNDCONTACT);
         $this->setManualAverage($context->activity()->groundcontact());
@@ -35,7 +39,7 @@ class GroundContact extends ActivityPointSeries
 
     protected function initOptions()
     {
-        $this->Label = __('Ground contact');
+        $this->Label = $this->translator->trans('Ground contact');
         $this->Color = self::COLOR;
 
         $this->UnitString = 'ms';

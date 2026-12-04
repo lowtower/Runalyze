@@ -11,6 +11,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Swolf
@@ -25,8 +26,11 @@ class Swolf extends ActivityPointSeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initDataWithSwimdata($context);
         $this->setManualAverage($context->activity()->swolf());
@@ -49,7 +53,7 @@ class Swolf extends ActivityPointSeries
             return;
         }
 
-        $Collector = new DataCollectorWithSwimdata($context->trackdata(), $key, $context->swimdata());
+        $Collector = new DataCollectorWithSwimdata($context->trackdata(), $key, $context->swimdata(), $this->translator);
 
         $this->Data = $Collector->data();
         $this->XAxis = $Collector->xAxis();
@@ -57,7 +61,7 @@ class Swolf extends ActivityPointSeries
 
     protected function initOptions()
     {
-        $this->Label = __('Swolf');
+        $this->Label = $this->translator->trans('Swolf');
         $this->Color = self::COLOR;
 
         $this->UnitString = '';

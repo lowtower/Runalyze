@@ -105,8 +105,8 @@ class DefaultController extends AbstractPluginsAwareController
         $statistics = $provider->getStatistics($request);
 
         if ($statistics->activityId !== null) {
-            $context = new ActivityContext($statistics->activityId, $accountId);
-            $trainingView = new TrainingView($context, $this->shareMenu->links($context, $request));
+            $context = new ActivityContext($statistics->activityId, $accountId, translator: $this->translator);
+            $trainingView = new TrainingView($context, $this->shareMenu->links($context, $request), $this->translator);
             $content = $this->renderView('activity/training_view.html.twig', $trainingView->templateData());
         } elseif ($statistics->pluginId !== null) {
             $fragmentRequest = $request->duplicate();
@@ -121,7 +121,7 @@ class DefaultController extends AbstractPluginsAwareController
                 $this->requestStack->pop();
             }
         } else {
-            $content = __('<em>There are no statistics available. Activate a plugin in your configuration.</em>');
+            $content = $this->translator->trans('<em>There are no statistics available. Activate a plugin in your configuration.</em>');
         }
 
         return [
@@ -161,7 +161,7 @@ class DefaultController extends AbstractPluginsAwareController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $registration = new Registration($this->doctrine->getManager(), $passwordEncoder);
+            $registration = new Registration($this->doctrine->getManager(), $passwordEncoder, $this->translator);
             $registration->setAccount($account);
             $formdata = $request->request->all($form->getName());
 
@@ -252,9 +252,9 @@ class DefaultController extends AbstractPluginsAwareController
             throw $this->createAccessDeniedException();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all())->templateData($this->sharedActivityUrls));
+        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all(), translator: $this->translator)->templateData($this->sharedActivityUrls));
 
         $panelsContent = $this->getResponseForAllEnabledPanels($request, $account)
             ->getContent();

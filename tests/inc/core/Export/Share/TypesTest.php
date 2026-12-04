@@ -12,7 +12,7 @@ final class TypesTest extends \PHPUnit\Framework\TestCase
 {
     public function testAllConstructors(): void
     {
-        $context = new Context(0, 0);
+        $context = new Context(0, 0, translator: new \Runalyze\Tests\Fake\FakeTranslator());
 
         foreach (Types::getEnum() as $typeid) {
             $instance = Types::get($typeid, $context);

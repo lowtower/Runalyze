@@ -12,6 +12,7 @@ use Runalyze\Configuration;
 use Runalyze\Data;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Cadence
@@ -28,10 +29,13 @@ class Cadence extends ActivityPointSeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
-        $this->isRunning = ($context->activity()->sportid() === Configuration::General()->runningSport());
-        $cadence = $this->isRunning ? new Data\Cadence\Running() : new Data\Cadence\General(0);
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
+        $this->isRunning = ($context->activity()->sportid() === Configuration::General($this->translator)->runningSport());
+        $cadence = $this->isRunning ? new Data\Cadence\Running(translator: $this->translator) : new Data\Cadence\General(0, $this->translator);
 
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::CADENCE);

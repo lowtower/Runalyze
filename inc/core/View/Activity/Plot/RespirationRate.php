@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity\Plot;
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: RespirationRate
@@ -19,6 +21,16 @@ use Runalyze\View\Activity;
  */
 class RespirationRate extends ActivityPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $translator);
+    }
+
     protected function setKey()
     {
         $this->key = 'respirationrate';
@@ -27,7 +39,7 @@ class RespirationRate extends ActivityPlot
     protected function initData(Activity\Context $context)
     {
         $this->addSeries(
-            new Series\RespirationRate($context)
+            new Series\RespirationRate($context, $this->translator)
         );
     }
 }

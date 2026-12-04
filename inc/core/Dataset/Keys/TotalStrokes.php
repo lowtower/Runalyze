@@ -41,7 +41,7 @@ class TotalStrokes extends AbstractKey
      */
     public function label(): string
     {
-        return __('Total strokes');
+        return $this->translator->trans('Total strokes');
     }
 
     /**
@@ -49,7 +49,7 @@ class TotalStrokes extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Strokes');
+        return $this->translator->trans('Strokes');
     }
 
     /**

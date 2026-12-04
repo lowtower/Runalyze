@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRequestHandlerInterfa
 use Runalyze\Bundle\CoreBundle\Repository\TagRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TagStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface, StatisticsRequestHandlerInterface
 {
@@ -22,7 +23,8 @@ final readonly class TagStatisticsPresenter implements StatisticsInterface, Stat
         private StatisticsFilterFactory $filterFactory,
         private TagRepository $tagRepository,
         private ConfigurationManager $configurationManager,
-        private TagSelectionHandler $selectionHandler
+        private TagSelectionHandler $selectionHandler,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -32,12 +34,12 @@ final readonly class TagStatisticsPresenter implements StatisticsInterface, Stat
 
     public function getName(): string
     {
-        return __('Tag analysis');
+        return $this->translator->trans('Tag analysis');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('How often have you tagged your activities with tag x?');
+        return $this->translator->trans('How often have you tagged your activities with tag x?');
     }
 
     public function getTemplate(): string
@@ -53,8 +55,8 @@ final readonly class TagStatisticsPresenter implements StatisticsInterface, Stat
     public function getConfigurationData(Account $account, Plugin $installation): array
     {
         return $this->selectionHandler->getSelection($account, $installation) + [
-            'fieldLabel' => __('Tag to analyze'),
-            'chooseTag' => __('Please choose a tag.'),
+            'fieldLabel' => $this->translator->trans('Tag to analyze'),
+            'chooseTag' => $this->translator->trans('Please choose a tag.'),
         ];
     }
 
@@ -89,9 +91,9 @@ final readonly class TagStatisticsPresenter implements StatisticsInterface, Stat
             'pluginId' => $installation->getId(),
             'filter' => $filter,
             'title' => $sport > 0 ? $this->getName() . ': ' . $filter['sports'][$sport] : $this->getName(),
-            'chooseTag' => __('Please choose a tag.'),
-            'tagLabel' => __('Tag'),
-            'emptyMessage' => __('No activities found.'),
+            'chooseTag' => $this->translator->trans('Please choose a tag.'),
+            'tagLabel' => $this->translator->trans('Tag'),
+            'emptyMessage' => $this->translator->trans('No activities found.'),
             'counts' => $counts,
         ];
     }

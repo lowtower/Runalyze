@@ -9,6 +9,8 @@ namespace Runalyze\Activity;
 
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen <hannes@runalyze.de>
@@ -34,12 +36,18 @@ class Temperature implements ValueInterface
         return new self($temperature)->string($withUnit, $decimals);
     }
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param float|null $temperature [°C]
      */
-    public function __construct(?float $temperature = null, ?TemperatureUnit $preferredUnit = null)
-    {
-        $this->PreferredUnit = $preferredUnit ?? Configuration::General()->temperatureUnit();
+    public function __construct(
+        ?float $temperature = null,
+        ?TemperatureUnit $preferredUnit = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->PreferredUnit = $preferredUnit ?? Configuration::General($this->translator)->temperatureUnit();
 
         $this->set($temperature);
     }
@@ -49,7 +57,7 @@ class Temperature implements ValueInterface
      */
     public function label(): string
     {
-        return __('Temperature');
+        return $this->translator->trans('Temperature');
     }
 
     public function unit(): string

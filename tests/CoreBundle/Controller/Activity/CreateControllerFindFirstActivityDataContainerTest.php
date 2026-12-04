@@ -27,7 +27,7 @@ final class CreateControllerFindFirstActivityDataContainerTest extends TestCase
 
     public function testReturnsTheOnlyContainerWhenTheFirstResultSucceeded(): void
     {
-        $container = new ActivityDataContainer();
+        $container = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
         $results = new FileImportResultCollection([
             new FileImportResult([$container], 'a.fit', 'a.fit'),
         ]);
@@ -37,7 +37,7 @@ final class CreateControllerFindFirstActivityDataContainerTest extends TestCase
 
     public function testSkipsAnEarlierFailedResultAndReturnsTheContainerOfALaterSuccessfulResult(): void
     {
-        $container = new ActivityDataContainer();
+        $container = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
         $results = new FileImportResultCollection([
             new FileImportResult([], 'a.fit', 'a.fit', new ParserException('could not parse a.fit')),
             new FileImportResult([$container], 'b.fit', 'b.fit'),

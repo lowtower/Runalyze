@@ -58,7 +58,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $this->assertNotNull($fiveKilometerActivityId);
         $this->insertRace('Cycling race', $this->getActivityForDefaultAccount(null, 1200, 10.0, $this->getDefaultAccountsCyclingSport()));
 
-        $otherAccountActivity = new Training()
+        $otherAccountActivity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setS(1000)
             ->setTime(time())
             ->setDistance(10.0)
@@ -128,7 +128,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $this->insertRace('Different distance', $this->getActivityForDefaultAccount(1700000050, 1200, 5.0, $runningSport));
         $this->insertRace('Different sport', $this->getActivityForDefaultAccount(1700000050, 2000, 5.72, $cyclingSport));
 
-        $otherAccountActivity = new Training()
+        $otherAccountActivity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setS(1800)
             ->setTime(1700000000)
             ->setDistance(5.72)

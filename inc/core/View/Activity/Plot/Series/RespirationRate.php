@@ -11,6 +11,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: RespirationRate
@@ -25,15 +26,18 @@ class RespirationRate extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::RESPIRATION_RATE);
     }
 
     protected function initOptions()
     {
-        $this->Label = __('Atemfrequenz');
+        $this->Label = $this->translator->trans('Atemfrequenz');
         $this->Color = self::COLOR;
 
         $this->UnitString = 'brpm';

@@ -12,7 +12,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Activity = new Training();
+        $this->Activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testCloningSplits(): void
@@ -25,7 +25,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     public function testSetWindDegNormalizesExactly360ToZero(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $training->setWindDeg(360);
 
@@ -34,7 +34,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     public function testSetWindDegLeavesValuesInsideValidRangeUnchanged(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $training->setWindDeg(0);
         $this->assertSame(0, $training->getWindDeg());
@@ -48,7 +48,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     public function testSetWindDegNormalizesValuesAboveOneFullRotation(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $training->setWindDeg(720);
         $this->assertSame(0, $training->getWindDeg());
@@ -59,7 +59,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     public function testSetWindDegNormalizesNegativeValuesIntoPositiveRange(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $training->setWindDeg(-10);
         $this->assertSame(350, $training->getWindDeg());
@@ -67,7 +67,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     public function testSetWindDegNormalizesValuesBelowOneFullNegativeRotation(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $training->setWindDeg(-370);
         $this->assertSame(350, $training->getWindDeg());
@@ -75,7 +75,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     public function testSetWindDegNormalizesExactlyNegative360ToZero(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $training->setWindDeg(-360);
 
@@ -84,7 +84,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     public function testSetWindDegAcceptsNull(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $training->setWindDeg(null);
 
@@ -93,7 +93,7 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
 
     public function testSetWindDegReturnsSelfForFluentChaining(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $result = $training->setWindDeg(90);
 

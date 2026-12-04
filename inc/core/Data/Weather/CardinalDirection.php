@@ -7,6 +7,9 @@
 
 namespace Runalyze\Data\Weather;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 class CardinalDirection
 {
     /**
@@ -14,11 +17,10 @@ class CardinalDirection
      */
     protected float $Value;
 
-    /**
-     * Construct wind degree object
-     */
-    public function __construct(float $degrees)
-    {
+    public function __construct(
+        float $degrees,
+        private readonly ?TranslatorInterface $translator = null
+    ) {
         $this->setDegree($degrees);
     }
 
@@ -39,27 +41,29 @@ class CardinalDirection
 
     public function string(): string
     {
-        return self::getDirection($this->Value);
+        return self::getDirection($this->Value, $this->translator);
     }
 
     /**
      * Get cardinal direction
      */
-    public static function getDirection(float $bearing): string
+    public static function getDirection(float $bearing, ?TranslatorInterface $translator = null): string
     {
+        $translator ??= TranslatorRegistry::translator();
+
         if ($bearing >= 337.5 || $bearing < 22.5) {
-            return __('N');
+            return $translator->trans('N');
         }
 
         $cardinalDirections = [
-            __('N') => [337.5, 22.5],
-            __('NE') => [22.5, 67.5],
-            __('E') => [67.5, 112.5],
-            __('SE') => [112.5, 157.5],
-            __('S') => [157.5, 202.5],
-            __('SW') => [202.5, 247.5],
-            __('W') => [247.5, 292.5],
-            __('NW') => [292.5, 337.5],
+            $translator->trans('N') => [337.5, 22.5],
+            $translator->trans('NE') => [22.5, 67.5],
+            $translator->trans('E') => [67.5, 112.5],
+            $translator->trans('SE') => [112.5, 157.5],
+            $translator->trans('S') => [157.5, 202.5],
+            $translator->trans('SW') => [202.5, 247.5],
+            $translator->trans('W') => [247.5, 292.5],
+            $translator->trans('NW') => [292.5, 337.5],
         ];
 
         foreach ($cardinalDirections as $dir => $angles) {

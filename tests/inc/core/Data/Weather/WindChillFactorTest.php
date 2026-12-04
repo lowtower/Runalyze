@@ -15,19 +15,12 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
     public function testUnknownInputData(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new WindChillFactor(
-            new WindSpeed(20),
-            new ActivityTemperature()
-        );
+        new WindChillFactor(new WindSpeed(20), new ActivityTemperature());
     }
 
     public function testSimpleExample(): void
     {
-        $WindChill = new WindChillFactor(
-            new WindSpeed(20),
-            new ActivityTemperature(10),
-            3.6
-        );
+        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(10), 3.6);
 
         $this->assertEqualsWithDelta(7.1, $WindChill->value(), 0.1);
     }
@@ -42,7 +35,7 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
             Entity::WINDSPEED => $windSpeed,
         ]);
 
-        $this->assertSame($expectedTemperature, new Dataview($activity)->windChillFactor()->value());
+        $this->assertSame($expectedTemperature, new Dataview($activity, new \Runalyze\Tests\Fake\FakeTranslator())->windChillFactor()->value());
     }
 
     public static function activitySpeeds(): iterable
@@ -55,12 +48,33 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
     public function testThatObjectIsCloned(): void
     {
         $Temperature = new ActivityTemperature(37.16, new TemperatureUnit(TemperatureUnit::FAHRENHEIT));
-        $WindChill = new WindChillFactor(
-            new WindSpeed(0),
-            $Temperature
-        );
+        $WindChill = new WindChillFactor(new WindSpeed(0), $Temperature);
 
         $this->assertEquals($Temperature->valueInPreferredUnit(), $WindChill->adjustedTemperature()->valueInPreferredUnit());
         $this->assertSame($Temperature->string(true, 2), $WindChill->string(true, 2));
+    }
+
+    public function testLabelAndUnit(): void
+    {
+        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(10));
+
+        $this->assertSame('Wind chill factor', $WindChill->label());
+        $this->assertSame(TemperatureUnit::CELSIUS, $WindChill->unit());
+    }
+
+    public function testValueInPreferredUnitUsesInitialUnit(): void
+    {
+        $Temperature = new ActivityTemperature(10, new TemperatureUnit(TemperatureUnit::FAHRENHEIT));
+        $WindChill = new WindChillFactor(new WindSpeed(20), $Temperature, 3.6);
+
+        $this->assertEqualsWithDelta(44.708, $WindChill->valueInPreferredUnit(), 0.01);
+    }
+
+    public function testManualAdjustment(): void
+    {
+        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(10));
+        $WindChill->set(-2.5);
+
+        $this->assertEqualsWithDelta(-2.5, $WindChill->value(), 0.001);
     }
 }

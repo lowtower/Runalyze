@@ -6,12 +6,19 @@ use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityContextFactory
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected EntityManagerInterface $EntityManager
-    ) {}
+        protected EntityManagerInterface $EntityManager,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     public function getContext(Training $activity): ActivityContext
     {
@@ -21,7 +28,8 @@ class ActivityContextFactory
             $activity->getSwimdata(),
             $activity->getRoute(),
             $activity->getHrv(),
-            $activity->getRaceresult()
+            $activity->getRaceresult(),
+            $this->translator
         );
     }
 

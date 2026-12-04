@@ -11,7 +11,9 @@ namespace Runalyze\View\Activity\Plot;
 
 use Ajax;
 use Plot;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for activity data
@@ -54,18 +56,23 @@ abstract class ActivityPlot
 
     abstract protected function initData(Activity\Context $context);
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->setKey();
         $this->setID($context->activity()->id());
         $this->initPlot();
         $this->initData($context);
 
         if (! $this->dataIsAvailable()) {
-            $this->Plot->raiseError(__('No plot available.'));
+            $this->Plot->raiseError($this->translator->trans('No plot available.'));
         }
     }
 
@@ -122,7 +129,7 @@ abstract class ActivityPlot
 
     private function initPlot(): void
     {
-        $this->Plot = new Plot($this->getCSSid(), $this->WIDTH, $this->HEIGHT);
+        $this->Plot = new Plot($this->getCSSid(), $this->WIDTH, $this->HEIGHT, $this->translator);
     }
 
     private function setID(?int $id)

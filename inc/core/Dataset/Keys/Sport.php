@@ -49,7 +49,7 @@ class Sport extends AbstractKey
      */
     public function label(): string
     {
-        return __('Sport');
+        return $this->translator->trans('Sport');
     }
 
     /**
@@ -65,7 +65,7 @@ class Sport extends AbstractKey
      */
     public function description(): string
     {
-        return __('The sports icon is shown.');
+        return $this->translator->trans('The sports icon is shown.');
     }
 
     /**

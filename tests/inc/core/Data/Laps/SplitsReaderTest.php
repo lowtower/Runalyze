@@ -21,8 +21,8 @@ final class SplitsReaderTest extends \PHPUnit\Framework\TestCase
      */
     protected function setUp(): void
     {
-        $this->Laps = new Laps();
-        $this->object = new SplitsReader($this->Laps);
+        $this->Laps = new Laps(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->object = new SplitsReader($this->Laps, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     /**

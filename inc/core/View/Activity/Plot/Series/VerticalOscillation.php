@@ -12,6 +12,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 use Plot;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Vertical oscillation
@@ -26,8 +27,11 @@ class VerticalOscillation extends ActivityPointSeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::VERTICAL_OSCILLATION);
         $this->manipulateData();
@@ -41,7 +45,7 @@ class VerticalOscillation extends ActivityPointSeries
 
     protected function initOptions()
     {
-        $this->Label = __('Vertical oscillation');
+        $this->Label = $this->translator->trans('Vertical oscillation');
         $this->Color = self::COLOR;
 
         $this->UnitString = 'cm';

@@ -37,7 +37,7 @@ final class FakeContext extends Context
         $this->Swimdata->fillDistanceArray($this->Trackdata);
         $this->Swimdata->fillSwolfArray($this->Trackdata);
 
-        $this->Dataview = new Dataview($this->Activity);
+        $this->Dataview = new Dataview($this->Activity, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public static function onlyWithActivity(Activity\Entity $activity): self

@@ -6,8 +6,10 @@
  */
 
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\StringReader;
 use Runalyze\View\Splits;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Table: laps
@@ -17,6 +19,16 @@ use Runalyze\View\Splits;
  */
 class TableLaps extends TableLapsAbstract
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected ?Splits\Table $SplitsView = null;
 
     protected function setCode()
@@ -41,7 +53,7 @@ class TableLaps extends TableLapsAbstract
 
             $Splits = $this->Context->activity()
                 ->splits();
-            $SplitsView = new Splits\Table($Splits, $this->Context->sport()->getSpeedUnit());
+            $SplitsView = new Splits\Table($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator);
             $SplitsView->setDemandedPace($Reader->findDemandedPace());
 
             if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->hasRaceResult()) {
@@ -58,7 +70,7 @@ class TableLaps extends TableLapsAbstract
     {
         $Halfs = [];
 
-        $Loop = new Trackdata\Loop($this->Context->trackdata());
+        $Loop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
         $Loop->moveToDistance($this->Context->trackdata()->totalDistance() / 2);
         $Halfs[] = $this->halfFromLoop($Loop);
 

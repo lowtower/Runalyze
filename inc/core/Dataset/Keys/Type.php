@@ -40,7 +40,7 @@ class Type extends AbstractKey
      */
     public function label(): string
     {
-        return __('Activity type');
+        return $this->translator->trans('Activity type');
     }
 
     /**
@@ -48,7 +48,7 @@ class Type extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Type');
+        return $this->translator->trans('Type');
     }
 
     /**
@@ -56,7 +56,7 @@ class Type extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'The activity type is shown with its abbreviation. '
             . 'It is bold if the type is marked as quality session.'
         );

@@ -25,7 +25,7 @@ final class NegativeDistanceStepFilterTest extends \PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $this->Filter = new NegativeDistanceStepFilter();
-        $this->Container = new ActivityDataContainer();
+        $this->Container = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testEmptyContainer(): void

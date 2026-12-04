@@ -5,6 +5,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 use InvalidArgumentException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\AbstractCategory;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RunalyzeConfigurationList extends ConfigurationList
 {
@@ -20,8 +22,13 @@ class RunalyzeConfigurationList extends ConfigurationList
 
     protected ?UnitSystem $UnitSystem = null;
 
-    public function __construct(array $variables = [])
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        array $variables = [],
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct([]);
 
         $this->setCategoryMap();
@@ -70,7 +77,7 @@ class RunalyzeConfigurationList extends ConfigurationList
     {
         foreach ($this->CategoryMap as $categoryKey => $className) {
             /** @var AbstractCategory $category */
-            $category = new $className();
+            $category = new $className([], $this->translator);
 
             foreach ($category->getDefaultVariables() as $key => $defaultValue) {
                 $this->Variables[$categoryKey . '.' . $key] = $defaultValue;
@@ -95,7 +102,7 @@ class RunalyzeConfigurationList extends ConfigurationList
                 throw new LogicException('Category must be mapped to an class extending AbstractCategory.');
             }
 
-            $this->CategoryPool[$categoryName] = new $this->CategoryMap[$categoryName]($this->getDataForPrefix($categoryName));
+            $this->CategoryPool[$categoryName] = new $this->CategoryMap[$categoryName]($this->getDataForPrefix($categoryName), $this->translator);
         }
 
         return $this->CategoryPool[$categoryName];

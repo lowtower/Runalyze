@@ -34,7 +34,7 @@ final class PaceTest extends TestCase
         $context->method('trackdata')->willReturn($trackdata);
 
         $plot = new Plot('pace-test');
-        new Pace($context)->addTo($plot, 1);
+        new Pace($context, new \Runalyze\Tests\Fake\FakeTranslator())->addTo($plot, 1);
 
         $this->assertSame([
             10000 => $values[0],

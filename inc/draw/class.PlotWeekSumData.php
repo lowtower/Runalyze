@@ -6,8 +6,11 @@
  */
 
 use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
+use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot week data
@@ -15,12 +18,24 @@ use Runalyze\Util\Time;
  */
 class PlotWeekSumData extends PlotSumData
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        InputBag $query,
+        string $navigationUrl,
+        string $type,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($query, $navigationUrl, $type, $translator);
+    }
+
     protected WeekStart $WeekStart;
 
     protected function initTimer(): void
     {
         $this->timerStart = 1;
-        $this->WeekStart = Runalyze\Configuration::General()->weekStart();
+        $this->WeekStart = Runalyze\Configuration::General($this->translator)->weekStart();
 
         if ($this->Year === self::LAST_6_MONTHS) {
             $this->timerEnd = 26;
@@ -42,7 +57,7 @@ class PlotWeekSumData extends PlotSumData
 
     protected function getTitle(): string
     {
-        return __('Weekly chart:');
+        return $this->translator->trans('Weekly chart:');
     }
 
     protected function getXLabels(): array
@@ -53,7 +68,7 @@ class PlotWeekSumData extends PlotSumData
 
         for ($w = $this->timerStart; $w <= $this->timerEnd; $w++) {
             $time = strtotime($this->WeekStart->lastDayOfWeekForStrtotime() . ' -' . ($this->timerEnd - $w + $add) . ' weeks -' . $yearDiff . ' years');
-            $string = (date('d', $time) <= 7 || $w === $this->timerStart) ? Time::month(date('m', $time), true) : '';
+            $string = (date('d', $time) <= 7 || $w === $this->timerStart) ? Time::month($this->translator, date('m', $time), true) : '';
 
             if ($string !== '' && date('m', $time) == 1) {
                 $string .= " '" . date('y', $time);
@@ -80,10 +95,10 @@ class PlotWeekSumData extends PlotSumData
     protected function whereDate(): string
     {
         if (is_numeric($this->Year)) {
-            $dateStart = new LocalTime()->setISODate((int) $this->Year, 1, 1 + $this->WeekStart->differenceToMondayInDays())
+            $dateStart = new LocalTime(translator: $this->translator)->setISODate((int) $this->Year, 1, 1 + $this->WeekStart->differenceToMondayInDays())
                 ->setTime(0, 0, 0)
                 ->getTimestamp();
-            $dateEnd = new LocalTime()->setISODate((int) $this->Year + 1, 0, 7 + $this->WeekStart->differenceToMondayInDays())
+            $dateEnd = new LocalTime(translator: $this->translator)->setISODate((int) $this->Year + 1, 0, 7 + $this->WeekStart->differenceToMondayInDays())
                 ->setTime(23, 59, 59)
                 ->getTimestamp();
 

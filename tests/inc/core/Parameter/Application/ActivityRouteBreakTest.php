@@ -11,7 +11,7 @@ final class ActivityRouteBreakTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new ActivityRouteBreak();
+        $this->object = new ActivityRouteBreak(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testDefaultValueIsFifteenSecondsAndNeverIsFalse(): void

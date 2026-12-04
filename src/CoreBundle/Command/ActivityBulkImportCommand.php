@@ -21,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -31,6 +32,7 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Internal class represents a maximal zone-target heart-rate.
@@ -94,6 +96,8 @@ class ActivityBulkImportCommand extends Command
     // 2 dim-array with 1-Idx=sportId & 2-Idx=Equipment
     private array $sportEquipment = [];
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         private readonly ParameterBagInterface $parameterBag,
         private readonly ManagerRegistry $doctrine,
@@ -103,9 +107,12 @@ class ActivityBulkImportCommand extends Command
         private readonly ActivityDataContainerFilter $activityDataContainerFilter,
         private readonly ActivityDataContainerToActivityContextConverter $activityDataContainerConverter,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private readonly ConfigurationManager $configurationManager
+        private readonly ConfigurationManager $configurationManager,
+        ?TranslatorInterface $translator = null
     ) {
         parent::__construct();
+
+        $this->translator = $translator ?? TranslatorRegistry::translator();
     }
 
     protected function configure(): void
@@ -216,7 +223,7 @@ class ActivityBulkImportCommand extends Command
                 // #TSC set the equipments for this training
                 $this->setEquipmentIfPossible($activity, $output);
 
-                $context = new ActivityContext($activity, null, null, $activity->getRoute());
+                $context = new ActivityContext($activity, null, null, $activity->getRoute(), translator: $this->translator);
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
                 $output->writeln('<info>' . $result->getOriginalFileName() . '</info>');
 

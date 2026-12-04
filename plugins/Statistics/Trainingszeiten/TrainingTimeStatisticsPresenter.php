@@ -20,6 +20,7 @@ use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @phpstan-import-type NightActivity from TrainingTimeDistribution
@@ -35,7 +36,8 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
         private TrainingRepository $trainingRepository,
         private TrainingTimeDistribution $distribution,
         private ConfigurationManager $configurationManager,
-        private DoctrinePluginConfigurationStorage $configurationStorage
+        private DoctrinePluginConfigurationStorage $configurationStorage,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -45,12 +47,12 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
 
     public function getName(): string
     {
-        return __('Training times');
+        return $this->translator->trans('Training times');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('Plot all your activity times by daytime/weekday and list your nightly activities.');
+        return $this->translator->trans('Plot all your activity times by daytime/weekday and list your nightly activities.');
     }
 
     public function getTemplate(): string
@@ -67,7 +69,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
     {
         return [
             'showNights' => $this->showNights($account, $installation),
-            'label' => __('Show nightly activities'),
+            'label' => $this->translator->trans('Show nightly activities'),
         ];
     }
 
@@ -81,7 +83,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
     {
         $showNights = $this->showNights($account, $installation);
         $filter = $this->filterFactory->fromQuery($account, $query);
-        $filter['years'][-1] = __('Total');
+        $filter['years'][-1] = $this->translator->trans('Total');
         $sport = $filter['sport'] > 0 ? $filter['sport'] : null;
         $sports = $filter['sports'];
         unset($sports[-1]);
@@ -104,7 +106,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
         $decimals = (int) $configuration->get('activity-view.TRAINING_DECIMALS');
         $ticks = [];
         for ($day = 1; $day <= 7; ++$day) {
-            $ticks[] = [$day - 1, Time::weekday((string) $day, true)];
+            $ticks[] = [$day - 1, Time::weekday($this->translator, (string) $day, true)];
         }
 
         return [
@@ -114,9 +116,9 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
             'title' => $this->getName() . ': ' . ($sport === null ? '' : $sports[$sport] . ', ') . $yearLabel,
             'daytime' => $this->plot('daytime', $data['daytime'], $sports),
             'weekday' => $this->plot('weekday', $data['weekday'], $sports, $ticks),
-            'nightTitle' => __('Nightly activities'),
-            'nightDescription' => __('2 a.m. is considered as <em>most extreme</em> time for a training. ')
-                . __('The 20 trainings being nearest to that time are listed.'),
+            'nightTitle' => $this->translator->trans('Nightly activities'),
+            'nightDescription' => $this->translator->trans('2 a.m. is considered as <em>most extreme</em> time for a training. ')
+                . $this->translator->trans('The 20 trainings being nearest to that time are listed.'),
             'nights' => array_map(
                 fn (array $row): array => $this->nightRow($row, $sports[$row['sportId']], $units, $decimals, $mondayStart),
                 $data['nights']
@@ -132,7 +134,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
      */
     private function plot(string $id, array $series, array $sports, array $ticks = []): array
     {
-        $plot = new Plot($id, 350, 190);
+        $plot = new Plot($id, 350, 190, $this->translator);
         $maximum = 0.0;
         foreach ($series as $sportId => $hours) {
             $plot->Data[] = [
@@ -155,7 +157,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
         $plot->showBars(true);
         $plot->stacked();
         if ($maximum === 0.0) {
-            $plot->raiseError(__('No data available.'));
+            $plot->raiseError($this->translator->trans('No data available.'));
         }
 
         return [
@@ -173,7 +175,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
         $date = new DateTimeImmutable('@' . $row['time']);
         $daysSinceWeekStart = ((int) $date->format('w') + ($mondayStart ? 6 : 0)) % 7;
         $weekStart = $date->setTime(0, 0)->modify('-' . $daysSinceWeekStart . ' days');
-        $distance = new Distance($row['distance'], $units);
+        $distance = new Distance($row['distance'], $units, $this->translator);
         $value = match (true) {
             $row['distance'] <= 0 => Duration::format($row['duration']),
             $row['isTrack'] => $distance->stringMeter(),

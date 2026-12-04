@@ -7,6 +7,7 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class GradeAdjustedPace extends Pace
 {
@@ -17,20 +18,22 @@ class GradeAdjustedPace extends Pace
 
     protected int $KernelWidth = 20;
 
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
         $internalContext = clone $context;
 
         $this->adjustTrackdata($internalContext);
 
-        parent::__construct($internalContext);
+        parent::__construct($internalContext, $translator);
     }
 
     protected function initOptions()
     {
         parent::initOptions();
 
-        $this->Label = __('Grade adjusted pace') . ' (beta)';
+        $this->Label = $this->translator->trans('Grade adjusted pace') . ' (beta)';
         $this->Color = self::COLOR;
     }
 

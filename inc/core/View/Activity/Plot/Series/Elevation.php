@@ -11,6 +11,7 @@ use Runalyze\Configuration;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Elevation
@@ -30,8 +31,12 @@ class Elevation extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context, bool $forceOriginal = false)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator,
+        bool $forceOriginal = false
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initDataWithRoute($context, $forceOriginal);
     }
@@ -54,7 +59,7 @@ class Elevation extends ActivitySeries
             return;
         }
 
-        $Collector = new DataCollectorWithRoute($context->trackdata(), $key, $context->route());
+        $Collector = new DataCollectorWithRoute($context->trackdata(), $key, $context->route(), $this->translator);
         $this->Data = $Collector->data();
         $this->XAxis = $Collector->xAxis();
 
@@ -66,7 +71,7 @@ class Elevation extends ActivitySeries
      */
     protected function manipulateData()
     {
-        $UnitSystem = Configuration::General()->distanceUnitSystem();
+        $UnitSystem = Configuration::General($this->translator)->distanceUnitSystem();
 
         if ($UnitSystem->isImperial()) {
             $this->Data = array_map(fn ($value): float => round($value * DistanceUnitSystem::FEET_MULTIPLIER / 1000), $this->Data);
@@ -75,10 +80,10 @@ class Elevation extends ActivitySeries
 
     protected function initOptions()
     {
-        $this->Label = __('Elevation');
+        $this->Label = $this->translator->trans('Elevation');
         $this->Color = self::COLOR;
 
-        $this->UnitString = Configuration::General()->distanceUnitSystem()->elevationUnit();
+        $this->UnitString = Configuration::General($this->translator)->distanceUnitSystem()->elevationUnit();
         $this->UnitDecimals = 0;
 
         $this->TickSize = 10;

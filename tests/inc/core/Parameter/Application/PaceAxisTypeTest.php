@@ -14,7 +14,7 @@ final class PaceAxisTypeTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->type = new PaceAxisType();
+        $this->type = new PaceAxisType(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testDefaultValueIsAsSpeed(): void

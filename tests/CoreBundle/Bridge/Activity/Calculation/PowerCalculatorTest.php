@@ -19,10 +19,10 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Activity = new Training();
+        $this->Activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $this->Activity->setSport(new Sport());
 
-        $this->Calculator = new PowerCalculator();
+        $this->Calculator = new PowerCalculator(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     protected function setDataToActivity(?array $distance = null, ?array $elevation = null): void
@@ -31,13 +31,13 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
             ->setInternalSportId(SportProfile::CYCLING);
 
         if ($elevation !== null) {
-            $this->Activity->setRoute(new Route());
+            $this->Activity->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
             $this->Activity->getRoute()
                 ->setElevationsCorrected($elevation);
         }
 
         if ($distance !== null) {
-            $this->Activity->setTrackdata(new Trackdata());
+            $this->Activity->setTrackdata(new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator()));
             $this->Activity->getTrackdata()
                 ->setDistance($distance);
             $this->Activity->getTrackdata()

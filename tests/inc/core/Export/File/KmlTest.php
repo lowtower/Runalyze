@@ -12,7 +12,7 @@ final class KmlTest extends \PHPUnit\Framework\TestCase
 {
     public function testFileCreationForOutdoorActivity(): void
     {
-        $Exporter = new Kml(FakeContext::outdoorContext());
+        $Exporter = new Kml(FakeContext::outdoorContext(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $content = $Exporter->fileContent();

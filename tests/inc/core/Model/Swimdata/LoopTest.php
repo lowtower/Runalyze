@@ -14,7 +14,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
         $Loop = new Loop(new Entity([
             Entity::STROKE => [25, 20, 15, 20],
             Entity::STROKETYPE => [2, 2, 2, 2],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->nextStep();
         $this->assertSame(20, $Loop->stroke());

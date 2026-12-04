@@ -31,17 +31,7 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
 {
     private function createCommand(): ActivityBulkImportCommand
     {
-        return new ActivityBulkImportCommand(
-            $this->createStub(ParameterBagInterface::class),
-            $this->createStub(ManagerRegistry::class),
-            $this->createStub(TokenStorageInterface::class),
-            $this->createStub(Filesystem::class),
-            $this->createStub(FileImporter::class),
-            $this->createStub(ActivityDataContainerFilter::class),
-            $this->createStub(ActivityDataContainerToActivityContextConverter::class),
-            $this->createStub(ActivityContextAdapterFactory::class),
-            $this->createStub(ConfigurationManager::class)
-        );
+        return new ActivityBulkImportCommand($this->createStub(ParameterBagInterface::class), $this->createStub(ManagerRegistry::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class), new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function invokeCreateEquiqmentArray(ActivityBulkImportCommand $command, Account $account, BufferedOutput $output): void

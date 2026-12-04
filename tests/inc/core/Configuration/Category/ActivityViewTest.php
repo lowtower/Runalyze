@@ -19,7 +19,7 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new ActivityView();
+        $this->object = new ActivityView(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testRoutePrecisionReturnsConfiguredParameterWithDefaultValue(): void
