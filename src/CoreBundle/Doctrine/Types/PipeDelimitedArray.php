@@ -25,6 +25,9 @@ class PipeDelimitedArray extends Type
         return implode('|', $value);
     }
 
+    /**
+     * @return list<int|float|string|null>|null Strings are returned by the string-specific subclass.
+     */
     public function convertToPHPValue(mixed $value, AbstractPlatform $platform): ?array
     {
         if (is_resource($value)) {
