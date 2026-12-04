@@ -9,7 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\AbstractCategory
 class RunalyzeConfigurationList extends ConfigurationList
 {
     /**
-     * @var array ['key' => 'className']
+     * @var array<string, string>
      */
     protected array $CategoryMap;
 
@@ -20,6 +20,9 @@ class RunalyzeConfigurationList extends ConfigurationList
 
     protected ?UnitSystem $UnitSystem = null;
 
+    /**
+     * @param array<string, mixed> $variables
+     */
     public function __construct(array $variables = [])
     {
         parent::__construct([]);
@@ -32,6 +35,9 @@ class RunalyzeConfigurationList extends ConfigurationList
         }
     }
 
+    /**
+     * @param array<string, mixed> $variables
+     */
     public function mergeWith(array $variables): void
     {
         parent::mergeWith($variables);
@@ -101,6 +107,9 @@ class RunalyzeConfigurationList extends ConfigurationList
         return $this->CategoryPool[$categoryName];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function getDataForPrefix(string $prefix): array
     {
         $prefix .= '.';

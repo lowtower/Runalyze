@@ -5,9 +5,22 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityForm;
+use Runalyze\Configuration\Category\ActivityForm as LegacyActivityForm;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityFormTest extends \PHPUnit\Framework\TestCase
 {
+    public function testLegacyCategoryReceivesConfiguredValues(): void
+    {
+        $config = new ActivityForm(['TRAINING_LOAD_WEATHER' => 'false']);
+
+        $legacy = $config->getLegacyCategory();
+
+        $this->assertInstanceOf(LegacyActivityForm::class, $legacy);
+        $this->assertFalse($legacy->loadWeather());
+        $this->assertTrue($legacy->correctElevation());
+    }
+
     public function testIgnoredActivityIds(): void
     {
         $config = new ActivityForm();

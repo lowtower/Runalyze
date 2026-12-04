@@ -6,6 +6,9 @@ use Runalyze\Parameter\Application\ElevationMethod;
 
 class ActivityView extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [
