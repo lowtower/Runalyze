@@ -106,6 +106,8 @@ final class RouteNameEvalOsmTest extends TestCase
         $mock = new MockHandler($responses);
         $stack = HandlerStack::create($mock);
         $stack->push(Middleware::history($historyContainer));
+        $this->assertIsArray($historyContainer);
+        $historyContainer = array_values($historyContainer);
 
         return new Client([
             'handler' => $stack,
