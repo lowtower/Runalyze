@@ -219,8 +219,7 @@ class Table
         }
 
         $View = new Dataview(new Activity\Entity(
-            $Lap->additionalValues()
-            ,
+            $Lap->additionalValues(),
             $this->translator
         ), $this->translator);
 

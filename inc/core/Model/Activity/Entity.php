@@ -1290,8 +1290,7 @@ class Entity extends Model\EntityWithID
                 new Weather\WindSpeed($this->Data[self::WINDSPEED], translator: $this->translator),
                 new Weather\WindDegree($this->Data[self::WINDDEG], $this->translator),
                 new Weather\Humidity($this->Data[self::HUMIDITY], $this->translator),
-                new Weather\Pressure($this->Data[self::PRESSURE], $this->translator)
-                ,
+                new Weather\Pressure($this->Data[self::PRESSURE], $this->translator),
                 $this->translator
             );
             $this->Weather->setSource($this->Data[self::WEATHER_SOURCE]);

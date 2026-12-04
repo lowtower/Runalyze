@@ -37,8 +37,7 @@ class ActivityContextAdapterFactory
             $this->WeatherForecast,
             $this->TrainingRepository,
             $this->RouteNameEval,
-            $this->logger
-            ,
+            $this->logger,
             $this->translator
         );
     }

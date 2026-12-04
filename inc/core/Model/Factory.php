@@ -57,8 +57,7 @@ class Factory
     public function activity(int $activityid): Activity\Entity
     {
         return new Activity\Entity(
-            $this->arrayByPK('training', $activityid)
-            ,
+            $this->arrayByPK('training', $activityid),
             $this->translator
         );
     }
@@ -66,8 +65,7 @@ class Factory
     public function trackdata(int $activityid): Trackdata\Entity
     {
         return new Trackdata\Entity(
-            $this->arrayByPK('trackdata', $activityid)
-            ,
+            $this->arrayByPK('trackdata', $activityid),
             $this->translator
         );
     }
@@ -75,8 +73,7 @@ class Factory
     public function swimdata(int $activityid): Swimdata\Entity
     {
         return new Swimdata\Entity(
-            $this->arrayByPK('swimdata', $activityid)
-            ,
+            $this->arrayByPK('swimdata', $activityid),
             $this->translator
         );
     }

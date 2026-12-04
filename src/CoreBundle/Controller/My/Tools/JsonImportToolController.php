@@ -186,8 +186,7 @@ class JsonImportToolController extends AbstractController
             $filePath . $filename,
             \DB::getInstance(),
             $account->getId(),
-            $this->parameterBag->get('app.database_prefix')
-            ,
+            $this->parameterBag->get('app.database_prefix'),
             $this->translator
         );
 

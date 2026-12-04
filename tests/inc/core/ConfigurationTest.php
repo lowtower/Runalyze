@@ -67,7 +67,7 @@ final class ConfigurationTest extends \PHPUnit\Framework\TestCase
             $this->assertArrayHasKey('HF_REST', $rows);
             $this->assertArrayNotHasKey('OLD_DATA_SETTING', $rows);
         } finally {
-            Configuration::loadAll(null);
+            Configuration::loadAll();
         }
     }
 

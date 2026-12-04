@@ -114,8 +114,7 @@ class JobLoop extends Job
                 Route\Entity::ELEVATION => $elevations[0],
                 Route\Entity::ELEVATION_UP => $elevations[1],
                 Route\Entity::ELEVATION_DOWN => $elevations[2],
-            ])
-            ,
+            ]),
             $this->translator
         );
     }
