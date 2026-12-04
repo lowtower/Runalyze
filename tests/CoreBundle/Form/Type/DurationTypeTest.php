@@ -61,5 +61,12 @@ final class DurationTypeTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(194, $this->Type->reverseTransform('3:14'));
         $this->assertEquals(10799, $this->Type->reverseTransform('2:59:59'));
         $this->assertEquals(310500, $this->Type->reverseTransform('3d 14:15:00'));
+        $this->assertEqualsWithDelta(234.2, $this->Type->reverseTransform('3:54,2'), 1e-9);
+        $this->assertEqualsWithDelta(10.05, $this->Type->reverseTransform('0:10.05'), 1e-9);
+        $this->assertEqualsWithDelta(3723.456, $this->Type->reverseTransform('1:02:03,456'), 1e-9);
+        $this->assertEqualsWithDelta(86412.5, $this->Type->reverseTransform('1d 00:00:12,5'), 1e-9);
+        $this->assertEquals(86400, $this->Type->reverseTransform('24:00:00'));
+        $this->assertEquals(97988, $this->Type->reverseTransform('27:13:08'));
+        $this->assertEquals(360000, $this->Type->reverseTransform('100:00:00'));
     }
 }

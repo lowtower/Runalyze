@@ -23,36 +23,87 @@ function legacyCommonAndFormatter() {
     return context.Runalyze;
 }
 
-function checkCommon(api) {
+function checkDates(api) {
     assert.equal(api.parseDate('2025-02-13').getFullYear(), 2025);
     assert.equal(api.parseDate('13.02.2025', 'dd.mm.yyyy').getMonth(), 1);
     assert.equal(api.parseDate('02/13/2025', 'mm/dd/yyyy').getDate(), 13);
     const before = Date.now();
     const fallback = api.parseDate('invalid').getTime();
     assert.ok(fallback >= before && fallback <= Date.now());
-    assert.equal(api.stringToSeconds('42'), 42);
-    assert.equal(api.stringToSeconds('12:34'), 754);
-    assert.equal(api.stringToSeconds('1:02:03'), 3723);
-    assert.equal(api.stringToSeconds('2d 01:02:03'), 176523);
-    assert.ok(Math.abs(api.stringToSeconds('12,34') - 12.0034) < 1e-10);
-    assert.equal(api.secondsToString(300, true), '5:00');
-    assert.equal(api.secondsToString(600, true), '10:00');
-    assert.equal(api.secondsToString(3600, true), '1:00:00');
-    assert.equal(api.secondsToString(3661.4, false), '01:01:01');
-    assert.equal(api.secondsToString(86400, false), '00:00:00');
 }
 
-test('standalone module preserves existing date and duration behavior in Europe/Berlin', () => {
-    assert.equal(process.env.TZ, 'Europe/Berlin');
-    checkCommon(common);
+function checkDurations(api) {
+    const parsed = [
+        ['', 0],
+        ['42', 42],
+        ['12:34', 754],
+        ['1:02:03', 3723],
+        ['2d 01:02:03', 176523],
+        ['12,3', 12.3],
+        ['12,34', 12.34],
+        ['12,034', 12.034],
+        ['12.34', 12.34],
+        ['3:54,2', 234.2],
+        ['0:10.05', 10.05],
+        ['1:02:03,456', 3723.456],
+        ['1d 00:00:12,5', 86412.5],
+        ['27:13:08', 97988]
+    ];
+
+    for (const [input, expected] of parsed) {
+        assert.ok(Math.abs(api.stringToSeconds(input) - expected) < 1e-9, input);
+    }
+    assert.ok(Number.isNaN(api.stringToSeconds('invalid')));
+
+    const formatted = [
+        [0, false, '00:00:00'],
+        [0, true, '0:00'],
+        [300, true, '5:00'],
+        [599, true, '9:59'],
+        [599.5, true, '10:00'],
+        [3599.5, true, '1:00:00'],
+        [3600, true, '1:00:00'],
+        [3661.4, false, '01:01:01'],
+        [35999.5, true, '10:00:00'],
+        [86399.5, false, '24:00:00'],
+        [86400, false, '24:00:00'],
+        [86412, true, '24:00:12'],
+        [97988, false, '27:13:08'],
+        [360000, true, '100:00:00'],
+        [31536001, false, '8760:00:01'],
+        [-61, true, '-1:01'],
+        [-3661, false, '-01:01:01'],
+        [NaN, false, 'Invalid '],
+        [Infinity, true, 'Invalid ']
+    ];
+
+    for (const [seconds, short, expected] of formatted) {
+        assert.equal(api.secondsToString(seconds, short), expected, String(seconds));
+        if (Number.isFinite(seconds) && seconds >= 0) {
+            assert.equal(api.stringToSeconds(expected), Math.round(seconds), expected);
+        }
+    }
+
+    const splitTotal = ['12,34', '15,16', '1d 00:00:00'].reduce(
+        (sum, duration) => sum + api.stringToSeconds(duration), 0
+    );
+    assert.equal(splitTotal, 86427.5);
+    assert.equal(api.secondsToString(splitTotal), '24:00:28');
+}
+
+test('standalone module parses and formats durations independently of timezone', () => {
+    checkDates(common);
+    checkDurations(common);
 });
 
 test('compiled legacy adapter preserves synchronous Common and Formatter access', () => {
     const legacy = legacyCommonAndFormatter();
     assert.deepEqual(Object.keys(legacy.Common), ['parseDate', 'stringToSeconds', 'secondsToString']);
-    checkCommon(legacy.Common);
+    checkDates(legacy.Common);
+    checkDurations(legacy.Common);
     assert.equal(legacy.Formatter.formatPace(300, 0, true), '5:00min/km');
     assert.equal(legacy.Formatter.formatPace(300, 6, true), '12.0km/h');
+    assert.equal(legacy.Formatter.formatPace(599.5, 0, true), '10:00min/km');
     legacy.Common.secondsToString = () => 'custom';
     assert.equal(legacy.Formatter.formatPace(300, 0, false), 'custom');
 });
