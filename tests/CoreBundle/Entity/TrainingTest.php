@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class TrainingTest extends \PHPUnit\Framework\TestCase
 {
     protected Training $Activity;
@@ -98,5 +99,74 @@ final class TrainingTest extends \PHPUnit\Framework\TestCase
         $result = $training->setWindDeg(90);
 
         $this->assertSame($training, $result);
+    }
+
+    public function testHeartRateZoneDataPreservesImportedAndHydratedValues(): void
+    {
+        $this->assertNull($this->Activity->getHrZoneBounds());
+        $this->assertNull($this->Activity->getFitSecondsInHrZones());
+
+        $this->Activity->setHrZoneBounds(['104', '129', '144']);
+        $this->Activity->setFitSecondsInHrZones([20, 160.5, 0, null]);
+
+        $this->assertSame(['104', '129', '144'], $this->Activity->getHrZoneBounds());
+        $this->assertSame([20, 160.5, 0, null], $this->Activity->getFitSecondsInHrZones());
+
+        $this->Activity->setHrZoneBounds([104, 129, null]);
+
+        $this->assertSame([104, 129, null], $this->Activity->getHrZoneBounds());
+
+        $this->Activity->setHrZoneBounds(null);
+        $this->Activity->setFitSecondsInHrZones(null);
+
+        $this->assertNull($this->Activity->getHrZoneBounds());
+        $this->assertNull($this->Activity->getFitSecondsInHrZones());
+    }
+
+    public function testAdditionalSplitsPreserveImportedObjectsAndHydratedArrays(): void
+    {
+        $this->assertNull($this->Activity->getSplitsAdditional());
+
+        $row = [
+            'repetitions' => 12,
+            'weight' => 7.5,
+        ];
+        $imported = [
+            'keys' => ['repetitions', 'weight'],
+            'data' => [(object) $row, (object) []],
+        ];
+        $hydrated = [
+            'keys' => ['repetitions', 'weight'],
+            'data' => [$row, []],
+        ];
+
+        $this->Activity->setSplitsAdditional($imported);
+        $this->assertSame($imported, $this->Activity->getSplitsAdditional());
+
+        $this->Activity->setSplitsAdditional($hydrated);
+        $this->assertSame($hydrated, $this->Activity->getSplitsAdditional());
+
+        $this->Activity->setSplitsAdditional(null);
+        $this->assertNull($this->Activity->getSplitsAdditional());
+    }
+
+    public function testPaceGoalPreservesActualAndPlannedValues(): void
+    {
+        $this->assertNull($this->Activity->getPaceGoal());
+
+        $paceGoal = [
+            [
+                't_s' => 310,
+                'dist_m' => 1000.0,
+                'pp_t_s' => 300.0,
+                'pp_dist_m' => 1000.0,
+            ],
+        ];
+
+        $this->Activity->setPaceGoal($paceGoal);
+        $this->assertSame($paceGoal, $this->Activity->getPaceGoal());
+
+        $this->Activity->setPaceGoal(null);
+        $this->assertNull($this->Activity->getPaceGoal());
     }
 }
