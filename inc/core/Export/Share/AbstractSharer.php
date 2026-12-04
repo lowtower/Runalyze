@@ -40,8 +40,7 @@ abstract class AbstractSharer extends AbstractExporter
         if ($this->Context->activity()->distance() > 0) {
             $Text .= $this->Context->dataview()
                 ->distance() . ' ';
-            $Text .= $this->Context->dataview()
-                ->titleByTypeOrSport() . __(' in ');
+            $Text .= $this->Context->titleByTypeOrSport() . __(' in ');
             $Text .= $this->Context->dataview()
                 ->duration()
                 ->string() . ' ';
@@ -50,8 +49,7 @@ abstract class AbstractSharer extends AbstractExporter
             $Text .= $this->Context->dataview()
                 ->duration()
                 ->string() . ' ';
-            $Text .= $this->Context->dataview()
-                ->titleByTypeOrSport();
+            $Text .= $this->Context->titleByTypeOrSport();
         }
 
         if ($this->Context->activity()->title() !== '') {

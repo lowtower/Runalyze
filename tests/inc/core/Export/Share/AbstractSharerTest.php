@@ -100,17 +100,10 @@ final class AbstractSharerTest extends TestCase
             Activity::DISTANCE => 5.0,
             Activity::TIME_IN_SECONDS => 1500,
         ]);
-        $dataview = new class($activity) extends Dataview {
-            #[\Override]
-            public function titleByTypeOrSport(): string
-            {
-                return 'Running';
-            }
-        };
-
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn($activity);
-        $context->method('dataview')->willReturn($dataview);
+        $context->method('titleByTypeOrSport')->willReturn('Running');
+        $context->method('dataview')->willReturn(new Dataview($activity));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => PaceEnum::SECONDS_PER_MILE,
         ]));
