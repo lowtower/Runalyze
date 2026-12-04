@@ -544,7 +544,8 @@ class SearchResults
 
     private function getOrder(): string
     {
-        $order = (! isset($this->filters['search-sort-order'])) ? 'DESC' : $this->db->escape($this->filters['search-sort-order'], false);
+        $requestedOrder = $this->filters['search-sort-order'] ?? null;
+        $order = is_string($requestedOrder) && strtoupper(trim($requestedOrder)) === 'ASC' ? 'ASC' : 'DESC';
 
         if (isset($this->filters['search-sort-by'])) {
             if ($this->filters['search-sort-by'] == 'vo2max' && $this->configuration->getVO2max()->useCorrectionForElevation()) {
