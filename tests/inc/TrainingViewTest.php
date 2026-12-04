@@ -9,8 +9,6 @@ use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Util\LocalTime;
-use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
-use Symfony\Component\HttpFoundation\RequestStack;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -26,27 +24,9 @@ final class TrainingViewTest extends DatabaseTestCase
 
     private const int NEXT_TRAINING_ID = 1234568;
 
-    private string $previousRequestUri;
-
-    /**
-     * @var array<string, mixed>
-     */
-    private array $previousGet;
-
     protected function setUp(): void
     {
         parent::setUp();
-
-        // The legacy request bridge reads the current request. Reset it so that
-        // this test does not depend on whatever request state preceding tests
-        // have left behind.
-        Request::setRequestStack(new RequestStack());
-
-        $this->previousRequestUri = $_SERVER['REQUEST_URI'];
-        $this->previousGet = $_GET;
-
-        $_SERVER['REQUEST_URI'] = '/activity/' . self::TRAINING_ID;
-        $_GET = [];
 
         // The training view loads sport, title and neighbouring activities
         // through the legacy account handler.
@@ -74,10 +54,6 @@ final class TrainingViewTest extends DatabaseTestCase
     {
         parent::tearDown();
 
-        $_SERVER['REQUEST_URI'] = $this->previousRequestUri;
-        $_GET = $this->previousGet;
-        Request::setRequestStack(new RequestStack());
-
         SessionAccountHandler::setAccount([
             'id' => 0,
             'username' => 'runalyze',
@@ -101,9 +77,6 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testThatTheActivityViewProvidesTitleToolbarNavigationAndSections(): void
     {
-        $requestStack = new RequestStack([SymfonyRequest::create('/activity/' . self::TRAINING_ID . '?return=/shared/training&user=another-user')]);
-        Request::setRequestStack($requestStack);
-
         $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
 
         $this->assertFalse($data['is_shared']);

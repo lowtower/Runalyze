@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Configuration;
 use Runalyze\Timezone;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
@@ -43,7 +42,6 @@ class Frontend
     public function __construct(
         protected ?TokenStorageInterface $symfonyToken = null,
         protected ?ParameterBagInterface $parameterBag = null,
-        protected ?RequestStack $requestStack = null,
         protected bool $isSharedPage = false
     ) {
         $this->initSystem();
@@ -69,7 +67,6 @@ class Frontend
         $this->initCache();
         $this->initConfig();
         $this->initDatabase();
-        $this->initRequestBridge();
 
         if (! $this->isSharedPage) {
             $this->initSessionAccountHandler();
@@ -160,13 +157,6 @@ class Frontend
             $this->parameterBag->get('app.database_password'),
             $this->parameterBag->get('app.database_name')
         );
-    }
-
-    private function initRequestBridge(): void
-    {
-        if ($this->requestStack instanceof RequestStack) {
-            \Request::setRequestStack($this->requestStack);
-        }
     }
 
     protected function initSessionAccountHandler(): void
