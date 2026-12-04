@@ -72,7 +72,10 @@ class TimezoneLookup
         return $this->SQLite;
     }
 
-    protected function tryToConnectToSQLite()
+    /**
+     * @throws TimezoneLookupException
+     */
+    protected function tryToConnectToSQLite(): void
     {
         if (! file_exists($this->PathToTimeZoneDatabase)) {
             throw new TimezoneLookupException(TimezoneLookupException::TIMEZONE_DB_NOT_AVAILABLE);
@@ -98,7 +101,10 @@ class TimezoneLookup
         }
     }
 
-    protected function checkSpatialiteExtension()
+    /**
+     * @throws TimezoneLookupException
+     */
+    protected function checkSpatialiteExtension(): void
     {
         if (! ($this->SQLite instanceof \SQLite3)) {
             $this->SQLite = false;
