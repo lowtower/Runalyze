@@ -88,6 +88,29 @@ final class SearchResultsTest extends DatabaseTestCase
         $this->assertSame([$slower], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
     }
 
+    public function testGradientFilterAcceptsDecimalCommaAndRequiresDistanceAndElevation(): void
+    {
+        $sportId = 765432;
+        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`, `elevation`) VALUES (?, ?, ?, 1500, ?, ?)');
+        $ids = [];
+        foreach ([[5, 280], [5, 270], [0, 280], [5, 0]] as $i => [$distance, $elevation]) {
+            $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000 + $i, $distance, $elevation]);
+            $ids[] = (int) $this->DB->lastInsertId();
+        }
+
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportId,
+            'gradient' => '5,5',
+            'opt' => [
+                'gradient' => 'ge',
+            ],
+        ]);
+
+        $this->assertSame([$ids[0]], $results->getIdsForMultiEditor());
+    }
+
     public function testVo2maxFilterAndSortUseTheAccountConfiguration(): void
     {
         $sportId = 765432;
