@@ -568,29 +568,30 @@ class SearchResults
         $requestedOrder = $this->filters['search-sort-order'] ?? null;
         $order = is_string($requestedOrder) && strtoupper(trim($requestedOrder)) === 'ASC' ? 'ASC' : 'DESC';
 
-        if (isset($this->filters['search-sort-by'])) {
-            if ($this->filters['search-sort-by'] == 'vo2max' && $this->configuration->getVO2max()->useCorrectionForElevation()) {
+        $sortBy = $this->filters['search-sort-by'] ?? null;
+        if (is_string($sortBy)) {
+            if ($sortBy === 'vo2max' && $this->configuration->getVO2max()->useCorrectionForElevation()) {
                 return ' ORDER BY IF(`t`.`vo2max_with_elevation`>0, `t`.`vo2max_with_elevation`, `t`.`vo2max`) ' . $order;
             }
 
-            if ($this->filters['search-sort-by'] == 'pace') { // addConditionsForOrder() guarantees that distance > 0
+            if ($sortBy === 'pace') { // addConditionsForOrder() guarantees that distance > 0
                 return ' ORDER BY `t`.`s`/`t`.`distance` ' . $order;
             }
 
-            if ($this->filters['search-sort-by'] == 'gradient') { // addConditionsForOrder() guarantees that distance > 0
+            if ($sortBy === 'gradient') { // addConditionsForOrder() guarantees that distance > 0
                 return ' ORDER BY `t`.`elevation`/`t`.`distance` ' . $order;
             }
 
-            if ($this->filters['search-sort-by'] == 'flight_time') {
+            if ($sortBy === 'flight_time') {
                 return ' ORDER BY (30000/`t`.`cadence` - `t`.`groundcontact`) ' . $order;
             }
 
-            if ($this->filters['search-sort-by'] == 'flight_ratio') {
+            if ($sortBy === 'flight_ratio') {
                 return ' ORDER BY (1 - `t`.`cadence` * `t`.`groundcontact` / 30000) ' . $order;
             }
 
-            if (in_array($this->filters['search-sort-by'], $this->allowedKeys)) {
-                return ' ORDER BY `t`.' . $this->db->escape($this->filters['search-sort-by'], false) . ' ' . $order;
+            if (in_array($sortBy, $this->allowedKeys, true)) {
+                return ' ORDER BY `t`.`' . $sortBy . '` ' . $order;
             }
         }
 
@@ -604,22 +605,23 @@ class SearchResults
      */
     private function addConditionsForOrder(array &$conditions): void
     {
-        if (! isset($this->filters['search-sort-by'])) {
+        $sortBy = $this->filters['search-sort-by'] ?? null;
+        if (! is_string($sortBy)) {
             return;
         }
 
-        if ($this->filters['search-sort-by'] == 'pace') {
+        if ($sortBy === 'pace') {
             $conditions[] = '`t`.`distance` > 0';
-        } elseif ($this->filters['search-sort-by'] == 'gradient') {
+        } elseif ($sortBy === 'gradient') {
             $conditions[] = '`t`.`distance` > 0';
             $conditions[] = '`t`.`elevation` > 0';
-        } elseif ($this->filters['search-sort-by'] == 'flight_time' || $this->filters['search-sort-by'] == 'flight_ratio') {
+        } elseif ($sortBy === 'flight_time' || $sortBy === 'flight_ratio') {
             $conditions[] = '`t`.`cadence` > 0';
             $conditions[] = '`t`.`groundcontact` > 0';
-        } elseif (in_array($this->filters['search-sort-by'], $this->keysThatShouldIgnoreZero)) {
-            $conditions[] = '`t`.`' . $this->filters['search-sort-by'] . '` != 0';
-        } elseif (in_array($this->filters['search-sort-by'], $this->keysThatShouldIgnoreNull)) {
-            $conditions[] = '`t`.`' . $this->filters['search-sort-by'] . '` IS NOT NULL';
+        } elseif (in_array($sortBy, $this->keysThatShouldIgnoreZero, true)) {
+            $conditions[] = '`t`.`' . $sortBy . '` != 0';
+        } elseif (in_array($sortBy, $this->keysThatShouldIgnoreNull, true)) {
+            $conditions[] = '`t`.`' . $sortBy . '` IS NOT NULL';
         }
     }
 
