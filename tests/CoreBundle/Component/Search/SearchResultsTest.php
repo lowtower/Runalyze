@@ -6,15 +6,16 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Search;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Tests\DatabaseTestCase;
-use SessionAccountHandler;
 
 #[Group('dependsOn')]
 #[Group('dependsOnOldDatabase')]
 final class SearchResultsTest extends DatabaseTestCase
 {
+    private const int ACCOUNT_ID = 1;
+
     #[DataProvider('dateRanges')]
     public function testDateRangeFiltersInLocalTime(
         string|array $from,
@@ -27,7 +28,7 @@ final class SearchResultsTest extends DatabaseTestCase
             (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)');
         $ids = [];
         foreach ([$midnight - 1, $midnight, $midnight + 86399, $midnight + 86401] as $time) {
-            $statement->execute([SessionAccountHandler::getId(), $sportId, $time]);
+            $statement->execute([self::ACCOUNT_ID, $sportId, $time]);
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
@@ -40,7 +41,7 @@ final class SearchResultsTest extends DatabaseTestCase
         $previousTimezone = date_default_timezone_get();
         try {
             date_default_timezone_set('Europe/Berlin');
-            $results = new SearchResults($this->createStub(ConfigurationManager::class), $filters);
+            $results = new SearchResults(new RunalyzeConfigurationList(), self::ACCOUNT_ID, $filters);
 
             $this->assertSame($valid ? [$ids[2], $ids[1]] : [], $results->getIdsForMultiEditor());
         } finally {
@@ -64,14 +65,14 @@ final class SearchResultsTest extends DatabaseTestCase
         $sportId = 765432;
         $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, ?)');
-        $accountId = SessionAccountHandler::getId();
-        $insert->execute([$accountId, $sportId, 1700000000, 1504, 5]);
-        $faster = (int) $this->DB->lastInsertId();
-        $insert->execute([$accountId, $sportId, 1700000001, 1506, 5]);
-        $slower = (int) $this->DB->lastInsertId();
-        $insert->execute([$accountId, $sportId, 1700000002, 1506, 0]);
+        $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000, 1504, 5]);
 
-        $configuration = $this->createStub(ConfigurationManager::class);
+        $faster = (int) $this->DB->lastInsertId();
+        $insert->execute([self::ACCOUNT_ID, $sportId, 1700000001, 1506, 5]);
+        $slower = (int) $this->DB->lastInsertId();
+        $insert->execute([self::ACCOUNT_ID, $sportId, 1700000002, 1506, 0]);
+
+        $configuration = new RunalyzeConfigurationList();
         $filters = [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
@@ -81,9 +82,9 @@ final class SearchResultsTest extends DatabaseTestCase
             ],
         ];
 
-        $this->assertSame([$slower, $faster], new SearchResults($configuration, $filters)->getIdsForMultiEditor());
+        $this->assertSame([$slower, $faster], new SearchResults($configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
 
         $filters['opt']['pace'] = 'gt';
-        $this->assertSame([$slower], new SearchResults($configuration, $filters)->getIdsForMultiEditor());
+        $this->assertSame([$slower], new SearchResults($configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
     }
 }
