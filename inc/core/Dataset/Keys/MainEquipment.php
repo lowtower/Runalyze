@@ -58,7 +58,7 @@ class MainEquipment extends AbstractEquipment
     {
         if ($context->hasData(parent::CONCAT_EQUIPMENT_KEY) && $context->data(parent::CONCAT_EQUIPMENT_KEY) != '') {
             $ids = explode(',', $context->data(parent::CONCAT_EQUIPMENT_KEY));
-            $Factory = new \Runalyze\Model\Factory(\SessionAccountHandler::getId());
+            $Factory = $context->factory();
             $mainTypeID = $context->sport()
                 ->mainEquipmentTypeID();
             $names = [];
@@ -67,7 +67,7 @@ class MainEquipment extends AbstractEquipment
                 $Equipment = $Factory->equipment((int) $id);
 
                 if ($Equipment->typeid() === $mainTypeID) {
-                    $names[] = $context->isShared() ? $Factory->equipment((int) $id)->name() : SearchLink::to('equipmentid', (int) $id, $Factory->equipment((int) $id)->name());
+                    $names[] = $context->isShared() ? $Equipment->name() : SearchLink::to('equipmentid', (int) $id, $Equipment->name());
                 }
             }
 

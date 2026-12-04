@@ -12,6 +12,7 @@ use Icon;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Model\Activity;
+use Runalyze\Model\Sport;
 use Runalyze\Util\LocalTime;
 
 /**
@@ -44,24 +45,22 @@ class Linker
      * @param string $tooltipCssClass optional, e.g. 'atRight'
      * @return string HTML-link to this training
      */
-    public function linkWithSportIcon(string $tooltipCssClass = ''): string
+    public function linkWithSportIcon(Sport\Entity $sport, string $tooltipCssClass = ''): string
     {
-        return $this->link($this->codeWithSportIcon($tooltipCssClass));
+        return $this->link($this->codeWithSportIcon($sport, $tooltipCssClass));
     }
 
     /**
      * @param string $tooltipCssClass optional, e.g. 'atRight'
      * @return string HTML-code that can be linked to this training
      */
-    public function codeWithSportIcon(string $tooltipCssClass = ''): string
+    public function codeWithSportIcon(Sport\Entity $sport, string $tooltipCssClass = ''): string
     {
         $Time = new Duration($this->Activity->duration());
-        $Factory = new \Runalyze\Model\Factory(\SessionAccountHandler::getId());
-        $Sport = $Factory->sport($this->Activity->sportid());
-        $code = $Sport->icon()
+        $code = $sport->icon()
             ->code();
 
-        $Tooltip = new \Runalyze\View\Tooltip($Sport->name() . (! $Time->isZero() ? ': ' . $Time->string() : ''));
+        $Tooltip = new \Runalyze\View\Tooltip($sport->name() . (! $Time->isZero() ? ': ' . $Time->string() : ''));
         $Tooltip->setPosition($tooltipCssClass);
         $Tooltip->wrapAround($code);
 
