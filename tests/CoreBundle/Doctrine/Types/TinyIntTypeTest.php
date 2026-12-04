@@ -22,10 +22,7 @@ final class TinyIntTypeTest extends TestCase
 
     protected function setUp(): void
     {
-        $type = new TinyIntType();
-        $this->assertInstanceOf(TinyIntType::class, $type);
-
-        $this->Type = $type;
+        $this->Type = new TinyIntType();
         $this->PlatformMock = $this->createStub(AbstractPlatform::class);
     }
 

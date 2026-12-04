@@ -9,17 +9,18 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 {
-    public function testConstructor(): void
+    public function testConstructorLoadsDefaultConfiguration(): void
     {
         $config = new RunalyzeConfigurationList();
-        $this->assertInstanceOf(RunalyzeConfigurationList::class, $config);
+
+        $this->assertSame('metric', $config->get('general.DISTANCE_UNIT_SYSTEM'));
+        $this->assertSame('kg', $config->get('general.WEIGHT_UNIT'));
     }
 
     public function testThatAllCategoriesAreAccessible(): void
     {
         $config = new RunalyzeConfigurationList();
 
-        // Prüfe, ob die Methoden entweder Objekte oder numerische Werte zurückgeben
         $this->assertIsObject($config->getActivityForm());
         $this->assertIsObject($config->getActivityView());
         $this->assertIsObject($config->getBasicEndurance());
@@ -36,7 +37,7 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
     {
         $config = new RunalyzeConfigurationList();
 
-        $this->assertEquals($config->getUnitSystem(), $config->getUnitSystem());
+        $this->assertSame($config->getUnitSystem(), $config->getUnitSystem());
     }
 
     public function testSetPropagatesUpdateIntoAlreadyCachedCategoryObject(): void

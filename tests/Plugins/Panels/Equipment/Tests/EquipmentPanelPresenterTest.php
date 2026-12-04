@@ -6,6 +6,7 @@ namespace Runalyze\Plugins\Panels\Equipment\Tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
@@ -431,7 +432,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         ?int $maxKm,
         bool $hasMaximalDuration = false,
         ?int $maxTime = null
-    ): EquipmentType {
+    ): EquipmentType&Stub {
         $equipmentType = $this->createStub(EquipmentType::class);
         $equipmentType->method('getId')->willReturn($id);
         $equipmentType->method('hasMaximalDistance')->willReturn($hasMaximalDistance);

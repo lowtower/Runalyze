@@ -55,6 +55,7 @@ final class DataTest extends \PHPUnit\Framework\TestCase
     {
         $this->expectException(\TypeError::class);
 
+        // @phpstan-ignore argument.type (Intentionally invalid null timestamp to verify type enforcement.)
         $this->object->updateStartTime(null);
     }
 

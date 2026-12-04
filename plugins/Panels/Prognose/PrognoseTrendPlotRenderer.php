@@ -11,8 +11,8 @@ use Throwable;
 final readonly class PrognoseTrendPlotRenderer
 {
     /**
-     * @param array<string, float> $prognosis
-     * @param array<string, float> $prognosisWithEndurance
+     * @param array<int, float> $prognosis
+     * @param array<int, float> $prognosisWithEndurance
      * @param list<array{time: int, id: int, official_time: float}> $raceResults
      * @param null|callable(int): bool $isFunCompetition
      * @return array{plot_id: string, html: string, javascript: string}

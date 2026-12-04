@@ -15,7 +15,7 @@ final readonly class RechenspieleShapePlotTimestampMapper
     /**
      * @template TValue of int|float
      * @param array<int, TValue> $series
-     * @return array<string, TValue>
+     * @return array<int, TValue>
      *
      * @throws InvalidArgumentException if a daily index or warmup is invalid
      */
@@ -24,7 +24,7 @@ final readonly class RechenspieleShapePlotTimestampMapper
         $result = [];
 
         foreach ($series as $index => $value) {
-            $result[$this->timestampForIndex($startDay, $warmupDays, $index)] = $value;
+            $result[(int) $this->timestampForIndex($startDay, $warmupDays, $index)] = $value;
         }
 
         return $result;

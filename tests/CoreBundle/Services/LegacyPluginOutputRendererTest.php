@@ -21,7 +21,7 @@ final class LegacyPluginOutputRendererTest extends TestCase
             echo '<div>Legacy plugin content</div>';
         });
 
-        $this->assertInstanceOf(Response::class, $response);
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('<div>Legacy plugin content</div>', $response->getContent());
     }
 

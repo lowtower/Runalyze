@@ -11,7 +11,6 @@ use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Model\Account\UserRole;
 use Runalyze\Profile\Athlete\Gender;
-use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -40,7 +39,7 @@ final class AccountTest extends TestCase
 
     public function testDefaultValues(): void
     {
-        $this->assertNotNull($this->Account->getSalt());
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $this->Account->getSalt());
 
         $this->assertNull($this->Account->getChangepwHash());
         $this->assertNull($this->Account->getChangepwTimelimit());
@@ -473,11 +472,6 @@ final class AccountTest extends TestCase
         new ReflectionProperty(Account::class, 'id')->setValue($account, $id);
 
         return $account;
-    }
-
-    public function testAccountImplementsEquatableInterface(): void
-    {
-        $this->assertInstanceOf(EquatableInterface::class, $this->Account);
     }
 
     public function testAccountIsEqualToAnotherAccountWithTheSameData(): void

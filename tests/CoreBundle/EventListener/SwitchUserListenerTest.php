@@ -17,7 +17,6 @@ use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface
 use Symfony\Component\Security\Core\User\UserCheckerInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 use Symfony\Component\Security\Http\Firewall\AbstractListener;
-use Symfony\Component\Security\Http\Firewall\FirewallListenerInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class SwitchUserListenerTest extends TestCase
@@ -74,13 +73,6 @@ final class SwitchUserListenerTest extends TestCase
         $listener($event);
 
         $this->assertFalse($event->hasResponse());
-    }
-
-    public function testListenerImplementsTheFirewallListenerInterface(): void
-    {
-        $listener = $this->createListener($this->createStub(TokenStorageInterface::class));
-
-        $this->assertInstanceOf(FirewallListenerInterface::class, $listener);
     }
 
     public function testGetPriorityIsStaticAndReturnsAnInteger(): void

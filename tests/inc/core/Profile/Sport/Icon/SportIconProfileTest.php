@@ -7,16 +7,10 @@ namespace Runalyze\Profile\Sport\Icon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Util\InterfaceChoosable;
 
 #[Group('default')]
 final class SportIconProfileTest extends TestCase
 {
-    public function testImplementsInterfaceChoosable(): void
-    {
-        $this->assertInstanceOf(InterfaceChoosable::class, new SportIconProfile());
-    }
-
     public function testGetChoicesReturnsArrayWhereKeyEqualsValueForEachEntry(): void
     {
         $choices = SportIconProfile::getChoices();

@@ -35,6 +35,7 @@ final class TrainingEffectTest extends \PHPUnit\Framework\TestCase
     public function testInvalidValueNonNumeric(): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        // @phpstan-ignore argument.type (Intentionally invalid input to verify runtime validation.)
         new TrainingEffect(false);
     }
 

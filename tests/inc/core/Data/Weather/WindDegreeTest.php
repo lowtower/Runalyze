@@ -9,6 +9,7 @@ final class WindDegreeTest extends \PHPUnit\Framework\TestCase
     public function testNonNumericValue(): void
     {
         $this->expectException(\TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid wind direction to verify type enforcement.)
         new WindDegree('foobar');
     }
 

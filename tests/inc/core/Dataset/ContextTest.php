@@ -43,8 +43,8 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(42, $Context->data('more-data'));
         $this->assertFalse($Context->hasSport());
         $this->assertFalse($Context->hasType());
-        $this->assertInstanceOf(\Runalyze\View\Activity\Dataview::class, $Context->dataview());
-        $this->assertInstanceOf(\Runalyze\View\Activity\Linker::class, $Context->linker());
+        $this->assertSame('30.10.2015', $Context->dataview()->date());
+        $this->assertSame('activity/' . $Context->activity()->id() . '/edit', $Context->linker()->editUrl());
     }
 
     public function testContextFromObject(): void
@@ -79,6 +79,7 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
     public function testWrongConstructor(): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        // @phpstan-ignore argument.type (Intentionally invalid context input to verify runtime validation.)
         new Context(0, 0);
     }
 

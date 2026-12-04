@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Configuration\Category;
 
 use Runalyze\Parameter\Application\ActivityPlotMode;
-use Runalyze\Parameter\Application\ActivityPlotPrecision;
-use Runalyze\Parameter\Application\ActivityRouteBreak;
-use Runalyze\Parameter\Application\ActivityRoutePrecision;
 use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\PaceAxisLimit;
 use Runalyze\Parameter\Application\PaceAxisType;
@@ -24,13 +21,11 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
 
     public function testRoutePrecisionReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(ActivityRoutePrecision::class, $this->object->routePrecision());
         $this->assertSame('5', $this->object->routePrecision()->value());
     }
 
     public function testRouteBreakReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(ActivityRouteBreak::class, $this->object->routeBreak());
         $this->assertSame('15', $this->object->routeBreak()->value());
     }
 
@@ -68,13 +63,11 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
 
     public function testPlotModeReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(ActivityPlotMode::class, $this->object->plotMode());
         $this->assertSame(ActivityPlotMode::SEPERATED, $this->object->plotMode()->value());
     }
 
     public function testPlotPrecisionReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(ActivityPlotPrecision::class, $this->object->plotPrecision());
         $this->assertSame('200points', $this->object->plotPrecision()->value());
     }
 
@@ -97,7 +90,6 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
 
     public function testPaceAxisTypeReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(PaceAxisType::class, $this->object->paceAxisType());
         $this->assertSame(PaceAxisType::AS_SPEED, $this->object->paceAxisType()->value());
     }
 
@@ -118,7 +110,6 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
 
     public function testElevationMethodReturnsConfiguredParameterWithDefaultValue(): void
     {
-        $this->assertInstanceOf(ElevationMethod::class, $this->object->elevationMethod());
         $this->assertSame(ElevationMethod::THRESHOLD, $this->object->elevationMethod()->value());
         $this->assertTrue($this->object->elevationMethod()->usesThreshold());
     }

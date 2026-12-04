@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -16,9 +16,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityContextTest extends TestCase
 {
-    private function createTraining(): Training
+    private function createTraining(): Training&Stub
     {
         return $this->createStub(Training::class);
     }
@@ -143,7 +144,6 @@ final class ActivityContextTest extends TestCase
 
         $decorator = $context->getDecorator();
 
-        $this->assertInstanceOf(ActivityDecorator::class, $decorator);
         $this->assertSame($decorator, $context->getDecorator());
     }
 }

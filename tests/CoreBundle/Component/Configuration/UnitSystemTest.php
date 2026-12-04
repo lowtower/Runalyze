@@ -7,22 +7,29 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Metrics\Distance\Unit\Kilometer;
+use Runalyze\Metrics\Energy\Unit\Kilocalories;
+use Runalyze\Metrics\HeartRate\Unit\PercentMaximum;
+use Runalyze\Metrics\Temperature\Unit\Celsius;
+use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer500y;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
+use Runalyze\Metrics\Weight\Unit\Kilogram;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class UnitSystemTest extends \PHPUnit\Framework\TestCase
 {
-    public function testThatAllUnitsAreAccessible(): void
+    public function testDefaultUnits(): void
     {
         $unitSystem = new UnitSystem(new RunalyzeConfigurationList());
 
-        $this->assertInstanceOf(\Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit::class, $unitSystem->getDistanceUnit());
-        $this->assertInstanceOf(\Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit::class, $unitSystem->getEnergyUnit());
-        $this->assertInstanceOf(\Runalyze\Metrics\HeartRate\Unit\AbstractHeartRateUnit::class, $unitSystem->getHeartRateUnit());
-        $this->assertInstanceOf(\Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit::class, $unitSystem->getPaceUnit());
-        $this->assertInstanceOf(\Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit::class, $unitSystem->getTemperatureUnit());
-        $this->assertInstanceOf(\Runalyze\Metrics\Weight\Unit\AbstractWeightUnit::class, $unitSystem->getWeightUnit());
+        $this->assertInstanceOf(Kilometer::class, $unitSystem->getDistanceUnit());
+        $this->assertInstanceOf(Kilocalories::class, $unitSystem->getEnergyUnit());
+        $this->assertInstanceOf(PercentMaximum::class, $unitSystem->getHeartRateUnit());
+        $this->assertInstanceOf(KilometerPerHour::class, $unitSystem->getPaceUnit());
+        $this->assertInstanceOf(Celsius::class, $unitSystem->getTemperatureUnit());
+        $this->assertInstanceOf(Kilogram::class, $unitSystem->getWeightUnit());
     }
 
     public function testThatPaceUnitCanBeSet(): void

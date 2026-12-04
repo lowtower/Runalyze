@@ -11,7 +11,6 @@ final class ClimbProfileTest extends \PHPUnit\Framework\TestCase
     public function testEmptyConstructor(): void
     {
         $profile = new ClimbProfile();
-        $this->assertInstanceOf(ClimbProfile::class, $profile);
         $this->assertCount(0, $profile);
         $this->assertEmpty($profile->getDistances());
         $this->assertEmpty($profile->getElevations());

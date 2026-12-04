@@ -19,7 +19,7 @@ final class RouteSmokeTest extends WebTestCase
 
     public Container $container;
 
-    private ?UserInterface $user = null;
+    private UserInterface $user;
 
     protected function setUp(): void
     {
@@ -29,7 +29,7 @@ final class RouteSmokeTest extends WebTestCase
         $this->user = $this->getOrCreateTestUser('test@test.com');
     }
 
-    private function getOrCreateTestUser(string $email): ?UserInterface
+    private function getOrCreateTestUser(string $email): UserInterface
     {
         $userProvider = $this->container->get('security.user.provider.concrete.runalyzeuser');
 
