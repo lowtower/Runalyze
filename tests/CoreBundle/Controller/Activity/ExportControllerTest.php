@@ -10,8 +10,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Export\File\Types as FileTypes;
 use Runalyze\Export\Share\Types;
 use Runalyze\Model\Factory;
+use Runalyze\Util\LocalTime;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -90,6 +92,45 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
             $this->Client->getResponse()
                 ->getContent()
         );
+    }
+
+    public function testFitlogDownloadUsesTheAccountAndLocalActivityTimeInItsFilename(): void
+    {
+        $accountId = $this->Account->getId();
+        $this->Account->setName('Private account name');
+        $this->getEntityManager()->flush();
+
+        $db = DB::getInstance();
+        $activityId = 2301;
+        $sportId = 2302;
+        $timestamp = LocalTime::fromString('2025-02-10 12:34:00')->getTimestamp();
+
+        $db->beginTransaction();
+        try {
+            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
+                ->execute([$sportId, $accountId, 'Running']);
+            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, kcal) VALUES (?, ?, ?, ?, 1800, 5, 200)')
+                ->execute([$activityId, $accountId, $sportId, $timestamp]);
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $activityId);
+
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . FileTypes::FITLOG);
+
+            $this->assertStatusCode(200, $this->Client);
+            $response = $this->Client->getResponse();
+            $this->assertSame('application/fitlog+xml', $response->headers->get('Content-Type'));
+            $this->assertSame(
+                'attachment; filename=' . $accountId . '-Activity_2025-02-10_12-34_' . $activityId . '.fitlog',
+                $response->headers->get('Content-Disposition')
+            );
+            $this->assertStringContainsString('TotalMeters="5000"', (string) $response->getContent());
+            $this->assertStringNotContainsString('Private account name', (string) $response->getContent());
+        } finally {
+            $db->rollBack();
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $activityId);
+        }
     }
 
     #[DataProvider('embedVariants')]
