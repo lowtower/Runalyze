@@ -167,6 +167,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $db = DB::getInstance();
         $db->beginTransaction();
         try {
+            $db->prepare('INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)')
+                ->execute([$ownerId, $owner->getUsername(), $owner->getMail()]);
             $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
                 ->execute([$sportId, $ownerId, 'Owner running']);
             $db->prepare('INSERT INTO ' . PREFIX . 'type (accountid, sportid, name) VALUES (?, ?, ?)')
