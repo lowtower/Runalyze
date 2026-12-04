@@ -15,6 +15,10 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
+/**
+ * @extends AbstractTokenStorageAwareType<Collection<int, Equipment>|null>
+ * @implements DataTransformerInterface<Collection<int, Equipment>|null, array<int|string, Equipment|Collection<int, Equipment>|null>|null>
+ */
 class ActivityEquipmentType extends AbstractTokenStorageAwareType implements DataTransformerInterface
 {
     use ConfigurationManagerAwareTrait;
@@ -66,6 +70,9 @@ class ActivityEquipmentType extends AbstractTokenStorageAwareType implements Dat
         $builder->addViewTransformer($this);
     }
 
+    /**
+     * @return array<int|string, Equipment|Collection<int, Equipment>>|null
+     */
     public function transform(mixed $value): ?array
     {
         if (! ($value instanceof Collection)) {
@@ -86,6 +93,9 @@ class ActivityEquipmentType extends AbstractTokenStorageAwareType implements Dat
         return $categories;
     }
 
+    /**
+     * @return Collection<int, Equipment>
+     */
     public function reverseTransform(mixed $value): Collection
     {
         $equipment = new ArrayCollection();

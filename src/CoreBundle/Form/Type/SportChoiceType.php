@@ -15,6 +15,9 @@ use Symfony\Component\OptionsResolver\Options;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
+/**
+ * @extends AbstractTokenStorageAwareType<Sport|null>
+ */
 class SportChoiceType extends AbstractTokenStorageAwareType
 {
     use ConfigurationManagerAwareTrait;
