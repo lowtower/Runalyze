@@ -194,9 +194,15 @@ class SearchResults
 
     private function searchTrainings(): void
     {
-        $where = $this->getWhere();
+        $parameters = [
+            'accountId' => $this->accountId,
+        ];
+        $where = $this->getWhere($parameters);
 
-        $this->totalNumberOfTrainings = $this->queryForAccount('SELECT COUNT(*) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1')->fetchColumn();
+        $this->totalNumberOfTrainings = $this->executeSearch(
+            'SELECT COUNT(*) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1',
+            $parameters
+        )->fetchColumn();
 
         if (($this->page - 1) * $this->resultsPerPage > $this->totalNumberOfTrainings) {
             $this->page--;
@@ -204,7 +210,7 @@ class SearchResults
 
         $this->datasetQuery->resetJoins();
 
-        $this->trainings = $this->queryForAccount(
+        $this->trainings = $this->executeSearch(
             'SELECT DISTINCT
 				`t`.`id`,
 				`t`.`time`
@@ -217,14 +223,22 @@ class SearchResults
 			' . $this->datasetQuery->queryToJoinTables() . '
 			' . $where . ' '
             . $this->datasetQuery->queryToGroupByActivity()
-            . $this->getOrder() . $this->getLimit()
+            . $this->getOrder() . $this->getLimit(),
+            $parameters
         )->fetchAll();
     }
 
-    private function queryForAccount(string $sql): PDOStatement
+    /**
+     * @param array<string, int> $parameters
+     */
+    private function executeSearch(string $sql, array $parameters): PDOStatement
     {
         $statement = $this->db->prepare($sql);
-        $statement->bindValue('accountId', $this->accountId, PDO::PARAM_INT);
+
+        foreach ($parameters as $name => $value) {
+            $statement->bindValue($name, $value, PDO::PARAM_INT);
+        }
+
         $statement->execute();
 
         return $statement;
@@ -248,11 +262,14 @@ class SearchResults
         return '';
     }
 
-    private function getWhere(): string
+    /**
+     * @param array<string, int> $parameters
+     */
+    private function getWhere(array &$parameters): string
     {
         $conditions = ['`t`.`accountid` = :accountId'];
 
-        $this->addSpecialConditions($conditions);
+        $this->addSpecialConditions($conditions, $parameters);
 
         foreach ($this->allowedKeys as $key) {
             if (isset($this->filters[$key])) {
@@ -271,15 +288,16 @@ class SearchResults
 
     /**
      * @param string[] $conditions
+     * @param array<string, int> $parameters
      */
-    private function addSpecialConditions(array &$conditions): void
+    private function addSpecialConditions(array &$conditions, array &$parameters): void
     {
         if (isset($this->filters['sportid'])) {
             $this->addSportCondition($conditions);
         }
 
         if (isset($this->filters['date-from']) && isset($this->filters['date-to'])) {
-            $this->addTimeRangeCondition($conditions);
+            $this->addTimeRangeCondition($conditions, $parameters);
         }
 
         if (isset($this->filters['pace']) && $this->filters['pace'] != '') {
@@ -446,8 +464,9 @@ class SearchResults
 
     /**
      * @param string[] $conditions
+     * @param array<string, int> $parameters
      */
-    private function addTimeRangeCondition(array &$conditions): void
+    private function addTimeRangeCondition(array &$conditions, array &$parameters): void
     {
         $fromInput = $this->filters['date-from'];
         $toInput = $this->filters['date-to'];
@@ -462,7 +481,9 @@ class SearchResults
             return;
         }
 
-        $conditions[] = '`t`.`time` BETWEEN ' . $from . ' AND ' . ($to + DAY_IN_S);
+        $conditions[] = '`t`.`time` BETWEEN :dateFrom AND :dateTo';
+        $parameters['dateFrom'] = $from;
+        $parameters['dateTo'] = $to + DAY_IN_S;
     }
 
     private function parseSearchDate(mixed $value): ?int
