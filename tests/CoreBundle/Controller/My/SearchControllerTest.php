@@ -7,6 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 use DB;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -89,14 +91,23 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $db = DB::getInstance();
         $accountId = $this->Account->getId();
         $otherAccount = $this->registerUniqueAccount();
+        $entityManager = $this->getEntityManager();
+        $sportRepository = $entityManager->getRepository(Sport::class);
+        $sport = $sportRepository->findRunningFor($this->Account, returnNull: true);
+        $otherSport = $sportRepository->findRunningFor($otherAccount, returnNull: true);
+        $this->assertInstanceOf(Sport::class, $sport);
+        $this->assertInstanceOf(Sport::class, $otherSport);
+        $sportId = $sport->getId();
+        $otherSportId = $otherSport->getId();
+
+        $tag = new Tag()->setAccount($this->Account)->setTag('Account search tag');
+        $otherTag = new Tag()->setAccount($otherAccount)->setTag('Other account search tag');
+        $entityManager->persist($tag);
+        $entityManager->persist($otherTag);
+        $entityManager->flush();
+
         $db->beginTransaction();
         try {
-            $sport = $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`accountid`, `name`) VALUES (?, ?)');
-            $sport->execute([$accountId, 'Running']);
-            $sportId = (int) $db->lastInsertId();
-            $sport->execute([$otherAccount->getId(), 'Other account sport']);
-            $otherSportId = (int) $db->lastInsertId();
-
             $training = $db->prepare('INSERT INTO `' . PREFIX . 'training`
                 (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, 5)');
             foreach ([1500, 1500, 1800] as $i => $seconds) {
@@ -118,8 +129,10 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('01.06.2025', $crawler->filter('#date-from')->attr('value'));
-            $this->assertSame('Running', $crawler->filter('#sportid option[value="' . $sportId . '"][selected]')->text());
+            $this->assertSame($sport->getName(), $crawler->filter('#sportid option[value="' . $sportId . '"][selected]')->text());
             $this->assertCount(0, $crawler->filter('#sportid option[value="' . $otherSportId . '"]'));
+            $this->assertSame('Account search tag', $crawler->filter('#tagid option[value="' . $tag->getId() . '"]')->text());
+            $this->assertCount(0, $crawler->filter('#tagid option[value="' . $otherTag->getId() . '"]'));
             $this->assertSame('25:00', $crawler->filter('#search input[name="s"]')->attr('value'));
             $this->assertStringContainsString('Found 2 activities', $crawler->filter('#searchResult')->text());
             $this->assertCount(1, $crawler->filter('#search-back'));
