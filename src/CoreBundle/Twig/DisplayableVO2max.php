@@ -10,6 +10,9 @@ class DisplayableVO2max extends DisplayableValue
 
     protected string $IconClass;
 
+    /**
+     * @var list<float>
+     */
     protected array $LowerLimitsForIcon = [3.0, 1.0, -1.0, -3.0];
 
     public function __construct(float $uncorrectedValue, RunalyzeConfigurationList $configurationList, bool $valueIsUsedForShape = true)

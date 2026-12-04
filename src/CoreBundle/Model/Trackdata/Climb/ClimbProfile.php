@@ -81,7 +81,7 @@ class ClimbProfile implements \Countable
     }
 
     /**
-     * @return array[] [[distance in km, gradient in 0.00 .. 1.00], ...]
+     * @return array<array{float, float}> [[distance in km, gradient in 0.00 .. 1.00], ...]
      */
     public function getDistancesWithGradients(): array
     {
