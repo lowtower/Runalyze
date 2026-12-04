@@ -6,7 +6,6 @@ use DOMDocument;
 use Runalyze\Export\AbstractExporter;
 use Runalyze\Util\LocalTime;
 use Runalyze\View\Activity\Context;
-use SessionAccountHandler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
@@ -87,11 +86,8 @@ abstract class AbstractFileExporter extends AbstractExporter
             return 'undefined.' . $this->extension();
         }
 
-        return self::fileNameStart() . LocalTime::date('Y-m-d_H-i', $this->Context->activity()->timestamp()) . '_' . $this->Context->activity()->id() . '.' . $this->extension();
-    }
-
-    public static function fileNameStart(): string
-    {
-        return SessionAccountHandler::getId() . '-Activity_';
+        return $this->Context->accountId() . '-Activity_'
+            . LocalTime::date('Y-m-d_H-i', $this->Context->activity()->timestamp())
+            . '_' . $this->Context->activity()->id() . '.' . $this->extension();
     }
 }
