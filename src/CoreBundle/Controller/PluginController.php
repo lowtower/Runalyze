@@ -44,7 +44,7 @@ class PluginController extends AbstractPluginsAwareController
                 throw $this->createNotFoundException('Unknown or already installed plugin.');
             }
 
-            new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+            new Frontend($this->tokenStorage, $this->parameterBag);
 
             echo '<h1>' . __('Install') . ' ' . $pluginKey . '</h1>';
 
@@ -92,7 +92,7 @@ class PluginController extends AbstractPluginsAwareController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         return $this->legacyContentResponseFactory->create(
             $this->getResponseFor($id, $request, $account)->getContent(),
@@ -128,7 +128,7 @@ class PluginController extends AbstractPluginsAwareController
                 $panel = $this->panelRegistry->get($installation->getKey());
 
                 if ($panel instanceof PanelConfigurationInterface) {
-                    new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+                    new Frontend($this->tokenStorage, $this->parameterBag);
                     $reloadRequired = false;
 
                     $active = $request->query->get('active');
@@ -167,7 +167,7 @@ class PluginController extends AbstractPluginsAwareController
                     return $this->legacyContentResponseFactory->create($content, $request);
                 }
 
-                new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+                new Frontend($this->tokenStorage, $this->parameterBag);
 
                 return $this->legacyContentResponseFactory->create(
                     HTML::info(__('This plugin has no configurable options.')),
@@ -185,7 +185,7 @@ class PluginController extends AbstractPluginsAwareController
         PluginInstallation $installation,
         StatisticsInterface $statistic
     ): Response {
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         $id = $installation->getId();
         assert($id !== null);

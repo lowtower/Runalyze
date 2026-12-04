@@ -91,7 +91,7 @@ class DefaultController extends AbstractPluginsAwareController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser()->templateData($this->sharedActivityUrls));
 
@@ -260,7 +260,7 @@ class DefaultController extends AbstractPluginsAwareController
      */
     private function renderDashboardFragment(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, ?Account $account): Response
     {
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
 
         $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser()->templateData($this->sharedActivityUrls));
 
