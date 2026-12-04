@@ -170,7 +170,7 @@ RUN set -eux; \
 
 # Python virtual environment shared by the poster and Garmin workers
 RUN python3 -m venv /opt/venv \
-    && /opt/venv/bin/python3 -m pip install --no-cache-dir --upgrade "pip>=26.2" \
+    && /opt/venv/bin/python3 -m pip install --no-cache-dir --upgrade "pip==26.3" \
     && if [ "$APP_ENV" = "prod" ]; then \
       apt-get purge -y python3-venv python3.13-venv python3-pip-whl python3-setuptools-whl; \
       /opt/venv/bin/python3 -m pip --version; \
@@ -187,7 +187,8 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends librsvg2-bin; \
     rm -rf /var/lib/apt/lists/*
 
-RUN pip install --no-cache-dir vendor/runalyze/gpxtrackposter/. \
+COPY docker/python/poster.lock /tmp/runalyze-poster.lock
+RUN pip install --no-cache-dir --no-deps -r /tmp/runalyze-poster.lock vendor/runalyze/gpxtrackposter/. \
     && pip check \
     && if [ "$APP_ENV" = "prod" ]; then \
       python -m pip uninstall -y pip; \
@@ -200,7 +201,8 @@ CMD ["php", "bin/console", "messenger:consume", "poster", "--time-limit=3600", "
 ###############################################################################
 FROM worker-python AS worker-garmin
 
-RUN pip install --no-cache-dir garminconnect \
+COPY docker/python/garmin.lock /tmp/runalyze-garmin.lock
+RUN pip install --no-cache-dir --no-deps -r /tmp/runalyze-garmin.lock \
     && pip check \
     && if [ "$APP_ENV" = "prod" ]; then \
       python -m pip uninstall -y pip; \
@@ -385,6 +387,7 @@ RUN test "$APP_ENV" = dev || { echo 'The full image target is development-only.'
 COPY --from=worker-poster /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-RUN python3 -m pip install --no-cache-dir garminconnect \
+COPY docker/python/garmin.lock /tmp/runalyze-garmin.lock
+RUN python3 -m pip install --no-cache-dir --no-deps -r /tmp/runalyze-garmin.lock \
     && python3 -m pip check \
     && python3 -c "import gpxtrackposter.cli; import garminconnect"
