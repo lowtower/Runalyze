@@ -32,35 +32,4 @@ class Request
     {
         return SharedAthleteRequest::accountId(self::current());
     }
-
-    public static function Uri(): string
-    {
-        $request = self::current();
-
-        if ($request instanceof SymfonyRequest) {
-            return $request->getRequestUri();
-        }
-
-        return $_SERVER['REQUEST_URI'] ?? '';
-    }
-
-    public static function isOnSharedPage(): bool
-    {
-        return self::sharedAccountId() !== null;
-    }
-
-    /**
-     * Was the request an AJAX-request?
-     * Be careful: Does not work if a file is sent via jQuery!
-     */
-    public static function isAjax(): bool
-    {
-        $request = self::current();
-
-        if ($request instanceof SymfonyRequest) {
-            return $request->isXmlHttpRequest();
-        }
-
-        return isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
-    }
 }
