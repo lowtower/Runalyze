@@ -87,8 +87,7 @@ class ActivityDataContainerToActivityContextConverter
             $activity->getSwimdata(),
             $activity->getRoute(),
             $activity->getHrv(),
-            $activity->getRaceresult()
-            ,
+            $activity->getRaceresult(),
             $this->translator
         );
     }

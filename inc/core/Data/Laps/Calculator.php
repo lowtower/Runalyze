@@ -196,8 +196,7 @@ class Calculator
     {
         $Lap = new Lap(
             $this->TrackdataLoop->difference(Trackdata\Entity::TIME),
-            $this->TrackdataLoop->difference(Trackdata\Entity::DISTANCE)
-            ,
+            $this->TrackdataLoop->difference(Trackdata\Entity::DISTANCE),
             translator: $this->translator
         );
 
