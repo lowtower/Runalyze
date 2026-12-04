@@ -718,7 +718,6 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $result);
 
         $this->assertSame(141, $result->getPower());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $result);
         $this->assertFalse($result->isPowerCalculated());
 
         $activity->setEdited(time());
@@ -729,7 +728,6 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $result);
 
         $this->assertSame(141, $result->getPower());
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $result);
         $this->assertFalse($result->isPowerCalculated());
     }
 
