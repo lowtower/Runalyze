@@ -12,57 +12,37 @@ export function parseDate(input, format) {
 }
 
 export function stringToSeconds(string) {
-    var d = 0, h  = 0, m = 0, s = 0, ms = 0,
-        milisec = string.split(","),
-        days    = milisec[0].split("d "),
-        time = [];
+    const [whole, fraction] = string.split(/[,.]/);
+    const days = whole.split('d ');
+    const dayCount = days.length > 1 ? Number(days[0]) : 0;
+    const time = days.length > 1 ? days[1] : days[0];
+    const parts = time.split(':').map(Number);
+    const fractionalSeconds = fraction === undefined ? 0 : Number('0.' + fraction);
 
-    if (days.length > 1) {
-        d = Number(days[0]);
-        time = days[1];
-    } else {
-        time = days[0];
+    let seconds = 0;
+    for (const part of parts) {
+        seconds = seconds * 60 + part;
     }
 
-    time = time.split(":");
-
-    if (milisec.length > 1) {
-        if (1 === milisec[1].length)
-            ms = Number(milisec[1])/10;
-        else
-            ms = Number(milisec[1])/100;
-    }
-
-    if (1 === time.length)
-        s = Number(time[0]);
-    else if (2 === time.length) {
-        m = Number(time[0]);
-        s = Number(time[1]);
-    } else {
-        h = Number(time[0]);
-        m = Number(time[1]);
-        s = Number(time[2]);
-    }
-
-    return d*86400 + h*3600 + m*60 + s + ms/100;
+    return dayCount * 86400 + seconds + fractionalSeconds;
 }
 
-export function secondsToString(s, short) {
-    var date = new Date(null);
-    var start = 0;
-
-    s = Math.round(s);
-    date.setSeconds(s - 60*60);
-
-    if (short) {
-        if (s < 600) {
-            start = 4;
-        } else if (s < 3600) {
-            start = 3;
-        } else if (s < 36000) {
-            start = 1;
-        }
+export function secondsToString(seconds, short) {
+    const rounded = Math.round(seconds);
+    if (!Number.isFinite(rounded)) {
+        return 'Invalid ';
     }
 
-    return date.toTimeString().substr(start, 8 - start);
+    const sign = rounded < 0 ? '-' : '';
+    const absolute = Math.abs(rounded);
+    const hours = Math.floor(absolute / 3600);
+    const minutes = Math.floor(absolute / 60) % 60;
+    const remainder = absolute % 60;
+    const pad = value => String(value).padStart(2, '0');
+
+    if (short && hours === 0) {
+        return sign + minutes + ':' + pad(remainder);
+    }
+
+    return sign + (short ? String(hours) : pad(hours)) + ':' + pad(minutes) + ':' + pad(remainder);
 }
