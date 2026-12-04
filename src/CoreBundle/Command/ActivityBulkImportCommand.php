@@ -71,7 +71,7 @@ class MaxZoneHR
         if ($this->import
             && method_exists($activity, 'getSport') && $activity->getSport()
                 ->isMain()
-            && isset($container->ActivityData->MaxHeartRateUser)
+            && $container->ActivityData->MaxHeartRateUser !== null
             && $container->ActivityData->MaxHeartRateUser > $this->MaxHR) {
             $this->MaxHR = $container->ActivityData->MaxHeartRateUser;
             $this->Time = $container->Metadata->getTimestamp();
