@@ -15,7 +15,7 @@ final readonly class RechenspieleShapePlotTimestampMapper
     /**
      * @template TValue of int|float
      * @param array<int, TValue> $series
-     * @return array<string, TValue>
+     * @return array<int, TValue>
      *
      * @throws InvalidArgumentException if a daily index or warmup is invalid
      */

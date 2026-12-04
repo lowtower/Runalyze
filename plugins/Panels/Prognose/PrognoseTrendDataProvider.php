@@ -20,8 +20,8 @@ final readonly class PrognoseTrendDataProvider
     /**
      * @return array{
      *     has_history: bool,
-     *     prognosis: array<string, float>,
-     *     prognosis_with_basic_endurance: array<string, float>
+     *     prognosis: array<int, float>,
+     *     prognosis_with_basic_endurance: array<int, float>
      * }
      */
     public function getSeries(Account $account, int $sportId, float $distance): array

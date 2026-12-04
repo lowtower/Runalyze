@@ -17,8 +17,8 @@ final readonly class PrognoseTrendSeriesCalculator
     /**
      * @param list<array{date_age: int, date: string, distance: float, vo2max_weighted: float, vo2max_sum_time: float}> $history
      * @return array{
-     *     prognosis: array<string, float>,
-     *     prognosis_with_basic_endurance: array<string, float>
+     *     prognosis: array<int, float>,
+     *     prognosis_with_basic_endurance: array<int, float>
      * }
      */
     public function calculate(
