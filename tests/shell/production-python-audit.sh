@@ -64,6 +64,14 @@ for line in excluded:
     print(f"Not covered by PyPI advisory audit: {line}")
 PY
 
+    # Compare the complete installed runtime inventory with the committed lock.
+    lock="$(dirname "${BASH_SOURCE[0]}")/../../docker/python/${target#worker-}.lock"
+    if ! diff -u <(grep -vE '^[[:space:]]*(#|$)' "$lock" | LC_ALL=C sort) \
+        <(LC_ALL=C sort "$output/$target-requirements.txt"); then
+        echo "Installed Python runtime differs from $lock." >&2
+        status=1
+    fi
+
     if ! "$auditor" --strict --no-deps --disable-pip --progress-spinner off \
         --requirement "$output/$target-requirements.txt" --format json \
         --output "$output/$target-audit.json"; then
