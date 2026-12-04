@@ -1,0 +1,189 @@
+{
+  "scope": "Committed public/vendor directories and legacy third-party JavaScript in lib; version evidence is not upstream integrity or advisory coverage.",
+  "components": [
+    {
+      "name": "d3-collection",
+      "version": "1.0.7",
+      "path": "public/vendor/d3-collection",
+      "evidence": "public/vendor/d3-collection/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "d3-selection",
+      "version": "1.4.1",
+      "path": "public/vendor/d3-selection",
+      "evidence": "public/vendor/d3-selection/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "d3-tip",
+      "version": "0.8.0-alpha.1",
+      "path": "public/vendor/d3-tip",
+      "evidence": "public/vendor/d3-tip/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "d3",
+      "version": "5.16.0",
+      "path": "public/vendor/d3",
+      "evidence": "public/vendor/d3/d3.js",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "font-awesome",
+      "version": "5.15.4",
+      "path": "public/vendor/font-awesome",
+      "evidence": "public/vendor/font-awesome/css/all.css",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "fontIconPicker",
+      "version": "2.0.0",
+      "path": "public/vendor/fontIconPicker",
+      "evidence": "public/vendor/fontIconPicker/bower.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "ifvisible.js",
+      "version": "1.0.6",
+      "path": "public/vendor/ifvisible.js",
+      "evidence": "public/vendor/ifvisible.js/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "timeago",
+      "version": "1.6.7",
+      "path": "public/vendor/jquery-timeago",
+      "evidence": "public/vendor/jquery-timeago/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "jquery",
+      "version": "3.6.4",
+      "path": "public/vendor/jquery",
+      "evidence": "public/vendor/jquery/dist/jquery.js",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "leaflet",
+      "version": "0.7.7",
+      "path": "public/vendor/leaflet",
+      "evidence": "public/vendor/leaflet/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "moment-duration-format",
+      "version": "2.3.2",
+      "path": "public/vendor/moment-duration-format",
+      "evidence": "public/vendor/moment-duration-format/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "moment-timezone",
+      "version": "0.6.6",
+      "path": "public/vendor/moment-timezone",
+      "evidence": "public/vendor/moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "moment",
+      "version": "2.31.0",
+      "path": "public/vendor/moment",
+      "evidence": "public/vendor/moment/moment.js",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "pace-js",
+      "version": "1.2.4",
+      "path": "public/vendor/pace",
+      "evidence": "public/vendor/pace/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "regression",
+      "version": "1.4.0",
+      "path": "public/vendor/regression-js",
+      "evidence": "public/vendor/regression-js/package.json",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "tablesorter",
+      "version": "2.31.3",
+      "path": "public/vendor/tablesorter",
+      "evidence": "public/vendor/tablesorter/js/jquery.tablesorter.js",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "bootstrap-tooltip",
+      "version": "2.0.4",
+      "path": "lib/bootstrap-tooltip.js",
+      "evidence": "lib/bootstrap-tooltip.js",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "fineuploader",
+      "version": "3.5.0",
+      "path": "lib/fineuploader-3.5.0.min.js",
+      "evidence": "lib/fineuploader-3.5.0.min.js",
+      "versionEvidence": "filename only",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "flot",
+      "version": "0.8.3",
+      "path": "lib/flot-0.8.3",
+      "evidence": "lib/flot-0.8.3/jquery.flot.js",
+      "versionEvidence": "local metadata or source",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "geohash",
+      "version": null,
+      "path": "lib/geohash.js",
+      "evidence": "lib/geohash.js",
+      "versionEvidence": "unresolved",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "chosen",
+      "version": null,
+      "path": "lib/jquery.chosen.min.js",
+      "evidence": "lib/jquery.chosen.min.js",
+      "versionEvidence": "unresolved",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "datepicker",
+      "version": null,
+      "path": "lib/jquery.datepicker.js",
+      "evidence": "lib/jquery.datepicker.js",
+      "versionEvidence": "unresolved",
+      "advisoryStatus": "not-assessed"
+    },
+    {
+      "name": "jquery-metadata",
+      "version": null,
+      "path": "lib/jquery.metadata.js",
+      "evidence": "lib/jquery.metadata.js",
+      "versionEvidence": "unresolved",
+      "advisoryStatus": "not-assessed"
+    }
+  ]
+}
