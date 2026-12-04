@@ -210,17 +210,8 @@ jobs:
           python3 tests/shell/d3-annotation-browser-test.py "$browser" "$RUNNER_TEMP/dependency-audit/annotation"
           python3 tests/shell/password-reveal-browser-test.py "$browser"
           git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
-            public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css package.json package-lock.json
-          # Draft qualification only: capture the newly generated Vite entry before
-          # enforcing committed-output identity again. Remove this branch exception
-          # after committing the exact qualified build files.
-          if [[ "${GITHUB_HEAD_REF:-}" == "refactor/vite-registration-password-reveal" ]]; then
-            cp -a public/build "$RUNNER_TEMP/dependency-audit/vite-build"
-            python3 -c 'import base64,json,pathlib; print(json.dumps({str(p.relative_to("public/build")): base64.b64encode(p.read_bytes()).decode() for p in pathlib.Path("public/build").rglob("*") if p.is_file()}))'
-          else
-            git diff --exit-code -- public/build
-            test -z "$(git ls-files --others --exclude-standard -- public/build)"
-          fi
+            public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css public/build package.json package-lock.json
+          test -z "$(git ls-files --others --exclude-standard -- public/build)"
 
       - name: Audit JavaScript lockfile
         if: ${{ !cancelled() }}
