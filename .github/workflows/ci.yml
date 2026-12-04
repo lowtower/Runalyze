@@ -140,7 +140,14 @@ jobs:
       - name: Validate committed browser library inventory
         run: python3 tests/shell/browser-library-inventory-test.py
 
+      - name: Audit vendored browser library identities (report only)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tests/shell/browser-library-audit-test.py
+          python3 tests/shell/browser-library-audit.py "$RUNNER_TEMP/dependency-audit/browser-libraries.json"
+
       - name: Audit production PHP dependencies
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p "$RUNNER_TEMP/dependency-audit"
           composer --no-plugins --no-scripts audit --locked --no-dev --abandoned=report --format=json \

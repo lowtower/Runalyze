@@ -7,7 +7,8 @@
       "path": "public/vendor/d3-collection",
       "evidence": "public/vendor/d3-collection/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "d3-collection"
     },
     {
       "name": "d3-selection",
@@ -15,7 +16,8 @@
       "path": "public/vendor/d3-selection",
       "evidence": "public/vendor/d3-selection/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "d3-selection"
     },
     {
       "name": "d3-tip",
@@ -23,7 +25,8 @@
       "path": "public/vendor/d3-tip",
       "evidence": "public/vendor/d3-tip/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "d3-tip"
     },
     {
       "name": "d3",
@@ -31,7 +34,9 @@
       "path": "public/vendor/d3",
       "evidence": "public/vendor/d3/d3.js",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "d3",
+      "advisoryNote": "Bundled submodule versions require separate identification."
     },
     {
       "name": "font-awesome",
@@ -39,7 +44,8 @@
       "path": "public/vendor/font-awesome",
       "evidence": "public/vendor/font-awesome/css/all.css",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "@fortawesome/fontawesome-free"
     },
     {
       "name": "fontIconPicker",
@@ -47,7 +53,8 @@
       "path": "public/vendor/fontIconPicker",
       "evidence": "public/vendor/fontIconPicker/bower.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "unresolved-identity-or-version",
+      "npmPackage": null
     },
     {
       "name": "ifvisible.js",
@@ -55,7 +62,8 @@
       "path": "public/vendor/ifvisible.js",
       "evidence": "public/vendor/ifvisible.js/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "ifvisible.js"
     },
     {
       "name": "timeago",
@@ -63,7 +71,8 @@
       "path": "public/vendor/jquery-timeago",
       "evidence": "public/vendor/jquery-timeago/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "timeago"
     },
     {
       "name": "jquery",
@@ -71,7 +80,8 @@
       "path": "public/vendor/jquery",
       "evidence": "public/vendor/jquery/dist/jquery.js",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "jquery"
     },
     {
       "name": "leaflet",
@@ -79,7 +89,8 @@
       "path": "public/vendor/leaflet",
       "evidence": "public/vendor/leaflet/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "leaflet"
     },
     {
       "name": "moment-duration-format",
@@ -87,7 +98,8 @@
       "path": "public/vendor/moment-duration-format",
       "evidence": "public/vendor/moment-duration-format/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "moment-duration-format"
     },
     {
       "name": "moment-timezone",
@@ -95,7 +107,8 @@
       "path": "public/vendor/moment-timezone",
       "evidence": "public/vendor/moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "moment-timezone"
     },
     {
       "name": "moment",
@@ -103,7 +116,8 @@
       "path": "public/vendor/moment",
       "evidence": "public/vendor/moment/moment.js",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "moment"
     },
     {
       "name": "pace-js",
@@ -111,7 +125,8 @@
       "path": "public/vendor/pace",
       "evidence": "public/vendor/pace/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "pace-js"
     },
     {
       "name": "regression",
@@ -119,7 +134,8 @@
       "path": "public/vendor/regression-js",
       "evidence": "public/vendor/regression-js/package.json",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "regression"
     },
     {
       "name": "tablesorter",
@@ -127,7 +143,8 @@
       "path": "public/vendor/tablesorter",
       "evidence": "public/vendor/tablesorter/js/jquery.tablesorter.js",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "tablesorter"
     },
     {
       "name": "bootstrap-tooltip",
@@ -135,7 +152,9 @@
       "path": "lib/bootstrap-tooltip.js",
       "evidence": "lib/bootstrap-tooltip.js",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "bootstrap",
+      "advisoryNote": "Conservative parent package lookup; applicability to the extracted tooltip plugin requires review."
     },
     {
       "name": "fineuploader",
@@ -143,7 +162,8 @@
       "path": "lib/fineuploader-3.5.0.min.js",
       "evidence": "lib/fineuploader-3.5.0.min.js",
       "versionEvidence": "filename only",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "unresolved-identity-or-version",
+      "npmPackage": null
     },
     {
       "name": "flot",
@@ -151,7 +171,9 @@
       "path": "lib/flot-0.8.3",
       "evidence": "lib/flot-0.8.3/jquery.flot.js",
       "versionEvidence": "local metadata or source",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "query-planned",
+      "npmPackage": "flot",
+      "advisoryNote": "Bundled plugins and local modifications require separate review."
     },
     {
       "name": "geohash",
@@ -159,7 +181,8 @@
       "path": "lib/geohash.js",
       "evidence": "lib/geohash.js",
       "versionEvidence": "unresolved",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "unresolved-identity-or-version",
+      "npmPackage": null
     },
     {
       "name": "chosen",
@@ -167,7 +190,8 @@
       "path": "lib/jquery.chosen.min.js",
       "evidence": "lib/jquery.chosen.min.js",
       "versionEvidence": "unresolved",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "unresolved-identity-or-version",
+      "npmPackage": null
     },
     {
       "name": "datepicker",
@@ -175,7 +199,8 @@
       "path": "lib/jquery.datepicker.js",
       "evidence": "lib/jquery.datepicker.js",
       "versionEvidence": "unresolved",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "unresolved-identity-or-version",
+      "npmPackage": null
     },
     {
       "name": "jquery-metadata",
@@ -183,7 +208,8 @@
       "path": "lib/jquery.metadata.js",
       "evidence": "lib/jquery.metadata.js",
       "versionEvidence": "unresolved",
-      "advisoryStatus": "not-assessed"
+      "advisoryStatus": "unresolved-identity-or-version",
+      "npmPackage": null
     }
   ]
 }
