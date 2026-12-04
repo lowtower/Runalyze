@@ -503,15 +503,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(WeatherForecast::class);
 
     $services->set(FileImporter::class)
-        ->arg('$DirectoryForFailedImports', '%app.data_directory%/import/activity/failed')
-        ->tag('monolog.logger', [
-            'channel' => 'activity_uploads',
-        ]);
+        ->arg('$DirectoryForFailedImports', '%app.data_directory%/import/activity/failed');
 
-    $services->set(ActivityDataContainerFilter::class)
-        ->tag('monolog.logger', [
-            'channel' => 'activity_uploads',
-        ]);
+    $services->set(ActivityDataContainerFilter::class);
 
     $services->set(ActivityCache::class)
         ->arg('$Cache', service('app.cache.activity_uploads'));
