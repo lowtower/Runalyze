@@ -88,13 +88,6 @@ class DataBrowser
      */
     protected $Sports = [];
 
-    protected int $AccountID;
-
-    /**
-     * @var array<string, mixed>
-     */
-    protected readonly array $query;
-
     protected \PDOforRunalyze $DB;
 
     protected \Runalyze\Dataset\Configuration $DatasetConfig;
@@ -125,12 +118,13 @@ class DataBrowser
     private readonly DataBrowserLinker $navigationLinker;
 
     /**
-     * @param array<string, mixed>|null $query
+     * @param array<string, mixed> $query
      */
-    public function __construct(?int $accountId = null, ?array $query = null, ?string $athleteUrl = null)
-    {
-        $this->AccountID = $accountId ?? SessionAccountHandler::getId();
-        $this->query = $query ?? $_GET;
+    public function __construct(
+        protected readonly int $accountId,
+        protected readonly array $query,
+        ?string $athleteUrl = null
+    ) {
         $this->navigationLinker = new DataBrowserLinker($athleteUrl);
         $this->initInternalObjects();
         $this->initTimestamps();
@@ -144,11 +138,11 @@ class DataBrowser
     protected function initInternalObjects()
     {
         $this->DB = DB::getInstance();
-        $this->DatasetConfig = new Dataset\Configuration($this->DB, $this->AccountID, isShared: $this->isShared);
-        $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $this->DB, $this->AccountID);
+        $this->DatasetConfig = new Dataset\Configuration($this->DB, $this->accountId, isShared: $this->isShared);
+        $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $this->DB, $this->accountId);
         $this->DatasetQuery->setAdditionalColumns(['is_public']);
 
-        $this->Factory = new Factory($this->AccountID);
+        $this->Factory = new Factory($this->accountId);
     }
 
     /**
@@ -251,9 +245,9 @@ class DataBrowser
      */
     protected function initShortModes()
     {
-        $this->SportsShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'sport` WHERE `short`=1 AND accountid = ' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
-        $this->TypesShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'type` WHERE `short`=1 AND accountid = ' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
-        $this->TypesNotShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'type` WHERE `short`=0 AND accountid = ' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
+        $this->SportsShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'sport` WHERE `short`=1 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
+        $this->TypesShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'type` WHERE `short`=1 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
+        $this->TypesNotShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'type` WHERE `short`=0 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
     }
 
     /**
@@ -268,7 +262,7 @@ class DataBrowser
         $showActiveDaysOnly = Configuration::DataBrowser()->showActiveDaysOnly();
 
         $Table = new View\Dataset\Table($this->DatasetConfig);
-        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(), $this->AccountID, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared);
+        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared);
 
         $this->Table = $Table;
         $this->Context = $Context;
@@ -489,7 +483,7 @@ class DataBrowser
 
     public function getAccountId(): int
     {
-        return $this->AccountID;
+        return $this->accountId;
     }
 
     public function getAdditionalColumns(): int
