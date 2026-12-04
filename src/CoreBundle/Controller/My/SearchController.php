@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
+use DB;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormFields;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
@@ -52,7 +53,7 @@ class SearchController extends AbstractController
 
         $showResults = $filters !== [];
         $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
-        $searchResults = new SearchResults($configuration, $accountId, $filters, $page, $showResults);
+        $searchResults = new SearchResults(DB::getInstance(), $configuration, $accountId, $filters, $page, $showResults);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [
