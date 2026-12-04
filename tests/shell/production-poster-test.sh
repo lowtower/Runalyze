@@ -6,10 +6,6 @@ fixture="$2"
 engine="$3"
 case "$engine" in
     docker) [[ "$project" =~ ^runalyze-startup-ci-[0-9]+-[a-z0-9]+$ ]] ;;
-    podman)
-        [[ "$project" =~ ^runalyze-podman-ci-[0-9]+-[a-z0-9]+$ ]]
-        [[ "$(id -u)" != 0 && "$(podman info --format '{{.Host.Security.Rootless}}')" == true ]]
-        ;;
     *) exit 2 ;;
 esac
 cd "$(dirname "$0")/../.."
