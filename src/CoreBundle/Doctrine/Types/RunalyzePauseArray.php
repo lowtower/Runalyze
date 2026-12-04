@@ -48,6 +48,9 @@ class RunalyzePauseArray extends Type
         return $collection;
     }
 
+    /**
+     * @return array<string, int|float>
+     */
     protected function getNativeValueForPause(Pause $pause): array
     {
         return array_filter([
