@@ -87,7 +87,7 @@ class DataSeriesRemover
     /**
      * @param int[]|string[] $keys
      */
-    protected function handleTrackDataKeys(array $keys, Training $activity)
+    protected function handleTrackDataKeys(array $keys, Training $activity): void
     {
         if (! $activity->hasTrackdata()) {
             return;
@@ -170,7 +170,7 @@ class DataSeriesRemover
     /**
      * @param array<string, mixed> $keys
      */
-    protected function handleTrackDataForRunScribeKeys(array $keys, Training $activity)
+    protected function handleTrackDataForRunScribeKeys(array $keys, Training $activity): void
     {
         $trackData = $activity->getTrackdata();
 
@@ -218,7 +218,7 @@ class DataSeriesRemover
     /**
      * @param int[]|string[] $keys
      */
-    protected function handleRouteKeys(array $keys, Training $activity)
+    protected function handleRouteKeys(array $keys, Training $activity): void
     {
         if (! $activity->hasRoute()) {
             return;
@@ -249,7 +249,7 @@ class DataSeriesRemover
     /**
      * @param int[]|string[] $keys
      */
-    protected function handleHrvKeys(array $keys, Training $activity)
+    protected function handleHrvKeys(array $keys, Training $activity): void
     {
         if (isset($keys[self::KEY_HRV]) && $activity->hasHrv()) {
             $this->EntityManager->remove($activity->getHrv());
@@ -258,6 +258,9 @@ class DataSeriesRemover
         }
     }
 
+    /**
+     * @return array<string, string>
+     */
     public static function getChoicesForActivity(Training $activity): array
     {
         return array_merge(
@@ -268,6 +271,9 @@ class DataSeriesRemover
         );
     }
 
+    /**
+     * @return array<string, string>
+     */
     private static function getChoicesForTrackData(?Trackdata $trackData = null): array
     {
         $choices = [];
@@ -339,6 +345,9 @@ class DataSeriesRemover
         return $choices;
     }
 
+    /**
+     * @return array<string, string>
+     */
     private static function getChoicesForTrackDataForRunScribe(?Trackdata $trackData = null): array
     {
         $choices = [];
@@ -382,6 +391,9 @@ class DataSeriesRemover
         return $choices;
     }
 
+    /**
+     * @return array<string, string>
+     */
     private static function getChoicesForRoute(?Route $route = null): array
     {
         $choices = [];
@@ -405,6 +417,9 @@ class DataSeriesRemover
         return $choices;
     }
 
+    /**
+     * @return array<string, string>
+     */
     private static function getChoicesForHrv(?Hrv $hrv = null): array
     {
         if (! $hrv instanceof Hrv) {

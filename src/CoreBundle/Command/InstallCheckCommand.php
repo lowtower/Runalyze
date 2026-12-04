@@ -38,6 +38,9 @@ class InstallCheckCommand extends Command
      */
     protected int $ReturnCode = 0x00;
 
+    /**
+     * @var list<array{method: string, message: string, hint?: string|string[]}>
+     */
     protected array $Checks = [
         [
             'method' => 'checkPhpVersion',
@@ -60,6 +63,9 @@ class InstallCheckCommand extends Command
         ],
     ];
 
+    /**
+     * @var list<string>
+     */
     protected array $DirectoriesThatMustBeWritable = [
         'data/backup-tool/backup/',
         'data/backup-tool/import/',

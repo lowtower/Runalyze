@@ -79,7 +79,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     private bool $defaultPrivacy = true;
 
     /**
-     * @var array|null [string]
+     * @var list<string|null>|null
      */
     #[ORM\Column(name: 'hr_zone_bounds', type: 'pipe_array_str', nullable: true)]
     private ?array $hrZoneBounds = null;
@@ -325,7 +325,7 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     }
 
     /**
-     * @return null|array [bpm]
+     * @return list<string|null>|null [bpm]
      */
     public function getHrZoneBounds(): ?array
     {

@@ -8,9 +8,9 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 
 interface RecalculationTaskInterface
 {
-    public function setAccount(Account $account);
+    public function setAccount(Account $account): void;
 
-    public function run();
+    public function run(): void;
 
     public function getOrder(): int;
 }

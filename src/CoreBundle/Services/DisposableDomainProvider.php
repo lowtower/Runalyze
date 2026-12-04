@@ -6,12 +6,18 @@ namespace Runalyze\Bundle\CoreBundle\Services;
 
 class DisposableDomainProvider
 {
+    /**
+     * @var array<string, bool>|null
+     */
     private ?array $domains = null;
 
     public function __construct(
         private readonly string $projectDir
     ) {}
 
+    /**
+     * @return array<string, bool>
+     */
     public function getDomains(): array
     {
         if ($this->domains !== null) {

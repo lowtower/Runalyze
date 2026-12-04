@@ -863,6 +863,9 @@ class TrainingRepository extends ServiceEntityRepository
             ->getOneOrNullResult(AbstractQuery::HYDRATE_SINGLE_SCALAR);
     }
 
+    /**
+     * @return list<int|numeric-string>
+     */
     public function getActiveYearsFor(Account $account, ?int $sportid = null, ?int $minimumActivities = null): array
     {
         $queryBuilder = $this->getEntityManager()->createQueryBuilder()
@@ -933,6 +936,9 @@ class TrainingRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /**
+     * @return list<int|numeric-string>
+     */
     public function getTypesWithTraining(Account $account): array
     {
         $qb = $this->getEntityManager()->createQueryBuilder();
@@ -948,6 +954,9 @@ class TrainingRepository extends ServiceEntityRepository
             ->getResult('COLUMN_HYDRATOR');
     }
 
+    /**
+     * @return list<int|numeric-string>
+     */
     public function getSportsWithTraining(Account $account): array
     {
         $qb = $this->getEntityManager()->createQueryBuilder();
@@ -963,6 +972,9 @@ class TrainingRepository extends ServiceEntityRepository
             ->getResult('COLUMN_HYDRATOR');
     }
 
+    /**
+     * @return list<array{year: int|numeric-string, month: int|numeric-string, value: int|float|numeric-string|null}>
+     */
     public function getMonthlyStatsFor(Account $account, ?string $column = null, ?int $sportid = null): array
     {
         $queryBuilder = $this->getEntityManager()->createQueryBuilder()
@@ -1025,6 +1037,9 @@ class TrainingRepository extends ServiceEntityRepository
         return $statistics;
     }
 
+    /**
+     * @return Query<int, array{s: float|null, time: int, distance: float|null, geohashes: list<string>|null}>
+     */
     public function getQueryForJsonPosterData(Account $account, Sport $sport, int $year): Query
     {
         return $this->getEntityManager()->createQueryBuilder()
@@ -1047,6 +1062,9 @@ class TrainingRepository extends ServiceEntityRepository
             ->getQuery();
     }
 
+    /**
+     * @return Query<int, array{num: int|numeric-string, total_distance: int|float|numeric-string|null, min_distance: int|float|numeric-string|null, max_distance: int|float|numeric-string|null}>
+     */
     public function getStatsForPoster(Account $account, Sport $sport, int $year): Query
     {
         return $this->getEntityManager()->createQueryBuilder()

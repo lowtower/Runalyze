@@ -18,6 +18,9 @@ class Type implements QueryGroupInterface
         ;
     }
 
+    /**
+     * @return array<int|string, string>
+     */
     public function loadAllGroups(EntityManager $entityManager, Account $account, AnovaData $anovaData): array
     {
         $groups = [];

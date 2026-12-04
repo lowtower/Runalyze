@@ -30,7 +30,7 @@ class RaceResultListener
         $this->scheduleCorrectionFactorRecalculationIfRequired($race);
     }
 
-    protected function scheduleCorrectionFactorRecalculationIfRequired(Raceresult $race)
+    protected function scheduleCorrectionFactorRecalculationIfRequired(Raceresult $race): void
     {
         $activity = $race->getActivity();
 

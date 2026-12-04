@@ -19,6 +19,9 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
+/**
+ * @extends AbstractType<AnovaData>
+ */
 class AnovaType extends AbstractType
 {
     public function __construct(
@@ -163,6 +166,9 @@ class AnovaType extends AbstractType
         ;
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function getGroupsForSingleChoiceEquipmentTypes(): array
     {
         $equipmentTypes = $this->EquipmentTypeRepository->findSingleChoiceTypesFor($this->getAccount());

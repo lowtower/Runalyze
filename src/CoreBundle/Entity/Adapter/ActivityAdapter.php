@@ -61,10 +61,7 @@ class ActivityAdapter
         return LocalTime::now() - $this->Activity->getTime();
     }
 
-    /**
-     * @param int $days
-     */
-    public function isNotOlderThanXDays($days): bool
+    public function isNotOlderThanXDays(int $days): bool
     {
         return new LocalTime()->diff(new LocalTime($this->Activity->getTime()))
             ->days <= $days;
@@ -129,7 +126,7 @@ class ActivityAdapter
         $this->calculateVerticalRatio();
     }
 
-    protected function calculateStrideLength()
+    protected function calculateStrideLength(): void
     {
         $strideLength = null;
 
@@ -144,7 +141,7 @@ class ActivityAdapter
         $this->Activity->setStrideLength($strideLength);
     }
 
-    protected function calculateVerticalRatio()
+    protected function calculateVerticalRatio(): void
     {
         $verticalRatio = null;
 
@@ -339,6 +336,9 @@ class ActivityAdapter
         ;
     }
 
+    /**
+     * @return array<int, int|float|null>|null [m]
+     */
     protected function temporarilyFixStepwiseElevationsInRoute(): ?array
     {
         $backupElevations = $this->Activity->getRoute()
@@ -361,9 +361,9 @@ class ActivityAdapter
     }
 
     /**
-     * @param array|null $backupElevations [m]
+     * @param array<int, int|float|null>|null $backupElevations [m]
      */
-    protected function revertTemporaryFixForStepwiseElevationsInRoute(?array $backupElevations = null)
+    protected function revertTemporaryFixForStepwiseElevationsInRoute(?array $backupElevations = null): void
     {
         $this->Activity->getRoute()
             ->setElevationsCorrected($backupElevations);
@@ -394,7 +394,7 @@ class ActivityAdapter
         }
     }
 
-    protected function updateTimezoneForActivity(?string $timezone)
+    protected function updateTimezoneForActivity(?string $timezone): void
     {
         if ($timezone === null) {
             return;

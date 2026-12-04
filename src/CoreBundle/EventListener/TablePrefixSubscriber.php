@@ -14,14 +14,14 @@ class TablePrefixSubscriber
 {
     protected string $prefix;
 
-    public function __construct($prefix = '')
+    public function __construct(?string $prefix = '')
     {
         $this->prefix = (string) $prefix;
     }
 
     public function loadClassMetadata(LoadClassMetadataEventArgs $eventArgs): void
     {
-        /** @var ClassMetadata $classMetadata */
+        /** @var ClassMetadata<object> $classMetadata */
         $classMetadata = $eventArgs->getClassMetadata();
 
         if (strlen($this->prefix)) {

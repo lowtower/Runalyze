@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
 {
     public function testDaysToConsiderForWeeklyMileageAdaptedForFirstActivityDate(): void

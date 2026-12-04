@@ -338,7 +338,8 @@ class ActivityDataContainerToActivityContextConverter
     }
 
     /**
-     * @param array $distance [km]
+     * @param array<int|float> $distance [km]
+     * @return float[]|null [km]
      */
     protected function getRoundedContinuousDistanceData(array $distance): ?array
     {

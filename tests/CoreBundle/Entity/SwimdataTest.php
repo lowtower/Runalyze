@@ -110,4 +110,13 @@ final class SwimdataTest extends TestCase
 
         $this->assertTrue($this->swimdata->isEmpty());
     }
+
+    public function testMissingSamplesArePreservedInBothSeries(): void
+    {
+        $this->swimdata->setStroke([12, null, 0]);
+        $this->swimdata->setStroketype([1, null, 2]);
+
+        $this->assertSame([12, null, 0], $this->swimdata->getStroke());
+        $this->assertSame([1, null, 2], $this->swimdata->getStroketype());
+    }
 }

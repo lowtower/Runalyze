@@ -8,23 +8,26 @@ class JsonBackup extends AbstractBackup
 {
     protected bool $TablesStarted = false;
 
-    protected function startBackup()
+    protected function startBackup(): void
     {
         $this->Writer->addToFile('version=' . $this->RunalyzeVersion . "\n\n");
     }
 
-    protected function startTableRows(string $tableName)
+    protected function startTableRows(string $tableName): void
     {
         $tableName = str_replace($this->Prefix, 'runalyze_', $tableName);
         $this->Writer->addToFile('{"TABLE":"' . $tableName . '"}' . "\n");
     }
 
-    protected function finishTableRows()
+    protected function finishTableRows(): void
     {
         $this->Writer->addToFile("\n");
     }
 
-    protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement)
+    /**
+     * @param list<array<array-key, mixed>> $columnInfo
+     */
+    protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement): void
     {
         if ($tableName === $this->Prefix . 'account') {
             return;

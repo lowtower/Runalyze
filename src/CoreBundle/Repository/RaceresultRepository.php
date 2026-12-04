@@ -192,6 +192,9 @@ class RaceresultRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /**
+     * @return list<array{0: array<string, bool|int|float|string|null>, time: int|numeric-string}>
+     */
     public function findForSportAndYear(Account $account, Sport $sport, int $year): array
     {
         return $this->getEntityManager()->createQueryBuilder()

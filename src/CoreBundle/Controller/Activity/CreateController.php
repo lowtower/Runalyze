@@ -307,6 +307,9 @@ class CreateController extends AbstractController
         ]);
     }
 
+    /**
+     * @param FormInterface<covariant Training> $form
+     */
     protected function handleSubmitOfNewActivityForm(Training $newActivity, FormInterface $form): void
     {
         $activity = $this->activityCache->get($form->get('temporaryHash')->getData(), $newActivity, true);

@@ -81,7 +81,7 @@ final readonly class DataBrowserLinker
      * Get previous timestamps depending on current time-interval (just an alias for getNextTimestamps($start, $end, true);)
      * @param int $startTimestampInNoTimezone Timestamp for first date in browser
      * @param int $endTimestampInNoTimezone Timestamp for last date in browser
-     * @return array Returns an array {'start', 'end'}
+     * @return array{start: int, end: int}
      */
     public static function prevTimestamps($startTimestampInNoTimezone, $endTimestampInNoTimezone): array
     {
@@ -93,7 +93,7 @@ final readonly class DataBrowserLinker
      * @param int $startTimestampInNoTimezone Timestamp for first date in browser
      * @param int $endTimestampInNoTimezone Timestamp for last date in browser
      * @param bool $getPrev optional to get previous timestamps
-     * @return array Returns an array {'start', 'end'}
+     * @return array{start: int, end: int}
      */
     public static function nextTimestamps($startTimestampInNoTimezone, $endTimestampInNoTimezone, $getPrev = false): array
     {

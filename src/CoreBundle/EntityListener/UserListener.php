@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\EntityListener;
 
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PostPersistEventArgs;
+use Doctrine\ORM\Event\PostRemoveEventArgs;
+use Doctrine\ORM\Event\PostUpdateEventArgs;
+use Doctrine\Persistence\Event\LifecycleEventArgs;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
@@ -20,24 +25,26 @@ class UserListener
         protected UserRepository $UserRepository
     ) {}
 
-    public function postPersist(User $user, \Doctrine\ORM\Event\PostPersistEventArgs $args): void
+    public function postPersist(User $user, PostPersistEventArgs $args): void
     {
         $this->updateHeartRateStatsInDataConfiguration($args, $user->getAccount());
     }
 
-    public function postUpdate(User $user, \Doctrine\ORM\Event\PostUpdateEventArgs $args): void
+    public function postUpdate(User $user, PostUpdateEventArgs $args): void
     {
         $this->updateHeartRateStatsInDataConfiguration($args, $user->getAccount());
     }
 
-    public function postRemove(User $user, \Doctrine\ORM\Event\PostRemoveEventArgs $args): void
+    public function postRemove(User $user, PostRemoveEventArgs $args): void
     {
         $this->updateHeartRateStatsInDataConfiguration($args, $user->getAccount());
     }
 
-    protected function updateHeartRateStatsInDataConfiguration(\Doctrine\Persistence\Event\LifecycleEventArgs $args, Account $account)
+    /**
+     * @param LifecycleEventArgs<EntityManagerInterface> $args
+     */
+    protected function updateHeartRateStatsInDataConfiguration(LifecycleEventArgs $args, Account $account): void
     {
-        /** @var \Doctrine\ORM\EntityManagerInterface $em */
         $em = $args->getObjectManager();
 
         if ($em->getUnitOfWork()->isScheduledForDelete($account)) {
