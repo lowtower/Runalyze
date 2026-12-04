@@ -26,8 +26,10 @@ final class MaintenanceListenerTest extends TestCase
         $event = $this->requestEvent();
         $this->listener(true, 'prod', $twig)->onKernelRequest($event);
 
-        $this->assertSame(Response::HTTP_SERVICE_UNAVAILABLE, $event->getResponse()?->getStatusCode());
-        $this->assertSame('Maintenance', $event->getResponse()?->getContent());
+        $response = $event->getResponse();
+        $this->assertNotNull($response);
+        $this->assertSame(Response::HTTP_SERVICE_UNAVAILABLE, $response->getStatusCode());
+        $this->assertSame('Maintenance', $response->getContent());
         $this->assertTrue($event->isPropagationStopped());
     }
 

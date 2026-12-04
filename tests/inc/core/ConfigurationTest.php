@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze;
 
 use DB;
+use PDO;
+use PDOStatement;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -52,23 +54,32 @@ final class ConfigurationTest extends \PHPUnit\Framework\TestCase
             $this->assertSame(182, Configuration::Data()->HRmax());
             Configuration::Data()->updateHRmax(190);
 
-            $settings->execute();
             $this->assertSame([
                 'HF_MAX' => '182',
                 'OLD_DATA_SETTING' => '1',
-            ], $settings->fetchAll(\PDO::FETCH_KEY_PAIR));
+            ], $this->readSettings($settings));
 
             Configuration::loadAll(1);
             Configuration::Data()->updateHRmax(191);
 
-            $settings->execute();
-            $rows = $settings->fetchAll(\PDO::FETCH_KEY_PAIR);
+            $rows = $this->readSettings($settings);
             $this->assertSame('191', $rows['HF_MAX']);
             $this->assertArrayHasKey('HF_REST', $rows);
             $this->assertArrayNotHasKey('OLD_DATA_SETTING', $rows);
         } finally {
             Configuration::loadAll(null);
         }
+    }
+
+    /**
+     * @return array<string, string>
+     * @phpstan-impure
+     */
+    private function readSettings(PDOStatement $settings): array
+    {
+        $settings->execute();
+
+        return $settings->fetchAll(PDO::FETCH_KEY_PAIR);
     }
 
     public function testResetConfiguration(): void
