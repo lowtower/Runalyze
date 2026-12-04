@@ -9,6 +9,7 @@ use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Profile\Sport\Generic;
 use Runalyze\Profile\Sport\SportProfile;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class SportTest extends \PHPUnit\Framework\TestCase
 {
     protected Sport $Sport;
@@ -38,5 +39,18 @@ final class SportTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($this->Sport->hasInternalSportId());
         $this->assertTrue($this->Sport->getInternalSport()->isCycling());
+    }
+
+    public function testHeartRateZoneBoundsAreSortedAndCanBeCleared(): void
+    {
+        $this->assertNull($this->Sport->getHrZoneBounds());
+
+        $this->Sport->setHrZoneBounds(['170', '120', '150']);
+
+        $this->assertSame(['120', '150', '170'], $this->Sport->getHrZoneBounds());
+
+        $this->Sport->setHrZoneBounds(null);
+
+        $this->assertNull($this->Sport->getHrZoneBounds());
     }
 }
