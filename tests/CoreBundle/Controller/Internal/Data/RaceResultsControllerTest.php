@@ -25,7 +25,7 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return list<array<string, mixed>>
      */
     private function requestRaceResults(Account $account): array
     {
@@ -154,6 +154,7 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $data = $this->requestRaceResults($this->Account);
 
+        $this->assertCount(1, $data);
         $this->assertEqualsWithDelta(50.5, $data[0]['vo2max'], 0.01);
         $this->assertEqualsWithDelta(51.2, $data[0]['vo2max_by_time'], 0.01);
         $this->assertEqualsWithDelta(52.0, $data[0]['vo2max_with_elevation'], 0.01);
