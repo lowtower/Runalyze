@@ -6,6 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 class VO2max extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [
@@ -64,11 +67,6 @@ class VO2max extends AbstractCategory
     public function getAdditionalDistancePerNegativeElevation(): int
     {
         return (int) $this->Variables['VO2MAX_CORRECTION_NEGATIVE_ELEVATION'];
-    }
-
-    public function getLegacyCategory(): \Runalyze\Configuration\Category
-    {
-        return parent::getLegacyCategory();
     }
 
     protected function getLegacyCategoryName(): string

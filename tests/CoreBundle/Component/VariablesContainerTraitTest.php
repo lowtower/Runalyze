@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component;
 
 use Runalyze\Bundle\CoreBundle\Component\VariablesContainerTrait;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class VariablesContainerTraitTest extends \PHPUnit\Framework\TestCase
 {
     /**

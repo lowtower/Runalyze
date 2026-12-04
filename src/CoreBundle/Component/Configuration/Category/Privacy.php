@@ -6,6 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 class Privacy extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [
