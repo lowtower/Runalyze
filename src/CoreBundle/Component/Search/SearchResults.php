@@ -12,8 +12,8 @@ use Runalyze\Activity\Elevation;
 use Runalyze\Activity\Energy;
 use Runalyze\Activity\StrideLength;
 use Runalyze\Activity\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Data\Weather\WindSpeed;
 use Runalyze\Dataset\Configuration as DatasetConfiguration;
 use Runalyze\Dataset\Context;
@@ -22,7 +22,6 @@ use Runalyze\Model\Activity\Entity;
 use Runalyze\Util\LocalTime;
 use Runalyze\View\Dataset\Table;
 use Runalyze\View\Icon as DatasetIcon;
-use SessionAccountHandler;
 
 /**
  * Runs the activity search and prepares the results table data for
@@ -161,8 +160,6 @@ class SearchResults
 
     private readonly int $resultsPerPage;
 
-    private int $accountId;
-
     private PDOforRunalyze $db;
 
     private DatasetConfiguration $datasetConfig;
@@ -173,7 +170,8 @@ class SearchResults
      * @param array<string, mixed> $filters
      */
     public function __construct(
-        private readonly ConfigurationManager $configurationManager,
+        private readonly RunalyzeConfigurationList $configuration,
+        private readonly int $accountId,
         private readonly array $filters,
         private int $page = 0,
         private readonly bool $withResults = true
@@ -188,7 +186,6 @@ class SearchResults
 
     private function initDataset(): void
     {
-        $this->accountId = SessionAccountHandler::getId();
         $this->db = DB::getInstance();
         $this->datasetConfig = new DatasetConfiguration($this->db, $this->accountId);
         $this->datasetQuery = new DatasetQuery($this->datasetConfig, $this->db, $this->accountId);
@@ -400,7 +397,7 @@ class SearchResults
             $value = new WindSpeed()->setInPreferredUnit($value)
                 ->value();
         } elseif (($key === 'vo2max' || $key === 'vo2max_with_elevation')) {
-            $value /= $this->configurationManager->getList()->getVO2maxCorrectionFactor();
+            $value /= $this->configuration->getVO2maxCorrectionFactor();
         } elseif ($key === 'kcal') {
             $value = new Energy()->setInPreferredUnit($value)
                 ->kcal();
@@ -542,7 +539,7 @@ class SearchResults
         $order = (! isset($this->filters['search-sort-order'])) ? 'DESC' : $this->db->escape($this->filters['search-sort-order'], false);
 
         if (isset($this->filters['search-sort-by'])) {
-            if ($this->filters['search-sort-by'] == 'vo2max' && $this->configurationManager->getList()->getVO2max()->useCorrectionForElevation()) {
+            if ($this->filters['search-sort-by'] == 'vo2max' && $this->configuration->getVO2max()->useCorrectionForElevation()) {
                 return ' ORDER BY IF(`t`.`vo2max_with_elevation`>0, `t`.`vo2max_with_elevation`, `t`.`vo2max`) ' . $order;
             }
 
