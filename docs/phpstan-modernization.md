@@ -10,14 +10,14 @@ Run in the Docker development environment after installing Composer dependencies
 docker compose exec -T app composer analyse:tests -- --error-format=table -v
 ```
 
-For machine-readable output, warm the development cache separately so that the report contains only PHPStan JSON:
+For machine-readable output, warm the test cache separately so that the report contains only PHPStan JSON:
 
 ```sh
-docker compose exec -T app composer cache:dev:warmup
+docker compose exec -T app composer cache:test:warmup
 docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-tests.neon --error-format=json --no-progress > phpstan-tests.json
 ```
 
-The temporary `phpstan-tests.neon` configuration shares the existing analysis settings via `phpstan-common.neon` but does not load the production baseline. The required `composer analyse` check retains its existing paths, level and baseline. The CI QA job runs a non-blocking test inventory and uploads its JSON output even when findings are present; inspect the report and distinguish analysis failures from code findings. Do not treat a green QA job as proof that the test inventory is clean.
+The temporary `phpstan-tests.neon` configuration shares the existing analysis settings via `phpstan-common.neon` but does not load the production baseline. It uses the compiled Symfony test container so that test-only services such as `test.client` can be resolved without executing the PHPUnit bootstrap. The required `composer analyse` check retains its existing paths, level and baseline. The CI QA job runs a non-blocking test inventory and uploads its JSON output even when findings are present; inspect the report and distinguish analysis failures from code findings. Do not treat a green QA job as proof that the test inventory is clean.
 
 The PHPUnit extension is already installed. Do not execute `tests/bootstrap.php` as a PHPStan bootstrap: it initializes the kernel, writes to the test database and clears caches. Resolve missing symbols using the existing autoloading, static discovery or analysis-only constants where justified. Fix findings in small batches, rerun affected tests, and enable `tests/` in the required configuration when green. Remove the temporary inventory step and configuration when no longer needed.
 
