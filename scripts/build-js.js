@@ -40,7 +40,7 @@ const jsFiles = [
   'lib/jquery.chosen.min.js',
   'lib/runalyze.lib.js',
   'module:assets/legacy/common.js',
-  'lib/runalyze.lib.formatter.js',
+  'module:assets/legacy/formatter.js',
   'lib/runalyze.lib.plot.js',
   'lib/runalyze.lib.plot.options.js',
   'lib/runalyze.lib.plot.saver.js',
