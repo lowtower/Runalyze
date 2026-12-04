@@ -14,55 +14,55 @@ use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 class Trackdata implements AccountRelatedEntityInterface
 {
     /**
-     * @var ?array [s]
+     * @var array<int, int|float|null>|null [s]
      */
     #[ORM\Column(name: 'time', type: 'pipe_array', nullable: true)]
     private ?array $time = null;
 
     /**
-     * @var ?array [km]
+     * @var array<int, int|float|null>|null [km]
      */
     #[ORM\Column(name: 'distance', type: 'pipe_array', nullable: true)]
     private ?array $distance = null;
 
     /**
-     * @var ?array [bpm]
+     * @var array<int, int|float|null>|null [bpm]
      */
     #[ORM\Column(name: 'heartrate', type: 'pipe_array', nullable: true)]
     private ?array $heartrate = null;
 
     /**
-     * @var ?array [rpm]
+     * @var array<int, int|float|null>|null [rpm]
      */
     #[ORM\Column(name: 'cadence', type: 'pipe_array', nullable: true)]
     private ?array $cadence = null;
 
     /**
-     * @var ?array [W]
+     * @var array<int, int|float|null>|null [W]
      */
     #[ORM\Column(name: 'power', type: 'pipe_array', nullable: true)]
     private ?array $power = null;
 
     /**
-     * @var ?array [°C]
+     * @var array<int, int|float|null>|null [°C]
      */
     #[ORM\Column(name: 'temperature', type: 'pipe_array', nullable: true)]
     private ?array $temperature = null;
 
     /**
-     * @var ?array [ms]
+     * @var array<int, int|float|null>|null [ms]
      */
     #[ORM\Column(name: 'groundcontact', type: 'pipe_array', nullable: true)]
     private ?array $groundcontact = null;
 
     /**
-     * @var ?array [mm]
+     * @var array<int, int|float|null>|null [mm]
      */
     #[ORM\Column(name: 'vertical_oscillation', type: 'pipe_array', nullable: true)]
     private ?array $verticalOscillation = null;
 
     /**
-     * @var ?array [%*100]
+     * @var array<int, int|float|null>|null [%*100]
      */
     #[ORM\Column(name: 'groundcontact_balance', type: 'pipe_array', nullable: true)]
     private ?array $groundcontactBalance = null;
@@ -202,7 +202,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $time [s]
+     * @param array<int, int|float|null>|null $time [s]
      */
     public function setTime(?array $time = null): self
     {
@@ -214,7 +214,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [s]
+     * @return array<int, int|float|null>|null [s]
      */
     public function getTime(): ?array
     {
@@ -239,7 +239,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $distance [km]
+     * @param array<int, int|float|null>|null $distance [km]
      */
     public function setDistance(?array $distance = null): self
     {
@@ -252,7 +252,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [km]
+     * @return array<int, int|float|null>|null [km]
      */
     public function getDistance(): ?array
     {
@@ -277,7 +277,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $heartRate [bpm]
+     * @param array<int, int|float|null>|null $heartRate [bpm]
      */
     public function setHeartrate(?array $heartRate = null): self
     {
@@ -287,7 +287,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [bpm]
+     * @return array<int, int|float|null>|null [bpm]
      */
     public function getHeartrate(): ?array
     {
@@ -300,7 +300,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $cadence [rpm]
+     * @param array<int, int|float|null>|null $cadence [rpm]
      */
     public function setCadence(?array $cadence = null): self
     {
@@ -312,7 +312,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [rpm]
+     * @return array<int, int|float|null>|null [rpm]
      */
     public function getCadence(): ?array
     {
@@ -325,7 +325,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $power [W]
+     * @param array<int, int|float|null>|null $power [W]
      */
     public function setPower(?array $power = null): self
     {
@@ -335,7 +335,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [W]
+     * @return array<int, int|float|null>|null [W]
      */
     public function getPower(): ?array
     {
@@ -348,7 +348,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $temperature [°C]
+     * @param array<int, int|float|null>|null $temperature [°C]
      */
     public function setTemperature(?array $temperature = null): self
     {
@@ -358,7 +358,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [°C]
+     * @return array<int, int|float|null>|null [°C]
      */
     public function getTemperature(): ?array
     {
@@ -371,7 +371,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $groundcontact [ms]
+     * @param array<int, int|float|null>|null $groundcontact [ms]
      */
     public function setGroundcontact(?array $groundcontact = null): self
     {
@@ -381,7 +381,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [ms]
+     * @return array<int, int|float|null>|null [ms]
      */
     public function getGroundcontact(): ?array
     {
@@ -394,7 +394,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $verticalOscillation [mm]
+     * @param array<int, int|float|null>|null $verticalOscillation [mm]
      */
     public function setVerticalOscillation(?array $verticalOscillation = null): self
     {
@@ -406,7 +406,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [mm]
+     * @return array<int, int|float|null>|null [mm]
      */
     public function getVerticalOscillation(): ?array
     {
@@ -419,7 +419,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $groundcontactBalance [%*100]
+     * @param array<int, int|float|null>|null $groundcontactBalance [%*100]
      */
     public function setGroundcontactBalance(?array $groundcontactBalance = null): self
     {
@@ -429,7 +429,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [%*100]
+     * @return array<int, int|float|null>|null [%*100]
      */
     public function getGroundcontactBalance(): ?array
     {
