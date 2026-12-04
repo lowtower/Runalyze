@@ -89,7 +89,7 @@ final class RouteTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($corrected, $this->Route->getElevations());
         $this->assertSame($original, $this->Route->getElevationsOriginal());
 
-        $this->Route->setElevationsCorrected(null);
+        $this->Route->setElevationsCorrected();
 
         $this->assertSame($original, $this->Route->getElevations());
     }
