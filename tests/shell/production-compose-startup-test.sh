@@ -31,6 +31,7 @@ PROD_APP_SECRET=fixture-secret-not-for-real-use-0123456789
 PROD_DATABASE_PASSWORD=fixture-database-password
 PROD_DB_ROOT_PASSWORD=fixture-database-root-password
 PROD_PUBLIC_URL=https://runalyze.example.invalid
+PROD_USER_CAN_REGISTER=true
 PROD_APP_PORT=0
 PROD_APP_IMAGE=$tagged_image
 PROD_BACKUP_IMAGE=runalyze-worker:$tag
@@ -385,6 +386,36 @@ tls_request 200 /en/login \
     -H 'X-Forwarded-Proto: http' -H 'X-Forwarded-Host: unexpected.example.invalid' \
     -H 'X-Forwarded-Port: 1234' -H 'Forwarded: proto=http;host=unexpected.example.invalid'
 grep -Fq "<base href=\"$origin/\">" "$tmp/body"
+
+# Load the actual Symfony registration page and its Reprise module over the
+# existing HTTPS fixture proxy. Trust only this test certificate's public key.
+browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+spki="$(openssl x509 -in "$tmp/tls/cert.pem" -pubkey -noout | openssl pkey -pubin -outform DER | openssl dgst -sha256 -binary | openssl base64 -A)"
+TZ=America/New_York timeout 90 "$browser" --headless --disable-gpu --no-sandbox \
+    --no-proxy-server --disable-background-networking \
+    --host-resolver-rules="MAP $public_host:443 $proxy_endpoint" \
+    --ignore-certificate-errors-spki-list="$spki" \
+    --user-data-dir="$tmp/registration-browser" --dump-dom "$origin/en/register" > "$tmp/registration.html"
+python3 - "$tmp/registration.html" <<'PY'
+from html.parser import HTMLParser
+from pathlib import Path
+import sys
+
+
+class RegistrationParser(HTMLParser):
+    timezone = None
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == 'input' and attributes.get('name') == 'registration[textTimezone]':
+            self.timezone = attributes.get('value')
+
+
+parser = RegistrationParser()
+parser.feed(Path(sys.argv[1]).read_text())
+assert parser.timezone == 'America/New_York', repr(parser.timezone)
+PY
+echo 'Production registration page initializes the browser timezone through Reprise.'
 
 create_smoke_account
 
