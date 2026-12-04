@@ -827,33 +827,37 @@ class TrainingRepository extends ServiceEntityRepository
 
     public function getIdOfNextActivity(Training $activity): ?int
     {
-        return $this->createQueryBuilder('t')
-            ->select('t.id')
-            ->where('(t.time > :time AND t.id != :id)')
-            ->orWhere('(t.time = :time AND t.id > :id)')
-            ->andWhere('t.account = :account')
-            ->setParameter('account', $activity->getAccount())
-            ->setParameter('id', $activity->getId())
-            ->setParameter('time', $activity->getTime())
-            ->orderBy('t.time', \SortDirection::Ascending)
-            ->addOrderBy('t.id', \SortDirection::Ascending)
-            ->setMaxResults(1)
-            ->getQuery()
-            ->getOneOrNullResult(AbstractQuery::HYDRATE_SINGLE_SCALAR);
+        return $this->getIdOfNextActivityForAccount($activity->getAccount(), $activity->getId(), $activity->getTime());
     }
 
     public function getIdOfPreviousActivity(Training $activity): ?int
     {
+        return $this->getIdOfPreviousActivityForAccount($activity->getAccount(), $activity->getId(), $activity->getTime());
+    }
+
+    public function getIdOfNextActivityForAccount(Account $account, ?int $activityId, int $time): ?int
+    {
+        return $this->getIdOfAdjacentActivity($account, $activityId, $time, \SortDirection::Ascending);
+    }
+
+    public function getIdOfPreviousActivityForAccount(Account $account, ?int $activityId, int $time): ?int
+    {
+        return $this->getIdOfAdjacentActivity($account, $activityId, $time, \SortDirection::Descending);
+    }
+
+    private function getIdOfAdjacentActivity(Account $account, ?int $activityId, int $time, \SortDirection $direction): ?int
+    {
+        $comparison = $direction === \SortDirection::Ascending ? '>' : '<';
+
         return $this->createQueryBuilder('t')
             ->select('t.id')
-            ->where('(t.time < :time AND t.id != :id)')
-            ->orWhere('(t.time = :time AND t.id < :id)')
-            ->andWhere('t.account = :account')
-            ->setParameter('account', $activity->getAccount())
-            ->setParameter('id', $activity->getId())
-            ->setParameter('time', $activity->getTime())
-            ->orderBy('t.time', \SortDirection::Descending)
-            ->addOrderBy('t.id', \SortDirection::Descending)
+            ->where('t.account = :account')
+            ->andWhere('(t.time ' . $comparison . ' :time AND t.id != :id) OR (t.time = :time AND t.id ' . $comparison . ' :id)')
+            ->setParameter('account', $account)
+            ->setParameter('id', $activityId)
+            ->setParameter('time', $time)
+            ->orderBy('t.time', $direction)
+            ->addOrderBy('t.id', $direction)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult(AbstractQuery::HYDRATE_SINGLE_SCALAR);
