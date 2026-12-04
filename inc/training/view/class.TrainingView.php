@@ -223,7 +223,7 @@ class TrainingView
 
         return [
             'is_shared' => $isShared,
-            'title' => $this->Context->dataview()->titleWithComment(),
+            'title' => $this->Context->titleWithComment(),
             'toolbar_links' => $this->ToolbarLinks,
             'navigation_prev' => $isShared ? '' : $this->navigationLink($this->previousActivityId, 'left'),
             'navigation_next' => $isShared ? '' : $this->navigationLink($this->nextActivityId, 'right'),
