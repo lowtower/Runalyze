@@ -24,7 +24,7 @@ final readonly class RechenspieleShapePlotTimestampMapper
         $result = [];
 
         foreach ($series as $index => $value) {
-            $result[$this->timestampForIndex($startDay, $warmupDays, $index)] = $value;
+            $result[(int) $this->timestampForIndex($startDay, $warmupDays, $index)] = $value;
         }
 
         return $result;
