@@ -26,10 +26,7 @@ TODO: This test needs a deeper look later. It currently fails because the $activ
 
         $activity = new Activity('test', $Context->route(), $Context->trackdata(), true);
 
-        $this->assertInstanceOf(
-            Activity::class,
-            $activity,
-            'Activity constructor should return an instance of Activity'
-        );
+        $this->assertFalse($activity->isEmpty());
+        $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.pauseIcon()', $activity->js());
     }
 }

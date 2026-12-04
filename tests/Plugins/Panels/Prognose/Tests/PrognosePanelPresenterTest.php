@@ -6,6 +6,7 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
@@ -191,7 +192,7 @@ final class PrognosePanelPresenterTest extends TestCase
     private function presenter(
         array $configuration,
         AbstractDistanceUnit $distanceUnit,
-        ?PluginConfigurationStorageInterface $storage = null
+        (PluginConfigurationStorageInterface&Stub)|null $storage = null
     ): PrognosePanelPresenter {
         $storage ??= $this->createStub(PluginConfigurationStorageInterface::class);
         if ($configuration !== []) {

@@ -21,12 +21,14 @@ final class TrainingEffectLevelTest extends \PHPUnit\Framework\TestCase
     public function testInvalidLevelNonNumeric(): void
     {
         $this->expectException(\TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid input to verify runtime validation.)
         TrainingEffectLevel::levelFor(false);
     }
 
     public function testInvalidLevelString(): void
     {
         $this->expectException(\TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid input to verify runtime validation.)
         TrainingEffectLevel::levelFor('foobar');
     }
 

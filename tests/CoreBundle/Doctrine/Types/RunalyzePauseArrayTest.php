@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Doctrine\Types\RunalyzePauseArray;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzePauseArrayTest extends \PHPUnit\Framework\TestCase
 {
     protected RunalyzePauseArray $Type;
@@ -26,11 +27,9 @@ final class RunalyzePauseArrayTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($this->Type->convertToDatabaseValue(new PauseCollection(), $PlatformMockStub));
 
         $nullResult = $this->Type->convertToPHPValue(null, $PlatformMockStub);
-        $this->assertInstanceOf(PauseCollection::class, $nullResult);
         $this->assertTrue($nullResult->isEmpty());
 
         $emptyResult = $this->Type->convertToPHPValue('', $PlatformMockStub);
-        $this->assertInstanceOf(PauseCollection::class, $emptyResult);
         $this->assertTrue($emptyResult->isEmpty());
     }
 

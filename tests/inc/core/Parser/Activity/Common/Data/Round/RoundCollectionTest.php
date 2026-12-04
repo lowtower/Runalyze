@@ -7,6 +7,7 @@ namespace Runalyze\Tests\Parser\Activity\Common\Data\Round;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
 {
     protected RoundCollection $Collection;
@@ -49,7 +50,7 @@ final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
         $this->assertCount(2, $this->Collection);
         $this->assertNotEmpty($this->Collection);
 
-        $this->assertInstanceOf(Round::class, $this->Collection[0]);
+        $this->assertEquals(285, $this->Collection[0]->getDuration());
         $this->assertEquals(260, $this->Collection[1]->getDuration());
     }
 
@@ -74,6 +75,7 @@ final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
     public function testConstructorWithBadTypes(): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        // @phpstan-ignore argument.type (Intentionally invalid collection element to verify runtime validation.)
         new RoundCollection([
             new Round(1.0, 255),
             'foobar',
@@ -83,7 +85,7 @@ final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
     public function testOffsetSetWithBadType(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        // @phpstan-ignore offsetAssign.dimType, offsetAssign.valueType
+        // @phpstan-ignore offsetAssign.valueType (Intentionally invalid round to verify runtime validation.)
         $this->Collection[] = 'foobar';
     }
 

@@ -9,6 +9,7 @@ final class HumidityTest extends \PHPUnit\Framework\TestCase
     public function testNonNumericValue(): void
     {
         $this->expectException(\TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid humidity to verify type enforcement.)
         new Humidity('foobar');
     }
 

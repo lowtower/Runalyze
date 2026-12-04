@@ -28,6 +28,7 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
     {
         $this->expectException(\TypeError::class);
         $Detector = new NightDetector();
+        // @phpstan-ignore argument.type (Intentionally invalid timestamp to verify type enforcement.)
         $Detector->setFrom('invalid', new Coordinate([0.0, 0.0]));
     }
 

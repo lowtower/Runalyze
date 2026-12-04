@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Doctrine\Types\RunalyzeRoundArray;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzeRoundArrayTest extends \PHPUnit\Framework\TestCase
 {
     protected RunalyzeRoundArray $Type;
@@ -26,11 +27,9 @@ final class RunalyzeRoundArrayTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($this->Type->convertToDatabaseValue(new RoundCollection(), $PlatformMockStub));
 
         $nullResult = $this->Type->convertToPHPValue(null, $PlatformMockStub);
-        $this->assertInstanceOf(RoundCollection::class, $nullResult);
         $this->assertTrue($nullResult->isEmpty());
 
         $emptyResult = $this->Type->convertToPHPValue('', $PlatformMockStub);
-        $this->assertInstanceOf(RoundCollection::class, $emptyResult);
         $this->assertTrue($emptyResult->isEmpty());
     }
 

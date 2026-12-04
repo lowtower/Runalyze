@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Validator\Constraints;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints\ContainsDisposableMailAddress;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints\ContainsDisposableMailAddressValidator;
-use Symfony\Component\Validator\Constraint;
 
 final class ContainsDisposableMailAddressTest extends TestCase
 {
@@ -16,13 +15,6 @@ final class ContainsDisposableMailAddressTest extends TestCase
         $constraint = new ContainsDisposableMailAddress();
 
         $this->assertStringContainsString('{{ value }}', $constraint->message);
-    }
-
-    public function testIsInstanceOfSymfonyConstraint(): void
-    {
-        $constraint = new ContainsDisposableMailAddress();
-
-        $this->assertInstanceOf(Constraint::class, $constraint);
     }
 
     public function testValidatedByFollowsNamingConvention(): void

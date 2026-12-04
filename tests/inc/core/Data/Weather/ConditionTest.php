@@ -51,6 +51,7 @@ final class ConditionTest extends \PHPUnit\Framework\TestCase
 
     public function testWrongId(): void
     {
+        // @phpstan-ignore argument.type (Intentionally invalid identifier to verify fallback to unknown.)
         $this->object->set('foobar');
         $this->assertTrue($this->object->isUnknown());
     }

@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics
 use Runalyze\Calculation\Math\SubSegmentMaximization;
 use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class BestSubSegmentsStatisticsTest extends TestCase
 {
     /**
@@ -66,7 +67,10 @@ final class BestSubSegmentsStatisticsTest extends TestCase
 
         $stats = new BestSubSegmentsStatistics($trackdata);
 
-        $this->assertInstanceOf(BestSubSegmentsStatistics::class, $stats);
+        $this->assertSame([], $stats->getDistances());
+        $this->assertSame([], $stats->getTimes());
+        $this->assertNull($stats->getDistanceSegments());
+        $this->assertNull($stats->getTimeSegments());
     }
 
     public function testSetAndGetDistancesToAnalyze(): void

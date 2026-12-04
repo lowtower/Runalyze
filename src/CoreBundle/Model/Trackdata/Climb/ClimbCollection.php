@@ -4,7 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb;
 
-class ClimbCollection implements \Countable, \ArrayAccess
+use ArrayAccess;
+use Countable;
+use InvalidArgumentException;
+use OutOfBoundsException;
+
+/**
+ * @implements ArrayAccess<int, Climb>
+ */
+class ClimbCollection implements Countable, ArrayAccess
 {
     /**
      * @param Climb[] $Elements
@@ -36,25 +44,41 @@ class ClimbCollection implements \Countable, \ArrayAccess
         return count($this->Elements);
     }
 
-    public function offsetExists($offset): bool
+    public function offsetExists(mixed $offset): bool
     {
         return isset($this->Elements[$offset]);
     }
 
+    /**
+     * @throws OutOfBoundsException
+     */
     public function offsetGet(mixed $offset): Climb
     {
+        if (! $this->offsetExists($offset)) {
+            throw new OutOfBoundsException('No climb exists at the requested index.');
+        }
+
         return $this->Elements[$offset];
     }
 
     /**
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public function offsetSet(mixed $offset, mixed $value): void
     {
+        if (! $value instanceof Climb) {
+            throw new InvalidArgumentException('Climb collection does only accept instances of Climb as elements.');
+        }
+
+        if ($offset === null) {
+            $this->add($value);
+            return;
+        }
+
         $this->Elements[$offset] = $value;
     }
 
-    public function offsetUnset($offset): void
+    public function offsetUnset(mixed $offset): void
     {
         unset($this->Elements[$offset]);
     }

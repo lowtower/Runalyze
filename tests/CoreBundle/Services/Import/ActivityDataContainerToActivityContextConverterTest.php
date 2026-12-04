@@ -53,7 +53,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
 
         $this->assertEquals($this->getDefaultAccount(), $activityContext->getAccount());
 
-        $this->assertNotNull($activityContext->getSport());
+        $this->assertEquals($this->getDefaultAccount(), $activityContext->getSport()->getAccount());
         $this->assertNull($activityContext->getActivity()->getType());
         $this->assertNull($activityContext->getRoute());
         $this->assertNull($activityContext->getTrackdata());
@@ -105,8 +105,7 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
 
         $activityContext = $this->Converter->getContextFor($this->Container);
 
-        $this->assertNotNull($activityContext->getSport());
-        $this->assertSame('Swimming', $activityContext->getActivity()->getSport()->getName());
+        $this->assertSame('Swimming', $activityContext->getSport()->getName());
 
         $this->assertNull($activityContext->getActivity()->getType());
         $this->assertEmpty($activityContext->getActivity()->getEquipment());

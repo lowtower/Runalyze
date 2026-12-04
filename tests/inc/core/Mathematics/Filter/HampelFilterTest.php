@@ -27,6 +27,7 @@ final class HampelFilterTest extends \PHPUnit\Framework\TestCase
     public function testNonIntegerWindowWidth(): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        // @phpstan-ignore argument.type (Intentionally non-integer window width to verify runtime validation.)
         new HampelFilter(3.14);
     }
 
