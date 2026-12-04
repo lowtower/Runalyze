@@ -274,7 +274,7 @@ jobs:
           retention-days: 7
 
   production-images:
-    name: Production images (${{ matrix.group }})
+    name: Production images
     needs: build-production-images
     if: >-
       github.event_name == 'workflow_dispatch' ||
