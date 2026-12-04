@@ -104,6 +104,25 @@ class Context
         return $this->RaceResult;
     }
 
+    public function titleByTypeOrSport(): string
+    {
+        $typeId = $this->Activity->typeid();
+
+        if ($typeId === null || $typeId === 0) {
+            return $this->sport()->name();
+        }
+
+        return new Model\Factory($this->accountId())->type($typeId)->name();
+    }
+
+    public function titleWithComment(): string
+    {
+        $label = $this->titleByTypeOrSport();
+        $comment = $this->Activity->title();
+
+        return $comment === '' ? $label : $label . ': ' . $comment;
+    }
+
     public function dataview(): \Runalyze\View\Activity\Dataview
     {
         return $this->Dataview;
