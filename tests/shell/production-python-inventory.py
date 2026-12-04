@@ -27,9 +27,9 @@ def inventory(distributions):
             url = source["url"]
             if not isinstance(url, str) or not re.fullmatch(r"\S+", url):
                 raise ValueError(f"Invalid source URL for {name}")
-            records[canonical] = f"{name} @ {url}"
+            records[canonical] = f"{canonical} @ {url}"
         else:
-            records[canonical] = f"{name}=={version}"
+            records[canonical] = f"{canonical}=={version}"
     if not records:
         raise ValueError("Empty Python distribution inventory")
     if "pip" in records:
