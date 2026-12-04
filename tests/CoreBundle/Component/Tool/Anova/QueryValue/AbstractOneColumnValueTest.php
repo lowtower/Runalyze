@@ -25,6 +25,7 @@ final class TestableOneColumnValue extends AbstractOneColumnValue
     }
 }
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class AbstractOneColumnValueTest extends TestCase
 {
     public function testAddSelectionToQueryAddsSelectWithAliasColumnAndAsName(): void
