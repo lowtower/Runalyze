@@ -171,10 +171,9 @@ class DefaultController extends AbstractPluginsAwareController
         if ($form->isSubmitted() && $form->isValid()) {
             $registration = new Registration($this->doctrine->getManager(), $passwordEncoder);
             $registration->setAccount($account);
-            $formdata = $request->request->all($form->getName());
 
             $registration->setLocale($request->getLocale());
-            $registration->setTimezoneByName($formdata['textTimezone']);
+            $registration->setTimezoneByName((string) $form->get('textTimezone')->getData());
 
             if (! $this->parameterBag->get('app.user_disable_account_activation')) {
                 $registration->requireAccountActivation();

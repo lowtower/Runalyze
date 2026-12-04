@@ -1,4 +1,4 @@
-"""Exercise the Vite-built password reveal module in Chromium."""
+"""Exercise the Vite-built registration modules in Chromium."""
 import json
 import subprocess
 import sys
@@ -25,6 +25,15 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     try {
+        const timezone = document.querySelector('[data-registration-timezone]');
+        if (timezone.value !== window.expectedTimezone) {
+            throw new Error('Unexpected detected timezone: ' + timezone.value);
+        }
+        if (document.getElementById('prefilled-timezone').value !== 'Asia/Tokyo' ||
+            document.getElementById('unrelated-timezone').value !== '') {
+            throw new Error('Unrelated or prefilled timezone changed');
+        }
+
         assertType('password', 'initial state');
         pointer(control, 'pointerdown', 2);
         assertType('password', 'secondary button');
@@ -80,22 +89,33 @@ def main():
         '<span role="button" tabindex="0" data-password-reveal="registration_plainPassword">Reveal</span>'
         '<input type="password" id="unrelated">'
         '<span data-password-reveal="missing">Missing target</span>'
+        '<input type="hidden" data-registration-timezone name="registration[textTimezone]">'
+        '<input type="hidden" data-registration-timezone id="prefilled-timezone" value="Asia/Tokyo">'
+        '<input type="hidden" id="unrelated-timezone">'
         '<pre id="result">pending</pre>'
-        + tags + '<script>' + TEST_SCRIPT + '</script>'
     )
-    with tempfile.TemporaryDirectory() as temp:
-        directory = Path(temp)
-        page = directory / "password-reveal.html"
-        page.write_text(fixture, encoding="utf-8")
-        completed = subprocess.run(
-            [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
-             "--dump-dom", page.as_uri()],
-            capture_output=True, text=True, timeout=60, check=True
-        )
-        if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(completed.stdout + "\n" + completed.stderr)
-    print("Vite password reveal interaction checks passed.")
+    scenarios = {
+        "native": "window.expectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;",
+        "missing": "window.expectedTimezone = ''; Intl.DateTimeFormat = () => ({resolvedOptions: () => ({})});",
+        "unavailable": "window.expectedTimezone = ''; Intl.DateTimeFormat = () => { throw new Error('Unavailable'); };",
+    }
+    for name, setup in scenarios.items():
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            page = directory / "registration.html"
+            page.write_text(
+                fixture + '<script>' + setup + '</script>' + tags + '<script>' + TEST_SCRIPT + '</script>',
+                encoding="utf-8"
+            )
+            completed = subprocess.run(
+                [browser, "--headless", "--disable-gpu", "--no-sandbox",
+                 "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+                 "--dump-dom", page.as_uri()],
+                capture_output=True, text=True, timeout=60, check=True
+            )
+            if '<pre id="result">passed</pre>' not in completed.stdout:
+                raise AssertionError(name + "\n" + completed.stdout + "\n" + completed.stderr)
+    print("Vite registration timezone and password reveal interaction checks passed.")
 
 
 if __name__ == "__main__":

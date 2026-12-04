@@ -1,12 +1,6 @@
 {% extends "login/base.html.twig" %}
 
 {% block form %}
-<script type="text/javascript">
-$(function(){
-document.getElementById("registration_textTimezone").value = moment.tz.guess();
-});
-
-</script>
 <style>.input-with-unit input { padding-right: 2px; } .input-with-unit .input-unit:hover { color: inherit; } .input-unit { cursor: pointer; }</style>
 
     {{ form_start(form) }}
@@ -33,6 +27,7 @@ document.getElementById("registration_textTimezone").value = moment.tz.guess();
         {% do form.plainPassword.setRendered %}
     </div>
 
+    {{ form_widget(form.textTimezone, {'attr': {'data-registration-timezone': ''}}) }}
     {{ form_rest(form) }}
 
     <div class="c">

@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Account;
 use Doctrine\Persistence\ObjectManager;
 use Doctrine\Persistence\ObjectRepository;
 use Exception;
+use IntlTimeZone;
 use InvalidArgumentException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -62,8 +63,39 @@ class Registration
         try {
             $this->Account->setTimezone(Timezone::getEnumByOriginalName($timezoneName));
         } catch (InvalidArgumentException) {
-            $this->Account->setTimezone(Timezone::getEnumByOriginalName(date_default_timezone_get()));
+            $this->Account->setTimezone(
+                $this->findTimezoneByAlias($timezoneName) ?? Timezone::getEnumByOriginalName(date_default_timezone_get())
+            );
         }
+    }
+
+    private function findTimezoneByAlias(string $timezoneName): ?int
+    {
+        $identifiers = IntlTimeZone::createEnumeration();
+
+        if ($identifiers === false) {
+            return null;
+        }
+
+        $knownIdentifiers = array_fill_keys(iterator_to_array($identifiers, false), true);
+
+        if (! isset($knownIdentifiers[$timezoneName])) {
+            return null;
+        }
+
+        $canonical = IntlTimeZone::getCanonicalID($timezoneName);
+
+        if ($canonical === false) {
+            return null;
+        }
+
+        foreach (Timezone::getMapping() as $name) {
+            if (isset($knownIdentifiers[$name]) && IntlTimeZone::getCanonicalID($name) === $canonical) {
+                return Timezone::getEnumByOriginalName($name);
+            }
+        }
+
+        return null;
     }
 
     public function setLocale(string $locale): void

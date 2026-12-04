@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
+use Runalyze\Parameter\Application\Timezone;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -89,6 +90,49 @@ final class RegistrationTest extends KernelTestCase
             ->setLocale('de');
 
         $this->assertSame('de', $account->getLanguage());
+    }
+
+    #[DataProvider('browserTimezones')]
+    public function testSetTimezoneByNameAcceptsBrowserIdentifiers(string $name, int $expected): void
+    {
+        $account = $this->createAccount();
+
+        $this->createRegistration($account)
+            ->setTimezoneByName($name);
+
+        $this->assertSame($expected, $account->getTimezone());
+    }
+
+    public static function browserTimezones(): iterable
+    {
+        yield 'Berlin' => ['Europe/Berlin', Timezone::BERLIN];
+        yield 'New York' => ['America/New_York', Timezone::NEW_YORK];
+        yield 'Kolkata' => ['Asia/Kolkata', Timezone::KOLKATA];
+        yield 'Calcutta alias' => ['Asia/Calcutta', Timezone::KOLKATA];
+        yield 'UTC' => ['UTC', Timezone::UTC];
+    }
+
+    #[DataProvider('unrecognizedTimezones')]
+    public function testSetTimezoneByNameFallsBackToServerTimezone(string $name): void
+    {
+        $account = $this->createAccount();
+        $previousTimezone = date_default_timezone_get();
+
+        try {
+            date_default_timezone_set('Europe/Berlin');
+            $this->createRegistration($account)
+                ->setTimezoneByName($name);
+
+            $this->assertSame(Timezone::BERLIN, $account->getTimezone());
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
+    }
+
+    public static function unrecognizedTimezones(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'invalid' => ['Not/A_Timezone'];
     }
 
     public function testSetPasswordStoresHashThatMatchesTheGivenPassword(): void
