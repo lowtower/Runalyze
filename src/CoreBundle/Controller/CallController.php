@@ -19,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -34,7 +33,6 @@ class CallController extends AbstractController
     public function __construct(
         private TokenStorageInterface $tokenStorage,
         private ParameterBagInterface $parameterBag,
-        private RequestStack $requestStack,
         private ConfigurationUpdater $configurationUpdater,
         private PluginInstallationManager $pluginInstallationManager,
         private PluginSettingsProvider $pluginSettingsProvider,
@@ -47,15 +45,22 @@ class CallController extends AbstractController
      */
     #[Route(path: '/call/call.DataBrowser.display.php', methods: ['GET'])]
     #[Route(path: 'databrowser', name: 'databrowser', methods: ['GET'])]
-    public function dataBrowserAction(SharedActivityUrlGenerator $sharedActivityUrls): Response
-    {
+    public function dataBrowserAction(
+        Request $request,
+        SharedActivityUrlGenerator $sharedActivityUrls,
+        ?Account $account = null
+    ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
+        $accountId = $account?->getId();
+        if ($accountId === null) {
+            throw $this->createAccessDeniedException();
+        }
 
         new Frontend($this->tokenStorage, $this->parameterBag);
 
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser()->templateData($sharedActivityUrls));
+        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all())->templateData($sharedActivityUrls));
 
-        return $this->legacyContentResponseFactory->create($dataBrowserContent, $this->requestStack->getCurrentRequest());
+        return $this->legacyContentResponseFactory->create($dataBrowserContent, $request);
     }
 
     /**
