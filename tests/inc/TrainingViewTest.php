@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Factory;
+use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Util\LocalTime;
@@ -131,13 +131,7 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testThatTheSharedActivityViewOmitsThePrivateToolbarAndNavigation(): void
     {
-        $request = SymfonyRequest::create('/shared/training');
-        $request->attributes->set(SharedAthleteRequest::ACCOUNT_ID_ATTRIBUTE, self::ACCOUNT_ID);
-
-        $requestStack = new RequestStack([$request]);
-        Request::setRequestStack($requestStack);
-
-        $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+        $data = $this->trainingViewFor(self::TRAINING_ID, isShared: true)->templateData();
 
         $this->assertTrue($data['is_shared']);
 
@@ -147,6 +141,28 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertSame('', $data['navigation_next']);
 
         $this->assertThatSectionsProvideTheOverviewRow($data);
+    }
+
+    public function testTheMapPrivacySettingAppliesToTheSharedView(): void
+    {
+        $routePrivacy = \Runalyze\Configuration::Privacy()->RoutePrivacy();
+        $previousValue = $routePrivacy->value();
+        $shared = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true);
+        $private = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID);
+
+        try {
+            $routePrivacy->set(ActivityRoutePrivacy::NEVER);
+            $this->assertTrue($shared->hideMap());
+            $this->assertFalse($private->hideMap());
+
+            $routePrivacy->set(ActivityRoutePrivacy::RACE);
+            $this->assertTrue($shared->hideMap());
+
+            $routePrivacy->set(ActivityRoutePrivacy::ALWAYS);
+            $this->assertFalse($shared->hideMap());
+        } finally {
+            $routePrivacy->set($previousValue);
+        }
     }
 
     #[DataProvider('fitThresholds')]
@@ -250,9 +266,9 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertGreaterThan(0, $rowsWithBoxedValues, 'At least one row with boxed values must be part of the sections.');
     }
 
-    private function trainingViewFor(int $trainingId): TrainingView
+    private function trainingViewFor(int $trainingId, bool $isShared = false): TrainingView
     {
-        return new TrainingView(new \Runalyze\View\Activity\Context($trainingId, self::ACCOUNT_ID));
+        return new TrainingView(new \Runalyze\View\Activity\Context($trainingId, self::ACCOUNT_ID, $isShared));
     }
 
     /**

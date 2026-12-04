@@ -37,7 +37,7 @@ class TrainingView
 
     private function initToolbarLinks(): void
     {
-        if (Request::isOnSharedPage()) {
+        if ($this->Context->isShared()) {
             return;
         }
 
@@ -217,7 +217,7 @@ class TrainingView
      */
     public function templateData(): array
     {
-        $isShared = Request::isOnSharedPage();
+        $isShared = $this->Context->isShared();
 
         return [
             'is_shared' => $isShared,
