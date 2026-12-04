@@ -26,7 +26,7 @@ class UpdateController extends AbstractController
     ) {}
 
     #[Route(path: '/update', name: 'update', methods: ['GET', 'POST'], condition: "'%app.update_disabled%' == 'no'")]
-    public function updateAction($entity_manager = 'default'): Response
+    public function updateAction(string $entity_manager = 'default'): Response
     {
         $output = new BufferedOutput();
         $application = new Application($this->kernel);

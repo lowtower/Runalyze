@@ -44,7 +44,7 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
     /**
      * @param string|string[] $language language key(s)
      * @param bool $excluded if set, all but given languages will be selected
-     * @return array account ids
+     * @return list<int|numeric-string> account ids
      */
     public function findAllByLanguage(string|array $language, bool $excluded = false): array
     {
@@ -118,6 +118,9 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
         return $query->getSingleScalarResult();
     }
 
+    /**
+     * @return list<int|numeric-string> Deleted account IDs.
+     */
     public function deleteNotActivatedAccounts(int $days = 7): array
     {
         $minimumAge = time() - $days * 86400;
@@ -139,6 +142,9 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
         return $deletedAccounts;
     }
 
+    /**
+     * @param array<string, mixed> $criteria
+     */
     public function existsOneWith(array $criteria): bool
     {
         return $this->findOneBy($criteria) !== null;
