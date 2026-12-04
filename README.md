@@ -340,7 +340,7 @@ Please notice:
 
 ## Development environment
 
-See [Docker/Podman development configuration](docker/README.md) for local environment overrides and database configuration.
+See [Docker development configuration](docker/README.md) for local environment overrides and database configuration.
 
 ## Database migration
 
