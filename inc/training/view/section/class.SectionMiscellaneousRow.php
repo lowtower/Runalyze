@@ -13,6 +13,7 @@ use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
+use Runalyze\Model\Factory;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\View;
@@ -87,13 +88,15 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
     protected function setBoxedValues()
     {
+        $factory = new Factory($this->Context->accountId());
+
         $this->addDateAndTime();
         $this->addRPE();
         $this->addCadenceAndPower();
         $this->addStrokeandSwolf();
         $this->addWeather();
-        $this->addTags();
-        $this->addEquipment();
+        $this->addTags($factory);
+        $this->addEquipment($factory);
         $this->addTrainingPartner();
         $this->addSmo2AndThb();
         $this->addTotalCycles();
@@ -249,14 +252,14 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function addEquipment()
+    protected function addEquipment(Factory $factory): void
     {
         $Types = [];
-        $Factory = new \Runalyze\Model\Factory(SessionAccountHandler::getId());
-        $Equipment = $Factory->equipmentForActivity($this->Context->activity()->id());
+        $Equipment = $factory->equipmentForActivity($this->Context->activity()->id());
 
         foreach ($Equipment as $Object) {
-            $Link = $this->Context->isShared() ? $Object->name() : SearchLink::to('equipmentid', $Object->id(), $Object->name());
+            $name = htmlspecialchars($Object->name());
+            $Link = $this->Context->isShared() ? $name : SearchLink::to('equipmentid', $Object->id(), $name);
 
             if (isset($Types[$Object->typeid()])) {
                 $Types[$Object->typeid()][] = $Link;
@@ -266,23 +269,23 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         foreach ($Types as $typeid => $links) {
-            $Type = $Factory->equipmentType($typeid);
+            $Type = $factory->equipmentType($typeid);
 
-            $Value = new BoxedValue(implode(', ', $links), '', $Type->name());
+            $Value = new BoxedValue(implode(', ', $links), '', htmlspecialchars($Type->name()));
             $Value->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $Value;
         }
     }
 
-    protected function addTags()
+    protected function addTags(Factory $factory): void
     {
         $Links = [];
-        $Factory = new \Runalyze\Model\Factory(SessionAccountHandler::getId());
-        $SelectedTags = $Factory->tagForActivity($this->Context->activity()->id());
+        $SelectedTags = $factory->tagForActivity($this->Context->activity()->id());
 
         foreach ($SelectedTags as $Object) {
-            $Links[] = $this->Context->isShared() ? '#' . $Object->tag() : SearchLink::to('tagid', $Object->id(), '#' . $Object->tag());
+            $tag = '#' . htmlspecialchars($Object->tag());
+            $Links[] = $this->Context->isShared() ? $tag : SearchLink::to('tagid', $Object->id(), $tag);
         }
 
         if ($Links !== []) {
