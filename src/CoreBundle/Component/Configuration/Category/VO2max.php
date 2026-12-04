@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Configuration\Category\VO2max as LegacyVO2max;
+
+/**
+ * @extends AbstractCategory<LegacyVO2max>
+ */
 class VO2max extends AbstractCategory
 {
     /**
@@ -71,6 +76,6 @@ class VO2max extends AbstractCategory
 
     protected function getLegacyCategoryName(): string
     {
-        return \Runalyze\Configuration\Category\VO2max::class;
+        return LegacyVO2max::class;
     }
 }

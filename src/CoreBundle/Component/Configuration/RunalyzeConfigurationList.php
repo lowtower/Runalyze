@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 use InvalidArgumentException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\AbstractCategory;
+use Runalyze\Configuration\Category as LegacyCategory;
 
 class RunalyzeConfigurationList extends ConfigurationList
 {
@@ -14,7 +15,7 @@ class RunalyzeConfigurationList extends ConfigurationList
     protected array $CategoryMap;
 
     /**
-     * @var AbstractCategory[]
+     * @var array<string, AbstractCategory<LegacyCategory>>
      */
     protected array $CategoryPool = [];
 
@@ -75,7 +76,7 @@ class RunalyzeConfigurationList extends ConfigurationList
     protected function loadDefaultVariablesFromCategories(): void
     {
         foreach ($this->CategoryMap as $categoryKey => $className) {
-            /** @var AbstractCategory $category */
+            /** @var AbstractCategory<LegacyCategory> $category */
             $category = new $className();
 
             foreach ($category->getDefaultVariables() as $key => $defaultValue) {
@@ -85,12 +86,12 @@ class RunalyzeConfigurationList extends ConfigurationList
     }
 
     /**
-     * @return Category\AbstractCategory This category is not persistent, it's created on each call.
+     * @return AbstractCategory<LegacyCategory>
      *
      * @throws InvalidArgumentException if the category name is not mapped in CategoryMap
      * @throws LogicException if the mapped class does not exist or does not extend AbstractCategory
      */
-    protected function getCategory(string $categoryName): Category\AbstractCategory
+    protected function getCategory(string $categoryName): AbstractCategory
     {
         if (! isset($this->CategoryPool[$categoryName])) {
             if (! isset($this->CategoryMap[$categoryName])) {

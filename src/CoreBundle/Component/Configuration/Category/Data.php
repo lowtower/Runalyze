@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Configuration\Category\Data as LegacyData;
+
+/**
+ * @extends AbstractCategory<LegacyData>
+ */
 class Data extends AbstractCategory
 {
     /**
@@ -65,6 +70,6 @@ class Data extends AbstractCategory
 
     protected function getLegacyCategoryName(): string
     {
-        return \Runalyze\Configuration\Category\Data::class;
+        return LegacyData::class;
     }
 }
