@@ -30,8 +30,11 @@ final class NonMatchingArraySizeFilterTest extends \PHPUnit\Framework\TestCase
 
     public function testEmptyContainer(): void
     {
-        $result = $this->Filter->filter($this->Container);
-        $this->assertNull($result, 'filter() should return null for empty container');
+        $before = clone $this->Container->ContinuousData;
+
+        $this->Filter->filter($this->Container);
+
+        $this->assertEquals($before, $this->Container->ContinuousData);
     }
 
     public function testExampleWithoutAnyNonMatchingArraySizes(): void
