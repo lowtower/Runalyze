@@ -349,10 +349,10 @@ final class EntityTest extends TestCase
     {
         $entity = new EntityTestDouble();
 
-        // Must not throw, even though "unknown" is not a declared property.
+        $before = $entity->completeData();
         $entity->callEnsureNumericValue('unknown', 0);
 
-        $this->assertTrue(true);
+        $this->assertSame($before, $entity->completeData());
     }
 
     public function testEnsureNullIfEmptyConvertsEmptyStringToNull(): void
