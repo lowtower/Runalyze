@@ -368,10 +368,13 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testRegisterActionRendersTheRegistrationFormWhenRegistrationIsEnabled(): void
     {
-        $this->Client->request('GET', '/en/register');
+        $crawler = $this->Client->request('GET', '/en/register');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('name="registration"', (string) $this->Client->getResponse()->getContent());
+        $this->assertCount(1, $crawler->filter('form[name="registration"]'));
+        $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
+        $this->assertCount(1, $crawler->filter('[data-password-reveal="registration_plainPassword"]'));
+        $this->assertStringNotContainsString('moment.tz.guess()', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testDashboardActionRequiresAuthentication(): void
