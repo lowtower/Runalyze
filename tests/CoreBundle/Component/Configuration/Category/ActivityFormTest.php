@@ -12,7 +12,9 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
 {
     public function testLegacyCategoryReceivesConfiguredValues(): void
     {
-        $config = new ActivityForm(['TRAINING_LOAD_WEATHER' => 'false']);
+        $config = new ActivityForm([
+            'TRAINING_LOAD_WEATHER' => 'false',
+        ]);
 
         $legacy = $config->getLegacyCategory();
 
