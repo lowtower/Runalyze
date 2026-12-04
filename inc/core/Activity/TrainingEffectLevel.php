@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Runalyze\Activity;
 
 use Runalyze\Common\Enum\AbstractEnum;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Enum for training effect levels
@@ -64,14 +66,16 @@ class TrainingEffectLevel extends AbstractEnum
      * @throws \InvalidArgumentException
      * @codeCoverageIgnore
      */
-    public static function label(int $enum): string
+    public static function label(int $enum, ?TranslatorInterface $translator = null): string
     {
+        $translator ??= TranslatorRegistry::translator();
+
         return match ($enum) {
-            self::EASY => __('Easy'),
-            self::MAINTAINING => __('Maintaining workout'),
-            self::IMPROVING => __('Improving Fitness'),
-            self::HIGHLY_IMPROVING => __('Highly Improving'),
-            self::OVERREACHING => __('Overreaching'),
+            self::EASY => $translator->trans('Easy'),
+            self::MAINTAINING => $translator->trans('Maintaining workout'),
+            self::IMPROVING => $translator->trans('Improving Fitness'),
+            self::HIGHLY_IMPROVING => $translator->trans('Highly Improving'),
+            self::OVERREACHING => $translator->trans('Overreaching'),
             default => throw new \InvalidArgumentException(sprintf('Provided level %u is invalid.', $enum)),
         };
     }
@@ -81,14 +85,16 @@ class TrainingEffectLevel extends AbstractEnum
      * @throws \InvalidArgumentException
      * @codeCoverageIgnore
      */
-    public static function description(int $enum): string
+    public static function description(int $enum, ?TranslatorInterface $translator = null): string
     {
+        $translator ??= TranslatorRegistry::translator();
+
         return match ($enum) {
-            self::EASY => __('Helps recovery (short activities). Improves endurance with longer activities (more than 40 minutes).'),
-            self::MAINTAINING => __('Maintains your aerobic fitness.'),
-            self::IMPROVING => __('Improves your aerobic fitness if repeated as part of your weekly training program.'),
-            self::HIGHLY_IMPROVING => __('Highly improves your aerobic fitness if repeated 1-2 times per week with adequate recovery time.'),
-            self::OVERREACHING => __('Causes temporary overload with high improvement. Train up to this number with extreme care. Requires additional recovery days.'),
+            self::EASY => $translator->trans('Helps recovery (short activities). Improves endurance with longer activities (more than 40 minutes).'),
+            self::MAINTAINING => $translator->trans('Maintains your aerobic fitness.'),
+            self::IMPROVING => $translator->trans('Improves your aerobic fitness if repeated as part of your weekly training program.'),
+            self::HIGHLY_IMPROVING => $translator->trans('Highly improves your aerobic fitness if repeated 1-2 times per week with adequate recovery time.'),
+            self::OVERREACHING => $translator->trans('Causes temporary overload with high improvement. Train up to this number with extreme care. Requires additional recovery days.'),
             default => throw new \InvalidArgumentException(sprintf('Provided level %u is invalid.', $enum)),
         };
     }

@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Type\HeartRateType;
 use Runalyze\Profile\View\DataBrowserRowProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -17,15 +18,21 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Type>
  */
 class SportTypeType extends AbstractType
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected TokenStorageInterface $TokenStorageInterface
-    ) {}
+        protected TokenStorageInterface $TokenStorageInterface,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @throws RuntimeException if no account is associated with the current security token
@@ -74,7 +81,7 @@ class SportTypeType extends AbstractType
                 'label' => 'Quality session',
             ])
             ->add('displayMode', ChoiceType::class, [
-                'choices' => DataBrowserRowProfile::getChoices(),
+                'choices' => DataBrowserRowProfile::getChoices($this->translator),
                 'choice_translation_domain' => false,
                 'label' => 'Calendar view',
             ]);

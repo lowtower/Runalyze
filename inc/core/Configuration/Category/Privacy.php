@@ -32,7 +32,7 @@ class Privacy extends \Runalyze\Configuration\Category
         $this->createHandle('TRAINING_LIST_PUBLIC', new Boolean(false));
         $this->createHandle('TRAINING_LIST_ALL', new Boolean(false));
         $this->createHandle('TRAINING_LIST_STATISTICS', new Boolean(false));
-        $this->createHandle('TRAINING_MAP_PUBLIC_MODE', new ActivityRoutePrivacy());
+        $this->createHandle('TRAINING_MAP_PUBLIC_MODE', new ActivityRoutePrivacy($this->translator));
     }
 
     public function listIsPublic(): bool
@@ -65,28 +65,28 @@ class Privacy extends \Runalyze\Configuration\Category
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset(__('Privacy'));
+        $Fieldset = new Fieldset($this->translator->trans('Privacy'));
 
-        $Fieldset->addInfo(__('You can define the default privacy of new activities by sport type in the associated sport configuration.'));
+        $Fieldset->addInfo($this->translator->trans('You can define the default privacy of new activities by sport type in the associated sport configuration.'));
 
         $Fieldset->addHandle($this->handle('TRAINING_LIST_PUBLIC'), [
-            'label' => __('Public athlete page: active'),
-            'tooltip' => __('If activated: Everyone can see a list of all your (public) activities.'),
+            'label' => $this->translator->trans('Public athlete page: active'),
+            'tooltip' => $this->translator->trans('If activated: Everyone can see a list of all your (public) activities.'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_LIST_ALL'), [
-            'label' => __('Public athlete page: private workouts'),
-            'tooltip' => __('If activated: Display a summary for each private activity in the public activity list.'),
+            'label' => $this->translator->trans('Public athlete page: private workouts'),
+            'tooltip' => $this->translator->trans('If activated: Display a summary for each private activity in the public activity list.'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_LIST_STATISTICS'), [
-            'label' => __('Public athlete page: general statistics'),
-            'tooltip' => __('Show some general statistics above the activity list'),
+            'label' => $this->translator->trans('Public athlete page: general statistics'),
+            'tooltip' => $this->translator->trans('Show some general statistics above the activity list'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_MAP_PUBLIC_MODE'), [
-            'label' => __('Public activities: show map'),
-            'tooltip' => __('You can hide the map for public activities'),
+            'label' => $this->translator->trans('Public activities: show map'),
+            'tooltip' => $this->translator->trans('You can hide the map for public activities'),
         ]);
 
         return $Fieldset;

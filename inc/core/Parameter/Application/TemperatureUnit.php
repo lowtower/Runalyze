@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Temperature Unit
  * @author Hannes Christiansen
@@ -27,15 +30,20 @@ class TemperatureUnit extends \Runalyze\Parameter\Select
      */
     public const string FAHRENHEIT = '°F';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct(string $default = self::CELSIUS)
-    {
+    public function __construct(
+        string $default = self::CELSIUS,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($default, [
             'options' => [
-                self::CELSIUS => __('Celsius (°C)'),
-                self::FAHRENHEIT => __('Fahrenheit (°F)'),
+                self::CELSIUS => $this->translator->trans('Celsius (°C)'),
+                self::FAHRENHEIT => $this->translator->trans('Fahrenheit (°F)'),
             ],
         ]);
     }

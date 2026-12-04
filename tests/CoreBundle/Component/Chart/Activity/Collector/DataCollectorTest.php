@@ -90,7 +90,7 @@ final class DataCollectorTest extends TestCase
             $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $interpolate);
 
             $this->assertSame(DataCollector::X_AXIS_TIME, $collector->xAxis());
-            $this->assertSame($expected, new TrackChartData()->points($collector));
+            $this->assertSame($expected, new TrackChartData(new \Runalyze\Tests\Fake\FakeTranslator())->points($collector));
         } finally {
             $precision->setFromString($previousPrecision);
             $configuration->setValues([

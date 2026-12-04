@@ -150,7 +150,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForMonday(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::MONDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::MONDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
 
@@ -160,7 +160,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSunday(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::SUNDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
 
@@ -170,7 +170,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSundayThatWasABug(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::SUNDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
 
         $today = mktime(0, 0, 0, 10, 25, 2015);
         $end = mktime(23, 59, 50, 10, 31, 2015);

@@ -44,7 +44,7 @@ final class TrainingViewTest extends DatabaseTestCase
 
         // Normally done by Frontend::defineConsts() for every request.
         EffectiveVO2maxCorrector::setGlobalFactor(
-            \Runalyze\Configuration::Data()->vo2maxCorrectionFactor()
+            \Runalyze\Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->vo2maxCorrectionFactor()
         );
 
         $this->clearLegacyCaches();

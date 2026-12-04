@@ -22,7 +22,7 @@ final class FileImportResultCollectionTest extends TestCase
         $collection[] = new FileImportResult([], 'b.foo', 'a.foo');
         $collection[] = new FileImportResult([], 'a.bar', 'b.bar');
         $collection[] = new FileImportResult([
-            new ActivityDataContainer(), new ActivityDataContainer(), new ActivityDataContainer(),
+            new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator()), new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator()), new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator()),
         ], 'b.bar', 'b.bar');
         $collection[] = new FileImportResult([], 'c.bar', 'c.bar');
         unset($collection[4]);
@@ -52,7 +52,7 @@ final class FileImportResultCollectionTest extends TestCase
     {
         $containers = [];
         for ($i = 0; $i < $numberOfContainers; ++$i) {
-            $containers[] = new ActivityDataContainer();
+            $containers[] = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
         }
 
         return new FileImportResult($containers, $fileName, $originalFileName);
@@ -129,7 +129,7 @@ final class FileImportResultCollectionTest extends TestCase
 
     public function testGetTotalNumberOfActivitiesIgnoresFailedResults(): void
     {
-        $failed = new FileImportResult([new ActivityDataContainer()], 'a.gpx', 'a.gpx', new ParserException('boom'));
+        $failed = new FileImportResult([new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator())], 'a.gpx', 'a.gpx', new ParserException('boom'));
         $collection = new FileImportResultCollection([$failed, $this->makeResult('b.gpx', 'b.gpx', 1)]);
 
         $this->assertSame(1, $collection->getTotalNumberOfActivities());

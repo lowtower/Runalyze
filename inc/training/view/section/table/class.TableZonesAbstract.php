@@ -7,6 +7,8 @@
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display zones
@@ -25,9 +27,13 @@ abstract class TableZonesAbstract
 
     private string $TitlePercent = ''; // #TSC
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected \Runalyze\View\Activity\Context $Context
+        protected \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if ($this->Context->trackdata()->has(Runalyze\Model\Trackdata\Entity::TIME)) {
             $this->initData();
             $this->convertData();
@@ -116,19 +122,19 @@ abstract class TableZonesAbstract
     {
         $header = [
             [
-                'content' => __('Zone'),
+                'content' => $this->translator->trans('Zone'),
                 'style' => '',
             ],
             [
-                'content' => '% ' . __($this->TitlePercent),
+                'content' => '% ' . $this->translator->trans($this->TitlePercent),
                 'style' => 'text-align: left;',
             ], // #TSC set the table column title
             [
-                'content' => __('Time'),
+                'content' => $this->translator->trans('Time'),
                 'style' => '',
             ],
             [
-                'content' => __('Distance'),
+                'content' => $this->translator->trans('Distance'),
                 'style' => '',
             ],
         ];

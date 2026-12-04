@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 final readonly class PrognoseCalculatorResultTableRenderer
 {
     public function __construct(
-        private Environment $twig
+        private Environment $twig,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -21,13 +23,13 @@ final readonly class PrognoseCalculatorResultTableRenderer
             'prognoses' => $prognoses,
             'is_valid' => $isValid,
             'headings' => [
-                'distance' => __('Distance'),
-                'prognosis' => __('Prognosis'),
-                'pace' => __('Pace'),
-                'difference' => __('Difference'),
-                'personal_best' => __('Personal best'),
-                'date' => __('Date'),
-                'invalid_input' => __('Your input is invalid'),
+                'distance' => $this->translator->trans('Distance'),
+                'prognosis' => $this->translator->trans('Prognosis'),
+                'pace' => $this->translator->trans('Pace'),
+                'difference' => $this->translator->trans('Difference'),
+                'personal_best' => $this->translator->trans('Personal best'),
+                'date' => $this->translator->trans('Date'),
+                'invalid_input' => $this->translator->trans('Your input is invalid'),
             ],
         ]);
     }

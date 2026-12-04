@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Language;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Timezone;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -16,12 +17,21 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Account>
  */
 class AccountType extends AbstractType
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -46,7 +56,7 @@ class AccountType extends AbstractType
                 'label' => 'Timezone',
             ])
             ->add('gender', ChoiceType::class, [
-                'choices' => Gender::getChoices(),
+                'choices' => Gender::getChoices($this->translator),
                 'choice_translation_domain' => false,
             ])
             ->add('birthyear', IntegerType::class, [

@@ -7,8 +7,11 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
+use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Linker;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row: Route
@@ -18,12 +21,22 @@ use Runalyze\View\Activity\Linker;
  */
 class SectionRouteRowElevation extends TrainingViewSectionRow
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $translator);
+    }
+
     protected function setPlot()
     {
-        $this->Plot = new TerrainChartFactory()->create(
+        $this->Plot = new TerrainChartFactory($this->translator)->create(
             $this->Context,
-            Configuration::General()->distanceUnitSystem(),
-            Configuration::ActivityView()->smoothCurves()
+            Configuration::General($this->translator)->distanceUnitSystem(),
+            Configuration::ActivityView($this->translator)->smoothCurves()
         );
     }
 
@@ -52,7 +65,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     {
         if ($this->Context->activity()->distance() > 0 || $this->Context->activity()->elevation() > 0) {
             if ($this->Context->activity()->distance() > 0) {
-                $this->BoxedValues[] = new Box\Distance($this->Context);
+                $this->BoxedValues[] = new Box\Distance($this->Context, $this->translator);
             }
 
             $this->BoxedValues[] = new Box\Elevation($this->Context);
@@ -61,10 +74,10 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
 
             if ($this->Context->activity()->elevation() > 0) {
                 if ($this->Context->activity()->distance() > 0) {
-                    $this->BoxedValues[] = new Box\Gradient($this->Context);
+                    $this->BoxedValues[] = new Box\Gradient($this->Context, $this->translator);
                 }
 
-                $this->BoxedValues[] = new Box\ElevationUpDown($this->Context);
+                $this->BoxedValues[] = new Box\ElevationUpDown($this->Context, $this->translator);
             }
         }
     }
@@ -75,13 +88,13 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
             $this->BoxedValues[] = new BoxedValue(
                 number_format($this->Context->activity()->climbScore(), 1),
                 '',
-                __('Climb Score')
+                $this->translator->trans('Climb Score')
             );
 
             $this->BoxedValues[] = new BoxedValue(
                 (string) round(100 * $this->Context->activity()->percentageHilly()),
                 '&#37;',
-                __('Percentage hilly')
+                $this->translator->trans('Percentage hilly')
             );
         }
     }
@@ -92,7 +105,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     protected function addCourse()
     {
         if ($this->Context->route()->name() !== '') {
-            $PathBox = new BoxedValue($this->Context->route()->name(), '', __('Course'));
+            $PathBox = new BoxedValue($this->Context->route()->name(), '', $this->translator->trans('Course'));
             $PathBox->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $PathBox;
@@ -103,20 +116,20 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     {
         $this->Footer = '';
 
-        $Linker = new Linker($this->Context->activity());
+        $Linker = new Linker($this->Context->activity(), $this->translator);
 
         if ($this->Context->activity()->climbScore() !== null) {
-            $this->Footer .= HTML::info(Ajax::window('<a href="' . $Linker->urlToClimbScore() . '">' . __('Climb Score view') . '</a>', 'normal'));
+            $this->Footer .= HTML::info(Ajax::window('<a href="' . $Linker->urlToClimbScore() . '">' . $this->translator->trans('Climb Score view') . '</a>', 'normal'));
         }
 
         if (! $this->Context->isShared()) {
-            $this->Footer .= HTML::info(Ajax::window('<a href="' . $Linker->urlToElevationInfo() . '">' . __('More about elevation') . '</a>', 'normal'));
+            $this->Footer .= HTML::info(Ajax::window('<a href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>', 'normal'));
         }
 
         if ($this->Context->route()->hasCorrectedElevations()) {
-            $this->Footer .= HTML::info(__('Elevation data were corrected.'));
-        } elseif ($this->Context->route()->hasOriginalElevations() && Configuration::ActivityForm()->correctElevation()) {
-            $this->Footer .= HTML::warning(__('Elevation data are not corrected.'));
+            $this->Footer .= HTML::info($this->translator->trans('Elevation data were corrected.'));
+        } elseif ($this->Context->route()->hasOriginalElevations() && Configuration::ActivityForm($this->translator)->correctElevation()) {
+            $this->Footer .= HTML::warning($this->translator->trans('Elevation data are not corrected.'));
         }
 
         // TODO: Add link to correct them now!

@@ -21,7 +21,7 @@ final class DataBrowserModeTest extends \PHPUnit\Framework\TestCase
      */
     protected function setUp(): void
     {
-        $this->object = new DataBrowserMode();
+        $this->object = new DataBrowserMode(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testMode(): void

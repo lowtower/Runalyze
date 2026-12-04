@@ -7,6 +7,10 @@
 
 namespace Runalyze\Export\Share;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Exporter for: Facebook
  *
@@ -16,6 +20,18 @@ namespace Runalyze\Export\Share;
  */
 class Facebook extends AbstractSocialSharer
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $context,
+        ?string $publicActivityUrl = null,
+        ?string $shareImageUrl = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $publicActivityUrl, $shareImageUrl, $translator);
+    }
+
     public static string $APP_ID = '473795412675725';
 
     public function iconClass(): string
@@ -45,7 +61,7 @@ class Facebook extends AbstractSocialSharer
 
     public function name(): string
     {
-        return __('Facebook');
+        return $this->translator->trans('Facebook');
     }
 
     /**

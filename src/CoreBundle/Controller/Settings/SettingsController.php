@@ -286,7 +286,7 @@ class SettingsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $dataset = $this->getDatasetRepository()
             ->findAllFor($account);
@@ -312,9 +312,9 @@ class SettingsController extends AbstractController
             'form' => $form->createView(),
             'datasetKeys' => new Keys(),
             'missingKeys' => $missingKeyObjects,
-            'defaultConfiguration' => new DefaultConfiguration()->data(),
+            'defaultConfiguration' => new DefaultConfiguration($this->translator)->data(),
             'numberOfExistingKeys' => $numberOfExistingKeys,
-            'context' => new Context($this->getExampleTraining($account), $account->getId()),
+            'context' => new Context($this->getExampleTraining($account), $account->getId(), translator: $this->translator),
         ]);
     }
 
@@ -330,7 +330,7 @@ class SettingsController extends AbstractController
             'id' => 0,
             'sportid' => $configuration->getGeneral()
                 ->getRunningSport(),
-            'typeid' => __('race'),
+            'typeid' => $this->translator->trans('race'),
             'time' => time(),
             'created' => time(),
             'edited' => time(),
@@ -371,9 +371,9 @@ class SettingsController extends AbstractController
             'humidity' => 63,
             'weatherid' => 5,
             'splits' => '5|26:51-5|24:36',
-            'comment' => str_replace(' ', '&nbsp;', __('Test activity')),
+            'comment' => str_replace(' ', '&nbsp;', $this->translator->trans('Test activity')),
             'partner' => 'Peter',
-            'notes' => str_replace(' ', '&nbsp;', __('Great run!')),
+            'notes' => str_replace(' ', '&nbsp;', $this->translator->trans('Great run!')),
             'accountid' => $account->getId(),
             'creator' => '',
             'creator_details' => '',

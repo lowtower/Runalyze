@@ -94,7 +94,7 @@ final class CompositeChartFactoryTest extends TestCase
         $this->assertCount(4, $spec['series'][2]['markings']);
         $this->assertSame([], $spec['series'][2]['annotations']);
 
-        $pace = $this->specification(new PaceChartFactory()->create(
+        $pace = $this->specification(new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             $context,
             new DistanceUnitSystem(),
             false,
@@ -167,7 +167,7 @@ final class CompositeChartFactoryTest extends TestCase
         $unit = new HeartRateUnit();
         $unit->setFromString(HeartRateUnit::BPM);
 
-        return new CompositeChartFactory()->create(
+        return new CompositeChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             $context,
             new DistanceUnitSystem(),
             $unit,

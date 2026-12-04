@@ -9,6 +9,8 @@ namespace Runalyze\Configuration;
 
 use DB;
 use Runalyze\Parameter;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Configuration category
@@ -31,6 +33,8 @@ abstract class Category
 
     private bool $readOnly = false;
 
+    protected readonly TranslatorInterface $translator;
+
     /**
      * To load values from database, make sure to call
      * <code>$Category->setUserID($id);</code>
@@ -39,8 +43,10 @@ abstract class Category
      *
      * @todo require database as parameter
      */
-    public function __construct()
-    {
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->createHandles();
         $this->registerOnchangeEvents();
     }

@@ -40,7 +40,7 @@ class AverageRespirationRate extends AbstractKey
      */
     public function label(): string
     {
-        return __('Avg respiration rate') . ' ' . __('(by file)');
+        return $this->translator->trans('Avg respiration rate') . ' ' . $this->translator->trans('(by file)');
     }
 
     /**
@@ -48,7 +48,7 @@ class AverageRespirationRate extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Avg respiration rate');
+        return $this->translator->trans('Avg respiration rate');
     }
 
     /**
@@ -56,7 +56,7 @@ class AverageRespirationRate extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Die Atemfrequenz ist ein Messwert für die Anzahl der Atemzüge pro Minute (brpm) während des Tages. '
             . 'Ein Atemzug umfasst sowohl das Einatmen als auch das Ausatmen.'
         );

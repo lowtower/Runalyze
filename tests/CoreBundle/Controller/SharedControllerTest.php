@@ -52,7 +52,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder);
+        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
@@ -80,7 +80,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function createTrainingForAccount(Account $account, bool $isPublic): Training
     {
-        $activity = new Training()
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setAccount($account)
             ->setSport($this->getRunningSportForAccount($account))
             ->setTime(time())

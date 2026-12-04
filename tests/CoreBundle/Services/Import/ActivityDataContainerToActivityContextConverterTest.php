@@ -34,17 +34,8 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
                 'bar'
             )
         );
-        $this->Container = new ActivityDataContainer();
-        $this->Converter = new ActivityDataContainerToActivityContextConverter(
-            $this->EntityManager->getRepository(Sport::class),
-            $this->EntityManager->getRepository(Type::class),
-            $this->EntityManager->getRepository(Equipment::class),
-            new ConfigurationManager(
-                $this->EntityManager->getRepository(Conf::class),
-                $tokenStorage
-            ),
-            $this->getDefaultAccount()
-        );
+        $this->Container = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->Converter = new ActivityDataContainerToActivityContextConverter($this->EntityManager->getRepository(Sport::class), $this->EntityManager->getRepository(Type::class), $this->EntityManager->getRepository(Equipment::class), new ConfigurationManager($this->EntityManager->getRepository(Conf::class), $tokenStorage, new \Runalyze\Tests\Fake\FakeTranslator()), $this->getDefaultAccount());
     }
 
     public function testEmptyContainer(): void

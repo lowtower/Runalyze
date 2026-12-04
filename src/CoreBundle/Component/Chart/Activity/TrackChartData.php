@@ -13,9 +13,14 @@ use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TrackChartData
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @return list<array{int|float, float|null}>
      */
@@ -40,13 +45,13 @@ final readonly class TrackChartData
     {
         return match ($axisType) {
             DataCollector::X_AXIS_TIME => [
-                'tooltipLabel' => __('at'),
+                'tooltipLabel' => $this->translator->trans('at'),
                 'formatter' => [
                     'kind' => 'duration',
                 ],
             ],
             DataCollector::X_AXIS_DISTANCE => [
-                'tooltipLabel' => __('at'),
+                'tooltipLabel' => $this->translator->trans('at'),
                 'formatter' => [
                     'factor' => $distanceUnit->distanceToPreferredUnitFactor(),
                     'unit' => $distanceUnit->distanceUnit(),
@@ -72,14 +77,14 @@ final readonly class TrackChartData
             return null;
         }
 
-        return new DataCollectorWithRoute($trackdata, $key, $route);
+        return new DataCollectorWithRoute($trackdata, $key, $route, $this->translator);
     }
 
     public function gradient(Context $context): ?DataCollector
     {
         $values = $this->gradientValues($context);
 
-        return $values === [] ? null : new DataCollectorForArray($context->trackdata(), $values);
+        return $values === [] ? null : new DataCollectorForArray($context->trackdata(), $values, translator: $this->translator);
     }
 
     /**
@@ -116,7 +121,7 @@ final readonly class TrackChartData
             && $context->route()->num() === $trackdata->num()
             && $trackdata->has(Trackdata::TIME)
             && $trackdata->has(Trackdata::DISTANCE)) {
-            return new DataCollector($trackdata, Trackdata::DISTANCE);
+            return new DataCollector($trackdata, Trackdata::DISTANCE, $this->translator);
         }
 
         return null;

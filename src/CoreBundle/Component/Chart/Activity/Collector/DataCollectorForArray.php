@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DataCollectorForArray extends DataCollector
 {
@@ -21,7 +22,8 @@ class DataCollectorForArray extends DataCollector
     public function __construct(
         Trackdata $trackdata,
         array $data,
-        protected bool $InterpolateData = true
+        protected bool $InterpolateData = true,
+        ?TranslatorInterface $translator = null
     ) {
         if (count($data) !== $trackdata->num()) {
             throw new InvalidArgumentException('Provided data must be of same size as trackdata.');
@@ -29,7 +31,7 @@ class DataCollectorForArray extends DataCollector
 
         $this->RawData = $data;
 
-        parent::__construct($trackdata, Trackdata::DISTANCE);
+        parent::__construct($trackdata, Trackdata::DISTANCE, $translator);
     }
 
     #[\Override]

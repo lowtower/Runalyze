@@ -60,7 +60,7 @@ final class HrvTest extends TestCase
 
     public function testSetActivityGetActivity(): void
     {
-        $activity = new Training();
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $this->hrv->setActivity($activity);
 
         $this->assertSame($activity, $this->hrv->getActivity());
@@ -70,7 +70,7 @@ final class HrvTest extends TestCase
     {
         $this->assertSame($this->hrv, $this->hrv->setData());
         $this->assertSame($this->hrv, $this->hrv->setAccount(new Account()));
-        $this->assertSame($this->hrv, $this->hrv->setActivity(new Training()));
+        $this->assertSame($this->hrv, $this->hrv->setActivity(new Training(new \Runalyze\Tests\Fake\FakeTranslator())));
     }
 
     public function testDataPreservesFractionalAndMissingSamples(): void

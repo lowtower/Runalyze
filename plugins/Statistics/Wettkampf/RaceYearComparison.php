@@ -7,6 +7,7 @@ namespace Runalyze\Plugins\Statistics\Wettkampf;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class RaceYearComparison
 {
@@ -15,7 +16,7 @@ final class RaceYearComparison
      * @param list<float> $distances
      * @return array{totals: array<int, int>, distances: list<array{label: string, cells: array<int, array{count: int, time: string, best: bool}>}>}|null
      */
-    public static function table(array $races, array $distances, DistanceUnitSystem $units): ?array
+    public static function table(TranslatorInterface $translator, array $races, array $distances, DistanceUnitSystem $units): ?array
     {
         if ($races === []) {
             return null;
@@ -49,7 +50,7 @@ final class RaceYearComparison
             }
 
             $rows[] = [
-                'label' => new Distance($distance, $units)->stringAuto(true, 1),
+                'label' => new Distance($distance, $units, $translator)->stringAuto(true, 1),
                 'cells' => $cells,
             ];
         }

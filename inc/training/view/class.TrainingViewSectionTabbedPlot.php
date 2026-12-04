@@ -1,5 +1,8 @@
 <?php
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::TrainingViewSectionTabbedPlot
  * @package Runalyze\DataObjects\Training\View\Section
@@ -12,6 +15,16 @@
  */
 abstract class TrainingViewSectionTabbedPlot extends TrainingViewSection
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     /**
      * All menus
      */
@@ -63,7 +76,7 @@ abstract class TrainingViewSectionTabbedPlot extends TrainingViewSection
             $links[] = Ajax::change($Title, 'training-view-tabbed-' . $this->cssId(), 'training-view-tabbed-' . $this->cssId() . '-' . $key);
         }
 
-        $links[] = Ajax::change('<i class="fa fa-fw fa-bars"></i> ' . __('All'), 'training-view-tabbed-' . $this->cssId(), 'training-view-tabbed-' . $this->cssId());
+        $links[] = Ajax::change('<i class="fa fa-fw fa-bars"></i> ' . $this->translator->trans('All'), 'training-view-tabbed-' . $this->cssId(), 'training-view-tabbed-' . $this->cssId());
 
         return $links;
     }

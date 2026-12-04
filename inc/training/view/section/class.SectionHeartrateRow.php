@@ -7,7 +7,10 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row: Heartrate
@@ -17,18 +20,28 @@ use Runalyze\View\Activity\Box;
  */
 class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $translator);
+    }
+
     /**
      * Set plot
      */
     protected function setRightContent()
     {
-        $this->addRightContent('plot', __('Heartrate plot'), new HeartRateChartFactory()->create(
+        $this->addRightContent('plot', $this->translator->trans('Heartrate plot'), new HeartRateChartFactory($this->translator)->create(
             $this->Context,
-            Configuration::General()->heartRateUnit(),
-            Configuration::Data()->HRmax(),
-            Configuration::Data()->HRrest(),
-            Configuration::General()->distanceUnitSystem(),
-            Configuration::ActivityView()->smoothCurves()
+            Configuration::General($this->translator)->heartRateUnit(),
+            Configuration::Data($this->translator)->HRmax(),
+            Configuration::Data($this->translator)->HRrest(),
+            Configuration::General($this->translator)->distanceUnitSystem(),
+            Configuration::ActivityView($this->translator)->smoothCurves()
         ));
 
         if (
@@ -37,9 +50,9 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
             && $this->Context->trackdata()
                 ->has(\Runalyze\Model\Trackdata\Entity::TIME)
         ) {
-            $Table = new TableZonesHeartrate($this->Context);
+            $Table = new TableZonesHeartrate($this->Context, $this->translator);
 
-            $this->addRightContent('zones', __('Heartrate zones'), $Table->templateData() ?? '');
+            $this->addRightContent('zones', $this->translator->trans('Heartrate zones'), $Table->templateData() ?? '');
         }
     }
 
@@ -63,10 +76,10 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     protected function addAverageHeartrate()
     {
         if ($this->Context->activity()->hrAvg() > 0) {
-            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inBPM(), 'bpm', __('avg.') . ' ' . __('Heart rate'));
+            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inBPM(), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
 
             if ($this->Context->dataview()->hrMax()->canShowInHRmax()) {
-                $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inPercent(), '&#37;', __('avg.') . ' ' . __('Heart rate'));
+                $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inPercent(), '&#37;', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
             }
         }
     }
@@ -77,10 +90,10 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     protected function addMaximalHeartrate()
     {
         if ($this->Context->activity()->hrMax() > 0) {
-            $this->BoxedValues[] = new Box\MaximalHeartRateInBPM($this->Context->dataview()->hrMax());
+            $this->BoxedValues[] = new Box\MaximalHeartRateInBPM($this->Context->dataview()->hrMax(), $this->translator);
 
             if ($this->Context->dataview()->hrMax()->canShowInHRmax()) {
-                $this->BoxedValues[] = new Box\MaximalHeartRateInPercent($this->Context->dataview()->hrMax(), ! $this->Context->isShared());
+                $this->BoxedValues[] = new Box\MaximalHeartRateInPercent($this->Context->dataview()->hrMax(), ! $this->Context->isShared(), $this->translator);
             }
         }
     }
@@ -93,7 +106,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
         $hr = $this->Context->activity()
             ->hrAvgActive();
         if ($hr > 0 && $hr != $this->Context->activity()->hrAvg()) {
-            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvgActive()->inBPM(), 'bpm', '&#216; ' . __('Heart rate') . ' active');
+            $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvgActive()->inBPM(), 'bpm', '&#216; ' . $this->translator->trans('Heart rate') . ' active');
         }
     }
 
@@ -103,8 +116,8 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     protected function addCaloriesAndTrimp()
     {
         if ($this->Context->activity()->energy() > 0 || $this->Context->activity()->trimp() > 0) {
-            $this->BoxedValues[] = new Box\Energy($this->Context);
-            $this->BoxedValues[] = new Box\Trimp($this->Context);
+            $this->BoxedValues[] = new Box\Energy($this->Context, $this->translator);
+            $this->BoxedValues[] = new Box\Trimp($this->Context, $this->translator);
         }
     }
 
@@ -114,7 +127,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     protected function addFitTrainingEffect()
     {
         if ($this->Context->activity()->fitTrainingEffect() > 0) {
-            $this->BoxedValues[] = new Box\FitTrainingEffect($this->Context);
+            $this->BoxedValues[] = new Box\FitTrainingEffect($this->Context, $this->translator);
         }
     }
 
@@ -125,7 +138,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     protected function addFitAnaerobicTrainingEffect()
     {
         if ($this->Context->activity()->fitAnaerobicTrainingEffect() > 0) {
-            $this->BoxedValues[] = new Box\FitAnaerobicTrainingEffect($this->Context);
+            $this->BoxedValues[] = new Box\FitAnaerobicTrainingEffect($this->Context, $this->translator);
         }
     }
 }

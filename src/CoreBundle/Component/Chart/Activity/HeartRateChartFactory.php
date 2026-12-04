@@ -10,12 +10,18 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class HeartRateChartFactory
 {
+    private TrackChartData $trackData;
+
     public function __construct(
-        private TrackChartData $trackData = new TrackChartData()
-    ) {}
+        private TranslatorInterface $translator,
+        ?TrackChartData $trackData = null
+    ) {
+        $this->trackData = $trackData ?? new TrackChartData($translator);
+    }
 
     public function create(
         Context $context,
@@ -82,7 +88,7 @@ final readonly class HeartRateChartFactory
         }
 
         $trackdata->set(Trackdata::HEARTRATE, $data);
-        $collector = new DataCollector($trackdata, Trackdata::HEARTRATE);
+        $collector = new DataCollector($trackdata, Trackdata::HEARTRATE, $this->translator);
         $points = $this->trackData->points($collector);
         $percentage = false;
         $offset = 0;
@@ -137,7 +143,7 @@ final readonly class HeartRateChartFactory
             $annotations[] = [
                 'x' => $points[0][0],
                 'y' => $average,
-                'text' => __('avg:') . ' ' . $average . ' ' . $unitLabel,
+                'text' => $this->translator->trans('avg:') . ' ' . $average . ' ' . $unitLabel,
             ];
         }
 
@@ -153,7 +159,7 @@ final readonly class HeartRateChartFactory
                 ],
             ],
             'series' => [
-                'name' => __('Heartrate'),
+                'name' => $this->translator->trans('Heartrate'),
                 'color' => 'rgb(136,0,0)',
                 'smooth' => $smooth,
                 'data' => $points,

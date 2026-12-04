@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class RouteStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface
 {
@@ -23,7 +24,8 @@ final readonly class RouteStatisticsPresenter implements StatisticsInterface, St
     public function __construct(
         private StatisticsFilterFactory $filterFactory,
         private TrainingRepository $trainingRepository,
-        private DoctrinePluginConfigurationStorage $configurationStorage
+        private DoctrinePluginConfigurationStorage $configurationStorage,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -33,12 +35,12 @@ final readonly class RouteStatisticsPresenter implements StatisticsInterface, St
 
     public function getName(): string
     {
-        return __('Routes');
+        return $this->translator->trans('Routes');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('Some statistics for your most frequent routes.');
+        return $this->translator->trans('Some statistics for your most frequent routes.');
     }
 
     public function getTemplate(): string

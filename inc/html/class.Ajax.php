@@ -1,5 +1,8 @@
 <?php
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::Ajax
  * @package Runalyze\HTML
@@ -370,39 +373,39 @@ class Ajax
     /**
      * Create code for binding tablesorter with pager
      */
-    public static function createTablesorterWithPagerFor(string $selector): void
+    public static function createTablesorterWithPagerFor(string $selector, ?TranslatorInterface $translator = null): void
     {
-        echo self::getTablesorterWithPagerFor($selector);
+        echo self::getTablesorterWithPagerFor($selector, $translator);
     }
 
     /**
      * Create code for binding tablesorter with pager
      */
-    public static function getTablesorterWithPagerFor(string $selector): string
+    public static function getTablesorterWithPagerFor(string $selector, ?TranslatorInterface $translator = null): string
     {
-        return self::getPagerDiv($selector);
+        return self::getPagerDiv($selector, $translator ?? TranslatorRegistry::translator());
     }
 
     /**
      * Get div for pager for tables
      */
-    private static function getPagerDiv(string $selector): string
+    private static function getPagerDiv(string $selector, TranslatorInterface $translator): string
     {
         return '
 <div id="pager" class="pager c" data-runalyze-tablesorter-target="' . htmlspecialchars($selector, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">
     <form>
-        <span class="link first">|&laquo; ' . __('Start') . '</span>
-        <span class="link prev">&laquo; ' . __('previous') . '</span>
+        <span class="link first">|&laquo; ' . $translator->trans('Start') . '</span>
+        <span class="link prev">&laquo; ' . $translator->trans('previous') . '</span>
         <input type="text" class="pagedisplay">
-        <span class="link next">' . __('next') . ' &raquo;</span>
-        <span class="link last">' . __('End') . ' &raquo;|</span>
+        <span class="link next">' . $translator->trans('next') . ' &raquo;</span>
+        <span class="link last">' . $translator->trans('End') . ' &raquo;|</span>
 
         <select class="pagesize">
-            <option value="10">10 ' . __('per page') . '&nbsp;</option>
-            <option value="20" selected>20 ' . __('per page') . '&nbsp;</option>
-            <option value="30">30 ' . __('per page') . '&nbsp;</option>
-            <option value="40">40 ' . __('per page') . '&nbsp;</option>
-            <option value="50">50 ' . __('per page') . '&nbsp;</option>
+            <option value="10">10 ' . $translator->trans('per page') . '&nbsp;</option>
+            <option value="20" selected>20 ' . $translator->trans('per page') . '&nbsp;</option>
+            <option value="30">30 ' . $translator->trans('per page') . '&nbsp;</option>
+            <option value="40">40 ' . $translator->trans('per page') . '&nbsp;</option>
+            <option value="50">50 ' . $translator->trans('per page') . '&nbsp;</option>
         </select>
     </form>
 </div>';

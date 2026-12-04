@@ -4,7 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
 use PDOforRunalyze;
 use Runalyze\Configuration\Handle;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\File\GZipReader;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JsonImporter
 {
@@ -33,6 +35,8 @@ class JsonImporter
 
     protected bool $OverwritePlugins = false;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param string $fileName absolute path
      */
@@ -40,10 +44,12 @@ class JsonImporter
         string $fileName,
         protected PDOforRunalyze $DB,
         protected int $AccountID,
-        protected string $DatabasePrefix
+        protected string $DatabasePrefix,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->Reader = new GZipReader($fileName);
-        $this->Results = new JsonImporterResults();
+        $this->Results = new JsonImporterResults($this->translator);
     }
 
     public function resultsAsString(): string

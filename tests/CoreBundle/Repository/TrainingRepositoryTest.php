@@ -440,7 +440,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $sportId = $detachedSport->getId();
         $entityManager->detach($detachedSport);
 
-        $activity = new Training();
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $activity->setSport($detachedSport);
 
         $this->TrainingRepository->ensureThatSportAndTypeAreManaged($activity);
@@ -453,7 +453,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testThatSportIsSetToDefaultIfEmpty(): void
     {
-        $activity = new Training();
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $activity->setS(3600);
         $activity->setTime(time());
         $activity->setAccount($this->getDefaultAccount());
@@ -485,7 +485,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->TrainingRepository->save($existingActivity);
 
-        $activityToCheck = new Training();
+        $activityToCheck = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $activityToCheck->setActivityId(123456789);
 
         $this->assertFalse($this->TrainingRepository->isPossibleDuplicate($activityToCheck));
@@ -661,10 +661,10 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             0.5
         );
 
-        $route = new Route();
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $route->setElevationsCorrected([122, 125, 128, 130, 129, 130]);
 
-        $trackData = new Trackdata();
+        $trackData = new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator());
         $trackData->setDistance([0.0, 0.1, 0.2, 0.3, 0.4, 0.5]);
         $trackData->setHeartrate([140, 141, 140, 142, 143, 143]);
 
@@ -707,7 +707,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $activity->setPowerCalculated(false);
         $activity->setPower(141);
 
-        $trackData = new Trackdata();
+        $trackData = new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator());
         $trackData->setPower([140, 141, 140, 142, 142, 141]);
 
         $activity->setTrackdata($trackData);
@@ -1406,7 +1406,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             10.0,
             $sport
         );
-        $route = new Route();
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $route->setElevationsCorrected([100, 105, 110]);
 
         $matchingActivity->setRoute($route);
@@ -1421,7 +1421,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             null,
             $sport
         );
-        $zeroDistanceRoute = new Route();
+        $zeroDistanceRoute = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $zeroDistanceRoute->setElevationsCorrected([100]);
 
         $zeroDistanceActivity->setRoute($zeroDistanceRoute);
@@ -1434,7 +1434,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             20.0,
             $this->getDefaultAccountsCyclingSport()
         );
-        $cyclingRoute = new Route();
+        $cyclingRoute = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $cyclingRoute->setElevationsCorrected([100]);
 
         $cyclingActivity->setRoute($cyclingRoute);
@@ -1447,7 +1447,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             15.0,
             $sport
         );
-        $wrongYearRoute = new Route();
+        $wrongYearRoute = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $wrongYearRoute->setElevationsCorrected([100]);
 
         $wrongYearActivity->setRoute($wrongYearRoute);

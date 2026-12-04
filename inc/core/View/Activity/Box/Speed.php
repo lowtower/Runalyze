@@ -11,6 +11,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for speed
@@ -20,9 +22,14 @@ use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
  */
 class Speed extends AbstractBox
 {
-    public function __construct(\Runalyze\View\Activity\Context $Context)
-    {
-        $unit = Configuration::General()->distanceUnitSystem()->isImperial()
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $unit = Configuration::General($this->translator)->distanceUnitSystem()->isImperial()
             ? new MilesPerHour()
             : new KilometerPerHour();
         $formatter = new PaceFormatter($unit);
@@ -30,7 +37,7 @@ class Speed extends AbstractBox
         parent::__construct(
             $formatter->value($Context->dataview()->paceInSecondsPerKilometer()),
             $formatter->appendix(),
-            __('avg.') . ' ' . __('Speed')
+            $this->translator->trans('avg.') . ' ' . $this->translator->trans('Speed')
         );
     }
 }

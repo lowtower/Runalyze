@@ -8,9 +8,14 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\MonthlySumChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\WeeklySumChartData;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-final class SumPlotFactory
+final readonly class SumPlotFactory
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @param InputBag<covariant string|int|float|bool|null> $query
      * @return array<string, mixed>
@@ -18,8 +23,8 @@ final class SumPlotFactory
     public function create(int $accountId, InputBag $query, string $navigationUrl): array
     {
         $plot = $query->getString('type') === 'week'
-            ? new WeeklySumChartData($accountId, $query, $navigationUrl, 'week')
-            : new MonthlySumChartData($accountId, $query, $navigationUrl, 'month');
+            ? new WeeklySumChartData($accountId, $query, $navigationUrl, 'week', $this->translator)
+            : new MonthlySumChartData($accountId, $query, $navigationUrl, 'month', $this->translator);
         $data = $plot->chartData();
         $presentation = $plot->templateData();
 
@@ -27,7 +32,7 @@ final class SumPlotFactory
             return [
                 ...$presentation,
                 'chart' => null,
-                'error' => __('There are no data for this timerange.'),
+                'error' => $this->translator->trans('There are no data for this timerange.'),
             ];
         }
 

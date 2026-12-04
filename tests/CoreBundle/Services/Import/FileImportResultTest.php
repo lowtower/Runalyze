@@ -35,10 +35,10 @@ final class FileImportResultTest extends TestCase
 
     public function testSimpleResult(): void
     {
-        $containerA = new ActivityDataContainer();
+        $containerA = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
         $containerA->Metadata->setDescription('A');
 
-        $containerB = new ActivityDataContainer();
+        $containerB = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
         $containerB->Metadata->setDescription('B');
 
         $result = new FileImportResult([$containerA, $containerB], 'foo.bar', 'bar.foo');
@@ -59,7 +59,7 @@ final class FileImportResultTest extends TestCase
 
     public function testIsNotFailedWithoutAnException(): void
     {
-        $result = new FileImportResult([new ActivityDataContainer()], 'file.gpx', 'file.gpx');
+        $result = new FileImportResult([new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator())], 'file.gpx', 'file.gpx');
 
         $this->assertFalse($result->isFailed());
         $this->assertNull($result->getException());
@@ -77,7 +77,7 @@ final class FileImportResultTest extends TestCase
     public function testGetNumberOfActivitiesCountsTheContainers(): void
     {
         $result = new FileImportResult(
-            [new ActivityDataContainer(), new ActivityDataContainer()],
+            [new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator()), new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator())],
             'file.gpx',
             'file.gpx'
         );
@@ -88,7 +88,7 @@ final class FileImportResultTest extends TestCase
     public function testGetNumberOfActivitiesIsZeroWhenFailedRegardlessOfContainerCount(): void
     {
         $result = new FileImportResult(
-            [new ActivityDataContainer()],
+            [new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator())],
             'file.gpx',
             'file.gpx',
             new ParserException('boom')
@@ -99,7 +99,7 @@ final class FileImportResultTest extends TestCase
 
     public function testGetContainerWithoutIndexReturnsAllContainers(): void
     {
-        $containers = [new ActivityDataContainer(), new ActivityDataContainer()];
+        $containers = [new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator()), new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator())];
         $result = new FileImportResult($containers, 'file.gpx', 'file.gpx');
 
         $this->assertSame($containers, $result->getContainer());
@@ -107,8 +107,8 @@ final class FileImportResultTest extends TestCase
 
     public function testGetContainerWithIndexReturnsTheSpecificContainer(): void
     {
-        $first = new ActivityDataContainer();
-        $second = new ActivityDataContainer();
+        $first = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
+        $second = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
         $result = new FileImportResult([$first, $second], 'file.gpx', 'file.gpx');
 
         $this->assertSame($second, $result->getContainer(1));
@@ -116,7 +116,7 @@ final class FileImportResultTest extends TestCase
 
     public function testGetContainerWithUnknownIndexFallsBackToAllContainers(): void
     {
-        $containers = [new ActivityDataContainer()];
+        $containers = [new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator())];
         $result = new FileImportResult($containers, 'file.gpx', 'file.gpx');
 
         $this->assertSame($containers, $result->getContainer(5));
@@ -139,8 +139,8 @@ final class FileImportResultTest extends TestCase
 
     public function testCompleteAndFilterContainerRemovesContainersThatFailFiltering(): void
     {
-        $keptContainer = new ActivityDataContainer();
-        $removedContainer = new ActivityDataContainer();
+        $keptContainer = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
+        $removedContainer = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
         $result = new FileImportResult([$keptContainer, $removedContainer], 'file.gpx', 'file.gpx');
 
         $filterException = new ParserException('invalid data');

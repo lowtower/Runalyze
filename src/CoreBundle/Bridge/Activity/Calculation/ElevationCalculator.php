@@ -5,9 +5,19 @@ namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Calculation\Elevation\Calculator;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ElevationCalculator
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
     protected ElevationMethod $ElevationMethod;
 
     /**
@@ -24,7 +34,7 @@ class ElevationCalculator
         $this->Threshold = $threshold;
 
         if ($this->Route->hasElevations()) {
-            $calculator = new Calculator($route->getElevations(), $this->ElevationMethod, $this->Threshold);
+            $calculator = new Calculator($route->getElevations(), $this->ElevationMethod, $this->Threshold, $this->translator);
             $calculator->calculate();
 
             $this->setElevationValues($route, $calculator);

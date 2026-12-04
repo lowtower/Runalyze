@@ -13,13 +13,6 @@ use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class MonthTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        if (! function_exists('__')) {
-            $this->markTestSkipped('Global __() translation function is not available in this test environment.');
-        }
-    }
-
     public function testAddSelectionToQueryAddsMonthExtraction(): void
     {
         $queryBuilder = $this->createMock(\Doctrine\ORM\QueryBuilder::class);
@@ -28,12 +21,12 @@ final class MonthTest extends TestCase
             ->with('MONTH(FROM_UNIXTIME(tr.time)) as m')
             ->willReturn($queryBuilder);
 
-        new Month()->addSelectionToQuery($queryBuilder, 'tr', 'm', 'sp');
+        new Month(new \Runalyze\Tests\Fake\FakeTranslator())->addSelectionToQuery($queryBuilder, 'tr', 'm', 'sp');
     }
 
     public function testShowEmptyGroupsReturnsTrue(): void
     {
-        $this->assertTrue(new Month()->showEmptyGroups());
+        $this->assertTrue(new Month(new \Runalyze\Tests\Fake\FakeTranslator())->showEmptyGroups());
     }
 
     public function testLoadAllGroupsForSameYearRangeReturnsOnlyMonthsInRange(): void
@@ -47,7 +40,7 @@ final class MonthTest extends TestCase
         $entityManager = $this->createStub(EntityManager::class);
         $account = $this->createStub(Account::class);
 
-        $result = new Month()->loadAllGroups($entityManager, $account, $anovaData);
+        $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($entityManager, $account, $anovaData);
 
         $this->assertSame([3, 4, 5, 6, 7], array_keys($result));
     }
@@ -63,7 +56,7 @@ final class MonthTest extends TestCase
         $entityManager = $this->createStub(EntityManager::class);
         $account = $this->createStub(Account::class);
 
-        $result = new Month()->loadAllGroups($entityManager, $account, $anovaData);
+        $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($entityManager, $account, $anovaData);
 
         $this->assertSame([10, 11, 12, 1, 2, 3], array_keys($result));
     }
@@ -79,7 +72,7 @@ final class MonthTest extends TestCase
         $entityManager = $this->createStub(EntityManager::class);
         $account = $this->createStub(Account::class);
 
-        $result = new Month()->loadAllGroups($entityManager, $account, $anovaData);
+        $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($entityManager, $account, $anovaData);
 
         $this->assertSame(range(1, 12), array_keys($result));
     }

@@ -39,7 +39,7 @@ class HeatIndex extends AbstractKey
      */
     public function label(): string
     {
-        return __('Heat index');
+        return $this->translator->trans('Heat index');
     }
 
     /**
@@ -47,7 +47,7 @@ class HeatIndex extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('HI');
+        return $this->translator->trans('HI');
     }
 
     /**
@@ -55,7 +55,7 @@ class HeatIndex extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'The heat index is a measure of how hot it really feels when relative humidity is factored with the actual air temperature.'
         );
     }

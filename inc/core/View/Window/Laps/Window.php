@@ -15,7 +15,9 @@ use Runalyze\Data\Laps\Calculator;
 use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Window for detailed laps info
@@ -63,11 +65,15 @@ class Window
      */
     protected array $ManualTimes = [];
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected Context $Context,
         private readonly LapWindowOptions $options,
-        private readonly string $formAction
+        private readonly string $formAction,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->DemandedTime = new Duration();
         $this->applyOptions();
         $this->constructLaps();
@@ -78,7 +84,7 @@ class Window
      */
     protected function distanceToKm(float $valueInPreferredUnit): float
     {
-        if (Configuration::General()->distanceUnitSystem()->isImperial()) {
+        if (Configuration::General($this->translator)->distanceUnitSystem()->isImperial()) {
             return $valueInPreferredUnit / DistanceUnitSystem::MILE_MULTIPLIER;
         }
 
@@ -119,7 +125,7 @@ class Window
         if ($this->options->manualDistances !== '') {
             $this->ManualDistances = Calculator::getDistancesFromString($this->options->manualDistances);
 
-            if (Configuration::General()->distanceUnitSystem()->isImperial()) {
+            if (Configuration::General($this->translator)->distanceUnitSystem()->isImperial()) {
                 $this->ManualDistances = array_map($this->distanceToKm(...), $this->ManualDistances);
             }
         }
@@ -153,7 +159,7 @@ class Window
      */
     protected function constructLaps()
     {
-        $this->Laps = new Laps();
+        $this->Laps = new Laps($this->translator);
         $this->Laps->enableCalculationOfAdditionalValues();
 
         if (
@@ -297,7 +303,7 @@ class Window
     protected function displayForm()
     {
         $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
-        $Form = new Form($this->options, $hasHandmadeSplits);
+        $Form = new Form($this->options, $hasHandmadeSplits, $this->translator);
 
         if ($hasHandmadeSplits) {
             if ($this->handmadeLapsDiffer()) {
@@ -323,7 +329,8 @@ class Window
             $this->Context->sport()
                 ->getInternalProfileEnum(),
             $this->Context->activity()
-                ->splitsAdditional()
+                ->splitsAdditional(),
+            $this->translator
         );
 
         $activity = $this->Context->activity();

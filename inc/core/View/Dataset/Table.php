@@ -11,7 +11,9 @@ use Runalyze\Dataset\Configuration;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Tooltip;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Dataset table
@@ -33,9 +35,13 @@ class Table
      */
     protected float $LastDistance = 0.0;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected Configuration $Configuration
+        protected Configuration $Configuration,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->ActiveKeys = $this->Configuration->activeKeys();
 
         Keys::keepInstances();
@@ -63,7 +69,7 @@ class Table
         $Tooltip = new Tooltip('');
         $Code = '';
         foreach ($this->ActiveKeys as $keyid) {
-            $Key = Keys::get($keyid);
+            $Key = Keys::get($keyid, $this->translator);
             $Header = $icon ?: $Key->shortLabel();
 
             $Tooltip->setText($Key->label());
@@ -89,7 +95,7 @@ class Table
             if (in_array($keyid, $hiddenKeys)) {
                 $Code .= '<td></td>';
             } else {
-                $Key = Keys::get($keyid);
+                $Key = Keys::get($keyid, $this->translator);
 
                 // css style via class
                 $class = ($Key->cssClass() != '') ? $Key->cssClass() : '';

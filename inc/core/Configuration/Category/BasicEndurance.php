@@ -15,6 +15,7 @@ use Runalyze\Configuration\Messages;
 use Runalyze\Metrics\Distance\Unit\Kilometer;
 use Runalyze\Parameter\FloatingPoint;
 use Runalyze\Parameter\Integer;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Configuration category: basic endurance
@@ -93,27 +94,27 @@ class BasicEndurance extends \Runalyze\Configuration\Category
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset(__('Marathon shape'));
+        $Fieldset = new Fieldset($this->translator->trans('Marathon shape'));
         $Fieldset->addHandle($this->handle('BE_MIN_KM_FOR_LONGJOG'), [
-            'label' => __('Minimal distance for longjogs'),
-            'tooltip' => __('Every run above this distance will be rated.'),
+            'label' => $this->translator->trans('Minimal distance for longjogs'),
+            'tooltip' => $this->translator->trans('Every run above this distance will be rated.'),
             'unit' => new Kilometer()->getAppendix(),
         ]);
         $Fieldset->addHandle($this->handle('BE_DAYS_FOR_LONGJOGS'), [
-            'label' => __('Days for longjogs'),
-            'tooltip' => __('Number of days to look at for longjog goal.'),
+            'label' => $this->translator->trans('Days for longjogs'),
+            'tooltip' => $this->translator->trans('Number of days to look at for longjog goal.'),
         ]);
         $Fieldset->addHandle($this->handle('BE_DAYS_FOR_WEEK_KM'), [
-            'label' => __('Days for week kilometer'),
-            'tooltip' => __('Number of days to look at for weekly kilometer goal.'),
+            'label' => $this->translator->trans('Days for week kilometer'),
+            'tooltip' => $this->translator->trans('Number of days to look at for weekly kilometer goal.'),
         ]);
         $Fieldset->addHandle($this->handle('BE_DAYS_FOR_WEEK_KM_MIN'), [
-            'label' => __('Days for week kilometer (minimum)'),
-            'tooltip' => __('This value will be used if not enough data is available.'),
+            'label' => $this->translator->trans('Days for week kilometer (minimum)'),
+            'tooltip' => $this->translator->trans('This value will be used if not enough data is available.'),
         ]);
         $Fieldset->addHandle($this->handle('BE_PERCENTAGE_WEEK_KM'), [
-            'label' => __('Factor for week kilometers'),
-            'tooltip' => __('Percentage as value between 0.00 and 1.00.'),
+            'label' => $this->translator->trans('Factor for week kilometers'),
+            'tooltip' => $this->translator->trans('Percentage as value between 0.00 and 1.00.'),
         ]);
 
         return $Fieldset;
@@ -133,16 +134,16 @@ class BasicEndurance extends \Runalyze\Configuration\Category
             ->registerOnchangeEvent(self::class . '::triggerRecalculation');
     }
 
-    public static function triggerRecalculation(): void
+    public static function triggerRecalculation(TranslatorInterface $translator): void
     {
         if (! self::$TRIGGERED) {
             self::$TRIGGERED = true;
 
-            $oldValue = CalculationBasicEndurance::getConst();
-            CalculationBasicEndurance::recalculateValue();
-            $newValue = CalculationBasicEndurance::getConst();
+            $oldValue = CalculationBasicEndurance::getConst($translator);
+            CalculationBasicEndurance::recalculateValue($translator);
+            $newValue = CalculationBasicEndurance::getConst($translator);
 
-            Messages::addValueRecalculated(__('Marathon shape'), $newValue . ' &#37;', $oldValue . ' &#37;');
+            Messages::addValueRecalculated($translator, $translator->trans('Marathon shape'), $newValue . ' &#37;', $oldValue . ' &#37;');
         }
     }
 }

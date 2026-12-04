@@ -42,7 +42,7 @@ class Title extends AbstractKey
      */
     public function label(): string
     {
-        return __('Title');
+        return $this->translator->trans('Title');
     }
 
     /**
@@ -51,7 +51,7 @@ class Title extends AbstractKey
     public function description(): string
     {
         return sprintf(
-            __('Titles are automatically cut after %u characters.'),
+            $this->translator->trans('Titles are automatically cut after %u characters.'),
             self::DEFAULT_CUT
         );
     }

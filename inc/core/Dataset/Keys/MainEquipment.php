@@ -31,7 +31,7 @@ class MainEquipment extends AbstractEquipment
      */
     public function label(): string
     {
-        return __('Main Equipment');
+        return $this->translator->trans('Main Equipment');
     }
 
     /**
@@ -39,7 +39,7 @@ class MainEquipment extends AbstractEquipment
      */
     public function shortLabel(): string
     {
-        return __('Equipment');
+        return $this->translator->trans('Equipment');
     }
 
     /**
@@ -47,7 +47,7 @@ class MainEquipment extends AbstractEquipment
      */
     public function description(): string
     {
-        return __('You can choose a main equipment type for each sport in your sport configuration. '
+        return $this->translator->trans('You can choose a main equipment type for each sport in your sport configuration. '
                 . 'Equipment objects of this type will be shown with their names.');
     }
 

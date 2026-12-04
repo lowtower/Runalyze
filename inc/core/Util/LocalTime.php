@@ -12,6 +12,8 @@ use DateTime;
 use DateTimeZone;
 use InvalidArgumentException;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Local time
@@ -28,6 +30,8 @@ use Runalyze\Configuration;
  */
 class LocalTime extends DateTime
 {
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct local time
      *
@@ -36,8 +40,11 @@ class LocalTime extends DateTime
      *
      * @param int|null $timestampInNoTimezone timestamp, it is assumed that this timestamp is correctly shown in +00:00
      */
-    public function __construct(?int $timestampInNoTimezone = null)
-    {
+    public function __construct(
+        ?int $timestampInNoTimezone = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if ($timestampInNoTimezone === null) {
             parent::__construct('', new DateTimeZone('UTC'));
         } else {
@@ -94,7 +101,7 @@ class LocalTime extends DateTime
         $date = clone $this;
         $w = $date->format('w');
 
-        if (Configuration::General()->weekStart()->isMonday()) {
+        if (Configuration::General($this->translator)->weekStart()->isMonday()) {
             if ($w == 0) {
                 $w = 6;
             } else {
@@ -123,7 +130,7 @@ class LocalTime extends DateTime
 
     public function week(): int
     {
-        return Configuration::General()->weekStart()->phpWeek($this->toServerTimestamp());
+        return Configuration::General($this->translator)->weekStart()->phpWeek($this->toServerTimestamp());
     }
 
     /**

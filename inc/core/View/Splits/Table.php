@@ -12,6 +12,8 @@ use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Abstract view object
@@ -41,10 +43,14 @@ class Table
      */
     protected string $Code = '';
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected \Runalyze\Model\Activity\Splits\Entity $Splits,
-        AbstractPaceUnit $paceUnit = new SecondsPerKilometer()
+        AbstractPaceUnit $paceUnit = new SecondsPerKilometer(),
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->paceFormatter = new PaceFormatter($paceUnit);
         $this->init();
     }
@@ -138,10 +144,10 @@ class Table
     {
         return [
             $this->headerCell(''),
-            $this->headerCell(__('Distance')),
-            $this->headerCell(__('Time')),
-            $this->headerCell(__('Pace')),
-            $this->headerCell(__('diff')),
+            $this->headerCell($this->translator->trans('Distance')),
+            $this->headerCell($this->translator->trans('Time')),
+            $this->headerCell($this->translator->trans('Pace')),
+            $this->headerCell($this->translator->trans('diff')),
         ];
     }
 
@@ -208,7 +214,7 @@ class Table
             'class' => 'small r no-zebra',
             'style' => '',
             'cells' => [
-                $this->spanCell(__('Goal') . ': ', 3),
+                $this->spanCell($this->translator->trans('Goal') . ': ', 3),
                 $this->cell($this->paceFormatter->format($this->demandedPace)),
                 $this->cell(''),
             ],
@@ -225,7 +231,7 @@ class Table
                 'class' => 'small r no-zebra',
                 'style' => '',
                 'cells' => [
-                    $this->spanCell(__('Average (active)') . ': ', 3),
+                    $this->spanCell($this->translator->trans('Average (active)') . ': ', 3),
                     $this->cell($this->paceFormatter->format($this->achievedPaceActive)),
                     $this->cell($this->tdForPaceDifference($this->achievedPaceActive, true)),
                 ],
@@ -236,7 +242,7 @@ class Table
             'class' => 'small r no-zebra',
             'style' => '',
             'cells' => [
-                $this->spanCell(__('Average (total)') . ': ', 3),
+                $this->spanCell($this->translator->trans('Average (total)') . ': ', 3),
                 $this->cell($this->paceFormatter->format($this->achievedPace)),
                 $this->cell(''),
             ],
@@ -260,7 +266,7 @@ class Table
         $rows[] = [
             'class' => 'b bottom-spacer no-zebra',
             'style' => '',
-            'cells' => [$this->spanCell(__('1st/2nd Half'), 5)],
+            'cells' => [$this->spanCell($this->translator->trans('1st/2nd Half'), 5)],
         ];
 
         $totalTime = 0;
@@ -379,10 +385,10 @@ class Table
         $this->Code .= '<thead>';
         $this->Code .= '<tr class="r">';
         $this->Code .= '<th></th>';
-        $this->Code .= '<th>' . __('Distance') . '</th>';
-        $this->Code .= '<th>' . __('Time') . '</th>';
-        $this->Code .= '<th>' . __('Pace') . '</th>';
-        $this->Code .= '<th>' . __('diff') . '</th>';
+        $this->Code .= '<th>' . $this->translator->trans('Distance') . '</th>';
+        $this->Code .= '<th>' . $this->translator->trans('Time') . '</th>';
+        $this->Code .= '<th>' . $this->translator->trans('Pace') . '</th>';
+        $this->Code .= '<th>' . $this->translator->trans('diff') . '</th>';
         $this->Code .= '</tr>';
         $this->Code .= '</thead>';
     }
@@ -461,7 +467,7 @@ class Table
 
         $this->Code .= '
 			<tr class="small r no-zebra">
-				<td colspan="3">' . __('Goal') . ': </td>
+				<td colspan="3">' . $this->translator->trans('Goal') . ': </td>
 					<td>' . $this->paceFormatter->format($this->demandedPace) . '</td>
 				<td></td>
 			</tr>';
@@ -472,7 +478,7 @@ class Table
         if ($this->achievedPaceActive !== null) {
             $this->Code .= '
 				<tr class="small r no-zebra">
-					<td colspan="3">' . __('Average (active)') . ': </td>
+					<td colspan="3">' . $this->translator->trans('Average (active)') . ': </td>
 					<td>' . $this->paceFormatter->format($this->achievedPaceActive) . '</td>
 					<td>' . $this->tdForPaceDifference($this->achievedPaceActive, true) . '</td>
 				</tr>';
@@ -480,7 +486,7 @@ class Table
 
         $this->Code .= '
 			<tr class="small r no-zebra">
-				<td colspan="3">' . __('Average (total)') . ': </td>
+				<td colspan="3">' . $this->translator->trans('Average (total)') . ': </td>
 					<td>' . $this->paceFormatter->format($this->achievedPace) . '</td>
 				<td></td>
 			</tr>';
@@ -496,7 +502,7 @@ class Table
         }
 
         $this->Code .= '<tr class="no-zebra"><td colspan="5">&nbsp;</td></tr>';
-        $this->Code .= '<tr class="b bottom-spacer no-zebra"><td colspan="5">' . __('1st/2nd Half') . '</td></tr>';
+        $this->Code .= '<tr class="b bottom-spacer no-zebra"><td colspan="5">' . $this->translator->trans('1st/2nd Half') . '</td></tr>';
 
         $totalTime = 0;
         $totalDist = 0;

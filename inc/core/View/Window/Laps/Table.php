@@ -20,7 +20,9 @@ use Runalyze\Model\Activity;
 use Runalyze\Model\Swimdata;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Dataview;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display table for laps
@@ -51,14 +53,18 @@ class Table
 
     private readonly bool $showIntensity;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected Laps $Laps,
         protected Duration $DemandedTime,
         private readonly float $demandedSecondsPerKilometer,
         AbstractPaceUnit $paceUnit,
         int $internalSportProfileEnum,
-        ?array $splitsAdditional = null
+        ?array $splitsAdditional = null,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->paceFormatter = new PaceFormatter($paceUnit);
         $this->defineAdditionalKeys($internalSportProfileEnum === SportProfile::RUNNING);
 
@@ -103,7 +109,7 @@ class Table
      */
     public function display(): void
     {
-        $Fieldset = new FormularFieldset(__('Laps'));
+        $Fieldset = new FormularFieldset($this->translator->trans('Laps'));
         $Fieldset->setId('rounds');
         $Fieldset->setHtmlCode($this->tableHeader() . $this->tableBody() . $this->tableFooter());
         $Fieldset->display();
@@ -118,17 +124,17 @@ class Table
                 . '<thead>'
                     . '<tr>'
                         . '<th class="{sorter: \'order\'}">#</th>'
-                        . ($this->showIntensity ? '<th class="{sorter: \'type\'}">' . __('Type') . '</th>' : '')
-                        . '<th class="{sorter: \'distance\'}">' . __('Distance') . '</th>'
-                        . '<th class="{sorter: \'resulttime\'}">' . __('Time') . '</th>'
-                        . '<th class="{sorter: \'distance\'}">' . __('Lap') . '</th>'
-                        . '<th class="{sorter: \'resulttime\'}">' . __('Duration') . '</th>'
-                        . ($this->DemandedTime->isZero() ? '' : '<th>' . __('Diff.') . '</th>')
-                        . '<th>' . ($this->paceFormatter->isTimeFormat() ? __('Pace') : __('Speed')) . '</th>'
-                        . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<th>' . __('Diff.') . '</th>')
-                        . '<th>' . __('avg.') . ' ' . __('HR') . '</th>'
-                        . '<th>' . __('max.') . ' ' . __('HR') . '</th>'
-                        . '<th class="{sorter: false}">' . __('elevation') . '</th>'
+                        . ($this->showIntensity ? '<th class="{sorter: \'type\'}">' . $this->translator->trans('Type') . '</th>' : '')
+                        . '<th class="{sorter: \'distance\'}">' . $this->translator->trans('Distance') . '</th>'
+                        . '<th class="{sorter: \'resulttime\'}">' . $this->translator->trans('Time') . '</th>'
+                        . '<th class="{sorter: \'distance\'}">' . $this->translator->trans('Lap') . '</th>'
+                        . '<th class="{sorter: \'resulttime\'}">' . $this->translator->trans('Duration') . '</th>'
+                        . ($this->DemandedTime->isZero() ? '' : '<th>' . $this->translator->trans('Diff.') . '</th>')
+                        . '<th>' . ($this->paceFormatter->isTimeFormat() ? $this->translator->trans('Pace') : $this->translator->trans('Speed')) . '</th>'
+                        . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<th>' . $this->translator->trans('Diff.') . '</th>')
+                        . '<th>' . $this->translator->trans('avg.') . ' ' . $this->translator->trans('HR') . '</th>'
+                        . '<th>' . $this->translator->trans('max.') . ' ' . $this->translator->trans('HR') . '</th>'
+                        . '<th class="{sorter: false}">' . $this->translator->trans('elevation') . '</th>'
                         . $this->tableHeaderForAdditionalKeys()
                         . $this->tableHeaderForSplitsAdditional()
                     . '</tr>'
@@ -183,7 +189,7 @@ class Table
 
         return '<tr class="c ' . ($Lap->isActive() ? '' : 'unimportant') . '">'
                 . '<td class="small">' . ($Lap->isActive() ? ($this->IndexActive++) . '.' : '(' . ($this->IndexResting++) . '.)') . '</td>'
-                . ($this->showIntensity ? '<td>' . __($Lap->getMode()->getLabel()) . '</td>' : '')
+                . ($this->showIntensity ? '<td>' . $this->translator->trans($Lap->getMode()->getLabel()) . '</td>' : '')
                 . '<td>' . ($Lap->hasTrackValues() ? $Lap->trackDistance()->string() : '-') . '</td>'
                 . '<td>' . ($Lap->hasTrackValues() ? $Lap->trackDuration()->string() : '-') . '</td>'
                 . '<td>' . $Lap->distance()->string() . '</td>'
@@ -214,7 +220,9 @@ class Table
 
         $View = new Dataview(new Activity\Entity(
             $Lap->additionalValues()
-        ));
+            ,
+            $this->translator
+        ), $this->translator);
 
         foreach ($this->AdditionalKeys as $key) {
             match ($key) {
@@ -239,19 +247,19 @@ class Table
     protected function labelForAdditionalValue(string $key): string
     {
         return match ($key) {
-            Activity\Entity::CADENCE => __('Cadence'),
-            Activity\Entity::GROUNDCONTACT => __('Ground contact time'),
-            Activity\Entity::GROUNDCONTACT_BALANCE => __('Ground contact balance'),
-            Activity\Entity::VERTICAL_OSCILLATION => __('Vertical oscillation'),
-            Activity\Entity::VERTICAL_RATIO => __('Vertical ratio'),
-            Activity\Entity::STRIDE_LENGTH => __('Stride length'),
+            Activity\Entity::CADENCE => $this->translator->trans('Cadence'),
+            Activity\Entity::GROUNDCONTACT => $this->translator->trans('Ground contact time'),
+            Activity\Entity::GROUNDCONTACT_BALANCE => $this->translator->trans('Ground contact balance'),
+            Activity\Entity::VERTICAL_OSCILLATION => $this->translator->trans('Vertical oscillation'),
+            Activity\Entity::VERTICAL_RATIO => $this->translator->trans('Vertical ratio'),
+            Activity\Entity::STRIDE_LENGTH => $this->translator->trans('Stride length'),
             Activity\Entity::VO2MAX => 'VO<sub>2</sub>max',
-            Activity\Entity::POWER => __('Power'),
-            'lanes' => '# ' . __('Lanes'),
-            Swimdata\Entity::STROKE => '&#8709; ' . __('Strokes') . '/' . __('Track'),
-            Activity\Entity::TOTAL_STROKES => __('Total strokes'),
-            Swimdata\Entity::SWOLF => '&#8709; ' . __('Swolf'),
-            Swimdata\Entity::SWOLFCYCLES => '&#8709; ' . __('SWOLFcycles'),
+            Activity\Entity::POWER => $this->translator->trans('Power'),
+            'lanes' => '# ' . $this->translator->trans('Lanes'),
+            Swimdata\Entity::STROKE => '&#8709; ' . $this->translator->trans('Strokes') . '/' . $this->translator->trans('Track'),
+            Activity\Entity::TOTAL_STROKES => $this->translator->trans('Total strokes'),
+            Swimdata\Entity::SWOLF => '&#8709; ' . $this->translator->trans('Swolf'),
+            Swimdata\Entity::SWOLFCYCLES => '&#8709; ' . $this->translator->trans('SWOLFcycles'),
             default => '',
         };
     }
@@ -274,7 +282,7 @@ class Table
         // Use the first lap as a template for HR formatting.
         $FirstLap = $this->Laps->at(0);
 
-        $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(null);
+        $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(null, translator: $this->translator);
 
         foreach ($this->splitsAdditional['keys'] as $key) {
             if (array_key_exists((string) $key, $obj)) {
@@ -300,7 +308,7 @@ class Table
     protected function tableFooter(): string
     {
         $Code = '<tbody>';
-        $Code .= '<tr class="no-zebra"><td colspan="' . ($this->showIntensity ? '5' : '4') . '" class="r">' . __('Average') . ':</td>';
+        $Code .= '<tr class="no-zebra"><td colspan="' . ($this->showIntensity ? '5' : '4') . '" class="r">' . $this->translator->trans('Average') . ':</td>';
         $Code .= '<td class="c">' . ($this->AverageTime instanceof Duration ? $this->AverageTime->string() : '') . '</td>';
         $Code .= ($this->DemandedTime->isZero() ? '' : '<td></td>');
         $Code .= '<td class="c">' . $this->paceFormatter->format($this->averageSecondsPerKilometer) . '</td>';
@@ -322,7 +330,7 @@ class Table
         $Code = '<p class="checkbox-first">';
         $Code .= '<label>';
         $Code .= '<input type="checkbox" name="toggle-active-splits" id="toggle-active-splits" data-runalyze-visibility-target="#' . self::CSS_ID . ' tr.unimportant" checked> ';
-        $Code .= __('Show inactive splits');
+        $Code .= $this->translator->trans('Show inactive splits');
         $Code .= '</label>';
         $Code .= '</p>';
 

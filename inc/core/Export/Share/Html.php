@@ -10,6 +10,9 @@ namespace Runalyze\Export\Share;
 use Formular;
 use FormularFieldset;
 use FormularTextarea;
+use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Exporter for: Html
@@ -20,6 +23,18 @@ use FormularTextarea;
  */
 class Html extends AbstractSnippetSharer
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $context,
+        ?string $publicActivityUrl = null,
+        ?string $shareImageUrl = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $publicActivityUrl, $shareImageUrl, $translator);
+    }
+
     public function enum(): int
     {
         return Types::HTML;
@@ -32,26 +47,26 @@ class Html extends AbstractSnippetSharer
 
     public function name(): string
     {
-        return __('HTML');
+        return $this->translator->trans('HTML');
     }
 
     public function display(string $activityUrl, bool $isLocalhost): void
     {
         $Code = str_replace(["\r", "\n", "\t"], ['', '', ''], $this->codeSnippet($activityUrl, $isLocalhost));
 
-        $CodeField = new FormularTextarea('code', __('Code'), $Code);
+        $CodeField = new FormularTextarea('code', $this->translator->trans('Code'), $Code);
         $CodeField->addCSSclass('fullwidth');
         $CodeField->addAttribute('rows', '8');
 
-        $FieldsetCode = new FormularFieldset(__('HTML-Code'));
+        $FieldsetCode = new FormularFieldset($this->translator->trans('HTML-Code'));
         $FieldsetCode->addField($CodeField);
-        $FieldsetCode->addInfo(__('Add this code to your blog/website.'));
+        $FieldsetCode->addInfo($this->translator->trans('Add this code to your blog/website.'));
 
-        $FieldsetPreview = new FormularFieldset(__('Preview'));
+        $FieldsetPreview = new FormularFieldset($this->translator->trans('Preview'));
         $FieldsetPreview->addBlock($Code);
 
         if (! $this->Context->activity()->isPublic()) {
-            $FieldsetPreview->addWarning(__('Your training is private: There is no link included.'));
+            $FieldsetPreview->addWarning($this->translator->trans('Your training is private: There is no link included.'));
         }
 
         $Formular = new Formular();

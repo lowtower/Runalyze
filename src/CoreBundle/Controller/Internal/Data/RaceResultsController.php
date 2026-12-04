@@ -10,20 +10,27 @@ use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/_internal/data/race-results')]
 class RaceResultsController extends AbstractController
 {
     use AppServiceSubscriberTrait;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private AgeGradeLookup $ageGradeLookup
-    ) {}
+        private AgeGradeLookup $ageGradeLookup,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     protected function getRaceResultRepository(): RaceresultRepository
     {
@@ -57,7 +64,7 @@ class RaceResultsController extends AbstractController
                 (int) $race->getOfficialTime(),
                 (int) $race->getActivity()
                     ->getDateTime()
-                    ->diff(new LocalTime())
+                    ->diff(new LocalTime(translator: $this->translator))
                     ->format('%y')
             );
 

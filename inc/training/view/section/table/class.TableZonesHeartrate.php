@@ -9,7 +9,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display heartrate zones
@@ -33,11 +35,16 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     protected \Runalyze\Calculation\Activity\HrZonesCalculator $Calculator;
 
-    public function __construct(Context $context)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->Calculator = new HrZonesCalculator($context->activity()->hrZoneBounds(), $context->sport()->hrZoneBounds());
 
-        parent::__construct($context);
+        parent::__construct($context, $this->translator);
     }
 
     /**
@@ -45,7 +52,7 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     public function titleForAverage(): string
     {
-        return __('avg.') . '&nbsp;' . __('Pace');
+        return $this->translator->trans('avg.') . '&nbsp;' . $this->translator->trans('Pace');
     }
 
     /**
@@ -98,7 +105,7 @@ class TableZonesHeartrate extends TableZonesAbstract
                 $hrMax
             );
         } else {
-            $hrMax = Runalyze\Configuration::Data()->HRmax();
+            $hrMax = Runalyze\Configuration::Data($this->translator)->HRmax();
             $footerHintMaxHr = sprintf(
                 'with a maximum user heart rate of %d from the user body data.',
                 $hrMax

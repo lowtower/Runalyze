@@ -35,6 +35,37 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
         $obj->set('foobar');
     }
 
+    public function testSettingNullMarksAsUnknown(): void
+    {
+        $obj = new HeatIndex();
+        $obj->set(42);
+        $obj->set(null);
+
+        $this->assertTrue($obj->isUnknown());
+        $this->assertSame('', $obj->string());
+    }
+
+    public function testSettingTemperatureInstance(): void
+    {
+        $temperature = new Temperature(20, new TemperatureUnit(TemperatureUnit::CELSIUS));
+        $obj = new HeatIndex();
+        $obj->set($temperature);
+
+        $this->assertEqualsWithDelta(20.0, $obj->value(), PHP_FLOAT_EPSILON);
+        $this->assertSame(TemperatureUnit::CELSIUS, $obj->unit());
+        $this->assertSame($temperature->string(), $obj->string());
+    }
+
+    public function testSetFromWeatherWithUnknownTemperature(): void
+    {
+        $heatIndex = new HeatIndex();
+        $heatIndex->setFromWeather(
+            new \Runalyze\Data\Weather(new \Runalyze\Activity\Temperature(), new \Runalyze\Data\Weather\Condition(\Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN, new \Runalyze\Tests\Fake\FakeTranslator()), new \Runalyze\Data\Weather\WindSpeed(), new \Runalyze\Data\Weather\WindDegree(), new \Runalyze\Data\Weather\Humidity(50), new \Runalyze\Data\Weather\Pressure(), new \Runalyze\Tests\Fake\FakeTranslator())
+        );
+
+        $this->assertTrue($heatIndex->isUnknown());
+    }
+
     public function testSomeValues(): void
     {
         // [temperature, humidity, heatIndex]
@@ -68,14 +99,7 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
     {
         $heatIndex = new HeatIndex();
         $heatIndex->setFromWeather(
-            new \Runalyze\Data\Weather(
-                new \Runalyze\Activity\Temperature(12.0),
-                new \Runalyze\Data\Weather\Condition(\Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN),
-                new \Runalyze\Data\Weather\WindSpeed(),
-                new \Runalyze\Data\Weather\WindDegree(),
-                new \Runalyze\Data\Weather\Humidity(50),
-                new \Runalyze\Data\Weather\Pressure()
-            )
+            new \Runalyze\Data\Weather(new \Runalyze\Activity\Temperature(12.0), new \Runalyze\Data\Weather\Condition(\Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN, new \Runalyze\Tests\Fake\FakeTranslator()), new \Runalyze\Data\Weather\WindSpeed(), new \Runalyze\Data\Weather\WindDegree(), new \Runalyze\Data\Weather\Humidity(50), new \Runalyze\Data\Weather\Pressure(), new \Runalyze\Tests\Fake\FakeTranslator())
         );
 
         $this->assertEqualsWithDelta(10.5, $heatIndex->value(), 0.1);

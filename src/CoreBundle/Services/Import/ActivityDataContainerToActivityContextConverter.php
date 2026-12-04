@@ -23,7 +23,9 @@ use Runalyze\Parser\Activity\Common\Data\Metadata;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Profile\Sport\Mapping\EnglishLanguageMapping;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataContainerToActivityContextConverter
 {
@@ -38,13 +40,18 @@ class ActivityDataContainerToActivityContextConverter
      */
     public const int DISTANCE_PRECISION_FOR_TRACK_DATA = 5;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected SportRepository $SportRepository,
         protected TypeRepository $TypeRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected ConfigurationManager $ConfigurationManager,
-        protected ?Account $Account = null
-    ) {}
+        protected ?Account $Account = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     public function setAccount(Account $account): void
     {
@@ -81,6 +88,8 @@ class ActivityDataContainerToActivityContextConverter
             $activity->getRoute(),
             $activity->getHrv(),
             $activity->getRaceresult()
+            ,
+            $this->translator
         );
     }
 

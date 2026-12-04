@@ -20,7 +20,7 @@ final class ActivityDataTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Data = new ActivityData();
+        $this->Data = new ActivityData(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testCompletionFromEmptyContinuousData(): void

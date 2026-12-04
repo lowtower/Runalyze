@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Export\Share;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Exporter for: Google+
  *
@@ -18,6 +22,18 @@ namespace Runalyze\Export\Share;
  */
 class GooglePlus extends AbstractSocialSharer
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $context,
+        ?string $publicActivityUrl = null,
+        ?string $shareImageUrl = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $publicActivityUrl, $shareImageUrl, $translator);
+    }
+
     public function iconClass(): string
     {
         return 'fab fa-google-plus color-google-plus';
@@ -35,6 +51,6 @@ class GooglePlus extends AbstractSocialSharer
 
     public function name(): string
     {
-        return __('Google+');
+        return $this->translator->trans('Google+');
     }
 }

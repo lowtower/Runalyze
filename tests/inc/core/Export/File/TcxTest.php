@@ -14,14 +14,14 @@ final class TcxTest extends \PHPUnit\Framework\TestCase
 {
     public function testThatEmptyContextIsNotPossible(): void
     {
-        $Exporter = new Tcx(FakeContext::emptyContext());
+        $Exporter = new Tcx(FakeContext::emptyContext(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertFalse($Exporter->isPossible());
     }
 
     public function testFileCreationForOutdoorActivity(): void
     {
-        $Exporter = new Tcx(FakeContext::outdoorContext());
+        $Exporter = new Tcx(FakeContext::outdoorContext(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $content = $Exporter->fileContent();
@@ -58,7 +58,7 @@ final class TcxTest extends \PHPUnit\Framework\TestCase
 
     public function testFileCreationForIndoorActivity(): void
     {
-        $Exporter = new Tcx(FakeContext::indoorContext());
+        $Exporter = new Tcx(FakeContext::indoorContext(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $content = $Exporter->fileContent();
@@ -97,7 +97,7 @@ final class TcxTest extends \PHPUnit\Framework\TestCase
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
             ])
-        ));
+        ), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $parser = new TcxParser();
@@ -122,7 +122,7 @@ final class TcxTest extends \PHPUnit\Framework\TestCase
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
                 Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
             ])
-        ));
+        ), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $parser = new TcxParser();
@@ -149,7 +149,7 @@ final class TcxTest extends \PHPUnit\Framework\TestCase
                 Trackdata\Entity::CADENCE => [90, 90, 90, 90, 90, 90],
                 Trackdata\Entity::POWER => [100, 150, 150, 200, 150, 100],
             ])
-        ));
+        ), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $parser = new TcxParser();
@@ -179,7 +179,7 @@ final class TcxTest extends \PHPUnit\Framework\TestCase
             new Route\Entity([
                 Route\Entity::ELEVATIONS_ORIGINAL => [230, 235, 232, 235, 225, 230],
             ])
-        ));
+        ), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $parser = new TcxParser();

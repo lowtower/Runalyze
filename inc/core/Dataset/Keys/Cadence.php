@@ -41,7 +41,7 @@ class Cadence extends AbstractKey
      */
     public function label(): string
     {
-        return __('Cadence');
+        return $this->translator->trans('Cadence');
     }
 
     /**

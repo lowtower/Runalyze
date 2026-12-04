@@ -14,13 +14,19 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PaceChartFactory
 {
+    private TrackChartData $trackData;
+
     public function __construct(
-        private TrackChartData $trackData = new TrackChartData(),
+        private TranslatorInterface $translator,
+        ?TrackChartData $trackData = null,
         private PaceChartAxis $paceAxis = new PaceChartAxis()
-    ) {}
+    ) {
+        $this->trackData = $trackData ?? new TrackChartData($translator);
+    }
 
     public function create(
         Context $context,
@@ -71,7 +77,7 @@ final readonly class PaceChartFactory
         }
 
         $unit = $context->sport()->getSpeedUnit();
-        $collector = new DataCollector($trackdata, Trackdata::PACE);
+        $collector = new DataCollector($trackdata, Trackdata::PACE, $this->translator);
         $axisType = $collector->xAxis();
         $points = $this->points($collector, $unit);
         $values = array_values(array_filter(array_column($points, 1), static fn (?float $value): bool => $value !== null));
@@ -80,7 +86,7 @@ final readonly class PaceChartFactory
         }
 
         $series = [[
-            'name' => __('Pace'),
+            'name' => $this->translator->trans('Pace'),
             'color' => 'rgb(0,0,136)',
             'smooth' => $smooth,
             'visible' => true,
@@ -91,7 +97,7 @@ final readonly class PaceChartFactory
             $average = new Cumulative($trackdata->pace(), $trackdata->distance() ?? []);
             $average->calculate();
             $series[] = [
-                'name' => __('Moving average'),
+                'name' => $this->translator->trans('Moving average'),
                 'color' => 'rgb(200,200,255)',
                 'smooth' => $smooth,
                 'visible' => false,
@@ -112,7 +118,7 @@ final readonly class PaceChartFactory
                 unset($value);
 
                 $series[] = [
-                    'name' => __('Grade adjusted pace') . ' (beta)',
+                    'name' => $this->translator->trans('Grade adjusted pace') . ' (beta)',
                     'color' => 'rgb(100,184,100)',
                     'smooth' => $smooth,
                     'visible' => false,
@@ -137,7 +143,7 @@ final readonly class PaceChartFactory
         $trackdata = clone $trackdata;
         $trackdata->setTheoreticalPace($values);
 
-        return $this->points(new DataCollector($trackdata, Trackdata::PACE), $unit);
+        return $this->points(new DataCollector($trackdata, Trackdata::PACE, $this->translator), $unit);
     }
 
     /**

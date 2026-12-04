@@ -18,7 +18,7 @@ final class ActivityRoutePrivacyTest extends \PHPUnit\Framework\TestCase
      */
     protected function setUp(): void
     {
-        $this->object = new ActivityRoutePrivacy();
+        $this->object = new ActivityRoutePrivacy(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testValues(): void

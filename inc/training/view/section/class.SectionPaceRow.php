@@ -8,7 +8,10 @@
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row: Heartrate
@@ -18,18 +21,28 @@ use Runalyze\View\Activity;
  */
 class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $translator);
+    }
+
     /**
      * Set plot
      */
     protected function setRightContent()
     {
         if ($this->Context->trackdata()->has(\Runalyze\Model\Trackdata\Entity::PACE)) {
-            $configuration = Configuration::ActivityView();
+            $configuration = Configuration::ActivityView($this->translator);
             $minimum = $configuration->paceYaxisMinimum();
             $maximum = $configuration->paceYaxisMaximum();
-            $this->addRightContent('plot', __('Pace plot'), new PaceChartFactory()->create(
+            $this->addRightContent('plot', $this->translator->trans('Pace plot'), new PaceChartFactory($this->translator)->create(
                 $this->Context,
-                Configuration::General()->distanceUnitSystem(),
+                Configuration::General($this->translator)->distanceUnitSystem(),
                 $configuration->smoothCurves(),
                 $configuration->paceAxisType()->valueAsString(),
                 $configuration->ignorePaceOutliers(),
@@ -44,16 +57,16 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
             && $this->Context->trackdata()
                 ->has(\Runalyze\Model\Trackdata\Entity::TIME)
         ) {
-            $Table = new TableZonesPace($this->Context);
+            $Table = new TableZonesPace($this->Context, $this->translator);
             $tableData = $Table->templateData();
 
             if ($tableData === null) {
-                $tableData = HTML::info(__("You'll be soon able to configure your own zones."));
+                $tableData = HTML::info($this->translator->trans("You'll be soon able to configure your own zones."));
             } else {
-                $tableData['footer_hint'] .= HTML::info(__("You'll be soon able to configure your own zones."));
+                $tableData['footer_hint'] .= HTML::info($this->translator->trans("You'll be soon able to configure your own zones."));
             }
 
-            $this->addRightContent('zones', __('Pace zones'), $tableData);
+            $this->addRightContent('zones', $this->translator->trans('Pace zones'), $tableData);
         }
     }
 
@@ -77,16 +90,16 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     protected function addAveragePace()
     {
         if ($this->Context->activity()->distance() > 0 && $this->Context->activity()->duration() > 0) {
-            $this->BoxedValues[] = new Activity\Box\Pace($this->Context);
+            $this->BoxedValues[] = new Activity\Box\Pace($this->Context, $this->translator);
 
             if ($this->Context->sport()->getSpeedUnit() instanceof AbstractPaceInDecimalFormatUnit) {
-                $this->BoxedValues[] = new Activity\Box\PaceAlternative($this->Context);
+                $this->BoxedValues[] = new Activity\Box\PaceAlternative($this->Context, $this->translator);
             } else {
-                $this->BoxedValues[] = new Activity\Box\Speed($this->Context);
+                $this->BoxedValues[] = new Activity\Box\Speed($this->Context, $this->translator);
             }
 
             if (Activity\Box\GradeAdjustedPace::hasPace($this->Context)) {
-                $this->BoxedValues[] = new Activity\Box\GradeAdjustedPace($this->Context);
+                $this->BoxedValues[] = new Activity\Box\GradeAdjustedPace($this->Context, $this->translator);
             }
         }
     }
@@ -97,7 +110,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     protected function addCalculations()
     {
         if ($this->Context->dataview()->vo2max()->value() > 0) {
-            $this->BoxedValues[] = new BoxedValue(Helper::Unknown($this->Context->dataview()->vo2max()->value(), '-'), '', __('Effective VO<sub>2</sub>max'), $this->Context->dataview()->effectiveVO2maxIcon());
+            $this->BoxedValues[] = new BoxedValue(Helper::Unknown($this->Context->dataview()->vo2max()->value(), '-'), '', $this->translator->trans('Effective VO<sub>2</sub>max'), $this->Context->dataview()->effectiveVO2maxIcon());
         }
     }
 
@@ -105,8 +118,8 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     {
         if ($this->Context->dataview()->vo2max()->value() > 0) {
             if (! $this->Context->isShared()) {
-                $Linker = new Activity\Linker($this->Context->activity());
-                $InfoLink = Ajax::window('<a href="' . $Linker->urlToVO2maxinfo() . '">' . __('More about VO<sub>2</sub>max estimation') . '</a>', 'small');
+                $Linker = new Activity\Linker($this->Context->activity(), $this->translator);
+                $InfoLink = Ajax::window('<a href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max estimation') . '</a>', 'small');
 
                 $this->Footer = HTML::info($InfoLink);
             }

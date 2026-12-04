@@ -7,7 +7,9 @@
 
 namespace Runalyze\Dataset;
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Build query to fetch dataset values from `runalyze_training`
@@ -30,11 +32,16 @@ class Query
      */
     protected array $JoinTables = [];
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected Configuration $Configuration,
         protected \PDO $PDO,
-        protected int $AccountID
-    ) {}
+        protected int $AccountID,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     public function showOnlyPublicActivities(bool $flag = true): void
     {
@@ -216,12 +223,14 @@ class Query
         $columnSelects = [];
 
         foreach ($this->Configuration->activeKeys() as $key) {
-            $KeyObject = Keys::get($key);
+            $KeyObject = Keys::get($key, $this->translator);
 
             if ($KeyObject->isInDatabase() && $KeyObject->isShownInSummary()) {
                 $columnSelects[$key] = SummaryMode::query(
                     $KeyObject->summaryMode(),
-                    $KeyObject->column()
+                    $KeyObject->column(),
+                    null,
+                    $this->translator
                 );
             }
         }
@@ -259,7 +268,7 @@ class Query
         $columns = $this->defaultColumns();
 
         foreach ($keys as $key) {
-            $KeyObject = Keys::get($key);
+            $KeyObject = Keys::get($key, $this->translator);
 
             if ($KeyObject->isInDatabase()) {
                 if ($KeyObject->requiresJoin()) {

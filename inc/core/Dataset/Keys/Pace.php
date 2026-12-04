@@ -69,7 +69,7 @@ class Pace extends AbstractKey
      */
     public function label(): string
     {
-        return __('Pace');
+        return $this->translator->trans('Pace');
     }
 
     /**

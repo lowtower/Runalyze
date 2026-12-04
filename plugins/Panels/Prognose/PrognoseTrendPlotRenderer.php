@@ -7,9 +7,14 @@ namespace Runalyze\Plugins\Panels\Prognose;
 use JsonException;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseTrendPlotRenderer
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @param array<int, float> $prognosis
      * @param array<int, float> $prognosisWithEndurance
@@ -42,7 +47,7 @@ final readonly class PrognoseTrendPlotRenderer
                 continue;
             }
 
-            $results[new LocalTime($result['time'])->toServerTimestamp() * 1000] = $result['official_time'] * 1000;
+            $results[new LocalTime($result['time'], $this->translator)->toServerTimestamp() * 1000] = $result['official_time'] * 1000;
         }
 
         return [
@@ -51,17 +56,17 @@ final readonly class PrognoseTrendPlotRenderer
                 $this->durationAxis($prognosis, $prognosisWithEndurance, $results),
             ], [
                 [
-                    'name' => __('Prognosis'),
+                    'name' => $this->translator->trans('Prognosis'),
                     'color' => '#880000',
                     'data' => $this->points($prognosis),
                 ],
                 [
-                    'name' => __('Prognosis with marathon shape'),
+                    'name' => $this->translator->trans('Prognosis with marathon shape'),
                     'color' => '#000088',
                     'data' => $this->points($prognosisWithEndurance),
                 ],
                 [
-                    'name' => __('Result'),
+                    'name' => $this->translator->trans('Result'),
                     'type' => 'scatter',
                     'color' => '#000000',
                     'data' => $this->points($results),

@@ -9,13 +9,22 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PowerChartFactory
 {
+    private TrackChartData $trackData;
+
+    private TerrainChartFactory $terrainCharts;
+
     public function __construct(
-        private TrackChartData $trackData = new TrackChartData(),
-        private TerrainChartFactory $terrainCharts = new TerrainChartFactory()
-    ) {}
+        private TranslatorInterface $translator,
+        ?TrackChartData $trackData = null,
+        ?TerrainChartFactory $terrainCharts = null
+    ) {
+        $this->trackData = $trackData ?? new TrackChartData($translator);
+        $this->terrainCharts = $terrainCharts ?? new TerrainChartFactory($translator);
+    }
 
     public function create(Context $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
     {
@@ -28,7 +37,7 @@ final readonly class PowerChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $power = new DataCollector($trackdata, Trackdata::POWER);
+        $power = new DataCollector($trackdata, Trackdata::POWER, $this->translator);
         $points = $this->trackData->points($power);
         $axisType = $power->xAxis();
         $axes = [];
@@ -62,7 +71,7 @@ final readonly class PowerChartFactory
         }
 
         $series[] = [
-            'name' => __('Power'),
+            'name' => $this->translator->trans('Power'),
             'axis' => count($axes),
             'color' => 'rgb(0,136,0)',
             'smooth' => $smooth,
@@ -82,14 +91,14 @@ final readonly class PowerChartFactory
                 continue;
             }
 
-            $collector = new DataCollector($trackdata, $trackKey);
+            $collector = new DataCollector($trackdata, $trackKey, $this->translator);
             if ($collector->xAxis() !== $axisType) {
                 continue;
             }
 
             $isTime = $trackKey === Trackdata::TIME;
             $series[] = [
-                'name' => $isTime ? __('Time') : __('Distance'),
+                'name' => $isTime ? $this->translator->trans('Time') : $this->translator->trans('Distance'),
                 'axis' => count($axes),
                 'color' => 'rgba(255,255,255,0)',
                 'auxiliary' => true,

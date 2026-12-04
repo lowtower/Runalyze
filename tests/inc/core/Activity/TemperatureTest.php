@@ -61,8 +61,8 @@ final class TemperatureTest extends \PHPUnit\Framework\TestCase
 
     public function testStaticMethod(): void
     {
-        Configuration::General()->temperatureUnit()->set(TemperatureUnit::CELSIUS);
-        $unit = '&nbsp;' . Configuration::General()->TemperatureUnit()->unit();
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->temperatureUnit()->set(TemperatureUnit::CELSIUS);
+        $unit = '&nbsp;' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->TemperatureUnit()->unit();
 
         $this->assertSame('10.0' . $unit, Temperature::format(10, true, 1));
         $this->assertSame('12.35' . $unit, Temperature::format(12.3456, true, 2));

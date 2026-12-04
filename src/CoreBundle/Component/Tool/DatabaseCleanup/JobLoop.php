@@ -6,9 +6,25 @@ use Runalyze\Calculation\Activity\Calculator;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JobLoop extends Job
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        array $RequestData,
+        \PDO $PDO,
+        int $AccountId,
+        string $DatabasePrefix,
+        int $RunningSportId,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($RequestData, $PDO, $AccountId, $DatabasePrefix, $RunningSportId, $translator);
+    }
+
     public const string ELEVATION = 'activityElevation';
 
     public const string ELEVATION_OVERWRITE = 'activityElevationOverwrite';
@@ -40,12 +56,12 @@ class JobLoop extends Job
     {
         require_once __DIR__ . '/ElevationsRecalculator.php';
 
-        $Recalculator = new ElevationsRecalculator($this->PDO, $this->AccountId, $this->DatabasePrefix);
+        $Recalculator = new ElevationsRecalculator($this->PDO, $this->AccountId, $this->DatabasePrefix, $this->translator);
         $Recalculator->run();
 
         $this->ElevationResults = $Recalculator->results();
 
-        $this->addMessage(sprintf(__('Elevations have been recalculated for %d routes.'), count($this->ElevationResults)));
+        $this->addMessage(sprintf($this->translator->trans('Elevations have been recalculated for %d routes.'), count($this->ElevationResults)));
     }
 
     protected function runActivityLoop(): void
@@ -77,11 +93,11 @@ class JobLoop extends Job
                 $Update->execute();
                 $i++;
             } catch (\RuntimeException $e) {
-                $this->addMessage(sprintf(__('There was a problem with activity %d.<br>Error message: %s'), $Data['id'], $e->getMessage()));
+                $this->addMessage(sprintf($this->translator->trans('There was a problem with activity %d.<br>Error message: %s'), $Data['id'], $e->getMessage()));
             }
         }
 
-        $this->addMessage(sprintf(__('%d activities have been updated.'), $i));
+        $this->addMessage(sprintf($this->translator->trans('%d activities have been updated.'), $i));
     }
 
     /**
@@ -92,16 +108,18 @@ class JobLoop extends Job
         $elevations = $this->elevationsFor($data);
 
         return new Calculator(
-            new Activity\Entity($data),
+            new Activity\Entity($data, $this->translator),
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => $data['trackdata_time'],
                 Trackdata\Entity::HEARTRATE => $data['trackdata_heartrate'],
-            ]),
+            ], $this->translator),
             new Route\Entity([
                 Route\Entity::ELEVATION => $elevations[0],
                 Route\Entity::ELEVATION_UP => $elevations[1],
                 Route\Entity::ELEVATION_DOWN => $elevations[2],
             ])
+            ,
+            $this->translator
         );
     }
 
