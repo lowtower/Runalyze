@@ -56,7 +56,7 @@ class CompleteEquipment extends AbstractEquipment
     {
         if ($context->hasData(parent::CONCAT_EQUIPMENT_KEY) && $context->data(parent::CONCAT_EQUIPMENT_KEY) != '') {
             $ids = explode(',', $context->data(parent::CONCAT_EQUIPMENT_KEY));
-            $Factory = new \Runalyze\Model\Factory(\SessionAccountHandler::getId());
+            $Factory = $context->factory();
             $names = [];
 
             foreach (array_unique($ids) as $id) {

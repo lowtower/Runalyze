@@ -69,7 +69,7 @@ class Tags extends AbstractKey
 
         if ($context->hasData(self::CONCAT_TAGIDS_KEY) && $context->data(self::CONCAT_TAGIDS_KEY) != '') {
             $ids = explode(',', $context->data(self::CONCAT_TAGIDS_KEY));
-            $Factory = new \Runalyze\Model\Factory(\SessionAccountHandler::getId());
+            $Factory = $context->factory();
 
             foreach (array_unique($ids) as $id) {
                 $string .= '#' . $Factory->tag((int) $id)->tag() . ' ';

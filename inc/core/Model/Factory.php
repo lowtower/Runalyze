@@ -26,7 +26,9 @@ class Factory
     protected array $UseStaticCacheAndFullFetch;
 
     /**
-     * Static cache to not read file-cache every time
+     * Metadata rows indexed by table and account ID.
+     *
+     * @var array<string, array<int, array<int, array<string, mixed>>>>
      */
     public static array $StaticCache = [];
 
@@ -221,22 +223,12 @@ class Factory
 
     protected function arrayByPKfromStaticCache(string $tablename, int $id): array
     {
-        if (! isset(self::$StaticCache[$tablename])) {
-            $this->fetchStaticCache($tablename);
-        }
-
-        return self::$StaticCache[$tablename][$id] ?? [];
+        return $this->allData($tablename)[$id] ?? [];
     }
 
-    protected function fetchStaticCache(string $tablename): void
+    private function fetchIndexedData(string $tablename): array
     {
-        $pk = $this->primaryKey($tablename);
-        $allData = $this->fetch($tablename, 0, true);
-        self::$StaticCache[$tablename] = [];
-
-        foreach ($allData as $data) {
-            self::$StaticCache[$tablename][$data[$pk]] = $data;
-        }
+        return array_column($this->fetch($tablename, 0, true), null, $this->primaryKey($tablename));
     }
 
     protected function arrayByPKfromCache(string $tablename, int $id, int $cachetime): array
@@ -261,11 +253,11 @@ class Factory
             throw new InvalidArgumentException('The table "' . $tablename . '" does not provide a full fetch');
         }
 
-        if (! isset(self::$StaticCache[$tablename])) {
-            $this->fetchStaticCache($tablename);
+        if ($this->AccountID === null) {
+            return $this->fetchIndexedData($tablename);
         }
 
-        return self::$StaticCache[$tablename];
+        return self::$StaticCache[$tablename][$this->AccountID] ??= $this->fetchIndexedData($tablename);
     }
 
     /**
