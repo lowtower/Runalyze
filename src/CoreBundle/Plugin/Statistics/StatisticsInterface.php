@@ -19,7 +19,7 @@ interface StatisticsInterface
     public function getTemplate(): string;
 
     /**
-     * @param InputBag<string|int|float|bool|null> $query
+     * @param InputBag<covariant string|int|float|bool|null> $query
      * @return array<string, mixed>
      */
     public function present(Account $account, Plugin $installation, InputBag $query): array;
