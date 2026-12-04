@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
+import { createFormatter } from '../../assets/modules/formatter.mjs';
 
 const root = new URL('../../', import.meta.url);
 
@@ -13,14 +14,18 @@ function read(path) {
 function legacyCommonAndFormatter() {
     const source = JSON.parse(read('public/assets/js/scripts.min.js.map')).sourcesContent[0];
     const start = '// ---- module:assets/legacy/common.js ----\n';
-    const end = '// ---- lib/runalyze.lib.formatter.js ----\n';
-    assert.ok(source.includes(start) && source.includes(end));
-    const adapter = source.split(start)[1].split(end)[0];
+    const formatterStart = '// ---- module:assets/legacy/formatter.js ----\n';
+    const end = '// ---- lib/runalyze.lib.plot.js ----\n';
+    assert.ok(source.includes(start) && source.includes(formatterStart) && source.includes(end));
+    const adapter = source.split(start)[1].split(formatterStart)[0];
+    const formatterAdapter = source.split(formatterStart)[1].split(end)[0];
     const context = vm.createContext({Runalyze: {}, jQuery: {}});
     context.window = context;
     vm.runInContext(adapter, context);
-    vm.runInContext(read('lib/runalyze.lib.formatter.js'), context);
-    return context.Runalyze;
+    vm.runInContext(formatterAdapter, context);
+    assert.equal(context.moment, undefined);
+    loadMoment(context);
+    return context;
 }
 
 function checkDates(api) {
@@ -97,7 +102,9 @@ test('standalone module parses and formats durations independently of timezone',
 });
 
 test('compiled legacy adapter preserves synchronous Common and Formatter access', () => {
-    const legacy = legacyCommonAndFormatter();
+    const context = legacyCommonAndFormatter();
+    const legacy = context.Runalyze;
+    checkFormatter(legacy.Formatter, context.moment);
     assert.deepEqual(Object.keys(legacy.Common), ['parseDate', 'stringToSeconds', 'secondsToString']);
     checkDates(legacy.Common);
     checkDurations(legacy.Common);
@@ -106,4 +113,47 @@ test('compiled legacy adapter preserves synchronous Common and Formatter access'
     assert.equal(legacy.Formatter.formatPace(599.5, 0, true), '10:00min/km');
     legacy.Common.secondsToString = () => 'custom';
     assert.equal(legacy.Formatter.formatPace(300, 0, false), 'custom');
+});
+
+function loadMoment(context) {
+    vm.runInContext(read('public/vendor/moment/moment.js'), context);
+    vm.runInContext(read('public/vendor/moment-duration-format/lib/moment-duration-format.js'), context);
+}
+
+function checkFormatter(formatter, moment) {
+    assert.equal(formatter.formatValue(1.234, 2, ' km'), '1.23 km');
+    assert.equal(formatter.formatValue(1.234, false, false), '1.234');
+    assert.equal(formatter.formatDate(null), '-');
+    assert.equal(formatter.formatDate(new Date(2025, 1, 13)), '13.02.2025');
+    assert.equal(formatter.formatKilometer(1.234), '1.23 km');
+    assert.equal(formatter.formatRaceDistance(0.4, true), '400m');
+    assert.equal(formatter.formatRaceDistance(21.1, false), '21.1 km');
+
+    for (const [seconds, pattern] of [
+        [59.25, 's.SS[s]'], [60.25, 'm:ss.SS'], [600, 'mm:ss'], [3600, 'h:mm:ss']
+    ]) {
+        assert.equal(formatter.formatRaceDuration(seconds), moment.duration(seconds, 'seconds').format(pattern));
+    }
+
+    assert.equal(formatter.formatPace(300, 0, true), '5:00min/km');
+    assert.equal(formatter.formatPace(300, 0, 'short'), '5:00/km');
+    assert.equal(formatter.formatPace(300, 0, false), '5:00');
+    assert.equal(formatter.formatPace(300, 99, false), '5:00');
+    assert.equal(formatter.formatPace(0, 0, false), '-:--');
+    assert.equal(formatter.formatPace(0, 6, false), '-');
+    assert.equal(formatter.formatPace(300, 6, true), '12.0km/h');
+    assert.equal(formatter.getPaceObject(300, 6).isDecimal, true);
+}
+
+test('standalone Formatter imports Common and resolves Moment lazily', () => {
+    const context = vm.createContext({});
+    const formatter = createFormatter({ getMoment: () => context.moment });
+    assert.equal(formatter.formatPace(300, 0, false), '5:00');
+    assert.equal(context.moment, undefined);
+    loadMoment(context);
+    checkFormatter(formatter, context.moment);
+    const independent = createFormatter();
+    formatter.formatValue = () => 'custom';
+    assert.equal(formatter.formatKilometer(2), 'custom');
+    assert.equal(independent.formatKilometer(2), '2.00 km');
 });
