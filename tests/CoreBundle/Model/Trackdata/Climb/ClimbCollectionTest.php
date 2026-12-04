@@ -115,7 +115,7 @@ final class ClimbCollectionTest extends TestCase
         $collection = new ClimbCollection();
 
         $this->expectException(OutOfBoundsException::class);
-        $this->expectExceptionMessage('No climb exists at the requested index.');
+        $this->expectExceptionMessageIsOrContains('No climb exists at the requested index.');
 
         $collection->offsetGet(0);
     }
