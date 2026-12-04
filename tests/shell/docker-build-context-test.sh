@@ -31,6 +31,9 @@ excluded=(
     config/config_test.yml
     config/secrets/prod/prod.decrypt.private.php
     auth.json
+    .npmrc
+    node_modules/marker
+    scripts/unrelated.js
 )
 included=(
     .env
@@ -40,6 +43,12 @@ included=(
     data/email/disposable-domains.txt
     config/secrets/prod/prod.encrypt.public.php
     public/index.php
+    package.json
+    package-lock.json
+    vite.config.ts
+    assets/app.js
+    scripts/build-js.js
+    scripts/build-styles.js
     docker/runalyze-entrypoint.sh
 )
 

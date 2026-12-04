@@ -10,6 +10,29 @@ FROM docker.io/composer/composer:2 AS composer
 
 FROM docker.io/mlocati/php-extension-installer:latest AS php_extension_installer
 
+# Build frontend assets from the locked npm graph, not the committed outputs.
+# Keep the existing Node major version used by development until digest qualification.
+FROM docker.io/library/node:22 AS frontend-build
+WORKDIR /frontend
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY vite.config.ts ./
+COPY scripts/build-js.js scripts/build-styles.js ./scripts/
+COPY assets/ ./assets/
+COPY lib/ ./lib/
+COPY public/ ./public/
+RUN --network=none set -eux; \
+    rm -f public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
+          public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css; \
+    rm -rf public/build; \
+    npm run build; \
+    test -s public/assets/js/scripts.min.js; \
+    test -s public/assets/js/scripts.min.js.map; \
+    test -s public/assets/css/runalyze-style.css; \
+    test -s public/assets/css/runalyze-installer.css; \
+    test -s public/build/entrypoints.json; \
+    test -s public/build/manifest.json
+
 ###############################################################################
 # Application sources: production is an explicit allowlist, development
 # retains the broad checkout copy. Both app and worker images use this tree.
@@ -27,7 +50,7 @@ COPY call/ /sources/call/
 COPY migrations/ /sources/migrations/
 COPY templates/ /sources/templates/
 COPY translations/ /sources/translations/
-COPY public/ /sources/public/
+COPY --from=frontend-build /frontend/public/ /sources/public/
 COPY config/bundles.php config/locales.php config/preload.php config/reference.php config/routes.php config/services.php /sources/config/
 COPY config/packages/cache.php config/packages/csrf.php config/packages/doctrine.php config/packages/doctrine_migrations.php config/packages/framework.php config/packages/http_discovery.php config/packages/mailer.php config/packages/messenger.php config/packages/monolog.php config/packages/property_info.php config/packages/reprise.yaml config/packages/routing.php config/packages/security.php config/packages/snc_redis.php config/packages/translation.php config/packages/twig.php config/packages/validator.php /sources/config/packages/
 COPY config/routes/framework.php config/routes/security.php /sources/config/routes/

@@ -26,13 +26,12 @@ config/config_test.yml
 config/secrets/*/*.decrypt.private.php
 auth.json
 
-# frontend build tooling is not used inside the images (the PHP images serve
-# the committed build outputs in public/assets; the npm/esbuild build runs in
-# the dedicated frontend container)
-package.json
-package-lock.json
+# Only the frontend build stage consumes these build inputs. Production PHP
+# source assembly copies its public output, not the npm tooling or manifests.
 .npmrc
-scripts
+scripts/*
+!scripts/build-js.js
+!scripts/build-styles.js
 
 # documentation
 *.md
