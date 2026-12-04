@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\My;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormFields;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,9 +25,18 @@ class SearchController extends AbstractController
     ) {}
 
     #[Route(path: '/my/search', name: 'my-search', methods: ['GET', 'POST'])]
-    public function searchAction(Request $request, SharedActivityUrlGenerator $sharedActivityUrls): RedirectResponse|Response
-    {
+    public function searchAction(
+        Request $request,
+        SharedActivityUrlGenerator $sharedActivityUrls,
+        ?Account $account = null
+    ): RedirectResponse|Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
+        $accountId = $account?->getId();
+        if ($accountId === null) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $configuration = $this->configurationManager->getList($account);
 
         $query = $request->query->all();
         $filters = $request->request->all();
@@ -40,7 +50,7 @@ class SearchController extends AbstractController
 
         $showResults = $filters !== [];
         $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
-        $searchResults = new SearchResults($this->configurationManager, $filters, $page, $showResults);
+        $searchResults = new SearchResults($configuration, $accountId, $filters, $page, $showResults);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [
@@ -50,14 +60,13 @@ class SearchController extends AbstractController
 
         $showForm = ! $showResults || $legacyLink;
         if ($showForm) {
-            $filters['sportid'] ??= array_map(fn (\Runalyze\Model\Sport\Entity $Sport): int => (int) $Sport->id(), \Runalyze\Context::Factory()->allSports());
             $filters['date-from'] ??= date('d.m.Y', START_TIME);
             $filters['date-to'] ??= date('d.m.Y');
         }
 
         return $this->render('my/search.html.twig', [
             'showForm' => $showForm,
-            'fields' => $showForm ? new SearchFormFields($this->configurationManager, $filters)->fields() : [],
+            'fields' => $showForm ? new SearchFormFields($configuration, $accountId, $filters)->fields() : [],
             'results' => $searchResults->templateData($sharedActivityUrls),
         ]);
     }
