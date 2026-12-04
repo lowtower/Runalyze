@@ -26,6 +26,7 @@ final class FakeContext extends Context
         HRV\Entity $hrv,
         Sport\Entity $sport
     ) {
+        $this->isShared = false;
         $this->Activity = $activity;
         $this->Trackdata = $trackdata;
         $this->Swimdata = $swimdata;
