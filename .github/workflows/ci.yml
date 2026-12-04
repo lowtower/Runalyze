@@ -137,6 +137,9 @@ jobs:
           php-version: ${{ env.PHP_VERSION }}
           coverage: none
 
+      - name: Validate committed browser library inventory
+        run: python3 tests/shell/browser-library-inventory-test.py
+
       - name: Audit production PHP dependencies
         run: |
           mkdir -p "$RUNNER_TEMP/dependency-audit"
