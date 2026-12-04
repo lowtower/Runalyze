@@ -100,8 +100,13 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $sportId = $sport->getId();
         $otherSportId = $otherSport->getId();
 
-        $tag = new Tag()->setAccount($this->Account)->setTag('Account search tag');
-        $otherTag = new Tag()->setAccount($otherAccount)->setTag('Other account search tag');
+        $managedAccount = $entityManager->getReference(Account::class, $accountId);
+        $managedOtherAccount = $entityManager->getReference(Account::class, $otherAccount->getId());
+        $this->assertInstanceOf(Account::class, $managedAccount);
+        $this->assertInstanceOf(Account::class, $managedOtherAccount);
+
+        $tag = new Tag()->setAccount($managedAccount)->setTag('Account search tag');
+        $otherTag = new Tag()->setAccount($managedOtherAccount)->setTag('Other account search tag');
         $entityManager->persist($tag);
         $entityManager->persist($otherTag);
         $entityManager->flush();
