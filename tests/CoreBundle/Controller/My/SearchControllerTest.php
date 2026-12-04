@@ -88,17 +88,22 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $db = DB::getInstance();
         $accountId = $this->Account->getId();
+        $otherAccount = $this->registerUniqueAccount();
         $db->beginTransaction();
         try {
-            $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`accountid`, `name`) VALUES (?, ?)')
-                ->execute([$accountId, 'Running']);
+            $sport = $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`accountid`, `name`) VALUES (?, ?)');
+            $sport->execute([$accountId, 'Running']);
             $sportId = (int) $db->lastInsertId();
+            $sport->execute([$otherAccount->getId(), 'Other account sport']);
+            $otherSportId = (int) $db->lastInsertId();
 
             $training = $db->prepare('INSERT INTO `' . PREFIX . 'training`
                 (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, 5)');
             foreach ([1500, 1500, 1800] as $i => $seconds) {
                 $training->execute([$accountId, $sportId, gmmktime(12, 0, $i, 6, 1, 2025), $seconds]);
             }
+
+            $training->execute([$otherAccount->getId(), $otherSportId, gmmktime(12, 0, 3, 6, 1, 2025), 1500]);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $crawler = $this->Client->request(
@@ -113,6 +118,8 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('01.06.2025', $crawler->filter('#date-from')->attr('value'));
+            $this->assertSame('Running', $crawler->filter('#sportid option[value="' . $sportId . '"][selected]')->text());
+            $this->assertCount(0, $crawler->filter('#sportid option[value="' . $otherSportId . '"]'));
             $this->assertSame('25:00', $crawler->filter('#search input[name="s"]')->attr('value'));
             $this->assertStringContainsString('Found 2 activities', $crawler->filter('#searchResult')->text());
             $this->assertCount(1, $crawler->filter('#search-back'));
