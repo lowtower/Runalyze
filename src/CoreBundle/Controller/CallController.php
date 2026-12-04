@@ -162,13 +162,20 @@ class CallController extends AbstractController
     }
 
     #[Route(path: '/call/window.plotSumData.php', name: 'runalyze_core_call_windowsplotsumdata', methods: ['GET'])]
-    public function windowsPlotSumDataAction(Request $request, SumPlotFactory $plotFactory): Response
-    {
+    public function windowsPlotSumDataAction(
+        Request $request,
+        SumPlotFactory $plotFactory,
+        ?Account $account = null
+    ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
+        $accountId = $account?->getId();
+        if ($accountId === null) {
+            throw $this->createAccessDeniedException();
+        }
 
         new Frontend($this->tokenStorage, $this->parameterBag);
 
-        $plot = $plotFactory->create($request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
+        $plot = $plotFactory->create($accountId, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 
         return $this->legacyContentResponseFactory->create(
             $this->renderView('shared/athlete/plot_sum_data.html.twig', $plot->templateData()),
