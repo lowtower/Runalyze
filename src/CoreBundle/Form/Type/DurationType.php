@@ -9,6 +9,10 @@ use Symfony\Component\Form\Exception\TransformationFailedException;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 
+/**
+ * @extends AbstractType<int|float|numeric-string|null>
+ * @implements DataTransformerInterface<int|float|numeric-string|null, string|null>
+ */
 class DurationType extends AbstractType implements DataTransformerInterface
 {
     protected bool $IsRequired = false;

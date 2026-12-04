@@ -10,6 +10,10 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 
+/**
+ * @extends AbstractType<int|float|numeric-string|null>
+ * @implements DataTransformerInterface<int|float|numeric-string|null, string|int|float|null>
+ */
 abstract class AbstractUnitBasedType extends AbstractType implements DataTransformerInterface
 {
     protected int $ViewPrecision = 1;
