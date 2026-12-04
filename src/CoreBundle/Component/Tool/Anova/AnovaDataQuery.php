@@ -4,8 +4,10 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova;
 
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroups;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\QueryValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryValue\QueryValues;
@@ -18,10 +20,13 @@ use Runalyze\Metrics\Common\UnitInterface;
 
 class AnovaDataQuery
 {
-    protected \Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupInterface $QueryGroup;
+    protected QueryGroupInterface $QueryGroup;
 
     protected QueryValueInterface $QueryValue;
 
+    /**
+     * @var array<int, array{label?: string, data: list<int|float>}>
+     */
     protected array $Groups = [];
 
     public function __construct(
@@ -55,6 +60,9 @@ class AnovaDataQuery
         return $this->QueryValue->getValueUnit($unitSystem);
     }
 
+    /**
+     * @return list<array{label?: string, data: list<int|float>}>
+     */
     public function getResults(TrainingRepository $trainingRepository, Account $account, UnitSystem $unitSystem): array
     {
         $unit = $this->getValueUnit($unitSystem);
@@ -70,7 +78,10 @@ class AnovaDataQuery
         return array_values($this->Groups);
     }
 
-    protected function buildQuery(TrainingRepository $trainingRepository, Account $account): \Doctrine\ORM\Query
+    /**
+     * @return Query<*, *>
+     */
+    protected function buildQuery(TrainingRepository $trainingRepository, Account $account): Query
     {
         $queryBuilder = $trainingRepository->createQueryBuilder('t')
             ->select('1')
@@ -89,13 +100,13 @@ class AnovaDataQuery
         return $queryBuilder->getQuery();
     }
 
-    protected function addSportConditionToQuery(QueryBuilder $queryBuilder)
+    protected function addSportConditionToQuery(QueryBuilder $queryBuilder): void
     {
         $queryBuilder->andWhere($queryBuilder->expr()->in('t.sport', ':sports'));
         $queryBuilder->setParameter(':sports', array_map(fn (Sport $sport): ?int => $sport->getId(), $this->AnovaData->getSport()));
     }
 
-    protected function addTypeConditionToQuery(QueryBuilder $queryBuilder)
+    protected function addTypeConditionToQuery(QueryBuilder $queryBuilder): void
     {
         $types = $this->AnovaData->getType();
 
@@ -105,7 +116,7 @@ class AnovaDataQuery
         }
     }
 
-    protected function filterEmptyGroups()
+    protected function filterEmptyGroups(): void
     {
         if (! $this->QueryGroup->showEmptyGroups()) {
             foreach ($this->Groups as $key => $data) {

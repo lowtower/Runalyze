@@ -21,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class AnovaDataQueryBuildQueryTest extends TestCase
 {
     private function createAnovaDataQuery(AnovaData $anovaData): AnovaDataQuery

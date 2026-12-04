@@ -14,6 +14,9 @@ class Month implements QueryGroupInterface
         $queryBuilder->addSelect(sprintf('MONTH(FROM_UNIXTIME(%s.time)) as %s', $alias, $as));
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function loadAllGroups(EntityManager $entityManager, Account $account, AnovaData $anovaData): array
     {
         return $this->filterMonths([
@@ -33,7 +36,8 @@ class Month implements QueryGroupInterface
     }
 
     /**
-     * @param string[] $months
+     * @param array<int, string> $months
+     * @return array<int, string>
      */
     protected function filterMonths(array $months, \DateTime $dateFrom, \DateTime $dateTo): array
     {

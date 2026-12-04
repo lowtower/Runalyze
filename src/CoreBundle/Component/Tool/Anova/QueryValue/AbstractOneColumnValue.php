@@ -8,7 +8,7 @@ use Doctrine\ORM\QueryBuilder;
 
 abstract class AbstractOneColumnValue implements QueryValueInterface
 {
-    public function addSelectionToQuery(QueryBuilder $queryBuilder, string $alias, string $as)
+    public function addSelectionToQuery(QueryBuilder $queryBuilder, string $alias, string $as): void
     {
         $queryBuilder
             ->addSelect(sprintf('%s.%s as %s', $alias, $this->getColumn(), $as))

@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class SportQueryGroupTest extends TestCase
 {
     public function testAddSelectionToQueryUsesTheSportAliasNotTheMainAlias(): void
