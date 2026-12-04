@@ -268,11 +268,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(EntityManager::class, 'doctrine.orm.default_entity_manager');
     $services->alias(ObjectManager::class, 'doctrine.orm.default_entity_manager');
 
-    $services->set(AccountValueResolver::class)
-        ->autoconfigure(false)
-        ->tag('controller.argument_value_resolver', [
-            'priority' => 150,
-        ]);
+    $services->set(AccountValueResolver::class);
 
     $services->set(AccountLastActionListener::class);
 
