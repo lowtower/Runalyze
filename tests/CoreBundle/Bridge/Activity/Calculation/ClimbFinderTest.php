@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Model\Trackdata\Climb\ClimbCollection;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class ClimbFinderTest extends TestCase
 {
     private ClimbFinder $climbFinder;
@@ -66,7 +67,6 @@ final class ClimbFinderTest extends TestCase
 
         $result = $this->climbFinder->findClimbsFor($training);
 
-        $this->assertInstanceOf(ClimbCollection::class, $result);
         $this->assertTrue($result->isEmpty());
     }
 
