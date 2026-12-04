@@ -5,7 +5,6 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 temporary="$(mktemp -d)"
 trap 'rm -rf -- "$temporary"' EXIT
 export DEPLOY_TEST_ROOT="$temporary"
-export RUNALYZE_CONTAINER_ENGINE=docker
 mkdir -p "$temporary/bin" "$temporary/old" "$temporary/new"
 mkdir -m 700 "$temporary/backups"
 export PATH="$temporary/bin:$PATH"
