@@ -14,11 +14,7 @@ project="$3"
     echo 'Specify a new recovery project ending in -recovery or -recovery-<identifier> and confirm new volumes.' >&2
     exit 2
 }
-engine="${RUNALYZE_CONTAINER_ENGINE:-docker}"
-case "$engine" in
-    docker|podman) ;;
-    *) echo 'Select docker or podman.' >&2; exit 2 ;;
-esac
+engine=docker
 
 fail() {
     echo "Restore refused: $*" >&2
@@ -89,8 +85,6 @@ source_project="$(metadata project)"
 assert_new_project() {
     local existing
     existing="$("$engine" ps -a -q --filter "label=com.docker.compose.project=$project")"
-    [[ -z "$existing" ]] || fail 'Recovery project already has containers.'
-    existing="$("$engine" ps -a -q --filter "label=io.podman.compose.project=$project")"
     [[ -z "$existing" ]] || fail 'Recovery project already has containers.'
     existing="$("$engine" volume ls --format '{{.Name}}')"
     for key in "${keys[@]}"; do
