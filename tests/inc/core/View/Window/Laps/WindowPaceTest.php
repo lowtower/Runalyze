@@ -13,7 +13,6 @@ use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\View\Activity\Context;
-use Runalyze\View\Activity\Dataview;
 
 final class WindowPaceTest extends TestCase
 {
@@ -42,9 +41,6 @@ final class WindowPaceTest extends TestCase
                 ],
             ], JSON_THROW_ON_ERROR),
         ]);
-        $dataview = $this->createStub(Dataview::class);
-        $dataview->method('titleWithComment')->willReturn('Lap pace test');
-
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn($activity);
         $context->method('sport')->willReturn(new Sport([
@@ -54,7 +50,7 @@ final class WindowPaceTest extends TestCase
             Trackdata::TIME => [0, 280, 590],
             Trackdata::DISTANCE => [0, 1, 2],
         ]));
-        $context->method('dataview')->willReturn($dataview);
+        $context->method('titleWithComment')->willReturn('Lap pace test');
 
         ob_start();
         try {
