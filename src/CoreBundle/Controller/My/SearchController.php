@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormFields;
+use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
@@ -28,6 +29,7 @@ class SearchController extends AbstractController
     public function searchAction(
         Request $request,
         SharedActivityUrlGenerator $sharedActivityUrls,
+        SearchFormOptions $searchFormOptions,
         ?Account $account = null
     ): RedirectResponse|Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
@@ -66,7 +68,7 @@ class SearchController extends AbstractController
 
         return $this->render('my/search.html.twig', [
             'showForm' => $showForm,
-            'fields' => $showForm ? new SearchFormFields($configuration, $accountId, $filters)->fields() : [],
+            'fields' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters)->fields() : [],
             'results' => $searchResults->templateData($sharedActivityUrls),
         ]);
     }
