@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
 use Ajax;
-use DB;
 use Icon;
 use PDOforRunalyze;
 use Runalyze\Activity\Distance;
@@ -160,8 +159,6 @@ class SearchResults
 
     private readonly int $resultsPerPage;
 
-    private PDOforRunalyze $db;
-
     private DatasetConfiguration $datasetConfig;
 
     private DatasetQuery $datasetQuery;
@@ -170,6 +167,7 @@ class SearchResults
      * @param array<string, mixed> $filters
      */
     public function __construct(
+        private readonly PDOforRunalyze $db,
         private readonly RunalyzeConfigurationList $configuration,
         private readonly int $accountId,
         private readonly array $filters,
@@ -186,7 +184,6 @@ class SearchResults
 
     private function initDataset(): void
     {
-        $this->db = DB::getInstance();
         $this->datasetConfig = new DatasetConfiguration($this->db, $this->accountId);
         $this->datasetQuery = new DatasetQuery($this->datasetConfig, $this->db, $this->accountId);
 
@@ -197,7 +194,7 @@ class SearchResults
     {
         $where = $this->getWhere();
 
-        $this->totalNumberOfTrainings = DB::getInstance()->query('SELECT COUNT(*) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1')->fetchColumn();
+        $this->totalNumberOfTrainings = $this->db->query('SELECT COUNT(*) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1')->fetchColumn();
 
         if (($this->page - 1) * $this->resultsPerPage > $this->totalNumberOfTrainings) {
             $this->page--;
@@ -205,7 +202,7 @@ class SearchResults
 
         $this->datasetQuery->resetJoins();
 
-        $this->trainings = DB::getInstance()->query(
+        $this->trainings = $this->db->query(
             'SELECT DISTINCT
 				`t`.`id`,
 				`t`.`time`
@@ -296,7 +293,7 @@ class SearchResults
         $sign = $this->signForKey('pace');
 
         $conditions[] = '`t`.`distance` > 0';
-        $conditions[] = ($sign === '=' ? 'ROUND(`t`.`s`/`t`.`distance`)' : '`t`.`s`/`t`.`distance`') . ' ' . $sign . ' ' . DB::getInstance()->escape($value);
+        $conditions[] = ($sign === '=' ? 'ROUND(`t`.`s`/`t`.`distance`)' : '`t`.`s`/`t`.`distance`') . ' ' . $sign . ' ' . $this->db->escape($value);
     }
 
     /**
@@ -308,7 +305,7 @@ class SearchResults
 
         $conditions[] = '`t`.`distance` > 0';
         $conditions[] = '`t`.`elevation` > 0';
-        $conditions[] = '`t`.`elevation`/`t`.`distance` ' . $this->signForKey('gradient') . ' ' . DB::getInstance()->escape($value);
+        $conditions[] = '`t`.`elevation`/`t`.`distance` ' . $this->signForKey('gradient') . ' ' . $this->db->escape($value);
     }
 
     /**
@@ -353,11 +350,11 @@ class SearchResults
         }
 
         if ($sign === ' LIKE ') {
-            $conditions[] = '`t`.`' . $key . '` ' . $sign . ' "%' . DB::getInstance()->escape($value, false) . '%"';
+            $conditions[] = '`t`.`' . $key . '` ' . $sign . ' "%' . $this->db->escape($value, false) . '%"';
         } else {
             $value = $this->transformValueForDatabase($key, $value);
 
-            $conditions[] = '`t`.`' . $key . '` ' . $sign . ' ' . DB::getInstance()->escape($value);
+            $conditions[] = '`t`.`' . $key . '` ' . $sign . ' ' . $this->db->escape($value);
 
             if ($sign === '<' || $sign === '<=') {
                 if (in_array($key, $this->keysThatShouldIgnoreZero)) {

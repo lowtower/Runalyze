@@ -41,7 +41,7 @@ final class SearchResultsTest extends DatabaseTestCase
         $previousTimezone = date_default_timezone_get();
         try {
             date_default_timezone_set('Europe/Berlin');
-            $results = new SearchResults(new RunalyzeConfigurationList(), self::ACCOUNT_ID, $filters);
+            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, $filters);
 
             $this->assertSame($valid ? [$ids[2], $ids[1]] : [], $results->getIdsForMultiEditor());
         } finally {
@@ -82,10 +82,10 @@ final class SearchResultsTest extends DatabaseTestCase
             ],
         ];
 
-        $this->assertSame([$slower, $faster], new SearchResults($configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
+        $this->assertSame([$slower, $faster], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
 
         $filters['opt']['pace'] = 'gt';
-        $this->assertSame([$slower], new SearchResults($configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
+        $this->assertSame([$slower], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
     }
 
     public function testVo2maxFilterAndSortUseTheAccountConfiguration(): void
@@ -105,7 +105,7 @@ final class SearchResultsTest extends DatabaseTestCase
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
         ]);
 
-        $results = new SearchResults($configuration, self::ACCOUNT_ID, [
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'vo2max' => '50',
