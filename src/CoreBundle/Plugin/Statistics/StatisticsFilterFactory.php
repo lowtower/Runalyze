@@ -24,7 +24,7 @@ final readonly class StatisticsFilterFactory
     ) {}
 
     /**
-     * @param InputBag<string|int|float|bool|null> $query
+     * @param InputBag<covariant string|int|float|bool|null> $query
      * @return array{sport: int, year: int, sports: array<int, string>, years: array<int, string>, from: ?int, until: ?int}
      */
     public function fromQuery(
@@ -54,7 +54,7 @@ final readonly class StatisticsFilterFactory
     }
 
     /**
-     * @param InputBag<string|int|float|bool|null> $query
+     * @param InputBag<covariant string|int|float|bool|null> $query
      * @return array{year: int, years: array<int, string>, from: ?int, until: ?int}
      */
     public function periodFromQuery(Account $account, InputBag $query, ?int $defaultYear = null): array
