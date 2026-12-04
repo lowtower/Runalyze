@@ -35,12 +35,14 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
     public function testInvalidParameterForConstructor(): void
     {
         $this->expectException(\TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid timestamp to verify type enforcement.)
         new LocalTime('invalid');
     }
 
     public function testInvalidParameterForServerTime(): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        // @phpstan-ignore argument.type (Intentionally invalid timestamp to verify runtime validation.)
         LocalTime::fromServerTime('today');
     }
 
