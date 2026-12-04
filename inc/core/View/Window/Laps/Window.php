@@ -281,7 +281,7 @@ class Window
     public function display(): void
     {
         echo '<div class="panel-heading">';
-        echo '<h1>' . $this->Context->dataview()->titleWithComment() . '</h1>';
+        echo '<h1>' . $this->Context->titleWithComment() . '</h1>';
         echo '</div>';
 
         // #TSC allow scrollbar if width is to small
