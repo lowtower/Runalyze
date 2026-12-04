@@ -535,15 +535,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$Reader', service(GeoTiffReader::class));
 
     $services->set(Geonames::class)
-        ->arg('$GeonamesUsername', '%app.geonames_username%')
-        ->tag('monolog.logger', [
-            'channel' => 'external_services',
-        ]);
+        ->arg('$GeonamesUsername', '%app.geonames_username%');
 
-    $services->set(GoogleMaps::class)
-        ->tag('monolog.logger', [
-            'channel' => 'external_services',
-        ]);
+    $services->set(GoogleMaps::class);
 
     $services->set(ElevationCorrection::class);
 
@@ -551,10 +545,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(RouteNameEvalOsm::class)
         ->arg('$Url', '%app.osm_overpass_url%')
-        ->arg('$Proxy', '%app.osm_overpass_proxy%')
-        ->tag('monolog.logger', [
-            'channel' => 'external_services',
-        ]);
+        ->arg('$Proxy', '%app.osm_overpass_proxy%');
 
     $services->set(TimezoneLookup::class)
         ->arg('$PathToTimeZoneDatabase', '%app.data_directory%/timezone.sqlite')
