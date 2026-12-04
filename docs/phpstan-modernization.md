@@ -4,20 +4,22 @@ Tracking issue: [#517](https://github.com/lowtower/Runalyze/issues/517).
 
 ## Establish the test-code inventory
 
-Run in the existing PHP development environment after installing Composer dependencies:
+Run in the Docker development environment after installing Composer dependencies:
 
 ```sh
-composer cache:dev:warmup
-vendor/bin/phpstan analyse --configuration=phpstan.dist.neon --level=5 --error-format=table tests/
+docker compose exec -T app composer analyse:tests -- --error-format=table -v
 ```
 
-This explicit path overrides the configured analysis paths for this invocation. Existing production baseline entries may therefore be reported as unmatched; distinguish those diagnostics from test-code findings. Do not remove production baseline entries on the basis of a scoped run. For a combined inventory, run:
+For machine-readable output, warm the development cache separately so that the report contains only PHPStan JSON:
 
 ```sh
-vendor/bin/phpstan analyse --configuration=phpstan.dist.neon --level=5 bin/ config/ inc/ lib/ plugins/ public/ src/ tests/
+docker compose exec -T app composer cache:dev:warmup
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-tests.neon --error-format=json --no-progress > phpstan-tests.json
 ```
 
-The existing required `composer analyse` check remains unchanged until the expanded scope passes. The PHPUnit extension is already installed. Investigate test-specific bootstrap and container requirements before adding any exclusions. Fix actual findings in small batches, rerun affected tests, and enable `tests/` in the required configuration when green.
+The temporary `phpstan-tests.neon` configuration shares the existing analysis settings via `phpstan-common.neon` but does not load the production baseline. The required `composer analyse` check retains its existing paths, level and baseline. The CI QA job runs a non-blocking test inventory and uploads its JSON output even when findings are present; inspect the report and distinguish analysis failures from code findings. Do not treat a green QA job as proof that the test inventory is clean.
+
+The PHPUnit extension is already installed. Do not execute `tests/bootstrap.php` as a PHPStan bootstrap: it initializes the kernel, writes to the test database and clears caches. Resolve missing symbols using the existing autoloading, static discovery or analysis-only constants where justified. Fix findings in small batches, rerun affected tests, and enable `tests/` in the required configuration when green. Remove the temporary inventory step and configuration when no longer needed.
 
 ## Raise levels incrementally
 
@@ -39,6 +41,7 @@ Classify findings, resolve them using native types, precise PHPDoc and existing 
 | public/ | Yes | Not assessed | Not assessed |
 | src/ | Yes | Not assessed | Not assessed |
 | tests/ | No | Not assessed | Not assessed |
+| migrations/ (verify contents) | No | Not assessed | Not assessed |
 | Other first-party PHP entry points | Inventory required | Not assessed | Not assessed |
 
 Do not add blanket ignores, regenerate the baseline to hide defects, or weaken assertions. Each increment should pass PHPUnit, Rector, ECS and the applicable PHPStan checks. Update this inventory as checks become required; the table records configured scope, not independently verified passing results.

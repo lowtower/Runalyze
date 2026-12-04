@@ -221,6 +221,10 @@
             "@cache:dev:warmup",
             "vendor/bin/phpstan analyse"
         ],
+        "analyse:tests": [
+            "@cache:dev:warmup",
+            "vendor/bin/phpstan analyse --configuration=phpstan-tests.neon"
+        ],
         "twig:lint": "twigcs templates plugins --severity error",
         "fix": [
             "@rector:fix",
