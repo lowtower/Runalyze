@@ -22,8 +22,20 @@ def distribution(name, version="1.2.3", direct=None):
 
 class InventoryTest(unittest.TestCase):
     def test_pinned_packages_are_sorted(self):
-        self.assertEqual(["alpha==1.2.3", "Zulu==1.2.3"],
+        self.assertEqual(["alpha==1.2.3", "zulu==1.2.3"],
                          module.inventory([distribution("Zulu"), distribution("alpha")]))
+
+    def test_distribution_names_are_canonicalized(self):
+        self.assertEqual(
+            ["curl-cffi==0.17.0", "pint==0.26.2", "pydantic-core==2.50.5",
+             "typing-extensions==4.16.0"],
+            module.inventory([
+                distribution("Pint", "0.26.2"),
+                distribution("pydantic_core", "2.50.5"),
+                distribution("typing.Extensions", "4.16.0"),
+                distribution("curl_cffi", "0.17.0"),
+            ]),
+        )
 
     def test_local_directory_origin_is_preserved(self):
         self.assertEqual(
