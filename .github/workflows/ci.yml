@@ -118,10 +118,8 @@ jobs:
       - name: TwigCS
         run: composer twig:lint
 
-      # Diagnostic only until all test-code findings have been resolved (#517).
-      - name: PHPStan test inventory (level 5)
+      - name: PHPStan tests (level 5)
         id: phpstan-test-inventory
-        continue-on-error: true
         run: |
           set -o pipefail
           composer cache:test:warmup
