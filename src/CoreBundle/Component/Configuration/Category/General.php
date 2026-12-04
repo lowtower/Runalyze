@@ -10,6 +10,9 @@ use Runalyze\Parameter\Application\TemperatureUnit;
 
 class General extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [

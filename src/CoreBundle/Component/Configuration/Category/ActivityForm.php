@@ -7,6 +7,9 @@ use Runalyze\Parameter\Application\DatabaseOrder;
 
 class ActivityForm extends AbstractCategory
 {
+    /**
+     * @return array<string, string>
+     */
     public function getDefaultVariables(): array
     {
         return [
