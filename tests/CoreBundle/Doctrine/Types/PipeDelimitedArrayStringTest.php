@@ -19,10 +19,7 @@ final class PipeDelimitedArrayStringTest extends TestCase
 
     protected function setUp(): void
     {
-        $type = new PipeDelimitedArrayString();
-        $this->assertInstanceOf(PipeDelimitedArrayString::class, $type);
-
-        $this->type = $type;
+        $this->type = new PipeDelimitedArrayString();
         $this->platform = $this->createStub(AbstractPlatform::class);
     }
 

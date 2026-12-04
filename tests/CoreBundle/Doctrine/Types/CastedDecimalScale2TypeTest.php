@@ -19,10 +19,7 @@ final class CastedDecimalScale2TypeTest extends TestCase
 
     protected function setUp(): void
     {
-        $type = new CastedDecimalScale2Type();
-        $this->assertInstanceOf(CastedDecimalScale2Type::class, $type);
-
-        $this->type = $type;
+        $this->type = new CastedDecimalScale2Type();
         $this->platform = $this->createStub(AbstractPlatform::class);
     }
 
