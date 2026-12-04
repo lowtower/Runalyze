@@ -36,7 +36,7 @@ class Context
 
     public function __construct(
         int $activityID,
-        int $accountID,
+        protected readonly int $accountID,
         protected readonly bool $isShared = false
     ) {
         $Factory = new Model\Factory($accountID);
@@ -62,6 +62,11 @@ class Context
                 $this->{$property} = clone $value;
             }
         }
+    }
+
+    public function accountId(): int
+    {
+        return $this->accountID;
     }
 
     public function activity(): Model\Activity\Entity

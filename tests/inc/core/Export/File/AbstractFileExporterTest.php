@@ -6,7 +6,9 @@ namespace Runalyze\Tests\Export\File;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Export\File\AbstractFileExporter;
-use SessionAccountHandler;
+use Runalyze\Model\Activity\Entity;
+use Runalyze\Util\LocalTime;
+use Runalyze\View\Activity\Context;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ConcreteFileExporterForTest extends AbstractFileExporter
@@ -40,17 +42,6 @@ final class ConcreteFileExporterForTest extends AbstractFileExporter
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class AbstractFileExporterTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        SessionAccountHandler::setAccount([
-            'id' => 42,
-            'username' => 'test',
-            'language' => 'en',
-            'timezone' => '43',
-            'mail' => 'test@example.test',
-        ]);
-    }
-
     private function createExporter(): ConcreteFileExporterForTest
     {
         return new ConcreteFileExporterForTest(null);
@@ -121,6 +112,20 @@ final class AbstractFileExporterTest extends TestCase
         $exporter->toResponse();
 
         $this->assertSame(1, $exporter->CreateFileCallCount);
+    }
+
+    public function testFilenameUsesTheAccountFromTheActivityContext(): void
+    {
+        $context = $this->createStub(Context::class);
+        $context->method('accountId')->willReturn(73);
+        $context->method('activity')->willReturn(new Entity([
+            'id' => 5,
+            Entity::TIMESTAMP => LocalTime::fromString('2025-02-10 12:34:00')->getTimestamp(),
+        ]));
+
+        $exporter = new ConcreteFileExporterForTest($context);
+
+        $this->assertSame('73-Activity_2025-02-10_12-34_5.txt', $exporter->filename());
     }
 
     public function testFilenameFallsBackToUndefinedWhenContextIsNull(): void
