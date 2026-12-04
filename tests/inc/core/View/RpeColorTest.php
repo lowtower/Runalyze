@@ -52,6 +52,7 @@ final class RpeColorTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($rpe->setValue(null)->value());
         $this->assertNull($rpe->setValue(0)->value());
         $this->assertNull($rpe->setValue(11)->value());
+        // @phpstan-ignore argument.type (Intentionally invalid RPE to verify fallback to unknown.)
         $this->assertNull($rpe->setValue('invalid')->value());
     }
 }
