@@ -8,6 +8,7 @@ use GuzzleHttp\Client;
 use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkRouteNameEvaluationCommand;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
@@ -385,6 +386,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(DataSeriesRemover::class);
 
     $services->set(SharedActivityUrlGenerator::class);
+    $services->set(SharedAthleteRequest::class);
 
     $services->set(ConfigurationManager::class);
 
