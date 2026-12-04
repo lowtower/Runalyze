@@ -4,6 +4,7 @@ namespace Runalyze\Service\RouteNameEvaluation;
 
 use GuzzleHttp\Client;
 use League\Geotools\Geohash\Geohash;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
@@ -54,6 +55,7 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
         protected string $Url,
         protected string $Proxy,
         protected Client $HttpClient,
+        #[WithMonologChannel('external_services')]
         ?LoggerInterface $logger = null
     ) {
         $this->logger = $logger ?? new NullLogger();
