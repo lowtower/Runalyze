@@ -35,9 +35,5 @@ for argument in "$@"; do
 done
 
 # Explicit file selection prevents loading development overrides.
-engine="${RUNALYZE_CONTAINER_ENGINE:-docker}"
-case "$engine" in
-    docker|podman) ;;
-    *) echo 'Select docker or podman.' >&2; exit 2 ;;
-esac
+engine=docker
 exec "$engine" compose --env-file "$environment" --env-file "$root/release.env" -f "$root/docker-compose.prod.yaml" "$@"

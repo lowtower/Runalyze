@@ -64,7 +64,6 @@ jobs:
           bash -n tests/shell/production-poster-test.sh
           bash -n tests/shell/production-historical-migration-test.sh
           bash -n tests/shell/production-messenger-shutdown-test.sh
-          bash -n tests/shell/production-podman-test.sh
           bash tests/shell/production-deploy-test.sh
           for script in docker/runalyze-entrypoint*.sh; do
             bash -n "$script"
@@ -360,84 +359,6 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  production-podman:
-    name: Production images (rootless Podman)
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'pull_request' && (
-        github.base_ref == 'main' ||
-        contains(github.event.pull_request.labels.*.name, 'ci:images')
-      ))
-    needs: build-production-images
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Download app image
-        uses: actions/download-artifact@v8
-        with:
-          artifact-ids: ${{ needs.build-production-images.outputs.app-artifact }}
-          path: ${{ runner.temp }}/production-app
-
-      - name: Download worker images
-        uses: actions/download-artifact@v8
-        with:
-          artifact-ids: ${{ needs.build-production-images.outputs.workers-artifact }}
-          path: ${{ runner.temp }}/production-workers
-
-      - name: Select rootless Podman and Docker Compose provider
-        run: |
-          test "$(id -u)" != 0
-          podman version
-          test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
-          provider="$RUNNER_TEMP/podman-docker-compose"
-          docker_cli="$(command -v docker)"
-          printf '#!/usr/bin/env bash\nexec "%s" compose "$@"\n' "$docker_cli" > "$provider"
-          chmod 700 "$provider"
-          echo "PODMAN_COMPOSE_PROVIDER=$provider" >> "$GITHUB_ENV"
-          systemctl --user start podman.socket
-          test -S "$XDG_RUNTIME_DIR/podman/podman.sock"
-
-      - name: Validate standalone release bundle with rootless Podman
-        env:
-          RELEASE_BUNDLE_TEST_ENGINE: podman
-        run: python3 tests/shell/release-bundle-test.py
-
-      - name: Load the exact prebuilt images into rootless storage
-        run: |
-          for group in app workers; do
-            directory="$RUNNER_TEMP/production-$group"
-            (cd "$directory"; sha256sum --strict --check SHA256SUMS)
-            podman load -i "$directory/images.tar.gz"
-            if [[ "$group" == app ]]; then
-              targets=(app)
-            else
-              targets=(worker worker-poster worker-garmin)
-            fi
-            # Resolve by the recorded content identity, not archive-dependent tags.
-            mapfile -t expected < "$directory/image-ids.txt"
-            [[ "${#expected[@]}" == "${#targets[@]}" ]]
-            for index in "${!targets[@]}"; do
-              target="${targets[$index]}"
-              id="${expected[$index]#sha256:}"
-              [[ "$id" =~ ^[0-9a-f]{64}$ ]]
-              actual="$(podman image inspect --format '{{.Id}}' "$id")"
-              [[ "${actual#sha256:}" == "$id" ]]
-              podman tag "$id" "localhost/runalyze-ci-$target:prod"
-              actual="$(podman image inspect --format '{{.Id}}' "localhost/runalyze-ci-$target:prod")"
-              [[ "${actual#sha256:}" == "$id" ]]
-              echo "Verified imported $target image: sha256:$id"
-            done
-          done
-
-      - name: Verify rootless production lifecycle
-        run: |
-          bash tests/shell/production-podman-test.sh
-          bash tests/shell/production-historical-migration-test.sh podman
-
   tests:
     name: PHPUnit (PHP ${{ matrix.php-version }})
     runs-on: ubuntu-24.04
@@ -618,7 +539,7 @@ jobs:
 
   attest-production-archives:
     name: Attest validated production archives
-    needs: [build-production-images, production-images, production-podman, production-image-security, qa, dependency-audit, tests]
+    needs: [build-production-images, production-images, production-image-security, qa, dependency-audit, tests]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -687,7 +608,7 @@ jobs:
 
   publish-production-images:
     name: Publish tested production images
-    needs: [build-production-images, production-images, production-podman, production-image-security, qa, dependency-audit, tests]
+    needs: [build-production-images, production-images, production-image-security, qa, dependency-audit, tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GHCR_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
