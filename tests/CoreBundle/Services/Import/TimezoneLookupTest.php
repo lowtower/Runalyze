@@ -59,19 +59,35 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testInvalidLocationsThrowTypeError(): void
+    public function testInvalidLongitudeThrowsTypeError(): void
     {
         $this->expectException(\TypeError::class);
 
-        /** @disregard P1006 */
-        $this->Lookup->getTimezoneForCoordinate('foo', 'bar');
+        // @phpstan-ignore argument.type (Intentionally invalid longitude to verify strict type enforcement.)
+        $this->Lookup->getTimezoneForCoordinate('foo', 52.52);
     }
 
-    public function testNumericStringLocationsThrowTypeErrorUnderStrictTypes(): void
+    public function testInvalidLatitudeThrowsTypeError(): void
     {
         $this->expectException(\TypeError::class);
 
-        /** @disregard P1006 */
-        $this->Lookup->getTimezoneForCoordinate('13.41', '52.52');
+        // @phpstan-ignore argument.type (Intentionally invalid latitude to verify strict type enforcement.)
+        $this->Lookup->getTimezoneForCoordinate(13.41, 'bar');
+    }
+
+    public function testNumericStringLongitudeThrowsTypeError(): void
+    {
+        $this->expectException(\TypeError::class);
+
+        // @phpstan-ignore argument.type (Intentionally invalid longitude to verify strict type enforcement.)
+        $this->Lookup->getTimezoneForCoordinate('13.41', 52.52);
+    }
+
+    public function testNumericStringLatitudeThrowsTypeError(): void
+    {
+        $this->expectException(\TypeError::class);
+
+        // @phpstan-ignore argument.type (Intentionally invalid latitude to verify strict type enforcement.)
+        $this->Lookup->getTimezoneForCoordinate(13.41, '52.52');
     }
 }
