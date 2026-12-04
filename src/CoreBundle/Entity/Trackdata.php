@@ -172,27 +172,27 @@ class Trackdata implements AccountRelatedEntityInterface
     private ?TrackDataAdapter $Adapter = null;
 
     /**
-     * @var ?array [s/km]
+     * @var array<int, int|float>|null [s/km]
      */
     private ?array $pace = null;
 
     /**
-     * @var ?array [s/km]
+     * @var array<int, int|float>|null [s/km]
      */
     private ?array $gradeAdjustedPace = null;
 
     /**
-     * @var ?array (-100 .. 100)
+     * @var array<int, int|float>|null (-100 .. 100)
      */
     private ?array $gradient = null;
 
     /**
-     * @var ?array [cm]
+     * @var array<int, int|float>|null [cm]
      */
     private ?array $strideLength = null;
 
     /**
-     * @var ?array [%]
+     * @var array<int, int|float>|null [%]
      */
     private ?array $verticalRatio = null;
 
@@ -887,7 +887,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [s/km]
+     * @return array<int, int|float>|null [s/km]
      */
     public function getPace(): ?array
     {
@@ -900,7 +900,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $pace [s/km]
+     * @param array<int, int|float>|null $pace [s/km]
      */
     public function setPace(?array $pace = null): void
     {
@@ -913,7 +913,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [s/km]
+     * @return array<int, int|float>|null [s/km]
      */
     public function getGradeAdjustedPace(): ?array
     {
@@ -926,7 +926,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $gradeAdjustedPace [s/km]
+     * @param array<int, int|float>|null $gradeAdjustedPace [s/km]
      */
     public function setGradeAdjustedPace(?array $gradeAdjustedPace = null): void
     {
@@ -934,7 +934,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array (-100 .. 100)
+     * @return array<int, int|float>|null (-100 .. 100)
      */
     public function getGradient(): ?array
     {
@@ -947,7 +947,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $gradient (-100 .. 100)
+     * @param array<int, int|float>|null $gradient (-100 .. 100)
      */
     public function setGradient(?array $gradient = null): void
     {
@@ -955,7 +955,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [cm]
+     * @return array<int, int|float>|null [cm]
      */
     public function getStrideLength(): ?array
     {
@@ -968,7 +968,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $strideLength [cm]
+     * @param array<int, int|float>|null $strideLength [cm]
      */
     public function setStrideLength(?array $strideLength = null): void
     {
@@ -981,7 +981,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [%]
+     * @return array<int, int|float>|null [%]
      */
     public function getVerticalRatio(): ?array
     {
@@ -994,7 +994,7 @@ class Trackdata implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $verticalRatio [%]
+     * @param array<int, int|float>|null $verticalRatio [%]
      */
     public function setVerticalRatio(?array $verticalRatio = null): void
     {

@@ -73,6 +73,17 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals([300, 300, 300, 300], $this->Data->getPace());
     }
 
+    public function testCalculatedRunningDynamicsUseZeroForMissingOrZeroCadence(): void
+    {
+        $this->Data->setTime([0, 300, 600, 900]);
+        $this->Data->setDistance([0.0, 1.0, 2.0, 3.0]);
+        $this->Data->setCadence([90, null, 0, 90]);
+        $this->Data->setVerticalOscillation([110, 110, 110, 110]);
+
+        $this->assertSame([111, 0, 0, 111], $this->Data->getStrideLength());
+        $this->assertSame([99, 0, 0, 99], $this->Data->getVerticalRatio());
+    }
+
     public function testCalculationOfGradientAndGradeAdjustedPace(): void
     {
         $this->Data->setTime(range(0, 900, 15));
