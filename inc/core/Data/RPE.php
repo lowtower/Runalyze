@@ -49,5 +49,7 @@ class RPE
         if (self::validRPE($value)) {
             return self::completeList($translator)[$value];
         }
+
+        return null;
     }
 }

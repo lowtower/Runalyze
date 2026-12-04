@@ -105,7 +105,7 @@ class DefaultController extends AbstractPluginsAwareController
         $statistics = $provider->getStatistics($request);
 
         if ($statistics->activityId !== null) {
-            $context = new ActivityContext($statistics->activityId, $accountId, $this->translator);
+            $context = new ActivityContext($statistics->activityId, $accountId, translator: $this->translator);
             $trainingView = new TrainingView($context, $this->shareMenu->links($context, $request), $this->translator);
             $content = $this->renderView('activity/training_view.html.twig', $trainingView->templateData());
         } elseif ($statistics->pluginId !== null) {
