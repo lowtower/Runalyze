@@ -63,29 +63,6 @@ class Ajax
      */
     private static int $currentReloadFlag = 0;
 
-    /**
-     * Init own JS-library on frontend (direct output)
-     */
-    public static function initJSlibrary(): void
-    {
-        $Options = [];
-        $Options['sharedView'] = Request::isOnSharedPage();
-
-        echo self::wrapJS('Runalyze.init(' . json_encode($Options) . ');');
-
-        if (defined('NOKIA_HERE_APPID') && NOKIA_HERE_APPID != '' && defined('NOKIA_HERE_TOKEN') && NOKIA_HERE_TOKEN != '') {
-            echo self::wrapJS('Runalyze.Options.setNokiaLayerAuth("' . NOKIA_HERE_APPID . '", "' . NOKIA_HERE_TOKEN . '")');
-        }
-
-        if (defined('THUNDERFOREST_API_KEY') && THUNDERFOREST_API_KEY != '') {
-            echo self::wrapJS('Runalyze.Options.setThunderforestLayerAuth("' . THUNDERFOREST_API_KEY . '")');
-        }
-
-        if (defined('MAPBOX_API_KEY') && MAPBOX_API_KEY != '') {
-            echo self::wrapJS('Runalyze.Options.setMapboxLayerAuth("' . MAPBOX_API_KEY . '")');
-        }
-    }
-
     public static function setReloadFlag(int $Flag): void
     {
         self::$currentReloadFlag = self::combineReloadFlags(self::$currentReloadFlag, $Flag);

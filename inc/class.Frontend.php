@@ -142,7 +142,7 @@ class Frontend
     {
         require_once FRONTEND_PATH . 'system/define.consts.php';
 
-        Configuration::loadAll();
+        Configuration::loadAll(readOnly: $this->isSharedPage);
 
         \Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector::setGlobalFactor(Configuration::Data()->vo2maxCorrectionFactor());
 
