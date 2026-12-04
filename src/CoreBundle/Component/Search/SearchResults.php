@@ -4,7 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
 use Ajax;
 use Icon;
+use PDO;
 use PDOforRunalyze;
+use PDOStatement;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Elevation;
@@ -194,7 +196,7 @@ class SearchResults
     {
         $where = $this->getWhere();
 
-        $this->totalNumberOfTrainings = $this->db->query('SELECT COUNT(*) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1')->fetchColumn();
+        $this->totalNumberOfTrainings = $this->queryForAccount('SELECT COUNT(*) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1')->fetchColumn();
 
         if (($this->page - 1) * $this->resultsPerPage > $this->totalNumberOfTrainings) {
             $this->page--;
@@ -202,7 +204,7 @@ class SearchResults
 
         $this->datasetQuery->resetJoins();
 
-        $this->trainings = $this->db->query(
+        $this->trainings = $this->queryForAccount(
             'SELECT DISTINCT
 				`t`.`id`,
 				`t`.`time`
@@ -217,6 +219,15 @@ class SearchResults
             . $this->datasetQuery->queryToGroupByActivity()
             . $this->getOrder() . $this->getLimit()
         )->fetchAll();
+    }
+
+    private function queryForAccount(string $sql): PDOStatement
+    {
+        $statement = $this->db->prepare($sql);
+        $statement->bindValue('accountId', $this->accountId, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement;
     }
 
     private function columnFromRaceResultIfRequired(): string
@@ -239,7 +250,7 @@ class SearchResults
 
     private function getWhere(): string
     {
-        $conditions = ['`t`.`accountid`="' . $this->accountId . '"'];
+        $conditions = ['`t`.`accountid` = :accountId'];
 
         $this->addSpecialConditions($conditions);
 
