@@ -23,11 +23,7 @@ destination="$(realpath -e "$3")"
     exit 2
 }
 
-engine="${RUNALYZE_CONTAINER_ENGINE:-docker}"
-case "$engine" in
-    docker|podman) ;;
-    *) echo 'Select docker or podman.' >&2; exit 2 ;;
-esac
+engine=docker
 compose=(bash "$root/compose.sh" "$environment" --project-name "$project" --profile garmin)
 
 fail() {
