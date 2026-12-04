@@ -56,7 +56,7 @@ final class JsonImporterTest extends DatabaseTestCase
         $this->fillDummyTrainings();
         $numUser = $this->fillDummyUser();
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix);
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->deleteOldActivities();
 
         $this->assertEquals(0, $this->DB->query('SELECT COUNT(*) FROM `runalyze_training` WHERE `accountid`=' . $this->AccountID)->fetchColumn());
@@ -68,7 +68,7 @@ final class JsonImporterTest extends DatabaseTestCase
         $numTrainings = $this->fillDummyTrainings();
         $this->fillDummyUser();
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix);
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->deleteOldBodyValues();
 
         $this->assertEquals($numTrainings, $this->DB->query('SELECT COUNT(*) FROM `runalyze_training` WHERE `accountid`=' . $this->AccountID)->fetchColumn());
@@ -92,7 +92,7 @@ final class JsonImporterTest extends DatabaseTestCase
         $insertDataset->execute([1, 1, '', 1, $this->AccountID]);
 
         // Act
-        $Importer = new JsonImporter($this->Base . 'default-update.json.gz', $this->DB, $this->AccountID, $this->Prefix);
+        $Importer = new JsonImporter($this->Base . 'default-update.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->enableOverwritingConfig();
         $Importer->enableOverwritingDataset();
         $Importer->enableOverwritingPlugins();
@@ -122,7 +122,7 @@ final class JsonImporterTest extends DatabaseTestCase
         $typeId = $this->DB->lastInsertId();
 
         // Act
-        $Importer = new JsonImporter($this->Base . 'default-insert.json.gz', $this->DB, $this->AccountID, $this->Prefix);
+        $Importer = new JsonImporter($this->Base . 'default-insert.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         // Check nothing changed
@@ -162,7 +162,7 @@ final class JsonImporterTest extends DatabaseTestCase
 
     public function testWithEquipment(): void
     {
-        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix);
+        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         $SportA = $this->DB->query('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchColumn();
@@ -215,7 +215,7 @@ final class JsonImporterTest extends DatabaseTestCase
 
         $ExistingTagA = $this->DB->lastInsertId();
 
-        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix);
+        $Importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->importData();
 
         $SportA = $this->DB->query('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchColumn();
@@ -244,7 +244,7 @@ final class JsonImporterTest extends DatabaseTestCase
         $this->DB->exec('INSERT INTO `runalyze_sport` (`name`, `accountid`, `internal_sport_id`) VALUES("Foobar", ' . $this->AccountID . ', 1)');
         $foobarSportId = $this->DB->lastInsertId();
 
-        $importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix);
+        $importer = new JsonImporter($this->Base . 'with-equipment.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $importer->importData();
 
         $notInsertedSportId = $this->DB->query('SELECT `id` FROM `runalyze_sport` WHERE `accountid`=' . $this->AccountID . ' AND `name`="Sport A"')->fetchColumn();
@@ -272,7 +272,7 @@ final class JsonImporterTest extends DatabaseTestCase
         $FirstEquipment = $this->DB->lastInsertId();
         $this->DB->exec('INSERT INTO `runalyze_route` (`accountid`) VALUES(0)');
         $FirstRoute = $this->DB->lastInsertId();
-        $this->DB->exec('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(0, ' . $FirstRoute . ', 1477839906, ' . Configuration::General()->runningSport() . ', 2)');
+        $this->DB->exec('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(0, ' . $FirstRoute . ', 1477839906, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 2)');
         $FirstTraining = $this->DB->lastInsertId();
         $this->DB->exec('INSERT INTO `runalyze_trackdata` (`accountid`,`activityid`) VALUES(0, ' . $FirstTraining . ')');
         $this->DB->exec('INSERT INTO `runalyze_swimdata` (`accountid`,`activityid`) VALUES(0, ' . $FirstTraining . ')');
@@ -291,7 +291,7 @@ final class JsonImporterTest extends DatabaseTestCase
         $SecondEquipment = $this->DB->lastInsertId();
         $this->DB->exec('INSERT INTO `runalyze_route` (`accountid`) VALUES(1)');
         $SecondRoute = $this->DB->lastInsertId();
-        $this->DB->exec('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(1, ' . $SecondRoute . ', 1477839906, ' . Configuration::General()->runningSport() . ', 2)');
+        $this->DB->exec('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(1, ' . $SecondRoute . ', 1477839906, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 2)');
         $SecondTraining = $this->DB->lastInsertId();
         $this->DB->exec('INSERT INTO `runalyze_trackdata` (`accountid`,`activityid`) VALUES(1, ' . $SecondTraining . ')');
         $this->DB->exec('INSERT INTO `runalyze_swimdata` (`accountid`,`activityid`) VALUES(1, ' . $SecondTraining . ')');
@@ -302,7 +302,7 @@ final class JsonImporterTest extends DatabaseTestCase
         $SecondTag = $this->DB->lastInsertId();
         $this->DB->exec('INSERT INTO `runalyze_activity_tag` (`activityid`,`tagid`) VALUES(' . $SecondTraining . ', ' . $SecondTag . ')');
 
-        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 0, $this->Prefix);
+        $Importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 0, $this->Prefix, new \Runalyze\Tests\Fake\FakeTranslator());
         $Importer->deleteOldActivities();
 
         $this->assertEquals(0, $this->DB->query('SELECT COUNT(*) FROM `runalyze_route` WHERE `accountid`=0')->fetchColumn());

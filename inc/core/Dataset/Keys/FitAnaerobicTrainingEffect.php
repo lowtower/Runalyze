@@ -43,7 +43,7 @@ class FitAnaerobicTrainingEffect extends AbstractKey
     public function label(): string
     {
         // #TSC: label on the dataview-configuration screen
-        return __('Anaerob Training Effect') . ' ' . __('(by file)');
+        return $this->translator->trans('Anaerob Training Effect') . ' ' . $this->translator->trans('(by file)');
     }
 
     /**
@@ -52,7 +52,7 @@ class FitAnaerobicTrainingEffect extends AbstractKey
     public function shortLabel(): string
     {
         // #TSC: short-label for main-table
-        return __('ATE');
+        return $this->translator->trans('ATE');
     }
 
     /**
@@ -60,7 +60,7 @@ class FitAnaerobicTrainingEffect extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Anaerobic Training Effect is an indicator between 0.0 (none) and 5.0 (overreaching) '
             . 'to rate the impact of anaerobic exercise on your body.'
         );

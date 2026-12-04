@@ -248,14 +248,7 @@ final class GoalsPanelPresenterTest extends TestCase
         $clock = $this->createStub(ClockInterface::class);
         $clock->method('now')->willReturn(new DateTimeImmutable('2026-11-22 12:00:00 UTC'));
 
-        return new GoalsPanelPresenter(
-            new GoalsTimeRangeProvider(),
-            new GoalsTrainingDataProvider($repository),
-            new GoalsProgressCalculator(),
-            $configuration,
-            $storage,
-            $clock
-        );
+        return new GoalsPanelPresenter(new GoalsTimeRangeProvider(new \Runalyze\Tests\Fake\FakeTranslator()), new GoalsTrainingDataProvider($repository), new GoalsProgressCalculator(new \Runalyze\Tests\Fake\FakeTranslator()), $configuration, $storage, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function account(int $id): Account

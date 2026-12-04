@@ -8,6 +8,8 @@
 namespace Runalyze\Data\Weather;
 
 use Runalyze\Activity\ValueInterface;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Beaufort scale
@@ -30,11 +32,16 @@ class BeaufortScale implements ValueInterface
      */
     protected ?int $Bft = null;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Wind condition
      */
-    public function __construct(?WindSpeed $windSpeed = null)
-    {
+    public function __construct(
+        ?WindSpeed $windSpeed = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if ($windSpeed instanceof \Runalyze\Data\Weather\WindSpeed) {
             $this->setFromWindSpeed($windSpeed);
         }
@@ -100,20 +107,20 @@ class BeaufortScale implements ValueInterface
     public function longString(): string
     {
         return match ($this->Bft) {
-            0 => '0 bft (' . __('Calm') . ')',
-            1 => '1 bft (' . __('Light air') . ')',
-            2 => '2 bft (' . __('Light breeze') . ')',
-            3 => '3 bft (' . __('Gentle breeze') . ')',
-            4 => '4 bft (' . __('Moderate breeze') . ')',
-            5 => '5 bft (' . __('Fresh breeze') . ')',
-            6 => '6 bft (' . __('Strong breeze') . ')',
-            7 => '7 bft (' . __('High wind') . ')',
-            8 => '8 bft (' . __('Fresh gale') . ')',
-            9 => '9 bft (' . __('Strong gale') . ')',
-            10 => '10 bft (' . __('Whole gale') . ')',
-            11 => '11 bft (' . __('Violent storm') . ')',
-            12 => '12 bft (' . __('Hurricane force') . ')',
-            default => __('unknown'),
+            0 => '0 bft (' . $this->translator->trans('Calm') . ')',
+            1 => '1 bft (' . $this->translator->trans('Light air') . ')',
+            2 => '2 bft (' . $this->translator->trans('Light breeze') . ')',
+            3 => '3 bft (' . $this->translator->trans('Gentle breeze') . ')',
+            4 => '4 bft (' . $this->translator->trans('Moderate breeze') . ')',
+            5 => '5 bft (' . $this->translator->trans('Fresh breeze') . ')',
+            6 => '6 bft (' . $this->translator->trans('Strong breeze') . ')',
+            7 => '7 bft (' . $this->translator->trans('High wind') . ')',
+            8 => '8 bft (' . $this->translator->trans('Fresh gale') . ')',
+            9 => '9 bft (' . $this->translator->trans('Strong gale') . ')',
+            10 => '10 bft (' . $this->translator->trans('Whole gale') . ')',
+            11 => '11 bft (' . $this->translator->trans('Violent storm') . ')',
+            12 => '12 bft (' . $this->translator->trans('Hurricane force') . ')',
+            default => $this->translator->trans('unknown'),
         };
     }
 
@@ -132,7 +139,7 @@ class BeaufortScale implements ValueInterface
      */
     public function label(): string
     {
-        return __('Beaufort scale');
+        return $this->translator->trans('Beaufort scale');
     }
 
     /**

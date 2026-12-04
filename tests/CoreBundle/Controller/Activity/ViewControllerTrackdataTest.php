@@ -37,7 +37,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder);
+        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
@@ -71,7 +71,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
 
     private function createTrainingForAccount(Account $account): Training
     {
-        $activity = new Training()
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setAccount($account)
             ->setSport($this->getRunningSportForAccount($account))
             ->setTime(time())
@@ -85,7 +85,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
 
     private function createTrackdataForActivity(Training $activity): Trackdata
     {
-        $trackdata = new Trackdata()
+        $trackdata = new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setActivity($activity)
             ->setAccount($activity->getAccount())
             ->setTime([100, 200, 300, 400, 500, 600])

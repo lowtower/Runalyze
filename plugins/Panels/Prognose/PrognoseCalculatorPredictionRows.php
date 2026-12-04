@@ -14,11 +14,13 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseCalculatorPredictionRows
 {
     public function __construct(
-        private PrognoseCalculatorPersonalBestProvider $personalBestProvider
+        private PrognoseCalculatorPersonalBestProvider $personalBestProvider,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -57,7 +59,7 @@ final readonly class PrognoseCalculatorPredictionRows
             $personalBestDate = $personalBest !== null
                 ? Ajax::trainingLink(
                     $personalBest['activity_id'],
-                    new LocalTime($personalBest['timestamp'])->format('d.m.Y'),
+                    new LocalTime($personalBest['timestamp'], $this->translator)->format('d.m.Y'),
                     true
                 )
                 : '-';
@@ -65,7 +67,7 @@ final readonly class PrognoseCalculatorPredictionRows
             $formattedDistance = str_replace(
                 '&nbsp;',
                 "\u{00A0}",
-                new Distance($distance, $distanceUnitSystem)->stringAuto()
+                new Distance($distance, $distanceUnitSystem, $this->translator)->stringAuto()
             );
 
             if (str_ends_with($formattedDistance, 'm') && ! str_ends_with($formattedDistance, 'km')) {

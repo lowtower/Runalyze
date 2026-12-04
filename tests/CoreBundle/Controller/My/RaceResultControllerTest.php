@@ -35,7 +35,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
             ->setName('Test Sport')
             ->setAccount($account);
 
-        $activity = new Training()
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setSport($sport)
             ->setTime(time())
             ->setS(3600.0)

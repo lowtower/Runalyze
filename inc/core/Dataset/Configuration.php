@@ -8,6 +8,8 @@
 namespace Runalyze\Dataset;
 
 use Runalyze\Profile\View\DatasetPrivacyProfile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Dataset configuration from database
@@ -30,20 +32,28 @@ class Configuration
 
     private bool $isShared = false;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Load dataset configuration from database
      * @param \PDO $pdo database connection
      * @param int $accountID
      * @param bool $fallbackToDefault
      */
-    public function __construct(\PDO $pdo, $accountID, $fallbackToDefault = true, bool $isShared = false)
-    {
+    public function __construct(
+        \PDO $pdo,
+        $accountID,
+        $fallbackToDefault = true,
+        bool $isShared = false,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if ($this->Data === null) {
             $this->isShared = $isShared;
             $completeData = $pdo->query('SELECT `keyid`, `active`, `style`, `privacy` FROM `' . PREFIX . 'dataset` WHERE `accountid`="' . $accountID . '" ORDER BY `position` ASC')->fetchAll();
 
             if ($completeData === [] && $fallbackToDefault) {
-                $this->Data = new DefaultConfiguration()->data();
+                $this->Data = new DefaultConfiguration($this->translator)->data();
             } else {
                 foreach ($completeData as $data) {
                     $this->Data[$data['keyid']] = $data;

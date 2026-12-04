@@ -13,6 +13,8 @@ use Runalyze\Activity\HeartRate;
 use Runalyze\Activity\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Context;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A single lap
@@ -56,8 +58,15 @@ class Lap
 
     protected \Runalyze\Athlete $Athlete;
 
-    public function __construct(float $duration = 0.0, float $distance = 0.0, ?LapIntensity $mode = null)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        float $duration = 0.0,
+        float $distance = 0.0,
+        ?LapIntensity $mode = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if (! $mode instanceof \Runalyze\Activity\LapIntensity) {
             $mode = LapIntensity::getInstanceActive();
         }
@@ -67,7 +76,7 @@ class Lap
         $this->setMode($mode);
         $this->paceInSecondsPerKilometer = $distance > 0.0 ? PaceFormatter::secondsPerKilometer($duration, $distance) : null;
 
-        $this->Athlete = Context::Athlete();
+        $this->Athlete = Context::Athlete($this->translator);
     }
 
     /**
@@ -83,7 +92,7 @@ class Lap
      */
     public function setDistance(float $distance): void
     {
-        $this->LapDistance = new Distance($distance);
+        $this->LapDistance = new Distance($distance, translator: $this->translator);
     }
 
     public function setMode(LapIntensity $mode): void
@@ -109,13 +118,13 @@ class Lap
      */
     public function setTrackDistance(float $distance): void
     {
-        $this->TrackDistanceAtEnd = new Distance($distance);
+        $this->TrackDistanceAtEnd = new Distance($distance, translator: $this->translator);
     }
 
     public function setHR(?float $avg, ?float $max): void
     {
-        $this->HRavg = new HeartRate($avg, $this->Athlete);
-        $this->HRmax = new HeartRate($max, $this->Athlete);
+        $this->HRavg = new HeartRate($avg, $this->Athlete, $this->translator);
+        $this->HRmax = new HeartRate($max, $this->Athlete, $this->translator);
     }
 
     /**

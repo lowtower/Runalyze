@@ -41,7 +41,7 @@ class Trimp extends AbstractKey
      */
     public function label(): string
     {
-        return __('TRIMP');
+        return $this->translator->trans('TRIMP');
     }
 
     /**
@@ -49,7 +49,7 @@ class Trimp extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Trimp values are colored based on their value, '
             . 'slightly transparent for low values and dark red for high values.'
         );

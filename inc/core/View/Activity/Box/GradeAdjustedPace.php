@@ -13,6 +13,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Calculation\Activity\GradeAdjustedPaceCalculator;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for the grade adjusted pace (=GAP)
@@ -22,16 +24,21 @@ use Runalyze\Profile\Sport\SportProfile;
  */
 class GradeAdjustedPace extends AbstractBox
 {
-    public function __construct(\Runalyze\View\Activity\Context $context)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $formatter = new PaceFormatter($context->sport()->getSpeedUnit());
-        $adjustedTime = new GradeAdjustedPaceCalculator($context)->getAdjustedTime();
+        $adjustedTime = new GradeAdjustedPaceCalculator($context, $this->translator)->getAdjustedTime();
         $pace = PaceFormatter::secondsPerKilometer($adjustedTime, $context->activity()->distance() ?? 0.0);
 
         parent::__construct(
             $formatter->value($pace),
             $formatter->appendix(),
-            __('avg.') . ' ' . ($formatter->isTimeFormat() ? 'GAP' : 'GAP Speed')
+            $this->translator->trans('avg.') . ' ' . ($formatter->isTimeFormat() ? 'GAP' : 'GAP Speed')
         );
     }
 

@@ -66,7 +66,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder);
+        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
@@ -247,7 +247,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $running, $nextJanuary, 'Next year'],
             [$otherAccount, $otherSport, $january + 5, 'Other account partner'],
         ] as [$owner, $sport, $time, $partner]) {
-            $entityManager->persist(new Training()
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())
                 ->setAccount($owner)
                 ->setSport($sport)
                 ->setTime($time)
@@ -344,7 +344,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $running, '2025-10-06', $foreign],
             [$otherAccount, $otherSport, '2025-10-07', $trail],
         ] as [$owner, $sport, $date, $tag]) {
-            $entityManager->persist(new Training()
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())
                 ->setAccount($owner)
                 ->setSport($sport)
                 ->setTime(strtotime($date . ' 12:00:00 UTC'))
@@ -464,9 +464,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Sport::class, $cycling);
         $this->assertInstanceOf(Sport::class, $otherSport);
 
-        $steep = new Route()->setAccount($account)->setName('Short & <Steep>')->setDistance(2.0)->setAltitudeBarometric(true);
-        $highest = new Route()->setAccount($account)->setName('Long climb')->setDistance(20.0)->setAltitudeBarometric(true);
-        $zeroDistance = new Route()->setAccount($account)->setName('Zero distance')->setAltitudeBarometric(true);
+        $steep = new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setName('Short & <Steep>')->setDistance(2.0)->setAltitudeBarometric(true);
+        $highest = new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setName('Long climb')->setDistance(20.0)->setAltitudeBarometric(true);
+        $zeroDistance = new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setName('Zero distance')->setAltitudeBarometric(true);
         $entityManager->persist($steep);
         $entityManager->persist($highest);
         $entityManager->persist($zeroDistance);
@@ -485,7 +485,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$otherAccount, $otherSport, '2025-01-10 12:00:00', 900, null, 'Other account climb', 80.0],
             [$account, $running, '2025-01-11 12:00:00', 0, null, 'Flat session', 99.9],
         ] as [$owner, $sport, $time, $meters, $route, $title, $score]) {
-            $activity = new Training()
+            $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
                 ->setAccount($owner)
                 ->setSport($sport)
                 ->setTime(strtotime($time . ' UTC'))
@@ -562,7 +562,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Sport::class, $running);
         $this->assertInstanceOf(Sport::class, $cycling);
         $entityManager->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
-        $entityManager->persist(new Training()->setAccount($this->Account)->setSport($running)->setTime(strtotime('2025-06-01 UTC'))->setS(3600)->setElevation(100));
+        $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($this->Account)->setSport($running)->setTime(strtotime('2025-06-01 UTC'))->setS(3600)->setElevation(100));
         $entityManager->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
@@ -611,7 +611,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             ['previous_year', $account, $running, ($year - 1) . '-12-31', 40.0, 7200],
             ['other_account', $otherAccount, $otherSport, $year . '-01-09', 100.0, 3600],
         ] as [$key, $owner, $sport, $date, $distance, $duration]) {
-            $activity = new Training()
+            $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
                 ->setAccount($owner)
                 ->setSport($sport)
                 ->setTime(strtotime($date . ' 12:00:00 UTC'))
@@ -692,7 +692,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$cycling, '2025-01-01 00:00:00', 11.0],
             [$running, '2025-01-01 12:00:00', 28.0],
         ] as [$sport, $time, $distance]) {
-            $entityManager->persist(new Training()
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())
                 ->setAccount($this->Account)
                 ->setSport($sport)
                 ->setTime(strtotime($time . ' UTC'))
@@ -750,7 +750,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $running, '2024-12-31 01:00:00', 3600],
             [$otherAccount, $otherSport, '2025-01-08 03:15:00', 3600],
         ] as [$owner, $sport, $startsAt, $duration]) {
-            $entityManager->persist(new Training()
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())
                 ->setAccount($owner)
                 ->setSport($sport)
                 ->setTime(strtotime($startsAt . ' UTC'))
@@ -845,7 +845,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $cycling, '2025-01-31 05:15:00', 1000, 10, 150, null],
             [$otherAccount, $otherRunning, '2025-01-31 03:15:00', 3000, 10, 175, null],
         ] as [$owner, $sport, $startsAt, $duration, $distance, $heartRate, $activityType]) {
-            $entityManager->persist(new Training()
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())
                 ->setAccount($owner)
                 ->setSport($sport)
                 ->setTime(strtotime($startsAt . ' UTC'))
@@ -942,7 +942,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$start->modify('+1 second'), 900],
             [$today, 600],
         ] as [$date, $duration]) {
-            $entityManager->persist(new Training()
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())
                 ->setAccount($account)
                 ->setSport($sport)
                 ->setTime($date->getTimestamp())
@@ -990,11 +990,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
         $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
         $foreignSport = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
-        $route = new Route()->setAccount($account)->setName('City & <Park> - Potsdam');
-        $past = new Route()->setAccount($account)->setName('Potsdam - Lake');
-        $private = new Route()->setAccount($other)->setName('Private town');
-        $entityManager->persist(new Route()->setAccount($account)->setName('Saved town'));
-        $entityManager->persist(new Route()->setAccount($account)->setName('Lake - Lake - Lake - Lake'));
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setName('City & <Park> - Potsdam');
+        $past = new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setName('Potsdam - Lake');
+        $private = new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($other)->setName('Private town');
+        $entityManager->persist(new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setName('Saved town'));
+        $entityManager->persist(new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setName('Lake - Lake - Lake - Lake'));
         $entityManager->persist(new PluginConf()->setPlugin($plugin)->setConfig('analyze_cities')->setValue('1'));
 
         foreach ([
@@ -1004,7 +1004,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$other, $foreignSport, $private, '2025-01-01 00:00:00', 3.0],
         ] as [$owner, $sport, $course, $date, $distance]) {
             $entityManager->persist($course);
-            $entityManager->persist(new Training()->setAccount($owner)->setSport($sport)->setRoute($course)
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($owner)->setSport($sport)->setRoute($course)
                 ->setTime(strtotime($date . ' UTC'))->setS(1800)->setDistance($distance));
         }
 
@@ -1065,7 +1065,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
         $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
         $foreignSport = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
-        $route = new Route()->setName('Hill <trail>')->setLatitudesAndLongitudes(
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setName('Hill <trail>')->setLatitudesAndLongitudes(
             [52.50, 52.501, 52.502, 52.503, 52.504, 52.505, 52.506],
             [13.30, 13.301, 13.302, 13.303, 13.304, 13.305, 13.306]
         );
@@ -1079,9 +1079,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $running, (clone $route)->setName('Last year'), '2024-05-02'],
             [$account, $cycling, (clone $route)->setName('Bike course'), '2025-05-02'],
             [$other, $foreignSport, (clone $route)->setName('Private waypoint'), '2025-05-03'],
-            [$account, $running, new Route()->setName('No GPS'), '2025-05-04'],
+            [$account, $running, new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setName('No GPS'), '2025-05-04'],
         ] as [$owner, $sport, $course, $date]) {
-            $activity = new Training()->setAccount($owner)->setSport($sport)->setRoute($course)
+            $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($owner)->setSport($sport)->setRoute($course)
                 ->setTime(strtotime($date . ' UTC'))->setS(1800)->setDistance(5.0);
             $entityManager->persist($course);
             $entityManager->persist($activity);
@@ -1154,7 +1154,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $running, '2024-12-31 23:59:59', 25, null, null, WeatherConditionProfile::SUNNY, $shoes],
             [$other, $foreignRunning, '2025-01-01 00:00:00', 99, 90, 99, WeatherConditionProfile::SUNNY, null],
         ] as [$owner, $sport, $date, $temperature, $wind, $humidity, $condition, $equipment]) {
-            $activity = new Training()->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
+            $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
                 ->setS(1800)->setTemperature($temperature)->setWindSpeed($wind)->setHumidity($humidity)->setWeatherid($condition);
             if ($equipment instanceof \Runalyze\Bundle\CoreBundle\Entity\Equipment) {
                 $activity->addEquipment($equipment);
@@ -1226,7 +1226,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $running, '2024-12-31 23:59:59', 20],
             [$other, $foreignRunning, '2025-01-01 12:00:00', 95],
         ] as [$owner, $sport, $date, $temperature]) {
-            $entityManager->persist(new Training()->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
                 ->setS(1800)->setTemperature($temperature));
         }
 
@@ -1293,7 +1293,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $cycling, '2025-01-01 00:00:00', 99.0, 9900, null],
             [$other, $foreign, '2025-01-01 12:00:00', 500.0, 10000, null],
         ] as [$owner, $sport, $date, $distance, $duration, $heartRate]) {
-            $entityManager->persist(new Training()->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
                 ->setS($duration)->setDistance($distance)->setPulseAvg($heartRate));
         }
 
@@ -1354,7 +1354,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$running, strtotime('2025-01-04 23:59:59 UTC')],
             [$running, strtotime('2025-01-05 00:00:00 UTC')],
         ] as [$sport, $time]) {
-            $entityManager->persist(new Training()->setAccount($account)->setSport($sport)->setTime($time)->setS(1800)->setDistance(5.0));
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setSport($sport)->setTime($time)->setS(1800)->setDistance(5.0));
         }
 
         $entityManager->flush();
@@ -1414,7 +1414,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$owner, $cycling, 99.0, true],
             [$visitor, $visitorRunning, 50.0, true],
         ] as [$account, $sport, $distance, $public]) {
-            $entityManager->persist(new Training()->setAccount($account)->setSport($sport)->setTime(strtotime('2025-01-01 08:00:00 UTC'))
+            $entityManager->persist(new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setSport($sport)->setTime(strtotime('2025-01-01 08:00:00 UTC'))
                 ->setS(1800)->setDistance($distance)->setIsPublic($public));
         }
 
@@ -1462,7 +1462,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [$account, $cycling, '2025-02-09', 10.0, 1600.0, 'Cycling race'],
             [$other, $foreignRunning, '2025-02-10', 10.0, 1950.0, 'Foreign race'],
         ] as [$owner, $sport, $date, $km, $seconds, $name]) {
-            $activity = new Training()->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
+            $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($owner)->setSport($sport)->setTime(strtotime($date . ' UTC'))
                 ->setS($seconds)->setDistance($km)->setWeatherid(WeatherConditionProfile::SUNNY);
             $race = new Raceresult()->fillFromActivity($activity)->setName($name)->setPlaceTotal(3)->setParticipantsTotal(100);
             $entityManager->persist($activity);
@@ -1551,7 +1551,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         foreach ([[$owner, $ownerSport, 3300.0], [$visitor, $visitorSport, 1800.0]] as [$account, $sport, $seconds]) {
-            $activity = new Training()->setAccount($account)->setSport($sport)->setTime(strtotime('2025-01-01 UTC'))
+            $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setSport($sport)->setTime(strtotime('2025-01-01 UTC'))
                 ->setS($seconds)->setDistance(10.0);
             $entityManager->persist($activity);
             $entityManager->persist(new Raceresult()->fillFromActivity($activity)->setName('Private race name'));

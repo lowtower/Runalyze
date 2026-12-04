@@ -16,7 +16,7 @@ final class WeeklySumChartData extends SumChartData
     protected function initTimer(): void
     {
         $this->timerStart = 1;
-        $this->WeekStart = Configuration::General()->weekStart();
+        $this->WeekStart = Configuration::General($this->translator)->weekStart();
 
         if ($this->Year === self::LAST_6_MONTHS) {
             $this->timerEnd = 26;
@@ -38,7 +38,7 @@ final class WeeklySumChartData extends SumChartData
 
     protected function getTitle(): string
     {
-        return __('Weekly chart:');
+        return $this->translator->trans('Weekly chart:');
     }
 
     /**
@@ -52,7 +52,7 @@ final class WeeklySumChartData extends SumChartData
 
         for ($w = $this->timerStart; $w <= $this->timerEnd; $w++) {
             $time = strtotime($this->WeekStart->lastDayOfWeekForStrtotime() . ' -' . ($this->timerEnd - $w + $add) . ' weeks -' . $yearDiff . ' years');
-            $string = (date('d', $time) <= 7 || $w === $this->timerStart) ? Time::month(date('m', $time), true) : '';
+            $string = (date('d', $time) <= 7 || $w === $this->timerStart) ? Time::month($this->translator, date('m', $time), true) : '';
 
             if ($string !== '' && date('m', $time) == 1) {
                 $string .= " '" . date('y', $time);
@@ -79,10 +79,10 @@ final class WeeklySumChartData extends SumChartData
     protected function whereDate(): string
     {
         if (is_numeric($this->Year)) {
-            $dateStart = new LocalTime()->setISODate((int) $this->Year, 1, 1 + $this->WeekStart->differenceToMondayInDays())
+            $dateStart = new LocalTime(translator: $this->translator)->setISODate((int) $this->Year, 1, 1 + $this->WeekStart->differenceToMondayInDays())
                 ->setTime(0, 0, 0)
                 ->getTimestamp();
-            $dateEnd = new LocalTime()->setISODate((int) $this->Year + 1, 0, 7 + $this->WeekStart->differenceToMondayInDays())
+            $dateEnd = new LocalTime(translator: $this->translator)->setISODate((int) $this->Year + 1, 0, 7 + $this->WeekStart->differenceToMondayInDays())
                 ->setTime(23, 59, 59)
                 ->getTimestamp();
 

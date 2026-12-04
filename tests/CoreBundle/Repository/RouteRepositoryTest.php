@@ -26,18 +26,18 @@ final class RouteRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertFalse($this->RouteRepository->accountHasLockedRoutes($account));
 
-        $this->RouteRepository->save(new Route()->setAccount($account));
+        $this->RouteRepository->save(new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account));
 
         $this->assertFalse($this->RouteRepository->accountHasLockedRoutes($account));
 
-        $this->RouteRepository->save(new Route()->setAccount($account)->setLock(true));
+        $this->RouteRepository->save(new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($account)->setLock(true));
 
         $this->assertTrue($this->RouteRepository->accountHasLockedRoutes($account));
     }
 
     public function testSynchronizationTasksForOnlyNullGeohashes(): void
     {
-        $route = new Route();
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $route->setAccount($this->getDefaultAccount());
         $route->setGeohashes(['7zzzzzzzzzzz', '7zzzzzzzzzzz', '7zzzzzzzzzzz']);
         $route->setElevationsOriginal([127, 135, 128]);
@@ -55,7 +55,7 @@ final class RouteRepositoryTest extends AbstractRepositoryTestCase
 
     public function testSynchronizationTasks(): void
     {
-        $route = new Route();
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $route->setAccount($this->getDefaultAccount());
         $route->setGeohashes(['7zzzzzzzzzzz', 'u1xjnxhj49qr', 'u1xjnxhm6zkm', 'u1xjnxhjr7wb']);
         $route->setElevationsCorrected([127, 135, 134, 134]);
@@ -73,7 +73,7 @@ final class RouteRepositoryTest extends AbstractRepositoryTestCase
 
     public function testRecalculationOfElevation(): void
     {
-        $route = new Route();
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $route->setAccount($this->getDefaultAccount());
         $route->setElevationsCorrected([0, 2, 3, 5, 8, 10, 10, 10, 12, 13, 13, 15, 20, 25, 25, 26, 26, 28, 29, 29, 30]);
 

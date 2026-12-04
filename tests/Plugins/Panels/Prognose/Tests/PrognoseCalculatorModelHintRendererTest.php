@@ -17,7 +17,7 @@ final class PrognoseCalculatorModelHintRendererTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->renderer = new PrognoseCalculatorModelHintRenderer();
+        $this->renderer = new PrognoseCalculatorModelHintRenderer(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testRobertBockHintShowsFittedConstantsForValidReferenceResults(): void

@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ElevationStatisticsPresenter implements StatisticsInterface
 {
@@ -24,7 +25,8 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
     public function __construct(
         private StatisticsFilterFactory $filterFactory,
         private TrainingRepository $trainingRepository,
-        private ConfigurationManager $configurationManager
+        private ConfigurationManager $configurationManager,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -34,12 +36,12 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
 
     public function getName(): string
     {
-        return __('Elevation');
+        return $this->translator->trans('Elevation');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('Your steepest activities and an overview of your cumulated elevation.');
+        return $this->translator->trans('Your steepest activities and an overview of your cumulated elevation.');
     }
 
     public function getTemplate(): string
@@ -71,13 +73,13 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
                 $rankings
             ),
             'rankingLabels' => [
-                'elevation' => __('Most elevation'),
-                'grade' => __('Steepest routes'),
-                'cs' => __('Highest Climb Score'),
+                'elevation' => $this->translator->trans('Most elevation'),
+                'grade' => $this->translator->trans('Steepest routes'),
+                'cs' => $this->translator->trans('Highest Climb Score'),
             ],
-            'climbScoreLabel' => __('Climb Score'),
-            'emptyMessage' => __('No routes found.'),
-            'unlabeled' => __('unlabeled'),
+            'climbScoreLabel' => $this->translator->trans('Climb Score'),
+            'emptyMessage' => $this->translator->trans('No routes found.'),
+            'unlabeled' => $this->translator->trans('unlabeled'),
         ];
     }
 
@@ -94,13 +96,13 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
                 $months[$month] = [
                     'from' => $firstDay->format('d.m.Y'),
                     'until' => $firstDay->modify('last day of this month')->format('d.m.Y'),
-                    'value' => new Elevation($meters, $units)->string(),
+                    'value' => new Elevation($meters, $units, $this->translator)->string(),
                 ];
             }
 
             $totals[$year] = [
                 'months' => $months,
-                'total' => new Elevation(array_sum($elevations), $units)->string(),
+                'total' => new Elevation(array_sum($elevations), $units, $this->translator)->string(),
             ];
         }
 
@@ -129,8 +131,8 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
             'route' => $row['route'] ?? '',
             'title' => $row['title'] ?? '',
             'grade' => round((float) ($row['grade'] ?? 0), 2),
-            'elevation' => $row['elevation'] === null ? null : new Elevation((float) $row['elevation'], $units)->string(),
-            'distance' => $row['distance'] === null ? null : new Distance((float) $row['distance'], $units)->string(),
+            'elevation' => $row['elevation'] === null ? null : new Elevation((float) $row['elevation'], $units, $this->translator)->string(),
+            'distance' => $row['distance'] === null ? null : new Distance((float) $row['distance'], $units, $this->translator)->string(),
             'climbScore' => $row['climbScore'] === null ? null : number_format((float) $row['climbScore'], 1, '.', ''),
         ];
     }

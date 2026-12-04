@@ -12,6 +12,7 @@ use Runalyze\Configuration\Fieldset;
 use Runalyze\Configuration\Messages;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Configuration category: Trimp
@@ -75,40 +76,40 @@ class Trimp extends \Runalyze\Configuration\Category
 
     public function Fieldset(): Fieldset
     {
-        $Fieldset = new Fieldset(__('TRIMP'));
+        $Fieldset = new Fieldset($this->translator->trans('TRIMP'));
 
         $Fieldset->addHandle($this->handle('ATL_DAYS'), [
-            'label' => __('Days for ATL'),
-            'tooltip' => __('Number of days for ATL time constant'),
+            'label' => $this->translator->trans('Days for ATL'),
+            'tooltip' => $this->translator->trans('Number of days for ATL time constant'),
         ]);
 
         $Fieldset->addHandle($this->handle('CTL_DAYS'), [
-            'label' => __('Days for CTL'),
-            'tooltip' => __('Number of days for CTL time constant'),
+            'label' => $this->translator->trans('Days for CTL'),
+            'tooltip' => $this->translator->trans('Number of days for CTL time constant'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRIMP_MODEL_IN_PERCENT'), [
-            'label' => __('Show ATL/CTL in percent of your maximum'),
-            'tooltip' => __('By default ATL/CTL are scaled based on your historical maximum. '
+            'label' => $this->translator->trans('Show ATL/CTL in percent of your maximum'),
+            'tooltip' => $this->translator->trans('By default ATL/CTL are scaled based on your historical maximum. '
                             . 'This can lead to wrong assumptions if you were overtrained. '
                             . 'Deactivate this option in that case.'),
         ]);
 
         $Fieldset->addHandle($this->handle('TSB_IN_PERCENT'), [
-            'label' => __('Show TSB in percent of ATL/CTL'),
-            'tooltip' => __('The scale of TSB values depends on your ATL/CTL. '
+            'label' => $this->translator->trans('Show TSB in percent of ATL/CTL'),
+            'tooltip' => $this->translator->trans('The scale of TSB values depends on your ATL/CTL. '
                             . 'You can display TSB as percentage of your current ATL/CTL to keep consistency.'),
         ]);
 
         return $Fieldset;
     }
 
-    public static function triggerRecalculation(): void
+    public static function triggerRecalculation(TranslatorInterface $translator): void
     {
         if (! self::$TRIGGERED) {
             self::$TRIGGERED = true;
 
-            $Data = \Runalyze\Configuration::Data();
+            $Data = \Runalyze\Configuration::Data($translator);
 
             $oldCTL = $Data->maxCTL();
             $oldATL = $Data->maxATL();
@@ -118,8 +119,8 @@ class Trimp extends \Runalyze\Configuration\Category
             $newCTL = $Data->maxCTL();
             $newATL = $Data->maxATL();
 
-            Messages::addValueRecalculated(__('Maximal CTL'), (string) $newCTL, (string) $oldCTL);
-            Messages::addValueRecalculated(__('Maximal ATL'), (string) $newATL, (string) $oldATL);
+            Messages::addValueRecalculated($translator, $translator->trans('Maximal CTL'), (string) $newCTL, (string) $oldCTL);
+            Messages::addValueRecalculated($translator, $translator->trans('Maximal ATL'), (string) $newATL, (string) $oldATL);
         }
     }
 }

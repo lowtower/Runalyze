@@ -19,7 +19,7 @@ final class TemperatureChartFactoryTest extends TestCase
 {
     public function testFahrenheitTimeChartPreservesGapsAndRouteDistancesInKilometers(): void
     {
-        $chart = new TemperatureChartFactory()->create(
+        $chart = new TemperatureChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 0,
@@ -55,7 +55,7 @@ final class TemperatureChartFactoryTest extends TestCase
 
     public function testDistanceChartUsesPreferredUnitsWithoutConvertingMapCoordinates(): void
     {
-        $chart = new TemperatureChartFactory()->create(
+        $chart = new TemperatureChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             42,
             $this->collector(DataCollector::X_AXIS_DISTANCE, [
                 '1.5' => -5,
@@ -106,7 +106,7 @@ final class TemperatureChartFactoryTest extends TestCase
                 'TRAINING_PLOT_XAXIS_TIME' => 'true',
             ]);
 
-            $chart = new TemperatureChartFactory()->create(
+            $chart = new TemperatureChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
                 42,
                 new DataCollector($trackdata, Trackdata::TEMPERATURE),
                 new TemperatureUnit(),
@@ -141,7 +141,7 @@ final class TemperatureChartFactoryTest extends TestCase
 
     public function testIndexChartDoesNotExposeRouteData(): void
     {
-        $chart = new TemperatureChartFactory()->create(
+        $chart = new TemperatureChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [0]),
             new TemperatureUnit(),
@@ -159,7 +159,7 @@ final class TemperatureChartFactoryTest extends TestCase
 
     public function testPrivateOrUnavailableRouteIsNotSerialized(): void
     {
-        $chart = new TemperatureChartFactory()->create(
+        $chart = new TemperatureChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 0,
@@ -176,7 +176,7 @@ final class TemperatureChartFactoryTest extends TestCase
 
     public function testMissingMeasurementsProduceNoChart(): void
     {
-        $chart = new TemperatureChartFactory()->create(
+        $chart = new TemperatureChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => null,

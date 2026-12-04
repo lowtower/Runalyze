@@ -22,6 +22,7 @@ use Runalyze\Dataset\Keys\Distance;
 use Runalyze\Model\Sport\Entity as DatasetSport;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Util\Time;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SummaryTableProvider
 {
@@ -31,7 +32,8 @@ final readonly class SummaryTableProvider
         private SportRepository $sportRepository,
         private TrainingRepository $trainingRepository,
         private StatisticsFilterFactory $filters,
-        private ConfigurationManager $configurationManager
+        private ConfigurationManager $configurationManager,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -54,7 +56,7 @@ final readonly class SummaryTableProvider
             $today->setDate($firstYear, 1, 1),
             $today->setDate($currentYear + 1, 1, 1),
             'year',
-            __('All years'),
+            $this->translator->trans('All years'),
             $compare,
             $public,
             $firstActivity
@@ -127,7 +129,7 @@ final readonly class SummaryTableProvider
                 }
 
                 $row['sportid'] = $sportId ?? 0;
-                $context = new Context($row, $accountId, $datasetSport);
+                $context = new Context($row, $accountId, $datasetSport, translator: $this->translator);
                 foreach ($columns as ['key' => $key, 'style' => $style]) {
                     $extra = $key->valueDependendCssStyle($context);
                     $cells[] = [
@@ -147,8 +149,8 @@ final readonly class SummaryTableProvider
                 'end' => $end,
                 'label' => match ($period) {
                     'year' => $date->format('Y'),
-                    'month' => Time::month($date->format('m')),
-                    default => __('Week') . ' ' . (int) ($sundayStart ? $date->modify('+1 day') : $date)->format('W'),
+                    'month' => Time::month($this->translator, $date->format('m')),
+                    default => $this->translator->trans('Week') . ' ' . (int) ($sundayStart ? $date->modify('+1 day') : $date)->format('W'),
                 },
                 'range' => $period === 'week' ? $date->format('d.m') . ' - ' . gmdate('d.m', $end) : '',
                 'count' => (int) ($row['num'] ?? 0),
@@ -185,12 +187,12 @@ final readonly class SummaryTableProvider
         }
 
         $columns = [];
-        foreach ($definitions ?: new DefaultConfiguration()->data() as $id => $definition) {
+        foreach ($definitions ?: new DefaultConfiguration($this->translator)->data() as $id => $definition) {
             if (! $definition['active'] || ($public && (int) $definition['privacy'] === DatasetPrivacyProfile::PRIVATE_KEY)) {
                 continue;
             }
 
-            $key = Keys::get($id);
+            $key = Keys::get($id, $this->translator);
             if ($key->isShownInSummary()) {
                 $columns[] = [
                     'key' => $key,

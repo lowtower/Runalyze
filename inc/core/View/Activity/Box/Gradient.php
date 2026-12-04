@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity\Box;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Boxed value for gradient
  *
@@ -17,12 +20,17 @@ namespace Runalyze\View\Activity\Box;
  */
 class Gradient extends AbstractBox
 {
-    public function __construct(\Runalyze\View\Activity\Context $Context)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(
             \Helper::Unknown(substr($Context->dataview()->gradientInPercent(), 0, -11), '-'),
             '&#37;',
-            __('avg.') . ' ' . __('Gradient')
+            $this->translator->trans('avg.') . ' ' . $this->translator->trans('Gradient')
         );
     }
 }

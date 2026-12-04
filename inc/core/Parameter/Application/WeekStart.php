@@ -7,7 +7,9 @@
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Parameter to set first day of week
@@ -37,14 +39,19 @@ class WeekStart extends \Runalyze\Parameter\Select
      */
     public const int SUNDAY = 0;
 
-    public function __construct(int|string $default = self::MONDAY)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        int|string $default = self::MONDAY,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct((string) $default, [
             'options' => [
-                self::MONDAY => __('Monday'),
+                self::MONDAY => $this->translator->trans('Monday'),
                 // Saturday is not supported by MySQL as first day of the week
-                // self::SATURDAY => __('Saturday'),
-                self::SUNDAY => __('Sunday'),
+                // self::SATURDAY => 'Saturday',
+                self::SUNDAY => $this->translator->trans('Sunday'),
             ],
         ]);
     }
@@ -95,7 +102,7 @@ class WeekStart extends \Runalyze\Parameter\Select
         if ($now === false) {
             $now = time();
         } elseif ($transformToServerTime) {
-            $now = new LocalTime($now)->toServerTimestamp();
+            $now = new LocalTime($now, $this->translator)->toServerTimestamp();
         }
 
         if ($this->isSunday() && date('w', $now) == 0) {

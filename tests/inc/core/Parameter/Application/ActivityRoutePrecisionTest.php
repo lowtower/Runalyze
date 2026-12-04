@@ -11,7 +11,7 @@ final class ActivityRoutePrecisionTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new ActivityRoutePrecision();
+        $this->object = new ActivityRoutePrecision(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testDefaultValueIsFive(): void

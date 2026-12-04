@@ -21,7 +21,7 @@ class AverageImpactGs extends AbstractKey
 
     public function label(): string
     {
-        return __('Impact Gs');
+        return $this->translator->trans('Impact Gs');
     }
 
     public function stringFor(Context $context): string

@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Activity\HeartRate;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Icon;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for maximal heart rate
@@ -20,9 +22,15 @@ use Runalyze\View\Icon;
  */
 class MaximalHeartRateInPercent extends MaximalHeartRate
 {
-    public function __construct(HeartRate $heartRate, bool $addWarningIfMaximalHeartRateIsExceeded = false)
-    {
-        parent::__construct($heartRate);
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        HeartRate $heartRate,
+        bool $addWarningIfMaximalHeartRateIsExceeded = false,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($heartRate, $this->translator);
 
         if ($addWarningIfMaximalHeartRateIsExceeded) {
             $this->addWarningIfMaximalHeartRateIsExceeded($heartRate);
@@ -49,8 +57,8 @@ class MaximalHeartRateInPercent extends MaximalHeartRate
             // TODO: Using 'minus' is currently a dirty hack to color this icon
             $Icon = new Icon('fa-exclamation-circle minus');
             $Icon->setTooltip(
-                __('This value exceeds your entered maximal heart rate.') . '<br>'
-                . __('Please adjust your maximal heart rate.')
+                $this->translator->trans('This value exceeds your entered maximal heart rate.') . '<br>'
+                . $this->translator->trans('Please adjust your maximal heart rate.')
             );
 
             $this->setIcon($Icon->code());

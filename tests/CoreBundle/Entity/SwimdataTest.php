@@ -79,7 +79,7 @@ final class SwimdataTest extends TestCase
 
     public function testSetActivityGetActivity(): void
     {
-        $activity = new Training();
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $this->swimdata->setActivity($activity);
 
         $this->assertSame($activity, $this->swimdata->getActivity());

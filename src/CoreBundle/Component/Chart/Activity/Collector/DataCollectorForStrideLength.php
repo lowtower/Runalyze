@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Collect data from trackdata for stride length
@@ -17,9 +18,9 @@ class DataCollectorForStrideLength extends DataCollector
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(Trackdata $trackdata)
+    public function __construct(Trackdata $trackdata, ?TranslatorInterface $translator = null)
     {
-        parent::__construct($trackdata, Trackdata::CADENCE);
+        parent::__construct($trackdata, Trackdata::CADENCE, $translator);
     }
 
     #[\Override]

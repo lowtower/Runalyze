@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\Dataset;
 
 use Runalyze\Common\Enum\AbstractEnum;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Enum for summary modes for dataset
@@ -64,7 +65,7 @@ final class SummaryMode extends AbstractEnum
      * @param string $key key of database column
      * @return string query part to select column
      */
-    public static function query(int $mode, string $key, ?bool $elevationCorrection = null): string
+    public static function query(int $mode, string $key, ?bool $elevationCorrection = null, ?TranslatorInterface $translator = null): string
     {
         return match ($mode) {
             self::AVG => self::queryForAvg($key),
@@ -72,7 +73,7 @@ final class SummaryMode extends AbstractEnum
             self::MAX => self::queryForMax($key),
             self::MIN => self::queryForMin($key),
             self::AVG_WITHOUT_NULL => self::queryForAvgWithoutNull($key),
-            self::VO2MAX => self::queryForVO2max($key, $elevationCorrection ?? \Runalyze\Configuration::VO2max()->useElevationCorrection()),
+            self::VO2MAX => self::queryForVO2max($key, $elevationCorrection ?? \Runalyze\Configuration::VO2max($translator)->useElevationCorrection()),
             self::AVG_WITH_ZERO => self::queryForAvgWithZero($key),
             default => '',
         };

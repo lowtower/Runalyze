@@ -7,6 +7,9 @@
 
 namespace Runalyze\Activity;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * FIT performance condition
  *
@@ -33,8 +36,13 @@ class PerformanceCondition implements ValueInterface
         return new self($value)->string();
     }
 
-    public function __construct(?int $value = null)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?int $value = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
     }
 
@@ -43,7 +51,7 @@ class PerformanceCondition implements ValueInterface
      */
     public function label(): string
     {
-        return __('Performance condition');
+        return $this->translator->trans('Performance condition');
     }
 
     /**
@@ -51,7 +59,7 @@ class PerformanceCondition implements ValueInterface
      */
     public function shortLabel(): string
     {
-        return __('PC');
+        return $this->translator->trans('PC');
     }
 
     /**

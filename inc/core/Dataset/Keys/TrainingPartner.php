@@ -40,7 +40,7 @@ class TrainingPartner extends AbstractKey
      */
     public function label(): string
     {
-        return __('Training partner');
+        return $this->translator->trans('Training partner');
     }
 
     /**
@@ -48,7 +48,7 @@ class TrainingPartner extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Partner');
+        return $this->translator->trans('Partner');
     }
 
     /**
@@ -57,7 +57,7 @@ class TrainingPartner extends AbstractKey
     public function description(): string
     {
         return sprintf(
-            __('Training partner are automatically cut after %u characters.'),
+            $this->translator->trans('Training partner are automatically cut after %u characters.'),
             self::DEFAULT_CUT
         );
     }

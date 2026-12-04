@@ -30,11 +30,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
         ]);
 
-        $provider = new PrognoseTrendDataProvider(
-            $repository,
-            $this->configurationManager($account, $configuration),
-            new PrognoseTrendSeriesCalculator()
-        );
+        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertSame([
             'has_history' => false,
@@ -69,11 +65,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
             'basic-endurance.BE_PERCENTAGE_WEEK_KM' => '0.5',
         ]);
 
-        $provider = new PrognoseTrendDataProvider(
-            $repository,
-            $this->configurationManager($account, $configuration),
-            new PrognoseTrendSeriesCalculator()
-        );
+        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $series = $provider->getSeries($account, 4, 10.0);
         $plotKey = strtotime($today . ' 12:00') . '000';

@@ -38,7 +38,7 @@ class WindChill extends AbstractKey
      */
     public function label(): string
     {
-        return __('Windchill');
+        return $this->translator->trans('Windchill');
     }
 
     /**
@@ -46,7 +46,7 @@ class WindChill extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Windchill is the perceived air temperature felt by the body on exposed skin due to the flow of air.'
         );
     }

@@ -20,27 +20,27 @@ final class FlatOrHillyAnalyzerTest extends \PHPUnit\Framework\TestCase
 
     public function testThatElevationsAreRequired(): void
     {
-        $trackdata = new Trackdata();
+        $trackdata = new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator());
         $trackdata->setDistance(range(0.0, 13.5, 1.0));
 
-        $activity = new Training();
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $activity->setDistance(13.5);
         $activity->setElevation(412);
         $activity->setTrackdata($trackdata);
-        $activity->setRoute(new Route());
+        $activity->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
 
         $this->assertNull($this->Analyzer->calculatePercentageHillyFor($activity));
     }
 
     public function testThatDistancesAreRequired(): void
     {
-        $route = new Route();
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $route->setElevationsCorrected([100, 200, 350, 512, 270]);
 
-        $activity = new Training();
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $activity->setDistance(13.5);
         $activity->setElevation(412);
-        $activity->setTrackdata(new Trackdata());
+        $activity->setTrackdata(new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator()));
         $activity->setRoute($route);
 
         $this->assertNull($this->Analyzer->calculatePercentageHillyFor($activity));
@@ -48,13 +48,13 @@ final class FlatOrHillyAnalyzerTest extends \PHPUnit\Framework\TestCase
 
     public function testSimpleActivity(): void
     {
-        $trackdata = new Trackdata();
+        $trackdata = new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator());
         $trackdata->setDistance([0.0, 1.0, 2.2, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]);
 
-        $route = new Route();
+        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
         $route->setElevationsCorrected([100, 128, 178, 188, 200, 190, 165, 150, 140, 100, 100]);
 
-        $activity = new Training();
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $activity->setTrackdata($trackdata);
         $activity->setRoute($route);
 

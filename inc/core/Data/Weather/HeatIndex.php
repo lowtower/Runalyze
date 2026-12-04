@@ -5,13 +5,21 @@ namespace Runalyze\Data\Weather;
 use Runalyze\Activity\Temperature;
 use Runalyze\Activity\ValueInterface;
 use Runalyze\Data\Weather;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class HeatIndex implements ValueInterface
 {
     protected Temperature $HeatIndexTemperature;
 
-    public function __construct(?Temperature $temperature = null, ?Humidity $humidity = null)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Temperature $temperature = null,
+        ?Humidity $humidity = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if ($temperature instanceof Temperature && $humidity instanceof Humidity) {
             $this->setFrom($temperature, $humidity);
         } else {
@@ -31,7 +39,7 @@ class HeatIndex implements ValueInterface
         } elseif ($heatIndex instanceof Temperature) {
             $this->HeatIndexTemperature = clone $heatIndex;
         } elseif (is_numeric($heatIndex)) {
-            $this->HeatIndexTemperature = new Temperature($heatIndex);
+            $this->HeatIndexTemperature = new Temperature($heatIndex, translator: $this->translator);
         } else {
             throw new \InvalidArgumentException("Can't handle given argument, must be null, numerical or an instance of Temperature.");
         }
@@ -58,7 +66,7 @@ class HeatIndex implements ValueInterface
 
     public function setUnknown(): void
     {
-        $this->HeatIndexTemperature = new Temperature();
+        $this->HeatIndexTemperature = new Temperature(translator: $this->translator);
     }
 
     /**
@@ -98,7 +106,7 @@ class HeatIndex implements ValueInterface
      */
     public function label(): string
     {
-        return __('Heat index');
+        return $this->translator->trans('Heat index');
     }
 
     /**
@@ -131,7 +139,7 @@ class HeatIndex implements ValueInterface
     {
         $level = HeatIndexEffect::levelFor($this->HeatIndexTemperature->fahrenheit());
 
-        return HeatIndexEffect::label($level);
+        return HeatIndexEffect::label($level, $this->translator);
     }
 
     /**
@@ -141,6 +149,6 @@ class HeatIndex implements ValueInterface
     {
         $level = HeatIndexEffect::levelFor($this->HeatIndexTemperature->fahrenheit());
 
-        return HeatIndexEffect::icon($level);
+        return HeatIndexEffect::icon($level, $this->translator);
     }
 }

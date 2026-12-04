@@ -41,7 +41,7 @@ class ElapsedTime extends AbstractKey
      */
     public function label(): string
     {
-        return __('Elapsed time');
+        return $this->translator->trans('Elapsed time');
     }
 
     /**
@@ -49,7 +49,7 @@ class ElapsedTime extends AbstractKey
      */
     public function description(): string
     {
-        return __('Elapsed time is the difference between end and start of your activity including pauses.');
+        return $this->translator->trans('Elapsed time is the difference between end and start of your activity including pauses.');
     }
 
     /**

@@ -41,7 +41,7 @@ class VerticalOscillation extends AbstractKey
      */
     public function label(): string
     {
-        return __('Vertical oscillation');
+        return $this->translator->trans('Vertical oscillation');
     }
 
     /**
@@ -49,7 +49,7 @@ class VerticalOscillation extends AbstractKey
      */
     public function description(): string
     {
-        return __('Vertical oscillation is your vertical motion of your torso measured in centimeters');
+        return $this->translator->trans('Vertical oscillation is your vertical motion of your torso measured in centimeters');
     }
 
     /**

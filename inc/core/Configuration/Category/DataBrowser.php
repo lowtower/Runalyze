@@ -29,7 +29,7 @@ class DataBrowser extends \Runalyze\Configuration\Category
 
     protected function createHandles()
     {
-        $this->createHandle('DB_DISPLAY_MODE', new DataBrowserMode());
+        $this->createHandle('DB_DISPLAY_MODE', new DataBrowserMode($this->translator));
         $this->createHandle('DB_SHOW_DATASET_LABELS', new Boolean(true));
         $this->createHandle('DB_SHOW_CREATELINK_FOR_DAYS', new Boolean(false));
         $this->createHandle('DB_SHOW_ACTIVE_DAYS_ONLY', new Boolean(false));
@@ -98,29 +98,29 @@ class DataBrowser extends \Runalyze\Configuration\Category
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset(__('Calendar view'));
+        $Fieldset = new Fieldset($this->translator->trans('Calendar view'));
 
         $Fieldset->addHandle($this->handle('DB_DISPLAY_MODE'), [
-            'label' => __('Calendar: mode'),
-            'tooltip' => __('Default mode for the calendar'),
+            'label' => $this->translator->trans('Calendar: mode'),
+            'tooltip' => $this->translator->trans('Default mode for the calendar'),
         ]);
 
         $Fieldset->addHandle($this->handle('DB_SHOW_DATASET_LABELS'), [
-            'label' => __('Calendar: show labels for dataset'),
+            'label' => $this->translator->trans('Calendar: show labels for dataset'),
         ]);
 
         $Fieldset->addHandle($this->handle('DB_SHOW_ACTIVE_DAYS_ONLY'), [
-            'label' => __('Calendar: show days with activities only'),
+            'label' => $this->translator->trans('Calendar: show days with activities only'),
         ]);
 
         $Fieldset->addHandle($this->handle('DB_SHOW_CREATELINK_FOR_DAYS'), [
-            'label' => __('Calendar: create button'),
-            'tooltip' => __('Add a link for every day to create a new activity.'),
+            'label' => $this->translator->trans('Calendar: create button'),
+            'tooltip' => $this->translator->trans('Add a link for every day to create a new activity.'),
         ]);
 
         $Fieldset->addHandle($this->handle('DB_REVERSE_MODE'), [
-            'label' => __('Calendar') . ': ' . __('reverse order'),
-            'tooltip' => __('Show days in reverse orders'),
+            'label' => $this->translator->trans('Calendar') . ': ' . $this->translator->trans('reverse order'),
+            'tooltip' => $this->translator->trans('Show days in reverse orders'),
         ]);
 
         return $Fieldset;

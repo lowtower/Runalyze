@@ -15,6 +15,8 @@ use Runalyze\Data\Weather\Sources;
 use Runalyze\Data\Weather\WindDegree;
 use Runalyze\Data\Weather\WindSpeed;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
@@ -27,6 +29,8 @@ class Weather
      * @see \Runalyze\Data\Weather\Sources
      */
     protected ?int $SourceId = null;
+
+    private readonly TranslatorInterface $translator;
 
     public function __construct(
         /**
@@ -52,8 +56,11 @@ class Weather
         /**
          * Pressure
          */
-        protected Pressure $Pressure
-    ) {}
+        protected Pressure $Pressure,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * Clone object
@@ -125,7 +132,7 @@ class Weather
     public function sourceAsString(): string
     {
         if ($this->sourceIsKnown()) {
-            return Sources::stringFor($this->SourceId);
+            return Sources::stringFor($this->SourceId, $this->translator);
         }
 
         return '';
@@ -147,7 +154,7 @@ class Weather
             $icon->setAsNight();
         }
 
-        return $icon->code() . ' ' . $this->Condition->string() . ' ' . __('at') . ' ' . $this->Temperature->string();
+        return $icon->code() . ' ' . $this->Condition->string() . ' ' . $this->translator->trans('at') . ' ' . $this->Temperature->string();
     }
 
     /**

@@ -6,6 +6,8 @@
  */
 
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Section: Laps
@@ -15,20 +17,30 @@ use Runalyze\Model\Trackdata;
  */
 class SectionLaps extends TrainingViewSectionTabbed
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setHeaderAndRows()
     {
-        $this->Header = __('Laps');
+        $this->Header = $this->translator->trans('Laps');
 
         if (! $this->Context->activity()->splits()->isEmpty()) {
-            $this->appendRowTabbed(new SectionLapsRowManual($this->Context), __('Manual Laps'));
+            $this->appendRowTabbed(new SectionLapsRowManual($this->Context, $this->translator), $this->translator->trans('Manual Laps'));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
-            $this->appendRowTabbed(new SectionLapsRowComputed($this->Context), __('Computed Laps'));
+            $this->appendRowTabbed(new SectionLapsRowComputed($this->Context, $this->translator), $this->translator->trans('Computed Laps'));
         }
 
         if ($this->Context->activity()->paceGoal()) {
-            $this->appendRowTabbed(new SectionLapsRowPaceGoal($this->Context), __('Pace Goal'));
+            $this->appendRowTabbed(new SectionLapsRowPaceGoal($this->Context, $this->translator), $this->translator->trans('Pace Goal'));
         }
     }
 

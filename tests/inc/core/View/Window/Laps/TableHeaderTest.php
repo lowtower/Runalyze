@@ -35,13 +35,7 @@ final class TableHeaderTest extends TestCase
         $laps->method('num')
             ->willReturn(0);
 
-        return new Table(
-            $laps,
-            new Duration(0),
-            0.0,
-            $paceUnit,
-            $sportProfileEnum
-        );
+        return new Table($laps, new Duration(0), 0.0, $paceUnit, $sportProfileEnum);
     }
 
     /**
@@ -69,8 +63,8 @@ final class TableHeaderTest extends TestCase
     {
         $header = $this->renderHeader($this->createTable(new SecondsPerKilometer()));
 
-        $this->assertStringContainsString('>' . __('Pace') . '<', $header);
-        $this->assertStringNotContainsString('>' . __('Speed') . '<', $header);
+        $this->assertStringContainsString('>Pace<', $header);
+        $this->assertStringNotContainsString('>Speed<', $header);
     }
 
     public function testHeaderShowsSpeedLabelForKmPerHourUnit(): void
@@ -79,8 +73,8 @@ final class TableHeaderTest extends TestCase
             $this->createTable(new KilometerPerHour(), SportProfile::CYCLING)
         );
 
-        $this->assertStringContainsString('>' . __('Speed') . '<', $header);
-        $this->assertStringNotContainsString('>' . __('Pace') . '<', $header);
+        $this->assertStringContainsString('>Speed<', $header);
+        $this->assertStringNotContainsString('>Pace<', $header);
     }
 
     public function testHeaderShowsSpeedLabelForMeterPerSecondUnit(): void
@@ -89,8 +83,8 @@ final class TableHeaderTest extends TestCase
             $this->createTable(new MeterPerSecond(), SportProfile::SWIMMING)
         );
 
-        $this->assertStringContainsString('>' . __('Speed') . '<', $header);
-        $this->assertStringNotContainsString('>' . __('Pace') . '<', $header);
+        $this->assertStringContainsString('>Speed<', $header);
+        $this->assertStringNotContainsString('>Pace<', $header);
     }
 
     public function testHeaderDoesNotShowPaceForBikingActivityWithKmPerHour(): void
@@ -99,7 +93,7 @@ final class TableHeaderTest extends TestCase
         $header = $this->renderHeader($table);
 
         $this->assertStringNotContainsString(
-            '>' . __('Pace') . '<',
+            '>Pace<',
             $header,
             'Header must not display "Pace" for a speed-based unit (km/h) such as cycling activities.'
         );
@@ -109,6 +103,6 @@ final class TableHeaderTest extends TestCase
     {
         $header = $this->renderHeader($this->createTable(new KilometerPerHour(), SportProfile::CYCLING));
 
-        $this->assertStringContainsString('>' . __('Speed') . '<', $header);
+        $this->assertStringContainsString('>Speed<', $header);
     }
 }

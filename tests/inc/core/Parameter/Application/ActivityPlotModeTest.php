@@ -14,7 +14,7 @@ final class ActivityPlotModeTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->mode = new ActivityPlotMode();
+        $this->mode = new ActivityPlotMode(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testDefaultModeIsSeperated(): void

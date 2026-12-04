@@ -3,10 +3,14 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Entity;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityContext
 {
     protected ActivityDecorator $Decorator;
+
+    private readonly TranslatorInterface $translator;
 
     public function __construct(
         protected Entity\Training $Activity,
@@ -14,9 +18,11 @@ class ActivityContext
         protected ?Entity\Swimdata $Swimdata = null,
         protected ?Entity\Route $Route = null,
         protected ?Entity\Hrv $HRV = null,
-        protected ?Entity\Raceresult $RaceResult = null
+        protected ?Entity\Raceresult $RaceResult = null,
+        ?TranslatorInterface $translator = null
     ) {
-        $this->Decorator = new ActivityDecorator($this);
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->Decorator = new ActivityDecorator($this, $this->translator);
     }
 
     public function getAccount(): Entity\Account

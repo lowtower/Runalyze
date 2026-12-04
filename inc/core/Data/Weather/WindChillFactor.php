@@ -9,6 +9,8 @@ namespace Runalyze\Data\Weather;
 
 use Runalyze\Activity\Temperature as ActivityTemperature;
 use Runalyze\Activity\ValueInterface;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Wind chill
@@ -20,11 +22,18 @@ class WindChillFactor implements ValueInterface
 {
     protected ActivityTemperature $AdjustedTemperature;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param float $activitySpeedKmh Activity speed in km/h
      */
-    public function __construct(WindSpeed $windSpeed, ActivityTemperature $temperature, float $activitySpeedKmh = 0.0)
-    {
+    public function __construct(
+        WindSpeed $windSpeed,
+        ActivityTemperature $temperature,
+        float $activitySpeedKmh = 0.0,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->setFrom($windSpeed, $temperature, $activitySpeedKmh);
     }
 
@@ -69,7 +78,7 @@ class WindChillFactor implements ValueInterface
      */
     public function label(): string
     {
-        return __('Wind chill factor');
+        return $this->translator->trans('Wind chill factor');
     }
 
     public function unit(): string

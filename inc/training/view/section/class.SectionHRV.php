@@ -1,5 +1,8 @@
 <?php
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::SectionHRV
  * @package Runalyze\DataObjects\Training\View\Section
@@ -13,11 +16,21 @@
  */
 class SectionHRV extends TrainingViewSectionTabbedPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setHeaderAndRows()
     {
-        $this->Header = __('Heart rate variability') . ' <a class="window" href="glossary/hrv"><i class="fa far fa-question-circle"></i></a>';
+        $this->Header = $this->translator->trans('Heart rate variability') . ' <a class="window" href="glossary/hrv"><i class="fa far fa-question-circle"></i></a>';
 
-        $this->appendRowTabbedPlot(new SectionHRVRow($this->Context));
+        $this->appendRowTabbedPlot(new SectionHRVRow($this->Context, $this->translator));
     }
 
     /**

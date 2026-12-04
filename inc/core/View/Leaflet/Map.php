@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Runalyze\View\Leaflet;
 
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Leaflet map
@@ -30,6 +32,8 @@ class Map
      */
     protected array $Bounds = [];
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct new map
      * @param int $height [optional]
@@ -38,8 +42,11 @@ class Map
     public function __construct(
         protected string $id,
         protected int $height = 0,
-        protected int $width = 0
-    ) {}
+        protected int $width = 0,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     public function addRoute(Route $route): void
     {
@@ -97,9 +104,9 @@ class Map
             return $this->getJavaScriptForNoRoutes();
         }
 
-        $scrollOnZoom = Configuration::ActivityView()->mapZoomOnScroll();
+        $scrollOnZoom = Configuration::ActivityView($this->translator)->mapZoomOnScroll();
         $encodedLayer = (string) json_encode(
-            Configuration::ActivityView()->mapLayer(),
+            Configuration::ActivityView($this->translator)->mapLayer(),
             JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE
         );
         $Code = 'RunalyzeLeaflet.setDefaultLayer(' . $encodedLayer . ');';
@@ -119,7 +126,7 @@ class Map
 
         return '<script>Runalyze.try('
             . 'function(){' . $Code . '}, '
-            . 'function(){$("#' . $this->id . '").css("height","auto").html(' . json_encode('<p><em>' . __('There was a problem trying to show the map.') . '</em></p>') . ');'
+            . 'function(){$("#' . $this->id . '").css("height","auto").html(' . json_encode('<p><em>' . $this->translator->trans('There was a problem trying to show the map.') . '</em></p>') . ');'
         . '});</script>';
     }
 

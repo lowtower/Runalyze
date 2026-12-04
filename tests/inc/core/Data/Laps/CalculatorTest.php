@@ -22,8 +22,8 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
      */
     protected function setUp(): void
     {
-        $this->Laps = new Laps();
-        $this->object = new Calculator($this->Laps);
+        $this->Laps = new Laps(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->object = new Calculator($this->Laps, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     protected function trackdata(): \Runalyze\Model\Trackdata\Entity

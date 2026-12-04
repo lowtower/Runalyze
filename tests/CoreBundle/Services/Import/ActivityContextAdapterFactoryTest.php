@@ -23,11 +23,7 @@ final class ActivityContextAdapterFactoryTest extends TestCase
             ->method('getInstance')
             ->willReturn($this->createStub(RouteNameEval::class));
 
-        $factory = new ActivityContextAdapterFactory(
-            $this->createStub(WeatherForecast::class),
-            $this->createStub(TrainingRepository::class),
-            $routeNameEvalFactory
-        );
+        $factory = new ActivityContextAdapterFactory($this->createStub(WeatherForecast::class), $this->createStub(TrainingRepository::class), $routeNameEvalFactory);
 
         $context = new ActivityContext($this->createStub(Training::class));
         $factory->getAdapterFor($context);
@@ -40,11 +36,7 @@ final class ActivityContextAdapterFactoryTest extends TestCase
         $routeNameEvalFactory->method('getInstance')
             ->willReturn($this->createStub(RouteNameEval::class));
 
-        $factory = new ActivityContextAdapterFactory(
-            $this->createStub(WeatherForecast::class),
-            $this->createStub(TrainingRepository::class),
-            $routeNameEvalFactory
-        );
+        $factory = new ActivityContextAdapterFactory($this->createStub(WeatherForecast::class), $this->createStub(TrainingRepository::class), $routeNameEvalFactory);
 
         $context = new ActivityContext($this->createStub(Training::class));
 

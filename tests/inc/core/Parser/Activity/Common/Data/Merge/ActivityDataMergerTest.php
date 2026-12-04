@@ -21,8 +21,8 @@ final class ActivityDataMergerTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->FirstData = new ActivityData();
-        $this->SecondData = new ActivityData();
+        $this->FirstData = new ActivityData(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->SecondData = new ActivityData(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testWithEmptySecondObject(): void

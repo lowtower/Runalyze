@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Runalyze\Model\Swimdata;
 
 use Runalyze\Model\Loopable;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Loop through swimdata object
@@ -22,11 +24,16 @@ class Loop extends \Runalyze\Model\Loop
     #[\Override]
     protected ?Loopable $Object = null;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct(?Entity $object)
-    {
+    public function __construct(
+        ?Entity $object,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($object);
     }
 
@@ -56,6 +63,6 @@ class Loop extends \Runalyze\Model\Loop
 
     protected function createNewObject(array $data): Entity
     {
-        return new Entity($data);
+        return new Entity($data, $this->translator);
     }
 }

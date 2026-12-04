@@ -1,5 +1,9 @@
 <?php
 
+use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::SectionLapsRowPaceGoal
  * @package Runalyze\DataObjects\Training\View\Section
@@ -16,6 +20,16 @@
  */
 class SectionLapsRowPaceGoal extends SectionLapsRowComputed
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $translator);
+    }
+
     /**
      * Template data for the right content / PaceGoal table.
      *
@@ -23,7 +37,7 @@ class SectionLapsRowPaceGoal extends SectionLapsRowComputed
      */
     protected function plotTemplateData(): array
     {
-        $Table = new TablePaceGoal($this->Context);
+        $Table = new TablePaceGoal($this->Context, $this->translator);
 
         return [
             'kind' => 'table',

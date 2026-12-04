@@ -36,7 +36,7 @@ final class LapChartFactoryTest extends TestCase
             Trackdata::DISTANCE => [0, 1, 2],
         ]));
 
-        $factory = new LapChartFactory();
+        $factory = new LapChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
         $distanceUnit = new DistanceUnitSystem();
         $manualChart = $factory->createManual($context, $distanceUnit, false)->templateData();
         $computedChart = $factory->createComputed($context, $distanceUnit, false)->templateData();
@@ -52,8 +52,8 @@ final class LapChartFactoryTest extends TestCase
         $this->assertEqualsWithDelta($target, $manualSpec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta($manualAverage, $manualSpec['series'][0]['markings'][1]['from'], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta($computedAverage, $computedSpec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
-        $this->assertSame(__('avg:') . ' ' . $label, $manualSpec['series'][0]['annotations'][0]['text']);
-        $this->assertSame(__('avg:') . ' ' . $label, $computedSpec['series'][0]['annotations'][0]['text']);
+        $this->assertSame('avg: ' . $label, $manualSpec['series'][0]['annotations'][0]['text']);
+        $this->assertSame('avg: ' . $label, $computedSpec['series'][0]['annotations'][0]['text']);
         $this->assertArrayNotHasKey('selection', $computedSpec);
         $this->assertGreaterThan($manualSpec['yAxes'][0]['min'], $manualSpec['yAxes'][0]['max']);
 
@@ -75,7 +75,7 @@ final class LapChartFactoryTest extends TestCase
             Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
         ]));
 
-        $chart = new LapChartFactory()->createManual($context, new DistanceUnitSystem(), true)->templateData();
+        $chart = new LapChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createManual($context, new DistanceUnitSystem(), true)->templateData();
         $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame(['1 km', '2 km'], $spec['xAxis']['categories']);
@@ -99,7 +99,7 @@ final class LapChartFactoryTest extends TestCase
             Trackdata::DISTANCE => [0, 1, 2, 2.5],
         ]));
 
-        $chart = new LapChartFactory()->createComputed($context, new DistanceUnitSystem(), false)->templateData();
+        $chart = new LapChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createComputed($context, new DistanceUnitSystem(), false)->templateData();
         $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame(['1', '2', '3'], $spec['xAxis']['categories']);
@@ -112,7 +112,7 @@ final class LapChartFactoryTest extends TestCase
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn(new Activity());
         $context->method('trackdata')->willReturn(new Trackdata());
-        $factory = new LapChartFactory();
+        $factory = new LapChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
         $unit = new DistanceUnitSystem();
 
         $manual = $factory->createManual($context, $unit, false)->templateData();

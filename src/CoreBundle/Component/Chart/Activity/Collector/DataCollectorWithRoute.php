@@ -9,6 +9,8 @@ use Runalyze\Configuration;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Route\Loop;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Collect data from trackdata
@@ -22,14 +24,19 @@ class DataCollectorWithRoute extends DataCollector
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(Trackdata $trackdata, string $key, Route $route)
-    {
+    public function __construct(
+        Trackdata $trackdata,
+        string $key,
+        Route $route,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if (! $route->has($key)) {
             throw new InvalidArgumentException('Route has no data for "' . $key . '".');
         }
 
         $this->Key = $key;
-        $this->Precision = Configuration::ActivityView()->plotPrecision();
+        $this->Precision = Configuration::ActivityView($this->translator)->plotPrecision();
         $this->KnowsDistance = $trackdata->has(Trackdata::DISTANCE);
 
         $this->init($trackdata);

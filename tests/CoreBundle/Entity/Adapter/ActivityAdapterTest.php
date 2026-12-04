@@ -24,7 +24,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Activity = new Training();
+        $this->Activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $this->Adapter = new ActivityAdapter($this->Activity);
     }
 
@@ -120,7 +120,7 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testCalculationOfSwolfReturnsNullForEmptyTrackdataTime(): void
     {
-        $this->Activity->setTrackdata(new Trackdata());
+        $this->Activity->setTrackdata(new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Activity->getTrackdata()
             ->setTime([]);
 
@@ -167,11 +167,11 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testCalculationOfClimbScore(): void
     {
-        $this->Activity->setTrackdata(new Trackdata());
+        $this->Activity->setTrackdata(new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Activity->getTrackdata()
             ->setDistance([0.0, 1.0, 2.0, 3.0, 4.0, 5.0]);
 
-        $this->Activity->setRoute(new Route());
+        $this->Activity->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Activity->getRoute()
             ->setElevationsCorrected([0, 0, 100, 250, 250, 250]);
 
@@ -186,11 +186,11 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 
     public function testCalculationOfClimbScoreForStepwiseElevationProfile(): void
     {
-        $this->Activity->setTrackdata(new Trackdata());
+        $this->Activity->setTrackdata(new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Activity->getTrackdata()
             ->setDistance(range(0.0, 29.0, 1.0));
 
-        $this->Activity->setRoute(new Route());
+        $this->Activity->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
         $this->Activity->getRoute()
             ->setElevationsCorrected(
                 array_fill(0, 10, 0) + array_fill(10, 10, 500) + array_fill(20, 10, 0)

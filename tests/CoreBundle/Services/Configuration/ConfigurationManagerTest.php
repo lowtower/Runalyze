@@ -35,7 +35,7 @@ final class ConfigurationManagerTest extends TestCase
     {
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMock([]);
-        $manager = new ConfigurationManager($repository, new TokenStorage());
+        $manager = new ConfigurationManager($repository, new TokenStorage(), new \Runalyze\Tests\Fake\FakeTranslator());
         $list = $manager->getList(new Account());
 
         $this->assertEquals('metric', $list->get('general.DISTANCE_UNIT_SYSTEM'));
@@ -50,7 +50,7 @@ final class ConfigurationManagerTest extends TestCase
 
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMock([$existingConf]);
-        $manager = new ConfigurationManager($repository, new TokenStorage());
+        $manager = new ConfigurationManager($repository, new TokenStorage(), new \Runalyze\Tests\Fake\FakeTranslator());
         $list = $manager->getList(new Account());
 
         $this->assertEquals('imperial', $list->get('general.DISTANCE_UNIT_SYSTEM'));
@@ -60,7 +60,7 @@ final class ConfigurationManagerTest extends TestCase
     {
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMockExpectingCalls([], 0);
-        $manager = new ConfigurationManager($repository, new TokenStorage());
+        $manager = new ConfigurationManager($repository, new TokenStorage(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $list = $manager->getList();
 
@@ -74,7 +74,7 @@ final class ConfigurationManagerTest extends TestCase
 
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMockExpectingCalls([], 1);
-        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($user));
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($user), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $firstCall = $manager->getList($user);
         $secondCall = $manager->getList();
@@ -103,7 +103,7 @@ final class ConfigurationManagerTest extends TestCase
             ]);
 
         $tokenStorage = $this->createLoggedInTokenStorage($firstAccount);
-        $manager = new ConfigurationManager($repository, $tokenStorage);
+        $manager = new ConfigurationManager($repository, $tokenStorage, new \Runalyze\Tests\Fake\FakeTranslator());
         $first = $manager->getList();
 
         $tokenStorage->setToken(new UsernamePasswordToken($secondAccount, 'main'));
@@ -123,7 +123,7 @@ final class ConfigurationManagerTest extends TestCase
         $otherAccount = new Account();
 
         $repository = $this->getConfRepositoryMockExpectingCalls([], 2);
-        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($currentAccount));
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($currentAccount), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $currentList = $manager->getList($currentAccount);
         $otherList = $manager->getList($otherAccount);
@@ -142,7 +142,7 @@ final class ConfigurationManagerTest extends TestCase
 
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMockExpectingCalls([], 2);
-        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($loggedInUser));
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($loggedInUser), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $firstCall = $manager->getList($otherAccount);
         $secondCall = $manager->getList($otherAccount);

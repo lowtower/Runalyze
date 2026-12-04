@@ -14,6 +14,8 @@ use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display pace zones
@@ -23,6 +25,16 @@ use Runalyze\Model\Trackdata;
  */
 class TableZonesPace extends TableZonesAbstract
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $translator);
+    }
+
     /**
      * Step size to smooth pace date
      */
@@ -35,7 +47,7 @@ class TableZonesPace extends TableZonesAbstract
      */
     public function titleForAverage(): string
     {
-        return __('avg.') . '&nbsp;' . __('HR');
+        return $this->translator->trans('avg.') . '&nbsp;' . $this->translator->trans('HR');
     }
 
     protected function initData()
@@ -45,14 +57,14 @@ class TableZonesPace extends TableZonesAbstract
         $Zones = $this->computeZones();
         $paceFormatter = new PaceFormatter($this->paceUnit);
 
-        $HR = new HeartRate(0, Runalyze\Context::Athlete());
+        $HR = new HeartRate(0, Runalyze\Context::Athlete($this->translator), $this->translator);
 
         foreach ($Zones as $paceInSeconds => $Info) {
             if ($Info['time'] > parent::MINIMUM_TIME_IN_ZONE) {
                 $HR->setBPM($Info['time'] > 0 ? $Info['hr'] / $Info['time'] : 0);
 
                 $this->Data[] = [
-                    'zone' => $paceInSeconds == 0 ? __('faster') : '&gt; ' . $paceFormatter->format($paceInSeconds),
+                    'zone' => $paceInSeconds == 0 ? $this->translator->trans('faster') : '&gt; ' . $paceFormatter->format($paceInSeconds),
                     'time' => $Info['time'],
                     'distance' => $Info['distance'],
                     'average' => $HR->asBPM() > 0 ? $HR->string() : '-',
@@ -68,7 +80,7 @@ class TableZonesPace extends TableZonesAbstract
         // - make zones configurable
         $Zones = [];
         $SmoothTrackdata = clone $this->Context->trackdata();
-        $Smoother = new PaceSmoother($SmoothTrackdata, true);
+        $Smoother = new PaceSmoother($SmoothTrackdata, true, $this->translator);
         $SmoothTrackdata->set(Trackdata\Entity::PACE, $Smoother->smooth(self::STEP_SIZE, PaceSmoother::MODE_STEP));
         $hasHR = $this->Context->trackdata()
             ->has(Trackdata\Entity::HEARTRATE);

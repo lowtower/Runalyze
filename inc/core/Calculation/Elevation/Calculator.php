@@ -10,6 +10,8 @@ namespace Runalyze\Calculation\Elevation;
 use Runalyze\Calculation\Elevation\Strategy\AbstractStrategy;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Elevation calculator
@@ -49,16 +51,20 @@ class Calculator
      */
     protected int $Down = 0;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * If no options are set, the current configuration settings are used.
      */
     public function __construct(
         protected array $ElevationPoints,
         ?ElevationMethod $Method = null,
-        ?int $Threshold = null
+        ?int $Threshold = null,
+        ?TranslatorInterface $translator = null
     ) {
-        $this->Method = $Method instanceof ElevationMethod ? $Method : Configuration::ActivityView()->elevationMethod();
-        $this->Threshold = $Threshold ?? Configuration::ActivityView()->elevationMinDiff();
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->Method = $Method instanceof ElevationMethod ? $Method : Configuration::ActivityView($this->translator)->elevationMethod();
+        $this->Threshold = $Threshold ?? Configuration::ActivityView($this->translator)->elevationMinDiff();
     }
 
     public function setThreshold(int $threshold): void
