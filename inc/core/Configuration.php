@@ -18,11 +18,15 @@ class Configuration
 
     private static ?int $AccountID = null;
 
+    private static bool $readOnly = false;
+
     /**
      * @param mixed $accountid
      */
-    public static function loadAll($accountid = 'auto'): void
+    public static function loadAll($accountid = 'auto', bool $readOnly = false): void
     {
+        self::$readOnly = $readOnly;
+
         if ($accountid === 'auto') {
             self::$AccountID = self::loadAccountID();
         } else {
@@ -94,7 +98,7 @@ class Configuration
         if (! isset(self::$Categories[$categoryName])) {
             $className = 'Runalyze\\Configuration\\Category\\' . $categoryName;
             $Category = new $className();
-            $Category->setUserID(self::$AccountID, self::$ValuesFromDB);
+            $Category->setUserID(self::$AccountID, self::$ValuesFromDB, self::$readOnly);
 
             self::$Categories[$categoryName] = $Category;
         }
