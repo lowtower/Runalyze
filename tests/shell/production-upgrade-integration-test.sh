@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Invoked only after the disposable Docker or rootless Podman backup/restore test.
+# Invoked only after the disposable Docker backup/restore test.
 project="${1:?Specify the disposable Compose project}"
 fixture="${2:?Specify its synthetic environment file}"
 tag="${3:?Specify its local image tag}"
@@ -10,11 +10,6 @@ case "$engine" in
     docker)
         [[ "$project" =~ ^runalyze-startup-ci-[0-9]+-[a-z0-9]+$ && "$project" == "$tag" ]]
         image_prefix=runalyze-
-        ;;
-    podman)
-        [[ "$project" =~ ^runalyze-podman-ci-[0-9]+-[a-z0-9]+$ && "$tag" == prod ]]
-        [[ "$(id -u)" != 0 && "$(podman info --format '{{.Host.Security.Rootless}}')" == true ]]
-        image_prefix=localhost/runalyze-ci-
         ;;
     *) exit 2 ;;
 esac
@@ -30,7 +25,6 @@ mkdir -m 700 "$backup_root"
 export UPGRADE_REAL_ENGINE
 UPGRADE_REAL_ENGINE="$(command -v "$engine")"
 export UPGRADE_TEST_TAG="$tag" UPGRADE_TEST_ROOT="$temporary"
-export RUNALYZE_CONTAINER_ENGINE="$engine"
 recovery="$project-recovery-upgrade"
 compose=("$UPGRADE_REAL_ENGINE" compose --project-name "$project" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
 recovery_compose=("$UPGRADE_REAL_ENGINE" compose --project-name "$recovery" --env-file "$fixture" -f "$root/docker-compose.prod.yaml" --profile garmin)
@@ -106,7 +100,6 @@ final class Version20990101000001 extends AbstractMigration
 PHP
 
 build_options=(--network none --pull=false)
-if [[ "$engine" == podman ]]; then
     # OCI image configuration cannot represent Docker HEALTHCHECK metadata.
     build_options+=(--format docker)
 fi
@@ -126,8 +119,8 @@ import sys
 
 image = json.load(sys.stdin)[0]
 config = image.get("Config") or {}
-# Docker exposes Config.Healthcheck; Podman can expose HealthCheck at image level.
-health = config.get("Healthcheck") or config.get("HealthCheck") or image.get("HealthCheck") or image.get("Healthcheck")
+# Verify Docker image healthcheck metadata.
+health = config.get("Healthcheck")
 expected = ["CMD", "php", "/usr/local/bin/runalyze-worker-healthcheck.php"]
 if not isinstance(health, dict) or health.get("Test") != expected:
     print("Image keys:", sorted(image), file=sys.stderr)
