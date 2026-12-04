@@ -256,7 +256,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $Equipment = $Factory->equipmentForActivity($this->Context->activity()->id());
 
         foreach ($Equipment as $Object) {
-            $Link = Request::isOnSharedPage() ? $Object->name() : SearchLink::to('equipmentid', $Object->id(), $Object->name());
+            $Link = $this->Context->isShared() ? $Object->name() : SearchLink::to('equipmentid', $Object->id(), $Object->name());
 
             if (isset($Types[$Object->typeid()])) {
                 $Types[$Object->typeid()][] = $Link;
@@ -282,7 +282,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $SelectedTags = $Factory->tagForActivity($this->Context->activity()->id());
 
         foreach ($SelectedTags as $Object) {
-            $Links[] = Request::isOnSharedPage() ? '#' . $Object->tag() : SearchLink::to('tagid', $Object->id(), '#' . $Object->tag());
+            $Links[] = $this->Context->isShared() ? '#' . $Object->tag() : SearchLink::to('tagid', $Object->id(), '#' . $Object->tag());
         }
 
         if ($Links !== []) {
@@ -296,7 +296,9 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     protected function addTrainingPartner()
     {
         if (! $this->Context->activity()->partner()->isEmpty()) {
-            $TrainingPartner = new BoxedValue($this->Context->dataview()->partnerAsLinks(), '', __('Training partner'));
+            $dataview = $this->Context->dataview();
+            $partner = $this->Context->isShared() ? $dataview->partner() : $dataview->partnerAsLinks();
+            $TrainingPartner = new BoxedValue($partner, '', __('Training partner'));
             $TrainingPartner->defineAsFloatingBlock('w100 flexible-height');
 
             $this->BoxedValues[] = $TrainingPartner;
@@ -443,7 +445,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function creationAndModificationTemplateData(): array
     {
-        if (Request::isOnSharedPage()) {
+        if ($this->Context->isShared()) {
             return [
                 'created' => null,
                 'modified' => null,

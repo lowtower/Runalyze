@@ -7,7 +7,6 @@
 
 namespace Runalyze\View\Activity;
 
-use Request;
 use Runalyze\Configuration;
 use Runalyze\Model;
 
@@ -35,8 +34,11 @@ class Context
 
     protected \Runalyze\View\Activity\Dataview $Dataview;
 
-    public function __construct(int $activityID, int $accountID)
-    {
+    public function __construct(
+        int $activityID,
+        int $accountID,
+        protected readonly bool $isShared = false
+    ) {
         $Factory = new Model\Factory($accountID);
 
         $this->Activity = $Factory->activity($activityID);
@@ -127,9 +129,14 @@ class Context
         return ! $this->RaceResult->isEmpty();
     }
 
+    public function isShared(): bool
+    {
+        return $this->isShared;
+    }
+
     public function hideMap(): bool
     {
-        if (! Request::isOnSharedPage()) {
+        if (! $this->isShared()) {
             return false;
         }
 

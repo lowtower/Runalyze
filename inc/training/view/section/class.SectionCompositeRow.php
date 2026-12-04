@@ -148,7 +148,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function addVO2maxInfoLink()
     {
-        if (! Request::isOnSharedPage() && $this->Context->dataview()->vo2max()->value() > 0) {
+        if (! $this->Context->isShared() && $this->Context->dataview()->vo2max()->value() > 0) {
             $Linker = new Activity\Linker($this->Context->activity());
             $InfoLink = Ajax::window('<a href="' . $Linker->urlToVO2maxinfo() . '">' . __('More about VO<sub>2</sub>max calculation') . '</a>', 'small');
 
@@ -186,7 +186,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
             $this->BoxedValues[] = new Box\MaximalHeartRateInBPM($this->Context->dataview()->hrMax());
 
             if ($this->Context->dataview()->hrMax()->canShowInHRmax()) {
-                $this->BoxedValues[] = new Box\MaximalHeartRateInPercent($this->Context->dataview()->hrMax(), ! Request::isOnSharedPage());
+                $this->BoxedValues[] = new Box\MaximalHeartRateInPercent($this->Context->dataview()->hrMax(), ! $this->Context->isShared());
             }
         }
     }
@@ -245,7 +245,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function addElevationInfoLink()
     {
-        if (! Request::isOnSharedPage()) {
+        if (! $this->Context->isShared()) {
             $Linker = new Activity\Linker($this->Context->activity());
             $InfoLink = Ajax::window('<a href="' . $Linker->urlToElevationInfo() . '">' . __('More about elevation') . '</a>', 'normal');
             $this->Footer .= HTML::info($InfoLink);
