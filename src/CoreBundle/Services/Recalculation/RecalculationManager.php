@@ -16,10 +16,13 @@ class RecalculationManager
 {
     protected RecalculationTaskCollection $Tasks;
 
+    /**
+     * @var array<int|string, array<class-string<RecalculationTaskInterface>, int>>
+     */
     protected array $AccountRelatedTaskNames = [];
 
     /**
-     * @var array [accountId => startTime]
+     * @var array<int|string, int> [accountId => startTime]
      */
     protected array $CurrentStartTimes = [];
 
@@ -130,7 +133,7 @@ class RecalculationManager
         return isset($this->AccountRelatedTaskNames[$accountId][$taskName]);
     }
 
-    protected function scheduleTaskForAccount(Account $account, RecalculationTaskInterface $task)
+    protected function scheduleTaskForAccount(Account $account, RecalculationTaskInterface $task): void
     {
         $accountId = $account->getId() ?? '';
         $taskName = $task::class;

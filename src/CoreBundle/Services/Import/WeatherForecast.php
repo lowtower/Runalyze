@@ -69,7 +69,7 @@ class WeatherForecast
         return $this->StrategyCollection->getLastAttemptExceptions();
     }
 
-    protected function cacheWeatherData(WeatherData $data, Location $location, StrategyInterface $strategy)
+    protected function cacheWeatherData(WeatherData $data, Location $location, StrategyInterface $strategy): void
     {
         if ($strategy->isCachable() && ! $data->hasNoUsableData()) {
             $this->DatabaseCache->cacheWeatherData($data, $location);
