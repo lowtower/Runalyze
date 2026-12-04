@@ -7,6 +7,9 @@
 
 namespace Runalyze\Activity;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Groundcontact balance
  *
@@ -23,19 +26,24 @@ class GroundcontactBalance implements ValueInterface
         return new self($basispoint)->string($withUnit);
     }
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param int $BasisPoint [%oo L]
      */
     public function __construct(
-        protected int $BasisPoint = 0
-    ) {}
+        protected int $BasisPoint = 0,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @codeCoverageIgnore
      */
     public function label(): string
     {
-        return __('Groundcontact balance');
+        return $this->translator->trans('Groundcontact balance');
     }
 
     /**

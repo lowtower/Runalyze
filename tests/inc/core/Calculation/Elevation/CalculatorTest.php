@@ -23,7 +23,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
 
     public function testValuesSimple(): void
     {
-        $Method = new ElevationMethod();
+        $Method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
         $Method->set(ElevationMethod::NONE);
 
         $Calc = new Calculator([0, 10, 17, 14, 20, 3, 11, 0], $Method, 0);
@@ -36,7 +36,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
 
     public function testValuesOnlyUp(): void
     {
-        $Method = new ElevationMethod();
+        $Method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
         $Method->set(ElevationMethod::NONE);
 
         $Calc = new Calculator([0, 10, 17, 20, 35], $Method, 0);
@@ -49,7 +49,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
 
     public function testValuesOnlyDown(): void
     {
-        $Method = new ElevationMethod();
+        $Method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
         $Method->set(ElevationMethod::NONE);
 
         $Calc = new Calculator([0, -10, -17, -20, -35], $Method, 0);
@@ -62,7 +62,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
 
     public function testAlgorithmTreshold(): void
     {
-        $Method = new ElevationMethod();
+        $Method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
         $Method->set(ElevationMethod::THRESHOLD);
 
         $Calc = new Calculator([0, 2, 4, 6, 5, 7, 4, 8, 10, 0], $Method, 2);
@@ -75,7 +75,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
 
     public function testAlgorithmDouglasPeucker(): void
     {
-        $Method = new ElevationMethod();
+        $Method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
         $Method->set(ElevationMethod::DOUGLAS_PEUCKER);
 
         $Calc = new Calculator([0, 2, 4, 6, 5, 7, 4, 8, 10, 0], $Method, 2);

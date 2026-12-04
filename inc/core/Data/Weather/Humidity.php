@@ -8,6 +8,8 @@
 namespace Runalyze\Data\Weather;
 
 use Runalyze\Activity\ValueInterface;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
@@ -21,11 +23,16 @@ class Humidity implements ValueInterface
      */
     protected ?float $Percent;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct Humidity
      */
-    public function __construct(?float $percent = null)
-    {
+    public function __construct(
+        ?float $percent = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($percent);
     }
 
@@ -51,7 +58,7 @@ class Humidity implements ValueInterface
      */
     public function label(): string
     {
-        return __('Humidity');
+        return $this->translator->trans('Humidity');
     }
 
     /**

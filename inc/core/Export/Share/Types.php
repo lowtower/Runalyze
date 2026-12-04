@@ -8,7 +8,9 @@
 namespace Runalyze\Export\Share;
 
 use Runalyze\Common\Enum\AbstractEnum;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Enum for share types and their internal ids
@@ -33,7 +35,7 @@ final class Types extends AbstractEnum
      * @param int $typeid int from internal enum
      * @throws \InvalidArgumentException
      */
-    public static function get(int $typeid, Context $context, ?string $publicActivityUrl = null, ?string $shareImageUrl = null): AbstractSharer
+    public static function get(int $typeid, Context $context, ?string $publicActivityUrl = null, ?string $shareImageUrl = null, ?TranslatorInterface $translator = null): AbstractSharer
     {
         $classNames = self::classNamesArray();
 
@@ -42,8 +44,9 @@ final class Types extends AbstractEnum
         }
 
         $className = 'Runalyze\\Export\\Share\\' . $classNames[$typeid];
+        $translator ??= TranslatorRegistry::translator();
 
-        return new $className($context, $publicActivityUrl, $shareImageUrl);
+        return new $className($context, $publicActivityUrl, $shareImageUrl, $translator);
     }
 
     /**

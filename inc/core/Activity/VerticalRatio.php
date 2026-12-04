@@ -7,6 +7,9 @@
 
 namespace Runalyze\Activity;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * @author Hannes Christiansen
  * @package Runalyze\Activity
@@ -18,19 +21,24 @@ class VerticalRatio implements ValueInterface
         return new self($permille)->string($withUnit);
     }
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param int $Permille [%o]
      */
     public function __construct(
-        protected int $Permille = 0
-    ) {}
+        protected int $Permille = 0,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @codeCoverageIgnore
      */
     public function label(): string
     {
-        return __('Vertical ratio');
+        return $this->translator->trans('Vertical ratio');
     }
 
     /**

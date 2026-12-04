@@ -39,7 +39,7 @@ final class DatabaseOrderTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new DatabaseOrder();
+        $this->object = new DatabaseOrder(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testAsQuery(): void

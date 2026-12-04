@@ -10,8 +10,10 @@ namespace Runalyze\Dataset;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Model;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Dataview;
 use Runalyze\View\Activity\Linker;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Context for dataset view
@@ -55,6 +57,8 @@ class Context
 
     protected bool $IsRunning = false;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct dataset context for activity
      * @param array|Model\Activity\Entity $dataOrObject
@@ -65,8 +69,10 @@ class Context
         private readonly int $accountID,
         private readonly ?Model\Sport\Entity $summarySport = null,
         private readonly ?SharedActivityUrlGenerator $sharedActivityUrls = null,
-        private readonly bool $isShared = false
+        private readonly bool $isShared = false,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if (is_array($dataOrObject)) {
             $this->setActivityData($dataOrObject);
         } elseif ($dataOrObject instanceof Model\Activity\Entity) {
@@ -79,8 +85,8 @@ class Context
     public function setActivity(Model\Activity\Entity $object): void
     {
         $this->Activity = $object;
-        $this->Dataview = new Dataview($object);
-        $this->Linker = new Linker($object);
+        $this->Dataview = new Dataview($object, $this->translator);
+        $this->Linker = new Linker($object, $this->translator);
         $this->Sport = $this->summarySport ?? ($this->Activity->sportid() > 0 ? $this->factory()->sport($this->Activity->sportid()) : null);
         $this->Type = $this->Activity->typeid() > 0 ? $this->factory()->type($this->Activity->typeid()) : null;
         $this->ActivityData = $this->Activity->completeData();
@@ -96,13 +102,13 @@ class Context
             throw new \InvalidArgumentException('Provided data must not be empty.');
         }
 
-        $this->setActivity(new Model\Activity\Entity($data));
+        $this->setActivity(new Model\Activity\Entity($data, $this->translator));
         $this->ActivityData = $data;
     }
 
     public function factory(): Model\Factory
     {
-        return $this->Factory ??= new Model\Factory($this->accountID);
+        return $this->Factory ??= new Model\Factory($this->accountID, $this->translator);
     }
 
     public function activity(): Model\Activity\Entity

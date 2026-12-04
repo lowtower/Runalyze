@@ -8,6 +8,8 @@
 namespace Runalyze\Dataset;
 
 use Runalyze\Common\Enum\AbstractEnum;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Enum for dataset keys and their internal ids
@@ -175,8 +177,10 @@ final class Keys extends AbstractEnum
      * @return \Runalyze\Dataset\Keys\AbstractKey
      * @throws \InvalidArgumentException
      */
-    public static function get($keyid)
+    public static function get(int|string $keyid, ?TranslatorInterface $translator = null)
     {
+        $translator ??= TranslatorRegistry::translator();
+
         if (self::$ClassNames === null) {
             self::generateClassNamesArray();
         }
@@ -188,11 +192,11 @@ final class Keys extends AbstractEnum
         $className = 'Runalyze\\Dataset\\Keys\\' . self::$ClassNames[$keyid];
 
         if (self::$KeepInstances) {
-            self::$Instances[$keyid] ??= new $className();
+            self::$Instances[$keyid] ??= new $className($translator);
             return self::$Instances[$keyid];
         }
 
-        return new $className();
+        return new $className($translator);
     }
 
     /**

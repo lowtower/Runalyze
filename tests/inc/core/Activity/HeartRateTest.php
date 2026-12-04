@@ -199,7 +199,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
      */
     public function testInPercentReturnsNullWithoutAthleteInsteadOfCrashing(): void
     {
-        Configuration::General()->heartRateUnit()->set(HeartRateUnit::HRMAX);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRMAX);
 
         $HR = new HeartRate(160);
 
@@ -208,7 +208,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
 
     public function testStringUsesBpmWhenPreferredUnitIsBpm(): void
     {
-        Configuration::General()->heartRateUnit()->set(HeartRateUnit::BPM);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::BPM);
 
         $HR = new HeartRate(160, new Athlete(null, 200, 40));
 
@@ -217,7 +217,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
 
     public function testStringUsesHRmaxWhenPreferredUnitIsHRmaxAndAthleteKnown(): void
     {
-        Configuration::General()->heartRateUnit()->set(HeartRateUnit::HRMAX);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRMAX);
 
         $HR = new HeartRate(160, new Athlete(null, 200, 40));
 
@@ -226,7 +226,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
 
     public function testStringUsesHRreserveWhenPreferredUnitIsHRreserveAndAthleteKnown(): void
     {
-        Configuration::General()->heartRateUnit()->set(HeartRateUnit::HRRESERVE);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRRESERVE);
 
         $HR = new HeartRate(160, new Athlete(null, 200, 40));
 
@@ -235,7 +235,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
 
     public function testStringFallsBackToBpmWhenAthleteUnknownEvenIfPreferredUnitIsPercentage(): void
     {
-        Configuration::General()->heartRateUnit()->set(HeartRateUnit::HRMAX);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRMAX);
 
         $HR = new HeartRate(160);
 
@@ -244,7 +244,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
 
     public function testInPercentReturnsHRmaxValueWhenPreferredUnitIsHRmax(): void
     {
-        Configuration::General()->heartRateUnit()->set(HeartRateUnit::HRMAX);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRMAX);
 
         $HR = new HeartRate(160, new Athlete(null, 200, 40));
 
@@ -253,7 +253,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
 
     public function testInPercentReturnsHRrestValueWhenPreferredUnitIsHRreserve(): void
     {
-        Configuration::General()->heartRateUnit()->set(HeartRateUnit::HRRESERVE);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRRESERVE);
 
         $HR = new HeartRate(160, new Athlete(null, 200, 40));
 

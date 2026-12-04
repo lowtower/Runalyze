@@ -19,6 +19,7 @@ use Runalyze\Profile\Sport\Icon\SportIconProfile;
 use Runalyze\Profile\Sport\Settings\SportRelevanceProfile;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\View\DataBrowserRowProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -30,15 +31,21 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SportType extends AbstractType
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected TypeRepository $TypeRepository,
         protected SportRepository $SportRepository,
         protected EquipmentTypeRepository $EquipmentTypeRepository,
-        protected TokenStorageInterface $TokenStorageInterface
-    ) {}
+        protected TokenStorageInterface $TokenStorageInterface,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @throws RuntimeException if no account is associated with the current security token
@@ -126,12 +133,12 @@ class SportType extends AbstractType
                 'label' => 'Speed unit',
             ])
             ->add('short', ChoiceType::class, [
-                'choices' => DataBrowserRowProfile::getChoicesWithoutParent(),
+                'choices' => DataBrowserRowProfile::getChoicesWithoutParent($this->translator),
                 'choice_translation_domain' => false,
                 'label' => 'Calendar view',
             ])
             ->add('isMain', ChoiceType::class, [
-                'choices' => SportRelevanceProfile::getChoices(),
+                'choices' => SportRelevanceProfile::getChoices($this->translator),
                 'choice_translation_domain' => false,
                 'label' => 'Sport relevance',
             ])

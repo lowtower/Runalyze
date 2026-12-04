@@ -8,14 +8,21 @@ use Runalyze\Configuration;
 use Runalyze\Context;
 use Runalyze\Model;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Calculator
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected Model\Activity\Entity $Activity,
         protected ?Model\Trackdata\Entity $Trackdata = null,
-        protected ?Model\Route\Entity $Route = null
-    ) {}
+        protected ?Model\Route\Entity $Route = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     protected function knowsTrackdata(): bool
     {
@@ -50,7 +57,7 @@ class Calculator
         $VO2max->fromPaceAndHR(
             $distance,
             $this->Activity->duration(),
-            $this->Activity->hrAvg() / Configuration::Data()->HRmax()
+            $this->Activity->hrAvg() / Configuration::Data($this->translator)->HRmax()
         );
 
         return $VO2max->value();
@@ -78,7 +85,7 @@ class Calculator
             $this->Activity->distance(),
             $up,
             $down,
-            Configuration::VO2max()
+            Configuration::VO2max($this->translator)
         );
 
         return $this->estimateVO2maxByHeartRate($Modifier->correctedDistance());
@@ -94,7 +101,7 @@ class Calculator
                 $this->Activity->hrAvg() => $this->Activity->duration(),
             ];
         } else {
-            $Factory = Context::Factory();
+            $Factory = Context::Factory($this->translator);
 
             if ($this->Activity->typeid() > 0) {
                 $data = [
@@ -109,7 +116,7 @@ class Calculator
             }
         }
 
-        $Athlete = Context::Athlete();
+        $Athlete = Context::Athlete($this->translator);
         $Calculator = new Trimp\Calculator($Athlete, $data);
 
         return round($Calculator->value());

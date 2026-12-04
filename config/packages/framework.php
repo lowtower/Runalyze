@@ -22,15 +22,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ],
         'form' => null,
         'assets' => null,
-        'translator' => [
-            'fallbacks' => [
-                '%locale%',
-            ],
-            'paths' => [
-                '%kernel.project_dir%/vendor/runalyze/translations/xlf',
-                '%kernel.project_dir%/vendor/runalyze/translations/gettext',
-            ],
-        ],
         'php_errors' => [
             'log' => true,
         ],

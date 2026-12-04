@@ -16,7 +16,7 @@ class VO2maxValue extends AbstractKey
 
     public function column(): string
     {
-        if (\Runalyze\Configuration::VO2max()->useElevationCorrection()) {
+        if (\Runalyze\Configuration::VO2max($this->translator)->useElevationCorrection()) {
             return 'vo2max_with_elevation';
         }
 
@@ -28,7 +28,7 @@ class VO2maxValue extends AbstractKey
      */
     public function label(): string
     {
-        return __('Effective VO<sub>2</sub>max');
+        return $this->translator->trans('Effective VO<sub>2</sub>max');
     }
 
     /**
@@ -44,7 +44,7 @@ class VO2maxValue extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Estimated VO<sub>2</sub>max based on pace and heart rate. '
             . 'The value is slightly transparent if it is not used for your VO<sub>2</sub>max shape.'
         );

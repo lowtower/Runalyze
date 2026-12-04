@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Elevation method
  * @author Hannes Christiansen
@@ -36,14 +39,18 @@ class ElevationMethod extends \Runalyze\Parameter\Select
      */
     public const string REUMANN_WITKAM = 'reumann-witkamm';
 
-    public function __construct()
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(self::THRESHOLD, [
             'options' => [
-                self::NONE => __('no smoothing'),
-                self::THRESHOLD => __('Threshold method'),
-                self::DOUGLAS_PEUCKER => __('Douglas-Peucker-Algorithm'), // ,
-                // self::REUMANN_WITKAM	=> __('Reumann-Witkam-Algorithm')
+                self::NONE => $this->translator->trans('no smoothing'),
+                self::THRESHOLD => $this->translator->trans('Threshold method'),
+                self::DOUGLAS_PEUCKER => $this->translator->trans('Douglas-Peucker-Algorithm'), // ,
+                // self::REUMANN_WITKAM	=> 'Reumann-Witkam-Algorithm'
             ],
         ]);
     }

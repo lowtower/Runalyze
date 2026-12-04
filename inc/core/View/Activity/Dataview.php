@@ -28,6 +28,7 @@ use Runalyze\Model\Activity;
 use Runalyze\Model\Factory;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
 use Runalyze\View\Icon\EffectiveVO2maxIcon;
@@ -35,6 +36,7 @@ use Runalyze\View\RpeColor;
 use Runalyze\View\Stresscolor;
 use SearchLink;
 use SessionAccountHandler;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Dataview
 {
@@ -60,9 +62,14 @@ class Dataview
 
     protected ?HeatIndex $HeatIndex = null;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected Activity\Entity $Activity
-    ) {}
+        protected Activity\Entity $Activity,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @return mixed
@@ -76,7 +83,7 @@ class Dataview
 
     public function titleByTypeOrSport(): string
     {
-        $Factory = new Factory(SessionAccountHandler::getId());
+        $Factory = new Factory(SessionAccountHandler::getId(), $this->translator);
 
         if ($this->Activity->typeid() != 0) {
             return $Factory->type($this->Activity->typeid())
@@ -101,12 +108,12 @@ class Dataview
      */
     public function date(string $format = 'd.m.Y'): string
     {
-        return new LocalTime($this->Activity->timestamp())->format($format);
+        return new LocalTime($this->Activity->timestamp(), $this->translator)->format($format);
     }
 
     public function daytime(): string
     {
-        $time = new LocalTime($this->Activity->timestamp())->format('H:i');
+        $time = new LocalTime($this->Activity->timestamp(), $this->translator)->format('H:i');
 
         if ($time !== '00:00') {
             return $time;
@@ -122,7 +129,7 @@ class Dataview
 
     public function weekday(): string
     {
-        return Time::weekday(new LocalTime($this->Activity->timestamp())->format('w'));
+        return Time::weekday($this->translator, new LocalTime($this->Activity->timestamp(), $this->translator)->format('w'));
     }
 
     public function duration(): Duration
@@ -141,11 +148,11 @@ class Dataview
 
     public function distance(?int $decimals = null): string
     {
-        $decimals ??= Configuration::ActivityView()->decimals();
+        $decimals ??= Configuration::ActivityView($this->translator)->decimals();
 
         if ($this->Activity->distance() > 0) {
             if ($this->Activity->isTrack()) {
-                return new Distance($this->Activity->distance())->stringMeter();
+                return new Distance($this->Activity->distance(), translator: $this->translator)->stringMeter();
             }
 
             return Distance::format($this->Activity->distance(), true, $decimals);
@@ -180,17 +187,17 @@ class Dataview
     public function cadence(): \Runalyze\Data\Cadence\AbstractCadence
     {
         return $this->object($this->Cadence, function (Activity\Entity $Activity): \Runalyze\Data\Cadence\Running|\Runalyze\Data\Cadence\General {
-            if ($Activity->sportid() === Configuration::General()->runningSport()) {
-                return new Cadence\Running($Activity->cadence());
+            if ($Activity->sportid() === Configuration::General($this->translator)->runningSport()) {
+                return new Cadence\Running($Activity->cadence(), $this->translator);
             }
 
-            return new Cadence\General($Activity->cadence());
+            return new Cadence\General($Activity->cadence(), $this->translator);
         });
     }
 
     public function strideLength(): StrideLength
     {
-        return $this->object($this->StrideLength, fn (Activity\Entity $Activity): StrideLength => new StrideLength($Activity->strideLength()));
+        return $this->object($this->StrideLength, fn (Activity\Entity $Activity): StrideLength => new StrideLength($Activity->strideLength(), translator: $this->translator));
     }
 
     public function trimp(): string
@@ -237,7 +244,7 @@ class Dataview
     {
         if ($this->Activity->fitHRVscore() > 0) {
             $hue = 128 - 64 * ($this->Activity->fitHRVscore() / 1000);
-            $tooltip = Ajax::tooltip('', __('HRV score') . ': ' . round($this->Activity->fitHRVscore()), false, true);
+            $tooltip = Ajax::tooltip('', $this->translator->trans('HRV score') . ': ' . round($this->Activity->fitHRVscore()), false, true);
 
             return '<i class="fa far fa-fw fa-dot-circle" style="color:hsl(' . min(128, max(0, round($hue))) . ',74%,44%);" ' . $tooltip . '></i>';
         }
@@ -401,27 +408,27 @@ class Dataview
 
     public function energy(): Energy
     {
-        return $this->object($this->Energy, fn (Activity\Entity $Activity): Energy => new Energy($Activity->energy()));
+        return $this->object($this->Energy, fn (Activity\Entity $Activity): Energy => new Energy($Activity->energy(), translator: $this->translator));
     }
 
     public function hrMax(): HeartRate
     {
-        return $this->object($this->HRmax, fn (Activity\Entity $Activity): HeartRate => new HeartRate($Activity->hrMax(), GeneralContext::Athlete()));
+        return $this->object($this->HRmax, fn (Activity\Entity $Activity): HeartRate => new HeartRate($Activity->hrMax(), GeneralContext::Athlete($this->translator), $this->translator));
     }
 
     public function hrAvg(): HeartRate
     {
-        return $this->object($this->HRavg, fn (Activity\Entity $Activity): HeartRate => new HeartRate($Activity->hrAvg(), GeneralContext::Athlete()));
+        return $this->object($this->HRavg, fn (Activity\Entity $Activity): HeartRate => new HeartRate($Activity->hrAvg(), GeneralContext::Athlete($this->translator), $this->translator));
     }
 
     public function hrAvgActive(): HeartRate
     {
-        return $this->object($this->HRavgActive, fn (Activity\Entity $Activity): HeartRate => new HeartRate($Activity->hrAvgActive(), GeneralContext::Athlete()));
+        return $this->object($this->HRavgActive, fn (Activity\Entity $Activity): HeartRate => new HeartRate($Activity->hrAvgActive(), GeneralContext::Athlete($this->translator), $this->translator));
     }
 
     public function elevation(): Elevation
     {
-        return $this->object($this->Elevation, fn (Activity\Entity $Activity): Elevation => new Elevation($Activity->elevation()));
+        return $this->object($this->Elevation, fn (Activity\Entity $Activity): Elevation => new Elevation($Activity->elevation(), translator: $this->translator));
     }
 
     /**
@@ -441,17 +448,21 @@ class Dataview
         return $this->object($this->WindChillFactor, fn (Activity\Entity $Activity): \Runalyze\Data\Weather\WindChillFactor => new WindChillFactor(
             $Activity->weather()
                 ->windSpeed(),
-            new Temperature($Activity->weather()->temperature()->value()),
+            new Temperature($Activity->weather()->temperature()->value(), translator: $this->translator),
             round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1)
+            ,
+            $this->translator
         ));
     }
 
     public function heatIndex(): HeatIndex
     {
         return $this->object($this->HeatIndex, fn (Activity\Entity $Activity): \Runalyze\Data\Weather\HeatIndex => new HeatIndex(
-            new Temperature($Activity->weather()->temperature()->value()),
+            new Temperature($Activity->weather()->temperature()->value(), translator: $this->translator),
             $Activity->weather()
                 ->humidity()
+            ,
+            $this->translator
         ));
     }
 
@@ -488,7 +499,7 @@ class Dataview
      */
     public function usedVO2maxValue(): ?float
     {
-        if (Configuration::VO2max()->useElevationCorrection()) {
+        if (Configuration::VO2max($this->translator)->useElevationCorrection()) {
             if ($this->Activity->vo2maxWithElevation() > 0) {
                 return $this->Activity->vo2maxWithElevation();
             }
@@ -499,10 +510,10 @@ class Dataview
 
     public function effectiveVO2maxIcon(): string
     {
-        $value = $this->usedVO2maxValue() * Configuration::Data()->vo2maxCorrectionFactor();
+        $value = $this->usedVO2maxValue() * Configuration::Data($this->translator)->vo2maxCorrectionFactor();
 
         if ($value > 0) {
-            $Icon = new EffectiveVO2maxIcon($value);
+            $Icon = new EffectiveVO2maxIcon($value, translator: $this->translator);
 
             if (! $this->Activity->usesVO2max()) {
                 $Icon->setTransparent();

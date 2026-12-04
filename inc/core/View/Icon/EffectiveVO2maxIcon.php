@@ -3,6 +3,8 @@
 namespace Runalyze\View\Icon;
 
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class EffectiveVO2maxIcon extends \Runalyze\View\Icon
 {
@@ -28,12 +30,18 @@ class EffectiveVO2maxIcon extends \Runalyze\View\Icon
      */
     protected $Direction = '';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param float $value
      * @param float $currentShape
      */
-    public function __construct($value = null, $currentShape = null)
-    {
+    public function __construct(
+        $value = null,
+        $currentShape = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(self::BASE_CLASS);
 
         if ($value !== null) {
@@ -57,7 +65,7 @@ class EffectiveVO2maxIcon extends \Runalyze\View\Icon
     protected function setDirectionBasedOn($value, $currentShape)
     {
         // TODO
-        $currentShape ??= Configuration::Data()->vo2max();
+        $currentShape ??= Configuration::Data($this->translator)->vo2max();
 
         $diff = $value - $currentShape;
 

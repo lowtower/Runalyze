@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Plot;
 
 use Runalyze\Calculation\HRV\PoincareCollector;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Poincare plot for hrv data
@@ -20,6 +22,16 @@ use Runalyze\View\Activity;
  */
 class HRVPoincare extends ActivityPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $translator);
+    }
+
     /**
      * Use standard x-axis?
      */
@@ -43,7 +55,7 @@ class HRVPoincare extends ActivityPlot
         }
 
         $this->Plot->Data[] = [
-            'label' => __('R-R interval') . ' n+1',
+            'label' => $this->translator->trans('R-R interval') . ' n+1',
             'color' => 'rgb(0,0,0)',
             'data' => $Collector->data(),
         ];
@@ -52,7 +64,7 @@ class HRVPoincare extends ActivityPlot
 
         $this->Plot->addYUnit(1, 'ms');
         $this->Plot->setXUnit('ms');
-        $this->Plot->setXLabel(__('R-R interval') . ' n');
+        $this->Plot->setXLabel($this->translator->trans('R-R interval') . ' n');
         $this->Plot->smoothing(false);
         $this->Plot->showPoints();
 

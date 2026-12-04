@@ -10,7 +10,8 @@ namespace Runalyze\View\Activity\Plot\Series;
 use Plot;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\View\Activity\Context;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Activity series
@@ -25,7 +26,13 @@ abstract class ActivitySeries extends \Runalyze\View\Plot\Series
      */
     protected $XAxis = 0;
 
-    abstract public function __construct(Context $context);
+    protected readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @param string $key
@@ -42,7 +49,7 @@ abstract class ActivitySeries extends \Runalyze\View\Plot\Series
             $this->fillGaps($trackdata, $key);
         }
 
-        $Collector = new DataCollector($trackdata, $key);
+        $Collector = new DataCollector($trackdata, $key, $this->translator);
 
         $this->Data = $Collector->data();
         $this->XAxis = $Collector->xAxis();
@@ -81,11 +88,11 @@ abstract class ActivitySeries extends \Runalyze\View\Plot\Series
         switch ($this->XAxis) {
             case DataCollector::X_AXIS_DISTANCE:
                 $Plot->setXUnitFactor(
-                    Configuration::General()->distanceUnitSystem()->distanceToPreferredUnitFactor(),
-                    Configuration::General()->distanceUnitSystem()->distanceUnit()
+                    Configuration::General($this->translator)->distanceUnitSystem()->distanceToPreferredUnitFactor(),
+                    Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit()
                 );
 
-                $stepSize = Configuration::General()->distanceUnitSystem()->distanceToKmFactor();
+                $stepSize = Configuration::General($this->translator)->distanceUnitSystem()->distanceToKmFactor();
 
                 if ($stepSize !== round($stepSize)) {
                     $totalDistanceInKm = array_key_last($this->Data);

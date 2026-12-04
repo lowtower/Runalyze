@@ -6,6 +6,8 @@
  */
 
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * General plotting class
@@ -40,6 +42,8 @@ class Plot
      */
     private string $ErrorString = '';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param mixed $width
      * @param mixed $height
@@ -47,8 +51,11 @@ class Plot
     public function __construct(
         private readonly string $cssID,
         private $width = 480,
-        private $height = 190
-    ) {}
+        private $height = 190,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     public function raiseError(string $string): void
     {
@@ -116,8 +123,8 @@ class Plot
         if ($encodedData === false) {
             $this->ErrorString = sprintf(
                 '%s (%s: %u)',
-                __('There is an unknown problem with this plot.'),
-                __('Error code'),
+                $this->translator->trans('There is an unknown problem with this plot.'),
+                $this->translator->trans('Error code'),
                 json_last_error()
             );
 
@@ -153,7 +160,7 @@ class Plot
             $this->Data[$i]['data'] = $Points;
         }
 
-        if (Configuration::ActivityView()->smoothCurves() && ! isset($this->Options['series']['curvedLines']['apply'])) {
+        if (Configuration::ActivityView($this->translator)->smoothCurves() && ! isset($this->Options['series']['curvedLines']['apply'])) {
             $this->Options['series']['curvedLines']['apply'] = true;
         }
 
@@ -383,18 +390,18 @@ class Plot
     {
         $this->Options['xaxis']['mode'] = 'time';
         $this->Options['xaxis']['monthNames'] = [
-            __('Jan'),
-            __('Feb'),
-            __('Mar'),
-            __('Apr'),
-            __('May'),
-            __('Jun'),
-            __('Jul'),
-            __('Aug'),
-            __('Sep'),
-            __('Oct'),
-            __('Nov'),
-            __('Dec'),
+            $this->translator->trans('Jan'),
+            $this->translator->trans('Feb'),
+            $this->translator->trans('Mar'),
+            $this->translator->trans('Apr'),
+            $this->translator->trans('May'),
+            $this->translator->trans('Jun'),
+            $this->translator->trans('Jul'),
+            $this->translator->trans('Aug'),
+            $this->translator->trans('Sep'),
+            $this->translator->trans('Oct'),
+            $this->translator->trans('Nov'),
+            $this->translator->trans('Dec'),
         ];
     }
 

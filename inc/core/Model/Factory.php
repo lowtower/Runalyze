@@ -9,6 +9,8 @@ use InvalidArgumentException;
 use PDO;
 use PDOforRunalyze;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Model factory
@@ -30,9 +32,13 @@ class Factory
      */
     public static array $StaticCache = [];
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected ?int $AccountID = null
+        protected ?int $AccountID = null,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->DB = DB::getInstance();
         $this->UseStaticCacheAndFullFetch = [
             'sport' => true,
@@ -52,6 +58,8 @@ class Factory
     {
         return new Activity\Entity(
             $this->arrayByPK('training', $activityid)
+            ,
+            $this->translator
         );
     }
 
@@ -59,6 +67,8 @@ class Factory
     {
         return new Trackdata\Entity(
             $this->arrayByPK('trackdata', $activityid)
+            ,
+            $this->translator
         );
     }
 
@@ -66,6 +76,8 @@ class Factory
     {
         return new Swimdata\Entity(
             $this->arrayByPK('swimdata', $activityid)
+            ,
+            $this->translator
         );
     }
 
@@ -355,9 +367,9 @@ class Factory
     protected function orderBy(string $tablename): string
     {
         return match ($tablename) {
-            'sport' => Configuration::ActivityForm()->orderSports()->asQuery(),
-            'type' => Configuration::ActivityForm()->orderTypes()->asQuery(),
-            'equipment' => Configuration::ActivityForm()->orderEquipment()->asQuery(),
+            'sport' => Configuration::ActivityForm($this->translator)->orderSports()->asQuery(),
+            'type' => Configuration::ActivityForm($this->translator)->orderTypes()->asQuery(),
+            'equipment' => Configuration::ActivityForm($this->translator)->orderEquipment()->asQuery(),
             default => '',
         };
     }

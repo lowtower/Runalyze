@@ -62,7 +62,7 @@ final class ActivityMatcherControllerTest extends AbstractFixturesAwareWebTestCa
         ]);
         $this->assertInstanceOf(Sport::class, $runningSport, 'Account ' . ($sportOwnerAccountId ?? $accountId) . ' must own a sport.');
 
-        $activity = new Training()
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setAccount($account)
             ->setSport($runningSport)
             ->setTime(time())

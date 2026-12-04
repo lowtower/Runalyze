@@ -13,6 +13,7 @@ use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Temperature
@@ -27,21 +28,24 @@ class DistanceSeries extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::DISTANCE);
     }
 
     protected function initOptions()
     {
-        $this->Label = __('Distance');
+        $this->Label = $this->translator->trans('Distance');
         $this->Color = self::COLOR;
 
-        $this->UnitString = Configuration::General()->distanceUnitSystem()->distanceUnit();
+        $this->UnitString = Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit();
         $this->UnitDecimals = 2;
 
-        if (Configuration::General()->distanceUnitSystem()->isImperial()) {
+        if (Configuration::General($this->translator)->distanceUnitSystem()->isImperial()) {
             $this->UnitFactor = DistanceUnitSystem::MILE_MULTIPLIER;
         }
 

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Data;
 
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * RPE - Perceived Exertion Scale
  *
@@ -20,20 +22,20 @@ class RPE
     /**
      * @return array<int, string>
      */
-    public static function completeList(): array
+    public static function completeList(TranslatorInterface $translator): array
     {
         // #TSC change from old 6-15 Borg to CR10 Borg
         return [
-            1 => '1 - ' . __('Very light'),
-            2 => '2 - ' . __('Light'),
+            1 => '1 - ' . $translator->trans('Very light'),
+            2 => '2 - ' . $translator->trans('Light'),
             3 => '3 - Moderat',
-            4 => '4 - ' . __('Somewhat hard'),
-            5 => '5 - ' . __('Hard'),
-            6 => '6 - ' . __('Hard'),
-            7 => '7 - ' . __('Very Hard'),
-            8 => '8 - ' . __('Very Hard'),
-            9 => '9 - ' . __('Extremely hard'),
-            10 => '10 - ' . __('Maximal exertion'),
+            4 => '4 - ' . $translator->trans('Somewhat hard'),
+            5 => '5 - ' . $translator->trans('Hard'),
+            6 => '6 - ' . $translator->trans('Hard'),
+            7 => '7 - ' . $translator->trans('Very Hard'),
+            8 => '8 - ' . $translator->trans('Very Hard'),
+            9 => '9 - ' . $translator->trans('Extremely hard'),
+            10 => '10 - ' . $translator->trans('Maximal exertion'),
         ];
     }
 
@@ -42,10 +44,10 @@ class RPE
         return $value >= 1 && $value <= 10;
     }
 
-    public static function getString(int $value)
+    public static function getString(TranslatorInterface $translator, int $value): ?string
     {
         if (self::validRPE($value)) {
-            return self::completeList()[$value];
+            return self::completeList($translator)[$value];
         }
     }
 }

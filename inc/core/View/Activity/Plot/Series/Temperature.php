@@ -10,6 +10,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Temperature
@@ -24,8 +25,11 @@ class Temperature extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::TEMPERATURE);
         $this->manipulateData();
@@ -33,10 +37,10 @@ class Temperature extends ActivitySeries
 
     protected function initOptions()
     {
-        $this->Label = __('Temperature');
+        $this->Label = $this->translator->trans('Temperature');
         $this->Color = self::COLOR;
 
-        $this->UnitString = Configuration::General()->temperatureUnit()->unit();
+        $this->UnitString = Configuration::General($this->translator)->temperatureUnit()->unit();
         $this->UnitDecimals = 1;
 
         $this->TickSize = 10;
@@ -49,7 +53,7 @@ class Temperature extends ActivitySeries
 
     protected function manipulateData()
     {
-        $temperatureUnit = Configuration::General()->temperatureUnit();
+        $temperatureUnit = Configuration::General($this->translator)->temperatureUnit();
 
         if ($temperatureUnit->isFahrenheit()) {
             $this->Data = array_map(fn ($value): float => round($value * 1.8 + 32.0, 1), $this->Data);

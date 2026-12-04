@@ -6,6 +6,7 @@ namespace Runalyze\Profile\Sport\Settings;
 
 use Runalyze\Common\Enum\AbstractEnum;
 use Runalyze\Util\InterfaceChoosable;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SportRelevanceProfile extends AbstractEnum implements InterfaceChoosable
 {
@@ -16,20 +17,20 @@ class SportRelevanceProfile extends AbstractEnum implements InterfaceChoosable
     /**
      * @param int $id id from internal enum
      */
-    public static function stringFor($id): string
+    public static function stringFor(TranslatorInterface $translator, $id): string
     {
         return match ($id) {
-            self::ALTERNATIVE_SPORT => __('Alternative sport'),
-            self::MAIN_SPORT => __('Main Sport'),
+            self::ALTERNATIVE_SPORT => $translator->trans('Alternative sport'),
+            self::MAIN_SPORT => $translator->trans('Main Sport'),
             default => throw new \InvalidArgumentException('Invalid sport relevance id "' . $id . '".'),
         };
     }
 
-    public static function getChoices(): array
+    public static function getChoices(?TranslatorInterface $translator = null): array
     {
         return [
-            self::stringFor(self::ALTERNATIVE_SPORT) => self::ALTERNATIVE_SPORT,
-            self::stringFor(self::MAIN_SPORT) => self::MAIN_SPORT,
+            self::stringFor($translator, self::ALTERNATIVE_SPORT) => self::ALTERNATIVE_SPORT,
+            self::stringFor($translator, self::MAIN_SPORT) => self::MAIN_SPORT,
         ];
     }
 }

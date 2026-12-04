@@ -8,6 +8,8 @@
 namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Data\Weather\CardinalDirection;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for Wind Degree
@@ -18,12 +20,17 @@ use Runalyze\Data\Weather\CardinalDirection;
  */
 class WeatherWindDegree extends AbstractBox
 {
-    public function __construct(\Runalyze\View\Activity\Context $Context)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $WindDirection = $Context->activity()
             ->weather()
             ->windDegree();
-        $CardinalDirection = CardinalDirection::getDirection($WindDirection->value());
+        $CardinalDirection = CardinalDirection::getDirection($WindDirection->value(), $this->translator);
         parent::__construct(
             \Helper::Unknown($CardinalDirection . ' / ' . $WindDirection->string(false), '-'),
             $WindDirection->unit(),

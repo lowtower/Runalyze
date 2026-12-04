@@ -36,7 +36,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordHasher);
+        $registration = new Registration($this->getEntityManager(), $passwordHasher, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordHasher->hashPassword($account, 'irrelevant-for-this-test'));
@@ -64,7 +64,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
 
     private function createTrainingForAccount(Account $account): Training
     {
-        $activity = new Training()
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setAccount($account)
             ->setSport($this->getRunningSportForAccount($account))
             ->setTime(time())
@@ -78,7 +78,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
 
     private function createFactory(): ActivityContextFactory
     {
-        return new ActivityContextFactory($this->getEntityManager());
+        return new ActivityContextFactory($this->getEntityManager(), new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testGetContextWiresTheActivityIntoTheActivityContext(): void

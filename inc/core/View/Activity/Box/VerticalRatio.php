@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Activity;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for vertical ratio
@@ -20,10 +22,15 @@ use Runalyze\View\Activity\Context;
  */
 class VerticalRatio extends ValueBox
 {
-    public function __construct(Context $Context)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(
-            new Activity\VerticalRatio($Context->activity()->verticalRatio() ?? 0)
+            new Activity\VerticalRatio($Context->activity()->verticalRatio() ?? 0, $this->translator)
         );
     }
 }

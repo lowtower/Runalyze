@@ -12,6 +12,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 use Plot;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Vertical ratio
@@ -27,8 +28,11 @@ class VerticalRatio extends ActivityPointSeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::VERTICAL_RATIO);
         $this->manipulateData();
@@ -42,7 +46,7 @@ class VerticalRatio extends ActivityPointSeries
 
     protected function initOptions()
     {
-        $this->Label = __('Vertical ratio');
+        $this->Label = $this->translator->trans('Vertical ratio');
         $this->Color = self::COLOR;
 
         $this->UnitString = '%';

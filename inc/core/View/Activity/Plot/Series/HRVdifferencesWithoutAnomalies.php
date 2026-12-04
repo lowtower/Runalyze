@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: heart rate variability
@@ -22,9 +23,11 @@ class HRVdifferencesWithoutAnomalies extends HRVwithoutAnomalies
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
-        parent::__construct($context);
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($context, $translator);
 
         $this->setDifferencesFromData();
     }
@@ -48,6 +51,6 @@ class HRVdifferencesWithoutAnomalies extends HRVwithoutAnomalies
     {
         parent::initOptions();
 
-        $this->Label = __('Difference');
+        $this->Label = $this->translator->trans('Difference');
     }
 }

@@ -262,13 +262,7 @@ final class RechenspielePanelPresenterTest extends TestCase
             5 => $pluginOptions,
         ]);
 
-        return new RechenspielePanelPresenter(
-            new RechenspieleTrimpDataProvider($repository, $clock),
-            new RechenspieleTrainingLoadCalculator(),
-            $manager,
-            $storage,
-            $clock
-        );
+        return new RechenspielePanelPresenter(new RechenspieleTrimpDataProvider($repository, $clock), new RechenspieleTrainingLoadCalculator(), $manager, $storage, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function account(int $id): Account

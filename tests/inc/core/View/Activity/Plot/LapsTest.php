@@ -32,14 +32,14 @@ final class LapsTest extends TestCase
             Trackdata::DISTANCE => [0, 1, 2],
         ]));
 
-        $manual = (string) new LapsManual($context)->templateData()['js'];
-        $computed = (string) new LapsComputed($context)->templateData()['js'];
+        $manual = (string) new LapsManual($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['js'];
+        $computed = (string) new LapsComputed($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['js'];
 
         $this->assertStringContainsString('"data":[[0,' . $barValue . ']]', $manual);
         $this->assertStringContainsString('"data":[[0,' . $barValue . '],[1,' . $barValue . ']]', $computed);
         $this->assertStringContainsString('"color":"rgb(180,0,0)","lineWidth":1,"yaxis":{"from":' . $target . ',"to":' . $target . '}', $manual);
-        $this->assertStringContainsString('"y":' . $manualAverage . ',"text":' . json_encode(__('avg:') . ' ' . $label), $manual);
-        $this->assertStringContainsString('"y":' . $computedAverage . ',"text":' . json_encode(__('avg:') . ' ' . $label), $computed);
+        $this->assertStringContainsString('"y":' . $manualAverage . ',"text":' . json_encode('avg: ' . $label), $manual);
+        $this->assertStringContainsString('"y":' . $computedAverage . ',"text":' . json_encode('avg: ' . $label), $computed);
         $this->assertStringContainsString($axisFormat, $manual);
         $this->assertStringContainsString($axisFormat, $computed);
     }

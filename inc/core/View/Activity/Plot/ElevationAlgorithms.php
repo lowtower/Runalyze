@@ -12,8 +12,10 @@ use Runalyze\Configuration;
 use Runalyze\Model\Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
 use Runalyze\View\Plot\Series as PlotSeries;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Elevation algorithms
@@ -23,6 +25,16 @@ use Runalyze\View\Plot\Series as PlotSeries;
  */
 class ElevationAlgorithms extends ActivityPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $translator);
+    }
+
     protected $Context;
 
     /**
@@ -64,7 +76,7 @@ class ElevationAlgorithms extends ActivityPlot
 
     protected function seriesForCorrectedData(): Activity\Plot\Series\Elevation
     {
-        $Series = new Series\Elevation($this->Context);
+        $Series = new Series\Elevation($this->Context, $this->translator);
 
         $this->updateLimits($Series->limits());
 
@@ -73,9 +85,9 @@ class ElevationAlgorithms extends ActivityPlot
 
     protected function seriesForOriginalData(): Activity\Plot\Series\Elevation
     {
-        $Series = new Series\Elevation($this->Context, true);
+        $Series = new Series\Elevation($this->Context, $this->translator, true);
         $Series->setColor('#ccc');
-        $Series->setLabel(__('Original data'));
+        $Series->setLabel($this->translator->trans('Original data'));
 
         $this->updateLimits($Series->limits());
 
@@ -84,9 +96,9 @@ class ElevationAlgorithms extends ActivityPlot
 
     protected function seriesForThreshold(): \Runalyze\View\Plot\Series
     {
-        $Series = new PlotSeries();
+        $Series = new PlotSeries($this->translator);
         $Series->setColor('#008');
-        $Series->setLabel(__('Threshold'));
+        $Series->setLabel($this->translator->trans('Threshold'));
         $Series->setData($this->constructPlotDataFor(ElevationMethod::THRESHOLD));
 
         return $Series;
@@ -94,9 +106,9 @@ class ElevationAlgorithms extends ActivityPlot
 
     protected function seriesForDouglasPeucker(): \Runalyze\View\Plot\Series
     {
-        $Series = new PlotSeries();
+        $Series = new PlotSeries($this->translator);
         $Series->setColor('#800');
-        $Series->setLabel(__('Douglas-Peucker'));
+        $Series->setLabel($this->translator->trans('Douglas-Peucker'));
         $Series->setData($this->constructPlotDataFor(ElevationMethod::DOUGLAS_PEUCKER));
 
         return $Series;
@@ -109,14 +121,14 @@ class ElevationAlgorithms extends ActivityPlot
      */
     protected function constructPlotDataFor($algorithm, $threshold = false): array
     {
-        $Method = new ElevationMethod();
+        $Method = new ElevationMethod($this->translator);
         $Method->set($algorithm);
 
         if ($threshold === false) {
-            $threshold = Configuration::ActivityView()->elevationMinDiff();
+            $threshold = Configuration::ActivityView($this->translator)->elevationMinDiff();
         }
 
-        $Calculator = new Calculation\Elevation\Calculator($this->Context->route()->elevations());
+        $Calculator = new Calculation\Elevation\Calculator($this->Context->route()->elevations(), translator: $this->translator);
         $Calculator->setMethod($Method);
         $Calculator->setThreshold($threshold);
         $Calculator->calculate();
@@ -127,7 +139,7 @@ class ElevationAlgorithms extends ActivityPlot
         $Indices = $Calculator->strategy()
             ->smoothingIndices();
         $hasDistances = $this->Context->trackdata()
-            ->get(Trackdata\Entity::DISTANCE) && ! Configuration::ActivityView()->usesTimeAsXAxis();
+            ->get(Trackdata\Entity::DISTANCE) && ! Configuration::ActivityView($this->translator)->usesTimeAsXAxis();
         $Distances = $this->Context->trackdata()
             ->get(Trackdata\Entity::DISTANCE);
         $Times = $this->Context->trackdata()
@@ -158,7 +170,7 @@ class ElevationAlgorithms extends ActivityPlot
      */
     protected function manipulateData(array &$data)
     {
-        $UnitSystem = Configuration::General()->distanceUnitSystem();
+        $UnitSystem = Configuration::General($this->translator)->distanceUnitSystem();
 
         if ($UnitSystem->isImperial()) {
             $data = array_map(fn ($value): float => round($value * DistanceUnitSystem::FEET_MULTIPLIER / 1000), $data);

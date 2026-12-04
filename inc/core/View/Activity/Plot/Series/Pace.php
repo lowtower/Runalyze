@@ -20,6 +20,7 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Pace
@@ -45,8 +46,11 @@ class Pace extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->paceUnit = $context->sport()->getSpeedUnit();
 
         $this->isRunning = ($context->sport()->getInternalProfileEnum() === SportProfile::RUNNING);
@@ -58,7 +62,7 @@ class Pace extends ActivitySeries
 
     protected function initOptions()
     {
-        $this->Label = __('Pace');
+        $this->Label = $this->translator->trans('Pace');
         $this->Color = self::COLOR;
 
         $this->UnitString = $this->paceUnit instanceof AbstractPaceInTimeFormatUnit ? '' : $this->paceUnit->getAppendix();
@@ -106,7 +110,7 @@ class Pace extends ActivitySeries
         $setLimits = false;
         $autoscale = true;
 
-        if (Configuration::ActivityView()->ignorePaceOutliers() && ($max - $min) > 2 * 60 * 1000) {
+        if (Configuration::ActivityView($this->translator)->ignorePaceOutliers() && ($max - $min) > 2 * 60 * 1000) {
             $setLimits = true;
             $autoscale = false;
             $num = count($this->Data);
@@ -121,10 +125,10 @@ class Pace extends ActivitySeries
             $max = 50 * 60 * 1000;
         }
 
-        $LimitMin = Configuration::ActivityView()->paceYaxisMinimum();
-        $LimitMax = Configuration::ActivityView()->paceYaxisMaximum();
+        $LimitMin = Configuration::ActivityView($this->translator)->paceYaxisMinimum();
+        $LimitMax = Configuration::ActivityView($this->translator)->paceYaxisMaximum();
 
-        if (Configuration::ActivityView()->paceAxisType()->valueAsString() === PaceAxisType::AS_SPEED) {
+        if (Configuration::ActivityView($this->translator)->paceAxisType()->valueAsString() === PaceAxisType::AS_SPEED) {
             $min = $LimitMin->automatic() ? $min : $LimitMin->value() * 1000;
             $max = $LimitMax->automatic() ? $max : $LimitMax->value() * 1000;
 
@@ -152,7 +156,7 @@ class Pace extends ActivitySeries
             }
         }
 
-        switch (Configuration::ActivityView()->paceAxisType()->valueAsString()) {
+        switch (Configuration::ActivityView($this->translator)->paceAxisType()->valueAsString()) {
             case PaceAxisType::AS_SPEED:
                 $Plot->setYAxisPaceReverse($yAxis);
                 break;

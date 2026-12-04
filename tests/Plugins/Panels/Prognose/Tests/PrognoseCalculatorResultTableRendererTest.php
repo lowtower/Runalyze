@@ -90,6 +90,6 @@ final class PrognoseCalculatorResultTableRendererTest extends TestCase
         $loader = new FilesystemLoader();
         $loader->addPath(dirname(__DIR__, 5) . '/plugins/Panels/Prognose/templates', 'Prognose');
 
-        return new PrognoseCalculatorResultTableRenderer(new Environment($loader));
+        return new PrognoseCalculatorResultTableRenderer(new Environment($loader), new \Runalyze\Tests\Fake\FakeTranslator());
     }
 }

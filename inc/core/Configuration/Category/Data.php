@@ -109,8 +109,8 @@ class Data extends \Runalyze\Configuration\Category
      */
     public function vo2max(): float
     {
-        if (Configuration::VO2max()->useManualValue()) {
-            return Configuration::VO2max()->manualValue();
+        if (Configuration::VO2max($this->translator)->useManualValue()) {
+            return Configuration::VO2max($this->translator)->manualValue();
         }
 
         return $this->vo2maxShape();
@@ -133,8 +133,8 @@ class Data extends \Runalyze\Configuration\Category
 
     public function vo2maxCorrectionFactor(): float
     {
-        if (Configuration::VO2max()->useManualFactor()) {
-            return Configuration::VO2max()->manualFactor();
+        if (Configuration::VO2max($this->translator)->useManualFactor()) {
+            return Configuration::VO2max($this->translator)->manualFactor();
         }
 
         return $this->vo2maxCorrector();
@@ -197,10 +197,10 @@ class Data extends \Runalyze\Configuration\Category
 
     public function recalculateMaxValues(): void
     {
-        $Query = new Performance\ModelQuery();
+        $Query = new Performance\ModelQuery(translator: $this->translator);
         $Query->execute(DB::getInstance());
 
-        $Calc = new Performance\MaximumCalculator(fn (array $array): TsbModel => new TsbModel($array, Configuration::Trimp()->daysForCTL(), Configuration::Trimp()->daysForATL()), $Query->data());
+        $Calc = new Performance\MaximumCalculator(fn (array $array): TsbModel => new TsbModel($array, Configuration::Trimp($this->translator)->daysForCTL(), Configuration::Trimp($this->translator)->daysForATL()), $Query->data());
 
         $this->updateMaxCTL($Calc->maxFitness());
         $this->updateMaxATL($Calc->maxFatigue());
@@ -216,7 +216,7 @@ class Data extends \Runalyze\Configuration\Category
         $Corrector->fromDatabase(
             DB::getInstance(),
             SessionAccountHandler::getId(),
-            Configuration::General()->runningSport()
+            Configuration::General($this->translator)->runningSport()
         );
 
         $this->updateVO2maxCorrector($Corrector->factor());
@@ -232,8 +232,8 @@ class Data extends \Runalyze\Configuration\Category
         $Shape = new JD\Shape(
             DB::getInstance(),
             SessionAccountHandler::getId(),
-            Configuration::General()->runningSport(),
-            Configuration::VO2max()
+            Configuration::General($this->translator)->runningSport(),
+            Configuration::VO2max($this->translator)
         );
         $Shape->setCorrector(new EffectiveVO2maxCorrector($this->vo2maxCorrectionFactor()));
         $Shape->calculate();
@@ -256,7 +256,7 @@ class Data extends \Runalyze\Configuration\Category
         $this->recalculateVO2maxCorrector();
         $this->recalculateVO2maxShape();
 
-        Helper::recalculateHFmaxAndHFrest();
-        BasicEndurance::recalculateValue();
+        Helper::recalculateHFmaxAndHFrest($this->translator);
+        BasicEndurance::recalculateValue($this->translator);
     }
 }

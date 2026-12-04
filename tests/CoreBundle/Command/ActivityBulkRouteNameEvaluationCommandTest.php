@@ -50,12 +50,7 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
             ->method('getRepository')
             ->willReturn($accountRepository);
 
-        return new ActivityBulkRouteNameEvaluationCommand(
-            $doctrine,
-            $osmOverpassUrl,
-            $trainingRepository ?? $this->trainingRepository,
-            $activityContextAdapterFactory ?? $this->activityContextAdapterFactory
-        );
+        return new ActivityBulkRouteNameEvaluationCommand($doctrine, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testCommandConfiguration(): void

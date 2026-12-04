@@ -30,7 +30,7 @@ class CompleteEquipment extends AbstractEquipment
      */
     public function label(): string
     {
-        return __('Complete equipment');
+        return $this->translator->trans('Complete equipment');
     }
 
     /**
@@ -46,7 +46,7 @@ class CompleteEquipment extends AbstractEquipment
      */
     public function description(): string
     {
-        return __('Your complete equipment is shown as icon with tooltip.');
+        return $this->translator->trans('Your complete equipment is shown as icon with tooltip.');
     }
 
     /**

@@ -90,7 +90,7 @@ class Feed
             $content .= '<br><b>' . $this->Translator->trans('Activity type') . '</b>: ' . $activity->getType()->getName();
         }
 
-        $content .= '<br><b>' . $this->Translator->trans('Date') . '</b>: ' . new LocalTime($activity->getTime())->format('d.m.Y');
+        $content .= '<br><b>' . $this->Translator->trans('Date') . '</b>: ' . new LocalTime($activity->getTime(), $this->Translator)->format('d.m.Y');
         $content .= '<br><b>' . $this->Translator->trans('Duration') . '</b>: ' . new \DateTime()->setTimezone(new \DateTimeZone('UTC'))->setTimestamp((int) $activity->getS())->format('H:i:s');
 
         if ($activity->getDistance()) {
@@ -118,7 +118,7 @@ class Feed
             : null;
 
         $item->withTitle($this->getFeedTitle($activity, $valueDecorator));
-        $item->withPublishedDate(new LocalTime($activity->getTime()));
+        $item->withPublishedDate(new LocalTime($activity->getTime(), $this->Translator));
         $item->withContent($this->createItemContent($activity, $valueDecorator, $activityUrl));
         $item->withAuthor($activity->getAccount()->getUsername());
 

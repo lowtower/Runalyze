@@ -16,17 +16,21 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 abstract class AbstractPluginsAwareController extends AbstractController
 {
     use AppServiceSubscriberTrait;
+
+    protected readonly TranslatorInterface $translator;
 
     public function __construct(
         protected ManagerRegistry $doctrine,
@@ -38,8 +42,11 @@ abstract class AbstractPluginsAwareController extends AbstractController
         protected StatisticsRegistry $statisticsRegistry,
         protected TokenStorageInterface $tokenStorage,
         protected ParameterBagInterface $parameterBag,
-        protected RequestStack $requestStack
-    ) {}
+        protected RequestStack $requestStack,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @throws Throwable if a plugin throws
@@ -96,7 +103,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
             }
         }
 
-        return new Response(HTML::error(__('The plugin could not be found.')));
+        return new Response(HTML::error($this->translator->trans('The plugin could not be found.')));
     }
 
     /**

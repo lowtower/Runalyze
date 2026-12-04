@@ -36,7 +36,7 @@ class RaceResult extends AbstractKey
      */
     public function label(): string
     {
-        return __('Race result');
+        return $this->translator->trans('Race result');
     }
 
     /**
@@ -77,7 +77,7 @@ class RaceResult extends AbstractKey
      */
     public function description(): string
     {
-        return __('Your placements at races');
+        return $this->translator->trans('Your placements at races');
     }
 
     /**
@@ -105,7 +105,7 @@ class RaceResult extends AbstractKey
                         Model\RaceResult\Entity::PARTICIPANTS_AGECLASS => $context->data('participants_ageclass', true),
                     ]);
 
-                    $RaceResultView = new View\RaceResult\Dataview($RaceResult);
+                    $RaceResultView = new View\RaceResult\Dataview($RaceResult, $this->translator);
 
                     $TooltipCode = '';
 
@@ -113,19 +113,19 @@ class RaceResult extends AbstractKey
                         $TooltipCode .= $RaceResult->name() . '<br>';
                     }
 
-                    $TooltipCode .= __('Official distance') . ': ' . $RaceResultView->officialDistance() . '<br>';
-                    $TooltipCode .= __('Official time') . ': ' . $RaceResultView->officialTime()->string(Activity\Duration::FORMAT_COMPETITION) . '<br>';
+                    $TooltipCode .= $this->translator->trans('Official distance') . ': ' . $RaceResultView->officialDistance() . '<br>';
+                    $TooltipCode .= $this->translator->trans('Official time') . ': ' . $RaceResultView->officialTime()->string(Activity\Duration::FORMAT_COMPETITION) . '<br>';
 
                     if ($context->hasData('place_total')) {
-                        $TooltipCode .= __('Total') . ': ' . $RaceResultView->placementTotalWithParticipants() . '<br>';
+                        $TooltipCode .= $this->translator->trans('Total') . ': ' . $RaceResultView->placementTotalWithParticipants() . '<br>';
                     }
 
                     if ($context->hasData('place_ageclass')) {
-                        $TooltipCode .= __('Age group') . ': ' . $RaceResultView->placementAgeClassWithParticipants() . '<br>';
+                        $TooltipCode .= $this->translator->trans('Age group') . ': ' . $RaceResultView->placementAgeClassWithParticipants() . '<br>';
                     }
 
                     if ($context->hasData('place_gender')) {
-                        $TooltipCode .= __('Gender') . ': ' . $RaceResultView->placementGenderWithParticipants() . '<br>';
+                        $TooltipCode .= $this->translator->trans('Gender') . ': ' . $RaceResultView->placementGenderWithParticipants() . '<br>';
                     }
 
                     $Icon = new View\Icon('fa-trophy');
@@ -147,7 +147,7 @@ class RaceResult extends AbstractKey
     protected function fakeString(): string
     {
         $RaceResult = new Model\RaceResult\Entity([
-            Model\RaceResult\Entity::NAME => __('Race name'),
+            Model\RaceResult\Entity::NAME => $this->translator->trans('Race name'),
             Model\RaceResult\Entity::OFFICIAL_TIME => 2400,
             Model\RaceResult\Entity::OFFICIAL_DISTANCE => 10.00,
             Model\RaceResult\Entity::PLACE_TOTAL => 4,
@@ -158,15 +158,15 @@ class RaceResult extends AbstractKey
             Model\RaceResult\Entity::PARTICIPANTS_AGECLASS => 100,
         ]);
 
-        $RaceResultView = new View\RaceResult\Dataview($RaceResult);
+        $RaceResultView = new View\RaceResult\Dataview($RaceResult, $this->translator);
 
         $TooltipCode = $RaceResult->name() . '<br>';
 
-        $TooltipCode .= __('Official distance') . ': ' . $RaceResultView->officialDistance() . '<br>';
-        $TooltipCode .= __('Official time') . ': ' . $RaceResultView->officialTime()->string(Activity\Duration::FORMAT_COMPETITION) . '<br>';
-        $TooltipCode .= __('Total') . ': ' . $RaceResultView->placementTotalWithParticipants() . '<br>';
-        $TooltipCode .= __('Age group') . ': ' . $RaceResultView->placementAgeClassWithParticipants() . '<br>';
-        $TooltipCode .= __('Gender') . ': ' . $RaceResultView->placementGenderWithParticipants() . '<br>';
+        $TooltipCode .= $this->translator->trans('Official distance') . ': ' . $RaceResultView->officialDistance() . '<br>';
+        $TooltipCode .= $this->translator->trans('Official time') . ': ' . $RaceResultView->officialTime()->string(Activity\Duration::FORMAT_COMPETITION) . '<br>';
+        $TooltipCode .= $this->translator->trans('Total') . ': ' . $RaceResultView->placementTotalWithParticipants() . '<br>';
+        $TooltipCode .= $this->translator->trans('Age group') . ': ' . $RaceResultView->placementAgeClassWithParticipants() . '<br>';
+        $TooltipCode .= $this->translator->trans('Gender') . ': ' . $RaceResultView->placementGenderWithParticipants() . '<br>';
 
         $Icon = new View\Icon('fa-trophy');
         $Icon->setTooltip($TooltipCode);

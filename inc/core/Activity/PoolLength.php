@@ -9,6 +9,8 @@ namespace Runalyze\Activity;
 
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
@@ -30,10 +32,16 @@ class PoolLength implements ValueInterface
         return new self($centimeter)->string($withUnit);
     }
 
-    public function __construct(float $value = 0.0, ?DistanceUnitSystem $unitSystem = null)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        float $value = 0.0,
+        ?DistanceUnitSystem $unitSystem = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
-        $this->UnitSystem = $unitSystem ?? Configuration::General()->distanceUnitSystem();
+        $this->UnitSystem = $unitSystem ?? Configuration::General($this->translator)->distanceUnitSystem();
     }
 
     /**
@@ -41,7 +49,7 @@ class PoolLength implements ValueInterface
      */
     public function label(): string
     {
-        return __('Pool length');
+        return $this->translator->trans('Pool length');
     }
 
     public function unit(): string

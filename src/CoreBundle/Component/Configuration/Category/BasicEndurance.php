@@ -4,8 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 class BasicEndurance extends AbstractCategory
 {
+    public function __construct(
+        array $variables = [],
+        ?TranslatorInterface $translator = null
+    ) {
+        parent::__construct($variables, $translator);
+    }
+
     /**
      * @var float [ml/kg/min]
      */

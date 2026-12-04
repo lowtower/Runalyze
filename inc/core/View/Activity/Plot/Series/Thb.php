@@ -11,6 +11,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: thb
@@ -26,15 +27,20 @@ class Thb extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context, int $sensorIndex = 0)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator,
+        int $sensorIndex = 0
+    ) {
+        parent::__construct($translator);
+
         $this->initOptions();
         if ($sensorIndex === 1) {
             $trackdataKey = Trackdata::THB_1;
-            $this->Label = _('THb') . ' (2)';
+            $this->Label = $this->translator->trans('THb') . ' (2)';
         } else {
             $trackdataKey = Trackdata::THB_0;
-            $this->Label = _('THb');
+            $this->Label = $this->translator->trans('THb');
         }
 
         $this->initData($context->trackdata(), $trackdataKey);

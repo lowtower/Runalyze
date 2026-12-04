@@ -13,6 +13,7 @@ use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: stride length
@@ -27,8 +28,11 @@ class StrideLength extends ActivityPointSeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initData($context->trackdata());
         $this->manipulateData();
@@ -49,10 +53,10 @@ class StrideLength extends ActivityPointSeries
 
     protected function initOptions()
     {
-        $this->Label = __('Stride length');
+        $this->Label = $this->translator->trans('Stride length');
         $this->Color = self::COLOR;
 
-        $this->UnitString = Configuration::General()->distanceUnitSystem()->strideLengthUnit();
+        $this->UnitString = Configuration::General($this->translator)->distanceUnitSystem()->strideLengthUnit();
         $this->UnitDecimals = 2;
 
         $this->TickSize = 1;
@@ -65,7 +69,7 @@ class StrideLength extends ActivityPointSeries
 
     protected function manipulateData()
     {
-        $UnitSystem = Configuration::General()->distanceUnitSystem();
+        $UnitSystem = Configuration::General($this->translator)->distanceUnitSystem();
 
         if ($UnitSystem->isImperial()) {
             $factor = DistanceUnitSystem::FEET_MULTIPLIER / 1000 / 100;

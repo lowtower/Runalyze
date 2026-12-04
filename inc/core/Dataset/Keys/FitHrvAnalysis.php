@@ -41,7 +41,7 @@ class FitHrvAnalysis extends AbstractKey
      */
     public function label(): string
     {
-        return __('HRV score') . ' ' . __('(by file)');
+        return $this->translator->trans('HRV score') . ' ' . $this->translator->trans('(by file)');
     }
 
     /**
@@ -49,7 +49,7 @@ class FitHrvAnalysis extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('HRV');
+        return $this->translator->trans('HRV');
     }
 
     /**
@@ -57,7 +57,7 @@ class FitHrvAnalysis extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Garmin calculates some HRV score within the first 12 minutes of '
             . 'every activity. The value - probably the recovery time in minutes - '
             . 'is display as a colored marker, green for low values and red for high values. '

@@ -4,14 +4,19 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class FootstrikeType extends ActivitySeries
 {
     /**
      * @param bool $isLeft
      */
-    public function __construct(Activity\Context $context, $isLeft = true)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator,
+        $isLeft = true
+    ) {
+        parent::__construct($translator);
         $this->initOptions($isLeft);
         $this->initData($context->trackdata(), $isLeft ? Trackdata::FOOTSTRIKE_TYPE_LEFT : Trackdata::FOOTSTRIKE_TYPE_RIGHT);
         $this->manipulateData();
@@ -24,7 +29,7 @@ class FootstrikeType extends ActivitySeries
 
     protected function initOptions($isLeft)
     {
-        $this->Label = __('Footstrike') . ' (' . ($isLeft ? __('left') : __('right')) . ')';
+        $this->Label = $this->translator->trans('Footstrike') . ' (' . ($isLeft ? $this->translator->trans('left') : $this->translator->trans('right')) . ')';
         $this->Color = $isLeft ? 'rgb(124,181,236)' : 'rgb(73,130,185)';
 
         $this->UnitString = '';

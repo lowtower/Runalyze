@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SummaryStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface
 {
@@ -25,7 +26,8 @@ final readonly class SummaryStatisticsPresenter implements StatisticsInterface, 
         private SummaryTableProvider $tables,
         private TrainingRepository $trainingRepository,
         private ConfigurationManager $configurationManager,
-        private DoctrinePluginConfigurationStorage $configurationStorage
+        private DoctrinePluginConfigurationStorage $configurationStorage,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -35,12 +37,12 @@ final readonly class SummaryStatisticsPresenter implements StatisticsInterface, 
 
     public function getName(): string
     {
-        return __('Statistics');
+        return $this->translator->trans('Statistics');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('Monthly and weekly summaries for all sports');
+        return $this->translator->trans('Monthly and weekly summaries for all sports');
     }
 
     public function getTemplate(): string
@@ -86,7 +88,7 @@ final readonly class SummaryStatisticsPresenter implements StatisticsInterface, 
         $configuration = $this->configurationManager->getList($account);
         $general = $configuration->getGeneral();
         $filter = $this->filters->fromQuery($account, $query, $general->getMainSport(), 6);
-        $filter['years'][-1] = __('Year on year');
+        $filter['years'][-1] = $this->translator->trans('Year on year');
         $today = $this->filters->todayFor($account);
         $currentYear = (int) $today->format('Y');
         $year = $filter['year'];
@@ -103,7 +105,7 @@ final readonly class SummaryStatisticsPresenter implements StatisticsInterface, 
         if ($allWeeks) {
             $firstWeek = $this->weekStart($today->setDate($year, 1, 1), $mondayStart);
             $lastWeek = $year === $currentYear ? $currentWeek : $this->weekStart($today->setDate($year, 12, 31), $mondayStart);
-            $weeks = $this->tables->table($account, $sport, $firstWeek, $lastWeek->modify('+1 week'), 'week', sprintf(__('All training weeks %s'), $year), $compare);
+            $weeks = $this->tables->table($account, $sport, $firstWeek, $lastWeek->modify('+1 week'), 'week', sprintf($this->translator->trans('All training weeks %s'), $year), $compare);
         } else {
             if ($year === -1) {
                 $overview = $this->tables->years($account, $sport, $compare);
@@ -126,7 +128,7 @@ final readonly class SummaryStatisticsPresenter implements StatisticsInterface, 
                     $currentWeek->modify('-9 weeks'),
                     $currentWeek->modify('+1 week'),
                     'week',
-                    __('Last 10 training weeks'),
+                    $this->translator->trans('Last 10 training weeks'),
                     $compare
                 );
             }
@@ -183,11 +185,17 @@ final readonly class SummaryStatisticsPresenter implements StatisticsInterface, 
         }
 
         if ($days === 0) {
-            return __("You don't have a streak. Go out and start one!")
-                . ($last === null ? '' : ' ' . sprintf(__('Your last run was on %s'), gmdate('d.m.Y', $last)));
+            return $this->translator->trans("You don't have a streak. Go out and start one!")
+                . ($last === null ? '' : ' ' . sprintf($this->translator->trans('Your last run was on %s'), gmdate('d.m.Y', $last)));
         }
 
-        return ($prospective ? __('If you run today: ') : '')
-            . sprintf(_n('%d day of running since %s', '%d days of running since %s', $days), $days, gmdate('d.m.Y', $start));
+        return ($prospective ? $this->translator->trans('If you run today: ') : '')
+            . $this->translator->trans(
+                '%count% day of running since %date%|%count% days of running since %date%',
+                [
+                    '%count%' => $days,
+                    '%date%' => gmdate('d.m.Y', $start),
+                ]
+            );
     }
 }

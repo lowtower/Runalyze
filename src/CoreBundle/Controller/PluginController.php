@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Ajax;
 use ConfigTabPlugins;
+use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
 use HTML;
 use Icon;
@@ -11,19 +12,45 @@ use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
+use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
+use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
+use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
+use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 class PluginController extends AbstractPluginsAwareController
 {
+    public function __construct(
+        ManagerRegistry $doctrine,
+        PluginInstallationManager $pluginInstallationManager,
+        LegacyContentResponseFactory $legacyContentResponseFactory,
+        PluginSettingsProvider $pluginSettingsProvider,
+        PanelRegistry $panelRegistry,
+        ConfigurationManager $configurationManager,
+        StatisticsRegistry $statisticsRegistry,
+        TokenStorageInterface $tokenStorage,
+        ParameterBagInterface $parameterBag,
+        RequestStack $requestStack,
+        ?TranslatorInterface $translator = null
+    ) {
+        parent::__construct($doctrine, $pluginInstallationManager, $legacyContentResponseFactory, $pluginSettingsProvider, $panelRegistry, $configurationManager, $statisticsRegistry, $tokenStorage, $parameterBag, $requestStack, $translator);
+    }
+
     /**
      * @throws NotFoundHttpException if "key" does not match an installable plugin
      * @throws Throwable if plugin installation throws
@@ -44,12 +71,12 @@ class PluginController extends AbstractPluginsAwareController
                 throw $this->createNotFoundException('Unknown or already installed plugin.');
             }
 
-            new Frontend($this->tokenStorage, $this->parameterBag);
+            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-            echo '<h1>' . __('Install') . ' ' . $pluginKey . '</h1>';
+            echo '<h1>' . $this->translator->trans('Install') . ' ' . $pluginKey . '</h1>';
 
             if ($this->pluginInstallationManager->install($pluginKey)) {
-                echo HTML::okay(__('The plugin has been successfully installed.'));
+                echo HTML::okay($this->translator->trans('The plugin has been successfully installed.'));
 
                 if ($this->panelRegistry->find($pluginKey) instanceof PanelConfigurationInterface
                     || $this->statisticsRegistry->find($pluginKey) instanceof StatisticsConfigurationInterface
@@ -60,7 +87,7 @@ class PluginController extends AbstractPluginsAwareController
                         if ($installationData['key'] === $pluginKey) {
                             echo '<ul class="blocklist"><li>';
                             echo Ajax::window('<a href="call/call.Plugin.config.php?id=' . $installationData['id'] . '">'
-                                . Icon::$CONF . ' ' . __('Configuration') . '</a>', 'small');
+                                . Icon::$CONF . ' ' . $this->translator->trans('Configuration') . '</a>', 'small');
                             echo '</li></ul>';
 
                             break;
@@ -71,11 +98,11 @@ class PluginController extends AbstractPluginsAwareController
                 Ajax::setReloadFlag(Ajax::$RELOAD_ALL);
                 echo Ajax::getReloadCommand();
             } else {
-                echo HTML::error(__('There was a problem, the plugin could not be installed.'));
+                echo HTML::error($this->translator->trans('There was a problem, the plugin could not be installed.'));
             }
 
             echo '<ul class="blocklist"><li>';
-            echo Ajax::window('<a href="' . ConfigTabPlugins::getExternalUrl() . '">' . Icon::$TABLE . ' ' . __('back to list') . '</a>');
+            echo Ajax::window('<a href="' . ConfigTabPlugins::getExternalUrl() . '">' . Icon::$TABLE . ' ' . $this->translator->trans('back to list') . '</a>');
             echo '</li></ul>';
         })->getContent();
 
@@ -92,7 +119,7 @@ class PluginController extends AbstractPluginsAwareController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         return $this->legacyContentResponseFactory->create(
             $this->getResponseFor($id, $request, $account)->getContent(),
@@ -128,7 +155,7 @@ class PluginController extends AbstractPluginsAwareController
                 $panel = $this->panelRegistry->get($installation->getKey());
 
                 if ($panel instanceof PanelConfigurationInterface) {
-                    new Frontend($this->tokenStorage, $this->parameterBag);
+                    new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
                     $reloadRequired = false;
 
                     $active = $request->query->get('active');
@@ -167,16 +194,16 @@ class PluginController extends AbstractPluginsAwareController
                     return $this->legacyContentResponseFactory->create($content, $request);
                 }
 
-                new Frontend($this->tokenStorage, $this->parameterBag);
+                new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
                 return $this->legacyContentResponseFactory->create(
-                    HTML::info(__('This plugin has no configurable options.')),
+                    HTML::info($this->translator->trans('This plugin has no configurable options.')),
                     $request
                 );
             }
         }
 
-        return $this->legacyContentResponseFactory->create('<em>' . __('Something went wrong ...') . '</em>', $request);
+        return $this->legacyContentResponseFactory->create('<em>' . $this->translator->trans('Something went wrong ...') . '</em>', $request);
     }
 
     private function getStatisticsConfigurationResponse(
@@ -185,7 +212,7 @@ class PluginController extends AbstractPluginsAwareController
         PluginInstallation $installation,
         StatisticsInterface $statistic
     ): Response {
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $id = $installation->getId();
         assert($id !== null);

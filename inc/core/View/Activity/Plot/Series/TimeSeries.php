@@ -11,6 +11,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Time
@@ -25,15 +26,18 @@ class TimeSeries extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::TIME);
     }
 
     protected function initOptions()
     {
-        $this->Label = __('Time');
+        $this->Label = $this->translator->trans('Time');
         $this->Color = self::COLOR;
 
         $this->UnitString = 'time';

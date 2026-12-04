@@ -26,6 +26,7 @@ use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 use Runalyze\Service\ElevationCorrection\Strategy\StrategyInterface;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +39,8 @@ class EditController extends AbstractController
 {
     use AppServiceSubscriberTrait;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected ManagerRegistry $doctrine,
         private DataSeriesRemover $dataSeriesRemover,
@@ -48,8 +51,11 @@ class EditController extends AbstractController
         private ConfigurationManager $configurationManager,
         private GeoTiff $elevationCorrectionGeoTiff,
         private Geonames $elevationCorrectionGeonames,
-        private GoogleMaps $elevationCorrectionGoogleMaps
-    ) {}
+        private GoogleMaps $elevationCorrectionGoogleMaps,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     protected function getTrainingRepository(): TrainingRepository
     {
@@ -144,7 +150,7 @@ class EditController extends AbstractController
             'form' => $form->createView(),
             'isNew' => false,
             'isMulti' => $request->query->getBoolean('multi'),
-            'decorator' => new ActivityDecorator($context),
+            'decorator' => new ActivityDecorator($context, $this->translator),
             'activity_id' => $activity->getId(),
             'prev_activity_id' => $this->getTrainingRepository()
                 ->getIdOfPreviousActivity($activity),
@@ -175,7 +181,7 @@ class EditController extends AbstractController
      */
     protected function getResponseForMultiEditor(array $activityIds, ?Account $account = null): Response
     {
-        $previews = array_map(fn (Training $activity): ActivityPreview => new ActivityPreview($activity), $this->getTrainingRepository()
+        $previews = array_map(fn (Training $activity): ActivityPreview => new ActivityPreview($activity, translator: $this->translator), $this->getTrainingRepository()
             ->getPartialEntitiesForPreview($activityIds, $account, 20));
 
         return $this->render('activity/multi_editor_navigation.html.twig', [

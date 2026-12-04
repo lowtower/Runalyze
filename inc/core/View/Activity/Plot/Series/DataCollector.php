@@ -12,6 +12,8 @@ namespace Runalyze\View\Activity\Plot\Series;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Model\Trackdata\Loop;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Collect data from trackdata
@@ -48,18 +50,24 @@ class DataCollector
 
     protected bool $KnowsDistance;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct collector
      * @throws \InvalidArgumentException
      */
-    public function __construct(Trackdata $trackdata, string $key)
-    {
+    public function __construct(
+        Trackdata $trackdata,
+        string $key,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if (! $trackdata->has($key)) {
             throw new \InvalidArgumentException('Trackdata has no data for "' . $key . '".');
         }
 
         $this->Key = $key;
-        $this->Precision = Configuration::ActivityView()->plotPrecision();
+        $this->Precision = Configuration::ActivityView($this->translator)->plotPrecision();
         $this->KnowsDistance = $trackdata->has(Trackdata::DISTANCE);
 
         $this->init($trackdata);
@@ -84,7 +92,7 @@ class DataCollector
      */
     protected function init(Trackdata $trackdata)
     {
-        $this->Loop = new Loop($trackdata);
+        $this->Loop = new Loop($trackdata, $this->translator);
 
         $this->defineStepSize($trackdata);
         $this->defineXAxis($trackdata);
@@ -141,7 +149,7 @@ class DataCollector
      */
     protected function defineXAxis(Trackdata $trackdata)
     {
-        if (Configuration::ActivityView()->usesTimeAsXAxis() && $trackdata->has(Trackdata::TIME) && $trackdata->totalTime() > 0) {
+        if (Configuration::ActivityView($this->translator)->usesTimeAsXAxis() && $trackdata->has(Trackdata::TIME) && $trackdata->totalTime() > 0) {
             $this->XAxis = self::X_AXIS_TIME;
         } elseif ($trackdata->has(Trackdata::DISTANCE) && $trackdata->totalDistance() > 0) {
             $this->XAxis = self::X_AXIS_DISTANCE;

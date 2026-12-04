@@ -10,6 +10,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Heartrate
@@ -33,8 +34,11 @@ class Heartrate extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->setManipulationFactor();
         $this->initOptions();
         $this->initData($context->trackdata(), Trackdata::HEARTRATE, true);
@@ -44,7 +48,7 @@ class Heartrate extends ActivitySeries
 
     protected function initOptions()
     {
-        $this->Label = __('Heartrate');
+        $this->Label = $this->translator->trans('Heartrate');
         $this->Color = self::COLOR;
 
         $this->UnitString = $this->unitAsString();
@@ -61,11 +65,11 @@ class Heartrate extends ActivitySeries
     protected function setManipulationFactor()
     {
         $this->Factor = 1;
-        $this->HRmax = Configuration::Data()->HRmax();
-        $this->HRrest = Configuration::Data()->HRrest();
+        $this->HRmax = Configuration::Data($this->translator)->HRmax();
+        $this->HRrest = Configuration::Data($this->translator)->HRrest();
 
-        if (\Runalyze\Context::Athlete()->knowsMaximalHeartRate() && ! Configuration::General()->heartRateUnit()->isBPM()) {
-            if (\Runalyze\Context::Athlete()->knowsRestingHeartRate() && Configuration::General()->heartRateUnit()->isHRreserve()) {
+        if (\Runalyze\Context::Athlete()->knowsMaximalHeartRate() && ! Configuration::General($this->translator)->heartRateUnit()->isBPM()) {
+            if (\Runalyze\Context::Athlete()->knowsRestingHeartRate() && Configuration::General($this->translator)->heartRateUnit()->isHRreserve()) {
                 $this->Factor = false;
             } else {
                 $this->Factor = 100 / $this->HRmax;

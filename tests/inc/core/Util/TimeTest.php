@@ -14,7 +14,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 {
     protected function tearDown(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::MONDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::MONDAY);
     }
 
     public function testDiffInDays(): void
@@ -50,7 +50,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekend(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::MONDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::MONDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
         $start = mktime(0, 0, 0, 9, 14, 2015);
@@ -62,7 +62,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSundaySimple(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::SUNDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
         $start = mktime(0, 0, 0, 9, 13, 2015);
@@ -74,7 +74,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSundayBug(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::SUNDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
 
         $today = mktime(0, 0, 0, 10, 25, 2015);
         $end = mktime(23, 59, 50, 10, 31, 2015);

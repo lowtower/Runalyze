@@ -4,9 +4,21 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\ActivityForm as LegacyActivityForm;
 use Runalyze\Parameter\Application\DatabaseOrder;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityForm extends AbstractCategory
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        array $variables = [],
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($variables, $translator);
+    }
+
     public function getDefaultVariables(): array
     {
         return [
@@ -81,7 +93,7 @@ class ActivityForm extends AbstractCategory
 
     protected function getDatabaseOrderFor(string $key): DatabaseOrder
     {
-        $order = new DatabaseOrder();
+        $order = new DatabaseOrder($this->translator);
         $order->set($this->Variables[$key]);
 
         return $order;

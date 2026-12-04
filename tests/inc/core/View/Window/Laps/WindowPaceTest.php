@@ -58,7 +58,7 @@ final class WindowPaceTest extends TestCase
 
         ob_start();
         try {
-            new Window($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info')->display();
+            new Window($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', new \Runalyze\Tests\Fake\FakeTranslator())->display();
             $html = (string) ob_get_contents();
         } finally {
             ob_end_clean();

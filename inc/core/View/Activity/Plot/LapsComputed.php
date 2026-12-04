@@ -10,7 +10,9 @@ namespace Runalyze\View\Activity\Plot;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: computed laps
@@ -20,19 +22,29 @@ use Runalyze\View\Activity;
  */
 class LapsComputed extends Laps
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $translator);
+    }
+
     /**
      * Set key and title for this plot
      */
     protected function setKey()
     {
         $this->key = 'laps_computed';
-        $this->title = __('Computed Laps');
+        $this->title = $this->translator->trans('Computed Laps');
     }
 
     protected function loadData(Activity\Context $context)
     {
         if (! $context->trackdata()->has(Trackdata\Entity::DISTANCE) || ! $context->trackdata()->has(Trackdata\Entity::TIME)) {
-            $this->Plot->raiseError(__('No GPS-data available. Can\\\'t compute laps.'));
+            $this->Plot->raiseError($this->translator->trans('No GPS-data available. Can\\\'t compute laps.'));
             return;
         }
 
@@ -64,7 +76,7 @@ class LapsComputed extends Laps
 
     protected function computeRounds(Activity\Context $context): \Runalyze\Data\Laps\Laps
     {
-        $singleDistance = Configuration::General()->distanceUnitSystem()->distanceToKmFactor();
+        $singleDistance = Configuration::General($this->translator)->distanceUnitSystem()->distanceToKmFactor();
         $totalDistance = $context->trackdata()
             ->totalDistance();
 

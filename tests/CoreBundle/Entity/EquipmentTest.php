@@ -217,7 +217,7 @@ final class EquipmentTest extends TestCase
 
     public function testAddAndRemoveActivity(): void
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $this->equipment->addActivity($training);
 
         $this->assertTrue($this->equipment->getActivity()->contains($training));

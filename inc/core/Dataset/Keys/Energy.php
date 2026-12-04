@@ -42,7 +42,7 @@ class Energy extends AbstractKey
      */
     public function label(): string
     {
-        return __('Energy');
+        return $this->translator->trans('Energy');
     }
 
     /**
@@ -50,7 +50,7 @@ class Energy extends AbstractKey
      */
     public function description(): string
     {
-        return __('Energy values are taken from your device or calculated by a simple formula.');
+        return $this->translator->trans('Energy values are taken from your device or calculated by a simple formula.');
     }
 
     /**

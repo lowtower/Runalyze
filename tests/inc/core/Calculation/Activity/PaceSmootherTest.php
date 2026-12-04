@@ -86,7 +86,7 @@ final class PaceSmootherTest extends \PHPUnit\Framework\TestCase
             ],
         ]);
 
-        $loop = new Loop($trackdata);
+        $loop = new Loop($trackdata, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertEqualsWithDelta(0.1, $loop->current(
             Entity::DISTANCE
@@ -108,7 +108,7 @@ final class PaceSmootherTest extends \PHPUnit\Framework\TestCase
             ],
         ]);
 
-        $loop = new Loop($trackdata);
+        $loop = new Loop($trackdata, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertSame(0, $loop->index());
 
@@ -128,12 +128,10 @@ final class PaceSmootherTest extends \PHPUnit\Framework\TestCase
             'Step size must be greater than zero.'
         );
 
-        $smoother = new PaceSmoother(
-            new Entity([
-                Entity::TIME => [0, 60],
-                Entity::DISTANCE => [0, 1],
-            ])
-        );
+        $smoother = new PaceSmoother(new Entity([
+            Entity::TIME => [0, 60],
+            Entity::DISTANCE => [0, 1],
+        ]));
 
         $smoother->smooth(0);
     }
@@ -145,12 +143,10 @@ final class PaceSmootherTest extends \PHPUnit\Framework\TestCase
             'Step size must be an integer in step mode.'
         );
 
-        $smoother = new PaceSmoother(
-            new Entity([
-                Entity::TIME => [0, 60],
-                Entity::DISTANCE => [0, 1],
-            ])
-        );
+        $smoother = new PaceSmoother(new Entity([
+            Entity::TIME => [0, 60],
+            Entity::DISTANCE => [0, 1],
+        ]));
 
         $smoother->smooth(
             1.5,

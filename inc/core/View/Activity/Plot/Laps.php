@@ -12,7 +12,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: Laps
@@ -22,6 +24,16 @@ use Runalyze\View\Activity;
  */
 abstract class Laps extends ActivityPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $translator);
+    }
+
     /**
      * Demanded pace in s/km
      */
@@ -64,7 +76,7 @@ abstract class Laps extends ActivityPlot
             return;
         }
 
-        if (Configuration::ActivityView()->startSplitsAtZero()) {
+        if (Configuration::ActivityView($this->translator)->startSplitsAtZero()) {
             $min = 0;
         }
 
@@ -88,7 +100,7 @@ abstract class Laps extends ActivityPlot
             $achievedPace = $this->thresholdValue($this->achievedPace);
             $formattedPace = new PaceFormatter($this->paceUnit)->value($this->achievedPace);
             $this->Plot->addThreshold('y', $achievedPace, 'rgb(0,180,0)');
-            $this->Plot->addAnnotation(0, $achievedPace, __('avg:') . ' ' . $formattedPace, -40, -7);
+            $this->Plot->addAnnotation(0, $achievedPace, $this->translator->trans('avg:') . ' ' . $formattedPace, -40, -7);
         }
     }
 

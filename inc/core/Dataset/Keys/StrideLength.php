@@ -41,7 +41,7 @@ class StrideLength extends AbstractKey
      */
     public function label(): string
     {
-        return __('Stride length');
+        return $this->translator->trans('Stride length');
     }
 
     /**

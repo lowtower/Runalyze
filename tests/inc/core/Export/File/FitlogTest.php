@@ -10,7 +10,7 @@ final class FitlogTest extends \PHPUnit\Framework\TestCase
 {
     public function testFileCreationForEmptyContext(): void
     {
-        $Exporter = new Fitlog(FakeContext::emptyContext());
+        $Exporter = new Fitlog(FakeContext::emptyContext(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $content = $Exporter->fileContent();
@@ -26,7 +26,7 @@ final class FitlogTest extends \PHPUnit\Framework\TestCase
 
     public function testFileCreationForIndoorActivity(): void
     {
-        $Exporter = new Fitlog(FakeContext::indoorContext());
+        $Exporter = new Fitlog(FakeContext::indoorContext(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $content = $Exporter->fileContent();
@@ -44,7 +44,7 @@ final class FitlogTest extends \PHPUnit\Framework\TestCase
 
     public function testFileCreationForOutdoorActivity(): void
     {
-        $Exporter = new Fitlog(FakeContext::outdoorContext());
+        $Exporter = new Fitlog(FakeContext::outdoorContext(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $content = $Exporter->fileContent();

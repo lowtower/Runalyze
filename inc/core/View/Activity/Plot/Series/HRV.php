@@ -9,6 +9,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: heart rate variability
@@ -28,8 +29,11 @@ class HRV extends ActivityPointSeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->determineXAxis($context);
         $this->initHRVData($context->hrv());
@@ -79,7 +83,7 @@ class HRV extends ActivityPointSeries
 
     protected function initOptions()
     {
-        $this->Label = __('R-R interval');
+        $this->Label = $this->translator->trans('R-R interval');
         $this->Color = self::COLOR;
 
         $this->UnitString = 'ms';

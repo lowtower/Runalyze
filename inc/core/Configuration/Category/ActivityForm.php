@@ -69,14 +69,14 @@ class ActivityForm extends \Runalyze\Configuration\Category
 
     private function createHandlesForSettings(): void
     {
-        $this->createHandle('TRAINING_CREATE_MODE', new ActivityCreationMode());
+        $this->createHandle('TRAINING_CREATE_MODE', new ActivityCreationMode($this->translator));
         $this->createHandle('TRAINING_DO_ELEVATION', new Boolean(true));
         $this->createHandle('TRAINING_LOAD_WEATHER', new Boolean(true));
         $this->createHandle('PLZ', new Textline(''));
         $this->createHandle('COMPUTE_KCAL', new Boolean(true));
-        $this->createHandle('TRAINING_SORT_SPORTS', new DatabaseOrder());
-        $this->createHandle('TRAINING_SORT_TYPES', new DatabaseOrder());
-        $this->createHandle('TRAINING_SORT_SHOES', new DatabaseOrder());
+        $this->createHandle('TRAINING_SORT_SPORTS', new DatabaseOrder($this->translator));
+        $this->createHandle('TRAINING_SORT_TYPES', new DatabaseOrder($this->translator));
+        $this->createHandle('TRAINING_SORT_SHOES', new DatabaseOrder($this->translator));
         $this->createHandle('GARMIN_IGNORE_IDS', new Set([]));
         $this->createHandle('DETECT_PAUSES', new Boolean(true));
         $this->createHandle('IMPORT_MAX_HR_USER', new Boolean(false)); // #TSC
@@ -178,20 +178,20 @@ class ActivityForm extends \Runalyze\Configuration\Category
 
     public function Fieldset(): Fieldset
     {
-        $Fieldset = new Fieldset(__('Activity form'));
+        $Fieldset = new Fieldset($this->translator->trans('Activity form'));
 
         $Fieldset->addHandle($this->handle('TRAINING_CREATE_MODE'), [
-            'label' => __('Default window'),
+            'label' => $this->translator->trans('Default window'),
         ]);
 
         $Fieldset->addHandle($this->handle('COMPUTE_KCAL'), [
-            'label' => __('Calculate energy'),
-            'tooltip' => __('Recalculate energy after changing duration by hand'),
+            'label' => $this->translator->trans('Calculate energy'),
+            'tooltip' => $this->translator->trans('Recalculate energy after changing duration by hand'),
         ]);
 
         $Fieldset->addHandle($this->handle('DETECT_PAUSES'), [
-            'label' => __('Detect pauses'),
-            'tooltip' => __('Detect pauses (distance not increasing) when importing training'),
+            'label' => $this->translator->trans('Detect pauses'),
+            'tooltip' => $this->translator->trans('Detect pauses (distance not increasing) when importing training'),
         ]);
 
         // #TSC
@@ -213,13 +213,13 @@ class ActivityForm extends \Runalyze\Configuration\Category
     private function addHandlesForWeatherTo(Fieldset $Fieldset): void
     {
         $Fieldset->addHandle($this->handle('TRAINING_LOAD_WEATHER'), [
-            'label' => __('Automatically load weather conditions'),
-            'tooltip' => __('via openweathermap.org'),
+            'label' => $this->translator->trans('Automatically load weather conditions'),
+            'tooltip' => $this->translator->trans('via openweathermap.org'),
         ]);
 
         $Fieldset->addHandle($this->handle('PLZ'), [
-            'label' => __('for weather: Location'),
-            'tooltip' => __('For loading weather data from openweathermap.org<br>e.g. <em>Berlin, de</em>'),
+            'label' => $this->translator->trans('for weather: Location'),
+            'tooltip' => $this->translator->trans('For loading weather data from openweathermap.org<br>e.g. <em>Berlin, de</em>'),
             'size' => FormularInput::$SIZE_MIDDLE,
         ]);
     }
@@ -230,8 +230,8 @@ class ActivityForm extends \Runalyze\Configuration\Category
     private function addHandlesForElevationTo(Fieldset $Fieldset): void
     {
         $Fieldset->addHandle($this->handle('TRAINING_DO_ELEVATION'), [
-            'label' => __('Automatically correct elevation data'),
-            'tooltip' => __('Instead of using gps-elevation a correction via external services is possible.'),
+            'label' => $this->translator->trans('Automatically correct elevation data'),
+            'tooltip' => $this->translator->trans('Instead of using gps-elevation a correction via external services is possible.'),
         ]);
     }
 
@@ -241,15 +241,15 @@ class ActivityForm extends \Runalyze\Configuration\Category
     private function addHandlesForSortingTo(Fieldset $Fieldset): void
     {
         $Fieldset->addHandle($this->handle('TRAINING_SORT_SPORTS'), [
-            'label' => __('Sort: sports'),
+            'label' => $this->translator->trans('Sort: sports'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_SORT_TYPES'), [
-            'label' => __('Sort: activity types'),
+            'label' => $this->translator->trans('Sort: activity types'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_SORT_SHOES'), [
-            'label' => __('Sort: equipment'),
+            'label' => $this->translator->trans('Sort: equipment'),
         ]);
     }
 }

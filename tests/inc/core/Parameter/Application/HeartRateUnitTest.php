@@ -21,7 +21,7 @@ final class HeartRateUnitTest extends \PHPUnit\Framework\TestCase
      */
     protected function setUp(): void
     {
-        $this->object = new HeartRateUnit();
+        $this->object = new HeartRateUnit(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testValues(): void

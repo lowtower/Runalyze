@@ -39,11 +39,11 @@ final class GradeAdjustedPaceTest extends TestCase
         $context->method('hasTrackdata')->willReturn(true);
 
         $this->assertTrue(GradeAdjustedPace::hasPace($context));
-        $data = new GradeAdjustedPace($context)->templateData();
+        $data = new GradeAdjustedPace($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData();
 
         $this->assertSame($expectedValue, $data['value']);
         $this->assertSame($expectedUnit, $data['unit']);
-        $this->assertSame(__('avg.') . ' ' . $expectedLabel, $data['info']);
+        $this->assertSame('avg. ' . $expectedLabel, $data['info']);
     }
 
     public static function units(): iterable

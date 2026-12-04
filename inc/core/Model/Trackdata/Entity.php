@@ -13,6 +13,8 @@ use Runalyze\Calculation\StrideLength;
 use Runalyze\Model;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause as ParserPause;
 use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Trackdata entity.
@@ -190,11 +192,16 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         $this->cloneInternalObjects();
     }
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct(array $data = [])
-    {
+    public function __construct(
+        array $data = [],
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($data);
 
         $this->calculatePaceArray();
@@ -729,7 +736,7 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
     public function calculatePaceArray(): void
     {
         if (! $this->has(self::PACE)) {
-            $PaceCalculator = new PaceCalculator($this);
+            $PaceCalculator = new PaceCalculator($this, $this->translator);
             $PaceCalculator->calculate();
 
             $this->set(self::PACE, $PaceCalculator->result());

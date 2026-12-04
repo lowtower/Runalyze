@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Timestamp of the first training
  */
-define('START_TIME', Helper::getStartTime());
+define('START_TIME', TranslatorRegistry::has() ? Helper::getStartTime(TranslatorRegistry::translator()) : time());
 
 /**
  * Year of the first training
@@ -96,24 +98,24 @@ class Helper
         return str_replace(',', '.', $string);
     }
 
-    public static function getStartTime(): int
+    public static function getStartTime(TranslatorInterface $translator): int
     {
         if (defined('START_TIME')) {
             return START_TIME;
         }
 
-        if (Configuration::Data()->startTime() === 0 && SessionAccountHandler::isLoggedIn()) {
-            return self::recalculateStartTime();
+        if (Configuration::Data($translator)->startTime() === 0 && SessionAccountHandler::isLoggedIn()) {
+            return self::recalculateStartTime($translator);
         }
 
-        return Configuration::Data()->startTime();
+        return Configuration::Data($translator)->startTime();
     }
 
-    public static function recalculateStartTime(): int
+    public static function recalculateStartTime(TranslatorInterface $translator): int
     {
         $START_TIME = self::calculateStartTime();
 
-        Configuration::Data()->updateStartTime($START_TIME);
+        Configuration::Data($translator)->updateStartTime($START_TIME);
 
         if ($START_TIME === 0) {
             return time();
@@ -140,17 +142,17 @@ class Helper
         return (int) $data['time'];
     }
 
-    public static function recalculateHFmaxAndHFrest(): void
+    public static function recalculateHFmaxAndHFrest(TranslatorInterface $translator): void
     {
-        self::recalculateHFmax();
-        self::recalculateHFrest();
+        self::recalculateHFmax($translator);
+        self::recalculateHFrest($translator);
     }
 
-    public static function recalculateHFmax(): int
+    public static function recalculateHFmax(TranslatorInterface $translator): int
     {
         $HF_MAX = self::calculateHFmax();
 
-        Configuration::Data()->updateHRmax($HF_MAX);
+        Configuration::Data($translator)->updateHRmax($HF_MAX);
 
         return $HF_MAX;
     }
@@ -170,11 +172,11 @@ class Helper
         return (int) $userdata['pulse_max'];
     }
 
-    public static function recalculateHFrest(): int
+    public static function recalculateHFrest(TranslatorInterface $translator): int
     {
         $HF_REST = self::calculateHFrest();
 
-        Configuration::Data()->updateHRrest($HF_REST);
+        Configuration::Data($translator)->updateHRrest($HF_REST);
 
         return $HF_REST;
     }

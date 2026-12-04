@@ -40,7 +40,7 @@ class FitRecoveryTime extends AbstractKey
      */
     public function label(): string
     {
-        return __('Recovery time') . ' ' . __('(by file)');
+        return $this->translator->trans('Recovery time') . ' ' . $this->translator->trans('(by file)');
     }
 
     /**
@@ -48,7 +48,7 @@ class FitRecoveryTime extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Recovery time');
+        return $this->translator->trans('Recovery time');
     }
 
     /**
@@ -56,7 +56,7 @@ class FitRecoveryTime extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Garmin calculates a suggested recovery time based on your '
             . 'heart rate variability right after the end of your activity.'
         );

@@ -8,11 +8,13 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SportlerPanelPresenter implements PanelInterface, PanelConfigurationInterface
 {
     public function __construct(
-        private SportlerPanelDataProvider $dataProvider
+        private SportlerPanelDataProvider $dataProvider,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -22,12 +24,12 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
 
     public function getName(): string
     {
-        return __('Body values');
+        return $this->translator->trans('Body values');
     }
 
     public function getDescription(): string
     {
-        return __('Show body values: weight, resting heart rate and values like fat-, water- and muscles-percentage.');
+        return $this->translator->trans('Show body values: weight, resting heart rate and values like fat-, water- and muscles-percentage.');
     }
 
     public function getConfigurationTemplate(): string

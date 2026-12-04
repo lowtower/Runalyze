@@ -11,6 +11,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for: smo2
@@ -26,15 +27,19 @@ class Smo2 extends ActivitySeries
     /**
      * Create series
      */
-    public function __construct(Activity\Context $context, int $sensorIndex = 0)
-    {
+    public function __construct(
+        Activity\Context $context,
+        TranslatorInterface $translator,
+        int $sensorIndex = 0
+    ) {
+        parent::__construct($translator);
         $this->initOptions();
         if ($sensorIndex === 1) {
             $trackdataKey = Trackdata::SMO2_1;
-            $this->Label = __('SmO2') . ' (2)';
+            $this->Label = $this->translator->trans('SmO2') . ' (2)';
         } else {
             $trackdataKey = Trackdata::SMO2_0;
-            $this->Label = __('SmO2');
+            $this->Label = $this->translator->trans('SmO2');
         }
 
         $this->initData($context->trackdata(), $trackdataKey);

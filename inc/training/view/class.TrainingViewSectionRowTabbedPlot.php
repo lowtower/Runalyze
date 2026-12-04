@@ -37,9 +37,8 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
 
     public function __construct(?Context $Context = null)
     {
-        $this->Context = $Context;
+        parent::__construct($Context);
 
-        $this->setContent();
         $this->setRightContent();
     }
 

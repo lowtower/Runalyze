@@ -5,6 +5,7 @@ namespace Runalyze\View\Activity\Plot\Series;
 use Runalyze\Calculation;
 use Runalyze\Model\Trackdata;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Gradient extends ActivitySeries
 {
@@ -15,8 +16,10 @@ class Gradient extends ActivitySeries
      */
     public function __construct(
         Activity\Context $context,
+        TranslatorInterface $translator,
         protected $KernelWidth = 20
     ) {
+        parent::__construct($translator);
         $this->initOptions();
         $this->initDataWithRoute($context);
     }
@@ -40,7 +43,7 @@ class Gradient extends ActivitySeries
 
     protected function initOptions()
     {
-        $this->Label = __('Gradient');
+        $this->Label = $this->translator->trans('Gradient');
         $this->Color = self::COLOR;
 
         $this->UnitString = '%';

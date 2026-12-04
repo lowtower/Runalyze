@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity\Plot;
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot for hrv data
@@ -25,6 +27,16 @@ class HRV extends ActivityPlot
     #[\Override]
     protected bool $useStandardXaxis = false;
 
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($context, $translator);
+    }
+
     protected function setKey()
     {
         $this->key = 'hrv';
@@ -33,7 +45,7 @@ class HRV extends ActivityPlot
     protected function initData(Activity\Context $context)
     {
         $this->addSeries(
-            new Series\HRVwithoutAnomalies($context)
+            new Series\HRVwithoutAnomalies($context, $this->translator)
         );
 
         $this->Plot->PlotOptions['allowSelection'] = false;

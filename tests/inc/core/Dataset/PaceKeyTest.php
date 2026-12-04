@@ -34,7 +34,7 @@ final class PaceKeyTest extends TestCase
             Pace::DURATION_SUM_WITH_DISTANCE_KEY => $durationWithDistance,
         ], 0, $sport);
 
-        $key = new Pace();
+        $key = new Pace(new \Runalyze\Tests\Fake\FakeTranslator());
         $this->assertSame($expectedText, $key->stringFor($context));
         $this->assertSame($expectedBar, $key->valueDependendCssStyle($context));
     }

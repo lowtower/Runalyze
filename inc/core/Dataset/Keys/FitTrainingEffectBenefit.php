@@ -39,7 +39,7 @@ class FitTrainingEffectBenefit extends AbstractKey
      */
     public function label(): string
     {
-        return __('Training effect benefit');
+        return $this->translator->trans('Training effect benefit');
     }
 
     /**
@@ -47,7 +47,7 @@ class FitTrainingEffectBenefit extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('TEB');
+        return $this->translator->trans('TEB');
     }
 
     /**
@@ -55,7 +55,7 @@ class FitTrainingEffectBenefit extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Nutzen der Aktivität für das Training.'
         );
     }

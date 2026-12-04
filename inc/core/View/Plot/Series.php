@@ -8,7 +8,9 @@
 namespace Runalyze\View\Plot;
 
 use Plot;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Plot\ActivityPlot;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot series
@@ -18,6 +20,14 @@ use Runalyze\View\Activity\Plot\ActivityPlot;
  */
 class Series
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
     protected string $Label;
 
     protected string $Color;
@@ -115,7 +125,7 @@ class Series
             $avg = $this->avg();
 
             $Plot->addThreshold('y' . $yAxis, $avg, 'rgba(0,0,0,0.5)');
-            $Plot->addAnnotation(0, $avg, __('avg:') . ' ' . $avg . ' ' . $this->UnitString);
+            $Plot->addAnnotation(0, $avg, $this->translator->trans('avg:') . ' ' . $avg . ' ' . $this->UnitString);
         }
 
         if ($addAnnotations && $this->ShowMaximum) {

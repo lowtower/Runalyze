@@ -19,9 +19,11 @@ use Runalyze\Dataset\Configuration as DatasetConfiguration;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Query as DatasetQuery;
 use Runalyze\Model\Activity\Entity;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\View\Dataset\Table;
 use Runalyze\View\Icon as DatasetIcon;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Runs the activity search and prepares the results table data for
@@ -34,6 +36,8 @@ use Runalyze\View\Icon as DatasetIcon;
 class SearchResults
 {
     public const int MAX_LIMIT_FOR_MULTI_EDITOR = 100;
+
+    private readonly TranslatorInterface $translator;
 
     /**
      * Keys that are valid for 'sort by' and for any condition.
@@ -174,8 +178,11 @@ class SearchResults
         private readonly int $accountId,
         private readonly array $filters,
         private int $page = 0,
-        private readonly bool $withResults = true
+        private readonly bool $withResults = true,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+
         $this->resultsPerPage = (isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage'])) ? $this->filters['resultsPerPage'] : 20;
 
         if ($this->withResults) {
@@ -187,8 +194,8 @@ class SearchResults
     private function initDataset(): void
     {
         $this->db = DB::getInstance();
-        $this->datasetConfig = new DatasetConfiguration($this->db, $this->accountId);
-        $this->datasetQuery = new DatasetQuery($this->datasetConfig, $this->db, $this->accountId);
+        $this->datasetConfig = new DatasetConfiguration($this->db, $this->accountId, translator: $this->translator);
+        $this->datasetQuery = new DatasetQuery($this->datasetConfig, $this->db, $this->accountId, $this->translator);
 
         $this->datasetConfig->activateAllKeys();
     }
@@ -376,10 +383,10 @@ class SearchResults
         }
 
         if ($key === 'elevation') {
-            $value = new Elevation()->setInPreferredUnit($value)
+            $value = new Elevation(translator: $this->translator)->setInPreferredUnit($value)
                 ->meter();
         } elseif ($key === 'distance') {
-            $value = new Distance()->setInPreferredUnit($value)
+            $value = new Distance(translator: $this->translator)->setInPreferredUnit($value)
                 ->kilometer();
         } elseif ($key === 'percentage_hilly') {
             $value *= 0.01;
@@ -388,18 +395,18 @@ class SearchResults
         } elseif ($key === 'groundcontact_balance') {
             $value *= 100;
         } elseif ($key === 'stride_length') {
-            $value = new StrideLength()->setInPreferredUnit($value)
+            $value = new StrideLength(translator: $this->translator)->setInPreferredUnit($value)
                 ->cm();
         } elseif ($key === 'temperature') {
-            $value = new Temperature()->setInPreferredUnit($value)
+            $value = new Temperature(translator: $this->translator)->setInPreferredUnit($value)
                 ->celsius();
         } elseif ($key === 'wind_speed') {
-            $value = new WindSpeed()->setInPreferredUnit($value)
+            $value = new WindSpeed(translator: $this->translator)->setInPreferredUnit($value)
                 ->value();
         } elseif (($key === 'vo2max' || $key === 'vo2max_with_elevation')) {
             $value /= $this->configuration->getVO2maxCorrectionFactor();
         } elseif ($key === 'kcal') {
-            $value = new Energy()->setInPreferredUnit($value)
+            $value = new Energy(translator: $this->translator)->setInPreferredUnit($value)
                 ->kcal();
         } elseif ($key === 'fit_recovery_time') {
             $value *= 60;
@@ -632,7 +639,7 @@ class SearchResults
             ];
         }
 
-        $table = new Table($this->datasetConfig);
+        $table = new Table($this->datasetConfig, $this->translator);
 
         return [
             'withResults' => true,
@@ -641,7 +648,7 @@ class SearchResults
             'showNext' => $this->page * $this->resultsPerPage < $this->totalNumberOfTrainings,
             'backIcon' => Icon::$BACK,
             'nextIcon' => Icon::$NEXT,
-            'foundText' => sprintf(__('Found %s activities'), $this->totalNumberOfTrainings),
+            'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
             'columnLabels' => $table->codeForColumnLabels(new DatasetIcon(DatasetIcon::INFO)->code()),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
             'paginationJs' => $this->paginationJs(),
@@ -654,13 +661,13 @@ class SearchResults
     private function rowsForTemplate(Table $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
     {
         $rows = [];
-        $context = new Context(new Entity(), $this->accountId, sharedActivityUrls: $sharedActivityUrls);
+        $context = new Context(new Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, translator: $this->translator);
 
         foreach ($this->trainings as $training) {
             $context->setActivityData($training);
 
             $rows[] = [
-                'dateLink' => Ajax::trainingLink($training['id'], new LocalTime($training['time'])->format('d.m.Y'), true),
+                'dateLink' => Ajax::trainingLink($training['id'], new LocalTime($training['time'], $this->translator)->format('d.m.Y'), true),
                 'cells' => $table->codeForColumns($context),
             ];
         }

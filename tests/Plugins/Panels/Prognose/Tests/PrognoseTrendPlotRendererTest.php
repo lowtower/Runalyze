@@ -13,7 +13,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
 {
     public function testRendersEachSeriesForCustomDistance(): void
     {
-        $plot = new PrognoseTrendPlotRenderer()->render(
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(
             5.72,
             [
                 '1760000000000' => 1200000.0,
@@ -34,7 +34,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
     public function testFiltersFunCompetitionsWithoutDroppingOfficialResults(): void
     {
         $checked = [];
-        $plot = new PrognoseTrendPlotRenderer()->render(
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(
             10.0,
             [],
             [],
@@ -66,7 +66,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
     public function testMissingHistoryDoesNotInspectRaceResults(): void
     {
         $checked = [];
-        $plot = new PrognoseTrendPlotRenderer()->render(
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(
             10.0,
             [],
             [],

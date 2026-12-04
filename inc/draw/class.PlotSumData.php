@@ -9,7 +9,9 @@ use Runalyze\Activity\Distance;
 use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Configuration;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Plot sum data
@@ -85,23 +87,27 @@ abstract class PlotSumData extends Plot
 
     protected string $ParamGroup;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         InputBag $query,
         private readonly string $navigationUrl,
-        private readonly string $type
+        private readonly string $type,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->ParamSportId = $query->getString('sportid');
         $this->ParamYear = $query->getString('y', self::LAST_12_MONTHS);
         $this->ParamGroup = $query->getString('group');
         $this->Analysis = $query->getString('analysis') === self::ANALYSIS_TRIMP ? self::ANALYSIS_TRIMP : self::ANALYSIS_DEFAULT;
 
-        $sportid = $this->ParamSportId !== '' ? (int) $this->ParamSportId : Configuration::General()->runningSport();
+        $sportid = $this->ParamSportId !== '' ? (int) $this->ParamSportId : Configuration::General($this->translator)->runningSport();
 
         $this->Year = $this->getRequestedYear();
-        $this->Sport = \Runalyze\Context::Factory()->sport($sportid);
+        $this->Sport = \Runalyze\Context::Factory($this->translator)->sport($sportid);
         $this->initTimer();
 
-        parent::__construct($this->getCSSid(), 800, 500);
+        parent::__construct($this->getCSSid(), 800, 500, $this->translator);
 
         $this->init();
         $this->addAverage();
@@ -132,7 +138,7 @@ abstract class PlotSumData extends Plot
             'title' => $this->getTitle() . ' ' . $this->getTitleAppendix(),
             'plot_div' => $this->getDiv(),
             'plot_js' => $this->getJavaScript(),
-            'info' => $this->showsTarget() ? HTML::info(__('Target is based on current marathon shape calculations.')) : '',
+            'info' => $this->showsTarget() ? HTML::info($this->translator->trans('Target is based on current marathon shape calculations.')) : '',
         ];
     }
 
@@ -169,14 +175,14 @@ abstract class PlotSumData extends Plot
     private function getMenuLinksForGrouping(): array
     {
         if ($this->ParamGroup === '') {
-            $Current = __('Total');
+            $Current = $this->translator->trans('Total');
         } else {
-            $Current = __('By type');
+            $Current = $this->translator->trans('By type');
         }
 
         $Links = [];
-        $Links[] = $this->link(__('Total'), $this->Year, (int) $this->ParamSportId, '', $this->ParamGroup === '');
-        $Links[] = $this->link(__('By type'), $this->Year, (int) $this->ParamSportId, 'types', $this->ParamGroup === 'types');
+        $Links[] = $this->link($this->translator->trans('Total'), $this->Year, (int) $this->ParamSportId, '', $this->ParamGroup === '');
+        $Links[] = $this->link($this->translator->trans('By type'), $this->Year, (int) $this->ParamSportId, 'types', $this->ParamGroup === 'types');
 
         return [
             'title' => $Current,
@@ -190,14 +196,14 @@ abstract class PlotSumData extends Plot
     private function getMenuLinksForAnalysis(): array
     {
         if ($this->Analysis === self::ANALYSIS_DEFAULT) {
-            $Current = __('Distance/Duration');
+            $Current = $this->translator->trans('Distance/Duration');
         } else {
-            $Current = __('TRIMP');
+            $Current = $this->translator->trans('TRIMP');
         }
 
         $Links = [
-            $this->link(__('Distance/Duration'), $this->Year, (int) $this->ParamSportId, $this->ParamGroup, $this->Analysis === self::ANALYSIS_DEFAULT, self::ANALYSIS_DEFAULT),
-            $this->link(__('TRIMP'), $this->Year, (int) $this->ParamSportId, $this->ParamGroup, $this->Analysis === self::ANALYSIS_TRIMP, self::ANALYSIS_TRIMP),
+            $this->link($this->translator->trans('Distance/Duration'), $this->Year, (int) $this->ParamSportId, $this->ParamGroup, $this->Analysis === self::ANALYSIS_DEFAULT, self::ANALYSIS_DEFAULT),
+            $this->link($this->translator->trans('TRIMP'), $this->Year, (int) $this->ParamSportId, $this->ParamGroup, $this->Analysis === self::ANALYSIS_TRIMP, self::ANALYSIS_TRIMP),
         ];
 
         return [
@@ -212,14 +218,14 @@ abstract class PlotSumData extends Plot
     private function getMenuLinksForSports(): array
     {
         $CurrentId = (int) $this->Sport->id();
-        $Current = __('All sports');
+        $Current = $this->translator->trans('All sports');
         $Links = [
-            $this->link(__('All sports'), $this->Year, 0, 'sport', $this->ParamGroup === 'sport'),
-            $this->link(__('Main sports'), $this->Year, 0, 'mainsport', $this->ParamGroup === 'mainsport'),
+            $this->link($this->translator->trans('All sports'), $this->Year, 0, 'sport', $this->ParamGroup === 'sport'),
+            $this->link($this->translator->trans('Main sports'), $this->Year, 0, 'mainsport', $this->ParamGroup === 'mainsport'),
         ];
 
         $SportGroup = $this->ParamGroup === 'sport' ? 'types' : $this->ParamGroup;
-        foreach (\Runalyze\Context::Factory()->allSports() as $Sport) {
+        foreach (\Runalyze\Context::Factory($this->translator)->allSports() as $Sport) {
             $id = (int) $Sport->id();
             $name = $Sport->name();
             if ($CurrentId === $id) {
@@ -241,16 +247,16 @@ abstract class PlotSumData extends Plot
     private function getMenuLinksForYears(): array
     {
         if ($this->Year === self::LAST_6_MONTHS) {
-            $Current = __('Last 6 months');
+            $Current = $this->translator->trans('Last 6 months');
         } elseif ($this->Year === self::LAST_12_MONTHS) {
-            $Current = __('Last 12 months');
+            $Current = $this->translator->trans('Last 12 months');
         } else {
             $Current = $this->Year;
         }
 
         $Links = [
-            $this->link(__('Last 6 months'), self::LAST_6_MONTHS, (int) $this->ParamSportId, $this->ParamGroup, $this->Year === self::LAST_6_MONTHS),
-            $this->link(__('Last 12 months'), self::LAST_12_MONTHS, (int) $this->ParamSportId, $this->ParamGroup, $this->Year === self::LAST_12_MONTHS),
+            $this->link($this->translator->trans('Last 6 months'), self::LAST_6_MONTHS, (int) $this->ParamSportId, $this->ParamGroup, $this->Year === self::LAST_6_MONTHS),
+            $this->link($this->translator->trans('Last 12 months'), self::LAST_12_MONTHS, (int) $this->ParamSportId, $this->ParamGroup, $this->Year === self::LAST_12_MONTHS),
         ];
 
         for ($Y = date('Y'); $Y >= START_YEAR; $Y--) {
@@ -293,11 +299,11 @@ abstract class PlotSumData extends Plot
     protected function getTitleAppendix(): string
     {
         if ($this->Year === self::LAST_6_MONTHS) {
-            return __('last 6 months');
+            return $this->translator->trans('last 6 months');
         }
 
         if ($this->Year === self::LAST_12_MONTHS) {
-            return __('last 12 months');
+            return $this->translator->trans('last 12 months');
         }
 
         return $this->Year;
@@ -316,7 +322,7 @@ abstract class PlotSumData extends Plot
     protected function adjustDataForUnit()
     {
         if ($this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance) {
-            $factor = Configuration::General()->distanceUnitSystem()->distanceToPreferredUnitFactor();
+            $factor = Configuration::General($this->translator)->distanceUnitSystem()->distanceToPreferredUnitFactor();
 
             if ($factor != 1) {
                 foreach ($this->Data as $index => $plotData) {
@@ -333,7 +339,7 @@ abstract class PlotSumData extends Plot
 
         if ($this->Analysis === self::ANALYSIS_DEFAULT) {
             if ($this->usesDistance) {
-                $this->addYUnit(1, Configuration::General()->distanceUnitSystem()->distanceUnit());
+                $this->addYUnit(1, Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit());
                 $this->setYTicks(1, 10, false);
             } else {
                 $this->addYUnit(1, 'h');
@@ -360,7 +366,7 @@ abstract class PlotSumData extends Plot
             $this->loadData();
             $this->setData();
         } else {
-            $this->raiseError(__('There are no data for this timerange.'));
+            $this->raiseError($this->translator->trans('There are no data for this timerange.'));
         }
     }
 
@@ -501,7 +507,7 @@ abstract class PlotSumData extends Plot
         $Sports = [];
         $idMapping = [];
 
-        foreach (\Runalyze\Context::Factory()->allSports() as $Sport) {
+        foreach (\Runalyze\Context::Factory($this->translator)->allSports() as $Sport) {
             if ($this->ParamGroup === 'mainsport' && ! $Sport->isMainSport()) {
                 $idMapping[$Sport->id()] = -1;
             } else {
@@ -548,11 +554,11 @@ abstract class PlotSumData extends Plot
     {
         $emptyData = array_fill(0, $this->timerEnd - $this->timerStart + 1, 0);
         $Types = [[
-            'name' => __('without'),
+            'name' => $this->translator->trans('without'),
             'data' => $emptyData,
         ]];
 
-        foreach (\Runalyze\Context::Factory()->typeForSport((int) $this->Sport->id()) as $Type) {
+        foreach (\Runalyze\Context::Factory($this->translator)->typeForSport((int) $this->Sport->id()) as $Type) {
             $name = ($Type->abbreviation() == '') ? $Type->name() : $Type->abbreviation();
             $Types[$Type->id()] = [
                 'name' => $name,
@@ -596,11 +602,11 @@ abstract class PlotSumData extends Plot
 
         if ($hasCompetitions) {
             $this->Data[] = [
-                'label' => __('Races'),
+                'label' => $this->translator->trans('Races'),
                 'data' => $KilometersCompetition,
             ];
             $this->Data[] = [
-                'label' => __('Training'),
+                'label' => $this->translator->trans('Training'),
                 'data' => $Kilometers,
                 'color' => '#E68617',
             ];
@@ -624,14 +630,14 @@ abstract class PlotSumData extends Plot
     protected function addTarget()
     {
         if ($this->showsTarget()) {
-            $BasicEndurance = new BasicEndurance();
+            $BasicEndurance = new BasicEndurance($this->translator);
             $BasicEndurance->readSettingsFromConfiguration();
 
-            $target = new Distance($this->factorForWeekKm() * $BasicEndurance->getTargetWeekKm());
+            $target = new Distance($this->factorForWeekKm() * $BasicEndurance->getTargetWeekKm(), translator: $this->translator);
             $labelKeys = array_keys($this->getXLabels());
 
             $this->addThreshold('y', round($target->valueInPreferredUnit()), '#999');
-            $this->addAnnotation(end($labelKeys), round($target->valueInPreferredUnit()), __('target:') . '&nbsp;' . $target->string(true, 0), 0, -10);
+            $this->addAnnotation(end($labelKeys), round($target->valueInPreferredUnit()), $this->translator->trans('target:') . '&nbsp;' . $target->string(true, 0), 0, -10);
         }
     }
 
@@ -643,7 +649,7 @@ abstract class PlotSumData extends Plot
         $avg = $this->getAverage();
 
         if ($this->usesDistance && $this->Analysis === self::ANALYSIS_DEFAULT) {
-            $avgDistance = new Distance($avg);
+            $avgDistance = new Distance($avg, translator: $this->translator);
             $avg = $avgDistance->valueInPreferredUnit();
             $string = $avgDistance->string(true, 0);
         } elseif ($this->Analysis === self::ANALYSIS_DEFAULT) {
@@ -653,7 +659,7 @@ abstract class PlotSumData extends Plot
         }
 
         $this->addThreshold('y', $avg, '#999');
-        $this->addAnnotation(-1, $avg, __('avg:') . '&nbsp;' . $string, 0, -10);
+        $this->addAnnotation(-1, $avg, $this->translator->trans('avg:') . '&nbsp;' . $string, 0, -10);
     }
 
     protected function getAverage(): int

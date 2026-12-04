@@ -11,7 +11,9 @@ use Runalyze\Calculation;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Calculate pace with grade adjustment based on Minetti.
@@ -47,15 +49,20 @@ class GradeAdjustedPaceCalculator
 
     protected int $KernelWidth = 20;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Calculate the pace
      */
-    public function __construct(Activity\Context $context)
-    {
+    public function __construct(
+        Activity\Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $trackdata = $context->trackdata();
 
         $this->Trackdata = $trackdata;
-        $this->Loop = new Trackdata\Loop($trackdata);
+        $this->Loop = new Trackdata\Loop($trackdata, $this->translator);
         $this->Route = $context->route();
     }
 

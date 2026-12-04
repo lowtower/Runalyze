@@ -28,6 +28,7 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\View\RaceResult\Dataview;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @phpstan-import-type RaceStatisticsRow from RaceresultRepository
@@ -41,7 +42,8 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         private SportRepository $sports,
         private RaceresultRepository $races,
         private ConfigurationManager $configurationManager,
-        private RaceStatisticsSettings $settings
+        private RaceStatisticsSettings $settings,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -51,12 +53,12 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
 
     public function getName(): string
     {
-        return __('Race results');
+        return $this->translator->trans('Race results');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('Personal bests and everything else related to your competitions.');
+        return $this->translator->trans('Personal bests and everything else related to your competitions.');
     }
 
     public function getTemplate(): string
@@ -158,7 +160,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         foreach ($this->races->countWeatherConditionsForStatistics($account) as $condition => $count) {
             $weather[] = [
                 'count' => $count,
-                'icon' => new Condition($condition)->icon()->code(),
+                'icon' => new Condition($condition, $this->translator)->icon()->code(),
             ];
         }
 
@@ -168,7 +170,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'sports' => $sports,
             'races' => $rows,
             'bests' => $bests,
-            'comparison' => RaceYearComparison::table($races, $settings['distances'], $units),
+            'comparison' => RaceYearComparison::table($this->translator, $races, $settings['distances'], $units),
             'plots' => $plots,
             'activePlot' => $activePlot,
             'isRunning' => $isRunning,
@@ -190,11 +192,11 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         bool $fun
     ): array {
         $general = $configuration->getGeneral();
-        $distance = new Distance($race['officialDistance'], $general->getDistanceUnitSystem());
+        $distance = new Distance($race['officialDistance'], $general->getDistanceUnitSystem(), $this->translator);
         $duration = new Duration($race['officialTime']);
         $pace = PaceFormatter::secondsPerKilometer($race['officialTime'], $race['officialDistance'] ?? 0.0);
-        $condition = new Condition($race['weatherid']);
-        $temperature = new Temperature($race['temperature'], $general->getTemperatureUnit());
+        $condition = new Condition($race['weatherid'], $this->translator);
+        $temperature = new Temperature($race['temperature'], $general->getTemperatureUnit(), $this->translator);
         $weatherIcon = $condition->icon();
         if ($race['isNight']) {
             $weatherIcon->setAsNight();
@@ -208,7 +210,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         return [
             'id' => $race['id'],
             'name' => $race['name'],
-            'dateLink' => new DataBrowserLinker()->weekLink(gmdate('d.m.Y', $race['time']), $race['time']),
+            'dateLink' => new DataBrowserLinker($this->translator)->weekLink(gmdate('d.m.Y', $race['time']), $race['time']),
             'distance' => $race['officialDistance'] > 0
                 ? ($race['isTrack'] ? $distance->stringMeter() : $distance->string(true, (int) $configuration->get('activity-view.TRAINING_DECIMALS')))
                 : '',
@@ -216,15 +218,15 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'pace' => $paceFormatter->format($pace),
             'heartRate' => ($race['pulseAvg'] ?: '?') . ' / ' . ($race['pulseMax'] ?: '?') . ' bpm',
             'weather' => $condition->isUnknown() && $temperature->isEmpty()
-                ? '' : $weatherIcon->code() . ' ' . $condition->string() . ' ' . __('at') . ' ' . $temperature->string(),
-            'overall' => Dataview::placementWithTooltip($race['placeTotal'], $race['participantsTotal'], __('of %u overall')),
-            'ageGroup' => Dataview::placementWithTooltip($race['placeAgeclass'], $race['participantsAgeclass'], __('of %u in your age group')),
-            'gender' => Dataview::placementWithTooltip($race['placeGender'], $race['participantsGender'], __('of %u men/women')),
+                ? '' : $weatherIcon->code() . ' ' . $condition->string() . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
+            'overall' => Dataview::placementWithTooltip($this->translator, $race['placeTotal'], $race['participantsTotal'], $this->translator->trans('of %u overall')),
+            'ageGroup' => Dataview::placementWithTooltip($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
+            'gender' => Dataview::placementWithTooltip($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),
             'fun' => $fun,
             'grade' => $grade === null ? '-' : number_format(100 * $grade->getPerformance(), 2) . ' %',
-            'gradeTooltip' => $grade === null ? '' : __('Age standard') . ': ' . Duration::format($grade->getAgeStandard()) . ', '
-                . __('Open standard') . ': ' . Duration::format($grade->getOpenStandard()) . ' '
-                . sprintf(__('via tables by %s'), 'Alan Jones / WMA / USATF'),
+            'gradeTooltip' => $grade === null ? '' : $this->translator->trans('Age standard') . ': ' . Duration::format($grade->getAgeStandard()) . ', '
+                . $this->translator->trans('Open standard') . ': ' . Duration::format($grade->getOpenStandard()) . ' '
+                . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF'),
         ];
     }
 
@@ -242,11 +244,11 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             }
         }
 
-        $name = new Distance($distance, $units)->stringAuto(true, 1);
+        $name = new Distance($distance, $units, $this->translator)->stringAuto(true, 1);
         $id = 'bestzeit' . (int) round($distance * 1000);
-        $plot = new Plot($id, 480, 190);
+        $plot = new Plot($id, 480, 190, $this->translator);
         $plot->Data[] = [
-            'label' => str_replace('&nbsp;', ' ', sprintf(__('Result over %s'), $name)),
+            'label' => str_replace('&nbsp;', ' ', sprintf($this->translator->trans('Result over %s'), $name)),
             'data' => $results,
         ];
 

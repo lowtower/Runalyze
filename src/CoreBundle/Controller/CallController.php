@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,11 +25,14 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 class CallController extends AbstractController
 {
     use AppServiceSubscriberTrait;
+
+    private readonly TranslatorInterface $translator;
 
     public function __construct(
         private TokenStorageInterface $tokenStorage,
@@ -37,8 +41,11 @@ class CallController extends AbstractController
         private PluginInstallationManager $pluginInstallationManager,
         private PluginSettingsProvider $pluginSettingsProvider,
         private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
-        private LegacyContentResponseFactory $legacyContentResponseFactory
-    ) {}
+        private LegacyContentResponseFactory $legacyContentResponseFactory,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * @throws Throwable if the data browser throws
@@ -56,9 +63,9 @@ class CallController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all())->templateData($sharedActivityUrls));
+        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all(), translator: $this->translator)->templateData($sharedActivityUrls));
 
         return $this->legacyContentResponseFactory->create($dataBrowserContent, $request);
     }
@@ -108,14 +115,15 @@ class CallController extends AbstractController
         $submitted = $request->isMethod('POST') && $form;
         $showContainer = $key === '' || $form || $external;
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $legacyContent = $this->legacyPluginOutputRenderer->render(function () use ($key, $submitted, $showContainer): void {
-            $ConfigTabs = new ConfigTabs();
-            $ConfigTabs->addDefaultTab(new ConfigTabGeneral());
+            $ConfigTabs = new ConfigTabs($this->translator);
+            $ConfigTabs->addDefaultTab(new ConfigTabGeneral($this->translator));
             $ConfigTabs->addTab(new ConfigTabPlugins(
                 $this->pluginInstallationManager,
-                $this->pluginSettingsProvider
+                $this->pluginSettingsProvider,
+                $this->translator
             ));
             $ConfigTabs->display($key, $submitted, $showContainer);
 
@@ -166,7 +174,7 @@ class CallController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $plot = $plotFactory->create($request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 
