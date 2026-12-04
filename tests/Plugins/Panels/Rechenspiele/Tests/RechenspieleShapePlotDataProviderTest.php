@@ -67,8 +67,8 @@ final class RechenspieleShapePlotDataProviderTest extends TestCase
         $result = $provider->getPlotData($account, 'all', 'tsb');
 
         $this->assertNotNull($result);
-        $timestamp = (string) (new DateTimeImmutable('2026-11-23 12:00:00', $timezone)->getTimestamp() * 1000);
-        $tomorrow = (string) (new DateTimeImmutable('2026-11-24 12:00:00', $timezone)->getTimestamp() * 1000);
+        $timestamp = new DateTimeImmutable('2026-11-23 12:00:00', $timezone)->getTimestamp() * 1000;
+        $tomorrow = new DateTimeImmutable('2026-11-24 12:00:00', $timezone)->getTimestamp() * 1000;
 
         $this->assertEqualsWithDelta(80.0, $result['trimp'][$timestamp], PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(50.0, $result['vo2max'][$tomorrow], 0.00001);
@@ -78,7 +78,7 @@ final class RechenspieleShapePlotDataProviderTest extends TestCase
         $this->assertTrue($result['show_in_percent']);
         $this->assertNull($result['limited_year']);
         $this->assertTrue($result['mark_future']);
-        $this->assertSame($tomorrow, $result['last_timestamp']);
+        $this->assertSame((string) $tomorrow, $result['last_timestamp']);
         $this->assertGreaterThan(0, $result['max_atl']);
         $this->assertGreaterThan(0, $result['max_ctl']);
         $this->assertSame([
