@@ -9,6 +9,7 @@ final class CardinalDirectionTest extends \PHPUnit\Framework\TestCase
     public function testNonNumericValue(): void
     {
         $this->expectException(\TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid direction to verify type enforcement.)
         new CardinalDirection('foobar');
     }
 

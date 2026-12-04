@@ -74,6 +74,7 @@ final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
     public function testConstructorWithBadTypes(): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        // @phpstan-ignore argument.type (Intentionally invalid collection element to verify runtime validation.)
         new RoundCollection([
             new Round(1.0, 255),
             'foobar',
@@ -83,7 +84,7 @@ final class RoundCollectionTest extends \PHPUnit\Framework\TestCase
     public function testOffsetSetWithBadType(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        // @phpstan-ignore offsetAssign.dimType, offsetAssign.valueType
+        // @phpstan-ignore offsetAssign.valueType (Intentionally invalid round to verify runtime validation.)
         $this->Collection[] = 'foobar';
     }
 

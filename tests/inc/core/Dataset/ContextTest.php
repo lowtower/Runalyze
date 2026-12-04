@@ -79,6 +79,7 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
     public function testWrongConstructor(): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        // @phpstan-ignore argument.type (Intentionally invalid context input to verify runtime validation.)
         new Context(0, 0);
     }
 

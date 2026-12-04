@@ -62,6 +62,7 @@ final class PauseCollectionTest extends \PHPUnit\Framework\TestCase
     public function testConstructorWithBadTypes(): void
     {
         $this->expectException(\InvalidArgumentException::class);
+        // @phpstan-ignore argument.type (Intentionally invalid collection element to verify runtime validation.)
         new PauseCollection([
             new Pause(100, 10),
             'foobar',

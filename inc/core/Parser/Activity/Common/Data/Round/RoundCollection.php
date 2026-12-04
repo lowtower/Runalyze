@@ -71,7 +71,7 @@ class RoundCollection implements \Countable, \ArrayAccess, \Iterator
     }
 
     /**
-     * @param int $offset
+     * @param int|null $offset
      * @param Round $value
      *
      * @throws \InvalidArgumentException
