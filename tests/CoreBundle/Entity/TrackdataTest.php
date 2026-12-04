@@ -228,7 +228,7 @@ final class TrackdataTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($time, $this->Data->getTime());
         $this->assertSame($distance, $this->Data->getDistance());
         $this->assertSame(3, $this->Data->getTotalDuration());
-        $this->assertSame(0.125, $this->Data->getTotalDistance());
+        $this->assertEqualsWithDelta(0.125, $this->Data->getTotalDistance(), PHP_FLOAT_EPSILON);
 
         $this->Data->setTime();
         $this->Data->setDistance();
