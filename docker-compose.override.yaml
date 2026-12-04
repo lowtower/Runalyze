@@ -15,7 +15,8 @@ services:
       - "${PMA_BIND_ADDRESS:-127.0.0.1}:${PMA_UI_PORT:-8081}:80"
 
   frontend:
-    image: docker.io/library/node:22
+    # Qualified multi-platform image; see CI 47366407354 and #536.
+    image: docker.io/library/node:22.23.5@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
     container_name: runalyze43-frontend
     working_dir: /var/www/html
     volumes:
