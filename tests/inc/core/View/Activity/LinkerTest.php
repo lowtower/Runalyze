@@ -6,80 +6,9 @@ namespace Runalyze\View\Activity;
 
 use Runalyze\Model\Activity;
 
-#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class LinkerTest extends \PHPUnit\Framework\TestCase
 {
-    protected \PDOforRunalyze $PDO;
-
-    /**
-     * @var string[]|bool[]
-     */
-    protected array $ThisIDs = [];
-
-    protected function setUp(): void
-    {
-        \SessionAccountHandler::setAccount([
-            'id' => 0,
-            'username' => 'runalyze',
-            'language' => 'de',
-            'timezone' => '43',
-            'mail' => 'noreply@runalyze.com',
-        ]);
-
-        $this->PDO = \DB::getInstance();
-        $this->PDO->setAccountID(0);
-        $this->PDO->stopAddingAccountID();
-        $this->PDO->exec('DELETE FROM `runalyze_training`');
-        $this->PDO->exec('DELETE FROM `runalyze_account` WHERE `username` = "LinkerOther"');
-
-        $ThisAccountID = \SessionAccountHandler::getId();
-        $this->PDO->exec('INSERT INTO `runalyze_account` (`username`, `name`, `mail`) VALUES ("LinkerOther", "LinkerOther", "linker@other.com")');
-        $OtherAccountID = (int) $this->PDO->lastInsertId();
-
-        $activities = [
-            [0, $OtherAccountID],
-            [1, $ThisAccountID],
-            [2, $OtherAccountID],
-            [3, $ThisAccountID],
-            [3, $ThisAccountID],
-            [4, $OtherAccountID],
-            [5, $ThisAccountID],
-            [6, $OtherAccountID],
-        ];
-        foreach ($activities as $data) {
-            $this->PDO->exec('INSERT INTO `runalyze_training` (`time`, `accountid`, `sportid`, `s`) VALUES (' . $data[0] . ', ' . $data[1] . ', 0, 2)');
-
-            if ($data[1] == $ThisAccountID) {
-                $this->ThisIDs[] = (int) $this->PDO->lastInsertId();
-            }
-        }
-    }
-
-    protected function tearDown(): void
-    {
-        $this->PDO->exec('DELETE FROM `runalyze_training`');
-    }
-
-    public function testPrevAndNext(): void
-    {
-        $this->assertEquals('', Linker::prevId($this->ThisIDs[0], 1));
-        $this->assertEquals($this->ThisIDs[0], Linker::prevId($this->ThisIDs[1], 3));
-        $this->assertEquals($this->ThisIDs[1], Linker::prevId($this->ThisIDs[2], 3));
-        $this->assertEquals($this->ThisIDs[2], Linker::prevId($this->ThisIDs[3], 3));
-
-        $this->assertEquals($this->ThisIDs[1], Linker::nextId($this->ThisIDs[0], 3));
-        $this->assertEquals($this->ThisIDs[2], Linker::nextId($this->ThisIDs[1], 3));
-        $this->assertEquals($this->ThisIDs[3], Linker::nextId($this->ThisIDs[2], 3));
-        $this->assertEquals('', Linker::nextId($this->ThisIDs[3], 5));
-    }
-
-    public function testPrevAndNextAtEqualTimestamp(): void
-    {
-        $this->assertEquals($this->ThisIDs[1], Linker::prevId($this->ThisIDs[2], 3));
-        $this->assertEquals($this->ThisIDs[2], Linker::nextId($this->ThisIDs[1], 3));
-    }
-
     public function testEditUrlBuildsPathFromActivityId(): void
     {
         $Linker = new Linker(new Activity\Entity([

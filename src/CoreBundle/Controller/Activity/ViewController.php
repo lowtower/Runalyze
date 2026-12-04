@@ -126,7 +126,13 @@ class ViewController extends AbstractController
             new Frontend($this->tokenStorage, $this->parameterBag);
 
             $context = new Context($activity->getId(), $activity->getAccount()->getId());
-            $view = new TrainingView($context, $shareMenu->links($context, $request));
+            $repository = $this->getTrainingRepository();
+            $view = new TrainingView(
+                $context,
+                $shareMenu->links($context, $request),
+                $repository->getIdOfPreviousActivityForAccount($account, $id, $activity->getTime()),
+                $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
+            );
 
             return $this->legacyContentResponseFactory->create(
                 $this->renderView('activity/training_view.html.twig', $view->templateData()),
