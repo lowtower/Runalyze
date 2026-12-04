@@ -11,12 +11,14 @@ class SportStatistics
      */
     protected $Sports = [];
 
+    /**
+     * @param array<array{0: Sport, num: int|numeric-string, count_distance: int|numeric-string|null, distance: float|int|numeric-string|null, time_in_s: float|int|numeric-string|null}> $queryResult
+     */
     public function __construct(
         protected \DateTime $StartDate,
         array $queryResult
     ) {
         foreach ($queryResult as $row) {
-            /** @var Sport $sport */
             $sport = $row[0];
 
             $sportStatistic = new SportStatistic($sport);
