@@ -69,17 +69,11 @@ final class HelperDatabaseTest extends DatabaseTestCase
         $insert->execute([183, 47, $sharedAccountId]);
 
         $request = SymfonyRequest::create('/athlete/shared');
-        $request->attributes->set(SharedAthleteRequest::ACCOUNT_ID_ATTRIBUTE, $sharedAccountId);
-
-        $requestStack = new RequestStack([$request]);
-        Request::setRequestStack($requestStack);
-
-        try {
+        $sharedAthleteRequest = new SharedAthleteRequest(new RequestStack([$request]));
+        $sharedAthleteRequest->render($request, $sharedAccountId, function (): void {
             $this->assertSame(183, $this->invokePrivateCalculationMethod('calculateHFmax'));
             $this->assertSame(47, $this->invokePrivateCalculationMethod('calculateHFrest'));
-        } finally {
-            $requestStack->pop();
-        }
+        });
     }
 
     public function testCalculateHFrestReturnsSixtyWhenAccountHasNoUserData(): void

@@ -4,16 +4,29 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
+use Closure;
+use SessionAccountHandler;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 
-final class SharedAthleteRequest
+final readonly class SharedAthleteRequest
 {
-    public const string ACCOUNT_ID_ATTRIBUTE = '_shared_athlete_account_id';
+    public function __construct(
+        private RequestStack $requestStack
+    ) {}
 
-    public static function accountId(?Request $request): ?int
+    /**
+     * The owner applies only while this request is current and its response is rendering.
+     *
+     * @template T
+     * @param Closure(): T $render
+     * @return T
+     */
+    public function render(Request $request, int $accountId, Closure $render): mixed
     {
-        $accountId = $request?->attributes->get(self::ACCOUNT_ID_ATTRIBUTE);
-
-        return is_int($accountId) && $accountId > 0 ? $accountId : null;
+        return SessionAccountHandler::withAccountIdResolver(
+            fn (): ?int => $this->requestStack->getCurrentRequest() === $request ? $accountId : null,
+            $render
+        );
     }
 }
