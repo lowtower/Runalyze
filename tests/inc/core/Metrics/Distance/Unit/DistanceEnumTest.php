@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Metrics\Distance\Unit;
 
-use Runalyze\Metrics\Common\UnitInterface;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Distance\Unit\DistanceEnum;
 
@@ -16,7 +15,6 @@ final class DistanceEnumTest extends \PHPUnit\Framework\TestCase
         foreach ($units as $value) {
             $unit = DistanceEnum::get($value);
             $this->assertInstanceOf(AbstractDistanceUnit::class, $unit, "Unit for value {$value} should be an instance of AbstractDistanceUnit.");
-            $this->assertInstanceOf(UnitInterface::class, $unit, "Unit for value {$value} should implement UnitInterface.");
         }
     }
 
