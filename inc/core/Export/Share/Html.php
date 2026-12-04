@@ -74,8 +74,7 @@ class Html extends AbstractSnippetSharer
         $Title = $this->Context->activity()
             ->distance() > 0 ? $this->Context->dataview()
             ->distance() . ' ' : '';
-        $Title .= $this->Context->dataview()
-            ->titleByTypeOrSport();
+        $Title .= $this->Context->titleByTypeOrSport();
         $Pace = $this->Context->activity()->distance() > 0 ? $this->formattedPace() : '';
         $Elev = $this->Context->activity()
             ->elevation() > 0 ? $this->Context->dataview()
