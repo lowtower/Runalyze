@@ -12,8 +12,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
+use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Util\LocalTime;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
 {
     protected Training $Activity;
@@ -205,5 +207,27 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->assertLessThan(10.0, $this->Activity->getClimbScore());
 
         $this->assertEquals($backupElevations, $this->Activity->getRoute()->getElevationsCorrected());
+    }
+
+    public function testSimpleCalculatedValuesForRunning(): void
+    {
+        $sport = new Sport();
+        $sport->setInternalSportId(SportProfile::RUNNING);
+        $this->Activity->setSport($sport);
+        $this->Activity->setDistance(3.6);
+        $this->Activity->setS(1800);
+        $this->Activity->setCadence(60);
+        $this->Activity->setVerticalOscillation(8);
+
+        $this->Adapter->updateSimpleCalculatedValues();
+
+        $this->assertSame(100, $this->Activity->getStrideLength());
+        $this->assertSame(8, $this->Activity->getVerticalRatio());
+
+        $this->Activity->setCadence(0);
+        $this->Adapter->updateSimpleCalculatedValues();
+
+        $this->assertNull($this->Activity->getStrideLength());
+        $this->assertNull($this->Activity->getVerticalRatio());
     }
 }

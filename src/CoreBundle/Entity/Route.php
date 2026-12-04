@@ -69,17 +69,20 @@ class Route implements AccountRelatedEntityInterface
     ])]
     private int $elevationDown = 0;
 
+    /**
+     * @var list<string>|null
+     */
     #[ORM\Column(name: 'geohashes', type: 'geohash_array', nullable: true)]
     private ?array $geohashes = null;
 
     /**
-     * @var ?array [m]
+     * @var array<int, int|float|null>|null [m]
      */
     #[ORM\Column(name: 'elevations_original', type: 'pipe_array', nullable: true)]
     private ?array $elevationsOriginal = null;
 
     /**
-     * @var ?array [m]
+     * @var array<int, int|float|null>|null [m]
      */
     #[ORM\Column(name: 'elevations_corrected', type: 'pipe_array', nullable: true)]
     private ?array $elevationsCorrected = null;
@@ -253,6 +256,9 @@ class Route implements AccountRelatedEntityInterface
         return $this->altitudeBarometric;
     }
 
+    /**
+     * @param list<string>|null $geohashes
+     */
     public function setGeohashes(?array $geohashes = null): self
     {
         $this->areMinMaxSynchronized = false;
@@ -261,6 +267,9 @@ class Route implements AccountRelatedEntityInterface
         return $this;
     }
 
+    /**
+     * @return list<string>|null
+     */
     public function getGeohashes(): ?array
     {
         return $this->geohashes;
@@ -304,7 +313,7 @@ class Route implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return array [[lat1, lat2, ...], [lng1, lng2, ...]]
+     * @return array{list<float>, list<float>} Latitude and longitude series.
      */
     public function getLatitudesAndLongitudes(): array
     {
@@ -325,18 +334,24 @@ class Route implements AccountRelatedEntityInterface
         return $coordinates;
     }
 
+    /**
+     * @return list<float>
+     */
     public function getLatitudes(): array
     {
         return $this->getLatitudesAndLongitudes()[0];
     }
 
+    /**
+     * @return list<float>
+     */
     public function getLongitudes(): array
     {
         return $this->getLatitudesAndLongitudes()[1];
     }
 
     /**
-     * @param ?array $elevationsOriginal [m]
+     * @param array<int, int|float|null>|null $elevationsOriginal [m]
      */
     public function setElevationsOriginal(?array $elevationsOriginal = null): self
     {
@@ -346,7 +361,7 @@ class Route implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [m]
+     * @return array<int, int|float|null>|null [m]
      */
     public function getElevationsOriginal(): ?array
     {
@@ -354,7 +369,7 @@ class Route implements AccountRelatedEntityInterface
     }
 
     /**
-     * @param ?array $elevationsCorrected [m]
+     * @param array<int, int|float|null>|null $elevationsCorrected [m]
      */
     public function setElevationsCorrected(?array $elevationsCorrected = null): self
     {
@@ -364,7 +379,7 @@ class Route implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [m]
+     * @return array<int, int|float|null>|null [m]
      */
     public function getElevationsCorrected(): ?array
     {
@@ -372,7 +387,7 @@ class Route implements AccountRelatedEntityInterface
     }
 
     /**
-     * @return ?array [m]
+     * @return array<int, int|float|null>|null [m]
      */
     public function getElevations(): ?array
     {
