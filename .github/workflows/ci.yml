@@ -196,9 +196,12 @@ jobs:
 
       - name: Verify clean frontend build
         run: |
-          echo 'f757e63adaa63dda8b5535080d8daad188902aeaa7f9b59e6020e1b64193e4d2  assets/js/vendor/d3-annotation.js' | sha256sum --strict --check
+          echo '90d0524bdeeb5f3b71e835e41ad129bf53fd7cd154614d35c063eb1f98660c46  node_modules/d3-svg-annotation/d3-annotation.js' | sha256sum --strict --check
           node --test tests/shell/d3-annotation-test.js
           npm run build
+          browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          python3 tests/shell/d3-annotation-browser-test.py "$browser" "$RUNNER_TEMP/dependency-audit/annotation"
+          git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map
 
       - name: Audit JavaScript lockfile
         if: ${{ !cancelled() }}
