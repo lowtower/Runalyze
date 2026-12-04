@@ -201,17 +201,7 @@ jobs:
           npm run build
           browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           python3 tests/shell/d3-annotation-browser-test.py "$browser" "$RUNNER_TEMP/dependency-audit/annotation"
-          git diff --stat -- public/assets public/build
-
-      - name: Upload rebuilt frontend bundles
-        uses: actions/upload-artifact@v7
-        with:
-          name: rebuilt-frontend-bundles
-          path: |
-            public/assets/js/scripts.min.js
-            public/assets/js/scripts.min.js.map
-          if-no-files-found: error
-          retention-days: 7
+          git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map
 
       - name: Audit JavaScript lockfile
         if: ${{ !cancelled() }}
