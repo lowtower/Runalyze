@@ -24,16 +24,24 @@ try {
             }]);
         const group = svg.append('g').attr('class', 'annotation-group').call(annotation);
         const node = group.node();
-        const text = node.textContent;
+        const readText = selector => {
+            const element = node.querySelector(selector);
+            if (!element) return '';
+            const spans = [...element.querySelectorAll('tspan')];
+            return (spans.length ? spans.map(span => span.textContent).join(' ') : element.textContent)
+                .replace(/\\s+/g, ' ').trim();
+        };
+        const renderedTitle = readText('.annotation-note-title');
+        const renderedLabel = readText('.annotation-note-label');
         const paths = [...node.querySelectorAll('path')].map(p => p.getAttribute('d'));
-        if (!text.includes(title) || !text.includes('10 km: 40:00') ||
+        if (renderedTitle !== title || renderedLabel !== '10 km: 40:00' ||
             !node.querySelector('.annotation-subject path') ||
             !node.querySelector('.annotation-connector path') ||
             !node.querySelector('.connector-dot') ||
             !paths.length || paths.some(p => !p || /NaN|Infinity|undefined/.test(p))) {
             throw new Error('Missing or invalid annotation SVG: ' + node.outerHTML);
         }
-        results.push({title, text, paths, transform: node.querySelector('.annotation').getAttribute('transform')});
+        results.push({title: renderedTitle, label: renderedLabel, paths, transform: node.querySelector('.annotation').getAttribute('transform')});
     }
     document.getElementById('result').textContent = JSON.stringify({results});
 } catch (error) {
