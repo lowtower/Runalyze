@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Dataset\Keys;
@@ -11,8 +10,6 @@ use Runalyze\Parameter\Application\DataBrowserMode;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Util\LocalTime;
-use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -38,11 +35,9 @@ final class DataBrowserSharedTest extends DatabaseTestCase
     {
         parent::setUp();
 
-        $request = SymfonyRequest::create('/athlete/another-user?user=another-user');
-        $request->attributes->set(SharedAthleteRequest::ACCOUNT_ID_ATTRIBUTE, self::ACCOUNT_ID);
-
-        $requestStack = new RequestStack([$request]);
-        Request::setRequestStack($requestStack);
+        SessionAccountHandler::setAccount([
+            'id' => self::ACCOUNT_ID,
+        ]);
 
         // Statements that the legacy db wrapper rewrites get the id of the shared
         // athlete, the same way a shared-page Frontend request sets it up.
@@ -58,7 +53,6 @@ final class DataBrowserSharedTest extends DatabaseTestCase
     {
         parent::tearDown();
 
-        Request::setRequestStack(new RequestStack());
         SessionAccountHandler::setAccount([
             'id' => 0,
             'username' => 'runalyze',
@@ -123,7 +117,6 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $this->assertStringContainsString('Private column value', $privateCells);
         $this->assertStringContainsString('data-action="privacy"', $privateCells);
 
-        Request::setRequestStack(new RequestStack());
         $publicData = $this->dataBrowser(false)->templateData($this->sharedActivityUrls());
         $publicCells = implode('', array_column($publicData['days'], 'cells_html'));
         $this->assertStringNotContainsString('Private column value', $publicCells);

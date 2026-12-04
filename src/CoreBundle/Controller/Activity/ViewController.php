@@ -123,7 +123,7 @@ class ViewController extends AbstractController
         }
 
         if (! $request->query->get('silent')) {
-            new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+            new Frontend($this->tokenStorage, $this->parameterBag);
 
             $context = new Context($activity->getId(), $activity->getAccount()->getId());
             $view = new TrainingView($context, $shareMenu->links($context, $request));
@@ -174,7 +174,7 @@ class ViewController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
         $context = new Context($id, $account->getId());
 
         if (! $context->hasTrackdata()) {
@@ -221,7 +221,7 @@ class ViewController extends AbstractController
                 ->save($activity);
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, $this->requestStack);
+        new Frontend($this->tokenStorage, $this->parameterBag);
         $context = new Context($id, $account->getId());
 
         if (! $context->hasRoute()) {
