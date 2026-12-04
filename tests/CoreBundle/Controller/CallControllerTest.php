@@ -136,7 +136,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $sportId = 2302;
         $publicId = 2303;
         $privateId = 2304;
-        $time = time();
+        $time = gmmktime(12, 0, 0, 6, 1, 2022);
         $db->beginTransaction();
         try {
             $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
@@ -153,12 +153,13 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://example.test/runalyze';
+            $frontController = $path === '/index.php' ? 'app.php' : 'index.php';
             $page = $this->Client->request($method, $base . $path . '?start=' . ($time - 86400) . '&end=' . ($time + 86400), [
                 'resultsPerPage' => 10,
                 'page' => 1,
             ], server: [
-                'SCRIPT_NAME' => '/runalyze/index.php',
-                'SCRIPT_FILENAME' => '/var/www/public/index.php',
+                'SCRIPT_NAME' => '/runalyze/' . $frontController,
+                'SCRIPT_FILENAME' => '/var/www/public/' . $frontController,
                 'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
             ]);
 
@@ -181,6 +182,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     public static function datasetPages(): iterable
     {
         yield 'activity browser' => ['GET', '/databrowser'];
+        yield 'legacy activity browser route' => ['GET', '/call/call.DataBrowser.display.php'];
+        yield 'dashboard' => ['GET', '/dashboard'];
+        yield 'legacy dashboard fragment' => ['GET', '/index.php'];
         yield 'search results' => ['POST', '/my/search'];
     }
 
