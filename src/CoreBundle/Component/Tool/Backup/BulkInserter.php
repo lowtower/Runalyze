@@ -10,6 +10,9 @@ class BulkInserter
 
     protected \PDOforRunalyze $DB;
 
+    /**
+     * @param list<string> $columns
+     */
     public function __construct(string $tableName, array $columns, int $accountID, string $databasePrefix)
     {
         $this->DB = \DB::getInstance();
@@ -17,6 +20,9 @@ class BulkInserter
         $this->prepareStatement($tableName, $columns, $accountID, $databasePrefix);
     }
 
+    /**
+     * @param list<string> $columns
+     */
     protected function prepareStatement(string $tableName, array $columns, int $accountID, string $databasePrefix): void
     {
         $tableName = str_replace('runalyze_', $databasePrefix, $tableName);
@@ -34,6 +40,7 @@ class BulkInserter
     }
 
     /**
+     * @param list<mixed> $values
      * @return int last inserted ID
      */
     public function insert(array $values): int
