@@ -155,7 +155,7 @@ class SharedController extends AbstractController
                 return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
                     'username' => $username,
                     'hasPublicList' => true,
-                    'plot' => $plotFactory->create($request->query, $athleteUrl),
+                    'plot' => $plotFactory->create($account->getId(), $request->query, $athleteUrl),
                 ]);
             }
 
