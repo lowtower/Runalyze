@@ -22,9 +22,7 @@ destination="$(realpath -e "$4")"
 for directory in "$current" "$root"; do
     [[ "$destination" != "$directory" && "$destination" != "$directory/"* ]] || exit 2
 done
-engine="${RUNALYZE_CONTAINER_ENGINE:-docker}"
-case "$engine" in docker|podman) ;; *) exit 2 ;; esac
-export RUNALYZE_CONTAINER_ENGINE="$engine"
+engine=docker
 
 fail() {
     echo "Deployment refused: $*" >&2
@@ -147,7 +145,7 @@ record() {
 }
 refresh_dependency_gate() {
     local service="$1" status=0
-    # Compose's attached event stream can stay open after a Podman container exits.
+    # Bound dependency startup and wait for the container exit status.
     timeout --kill-after=10s 120s bash -euc '
         engine="$1"
         service="$2"
