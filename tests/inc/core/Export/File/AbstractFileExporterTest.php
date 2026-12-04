@@ -53,7 +53,7 @@ final class AbstractFileExporterTest extends TestCase
 
         $response = $exporter->toResponse();
 
-        $this->assertInstanceOf(Response::class, $response);
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('fixed test file content', $response->getContent());
     }
 

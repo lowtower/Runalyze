@@ -22,7 +22,7 @@ final class GpxTest extends TestCase
         $this->assertStringContainsString('<gpx', $content);
         $this->assertStringContainsString('<trkpt', $content);
 
-        $this->assertInstanceOf(SimpleXMLElement::class, new SimpleXMLElement($content));
+        $this->assertSame('gpx', new SimpleXMLElement($content)->getName());
     }
 
     public function testToResponseReturnsTheSameContentAsCreateFileWithoutDirectDownload(): void
@@ -31,7 +31,7 @@ final class GpxTest extends TestCase
 
         $response = $Exporter->toResponse();
 
-        $this->assertInstanceOf(Response::class, $response);
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertStringContainsString('<gpx', (string) $response->getContent());
         $this->assertStringContainsString('<trkpt', (string) $response->getContent());
         $this->assertSame('application/gpx+xml', $response->headers->get('Content-Type'));

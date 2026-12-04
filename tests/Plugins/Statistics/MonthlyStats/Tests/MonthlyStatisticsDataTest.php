@@ -165,7 +165,6 @@ final class MonthlyStatisticsDataTest extends TestCase
         $data->setValueExtension($this->createStub(ValueExtension::class));
 
         $value = $data->getValue(2023, 5);
-        $this->assertInstanceOf(DisplayableValue::class, $value);
         $this->assertEqualsWithDelta(10.0, $value->getRawValue(), PHP_FLOAT_EPSILON);
         $this->assertSame('', $value->getUnit());
     }
