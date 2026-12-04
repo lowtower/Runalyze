@@ -20,6 +20,18 @@ for path, garmin_enabled in zip(sys.argv[1:], (False, True)):
 
     assert ("worker-garmin" in services) == garmin_enabled
     assert {name for name, service in services.items() if service.get("build")} == {"app"}
+    frontend = services["frontend"]
+    assert frontend["working_dir"] == "/var/www/html"
+    assert frontend["image"] == "docker.io/library/node:22"
+    assert frontend["command"] == [
+        "bash", "-lc",
+        "set -e && npm ci --no-audit --no-fund && npm run build && echo 'Build complete'",
+    ]
+    mounts = {mount["target"]: mount for mount in frontend["volumes"]}
+    assert mounts["/var/www/html"]["type"] == "bind"
+    assert mounts["/var/www/html/node_modules"]["type"] == "volume"
+    assert mounts["/var/www/html/node_modules"]["source"] == "node-modules"
+
     app = services["app"]
     assert app["build"]["target"] == "full"
     assert app["build"]["args"]["APP_ENV"] == "dev"
