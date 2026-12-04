@@ -30,13 +30,13 @@ final readonly class RechenspieleShapePlotSeriesAssembler
      * } $calculated
      * @param array<int, int> $marathonShape
      * @return array{
-     *     atl: array<string, float>,
-     *     ctl: array<string, float>,
-     *     tsb: array<string, float>,
-     *     trimp: array<string, float>,
-     *     vo2max: array<string, float>,
-     *     vo2max_day: array<string, float>,
-     *     marathon_shape: array<string, int>,
+     *     atl: array<int, float>,
+     *     ctl: array<int, float>,
+     *     tsb: array<int, float>,
+     *     trimp: array<int, float>,
+     *     vo2max: array<int, float>,
+     *     vo2max_day: array<int, float>,
+     *     marathon_shape: array<int, int>,
      *     max_atl: int,
      *     max_ctl: int,
      *     max_trimp: float,
