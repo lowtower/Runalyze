@@ -10,6 +10,7 @@ namespace Runalyze\View\Dataset;
 use Runalyze\Dataset\Configuration;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Keys;
+use Runalyze\Model\Sport;
 use Runalyze\View\Tooltip;
 
 /**
@@ -122,7 +123,9 @@ class Table
 
     public function codeForShortLink(Context $context): string
     {
+        $sport = $context->hasSport() ? $context->sport() : new Sport\Entity([]);
+
         return $context->linker()
-            ->codeWithSportIcon(Tooltip::POSITION_RIGHT);
+            ->codeWithSportIcon($sport, Tooltip::POSITION_RIGHT);
     }
 }

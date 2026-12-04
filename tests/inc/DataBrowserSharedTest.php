@@ -5,11 +5,15 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
+use Runalyze\Dataset\Context;
+use Runalyze\Dataset\DefaultConfiguration;
 use Runalyze\Dataset\Keys;
+use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\DataBrowserMode;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Util\LocalTime;
+use Runalyze\View\Dataset\Table;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -238,6 +242,54 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         } finally {
             $options->setValues($previousValues);
         }
+    }
+
+    public function testDatasetMetadataRemainsWithItsContextAcrossAccounts(): void
+    {
+        $factory = new Factory();
+        $factory->clearCache();
+        try {
+            $viewer = $this->metadataContext(self::ACCOUNT_ID, 'Viewer', false);
+
+            $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS)->stringFor($viewer));
+            $this->assertStringContainsString('Viewer shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT)->stringFor($viewer));
+
+            $owner = $this->metadataContext(1, 'Owner', true);
+            $table = new Table(new DefaultConfiguration());
+            $this->assertSame('#Owner tag ', Keys::get(Keys::TAGS)->stringFor($owner));
+            $this->assertSame('Owner shoes', Keys::get(Keys::MAIN_EQUIPMENT)->stringFor($owner));
+            $this->assertStringContainsString('Owner shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT)->stringFor($owner));
+            $this->assertStringContainsString('Owner sport', $table->codeForShortLink($owner));
+            $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS)->stringFor($viewer));
+        } finally {
+            $factory->clearCache();
+        }
+    }
+
+    private function metadataContext(int $accountId, string $prefix, bool $isShared): Context
+    {
+        $this->DB->prepare('INSERT INTO ' . PREFIX . 'equipment_type (accountid, name) VALUES (?, ?)')
+            ->execute([$accountId, 'Shoes']);
+        $equipmentTypeId = (int) $this->DB->lastInsertId();
+
+        $this->DB->prepare('INSERT INTO ' . PREFIX . 'sport (accountid, name, main_equipmenttypeid) VALUES (?, ?, ?)')
+            ->execute([$accountId, $prefix . ' sport', $equipmentTypeId]);
+        $sportId = (int) $this->DB->lastInsertId();
+
+        $this->DB->prepare('INSERT INTO ' . PREFIX . 'equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)')
+            ->execute([$accountId, $equipmentTypeId, $prefix . ' shoes', '']);
+        $equipmentId = (int) $this->DB->lastInsertId();
+
+        $this->DB->prepare('INSERT INTO ' . PREFIX . 'tag (accountid, tag) VALUES (?, ?)')
+            ->execute([$accountId, $prefix . ' tag']);
+        $tagId = (int) $this->DB->lastInsertId();
+
+        return new Context([
+            'sportid' => $sportId,
+            's' => 1800,
+            'concat_equipment' => (string) $equipmentId,
+            'concat_tags' => (string) $tagId,
+        ], $accountId, isShared: $isShared);
     }
 
     private function dataBrowser(bool $showPrivateActivities): DataBrowserShared
