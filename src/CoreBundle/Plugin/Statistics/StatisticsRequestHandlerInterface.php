@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\InputBag;
 interface StatisticsRequestHandlerInterface
 {
     /**
-     * @param InputBag<string|int|float|bool|null> $query
+     * @param InputBag<covariant string|int|float|bool|null> $query
      */
     public function handleRequest(Account $account, Plugin $installation, InputBag $query): void;
 }
