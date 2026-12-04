@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class JsonBackupAnalyzerTest extends \PHPUnit\Framework\TestCase
 {
     public const string CURRENT_VERSION = '4.3.0';
@@ -62,6 +63,9 @@ final class JsonBackupAnalyzerTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($analyzer->fileIsOkay());
         $this->assertTrue($analyzer->versionIsOkay());
+        $this->assertSame([], $analyzer->errors());
+        $this->assertSame(0, $analyzer->count('runalyze_training'));
+        $this->assertSame(0, $analyzer->count('unknown_table'));
     }
 
     public function testVersionExtractionForDefaultInsert(): void

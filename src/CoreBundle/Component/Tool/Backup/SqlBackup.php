@@ -4,7 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
 class SqlBackup extends AbstractBackup
 {
-    protected function startBackup()
+    protected function startBackup(): void
     {
         $this->Writer->addToFile('-- RUNALYZE BACKUP' . "\n");
         $this->Writer->addToFile('-- ' . "\n");
@@ -12,7 +12,10 @@ class SqlBackup extends AbstractBackup
         $this->Writer->addToFile('-- Version: ' . $this->RunalyzeVersion . "\n\n");
     }
 
-    protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement)
+    /**
+     * @param list<array<array-key, mixed>> $columnInfo
+     */
+    protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement): void
     {
         while ($row = $statement->fetch(\PDO::FETCH_NUM)) {
             $values = '';

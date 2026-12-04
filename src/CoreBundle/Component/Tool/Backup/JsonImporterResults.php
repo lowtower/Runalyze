@@ -4,6 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
 class JsonImporterResults
 {
+    /**
+     * @var array<string, array{update: int, delete: int, insert: int}>
+     */
     protected array $Results = [];
 
     public function addUpdates(string $tableName, int $counter): void
@@ -22,7 +25,7 @@ class JsonImporterResults
     }
 
     /**
-     * Increase internal counter
+     * @param 'update'|'delete'|'insert' $key
      */
     protected function add(string $tableName, int $counter, string $key): void
     {
@@ -36,7 +39,7 @@ class JsonImporterResults
     }
 
     /**
-     * Get internal counter
+     * @param 'update'|'delete'|'insert' $key
      */
     protected function get(string $tableName, string $key): int
     {
