@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkRouteNameEvaluationCommand;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
+use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
@@ -298,6 +299,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(AccountMailer::class);
 
     $services->set(Registration::class);
+
+    $services->set(SearchFormOptions::class);
 
     $services->set(LegacyCache::class)
         ->arg('$path', '%app.data_directory%');
