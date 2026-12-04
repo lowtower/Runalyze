@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4cec3a30d32b8d54f9aaa9e94c1a49be",
+    "content-hash": "37620ab3a5f84d5bea20fbc55f38df60",
     "packages": [
         {
             "name": "beberlei/doctrineextensions",
@@ -2813,7 +2813,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_age-grade.git",
-                "reference": "v2.2.0"
+                "reference": "e1ae8f3e9ad928e3c7a8518a8b6a8c6d5d3cffe8"
             },
             "type": "library"
         },
@@ -2823,7 +2823,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_common.git",
-                "reference": "v4.3.0"
+                "reference": "4f2bcce87222beb6e2a69602c6fc05ca979236d4"
             },
             "type": "library"
         },
@@ -2833,7 +2833,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_dem-reader.git",
-                "reference": "v1.2.0"
+                "reference": "764b808267dad0ce8c2ac07ef18209855944975f"
             },
             "type": "library"
         },
@@ -2843,7 +2843,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_devices.git",
-                "reference": "v0.5.31"
+                "reference": "84733e5461d80a96fd50bc895bb50121d783ef1e"
             },
             "type": "library"
         },
@@ -2853,7 +2853,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_glossary.git",
-                "reference": "main"
+                "reference": "6be0795abef6d0561e6c1afe41f023d05cf72293"
             },
             "type": "library"
         },
@@ -2863,7 +2863,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/GpxTrackPoster.git",
-                "reference": "runalyze"
+                "reference": "289d51e5fe3daccf2f65a3c2f0ba8a6f49b96930"
             },
             "type": "library"
         },
@@ -2873,7 +2873,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_translations.git",
-                "reference": "main"
+                "reference": "e8804535c43953bf1b9303b9f9984f49f1ae8759"
             },
             "type": "library"
         },
