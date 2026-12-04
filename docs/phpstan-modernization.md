@@ -38,7 +38,7 @@ docker compose exec -T app composer cache:dev:warmup
 docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-src-level-6.neon --error-format=json --no-progress > phpstan-src-level-6.json
 ```
 
-The CI inventory is initially diagnostic only and publishes the JSON artifact `phpstan-src-level-6-inventory`. Both level 5 checks remain required. The dedicated scope deliberately does not inherit the production baseline: existing level 5 findings in `src/` must be classified alongside newly exposed level 6 findings, not hidden. Promote clean scopes to required checks after resolving their findings.
+The CI check is required and publishes the JSON artifact `phpstan-src-level-6-inventory` on success or failure. Both level 5 checks remain required. The initial 394 findings were reduced to zero, confirmed by [CI run 47442374063](https://github.com/lowtower/Runalyze/actions/runs/47442374063). The dedicated scope deliberately does not inherit the production baseline: existing level 5 findings in `src/` must be classified alongside newly exposed level 6 findings, not hidden. Promote clean scopes to required checks after resolving their findings.
 
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. A scoped configuration must not inherit unrelated baseline entries without accounting for unmatched diagnostics. Keep the existing global check active. Raise the global minimum only once all scopes pass the next level.
 
@@ -50,7 +50,7 @@ Classify findings, resolve them using native types, precise PHPDoc and existing 
 | lib/ | Yes | Not assessed | Not assessed |
 | plugins/ | Yes | Not assessed | Not assessed |
 | public/ | Yes | Not assessed | Not assessed |
-| src/ | Yes | Diagnostic inventory | Not assessed |
+| src/ | Yes | Required | Not assessed |
 | tests/ | Yes | Not assessed | Not assessed |
 | migrations/ (verify contents) | No | Not assessed | Not assessed |
 | Other first-party PHP entry points | Inventory required | Not assessed | Not assessed |

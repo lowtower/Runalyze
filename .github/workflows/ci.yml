@@ -134,10 +134,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      # Diagnostic only while the src/ level 6 inventory is being resolved (#517).
-      - name: PHPStan src inventory (level 6)
+      # Required baseline-free src analysis (#517).
+      - name: PHPStan src (level 6)
         id: phpstan-src-level-6
-        continue-on-error: true
         run: |
           set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-src-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-src-level-6.json"
