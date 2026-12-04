@@ -24,10 +24,9 @@ services:
     mem_limit: 2g
     mem_reservation: 1g
     stop_grace_period: 60s
-    # Frontend build: plain npm + esbuild (see scripts/build-js.js and
-    # scripts/build-styles.js). Bower is gone; the vendor files in
-    # public/vendor are committed to the repository now.
-    command: ["bash", "-lc", "set -e && npm install && npm run build && echo 'Build complete'"]
+    # Build the legacy bundles and the Vite/Reprise entry from the locked npm graph.
+    # Override the command with npm run dev for the Vite development server.
+    command: ["bash", "-lc", "set -e && npm ci --no-audit --no-fund && npm run build && echo 'Build complete'"]
     stdin_open: true
     tty: true
 
