@@ -1,4 +1,4 @@
-"""Compare the race chart's annotation contract in a real browser."""
+"""Verify the race chart annotation contract in a real browser."""
 import json
 import subprocess
 import sys
@@ -98,11 +98,13 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        legacy = render(browser, ROOT / "assets/js/vendor/d3-annotation.js", directory, "legacy", output)
         candidate = render(browser, ROOT / "node_modules/d3-svg-annotation/d3-annotation.js", directory, "candidate", output)
-        if legacy != candidate:
-            raise AssertionError("Rendered annotation contract differs; review SVG evidence before migration")
-    print("Both chart annotation scenarios render identically in Chromium.")
+        for result, x, y, dx, dy in zip(candidate["results"], [100, 600], [40, 160], [0.1, -0.1], [30, -30], strict=True):
+            if result["transform"] != f"translate({x}, {y})":
+                raise AssertionError(result)
+            if result["paths"][0] != f"M0,0L{dx},{dy}" or result["paths"][2] != f"M{10-x},0L{790-x},0":
+                raise AssertionError(result)
+    print("Both chart annotation scenarios passed in Chromium.")
 
 
 if __name__ == "__main__":

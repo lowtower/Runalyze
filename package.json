@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "d3-scale-chromatic": "^3.1.1",
+    "d3-svg-annotation": "2.5.1",
     "jquery": "3.6.4"
   },
   "devDependencies": {

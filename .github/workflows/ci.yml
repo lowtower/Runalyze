@@ -118,53 +118,6 @@ jobs:
       - name: TwigCS
         run: composer twig:lint
 
-  qualify-d3-annotation:
-    name: Qualify D3 annotation 2.5.1 compatibility
-    if: github.event_name == 'pull_request' && github.head_ref == 'refactor/qualify-d3-annotation-npm'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Generate and verify candidate lockfile
-        run: |
-          set -euo pipefail
-          output="$RUNNER_TEMP/annotation-qualification"
-          mkdir -p "$output"
-          npm install --package-lock-only --save-exact --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org/ d3-svg-annotation@2.5.1
-          cp package.json package-lock.json "$output/"
-          npm ci --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org/
-          node -e 'require("node:assert/strict").equal(require("d3-svg-annotation/package.json").version, "2.5.1")'
-          echo '90d0524bdeeb5f3b71e835e41ad129bf53fd7cd154614d35c063eb1f98660c46  node_modules/d3-svg-annotation/d3-annotation.js' | sha256sum --strict --check
-          sha256sum assets/js/vendor/d3-annotation.js node_modules/d3-svg-annotation/d3-annotation.js > "$output/source-hashes.txt"
-          npm audit --include=dev --audit-level=low --ignore-scripts --json > "$output/npm-audit.json"
-
-      - name: Compare SVG rendering in Chromium
-        run: |
-          set -euo pipefail
-          browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          python3 tests/shell/d3-annotation-browser-test.py "$browser" "$RUNNER_TEMP/annotation-qualification"
-
-      - name: Test candidate API and full frontend build
-        run: |
-          D3_ANNOTATION_PATH=node_modules/d3-svg-annotation/d3-annotation.js node --test tests/shell/d3-annotation-test.js
-          python3 scripts/prepare-d3-annotation-build.py
-          cp scripts/build-js.js "$RUNNER_TEMP/annotation-qualification/"
-          npm run build
-          git diff --stat -- public/assets public/build
-
-      - name: Upload qualification evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: d3-annotation-qualification
-          path: ${{ runner.temp }}/annotation-qualification/
-          if-no-files-found: warn
-          retention-days: 7
-
   dependency-audit:
     name: Dependency audit (Composer and npm)
     runs-on: ubuntu-24.04
@@ -227,9 +180,22 @@ jobs:
 
       - name: Verify clean frontend build
         run: |
-          echo 'f757e63adaa63dda8b5535080d8daad188902aeaa7f9b59e6020e1b64193e4d2  assets/js/vendor/d3-annotation.js' | sha256sum --strict --check
+          echo '90d0524bdeeb5f3b71e835e41ad129bf53fd7cd154614d35c063eb1f98660c46  node_modules/d3-svg-annotation/d3-annotation.js' | sha256sum --strict --check
           node --test tests/shell/d3-annotation-test.js
           npm run build
+          browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          python3 tests/shell/d3-annotation-browser-test.py "$browser" "$RUNNER_TEMP/dependency-audit/annotation"
+          git diff --stat -- public/assets public/build
+
+      - name: Upload rebuilt frontend bundles
+        uses: actions/upload-artifact@v7
+        with:
+          name: rebuilt-frontend-bundles
+          path: |
+            public/assets/js/scripts.min.js
+            public/assets/js/scripts.min.js.map
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Audit JavaScript lockfile
         if: ${{ !cancelled() }}
