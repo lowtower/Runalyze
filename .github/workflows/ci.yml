@@ -118,6 +118,48 @@ jobs:
       - name: TwigCS
         run: composer twig:lint
 
+  qualify-d3-annotation:
+    name: Qualify missing D3 annotation npm release
+    if: github.event_name == 'pull_request' && github.head_ref == 'refactor/qualify-d3-annotation-npm'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Compare original annotation distribution with npm releases
+        run: python3 scripts/qualify-d3-annotation.py "$RUNNER_TEMP/annotation-qualification"
+
+      - name: Generate and verify candidate lockfile
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/annotation-qualification"
+          version="$(cat "$output/matched-version.txt")"
+          npm install --package-lock-only --save-exact --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org/ "d3-svg-annotation@$version"
+          cp package.json package-lock.json "$output/"
+          npm ci --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org/
+          python3 -c 'import hashlib,json,os; from pathlib import Path; p=Path(os.environ["RUNNER_TEMP"])/"annotation-qualification"/"annotation-qualification.json"; expected=json.loads(p.read_text())["original"]["sha256"]; actual=hashlib.sha256(Path("node_modules/d3-svg-annotation/d3-annotation.js").read_bytes()).hexdigest(); assert actual==expected, (actual,expected)'
+          python3 scripts/prepare-d3-annotation-build.py
+          cp scripts/build-js.js "$output/"
+          git diff -- package.json package-lock.json scripts/build-js.js
+
+      - name: Test D3 annotation compatibility and clean frontend build
+        run: |
+          D3_ANNOTATION_PATH=node_modules/d3-svg-annotation/d3-annotation.js node --test tests/shell/d3-annotation-test.js
+          npm run build
+          git diff --stat -- public/assets public/build
+
+      - name: Upload qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: d3-annotation-qualification
+          path: ${{ runner.temp }}/annotation-qualification/
+          if-no-files-found: warn
+          retention-days: 7
+
   dependency-audit:
     name: Dependency audit (Composer and npm)
     runs-on: ubuntu-24.04
