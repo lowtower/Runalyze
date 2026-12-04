@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 
 #[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class GeneratePosterTest extends TestCase
 {
     private TrainingRepository&MockObject $trainingRepositoryMock;
