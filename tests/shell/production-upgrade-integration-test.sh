@@ -100,9 +100,6 @@ final class Version20990101000001 extends AbstractMigration
 PHP
 
 build_options=(--network none --pull=false)
-    # OCI image configuration cannot represent Docker HEALTHCHECK metadata.
-    build_options+=(--format docker)
-fi
 
 for target in app worker worker-poster worker-garmin; do
     printf 'FROM %s%s:%s\nLABEL org.runalyze.test.release=upgrade\nCOPY Version20990101000000.php /var/www/html/migrations/\n' "$image_prefix" "$target" "$tag" > "$temporary/build/Dockerfile"
