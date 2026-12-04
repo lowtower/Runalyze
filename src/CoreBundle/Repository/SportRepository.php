@@ -88,6 +88,9 @@ class SportRepository extends ServiceEntityRepository
         return $requestedSport;
     }
 
+    /**
+     * @param array<int|numeric-string> $sportIds
+     */
     public function findEquipmentCategoryIdsFor(array $sportIds): mixed
     {
         // TODO: this query results in two joins with one of them being useless
@@ -103,7 +106,7 @@ class SportRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return array internal sport ids
+     * @return list<int|numeric-string> internal sport ids
      */
     public function getUsedInternalSportIdsFor(Account $account): array
     {
@@ -123,6 +126,9 @@ class SportRepository extends ServiceEntityRepository
         return ! $this->findInternalIdFor($internalTypeId, $account) instanceof Sport;
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function getFreeInternalTypes(Account $account): array
     {
         $allTypes = array_flip(SportProfile::getChoices());
@@ -142,6 +148,7 @@ class SportRepository extends ServiceEntityRepository
 
     /**
      * @param bool $raw if enabled, raw array data is returned
+     * @return SportStatistics|list<array{0: Sport, num: int|numeric-string, count_distance: int|numeric-string|null, distance: float|int|numeric-string|null, time_in_s: float|int|numeric-string|null}>
      */
     public function getSportStatisticsSince(?int $timestamp, Account $account, bool $raw = false): SportStatistics|array
     {

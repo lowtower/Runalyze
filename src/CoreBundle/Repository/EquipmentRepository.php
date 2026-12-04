@@ -46,6 +46,7 @@ class EquipmentRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param string|string[] $equipmentName
      * @return Equipment[]
      */
     public function findForName(string|array $equipmentName, Account $account): array
