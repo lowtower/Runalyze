@@ -17,9 +17,11 @@ docker compose exec -T app composer cache:test:warmup
 docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-tests.neon --error-format=json --no-progress > phpstan-tests.json
 ```
 
-The temporary `phpstan-tests.neon` configuration shares the existing analysis settings via `phpstan-common.neon` but does not load the production baseline. It uses the compiled Symfony test container so that test-only services such as `test.client` can be resolved without executing the PHPUnit bootstrap. The required `composer analyse` check retains its existing paths, level and baseline. The CI QA job runs a non-blocking test inventory and uploads its JSON output even when findings are present; inspect the report and distinguish analysis failures from code findings. Do not treat a green QA job as proof that the test inventory is clean.
+The dedicated `phpstan-tests.neon` configuration shares the existing analysis settings via `phpstan-common.neon` but does not load the production baseline. It uses the compiled Symfony test container so that test-only services such as `test.client` can be resolved without executing the PHPUnit bootstrap. The required `composer analyse` check retains its existing paths, level and baseline. The CI QA job requires the test analysis to pass at level 5 and uploads its JSON output even when findings are present. Inspect the report to distinguish analysis failures from code findings. The separate configuration allows the test container to be used without changing the production analysis.
 
-The PHPUnit extension is already installed. Do not execute `tests/bootstrap.php` as a PHPStan bootstrap: it initializes the kernel, writes to the test database and clears caches. Resolve missing symbols using the existing autoloading, static discovery or analysis-only constants where justified. Fix findings in small batches, rerun affected tests, and enable `tests/` in the required configuration when green. Remove the temporary inventory step and configuration when no longer needed.
+The PHPUnit extension is already installed. Do not execute `tests/bootstrap.php` as a PHPStan bootstrap: it initializes the kernel, writes to the test database and clears caches. Resolve missing symbols using the existing autoloading, static discovery or analysis-only constants where justified. Fix findings in small batches and rerun affected tests. Keep both production and test analysis required in CI.
+
+The initial inventory of 165 findings was reduced to zero, confirmed by [CI run 47355515062](https://github.com/lowtower/Runalyze/actions/runs/47355515062).
 
 ## Raise levels incrementally
 
@@ -40,7 +42,7 @@ Classify findings, resolve them using native types, precise PHPDoc and existing 
 | plugins/ | Yes | Not assessed | Not assessed |
 | public/ | Yes | Not assessed | Not assessed |
 | src/ | Yes | Not assessed | Not assessed |
-| tests/ | No | Not assessed | Not assessed |
+| tests/ | Yes | Not assessed | Not assessed |
 | migrations/ (verify contents) | No | Not assessed | Not assessed |
 | Other first-party PHP entry points | Inventory required | Not assessed | Not assessed |
 
