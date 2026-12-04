@@ -71,6 +71,9 @@ class FileImporter implements LoggerAwareInterface
         }
     }
 
+    /**
+     * @return list<string>
+     */
     public function getSupportedFileExtensions(): array
     {
         return array_merge(
@@ -80,6 +83,9 @@ class FileImporter implements LoggerAwareInterface
         );
     }
 
+    /**
+     * @param string[] $fileNames
+     */
     public function importFiles(array $fileNames): FileImportResultCollection
     {
         $this->ConverterExceptions = [];
@@ -136,6 +142,9 @@ class FileImporter implements LoggerAwareInterface
         }
     }
 
+    /**
+     * @param array<int, int> $matchingIndices
+     */
     protected function mergeResultsOfRelatedHrmAndGpx(FileImportResultCollection $results, array $matchingIndices): void
     {
         foreach ($matchingIndices as $firstIndex => $secondIndex) {
