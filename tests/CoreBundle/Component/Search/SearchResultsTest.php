@@ -87,4 +87,34 @@ final class SearchResultsTest extends DatabaseTestCase
         $filters['opt']['pace'] = 'gt';
         $this->assertSame([$slower], new SearchResults($configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
     }
+
+    public function testVo2maxFilterAndSortUseTheAccountConfiguration(): void
+    {
+        $sportId = 765432;
+        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`, `vo2max`, `vo2max_with_elevation`) VALUES (?, ?, ?, 1500, 5, ?, ?)');
+        $ids = [];
+        foreach ([[45, 55], [52, 0], [39, 60]] as $i => [$vo2max, $withElevation]) {
+            $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000 + $i, $vo2max, $withElevation]);
+            $ids[] = (int) $this->DB->lastInsertId();
+        }
+
+        $configuration = new RunalyzeConfigurationList();
+        $configuration->mergeWith([
+            'vo2max.VO2MAX_MANUAL_CORRECTOR' => '1.25',
+            'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
+        ]);
+
+        $results = new SearchResults($configuration, self::ACCOUNT_ID, [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportId,
+            'vo2max' => '50',
+            'opt' => [
+                'vo2max' => 'ge',
+            ],
+            'search-sort-by' => 'vo2max',
+        ]);
+
+        $this->assertSame([$ids[0], $ids[1]], $results->getIdsForMultiEditor());
+    }
 }
