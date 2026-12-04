@@ -124,6 +124,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
+          composer cache:test:warmup
           vendor/bin/phpstan analyse --configuration=phpstan-tests.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-tests.json"
 
       - name: Upload PHPStan test inventory
