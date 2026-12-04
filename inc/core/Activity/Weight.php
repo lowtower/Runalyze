@@ -62,7 +62,7 @@ class Weight implements ValueInterface
     }
 
     /**
-     * @param float $weight [kg]
+     * @param float|string $weight [kg]
      */
     public function set(mixed $weight): self
     {

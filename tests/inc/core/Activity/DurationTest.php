@@ -170,6 +170,7 @@ final class DurationTest extends \PHPUnit\Framework\TestCase
     {
         $this->expectException(\TypeError::class);
 
+        // @phpstan-ignore argument.type (Intentionally invalid input to verify runtime validation.)
         new Duration([1, 2, 3]);
     }
 
@@ -177,6 +178,7 @@ final class DurationTest extends \PHPUnit\Framework\TestCase
     {
         $this->expectException(\TypeError::class);
 
+        // @phpstan-ignore argument.type (Intentionally invalid input to verify runtime validation.)
         new Duration(null);
     }
 
@@ -184,6 +186,7 @@ final class DurationTest extends \PHPUnit\Framework\TestCase
     {
         $this->expectException(\TypeError::class);
 
+        // @phpstan-ignore argument.type (Intentionally invalid input to verify runtime validation.)
         Duration::format([1, 2, 3]);
     }
 
