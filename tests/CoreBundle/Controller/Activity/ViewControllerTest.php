@@ -148,7 +148,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
-    public function testActivityUsesTheOwnersTitleAndTheSignedInAccountsNavigation(): void
+    public function testActivityUsesTheOwnersMetadataAndTheSignedInAccountsNavigation(): void
     {
         $owner = $this->registerUniqueAccount();
         $viewer = $this->getEntityManager()->getRepository(Account::class)->find($this->Account->getId());
@@ -161,18 +161,39 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $id = $activity->getId();
+        $ownerId = $owner->getId();
+        $sportId = $activity->getSport()->getId();
+        $factory = new Factory($ownerId);
         $db = DB::getInstance();
         $db->beginTransaction();
         try {
+            $db->prepare('INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)')
+                ->execute([$ownerId, $owner->getUsername(), $owner->getMail()]);
             $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$activity->getSport()->getId(), $owner->getId(), 'Owner running']);
+                ->execute([$sportId, $ownerId, 'Owner running']);
             $db->prepare('INSERT INTO ' . PREFIX . 'type (accountid, sportid, name) VALUES (?, ?, ?)')
-                ->execute([$owner->getId(), $activity->getSport()->getId(), 'Owner intervals']);
+                ->execute([$ownerId, $sportId, 'Owner intervals']);
             $typeId = (int) $db->lastInsertId();
 
             $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, typeid, title, s, distance, is_public) VALUES (?, ?, ?, ?, ?, ?, 1800, 5, 1)')
-                ->execute([$id, $owner->getId(), $activity->getSport()->getId(), $activity->getTime(), $typeId, 'Morning run']);
-            unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
+                ->execute([$id, $ownerId, $sportId, $activity->getTime(), $typeId, 'Morning run']);
+            $db->prepare('INSERT INTO ' . PREFIX . 'equipment_type (accountid, name) VALUES (?, ?)')
+                ->execute([$ownerId, '<Shoes>']);
+            $equipmentTypeId = (int) $db->lastInsertId();
+
+            $db->prepare('INSERT INTO ' . PREFIX . 'equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)')
+                ->execute([$ownerId, $equipmentTypeId, 'Road <2026>', '']);
+            $equipmentId = (int) $db->lastInsertId();
+            $db->prepare('INSERT INTO ' . PREFIX . 'activity_equipment (activityid, equipmentid) VALUES (?, ?)')
+                ->execute([$id, $equipmentId]);
+
+            $db->prepare('INSERT INTO ' . PREFIX . 'tag (accountid, tag) VALUES (?, ?)')
+                ->execute([$ownerId, 'Run & walk']);
+            $tagId = (int) $db->lastInsertId();
+            $db->prepare('INSERT INTO ' . PREFIX . 'activity_tag (activityid, tagid) VALUES (?, ?)')
+                ->execute([$id, $tagId]);
+
+            $factory->clearCache();
             Cache::delete('training' . $id);
 
             $this->loginClient($this->Client, $viewer, 'default');
@@ -180,12 +201,16 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('Owner intervals: Morning run', $page->filter('.panel-heading h1')->text());
+            $equipmentLink = $page->filter('.boxed-value a[href*="equipmentid"]');
+            $this->assertSame('Road <2026>', $equipmentLink->text());
+            $this->assertSame('<Shoes>', $equipmentLink->closest('.boxed-value')->nextAll()->first()->text());
+            $this->assertSame('#Run & walk', $page->filter('.boxed-value a[href*="tagid"]')->text());
             $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $previous->getId() . '"] .fa-chevron-left'));
             $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
             $this->assertCount(0, $page->filter('.panel-heading a[href="activity/' . $ownersPrivateActivity->getId() . '"]'));
         } finally {
             $db->rollBack();
-            unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
+            $factory->clearCache();
             Cache::delete('training' . $id);
         }
     }
