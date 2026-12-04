@@ -10,7 +10,6 @@ namespace Runalyze\Export\File;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Util\LocalTime;
-use SessionAccountHandler;
 
 /**
  * Create exporter for fitlog files
@@ -80,10 +79,6 @@ class Fitlog extends AbstractFileExporter
 
     protected function setGeneralInfo()
     {
-        if (SessionAccountHandler::getName() !== '') {
-            $this->XML->AthleteLog->Athlete->addAttribute('Name', SessionAccountHandler::getName());
-        }
-
         $this->Activity->addAttribute('StartTime', $this->timeToString($this->Context->activity()->timestamp()));
 
         $this->Activity->Duration->addAttribute('TotalSeconds', (string) $this->Context->activity()->duration());

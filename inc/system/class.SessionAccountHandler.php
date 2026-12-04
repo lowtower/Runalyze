@@ -71,18 +71,6 @@ class SessionAccountHandler
     }
 
     /**
-     * Get name of current user
-     */
-    public static function getName(): string
-    {
-        if (! isset(self::$Account['name'])) {
-            return '';
-        }
-
-        return self::$Account['name'];
-    }
-
-    /**
      * Get users gender
      */
     public static function getGender(): mixed
