@@ -148,6 +148,41 @@ final class SearchResultsTest extends DatabaseTestCase
         yield 'array input' => [['ASC'], false];
     }
 
+    /**
+     * @param list<string>|string|null $sortBy
+     * @param list<int> $expected
+     */
+    #[DataProvider('sortFields')]
+    public function testSortFieldControlsOrderAndExcludedValues(string|array|null $sortBy, array $expected): void
+    {
+        $sportId = 765432;
+        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`, `temperature`) VALUES (?, ?, ?, ?, ?, ?)');
+        $ids = [];
+        foreach ([[1400, 5, null], [900, 3, 11], [600, 0, 20]] as $i => [$duration, $distance, $temperature]) {
+            $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000 + $i, $duration, $distance, $temperature]);
+            $ids[] = (int) $this->DB->lastInsertId();
+        }
+
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportId,
+            'search-sort-by' => $sortBy,
+        ]);
+
+        $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
+    }
+
+    public static function sortFields(): iterable
+    {
+        yield 'distance excludes zero' => ['distance', [0, 1]];
+        yield 'temperature excludes null' => ['temperature', [2, 1]];
+        yield 'pace excludes zero distance' => ['pace', [1, 0]];
+        yield 'missing field defaults to time' => [null, [2, 1, 0]];
+        yield 'unknown field defaults to time' => ['unknown', [2, 1, 0]];
+        yield 'array defaults to time' => [['distance'], [2, 1, 0]];
+    }
+
     public function testVo2maxFilterAndSortUseTheAccountConfiguration(): void
     {
         $sportId = 765432;
