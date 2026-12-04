@@ -15,6 +15,9 @@ class TemplateBasedMessage implements MessageInterface
 
     protected string $TemplateName;
 
+    /**
+     * @var array<string, mixed>|null
+     */
     protected ?array $TemplateContent = null;
 
     /**
@@ -70,7 +73,7 @@ class TemplateBasedMessage implements MessageInterface
         return $this->TemplateContent['link'] ?? '';
     }
 
-    protected function loadTemplateIfNotDoneYet()
+    protected function loadTemplateIfNotDoneYet(): void
     {
         $this->TemplateContent ??= Yaml::parse(file_get_contents(__DIR__ . '/' . self::BASE_PATH . $this->TemplateName));
     }
