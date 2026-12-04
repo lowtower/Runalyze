@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 
 use Runalyze\Util\Time;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class: HTML
@@ -69,7 +70,7 @@ class HTML
      * @param int $fixedWidth Fixed width for every month-td in percent [set '0' for no fixed width]
      * @param int $emptyTDs Number of empty td before the month-td
      */
-    public static function monthTR(int $fixedWidth = 0, int $emptyTDs = 1, string $tag = 'td', bool $withTotal = false): string
+    public static function monthTR(TranslatorInterface $translator, int $fixedWidth = 0, int $emptyTDs = 1, string $tag = 'td', bool $withTotal = false): string
     {
         $width = ($fixedWidth > 0) ? ' width="' . $fixedWidth . '%"' : '';
         $html = '<tr class="b">';
@@ -79,11 +80,11 @@ class HTML
         }
 
         for ($m = 1; $m <= 12; $m++) {
-            $html .= '<' . $tag . $width . '>' . Time::month("{$m}", true) . '</' . $tag . '>';
+            $html .= '<' . $tag . $width . '>' . Time::month($translator, "{$m}", true) . '</' . $tag . '>';
         }
 
         if ($withTotal) {
-            $html .= '<' . $tag . $width . '>' . __('Total') . '</' . $tag . '>';
+            $html .= '<' . $tag . $width . '>' . $translator->trans('Total') . '</' . $tag . '>';
         }
 
         return $html . '</tr>';
@@ -95,7 +96,7 @@ class HTML
      * @param int $emptyTDs Number of empty td before the year-td
      * @param bool $withTotal add last column for 'total'
      */
-    public static function yearTR(int $fixedWidth = 0, int $emptyTDs = 1, string $tag = 'td', bool $withTotal = false): string
+    public static function yearTR(TranslatorInterface $translator, int $fixedWidth = 0, int $emptyTDs = 1, string $tag = 'td', bool $withTotal = false): string
     {
         $year = date('Y');
         $width = ($fixedWidth > 0) ? ' width="' . $fixedWidth . '%"' : '';
@@ -110,7 +111,7 @@ class HTML
         }
 
         if ($withTotal) {
-            $html .= '<' . $tag . $width . '>' . __('Total') . '</' . $tag . '>';
+            $html .= '<' . $tag . $width . '>' . $translator->trans('Total') . '</' . $tag . '>';
         }
 
         return $html . '</tr>';

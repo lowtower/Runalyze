@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Cadence;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Cadence unit
  *
@@ -17,6 +20,14 @@ namespace Runalyze\Data\Cadence;
  */
 class Unit
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
     public const int GENERAL = 1;
 
     public const int RUNNING = 2;
@@ -39,8 +50,8 @@ class Unit
     public function get(int $identifier, int $value = 0): AbstractCadence
     {
         return match ($identifier) {
-            self::RUNNING => new Running($value),
-            default => new General($value),
+            self::RUNNING => new Running($value, $this->translator),
+            default => new General($value, $this->translator),
         };
     }
 }

@@ -4,8 +4,11 @@ namespace Runalyze\Export\File;
 
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Runalyze\View\Activity\Context;
 use SimpleXMLElement;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Create exporter for gpx files
@@ -15,6 +18,16 @@ use SimpleXMLElement;
  */
 class Gpx extends AbstractFileExporter
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected SimpleXMLElement $XML;
 
     protected SimpleXMLElement $Track;
@@ -62,7 +75,7 @@ class Gpx extends AbstractFileExporter
         $Starttime = $this->Context->activity()
             ->timestamp();
 
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
+        $Trackdata = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
         $Route = new Route\Loop($this->Context->route());
 
         $hasElevation = $this->Context->route()

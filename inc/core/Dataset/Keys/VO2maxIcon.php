@@ -16,7 +16,7 @@ class VO2maxIcon extends AbstractKey
 
     public function column(): string
     {
-        if (\Runalyze\Configuration::VO2max()->useElevationCorrection()) {
+        if (\Runalyze\Configuration::VO2max($this->translator)->useElevationCorrection()) {
             return 'vo2max_with_elevation';
         }
 
@@ -28,7 +28,7 @@ class VO2maxIcon extends AbstractKey
      */
     public function label(): string
     {
-        return __('Effective VO<sub>2</sub>max icon');
+        return $this->translator->trans('Effective VO<sub>2</sub>max icon');
     }
 
     /**
@@ -44,7 +44,7 @@ class VO2maxIcon extends AbstractKey
      */
     public function description(): string
     {
-        $text = __(
+        $text = $this->translator->trans(
             'Each VO<sub>2</sub>max value of an activity is marked with an arrow '
                 . 'to show if the value is (much) higher than your current shape, '
                 . 'equal to it or (much) lower:'

@@ -8,9 +8,11 @@
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Configuration;
 use Runalyze\Timezone;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Frontend class for setting up everything
@@ -29,6 +31,8 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
  */
 class Frontend
 {
+    private readonly TranslatorInterface $translator;
+
     /**
      * Constructing a new Frontend sets up the legacy environment: constants,
      * database connection, session and cache. It does not produce any output;
@@ -42,8 +46,12 @@ class Frontend
     public function __construct(
         protected ?TokenStorageInterface $symfonyToken = null,
         protected ?ParameterBagInterface $parameterBag = null,
-        protected bool $isSharedPage = false
+        protected bool $isSharedPage = false,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        TranslatorRegistry::set($this->translator);
+
         $this->initSystem();
         $this->defineConsts();
     }
@@ -141,7 +149,7 @@ class Frontend
 
         Configuration::loadAll(readOnly: $this->isSharedPage);
 
-        \Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector::setGlobalFactor(Configuration::Data()->vo2maxCorrectionFactor());
+        \Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector::setGlobalFactor(Configuration::Data($this->translator)->vo2maxCorrectionFactor());
 
         require_once FRONTEND_PATH . 'class.Helper.php';
     }

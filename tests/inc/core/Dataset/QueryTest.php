@@ -22,7 +22,7 @@ final class QueryTest extends TestCase
         $this->PDO = DB::getInstance();
         $this->PDO->beginTransaction();
 
-        $this->Query = new Query(new DefaultConfiguration(), $this->PDO, 1);
+        $this->Query = new Query(new DefaultConfiguration(new \Runalyze\Tests\Fake\FakeTranslator()), $this->PDO, 1, new \Runalyze\Tests\Fake\FakeTranslator());
         $this->Running = \Runalyze\Configuration::General()->runningSport();
     }
 

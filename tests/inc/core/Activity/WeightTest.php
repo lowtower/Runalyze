@@ -68,8 +68,8 @@ final class WeightTest extends \PHPUnit\Framework\TestCase
 
     public function testStaticMethod(): void
     {
-        Configuration::General()->weightUnit()->set(WeightUnit::KG);
-        $unit = '&nbsp;' . Configuration::General()->weightUnit()->unit();
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weightUnit()->set(WeightUnit::KG);
+        $unit = '&nbsp;' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weightUnit()->unit();
 
         $this->assertSame('10.0' . $unit, Weight::format(10, true, 1));
         $this->assertSame('12.346' . $unit, Weight::format(12.3456, true, 3));

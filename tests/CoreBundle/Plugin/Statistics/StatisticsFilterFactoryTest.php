@@ -24,7 +24,7 @@ final class StatisticsFilterFactoryTest extends TestCase
         $sports->method('findAllFor')->willReturn([]);
         $training = $this->createStub(TrainingRepository::class);
         $training->method('getStartTime')->willReturn(strtotime('2025-12-31 23:59:59 UTC'));
-        $factory = new StatisticsFilterFactory(new MockClock('2026-12-31 23:30:00 UTC'), $sports, $training);
+        $factory = new StatisticsFilterFactory(new MockClock('2026-12-31 23:30:00 UTC'), $sports, $training, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $currentYear = $factory->fromQuery($account, new InputBag());
         $this->assertSame(-1, $currentYear['sport']);

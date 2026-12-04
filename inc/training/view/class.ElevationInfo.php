@@ -9,6 +9,8 @@ use Runalyze\Activity\Elevation;
 use Runalyze\Calculation;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display elevation info for a training
@@ -35,10 +37,15 @@ class ElevationInfo
      */
     protected int $calculatedElevation = 0;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected \Runalyze\View\Activity\Context $Context,
-        private readonly string $plotHtml
-    ) {}
+        private readonly string $plotHtml,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     public function display(): void
     {
@@ -77,42 +84,42 @@ class ElevationInfo
 
     protected function displayHeader()
     {
-        echo HTML::h1(sprintf(__('Elevation calculation for: %s'), $this->Context->titleWithComment()));
+        echo HTML::h1(sprintf($this->translator->trans('Elevation calculation for: %s'), $this->Context->titleWithComment()));
     }
 
     protected function displayStandardValues()
     {
         if ($this->manualElevation !== $this->calculatedElevation) {
-            $Linker = new Runalyze\View\Activity\Linker($this->Context->activity());
-            $useCalculatedValueLink = Ajax::window('<a class="small as-input" href="' . $Linker->urlToElevationInfo('use-calculated-value=true') . '">&raquo; ' . __('apply data') . '</a>', 'normal');
+            $Linker = new Runalyze\View\Activity\Linker($this->Context->activity(), $this->translator);
+            $useCalculatedValueLink = Ajax::window('<a class="small as-input" href="' . $Linker->urlToElevationInfo('use-calculated-value=true') . '">&raquo; ' . $this->translator->trans('apply data') . '</a>', 'normal');
         } else {
             $useCalculatedValueLink = '';
         }
 
-        $Fieldset = new FormularFieldset(__('General data'));
+        $Fieldset = new FormularFieldset($this->translator->trans('General data'));
         $html = '
             <div class="w50">
-                <label>' . Ajax::tooltip(__('manual value'), __('If you did not insert a value by hand, this value has been calculated.')) . '</label>
+                <label>' . Ajax::tooltip($this->translator->trans('manual value'), $this->translator->trans('If you did not insert a value by hand, this value has been calculated.')) . '</label>
                 <span class="as-input">' . Elevation::format($this->manualElevation) . '</span>
             </div>
             <div class="w50">
-                <label>' . __('Lowest point') . '</label>
+                <label>' . $this->translator->trans('Lowest point') . '</label>
                 <span class="as-input">' . Elevation::format($this->lowestPoint) . '</span>
             </div>
             <div class="w50">
-                <label>' . Ajax::tooltip(__('calculated value'), __('This value is calculated with your current configuration. The saved value may be outdated.')) . '</label>
+                <label>' . Ajax::tooltip($this->translator->trans('calculated value'), $this->translator->trans('This value is calculated with your current configuration. The saved value may be outdated.')) . '</label>
                 <span class="as-input">' . Elevation::format($this->calculatedElevation) . '</span> ' . $useCalculatedValueLink . '
             </div>
             <div class="w50">
-                <label>' . __('Highest point') . '</label>
+                <label>' . $this->translator->trans('Highest point') . '</label>
                 <span class="as-input">' . Elevation::format($this->highestPoint) . '</span>
             </div>
             <div class="w50">
-                <label>' . __('avg.') . ' ' . __('Gradient') . '</label>
+                <label>' . $this->translator->trans('avg.') . ' ' . $this->translator->trans('Gradient') . '</label>
                 <span class="as-input">' . $this->Context->dataview()->gradientInPercent() . '</span>
             </div>
             <div class="w50">
-                <label>' . __('Up/Down') . '</label>
+                <label>' . $this->translator->trans('Up/Down') . '</label>
                 <span class="as-input">+' . Elevation::format($this->Context->route()->elevationUp()) . ' / -' . Elevation::format($this->Context->route()->elevationDown()) . '</span>
             </div>
         ';
@@ -122,7 +129,7 @@ class ElevationInfo
             <div class="w50">
             </div>
             <div class="w50">
-                <label>' . __('Up/Down') . ' (FIT original)</label>
+                <label>' . $this->translator->trans('Up/Down') . ' (FIT original)</label>
                 <span class="as-input">+' . Elevation::format($this->Context->activity()->fitTotalAscent())
                                     . ' / -' . Elevation::format($this->Context->activity()->fitTotalDescent()) . '</span>
             </div>';
@@ -139,9 +146,9 @@ class ElevationInfo
         }
 
         $Code = $this->getDifferentAlgorithmsFor($this->Context->route()->elevations());
-        $Code .= '<p class="small info">' . __('You can choose the algorithm and threshold in the configuration window.') . '</p>';
+        $Code .= '<p class="small info">' . $this->translator->trans('You can choose the algorithm and threshold in the configuration window.') . '</p>';
 
-        $Fieldset = new FormularFieldset(__('Elevation data for different algorithms/thresholds'));
+        $Fieldset = new FormularFieldset($this->translator->trans('Elevation data for different algorithms/thresholds'));
         $Fieldset->setHtmlCode($Code);
         $Fieldset->display();
     }
@@ -152,7 +159,7 @@ class ElevationInfo
             return;
         }
 
-        $Fieldset = new FormularFieldset(__('Elevation data for different algorithms/thresholds (based on original data)'));
+        $Fieldset = new FormularFieldset($this->translator->trans('Elevation data for different algorithms/thresholds (based on original data)'));
         $Fieldset->setId('table-with-original-data');
         $Fieldset->setCollapsed();
         $Fieldset->setHtmlCode($this->getDifferentAlgorithmsFor($this->Context->route()->elevationsOriginal()));
@@ -161,8 +168,8 @@ class ElevationInfo
 
     protected function getDifferentAlgorithmsFor(array $array): string
     {
-        $Method = new ElevationMethod();
-        $Calculator = new Calculation\Elevation\Calculator($array);
+        $Method = new ElevationMethod($this->translator);
+        $Calculator = new Calculation\Elevation\Calculator($array, translator: $this->translator);
         $TresholdRange = range(1, 10);
         $Algorithms = [
             [ElevationMethod::NONE, false],
@@ -173,7 +180,7 @@ class ElevationInfo
 
         $Code = '<table class="fullwidth zebra-style small">';
         $Code .= '<thead>';
-        $Code .= '<tr><th class="r">' . __('Threshold') . ':</th>';
+        $Code .= '<tr><th class="r">' . $this->translator->trans('Threshold') . ':</th>';
         foreach ($TresholdRange as $t) {
             $Code .= '<th>' . $t . '</th>';
         }
@@ -189,14 +196,14 @@ class ElevationInfo
 
             if ($Algorithm[1]) {
                 foreach ($TresholdRange as $t) {
-                    $highlight = (Configuration::ActivityView()->elevationMinDiff() == $t) && (Configuration::ActivityView()->elevationMethod()->value() == $Algorithm[0]) ? ' highlight' : '';
+                    $highlight = (Configuration::ActivityView($this->translator)->elevationMinDiff() == $t) && (Configuration::ActivityView($this->translator)->elevationMethod()->value() == $Algorithm[0]) ? ' highlight' : '';
                     $Calculator->setThreshold($t);
                     $Calculator->calculate();
                     $Code .= '<td class="r' . $highlight . '">' . Elevation::format($Calculator->totalElevation()) . '</td>';
                 }
             } else {
                 $Calculator->calculate();
-                $Code .= '<td class="c' . (Configuration::ActivityView()->elevationMethod()->value() == $Algorithm[0] ? ' highlight' : '') . '" colspan="' . count($TresholdRange) . '">' . Elevation::format($Calculator->totalElevation()) . '</td>';
+                $Code .= '<td class="c' . (Configuration::ActivityView($this->translator)->elevationMethod()->value() == $Algorithm[0] ? ' highlight' : '') . '" colspan="' . count($TresholdRange) . '">' . Elevation::format($Calculator->totalElevation()) . '</td>';
             }
 
             $Code .= '</tr>';
@@ -209,17 +216,17 @@ class ElevationInfo
 
     protected function displayElevationCorrection()
     {
-        $Url = new Runalyze\View\Activity\Linker($this->Context->activity())->urlToElevationCorrection();
-        $Fieldset = new FormularFieldset(__('Elevation correction'));
+        $Url = new Runalyze\View\Activity\Linker($this->Context->activity(), $this->translator)->urlToElevationCorrection();
+        $Fieldset = new FormularFieldset($this->translator->trans('Elevation correction'));
         $Links = [];
 
         if ($this->Context->route()->elevationsCorrected()) {
-            $textInfo = __('Elevation data has been corrected.') . ($this->Context->route()->elevationsSource() !== '' ? ' (' . $this->Context->route()->elevationsSource() . ')' : '');
+            $textInfo = $this->translator->trans('Elevation data has been corrected.') . ($this->Context->route()->elevationsSource() !== '' ? ' (' . $this->Context->route()->elevationsSource() . ')' : '');
             $rawLinks = $this->getLinksForCorrectionStrategies();
         } else {
-            $textInfo = __('Elevation data has not been corrected.');
+            $textInfo = $this->translator->trans('Elevation data has not been corrected.');
             $rawLinks = [
-                '' => __('correct now'),
+                '' => $this->translator->trans('correct now'),
             ];
         }
 
@@ -246,17 +253,17 @@ class ElevationInfo
     protected function getLinksForCorrectionStrategies(): array
     {
         return [
-            '?strategy=GeoTIFF' => sprintf(__('correct again using %s'), __('srtm files')),
-            '?strategy=Geonames' => sprintf(__('correct again using %s'), 'geonames.org'),
-            '?strategy=GoogleMaps' => sprintf(__('correct again using %s'), 'maps.google.com'),
-            '?strategy=none' => __('remove corrected elevation data'),
+            '?strategy=GeoTIFF' => sprintf($this->translator->trans('correct again using %s'), $this->translator->trans('srtm files')),
+            '?strategy=Geonames' => sprintf($this->translator->trans('correct again using %s'), 'geonames.org'),
+            '?strategy=GoogleMaps' => sprintf($this->translator->trans('correct again using %s'), 'maps.google.com'),
+            '?strategy=none' => $this->translator->trans('remove corrected elevation data'),
         ];
     }
 
     protected function displayPlot()
     {
         echo '<fieldset>';
-        echo '<legend>' . __('Compare algorithms') . '</legend>';
+        echo '<legend>' . $this->translator->trans('Compare algorithms') . '</legend>';
         echo $this->plotHtml;
         echo '</fieldset>';
     }
@@ -266,11 +273,11 @@ class ElevationInfo
      */
     protected function displayInformation()
     {
-        $Fieldset = new FormularFieldset(__('Note for elevation data'));
+        $Fieldset = new FormularFieldset($this->translator->trans('Note for elevation data'));
         $Fieldset->setId('general-information');
         $Fieldset->setCollapsed();
         $Fieldset->addInfo(
-            __('The calculation of elevation data is very difficult - there is not one single solution. '
+            $this->translator->trans('The calculation of elevation data is very difficult - there is not one single solution. '
                     . 'Bad gps data can be corrected via srtm-data but these are only available in a 90x90m grid and not always perfectly accurate. '
                     . 'In addition, every platform uses another algorithm to determine the elevation value (for up-/downwards). '
                     . 'We give you therefore the possibility to choose algorithm and threshold such that the values fit your experience.')
@@ -281,10 +288,10 @@ class ElevationInfo
 
     protected function displayNoRouteAvailable()
     {
-        $Fieldset = new FormularFieldset(__('Problem'));
+        $Fieldset = new FormularFieldset($this->translator->trans('Problem'));
         $Fieldset->setId('problem');
         $Fieldset->addError(
-            __('No elevation data available.')
+            $this->translator->trans('No elevation data available.')
         );
 
         $Fieldset->display();

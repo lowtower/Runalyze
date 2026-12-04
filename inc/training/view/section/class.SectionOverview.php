@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::SectionOverview
  * @package Runalyze\DataObjects\Training\View\Section
@@ -14,11 +17,21 @@ declare(strict_types=1);
  */
 class SectionOverview extends TrainingViewSection
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setHeaderAndRows()
     {
-        $this->Header = __('Overview');
+        $this->Header = $this->translator->trans('Overview');
 
-        $this->appendRow(new SectionOverviewRow($this->Context));
+        $this->appendRow(new SectionOverviewRow($this->Context, $this->translator));
     }
 
     /**

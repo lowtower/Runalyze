@@ -3,6 +3,8 @@
 namespace Runalyze;
 
 use Runalyze\Configuration\Category\General;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @deprecated since v3.1
@@ -23,7 +25,7 @@ class Configuration
     /**
      * @param mixed $accountid
      */
-    public static function loadAll($accountid = 'auto', bool $readOnly = false): void
+    public static function loadAll(?TranslatorInterface $translator = null, $accountid = 'auto', bool $readOnly = false): void
     {
         self::$readOnly = $readOnly;
 
@@ -34,27 +36,27 @@ class Configuration
         }
 
         self::fetchAllValues();
-        self::initAllCategories();
+        self::initAllCategories($translator);
     }
 
-    private static function initAllCategories(): void
+    private static function initAllCategories(?TranslatorInterface $translator): void
     {
-        self::ActivityForm();
-        self::ActivityView();
-        self::Data();
-        self::DataBrowser();
-        self::Design();
-        self::General();
-        self::Privacy();
-        self::Trimp();
-        self::VO2max();
-        self::BasicEndurance();
+        self::ActivityForm($translator);
+        self::ActivityView($translator);
+        self::Data($translator);
+        self::DataBrowser($translator);
+        self::Design($translator);
+        self::General($translator);
+        self::Privacy($translator);
+        self::Trimp($translator);
+        self::VO2max($translator);
+        self::BasicEndurance($translator);
     }
 
     /**
      * @throws \InvalidArgumentException
      */
-    public static function resetConfiguration(mixed $accountid = 'auto'): void
+    public static function resetConfiguration(?TranslatorInterface $translator, mixed $accountid = 'auto'): void
     {
         if ($accountid !== 'auto' && ! is_numeric($accountid)) {
             throw new \InvalidArgumentException('Invalid accountid: ' . $accountid);
@@ -70,7 +72,7 @@ class Configuration
 
         \DB::getInstance()->exec('DELETE FROM `' . PREFIX . 'conf` WHERE `accountid`="' . $accountid . '" AND `category` != "general" AND `category` != "data"');
 
-        self::initAllCategories();
+        self::initAllCategories($translator);
     }
 
     private static function fetchAllValues(): void
@@ -93,11 +95,13 @@ class Configuration
         return \SessionAccountHandler::getId();
     }
 
-    private static function get(string $categoryName): \Runalyze\Configuration\Category
+    private static function get(?TranslatorInterface $translator, string $categoryName): \Runalyze\Configuration\Category
     {
+        $translator ??= TranslatorRegistry::translator();
+
         if (! isset(self::$Categories[$categoryName])) {
             $className = 'Runalyze\\Configuration\\Category\\' . $categoryName;
-            $Category = new $className();
+            $Category = new $className($translator);
             $Category->setUserID(self::$AccountID, self::$ValuesFromDB, self::$readOnly);
 
             self::$Categories[$categoryName] = $Category;
@@ -106,73 +110,73 @@ class Configuration
         return self::$Categories[$categoryName];
     }
 
-    public static function General(): General
+    public static function General(?TranslatorInterface $translator = null): General
     {
         /** @var \Runalyze\Configuration\Category\General $return */
-        $return = self::get('General');
+        $return = self::get($translator, 'General');
         return $return;
     }
 
-    public static function ActivityView(): \Runalyze\Configuration\Category\ActivityView
+    public static function ActivityView(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\ActivityView
     {
         /** @var \Runalyze\Configuration\Category\ActivityView $return */
-        $return = self::get('ActivityView');
+        $return = self::get($translator, 'ActivityView');
         return $return;
     }
 
-    public static function ActivityForm(): \Runalyze\Configuration\Category\ActivityForm
+    public static function ActivityForm(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\ActivityForm
     {
         /** @var \Runalyze\Configuration\Category\ActivityForm $return */
-        $return = self::get('ActivityForm');
+        $return = self::get($translator, 'ActivityForm');
         return $return;
     }
 
-    public static function DataBrowser(): \Runalyze\Configuration\Category\DataBrowser
+    public static function DataBrowser(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\DataBrowser
     {
         /** @var \Runalyze\Configuration\Category\DataBrowser $return */
-        $return = self::get('DataBrowser');
+        $return = self::get($translator, 'DataBrowser');
         return $return;
     }
 
-    public static function Privacy(): \Runalyze\Configuration\Category\Privacy
+    public static function Privacy(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\Privacy
     {
         /** @var \Runalyze\Configuration\Category\Privacy $return */
-        $return = self::get('Privacy');
+        $return = self::get($translator, 'Privacy');
         return $return;
     }
 
-    public static function Design(): \Runalyze\Configuration\Category\Design
+    public static function Design(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\Design
     {
         /** @var \Runalyze\Configuration\Category\Design $return */
-        $return = self::get('Design');
+        $return = self::get($translator, 'Design');
         return $return;
     }
 
-    public static function Data(): \Runalyze\Configuration\Category\Data
+    public static function Data(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\Data
     {
         /** @var \Runalyze\Configuration\Category\Data $return */
-        $return = self::get('Data');
+        $return = self::get($translator, 'Data');
         return $return;
     }
 
-    public static function VO2max(): \Runalyze\Configuration\Category\VO2max
+    public static function VO2max(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\VO2max
     {
         /** @var \Runalyze\Configuration\Category\VO2max $return */
-        $return = self::get('VO2max');
+        $return = self::get($translator, 'VO2max');
         return $return;
     }
 
-    public static function Trimp(): \Runalyze\Configuration\Category\Trimp
+    public static function Trimp(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\Trimp
     {
         /** @var \Runalyze\Configuration\Category\Trimp $return */
-        $return = self::get('Trimp');
+        $return = self::get($translator, 'Trimp');
         return $return;
     }
 
-    public static function BasicEndurance(): \Runalyze\Configuration\Category\BasicEndurance
+    public static function BasicEndurance(?TranslatorInterface $translator = null): \Runalyze\Configuration\Category\BasicEndurance
     {
         /** @var \Runalyze\Configuration\Category\BasicEndurance $return */
-        $return = self::get('BasicEndurance');
+        $return = self::get($translator, 'BasicEndurance');
         return $return;
     }
 }

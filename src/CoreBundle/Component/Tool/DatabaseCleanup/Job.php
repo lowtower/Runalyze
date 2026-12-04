@@ -2,12 +2,17 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 abstract class Job
 {
     /**
      * @var string[]
      */
     private array $Messages = [];
+
+    private readonly TranslatorInterface $translator;
 
     /**
      * @param array<string, bool|string|null> $RequestData
@@ -17,8 +22,11 @@ abstract class Job
         protected \PDO $PDO,
         protected int $AccountId,
         protected string $DatabasePrefix,
-        protected int $RunningSportId
-    ) {}
+        protected int $RunningSportId,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     protected function isRequested(string $enum): bool
     {
@@ -35,7 +43,7 @@ abstract class Job
     final protected function addSuccessMessage(string $what, mixed $oldValue, mixed $newValue): void
     {
         $this->Messages[] = sprintf(
-            __('%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'),
+            $this->translator->trans('%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'),
             $what,
             $newValue,
             $oldValue

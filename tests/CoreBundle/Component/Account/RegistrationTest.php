@@ -177,7 +177,7 @@ final class RegistrationTest extends KernelTestCase
         $equipmentType = $this->EntityManager
             ->getRepository(EquipmentType::class)
             ->findOneBy([
-                'name' => __($name),
+                'name' => $name,
                 'account' => $storedAccount->getId(),
             ]);
 
@@ -201,7 +201,7 @@ final class RegistrationTest extends KernelTestCase
 
         $this->assertSame('icons8-Running', $registration->getRegisteredSportForRunning()->getImg());
         $this->assertSame('icons8-Regular-Biking', $registration->getRegisteredSportForCycling()->getImg());
-        $this->assertSame(__('Clothes'), $registration->getRegisteredEquipmentTypeClothes()->getName());
+        $this->assertSame('Clothes', $registration->getRegisteredEquipmentTypeClothes()->getName());
     }
 
     #[DataProvider('registeredDataGetters')]
@@ -261,7 +261,7 @@ final class RegistrationTest extends KernelTestCase
     #[DataProvider('equipmentTypeNames')]
     public function testRegisterAccountThrowsLogicExceptionWhenEquipmentTypeIsMissing(string $missingName): void
     {
-        $translatedName = __($missingName);
+        $translatedName = $missingName;
 
         $registration = $this->createRegistration(
             entityManager: $this->createEntityManagerWithRepositories(
@@ -287,10 +287,7 @@ final class RegistrationTest extends KernelTestCase
 
     private function createRegistration(?Account $account = null, ?ObjectManager $entityManager = null): Registration
     {
-        $registration = new Registration(
-            $entityManager ?? $this->EntityManager,
-            $this->getPasswordHasher()
-        );
+        $registration = new Registration($entityManager ?? $this->EntityManager, $this->getPasswordHasher(), new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account ?? $this->createAccount());
 
         return $registration;

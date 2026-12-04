@@ -8,6 +8,8 @@
 namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Activity\HeartRate;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for maximal heart rate
@@ -17,8 +19,13 @@ use Runalyze\Activity\HeartRate;
  */
 abstract class MaximalHeartRate extends AbstractBox
 {
-    public function __construct(HeartRate $heartRate)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        HeartRate $heartRate,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(
             $this->value($heartRate),
             $this->unit(),
@@ -41,6 +48,6 @@ abstract class MaximalHeartRate extends AbstractBox
      */
     protected function label()
     {
-        return __('max.') . ' ' . __('Heart rate');
+        return $this->translator->trans('max.') . ' ' . $this->translator->trans('Heart rate');
     }
 }

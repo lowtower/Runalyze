@@ -57,7 +57,7 @@ class SportController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '', name: 'settings-sports', methods: ['GET'])]
-    public function overviewAction(?Account $account = null): Response
+    public function overviewAction(?Account $account = null, ?TranslatorInterface $translator = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -68,6 +68,7 @@ class SportController extends AbstractController
             'freeInternalTypes' => $this->getSportRepository()
                 ->getFreeInternalTypes($account),
             'calendarView' => new DataBrowserRowProfile(),
+            'translator' => $translator,
         ]);
     }
 
@@ -239,7 +240,7 @@ class SportController extends AbstractController
     #[Route(path: '/{id}/edit', name: 'sport-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function sportEditAction(Request $request, int $id, ?Account $account = null): RedirectResponse|Response
+    public function sportEditAction(Request $request, int $id, ?Account $account = null, ?TranslatorInterface $translator = null): RedirectResponse|Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -272,6 +273,7 @@ class SportController extends AbstractController
                 ->findAllFor($account, $sport),
             'calendarView' => new DataBrowserRowProfile(),
             'hasTrainings' => array_flip($this->getTrainingRepository()->getTypesWithTraining($account)),
+            'translator' => $translator,
         ]);
     }
 

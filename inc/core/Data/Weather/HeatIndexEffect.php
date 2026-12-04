@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Data\Weather;
 
 use Runalyze\Common\Enum\AbstractEnum;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Heat index effect as defined by the U.S. National Oceanic and Atmospheric Administration
@@ -53,14 +55,16 @@ class HeatIndexEffect extends AbstractEnum
      * @throws \InvalidArgumentException
      * @codeCoverageIgnore
      */
-    public static function label(int $enum): string
+    public static function label(int $enum, ?TranslatorInterface $translator = null): string
     {
+        $translator ??= TranslatorRegistry::translator();
+
         return match ($enum) {
-            self::NO_EFFECT => __('No effect'),
-            self::CAUTION => __('Caution'),
-            self::EXTREME_CAUTION => __('Extreme caution'),
-            self::DANGER => __('Danger'),
-            self::EXTREME_DANGER => __('Extreme danger'),
+            self::NO_EFFECT => $translator->trans('No effect'),
+            self::CAUTION => $translator->trans('Caution'),
+            self::EXTREME_CAUTION => $translator->trans('Extreme caution'),
+            self::DANGER => $translator->trans('Danger'),
+            self::EXTREME_DANGER => $translator->trans('Extreme danger'),
             default => throw new \InvalidArgumentException(sprintf('Provided level %u is invalid.', $enum)),
         };
     }
@@ -85,14 +89,16 @@ class HeatIndexEffect extends AbstractEnum
      * @throws \InvalidArgumentException
      * @codeCoverageIgnore
      */
-    public static function description(int $enum): string
+    public static function description(int $enum, ?TranslatorInterface $translator = null): string
     {
+        $translator ??= TranslatorRegistry::translator();
+
         return match ($enum) {
-            self::NO_EFFECT => __('Temperature and humidity should not have any effect.'),
-            self::CAUTION => __('Fatigue is possible with prolonged exposure and activity. Continuing activity could result in heat cramps.'),
-            self::EXTREME_CAUTION => __('Heat cramps and heat exhaustion are possible. Continuing activity could result in heat stroke.'),
-            self::DANGER => __('Heat cramps and heat exhaustion are likely; heat stroke is probable with continued activity.'),
-            self::EXTREME_DANGER => __('Heat stroke is imminent.'),
+            self::NO_EFFECT => $translator->trans('Temperature and humidity should not have any effect.'),
+            self::CAUTION => $translator->trans('Fatigue is possible with prolonged exposure and activity. Continuing activity could result in heat cramps.'),
+            self::EXTREME_CAUTION => $translator->trans('Heat cramps and heat exhaustion are possible. Continuing activity could result in heat stroke.'),
+            self::DANGER => $translator->trans('Heat cramps and heat exhaustion are likely; heat stroke is probable with continued activity.'),
+            self::EXTREME_DANGER => $translator->trans('Heat stroke is imminent.'),
             default => throw new \InvalidArgumentException(sprintf('Provided level %u is invalid.', $enum)),
         };
     }
@@ -101,9 +107,11 @@ class HeatIndexEffect extends AbstractEnum
      * @param int $enum internal enum
      * @codeCoverageIgnore
      */
-    public static function icon(int $enum): string
+    public static function icon(int $enum, ?TranslatorInterface $translator = null): string
     {
-        $Tooltip = new \Runalyze\View\Tooltip(self::label($enum) . '<br>' . self::description($enum));
+        $translator ??= TranslatorRegistry::translator();
+
+        $Tooltip = new \Runalyze\View\Tooltip(self::label($enum, $translator) . '<br>' . self::description($enum, $translator));
 
         return '<i ' . $Tooltip->attributes() . ' class="fa fa-fw ' . self::fontIconName($enum) . ' atRight" style="color:' . self::colorFor($enum) . '"></i>';
     }

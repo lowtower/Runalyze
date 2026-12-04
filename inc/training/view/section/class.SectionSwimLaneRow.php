@@ -8,6 +8,9 @@
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Configuration;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row: Swim lanes
@@ -17,20 +20,30 @@ use Runalyze\Model\Swimdata\Entity as Swimdata;
  */
 class SectionSwimLaneRow extends TrainingViewSectionRowTabbedPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $translator);
+    }
+
     protected function setRightContent(): void
     {
-        $factory = new TrackMetricChartFactory();
-        $distanceUnit = Configuration::General()->distanceUnitSystem();
-        $this->addRightContent('stroke', __('Stroke'), $factory->createSwimming($this->Context, Swimdata::STROKE, $distanceUnit));
-        $this->addRightContent('swolf', __('SWOLF'), $factory->createSwimming($this->Context, Swimdata::SWOLF, $distanceUnit));
-        $this->addRightContent('swolfcycles', __('SWOLFcycles'), $factory->createSwimming($this->Context, Swimdata::SWOLFCYCLES, $distanceUnit));
+        $factory = new TrackMetricChartFactory($this->translator);
+        $distanceUnit = Configuration::General($this->translator)->distanceUnitSystem();
+        $this->addRightContent('stroke', $this->translator->trans('Stroke'), $factory->createSwimming($this->Context, Swimdata::STROKE, $distanceUnit));
+        $this->addRightContent('swolf', $this->translator->trans('SWOLF'), $factory->createSwimming($this->Context, Swimdata::SWOLF, $distanceUnit));
+        $this->addRightContent('swolfcycles', $this->translator->trans('SWOLFcycles'), $factory->createSwimming($this->Context, Swimdata::SWOLFCYCLES, $distanceUnit));
 
         // #TSC only show tab, if pool-lengh is a "part" of 100 meter
         $poollength = $this->Context->swimdata()
             ->poollength(); // in cm
         if (! empty($poollength) && 100 % ($poollength / 100) === 0) {
-            $Table = new TableSwimLaneAggregateInterval($this->Context);
-            $this->addRightContent('lanes_aggregate', __('Lanes') . ' 100m', $Table->templateData());
+            $Table = new TableSwimLaneAggregateInterval($this->Context, $this->translator);
+            $this->addRightContent('lanes_aggregate', $this->translator->trans('Lanes') . ' 100m', $Table->templateData());
         }
     }
 
@@ -45,7 +58,7 @@ class SectionSwimLaneRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function addTable()
     {
-        $Table = new TableSwimLane($this->Context);
+        $Table = new TableSwimLane($this->Context, $this->translator);
         $this->TableData = $Table->templateData();
     }
 }

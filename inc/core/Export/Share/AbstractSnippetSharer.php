@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Export\Share;
 
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Exporter for: code snippets
  *
@@ -17,6 +20,15 @@ namespace Runalyze\Export\Share;
  */
 abstract class AbstractSnippetSharer extends AbstractSharer
 {
+    public function __construct(
+        ?Context $context,
+        ?string $publicActivityUrl = null,
+        ?string $shareImageUrl = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        parent::__construct($context, $publicActivityUrl, $shareImageUrl, $translator);
+    }
+
     /**
      * @var string
      */

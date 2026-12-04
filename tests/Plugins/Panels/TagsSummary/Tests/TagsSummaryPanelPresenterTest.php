@@ -296,14 +296,7 @@ final class TagsSummaryPanelPresenterTest extends TestCase
         $clock = $this->createStub(ClockInterface::class);
         $clock->method('now')->willReturn(new DateTimeImmutable('2026-11-19 12:00:00 UTC'));
 
-        return new TagsSummaryPanelPresenter(
-            $sports,
-            $tags,
-            $storage,
-            $configuration,
-            new TagsSummaryPanelSelectionHandler($sports, $storage),
-            $clock
-        );
+        return new TagsSummaryPanelPresenter($sports, $tags, $storage, $configuration, new TagsSummaryPanelSelectionHandler($sports, $storage), $clock, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function account(int $id): Account

@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -18,19 +19,25 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<AnovaData>
  */
 class AnovaType extends AbstractType
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         protected SportRepository $SportRepository,
         protected TypeRepository $TypeRepository,
         protected EquipmentTypeRepository $EquipmentTypeRepository,
         protected TokenStorageInterface $TokenStorageInterface,
-        protected ConfigurationManager $ConfigurationManager
-    ) {}
+        protected ConfigurationManager $ConfigurationManager,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     protected function getAccount(): Account
     {
@@ -82,7 +89,7 @@ class AnovaType extends AbstractType
                 },
                 'choice_translation_domain' => false,
                 'attr' => [
-                    'data-placeholder' => __('Choose sport(s)'),
+                    'data-placeholder' => $this->translator->trans('Choose sport(s)'),
                     'class' => 'chosen-select full-size',
                 ],
                 'choice_attr' => function ($sport, $key, $index): array {
@@ -102,7 +109,7 @@ class AnovaType extends AbstractType
                 },
                 'choice_translation_domain' => false,
                 'attr' => [
-                    'data-placeholder' => __('Choose activity type(s)'),
+                    'data-placeholder' => $this->translator->trans('Choose activity type(s)'),
                     'class' => 'chosen-select full-size',
                 ],
                 'choice_attr' => function ($type, $key, $index): array {

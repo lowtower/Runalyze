@@ -8,12 +8,27 @@ use Runalyze\Configuration\Category\General as LegacyGeneral;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractCategory<LegacyGeneral>
  */
 class General extends AbstractCategory
 {
+    private readonly TranslatorInterface $translator;
+
+    /**
+     * @param array<string, mixed> $variables
+     */
+    public function __construct(
+        array $variables = [],
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($variables, $translator);
+    }
+
     /**
      * @return array<string, string>
      */
@@ -33,7 +48,7 @@ class General extends AbstractCategory
 
     public function getDistanceUnitSystem(): DistanceUnitSystem
     {
-        $unitSystem = new DistanceUnitSystem();
+        $unitSystem = new DistanceUnitSystem(translator: $this->translator);
         $unitSystem->set($this->Variables['DISTANCE_UNIT_SYSTEM']);
 
         return $unitSystem;
@@ -41,7 +56,7 @@ class General extends AbstractCategory
 
     public function getTemperatureUnit(): TemperatureUnit
     {
-        $unit = new TemperatureUnit();
+        $unit = new TemperatureUnit(translator: $this->translator);
         $unit->set($this->Variables['TEMPERATURE_UNIT']);
 
         return $unit;
@@ -49,7 +64,7 @@ class General extends AbstractCategory
 
     public function getEnergyUnit(): EnergyUnit
     {
-        $unit = new EnergyUnit();
+        $unit = new EnergyUnit(translator: $this->translator);
         $unit->set($this->Variables['ENERGY_UNIT']);
 
         return $unit;

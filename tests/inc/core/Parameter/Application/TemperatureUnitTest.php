@@ -31,4 +31,23 @@ final class TemperatureUnitTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($this->object->isCelsius());
         $this->assertTrue($this->object->isFahrenheit());
     }
+
+    public function testCelsiusToUnit(): void
+    {
+        $this->object->set(TemperatureUnit::CELSIUS);
+        $this->assertEqualsWithDelta(20.0, $this->object->celsiusToUnit(20.0), 0.001);
+
+        $this->object->set(TemperatureUnit::FAHRENHEIT);
+        $this->assertEqualsWithDelta(68.0, $this->object->celsiusToUnit(20.0), 0.001);
+    }
+
+    public function testOptions(): void
+    {
+        $unit = new TemperatureUnit(TemperatureUnit::CELSIUS, new \Runalyze\Tests\Fake\FakeTranslator());
+
+        $this->assertSame([
+            TemperatureUnit::CELSIUS => 'Celsius (°C)',
+            TemperatureUnit::FAHRENHEIT => 'Fahrenheit (°F)',
+        ], $unit->options());
+    }
 }

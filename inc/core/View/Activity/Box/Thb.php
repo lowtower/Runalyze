@@ -11,7 +11,9 @@ namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Calculation\Distribution\TrackdataAverages;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for Thb
@@ -22,14 +24,20 @@ use Runalyze\View\Activity\Context;
  */
 class Thb extends AbstractBox
 {
-    public function __construct(Context $Context, $sensorIndex = 0)
-    {
+    protected readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Context $Context,
+        ?TranslatorInterface $translator = null,
+        $sensorIndex = 0
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if ($sensorIndex == 1) {
             $trackdataKey = Trackdata\Entity::THB_1;
-            $label = _('THb') . ' (2)';
+            $label = $this->translator->trans('THb') . ' (2)';
         } else {
             $trackdataKey = Trackdata\Entity::THB_0;
-            $label = _('THb');
+            $label = $this->translator->trans('THb');
         }
 
         $value = new TrackdataAverages($Context->trackdata(), [$trackdataKey]);

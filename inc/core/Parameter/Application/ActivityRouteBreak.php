@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Activity route break
  * @author Hannes Christiansen
@@ -21,19 +24,23 @@ class ActivityRouteBreak extends \Runalyze\Parameter\Select
      */
     public const string NO_BREAK = 'no';
 
-    public function __construct()
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct('15', [
             'options' => [
                 // see Runalyze\View\Leaflet\Activity::findLimitForPauses
-                self::NO_BREAK => __('never'),
-                '15' => __('at too big distance (15s)'),
-                '30' => __('at too big distance (30s)'),
-                '60' => __('at too big distance (60s)'),
-                '120' => __('at too big distance (120s)'),
-                '240' => __('at too big distance (240s)'),
-                '300' => __('at too big distance (300s)'),
-                '600' => __('at too big distance (600s)'),
+                self::NO_BREAK => $this->translator->trans('never'),
+                '15' => $this->translator->trans('at too big distance (15s)'),
+                '30' => $this->translator->trans('at too big distance (30s)'),
+                '60' => $this->translator->trans('at too big distance (60s)'),
+                '120' => $this->translator->trans('at too big distance (120s)'),
+                '240' => $this->translator->trans('at too big distance (240s)'),
+                '300' => $this->translator->trans('at too big distance (300s)'),
+                '600' => $this->translator->trans('at too big distance (600s)'),
             ],
         ]);
     }

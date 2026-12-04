@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Heart rate unit
  * @author Hannes Christiansen
@@ -31,16 +34,20 @@ class HeartRateUnit extends \Runalyze\Parameter\Select
      */
     public const string HRRESERVE = 'hfres';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct()
-    {
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(self::HRMAX, [
             'options' => [
-                self::BPM => __('absolute value'),
-                self::HRMAX => __('&#37; HRmax'),
-                self::HRRESERVE => __('&#37; HRreserve'),
+                self::BPM => $this->translator->trans('absolute value'),
+                self::HRMAX => $this->translator->trans('&#37; HRmax'),
+                self::HRRESERVE => $this->translator->trans('&#37; HRreserve'),
             ],
         ]);
     }

@@ -68,14 +68,14 @@ final class AnovaDataQueryTest extends TestCase
 
     public function testConstructorResolvesQueryGroupFromAnovaDatasGroupByValue(): void
     {
-        $query = new AnovaDataQuery($this->createAnovaDataMock(groupEnum: QueryGroups::MONTH));
+        $query = new AnovaDataQuery($this->createAnovaDataMock(groupEnum: QueryGroups::MONTH), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertInstanceOf(Month::class, $this->getProtectedProperty($query, 'QueryGroup'));
     }
 
     public function testConstructorResolvesQueryValueFromAnovaDatasLookAtValue(): void
     {
-        $query = new AnovaDataQuery($this->createAnovaDataMock(valueEnum: QueryValues::PACE));
+        $query = new AnovaDataQuery($this->createAnovaDataMock(valueEnum: QueryValues::PACE), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertInstanceOf(Pace::class, $this->getProtectedProperty($query, 'QueryValue'));
     }
@@ -84,12 +84,12 @@ final class AnovaDataQueryTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        new AnovaDataQuery($this->createAnovaDataMock(groupEnum: 'not-a-real-group'));
+        new AnovaDataQuery($this->createAnovaDataMock(groupEnum: 'not-a-real-group'), new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testLoadAllGroupsBuildsGroupsArrayWithIntCastKeysLabelsAndEmptyData(): void
     {
-        $query = new AnovaDataQuery($this->createAnovaDataMock());
+        $query = new AnovaDataQuery($this->createAnovaDataMock(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $queryGroupMock = $this->createMock(QueryGroupInterface::class);
         $entityManager = $this->createStub(EntityManager::class);
@@ -125,7 +125,7 @@ final class AnovaDataQueryTest extends TestCase
 
     public function testLoadAllGroupsResetsPreviouslyStoredGroups(): void
     {
-        $query = new AnovaDataQuery($this->createAnovaDataMock());
+        $query = new AnovaDataQuery($this->createAnovaDataMock(), new \Runalyze\Tests\Fake\FakeTranslator());
         $this->setProtectedProperty($query, 'Groups', [
             99 => [
                 'label' => 'Stale',
@@ -155,7 +155,7 @@ final class AnovaDataQueryTest extends TestCase
         $anovaData = $this->createAnovaDataMock();
         $anovaData->method('getSport')
             ->willReturn([]);
-        $query = new AnovaDataQuery($anovaData);
+        $query = new AnovaDataQuery($anovaData, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $expectedUnit = $this->createStub(UnitInterface::class);
         $queryValueStub = $this->createStub(QueryValueInterface::class);
@@ -178,7 +178,7 @@ final class AnovaDataQueryTest extends TestCase
         $anovaData = $this->createAnovaDataMock();
         $anovaData->method('getSport')
             ->willReturn([$sport]);
-        $query = new AnovaDataQuery($anovaData);
+        $query = new AnovaDataQuery($anovaData, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $queryValueStub = $this->createStub(QueryValueInterface::class);
         $queryValueStub->method('getValueUnit')
@@ -198,7 +198,7 @@ final class AnovaDataQueryTest extends TestCase
         $anovaData = $this->createAnovaDataMock();
         $anovaData->method('getSport')
             ->willReturn([$this->createStub(Sport::class), $this->createStub(Sport::class)]);
-        $query = new AnovaDataQuery($anovaData);
+        $query = new AnovaDataQuery($anovaData, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $queryValueStub = $this->createStub(QueryValueInterface::class);
         $queryValueStub->method('getValueUnit')
@@ -214,7 +214,7 @@ final class AnovaDataQueryTest extends TestCase
 
     public function testFilterEmptyGroupsRemovesEmptyGroupsWhenShowEmptyGroupsIsFalse(): void
     {
-        $query = new AnovaDataQuery($this->createAnovaDataMock());
+        $query = new AnovaDataQuery($this->createAnovaDataMock(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $queryGroupStub = $this->createStub(QueryGroupInterface::class);
         $queryGroupStub->method('showEmptyGroups')
@@ -247,7 +247,7 @@ final class AnovaDataQueryTest extends TestCase
 
     public function testFilterEmptyGroupsKeepsEmptyGroupsWhenShowEmptyGroupsIsTrue(): void
     {
-        $query = new AnovaDataQuery($this->createAnovaDataMock());
+        $query = new AnovaDataQuery($this->createAnovaDataMock(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $queryGroupStub = $this->createStub(QueryGroupInterface::class);
         $queryGroupStub->method('showEmptyGroups')

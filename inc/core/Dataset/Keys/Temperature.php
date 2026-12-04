@@ -39,7 +39,7 @@ class Temperature extends AbstractKey
      */
     public function label(): string
     {
-        return __('Temperature');
+        return $this->translator->trans('Temperature');
     }
 
     /**
@@ -47,7 +47,7 @@ class Temperature extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Temp.');
+        return $this->translator->trans('Temp.');
     }
 
     /**

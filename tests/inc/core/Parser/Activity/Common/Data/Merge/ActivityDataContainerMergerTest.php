@@ -23,8 +23,8 @@ final class ActivityDataContainerMergerTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->FirstContainer = new ActivityDataContainer();
-        $this->SecondContainer = new ActivityDataContainer();
+        $this->FirstContainer = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->SecondContainer = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testThatMergeWorksWithEmptyObjects(): void

@@ -9,12 +9,14 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Command to update activities with details of a route.
@@ -24,13 +26,17 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 {
     private bool $override = false;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         private readonly ManagerRegistry $doctrine,
         #[Autowire(param: 'app.osm_overpass_url')]
         private readonly string $osmOverpassUrl,
         private readonly TrainingRepository $trainingRepository,
-        private readonly ActivityContextAdapterFactory $activityContextAdapterFactory
+        private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct();
     }
 
@@ -104,7 +110,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 
         if ($activity->hasRoute()) {
             if (empty($activity->getRouteName()) || $this->override) {
-                $context = new ActivityContext($activity, null, null, $activity->getRoute());
+                $context = new ActivityContext($activity, null, null, $activity->getRoute(), translator: $this->translator);
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
 
                 $updated = $contextAdapter->guessRouteDetails();

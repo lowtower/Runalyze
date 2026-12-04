@@ -6,6 +6,8 @@
  */
 
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
@@ -13,13 +15,22 @@ use Runalyze\Configuration;
  */
 class ConfigTabGeneral extends ConfigTab
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($this->translator);
+    }
+
     /**
      * Set key and title for form
      */
     protected function setKeyAndTitle()
     {
         $this->key = 'config_tab_general';
-        $this->title = __('General settings');
+        $this->title = $this->translator->trans('General settings');
     }
 
     /**
@@ -28,14 +39,14 @@ class ConfigTabGeneral extends ConfigTab
     private function allCategories(): array
     {
         return [
-            Configuration::General(),
-            Configuration::ActivityView(),
-            Configuration::ActivityForm(),
-            Configuration::Design(),
-            Configuration::DataBrowser(),
-            Configuration::VO2max(),
-            Configuration::Trimp(),
-            Configuration::BasicEndurance(),
+            Configuration::General($this->translator),
+            Configuration::ActivityView($this->translator),
+            Configuration::ActivityForm($this->translator),
+            Configuration::Design($this->translator),
+            Configuration::DataBrowser($this->translator),
+            Configuration::VO2max($this->translator),
+            Configuration::Trimp($this->translator),
+            Configuration::BasicEndurance($this->translator),
         ];
     }
 

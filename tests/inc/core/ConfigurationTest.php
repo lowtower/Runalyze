@@ -31,14 +31,14 @@ final class ConfigurationTest extends \PHPUnit\Framework\TestCase
     public function testThatResettingRequiresAccountId(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        Configuration::loadAll(null);
-        Configuration::resetConfiguration();
+        Configuration::loadAll(null, null);
+        Configuration::resetConfiguration(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testInvalidAccountId(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        Configuration::resetConfiguration('foo');
+        Configuration::resetConfiguration(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testReadOnlyConfigurationLoadsValuesWithoutChangingStoredSettings(): void
@@ -49,7 +49,7 @@ final class ConfigurationTest extends \PHPUnit\Framework\TestCase
 
         $settings = $this->PDO->prepare('SELECT `key`, `value` FROM `' . PREFIX . 'conf` WHERE `accountid` = 1 AND `category` = "data" ORDER BY `key`');
         try {
-            Configuration::loadAll(1, readOnly: true);
+            Configuration::loadAll(null, 1, true);
 
             $this->assertSame(182, Configuration::Data()->HRmax());
             Configuration::Data()->updateHRmax(190);
@@ -59,7 +59,7 @@ final class ConfigurationTest extends \PHPUnit\Framework\TestCase
                 'OLD_DATA_SETTING' => '1',
             ], $this->readSettings($settings));
 
-            Configuration::loadAll(1);
+            Configuration::loadAll(null, 1);
             Configuration::Data()->updateHRmax(191);
 
             $rows = $this->readSettings($settings);
@@ -84,26 +84,41 @@ final class ConfigurationTest extends \PHPUnit\Framework\TestCase
 
     public function testResetConfiguration(): void
     {
-        Configuration::loadAll(0);
-        Configuration::loadAll(1);
+        Configuration::loadAll(new \Runalyze\Tests\Fake\FakeTranslator(), 0);
+        Configuration::loadAll(new \Runalyze\Tests\Fake\FakeTranslator(), 1);
 
         $this->PDO->exec('UPDATE `' . PREFIX . 'conf` SET `value`="12345" WHERE `key`="PLZ" AND `accountid`=0');
         $this->PDO->exec('UPDATE `' . PREFIX . 'conf` SET `value`="42" WHERE `key`="VO2MAX_FORM" AND `accountid`=0');
         $this->PDO->exec('UPDATE `' . PREFIX . 'conf` SET `value`="56789" WHERE `key`="PLZ" AND `accountid`=1');
 
-        Configuration::loadAll(0);
+        Configuration::loadAll(new \Runalyze\Tests\Fake\FakeTranslator(), 0);
 
-        $this->assertEquals('12345', Configuration::ActivityForm()->weatherLocation());
-        $this->assertEquals('42', Configuration::Data()->vo2maxShape());
+        $this->assertEquals('12345', Configuration::ActivityForm(new \Runalyze\Tests\Fake\FakeTranslator())->weatherLocation());
+        $this->assertEquals('42', Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->vo2maxShape());
 
-        Configuration::resetConfiguration(0);
-        Configuration::loadAll(0);
+        Configuration::resetConfiguration(new \Runalyze\Tests\Fake\FakeTranslator(), 0);
+        Configuration::loadAll(new \Runalyze\Tests\Fake\FakeTranslator(), 0);
 
-        $this->assertSame('', Configuration::ActivityForm()->weatherLocation());
-        $this->assertEquals('42', Configuration::Data()->vo2maxShape());
+        $this->assertSame('', Configuration::ActivityForm(new \Runalyze\Tests\Fake\FakeTranslator())->weatherLocation());
+        $this->assertEquals('42', Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->vo2maxShape());
 
-        Configuration::loadAll(1);
+        Configuration::loadAll(new \Runalyze\Tests\Fake\FakeTranslator(), 1);
 
-        $this->assertEquals('56789', Configuration::ActivityForm()->weatherLocation());
+        $this->assertEquals('56789', Configuration::ActivityForm(new \Runalyze\Tests\Fake\FakeTranslator())->weatherLocation());
+    }
+
+    public function testResetConfigurationForCurrentAccount(): void
+    {
+        Configuration::loadAll(new \Runalyze\Tests\Fake\FakeTranslator(), 0);
+
+        $this->PDO->exec('UPDATE `' . PREFIX . 'conf` SET `value`="12345" WHERE `key`="PLZ" AND `accountid`=0');
+        Configuration::loadAll(new \Runalyze\Tests\Fake\FakeTranslator(), 0);
+
+        $this->assertEquals('12345', Configuration::ActivityForm(new \Runalyze\Tests\Fake\FakeTranslator())->weatherLocation());
+
+        Configuration::resetConfiguration(new \Runalyze\Tests\Fake\FakeTranslator());
+        Configuration::loadAll(new \Runalyze\Tests\Fake\FakeTranslator());
+
+        $this->assertSame('', Configuration::ActivityForm(new \Runalyze\Tests\Fake\FakeTranslator())->weatherLocation());
     }
 }

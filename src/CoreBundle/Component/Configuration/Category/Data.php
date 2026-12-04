@@ -5,12 +5,23 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\Data as LegacyData;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractCategory<LegacyData>
  */
 class Data extends AbstractCategory
 {
+    /**
+     * @param array<string, mixed> $variables
+     */
+    public function __construct(
+        array $variables = [],
+        ?TranslatorInterface $translator = null
+    ) {
+        parent::__construct($variables, $translator);
+    }
+
     /**
      * @return array<string, string>
      */

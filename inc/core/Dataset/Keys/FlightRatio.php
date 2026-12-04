@@ -20,7 +20,7 @@ class FlightRatio extends AbstractKey
 
     public function label(): string
     {
-        return __('Flight ratio');
+        return $this->translator->trans('Flight ratio');
     }
 
     public function stringFor(Context $context): string

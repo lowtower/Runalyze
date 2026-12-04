@@ -156,7 +156,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $data = new DataBrowserShared(self::ACCOUNT_ID, [
             'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
-        ], false, self::ATHLETE_URL)->templateData();
+        ], false, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator())->templateData();
 
         $this->assertCount(1, $data['sport_links']);
         $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]);
@@ -172,7 +172,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
             'start' => LocalTime::fromString($start)->getTimestamp(),
             'end' => LocalTime::fromString($end)->getTimestamp(),
             'sport' => self::SPORT_ID,
-        ], false, self::ATHLETE_URL);
+        ], false, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $nextUrl = self::ATHLETE_URL . '?start=' . LocalTime::fromString($nextStart)->getTimestamp()
             . '&end=' . LocalTime::fromString($nextEnd)->getTimestamp() . '&sport=' . self::SPORT_ID;
@@ -200,7 +200,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $this->assertSame($end, $data['timestamp_end']);
         $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=', (string) $data['navigation_links']);
 
-        $mode = Configuration::DataBrowser()->mode();
+        $mode = Configuration::DataBrowser(new \Runalyze\Tests\Fake\FakeTranslator())->mode();
         $previous = $mode->valueAsString();
         try {
             $mode->set(DataBrowserMode::MONTH);
@@ -301,7 +301,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
             'start' => (string) LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => (string) LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
             'sport' => (string) self::SPORT_ID,
-        ], $showPrivateActivities, self::ATHLETE_URL);
+        ], $showPrivateActivities, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function insertAccount(): void

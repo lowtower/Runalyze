@@ -40,7 +40,7 @@ class FitPerformanceCondition extends AbstractKey
      */
     public function label(): string
     {
-        return __('Performance Condition') . ' ' . __('(by file)');
+        return $this->translator->trans('Performance Condition') . ' ' . $this->translator->trans('(by file)');
     }
 
     /**
@@ -48,7 +48,7 @@ class FitPerformanceCondition extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('PC');
+        return $this->translator->trans('PC');
     }
 
     /**
@@ -56,7 +56,7 @@ class FitPerformanceCondition extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'The performance condition is an assessment, detected by some Garmin devices, '
             . 'of your ability to perform compared to your average fitness level.'
         );

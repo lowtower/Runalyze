@@ -45,7 +45,7 @@ class HeartrateAverage extends AbstractKey
      */
     public function label(): string
     {
-        return __('avg.') . ' ' . __('Heart rate');
+        return $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate');
     }
 
     /**
@@ -53,7 +53,7 @@ class HeartrateAverage extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('avg.') . ' ' . __('HR');
+        return $this->translator->trans('avg.') . ' ' . $this->translator->trans('HR');
     }
 
     /**

@@ -14,19 +14,25 @@ use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityContextAdapter implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
+
+    private readonly TranslatorInterface $translator;
 
     public function __construct(
         protected ActivityContext $Context,
         protected WeatherForecast $WeatherForecast,
         protected TrainingRepository $TrainingRepository,
         protected RouteNameEval $RouteNameEval,
-        ?LoggerInterface $logger = null
+        ?LoggerInterface $logger = null,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->logger = $logger ?? new NullLogger();
     }
 
@@ -51,7 +57,7 @@ class ActivityContextAdapter implements LoggerAwareInterface
         $location->setLocationName($defaultLocationName);
 
         // #TSC set the time to the mid of the activity
-        $time = new LocalTime($this->Context->getActivity()->getTime());
+        $time = new LocalTime($this->Context->getActivity()->getTime(), $this->translator);
         // we add here the elapsed time, not the duration; half this time to set the mid of the activity
         $time->add(new \DateInterval('PT' . round($this->Context->getActivity()->getElapsedTime() / 2) . 'S'));
 

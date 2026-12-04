@@ -25,7 +25,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 {
     public function testRunningCadencePreservesGapsAndUsesRecordedAverage(): void
     {
-        $chart = new TrackMetricChartFactory()->createCadence(
+        $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createCadence(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 93,
@@ -56,7 +56,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testCyclingCadenceHasNoRunningThresholdsAndUsesAvailableValuesForAverage(): void
     {
-        $chart = new TrackMetricChartFactory()->createCadence(
+        $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createCadence(
             42,
             $this->collector(DataCollector::X_AXIS_DISTANCE, [
                 '0.5' => 80,
@@ -79,7 +79,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testStrideLengthConvertsMeasurementsAndRecordedAverageToMeters(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory()->createStrideLength(
+        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createStrideLength(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [100, 120, null]),
             110,
@@ -94,7 +94,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testImperialStrideLengthConvertsAverageAndMeasurementsToFeet(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory()->createStrideLength(
+        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createStrideLength(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [120]),
             100,
@@ -108,7 +108,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testRespirationRatePreservesGapsAndAnnotatesActualExtrema(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory()->createRespirationRate(
+        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createRespirationRate(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 12.5,
@@ -138,7 +138,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testVerticalRatioConvertsTenthsOfPercentAndRetainsThresholdBoundaries(): void
     {
-        $chart = new TrackMetricChartFactory()->createVerticalRatio(
+        $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createVerticalRatio(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [61, 74, 86, 101, 0, null]),
             80,
@@ -162,7 +162,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testVerticalOscillationConvertsMillimetersAndExplicitlyTruncatesFractionalSamples(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory()->createVerticalOscillation(
+        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createVerticalOscillation(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [67, 83.9, null, 0]),
             90,
@@ -180,7 +180,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testGroundContactKeepsMillisecondsAndLowerIsBetterThresholds(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory()->createGroundContact(
+        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createGroundContact(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 208,
@@ -200,7 +200,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testGroundContactBalancePreservesAsymmetricThresholdsAndFractionalAxisInterval(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory()->createGroundContactBalance(
+        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createGroundContactBalance(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [4770, 4920, 5070, 5220, 0, null]),
             5030,
@@ -253,7 +253,7 @@ final class TrackMetricChartFactoryTest extends TestCase
             $configuration->setValues([
                 'TRAINING_PLOT_XAXIS_TIME' => 'true',
             ]);
-            $chart = new TrackMetricChartFactory()->createSwimming($context, $key, new DistanceUnitSystem());
+            $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createSwimming($context, $key, new DistanceUnitSystem());
             $spec = $this->specification($chart);
 
             $this->assertSame($key . '_42', $chart->templateData()['css_id']);
@@ -303,7 +303,7 @@ final class TrackMetricChartFactoryTest extends TestCase
             $configuration->setValues([
                 'TRAINING_PLOT_XAXIS_TIME' => 'false',
             ]);
-            $spec = $this->specification(new TrackMetricChartFactory()->createSwimming(
+            $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createSwimming(
                 $this->swimmingContext($trackdata, $swimdata),
                 Swimdata::STROKE,
                 new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
@@ -327,7 +327,7 @@ final class TrackMetricChartFactoryTest extends TestCase
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22],
         ]);
-        $factory = new TrackMetricChartFactory();
+        $factory = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
         $distanceUnit = new DistanceUnitSystem();
 
         $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
@@ -341,7 +341,7 @@ final class TrackMetricChartFactoryTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Unknown swimming metric: invalid');
 
-        new TrackMetricChartFactory()->createSwimming($this->swimmingContext(new Trackdata(), new Swimdata()), 'invalid', new DistanceUnitSystem());
+        new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createSwimming($this->swimmingContext(new Trackdata(), new Swimdata()), 'invalid', new DistanceUnitSystem());
     }
 
     private function swimmingContext(Trackdata $trackdata, Swimdata $swimdata): Context
@@ -362,7 +362,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testMissingMeasurementsProduceNoChart(): void
     {
-        $chart = new TrackMetricChartFactory()->createRespirationRate(
+        $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createRespirationRate(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [null, INF]),
             new DistanceUnitSystem(),

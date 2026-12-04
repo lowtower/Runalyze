@@ -30,13 +30,13 @@ final class AveragePaceTest extends TestCase
         ]);
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn($activity);
-        $context->method('dataview')->willReturn(new Dataview($activity));
+        $context->method('dataview')->willReturn(new Dataview($activity, new \Runalyze\Tests\Fake\FakeTranslator()));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $sportUnit,
         ]));
         $context->method('trackdata')->willReturn(new Trackdata());
 
-        $distanceUnitSystem = Configuration::General()->distanceUnitSystem();
+        $distanceUnitSystem = Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->distanceUnitSystem();
         $previous = $distanceUnitSystem->valueAsString();
         $distanceUnitSystem->set($system);
 

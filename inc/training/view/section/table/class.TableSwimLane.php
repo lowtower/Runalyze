@@ -11,6 +11,8 @@ use Runalyze\Data\Stroketype;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display swim lanes
@@ -20,6 +22,16 @@ use Runalyze\Model\Trackdata;
  */
 class TableSwimLane extends TableLapsAbstract
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setCode()
     {
         // Nothing to do, the table is no longer built as a code string, see templateData().
@@ -34,21 +46,21 @@ class TableSwimLane extends TableLapsAbstract
     {
         $header = [
             $this->cell(''),
-            $this->cell(__('Distance')),
-            $this->cell(__('Time')),
-            $this->cell(__('Swolf')),
-            $this->cell(__('Strokes')),
-            $this->cell(__('Type')),
+            $this->cell($this->translator->trans('Distance')),
+            $this->cell($this->translator->trans('Time')),
+            $this->cell($this->translator->trans('Swolf')),
+            $this->cell($this->translator->trans('Strokes')),
+            $this->cell($this->translator->trans('Type')),
         ];
 
         $rows = [];
 
-        $Loop = new Swimdata\Loop($this->Context->swimdata());
+        $Loop = new Swimdata\Loop($this->Context->swimdata(), $this->translator);
         $Poollength = $this->Context->swimdata()
             ->poollength() / 100000;
-        $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
-        $Stroketype = new Stroketype(\Runalyze\Profile\FitSdk\StrokeTypeProfile::FREESTYLE);
-        $Distance = new Distance(0);
+        $TrackLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $Stroketype = new Stroketype(\Runalyze\Profile\FitSdk\StrokeTypeProfile::FREESTYLE, $this->translator);
+        $Distance = new Distance(0, translator: $this->translator);
 
         $pauseTrackloopIdx = $this->getTrackloopPauseIdx($this->Context->activity()->splits(), $TrackLoop);
 
@@ -178,7 +190,7 @@ class TableSwimLane extends TableLapsAbstract
      */
     protected function summaryRow(float $Poollength, int $interval, int $intervalLanes, int|float $swolfs, int|float $strokes): array
     {
-        $distance = new Distance($Poollength * $intervalLanes);
+        $distance = new Distance($Poollength * $intervalLanes, translator: $this->translator);
 
         return [
             'class' => 'r unimportant',

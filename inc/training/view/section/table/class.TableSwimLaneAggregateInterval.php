@@ -13,6 +13,8 @@ use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display swim lanes in details of 100m intervals.
@@ -23,6 +25,16 @@ use Runalyze\Model\Trackdata;
  */
 class TableSwimLaneAggregateInterval extends TableLapsAbstract
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setCode()
     {
         // Nothing to do, the table is no longer built as a code string, see templateData().
@@ -37,17 +49,17 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
     {
         $header = [];
         foreach ([
-            __('Laps'),
-            __('Distance'),
+            $this->translator->trans('Laps'),
+            $this->translator->trans('Distance'),
             '',
-            __('Pace'),
+            $this->translator->trans('Pace'),
             '',
-            __('Pace') . ' ' . __('diff'),
-            __('Swolf'),
-            __('Swolf') . ' ' . __('diff'),
-            __('Strokes'),
-            __('Strokes') . ' ' . __('diff'),
-            __('Type'),
+            $this->translator->trans('Pace') . ' ' . $this->translator->trans('diff'),
+            $this->translator->trans('Swolf'),
+            $this->translator->trans('Swolf') . ' ' . $this->translator->trans('diff'),
+            $this->translator->trans('Strokes'),
+            $this->translator->trans('Strokes') . ' ' . $this->translator->trans('diff'),
+            $this->translator->trans('Type'),
         ] as $content) {
             $header[] = $this->cell($content);
         }
@@ -55,15 +67,15 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $rows = [];
 
         // needed data
-        $Loop = new Swimdata\Loop($this->Context->swimdata());
+        $Loop = new Swimdata\Loop($this->Context->swimdata(), $this->translator);
         $poollength = $this->Context->swimdata()
             ->poollength() / 100000; // in KM
-        $Stroketype = new Stroketype(\Runalyze\Profile\FitSdk\StrokeTypeProfile::FREESTYLE);
-        $distance = new Distance(0);	// whole distance
-        $distance100 = new Distance(0); // distance for every 100m interval
+        $Stroketype = new Stroketype(\Runalyze\Profile\FitSdk\StrokeTypeProfile::FREESTYLE, $this->translator);
+        $distance = new Distance(0, translator: $this->translator);	// whole distance
+        $distance100 = new Distance(0, translator: $this->translator); // distance for every 100m interval
         $duration = new Duration(0);	// duration for every 100m interval
 
-        $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
+        $TrackLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
         // creates an array with indexes of the TrackLoop lap-changes
         $lapTrackloopIdx = $this->getTrackloopLapIdx($this->Context->activity()->splits(), $TrackLoop);
 
@@ -84,7 +96,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         for ($i = 1, $lap = 1, $beginLap = true; $i <= $max; ++$i) {
             $Stroketype->set($Loop->stroketype());
             $distance->set($TrackLoop->distance());
-            $distance100->add(new Distance($TrackLoop->difference(Trackdata\Entity::DISTANCE))); // in KM
+            $distance100->add(new Distance($TrackLoop->difference(Trackdata\Entity::DISTANCE), translator: $this->translator)); // in KM
 
             // if no break aggregate and write 100m interval row
             if (! $Stroketype->isBreak()) {

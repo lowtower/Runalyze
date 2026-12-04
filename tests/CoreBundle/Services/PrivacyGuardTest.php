@@ -36,7 +36,7 @@ final class PrivacyGuardTest extends TestCase
 
     private function createTrainingForAccount(Account $account): Training
     {
-        $training = new Training();
+        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
         $training->setAccount($account);
 
         return $training;

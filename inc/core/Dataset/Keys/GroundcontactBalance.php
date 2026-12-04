@@ -41,7 +41,7 @@ class GroundcontactBalance extends AbstractKey
      */
     public function label(): string
     {
-        return __('Ground contact balance');
+        return $this->translator->trans('Ground contact balance');
     }
 
     /**
@@ -49,7 +49,7 @@ class GroundcontactBalance extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('GCB');
+        return $this->translator->trans('GCB');
     }
 
     /**
@@ -57,7 +57,7 @@ class GroundcontactBalance extends AbstractKey
      */
     public function description(): string
     {
-        return __('Ground contact time balance measures your running symmetry.');
+        return $this->translator->trans('Ground contact time balance measures your running symmetry.');
     }
 
     /**

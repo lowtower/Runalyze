@@ -47,7 +47,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder);
+        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
@@ -80,14 +80,14 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         // via the DomCrawler) would otherwise fail validation on this field regardless of what
         // else is being tested, causing the controller to re-render the form as invalid instead
         // of persisting the submission.
-        $activity = new Training()
+        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setAccount($account)
             ->setSport($this->getRunningSportForAccount($account))
             ->setTime($time)
             ->setS(1800.0);
 
         if ($withRoute) {
-            $activity->setRoute(new Route());
+            $activity->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
         }
 
         $this->getTrainingRepository()

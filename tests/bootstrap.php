@@ -11,6 +11,7 @@
 use App\Kernel;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Dotenv\Dotenv;
 
 error_reporting(E_ALL);
@@ -47,6 +48,8 @@ $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';
 $kernel = new Kernel($_SERVER['APP_ENV'], (bool) $_SERVER['APP_DEBUG']);
 $kernel->boot();
 $container = $kernel->getContainer();
+
+TranslatorRegistry::set($container->get('translator'));
 
 require_once FRONTEND_PATH . 'system/define.consts.php';
 
@@ -124,43 +127,6 @@ try {
     define('RUNALYZE_TEST_TZ_LOOKUP', $detectedTimezone === 'Europe/Berlin');
 } catch (TimezoneLookupException $timezoneLookupException) {
     define('RUNALYZE_TEST_TZ_LOOKUP', false);
-}
-
-// Language functions
-if (! function_exists('__')) {
-    function __(string $text, string $domain = 'runalyze'): string
-    {
-        return $text;
-    }
-}
-
-if (! function_exists('_e')) {
-    function _e(string $text, string $domain = 'runalyze'): void
-    {
-        echo $text;
-    }
-}
-
-if (! function_exists('_n')) {
-    function _n(string $msg1, string $msg2, int $n, string $domain = 'runalyze'): string
-    {
-        if ($n === 1) {
-            return $msg1;
-        }
-
-        return $msg2;
-    }
-}
-
-if (! function_exists('_ne')) {
-    function _ne(string $msg1, string $msg2, int $n, string $domain = 'runalyze'): void
-    {
-        if ($n === 1) {
-            echo $msg1;
-        }
-
-        echo $msg2;
-    }
 }
 
 // Clear cache

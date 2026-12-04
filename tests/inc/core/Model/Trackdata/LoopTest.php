@@ -13,7 +13,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 1, 2, 3, 4, 5],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $i = 0;
         while ($Loop->nextStep()) {
@@ -28,7 +28,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 1, 2, 3, 4, 5],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->setStepSize(2);
 
@@ -44,7 +44,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 1, 2, 3, 4, 5],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->setStepSize(2);
 
@@ -66,7 +66,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
             Entity::HEARTRATE => [0, 80, 85, 90, 95, 100, 90, 90, 90, 90, 90],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
         $Loop->setStepSize(5);
         $Loop->nextStep();
         $this->assertEquals(5, $Loop->current(Entity::TIME));
@@ -85,7 +85,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::DISTANCE => [0, 0.5, 1.0, 2.0, 3.0, 3.2, 3.5, 3.7, 4.0],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->nextKilometer();
         $this->assertEqualsWithDelta(1.0, $Loop->distance(), PHP_FLOAT_EPSILON);
@@ -107,7 +107,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::DISTANCE => [0.0, 3.0, 3.2, 3.5, 3.7],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToDistance(3.4);
         $this->assertEqualsWithDelta(3.5, $Loop->current(Entity::DISTANCE), PHP_FLOAT_EPSILON);
@@ -117,7 +117,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveTime(2);
         $this->assertEquals(2, $Loop->current(Entity::TIME));
@@ -135,7 +135,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642, 680],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
         $Loop->moveToTimeBeforeOrAt(610);
 
         $this->assertEquals(608, $Loop->current(Entity::TIME));
@@ -145,7 +145,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
         $Loop->moveToTimeBeforeOrAt(608);
 
         $this->assertEquals(608, $Loop->current(Entity::TIME));
@@ -155,7 +155,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeBeforeOrAt(610);
         $this->assertEquals(608, $Loop->current(Entity::TIME));
@@ -168,7 +168,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642, 680],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeBeforeOrAt(610);
         // First range: 608 - 0.
@@ -184,7 +184,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::DISTANCE => [0.0, 3.0, 3.2, 3.5, 3.7],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToDistanceBeforeOrAt(3.5);
         $this->assertEqualsWithDelta(3.5, $Loop->current(Entity::DISTANCE), PHP_FLOAT_EPSILON);
@@ -194,7 +194,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::DISTANCE => [0.0, 3.0, 3.2, 3.5, 3.7],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToDistanceBeforeOrAt(3.4);
         $this->assertEqualsWithDelta(3.2, $Loop->current(Entity::DISTANCE), PHP_FLOAT_EPSILON);
@@ -204,7 +204,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::DISTANCE => [0.0, 3.0, 3.2, 3.5, 3.7],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToDistanceBeforeOrAt(3.4);
         $this->assertEqualsWithDelta(3.2, $Loop->current(Entity::DISTANCE), PHP_FLOAT_EPSILON);
@@ -218,14 +218,14 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     public function testInvalidMoving(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $Loop = new Loop(new Entity());
+        $Loop = new Loop(new Entity(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Loop->moveTime(10);
     }
 
     public function testInvalidMovingTo(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $Loop = new Loop(new Entity());
+        $Loop = new Loop(new Entity(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Loop->moveToTime(100);
     }
 
@@ -233,7 +233,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642, 680],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeBeforeOrAt(1000);
         $this->assertEquals(680, $Loop->current(Entity::TIME));
@@ -244,7 +244,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642, 680],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeBeforeOrAt(610);
         $this->assertEquals(608, $Loop->current(Entity::TIME));
@@ -257,14 +257,14 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     public function testMoveToTimeBeforeOrAtWithoutTimeData(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $Loop = new Loop(new Entity());
+        $Loop = new Loop(new Entity(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Loop->moveToTimeBeforeOrAt(100);
     }
 
     public function testMoveToDistanceBeforeOrAtWithoutDistanceData(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $Loop = new Loop(new Entity());
+        $Loop = new Loop(new Entity(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Loop->moveToDistanceBeforeOrAt(1.0);
     }
 
@@ -272,7 +272,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642, 680],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeNearest(610);
         $this->assertEquals(608, $Loop->current(Entity::TIME));
@@ -282,7 +282,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642, 680],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeNearest(635);
         $this->assertEquals(642, $Loop->current(Entity::TIME));
@@ -292,7 +292,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642, 680],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeNearest(642);
         $this->assertEquals(642, $Loop->current(Entity::TIME));
@@ -302,7 +302,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 569, 608, 642, 680],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeNearest(610);
         $this->assertEquals(608, $Loop->difference(Entity::TIME));
@@ -315,7 +315,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::TIME => [0, 600, 620],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToTimeNearest(610);
         $this->assertEquals(620, $Loop->current(Entity::TIME));
@@ -325,7 +325,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::DISTANCE => [0.0, 3.0, 3.2, 3.5, 3.7],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToDistanceNearest(3.3);
         $this->assertEqualsWithDelta(3.2, $Loop->current(Entity::DISTANCE), PHP_FLOAT_EPSILON);
@@ -335,7 +335,7 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
     {
         $Loop = new Loop(new Entity([
             Entity::DISTANCE => [0.0, 3.0, 3.2, 3.5, 3.7],
-        ]));
+        ]), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $Loop->moveToDistanceNearest(3.4);
         $this->assertEqualsWithDelta(3.5, $Loop->current(Entity::DISTANCE), PHP_FLOAT_EPSILON);

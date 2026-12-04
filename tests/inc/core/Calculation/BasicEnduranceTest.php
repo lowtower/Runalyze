@@ -16,7 +16,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new BasicEndurance();
+        $this->object = new BasicEndurance(new \Runalyze\Tests\Fake\FakeTranslator());
         DB::getInstance()->exec('DELETE FROM `runalyze_training`');
     }
 
@@ -104,9 +104,9 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         $this->object->setPercentageForLongjogs(0.33);
         $this->object->setPercentageForWeekKilometer(0.67);
 
-        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General()->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - DAY_IN_S, 15, 2]);
-        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General()->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - 3 * DAY_IN_S, 15, 2]);
-        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General()->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - 8 * DAY_IN_S, 42, 2]);
+        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - DAY_IN_S, 15, 2]);
+        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - 3 * DAY_IN_S, 15, 2]);
+        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - 8 * DAY_IN_S, 42, 2]);
 
         $Results = $this->object->asArray();
         $this->assertEquals(30, $Results['weekkm-result']);
@@ -141,7 +141,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         DB::getInstance()->insert(
             'training',
             ['sportid', 'time', 'distance', 's'],
-            [Configuration::General()->runningSport(), time() - DAY_IN_S, 50, 2]
+            [Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), time() - DAY_IN_S, 50, 2]
         );
 
         $this->assertGreaterThan(100, $this->object->value());
@@ -329,13 +329,13 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(
             123,
-            BasicEndurance::getConst()
+            BasicEndurance::getConst(new \Runalyze\Tests\Fake\FakeTranslator())
         );
     }
 
     public function testGetConstUsesConfigurationValue(): void
     {
-        Configuration::Data()->updateBasicEndurance(77);
+        Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->updateBasicEndurance(77);
 
         $reflection = new \ReflectionProperty(
             BasicEndurance::class,
@@ -345,13 +345,13 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(
             77,
-            BasicEndurance::getConst()
+            BasicEndurance::getConst(new \Runalyze\Tests\Fake\FakeTranslator())
         );
     }
 
     public function testGetConstTriggersRecalculation(): void
     {
-        Configuration::Data()->updateBasicEndurance(0);
+        Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->updateBasicEndurance(0);
 
         $reflection = new \ReflectionProperty(
             BasicEndurance::class,
@@ -359,7 +359,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         );
         $reflection->setValue(null, false);
 
-        $value = BasicEndurance::getConst();
+        $value = BasicEndurance::getConst(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertNotFalse($value);
     }
@@ -372,7 +372,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         );
         $reflection->setValue(null, false);
 
-        BasicEndurance::recalculateValue();
+        BasicEndurance::recalculateValue(new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertNotFalse(
             $reflection->getValue()

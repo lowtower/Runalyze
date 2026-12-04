@@ -21,7 +21,7 @@ class AverageFootstrikeType extends AbstractKey
 
     public function label(): string
     {
-        return __('Footstrike type');
+        return $this->translator->trans('Footstrike type');
     }
 
     public function stringFor(Context $context): string

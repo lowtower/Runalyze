@@ -40,7 +40,7 @@ final class PlotSumDataTest extends DatabaseTestCase
                 'sportid' => (string) $sportId,
             ]);
 
-            $factory = new SumPlotFactory();
+            $factory = new SumPlotFactory(new \Runalyze\Tests\Fake\FakeTranslator());
             $data = $factory->create($accountId, $query, '/plot');
             $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame('monthKM' . $year . '_' . $sportId, $data['chart']['id']);
@@ -115,7 +115,7 @@ final class PlotSumDataTest extends DatabaseTestCase
         $factory->clearCache('sport');
         $factory->clearCache('type');
         try {
-            $data = new SumPlotFactory()->create($accountId, new InputBag([
+            $data = new SumPlotFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create($accountId, new InputBag([
                 'type' => 'month',
                 'y' => (string) $year,
                 'sportid' => (string) $sportId,

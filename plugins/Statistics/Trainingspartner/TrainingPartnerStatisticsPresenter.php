@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TrainingPartnerStatisticsPresenter implements StatisticsInterface
 {
@@ -17,7 +18,8 @@ final readonly class TrainingPartnerStatisticsPresenter implements StatisticsInt
 
     public function __construct(
         private StatisticsFilterFactory $filterFactory,
-        private TrainingRepository $trainingRepository
+        private TrainingRepository $trainingRepository,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -27,12 +29,12 @@ final readonly class TrainingPartnerStatisticsPresenter implements StatisticsInt
 
     public function getName(): string
     {
-        return __('Training partner');
+        return $this->translator->trans('Training partner');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('How often did you train with whom?');
+        return $this->translator->trans('How often did you train with whom?');
     }
 
     public function getTemplate(): string
@@ -74,16 +76,16 @@ final readonly class TrainingPartnerStatisticsPresenter implements StatisticsInt
             $rows[$count][] = $name;
         }
 
-        $summary = sprintf(__('You have trained <strong>%sx</strong> in total and out of that <strong>%sx</strong> with a training partner, '), $total, $withPartner)
-            . sprintf(__('that are <strong>%s</strong> &#37;.'), $total === 0 ? 0 : round(100 * $withPartner / $total));
+        $summary = sprintf($this->translator->trans('You have trained <strong>%sx</strong> in total and out of that <strong>%sx</strong> with a training partner, '), $total, $withPartner)
+            . sprintf($this->translator->trans('that are <strong>%s</strong> &#37;.'), $total === 0 ? 0 : round(100 * $withPartner / $total));
 
         return [
             'pluginId' => $installation->getId(),
             'filter' => $filter,
             'title' => $this->getName() . ': ' . ($sport > 0 ? $filter['sports'][$sport] . ', ' : '') . $year,
             'yearLabel' => $year,
-            'tableTitle' => __('All training partners'),
-            'emptyMessage' => __('You have only trained on your own.'),
+            'tableTitle' => $this->translator->trans('All training partners'),
+            'emptyMessage' => $this->translator->trans('You have only trained on your own.'),
             'rows' => $rows,
             'summary' => $summary,
         ];

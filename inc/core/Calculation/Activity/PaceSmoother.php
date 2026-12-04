@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Runalyze\Calculation\Activity;
 
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Smooth pace curve
@@ -36,14 +38,18 @@ class PaceSmoother
 
     protected int|float $StepSize = 1;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Smoother
      */
     public function __construct(
         protected Trackdata\Entity $Trackdata,
-        protected bool $KeepArraySize = false
+        protected bool $KeepArraySize = false,
+        ?TranslatorInterface $translator = null
     ) {
-        $this->Loop = new Trackdata\Loop($this->Trackdata);
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->Loop = new Trackdata\Loop($this->Trackdata, $this->translator);
     }
 
     /**

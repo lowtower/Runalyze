@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Profile\Sport;
 
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * #TSC add new sport "Bergsteigen"
@@ -12,8 +14,12 @@ use Runalyze\Metrics\Velocity\Unit\PaceEnum;
  */
 class Mountaineering extends AbstractSport
 {
-    public function __construct()
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(SportProfile::MOUNTAINEERING);
     }
 
@@ -25,7 +31,7 @@ class Mountaineering extends AbstractSport
     public function getName(): string
     {
         // #TSC: german text, so we need no translation
-        return __('Bergsteigen');
+        return $this->translator->trans('Bergsteigen');
     }
 
     public function getCaloriesPerHour(): int

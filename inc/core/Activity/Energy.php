@@ -9,6 +9,8 @@ namespace Runalyze\Activity;
 
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\EnergyUnit;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen <hannes@runalyze.de>
@@ -34,12 +36,18 @@ class Energy implements ValueInterface
         return new self($energy)->string($withUnit);
     }
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param ?float $energy [kcal]
      */
-    public function __construct(?float $energy = 0, ?EnergyUnit $preferredUnit = null)
-    {
-        $this->PreferredUnit = $preferredUnit ?? Configuration::General()->energyUnit();
+    public function __construct(
+        ?float $energy = 0,
+        ?EnergyUnit $preferredUnit = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->PreferredUnit = $preferredUnit ?? Configuration::General($this->translator)->energyUnit();
 
         $this->set($energy ?? 0);
     }
@@ -49,7 +57,7 @@ class Energy implements ValueInterface
      */
     public function label(): string
     {
-        return __('Energy');
+        return $this->translator->trans('Energy');
     }
 
     public function unit(): string

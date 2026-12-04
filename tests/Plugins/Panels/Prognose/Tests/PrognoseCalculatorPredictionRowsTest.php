@@ -187,8 +187,6 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         RaceresultRepository $raceResults,
         TrainingRepository $trainings
     ): PrognoseCalculatorPredictionRows {
-        return new PrognoseCalculatorPredictionRows(
-            new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings)
-        );
+        return new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new \Runalyze\Tests\Fake\FakeTranslator());
     }
 }

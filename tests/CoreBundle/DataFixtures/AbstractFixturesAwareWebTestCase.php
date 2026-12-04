@@ -277,7 +277,7 @@ abstract class AbstractFixturesAwareWebTestCase extends WebTestCase
         ?float $distance = null,
         ?Sport $sport = null
     ): Training {
-        return new Training()
+        return new Training(new \Runalyze\Tests\Fake\FakeTranslator())
             ->setS($duration)
             ->setTime($timestamp ?: time())
             ->setDistance($distance)

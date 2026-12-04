@@ -6,9 +6,14 @@ namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use JsonException;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class RechenspieleShapePlotRenderer
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @param array<int, float> $atl
      * @param array<int, float> $ctl
@@ -48,7 +53,7 @@ final readonly class RechenspieleShapePlotRenderer
         }
 
         $series = [[
-            'name' => __('Fitness (CTL)'),
+            'name' => $this->translator->trans('Fitness (CTL)'),
             'color' => '#008800',
             'data' => $this->points($ctl),
             'fillOpacity' => 0.7,
@@ -64,13 +69,13 @@ final readonly class RechenspieleShapePlotRenderer
         }
 
         $series[] = [
-            'name' => __('Fatigue (ATL)'),
+            'name' => $this->translator->trans('Fatigue (ATL)'),
             'color' => '#CC2222',
             'data' => $this->points($atl),
             'fillOpacity' => $model === 'banister' ? 0.3 : 0.4,
         ];
         $series[] = [
-            'name' => __('avg.') . ' VO2max',
+            'name' => $this->translator->trans('avg.') . ' VO2max',
             'color' => '#000000',
             'data' => $this->points($vo2max),
             'axis' => 1,
@@ -94,7 +99,7 @@ final readonly class RechenspieleShapePlotRenderer
             'z' => 5,
         ];
         $series[] = [
-            'name' => __('Marathon shape'),
+            'name' => $this->translator->trans('Marathon shape'),
             'color' => '#CC9322',
             'data' => $this->points($marathonShape),
             'axis' => 3,

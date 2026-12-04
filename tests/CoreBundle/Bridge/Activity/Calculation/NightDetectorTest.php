@@ -19,10 +19,10 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Activity = new Training();
-        $this->Activity->setRoute(new Route());
+        $this->Activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->Activity->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
 
-        $this->Detector = new NightDetector();
+        $this->Detector = new NightDetector(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testEmptyActivity(): void
