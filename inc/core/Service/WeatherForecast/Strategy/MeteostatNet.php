@@ -4,6 +4,7 @@ namespace Runalyze\Service\WeatherForecast\Strategy;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
@@ -34,6 +35,7 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
         protected string $ApiKey,
         protected ?string $Proxy,
         protected Client $HttpClient,
+        #[WithMonologChannel('external_services')]
         ?LoggerInterface $logger = null
     ) {
         $this->logger = $logger ?: new NullLogger();
