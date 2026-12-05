@@ -15,6 +15,16 @@ FIXTURE = """
     <a class="toggle" rel="toggle-target" href="#">Toggle</a><div id="toggle-target">Content</div>
     <div id="toolbar"><div><span class="toolbar-opener">Toolbar</span></div></div>
     <div id="statistics-inner"></div>
+    <div id="data-browser-inner">
+        <span id="calendar-link">Calendar</span>
+        <div id="data-browser-calendar" style="display:none">
+            <div id="widget-calendar"></div>
+            <input id="calendar-start" type="hidden">
+            <input id="calendar-end" type="hidden">
+            <input id="calendar-locale" type="hidden">
+            <span id="calendar-submit">Show selection</span>
+        </div>
+    </div>
     <a id="ajax-link" class="ajax" href="/statistics" target="statistics-inner" data-size="big" data-confirm="Continue?">Load</a>
     <a id="noop" class="ajax" href="#" target="statistics-inner">No request</a>
     <ul><li><a class="change" target="feature-tabs" href="#first-tab">First</a></li>
@@ -51,6 +61,18 @@ try {
         settings?.success?.();
         return this;
     };
+    const calendarStart = Date.UTC(2026, 11, 1);
+    const calendarEnd = Date.UTC(2026, 11, 3, 23, 59, 59);
+    $('#calendar-start').val(calendarStart);
+    $('#calendar-end').val(calendarEnd);
+    $('#calendar-locale').val(JSON.stringify({
+        days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        daysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        daysMin: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        weekMin: 'wk'
+    }));
     Runalyze.reloadContent = () => { reloads++; };
     Runalyze.createFlot = () => {};
     RunalyzePlot.resizeAll = () => {};
@@ -64,6 +86,7 @@ try {
     initialize();
     initialize();
     const visible = selector => $(selector).is(':visible');
+    equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
 
     $('#menu-link').trigger('click');
     equal($('#headline').hasClass('menu-expanded'), true);
@@ -122,16 +145,58 @@ try {
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload').trigger('submit');
     equal(reloads, 1);
-    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"></div>');
+    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row"><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
+    let privacyChanges = 0;
+    let deletions = 0;
+    Runalyze.Training.changePrivacyOfActivity = (id, settings) => {
+        equal(id, 42);
+        privacyChanges++;
+        settings.success();
+    };
+    Runalyze.Training.deleteActivity = (id, confirmation, settings) => {
+        equal(id, 42);
+        equal(confirmation, 'Delete?');
+        deletions++;
+        settings.success();
+    };
     initialize();
     $('#search').trigger('submit');
     equal(requests.at(-1).target, 'searchResult');
     equal(requests.at(-1).url, '/search?pager=true');
+    const beforePrivacy = requests.length;
+    $('#privacy-action').trigger('click');
+    equal(privacyChanges, 1);
+    equal(requests.length, beforePrivacy + 1);
+    $('#delete-action').trigger('click');
+    equal(deletions, 1);
+    equal($('#search-row').length, 0);
     $('#search input[type=checkbox]').prop('checked', true);
     $('#search').trigger('submit');
     equal(requests.at(-1).target, 'ajax');
     equal(requests.at(-1).url, '/search');
     equal(reloads, 1);
+
+    $('#ajax').html('<form class="ajax" id="tool" action="/tool"><input type="submit"></form><div id="pluginTool"></div>');
+    initialize();
+    $('#tool').trigger('submit');
+    equal(requests.at(-1).target, 'pluginTool');
+    equal(requests.at(-1).url, '/tool');
+    equal(reloads, 2);
+
+    $('#calendar-link').trigger('click');
+    equal(visible('#data-browser-calendar'), true);
+    const pickerId = $('#widget-calendar').data('datepickerId');
+    equal(typeof pickerId, 'string');
+    $('#calendar-link').trigger('click');
+    equal(visible('#data-browser-calendar'), false);
+    initialize();
+    $('#calendar-link').trigger('click');
+    equal($('#widget-calendar').data('datepickerId'), pickerId);
+    const beforeCalendar = requests.length;
+    $('#calendar-submit').trigger('click');
+    equal(requests.length, beforeCalendar + 1);
+    equal(requests.at(-1).target, 'data-browser-inner');
+    equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + calendarStart / 1000 + '&end=' + calendarEnd / 1000);
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
@@ -152,7 +217,17 @@ def run(browser, mode):
         directory = Path(temp)
         page = directory / "feature.html"
         page.write_text(
-            FIXTURE + f'<script defer src="{bundle}"></script>' + tags
+            FIXTURE + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
+            + """<script>
+window.featureHookRegistrations = 0;
+document.getElementById('legacy-bundle').addEventListener('load', () => {
+    const addLoadHook = Runalyze.addLoadHook;
+    Runalyze.addLoadHook = function (key, hook) {
+        if (key === 'init-feature') window.featureHookRegistrations++;
+        return addLoadHook.call(this, key, hook);
+    };
+});
+</script>""" + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
             + "const mode = " + json.dumps(mode) + ";" + CHECKS + "});</script>",
             encoding="utf-8",
