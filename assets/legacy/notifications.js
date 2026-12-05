@@ -6,6 +6,6 @@ window.Runalyze.Notifications = createNotifications({
     document: window.document,
     onEvery: (interval, callback) => window.ifvisible.onEvery(interval, callback),
     now: () => Date.now(),
-    getNotification: () => window.Notification,
+    getNotification: () => window.isSecureContext ? window.Notification : undefined,
     schedule: (callback, delay) => window.setTimeout(callback, delay)
 });
