@@ -51,16 +51,22 @@ try {
         poll = callback;
     };
     Runalyze.Overlay.load = (url, options) => overlays.push({url, size: options.size});
+    let clock = 2000000000000;
+    Date.now = () => clock;
+    const pending = [];
     let pollRequests = 0;
-    $.getJSON = (url, callback) => {
+    $.getJSON = url => {
         pollRequests++;
         equal(url, '_internal/notifications?last_request=1');
-        callback([
-            {id: 11, link: '/activity/11', text: 'Internal', size: 'small', createdAt: 10},
-            {id: 12, link: '', text: 'No link', size: 'external', createdAt: 10},
-            {id: 13, link: '', text: 'Another', size: 'external', createdAt: 10}
-        ]);
+        const request = $.Deferred();
+        pending.push(request);
+        return request.promise();
     };
+    const initialMessages = [
+        {id: 11, link: '/activity/11', text: 'Internal', size: 'small', createdAt: 10},
+        {id: 12, link: '', text: 'No link', size: 'external', createdAt: 10},
+        {id: 13, link: '', text: 'Another', size: 'external', createdAt: 10}
+    ];
     const notifications = window.notificationsUnderTest || Runalyze.Notifications;
     equal(Object.keys(notifications).sort().join(','), 'bindToList,init,setLastRequestTime');
     notifications.setLastRequestTime(1);
@@ -69,6 +75,9 @@ try {
     equal(pollRequests, 1);
     notifications.init();
     equal(registrations, 1);
+    poll();
+    equal(pollRequests, 1);
+    pending.shift().resolve(initialMessages);
     poll();
     equal(pollRequests, 1);
     equal($('#new-notifications-menu .notification-message').length, 3);
@@ -108,6 +117,36 @@ try {
     check(4, 'all');
     equal(requests.length, 5);
     equal($('#new-notifications-menu .notification-message').length, 0);
+
+    clock += 60000;
+    poll();
+    equal(pollRequests, 2);
+    clock += 60000;
+    poll();
+    equal(pollRequests, 2);
+    pending.shift().reject();
+
+    poll();
+    equal(pollRequests, 3);
+    pending.shift().resolve([]);
+    equal($('#new-notifications-menu .notification-message').length, 0);
+
+    clock += 60000;
+    poll();
+    equal(pollRequests, 4);
+    const lateMessage = {id: 9, link: '', text: 'Late commit', size: 'external', createdAt: 10};
+    pending.shift().resolve([...initialMessages, lateMessage, lateMessage]);
+    equal($('#new-notifications-menu .notification-message').length, 1);
+    equal(menuItem(9).length, 1);
+    equal(menuItem(9).text(), 'Late commit');
+
+    clock -= 120000;
+    poll();
+    equal(pollRequests, 5);
+    pending.shift().resolve([lateMessage, {id: 14, link: '', text: 'Same timestamp', size: 'external', createdAt: 10}]);
+    equal($('#new-notifications-menu .notification-message').length, 2);
+    equal(menuItem(14).length, 1);
+
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
@@ -192,10 +231,10 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(interval, 60);
             registrations++;
         };
-        $.getJSON = (url, callback) => {
+        $.getJSON = url => {
             equal(url, '_internal/notifications?last_request=1');
             polls++;
-            callback([{id: 11, link: '', text: 'New message', size: 'external', createdAt: 10}]);
+            return $.Deferred().resolve([{id: 11, link: '', text: 'New message', size: 'external', createdAt: 10}]).promise();
         };
         $.ajax = settings => {
             writes.push(settings);

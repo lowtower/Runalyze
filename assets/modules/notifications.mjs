@@ -1,7 +1,10 @@
 export function createNotifications({ $, overlay, document, onEvery, now, getNotification, schedule }) {
     const self = {};
-    let lastRequest = Math.floor(now() / 1000);
+    let notificationSince = 1;
+    let lastPollStartedAt = null;
+    let pollInFlight = false;
     let initialized = false;
+    const seenIds = new Set();
 
     const elements = {
         menu: [],
@@ -68,19 +71,25 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
     }
 
     function checkForNewMessages() {
-        if (lastRequest + 30 > Math.floor(now() / 1000)) {
+        const startedAt = Math.floor(now() / 1000);
+        const elapsed = startedAt - lastPollStartedAt;
+        if (pollInFlight || (lastPollStartedAt !== null && elapsed >= 0 && elapsed < 30)) {
             return;
         }
 
-        $.getJSON('_internal/notifications?last_request=' + lastRequest, function (data) {
-            // To be absolutely correct, the request itself should give this timestamp
-            lastRequest = Math.floor(now() / 1000);
+        pollInFlight = true;
+        lastPollStartedAt = startedAt;
 
-            if (data.length) {
-                elements.noNewMessage.addClass('hide');
-            }
+        // Keep the unread query's lower bound stable: a later commit can have an older creation timestamp.
+        $.getJSON('_internal/notifications?last_request=' + notificationSince).always(function () {
+            pollInFlight = false;
+        }).done(function (data) {
 
             $.each(data, function (key, val) {
+                if (seenIds.has(val.id)) {
+                    return;
+                }
+
                 let li;
 
                 if ('' == val.link) {
@@ -96,8 +105,12 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
                 li.data('id', val.id);
                 li.find('span:not(.no-link)').text(val.text);
 
+                li.insertAfter(elements.noNewMessage);
+                elements.noNewMessage.addClass('hide');
+                seenIds.add(val.id);
+
                 const Notification = getNotification();
-                if (Notification && Notification.permission !== "denied" && (lastRequest - val.createdAt) < 86400) {
+                if (Notification && Notification.permission !== "denied" && (Math.floor(now() / 1000) - val.createdAt) < 86400) {
                     Notification.requestPermission(function() {
                         const notification = new Notification('RUNALYZE', {
                             body: val.text,
@@ -107,8 +120,6 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
                         schedule(notification.close.bind(notification), 3500);
                     });
                 }
-
-                li.insertAfter(elements.noNewMessage);
             });
 
             checkNewState();
@@ -140,7 +151,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
 
         const initialRequestTime = menu.dataset.notificationsSince;
         if (initialRequestTime !== undefined) {
-            lastRequest = Number(initialRequestTime);
+            notificationSince = Number(initialRequestTime);
         }
 
         initElements();
@@ -151,7 +162,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
     };
 
     self.setLastRequestTime = function (timestamp) {
-        lastRequest = timestamp;
+        notificationSince = timestamp;
     };
 
     self.bindToList = function (selector) {
