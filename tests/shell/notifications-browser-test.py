@@ -26,6 +26,7 @@ FIXTURE = """
     <ul>
         <li class="is-new" data-id="21"><a class="internal" href="/activity/21">Activity</a></li>
         <li class="is-new" data-id="22"><span>No link</span></li>
+        <li class="is-new" data-id="11"><span>Shared message</span></li>
     </ul>
 </div>
 <pre id="result">pending</pre>
@@ -39,9 +40,12 @@ try {
     };
     const requests = [];
     const overlays = [];
+    const pendingWrites = [];
     $.ajax = settings => {
         requests.push(settings);
-        return $.Deferred().resolve().promise();
+        const request = $.Deferred();
+        pendingWrites.push(request);
+        return request.promise();
     };
     let poll;
     let registrations = 0;
@@ -90,50 +94,112 @@ try {
         equal(requests[index].data._token, 'fixture-token');
     };
 
+    notifications.bindToList('#full-notifications-list');
+    const listItem = id => $('#full-notifications-list [data-id="' + id + '"]');
+    const readAll = $('#full-notifications-list .read-all-notifications-link');
+
     menuItem(11).find('a').trigger('click');
     equal(overlays[0].url, '/activity/11');
     equal(overlays[0].size, 'small');
     check(0, '11');
+    equal(menuItem(11).hasClass('is-new'), true);
+    equal(listItem(11).hasClass('is-new'), true);
+    listItem(11).trigger('click');
+    equal(requests.length, 1);
+    pendingWrites.shift().reject();
+    equal(menuItem(11).hasClass('is-new'), true);
+    equal(listItem(11).hasClass('is-new'), true);
+
+    listItem(11).trigger('click');
+    check(1, '11');
+    pendingWrites.shift().resolve();
     equal(menuItem(11).hasClass('is-new'), false);
+    equal(listItem(11).hasClass('is-new'), false);
 
     menuItem(12).trigger('click');
-    check(1, '12');
+    check(2, '12');
     menuItem(12).trigger('click');
-    equal(requests.length, 2);
+    readAll.trigger('click');
+    equal(requests.length, 3);
+    clock += 60000;
+    poll();
+    equal(pollRequests, 1);
+    pendingWrites.shift().resolve();
+    equal(menuItem(12).hasClass('is-new'), false);
 
     const token = $('meta[name="runalyze-notifications-read-token"]');
     token.removeAttr('content');
     menuItem(13).trigger('click');
-    equal(requests.length, 2);
+    readAll.trigger('click');
+    equal(requests.length, 3);
+    equal(menuItem(13).hasClass('is-new'), true);
     token.attr('content', 'fixture-token');
+    menuItem(13).trigger('click');
+    check(3, '13');
+    pendingWrites.shift().resolve();
+    equal(menuItem(13).hasClass('is-new'), false);
 
-    notifications.bindToList('#full-notifications-list');
-    $('#full-notifications-list [data-id="21"] a').trigger('click');
-    check(2, '21');
+    poll();
+    equal(pollRequests, 2);
+    listItem(21).find('a').trigger('click');
+    check(4, '21');
     equal(overlays[1].url, '/activity/21');
-    $('#full-notifications-list [data-id="22"]').trigger('click');
-    check(3, '22');
-    $('#full-notifications-list .read-all-notifications-link').trigger('click');
-    check(4, 'all');
-    equal(requests.length, 5);
-    equal($('#new-notifications-menu .notification-message').length, 0);
+    equal(listItem(21).hasClass('is-new'), true);
+    pendingWrites.shift().resolve();
+    equal(listItem(21).hasClass('is-new'), false);
+    pending.shift().resolve([{id: 21, link: '', text: 'Stale read response', size: 'external', createdAt: 10}]);
+    equal(menuItem(21).length, 0);
+
+    listItem(22).trigger('click');
+    check(5, '22');
+    pendingWrites.shift().reject();
+    equal(listItem(22).hasClass('is-new'), true);
 
     clock += 60000;
     poll();
-    equal(pollRequests, 2);
+    equal(pollRequests, 3);
+    readAll.trigger('click');
+    check(6, 'all');
+    readAll.trigger('click');
+    listItem(22).trigger('click');
+    equal(requests.length, 7);
+    equal(listItem(22).hasClass('is-new'), true);
+    pendingWrites.shift().reject();
+    equal(listItem(22).hasClass('is-new'), true);
+    equal($('#new-notifications-menu .notification-message').length, 3);
+    equal(readAll.parent().css('display') === 'none', false);
+
+    readAll.trigger('click');
+    check(7, 'all');
+    pendingWrites.shift().resolve();
+    equal(listItem(22).hasClass('is-new'), false);
+    equal($('#new-notifications-menu .notification-message').length, 0);
+    equal(readAll.parent().css('display'), 'none');
+    pending.shift().resolve([{id: 99, link: '', text: 'Stale read-all response', size: 'external', createdAt: 10}]);
+    equal(menuItem(99).length, 0);
+
+    const replacement = $('#full-notifications-list').clone();
+    replacement.find('li[data-id]').addClass('is-new');
+    $('#full-notifications-list').replaceWith(replacement);
+    notifications.bindToList(replacement);
+    equal(replacement.find('.is-new').length, 0);
+
     clock += 60000;
     poll();
-    equal(pollRequests, 2);
+    equal(pollRequests, 4);
+    clock += 60000;
+    poll();
+    equal(pollRequests, 4);
     pending.shift().reject();
 
     poll();
-    equal(pollRequests, 3);
+    equal(pollRequests, 5);
     pending.shift().resolve([]);
     equal($('#new-notifications-menu .notification-message').length, 0);
 
     clock += 60000;
     poll();
-    equal(pollRequests, 4);
+    equal(pollRequests, 6);
     const lateMessage = {id: 9, link: '', text: 'Late commit', size: 'external', createdAt: 10};
     pending.shift().resolve([...initialMessages, lateMessage, lateMessage]);
     equal($('#new-notifications-menu .notification-message').length, 1);
@@ -142,7 +208,7 @@ try {
 
     clock -= 120000;
     poll();
-    equal(pollRequests, 5);
+    equal(pollRequests, 7);
     pending.shift().resolve([lateMessage, {id: 14, link: '', text: 'Same timestamp', size: 'external', createdAt: 10}]);
     equal($('#new-notifications-menu .notification-message').length, 2);
     equal(menuItem(14).length, 1);
