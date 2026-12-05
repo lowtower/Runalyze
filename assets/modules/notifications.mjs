@@ -1,6 +1,7 @@
 export function createNotifications({ $, overlay, document, onEvery, now, getNotification, schedule }) {
     const self = {};
     let lastRequest = Math.floor(now() / 1000);
+    let initialized = false;
 
     const elements = {
         menu: [],
@@ -128,7 +129,22 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
     }
 
     self.init = function() {
+        if (initialized) {
+            return;
+        }
+
+        const menu = document.getElementById('new-notifications-menu');
+        if (!menu) {
+            return;
+        }
+
+        const initialRequestTime = menu.dataset.notificationsSince;
+        if (initialRequestTime !== undefined) {
+            lastRequest = Number(initialRequestTime);
+        }
+
         initElements();
+        initialized = true;
         initCronjob();
         checkNewState();
         checkForNewMessages(); // As long as base_logged_in.twig.html does not include current notifications
