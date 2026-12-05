@@ -538,12 +538,19 @@ document.addEventListener('DOMContentLoaded', () => {
             return nav;
         };
         const requestedUrls = [];
-        $.fn.load = function(url, data, callback) {
-            requestedUrls.push(url);
-            this.html($(originalForm).attr('data-activity-form-is-new', 'false'));
-            this.append('<a id="ajax-prev"></a><a id="ajax-next"></a>');
-            callback.call(this[0], '', 'success');
-            return this;
+        const originalAjax = $.ajax;
+        const responseFor = url => $(originalForm).attr({
+            'data-activity-form-is-new': 'false',
+            'data-fixture-url': url
+        })[0].outerHTML + '<a id="ajax-prev"></a><a id="ajax-next"></a>';
+        $.ajax = function(settings) {
+            if (!settings.url.startsWith('/activity/')) {
+                return originalAjax.apply(this, arguments);
+            }
+            equal(settings.type, 'GET');
+            equal(settings.dataType, 'html');
+            requestedUrls.push(settings.url);
+            return $.Deferred().resolve(responseFor(settings.url), 'success', {}).promise();
         };
         try {
             overlay.html(makeNavigation());
@@ -606,7 +613,70 @@ document.addEventListener('DOMContentLoaded', () => {
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
             equal($('#activity_kcal').val(), '456');
+
+            const pending = [];
+            $.ajax = function(settings) {
+                if (!settings.url.startsWith('/activity/')) {
+                    return originalAjax.apply(this, arguments);
+                }
+                const deferred = $.Deferred();
+                const url = settings.url;
+                pending.push({
+                    url,
+                    resolve: () => deferred.resolve(
+                        responseFor(url) + '<script>window.executedActivityResponses.push(' +
+                        JSON.stringify(url) + ');<'+ '/script>', 'success', {}
+                    ),
+                    reject: () => deferred.reject({status: 500, statusText: 'Fixture failure'}, 'error')
+                });
+                return deferred.promise();
+            };
+            window.executedActivityResponses = [];
+            $('#ajax-navigation').remove();
+            overlay.html(makeNavigation());
+            Runalyze.reinit();
+            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            equal(pending.length, 2);
+            const first = pending.shift();
+            const second = pending.shift();
+            equal(first.url, '/activity/10/edit');
+            equal(second.url, '/activity/20/edit');
+            second.resolve();
+            const currentForm = $('#activity')[0];
+            equal($('#activity').attr('data-fixture-url'), second.url);
+            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#activity_next-multi-editor').val(), '30');
+            first.resolve();
+            equal($('#activity')[0] === currentForm, true);
+            equal(window.executedActivityResponses.join(','), second.url);
+            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+
+            $('#ajax-navigation tr[data-activity="10"]').trigger('click');
+            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            pending.shift().reject();
+            equal($('#activity')[0] === currentForm, true);
+            equal(overlay.hasClass(Runalyze.Options.loadingClass()), true);
+            pending.shift().resolve();
+            equal($('#activity').attr('data-fixture-url'), '/activity/30/edit');
+            equal(overlay.hasClass(Runalyze.Options.loadingClass()), false);
+
+            $('#ajax-navigation tr[data-activity="10"]').trigger('click');
+            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            const staleSuccess = pending.shift();
+            pending.shift().reject();
+            equal(overlay.find('.error').text().includes('Fixture failure'), true);
+            staleSuccess.resolve();
+            equal(overlay.find('.error').text().includes('Fixture failure'), true);
+
+            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            const closingRequest = pending.shift();
+            const beforeClose = window.executedActivityResponses.length;
+            Runalyze.Overlay.close();
+            closingRequest.resolve();
+            equal(window.executedActivityResponses.length, beforeClose);
+            equal(overlay.find('.error').text().includes('Fixture failure'), true);
         } finally {
+            $.ajax = originalAjax;
             $.fn.load = originalLoad;
         }
         document.getElementById('result').textContent = 'passed';
