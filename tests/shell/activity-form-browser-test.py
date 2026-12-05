@@ -748,6 +748,34 @@ document.addEventListener('DOMContentLoaded', () => {
             $.ajax = originalAjax;
             $.fn.load = originalLoad;
         }
+
+        const mapLayerRequests = [];
+        $.ajax = settings => {
+            mapLayerRequests.push(settings);
+            return $.Deferred().resolve().promise();
+        };
+        try {
+            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            equal(mapLayerRequests.length, 0);
+
+            $('head').append('<meta name="runalyze-map-layer-url" content="/subdir/settings/activity-view/map-layer">');
+            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            equal(mapLayerRequests.length, 0);
+
+            $('head').append('<meta name="runalyze-map-layer-token" content="fixture-map-token">');
+            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            equal(mapLayerRequests.length, 1);
+            equal(mapLayerRequests[0].url, '/subdir/settings/activity-view/map-layer');
+            equal(mapLayerRequests[0].type, 'POST');
+            equal(mapLayerRequests[0].data.value, 'OpenStreetMap (de)');
+            equal(mapLayerRequests[0].data._token, 'fixture-map-token');
+
+            Runalyze.Options.setSharedView();
+            Runalyze.Config.setLeafletLayer('MapboxOutdoor');
+            equal(mapLayerRequests.length, 1);
+        } finally {
+            $.ajax = originalAjax;
+        }
         document.getElementById('result').textContent = 'passed';
     } catch (error) {
         document.getElementById('result').textContent = error.stack || String(error);
