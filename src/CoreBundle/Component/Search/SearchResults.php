@@ -293,7 +293,7 @@ class SearchResults
     private function addSpecialConditions(array &$conditions, array &$parameters): void
     {
         if (isset($this->filters['sportid'])) {
-            $this->addSportCondition($conditions);
+            $this->addSportCondition($conditions, $parameters);
         }
 
         if (isset($this->filters['date-from']) && isset($this->filters['date-to'])) {
@@ -512,19 +512,33 @@ class SearchResults
 
     /**
      * @param string[] $conditions
+     * @param array<string, int> $parameters
      */
-    private function addSportCondition(array &$conditions): void
+    private function addSportCondition(array &$conditions, array &$parameters): void
     {
-        if (is_array($this->filters['sportid'])) {
-            $array = array_map(
-                fn ($value): int => (int) $value,
-                $this->filters['sportid']
-            );
+        $sportIds = $this->filters['sportid'];
 
-            $conditions[] = '`t`.`sportid` IN(' . implode(',', $array) . ')';
-        } else {
-            $conditions[] = '`t`.`sportid`="' . (int) $this->filters['sportid'] . '"';
+        if (! is_array($sportIds)) {
+            $conditions[] = '`t`.`sportid` = :sportId';
+            $parameters['sportId'] = (int) $sportIds;
+
+            return;
         }
+
+        if ($sportIds === []) {
+            $conditions[] = '1 = 0';
+
+            return;
+        }
+
+        $placeholders = [];
+        foreach (array_values($sportIds) as $index => $sportId) {
+            $name = 'sportId' . $index;
+            $placeholders[] = ':' . $name;
+            $parameters[$name] = (int) $sportId;
+        }
+
+        $conditions[] = '`t`.`sportid` IN (' . implode(', ', $placeholders) . ')';
     }
 
     private function getEquipmentCondition(): string

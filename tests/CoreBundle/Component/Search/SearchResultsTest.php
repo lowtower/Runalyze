@@ -60,6 +60,39 @@ final class SearchResultsTest extends DatabaseTestCase
         yield 'future range end' => ['31.3.2024', '31.3.' . ((int) date('Y') + 1), $startOfDst, false];
     }
 
+    /**
+     * @param array<int, string>|string $sportFilter
+     * @param list<int> $expected
+     */
+    #[DataProvider('sportFilters')]
+    public function testSportFilterAcceptsSingleAndMultipleIds(string|array $sportFilter, array $expected): void
+    {
+        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)');
+        $ids = [];
+        foreach ([765432, 765433, 765434] as $index => $sportId) {
+            $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000 + $index]);
+            $ids[] = (int) $this->DB->lastInsertId();
+        }
+
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportFilter,
+        ]);
+
+        $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
+    }
+
+    public static function sportFilters(): iterable
+    {
+        yield 'single sport' => ['765433', [1]];
+        yield 'multiple sports' => [[
+            2 => '765432',
+            5 => '765434',
+        ], [2, 0]];
+        yield 'empty selection matches no activities' => [[], []];
+    }
+
     public function testPaceFilterRoundsEqualityAndUsesRawPaceForComparisons(): void
     {
         $sportId = 765432;
