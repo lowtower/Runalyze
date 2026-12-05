@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Doctrine\Types;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Platforms\MariaDBPlatform;
 use Doctrine\DBAL\Platforms\MySQLPlatform;
-use Doctrine\DBAL\Platforms\SQLitePlatform;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -58,7 +57,7 @@ final class TinyIntTypeTest extends TestCase
 
     public function testSqlDeclarationIsNotChangedOnOtherPlatforms(): void
     {
-        $declaration = $this->Type->getSQLDeclaration([], new SQLitePlatform());
+        $declaration = $this->Type->getSQLDeclaration([], new \Doctrine\DBAL\Platforms\SQLitePlatform());
 
         $this->assertStringNotContainsString('TINYINT', $declaration);
         $this->assertStringContainsString('SMALLINT', $declaration);
