@@ -5,6 +5,7 @@ import { registerActivityFieldsetControls, registerActivityFormLifecycle } from 
 
 import { registerMultiEditorLifecycle } from './modules/multi-editor.mjs';
 import { registerNotificationsLifecycle } from './modules/notifications-lifecycle.mjs';
+import { registerSettingsUiLifecycle } from './modules/settings-ui-lifecycle.mjs';
 
 initializePasswordReveal();
 initializeRegistrationTimezone();
@@ -12,3 +13,4 @@ registerActivityFormLifecycle();
 registerActivityFieldsetControls();
 registerMultiEditorLifecycle();
 registerNotificationsLifecycle();
+registerSettingsUiLifecycle();
