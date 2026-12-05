@@ -14,6 +14,7 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Command to update activities with details of a route.
@@ -25,6 +26,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 
     public function __construct(
         private readonly ManagerRegistry $doctrine,
+        #[Autowire('%app.osm_overpass_url%')]
         private readonly string $osmOverpassUrl,
         private readonly TrainingRepository $trainingRepository,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory
