@@ -162,6 +162,9 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->fail('The FIT details tab is missing.');
     }
 
+    /**
+     * @return iterable<string, array{int, int|null, float|null, string}>
+     */
     public static function fitThresholds(): iterable
     {
         yield 'running pace' => [PaceEnum::SECONDS_PER_KILOMETER, 165, 3.22, '165 | 5:11/km'];

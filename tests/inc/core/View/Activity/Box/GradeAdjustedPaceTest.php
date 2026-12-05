@@ -46,6 +46,9 @@ final class GradeAdjustedPaceTest extends TestCase
         $this->assertSame(__('avg.') . ' ' . $expectedLabel, $data['info']);
     }
 
+    /**
+     * @return iterable<string, array{int, string, string, string}>
+     */
     public static function units(): iterable
     {
         yield 'pace' => [PaceEnum::SECONDS_PER_KILOMETER, '5:00', '/km', 'GAP'];
