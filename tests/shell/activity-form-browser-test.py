@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
-<form id="activity">
+<form id="activity" data-activity-form="true" data-activity-form-is-new="true"
+ data-activity-form-calculate-calories="true" data-activity-form-load-weather="false">
 <select id="activity_sport"><option value="1" data-energy="600" data-internal="1"
  data-equipment-types="[]" data-speed="0" data-power="0" data-outside="1"
  data-distances="1" data-privacy="0" data-activity-type="">Running</option></select>
@@ -47,6 +48,8 @@ FIXTURE = """
 <button type="button" class="add-split">Add</button>
 <button type="button" class="sum-splits">Sum</button>
 </fieldset>
+<input type="hidden" id="activity_next-multi-editor" value="">
+<input type="submit" value="Save">
 </form>
 <pre id="result">pending</pre>
 """
@@ -68,7 +71,8 @@ try {
     const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
     const activityFormTemplate = $('#activity').clone();
-    activityForm.init($('#activity'), {loadWeather: false});
+    const initialize = window.initializeActivityFormUnderTest || Runalyze.initializeActivityForm;
+    initialize();
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
@@ -347,6 +351,49 @@ try {
     loadWeather().resolve(weatherResponse(34, 'Current activity'));
     checkWeather(34, 'Current activity');
 
+    $('body').append('<table id="ajax-navigation"><tbody>' +
+        '<tr class="link highlight" data-activity="10"></tr>' +
+        '<tr class="link edited" data-activity="20"></tr>' +
+        '<tr class="link" data-activity="30"></tr></tbody></table>');
+    const navigation = $('#ajax-navigation');
+    const multiForm = activityFormTemplate.clone();
+    const continueLabel = 'Save & "continue"';
+    multiForm.attr({
+        'data-activity-form-is-new': 'false',
+        'data-activity-form-calculate-calories': 'false',
+        'data-activity-form-load-weather': 'false',
+        'data-activity-form-multi-id': '20',
+        'data-activity-form-continue-label': continueLabel
+    });
+    multiForm.find('#activity_kcal').val('123');
+    $('#activity').replaceWith(multiForm);
+    initialize();
+    equal(navigation.find('tr[data-activity="10"]').hasClass('edited'), true);
+    equal(navigation.find('tr.highlight').attr('data-activity'), '20');
+    equal(navigation.find('tr.highlight').hasClass('edited'), false);
+    equal(multiForm.find('#activity_next-multi-editor').val(), '30');
+    equal(multiForm.find('input[type=submit]').val(), continueLabel);
+    multiForm.find('#activity_s').val('1:00:00').trigger('change');
+    equal(multiForm.find('#activity_kcal').val(), '123');
+    equal(pending.length, 0);
+
+    const lastForm = activityFormTemplate.clone().attr({
+        'data-activity-form-is-new': 'false',
+        'data-activity-form-multi-id': '30',
+        'data-activity-form-continue-label': continueLabel
+    });
+    $('#activity').replaceWith(lastForm);
+    initialize();
+    equal(navigation.find('tr.highlight').attr('data-activity'), '30');
+    equal(lastForm.find('#activity_next-multi-editor').val(), '');
+    equal(lastForm.find('input[type=submit]').val(), 'Save');
+
+    const normalForm = activityFormTemplate.clone();
+    $('#activity').replaceWith(normalForm);
+    initialize();
+    equal(navigation.find('tr.highlight').attr('data-activity'), '30');
+    equal(normalForm.find('input[type=submit]').val(), 'Save');
+
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = String(error);
@@ -358,19 +405,24 @@ def main():
     browser = sys.argv[1]
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
     module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
+    initializer = (ROOT / "assets/modules/activity-form-initializer.mjs").as_uri()
     for timezone in ("UTC", "Europe/Berlin", "America/New_York"):
         for mode in ("legacy", "module"):
-            run(browser, bundle, module, mode, timezone)
-    print("Activity form browser characterization passed in both modes and three timezones.")
+            run(browser, bundle, module, initializer, mode, timezone)
+        run_deferred(browser, bundle, timezone)
+    print("Activity form browser characterization passed in both modes and deferred startup across three timezones.")
 
 
-def run(browser, bundle, module, mode, timezone):
+def run(browser, bundle, module, initializer, mode, timezone):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "activity.html"
         setup = (
             f'<script type="module">import {{ createActivityForm }} from "{module}";'
-            f'window.activityFormUnderTest = createActivityForm(); {SCRIPT}</script>'
+            f'import {{ initializeActivityForm }} from "{initializer}";'
+            'window.activityFormUnderTest = createActivityForm();'
+            'window.initializeActivityFormUnderTest = () => initializeActivityForm({$: window.jQuery, activityForm: window.activityFormUnderTest});'
+            f'{SCRIPT}</script>'
             if mode == "module" else f"<script>{SCRIPT}</script>"
         )
         page.write_text(
@@ -378,15 +430,43 @@ def run(browser, bundle, module, mode, timezone):
             + f'<script src="{bundle}"></script>' + setup,
             encoding="utf-8",
         )
-        completed = subprocess.run(
-            [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
-             "--dump-dom", page.as_uri()],
-            capture_output=True, text=True, timeout=60, check=True,
-            env={**os.environ, "TZ": timezone},
+        assert_browser(browser, directory, page, timezone, mode)
+
+
+def run_deferred(browser, bundle, timezone):
+    shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text(encoding="utf-8")
+    shim = shim.split("\n<script>\n", 1)[1].rsplit("</script>", 1)[0]
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        page = directory / "activity-deferred.html"
+        page.write_text(
+            FIXTURE + f"<script>{shim}</script>"
+            + f'<script defer src="{bundle}"></script>'
+            + """<script>
+Runalyze.initializeActivityForm();
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.__runalyzeShimFlushed &&
+        document.getElementById('activity_pace').value === '5:00' &&
+        document.getElementById('activity_kcal').value === '500') {
+        document.getElementById('result').textContent = 'passed';
+    }
+});
+</script>""",
+            encoding="utf-8",
         )
-        if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(timezone + " " + mode + "\n" + completed.stdout + "\n" + completed.stderr)
+        assert_browser(browser, directory, page, timezone, "deferred")
+
+
+def assert_browser(browser, directory, page, timezone, mode):
+    completed = subprocess.run(
+        [browser, "--headless", "--disable-gpu", "--no-sandbox",
+         "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+         "--dump-dom", page.as_uri()],
+        capture_output=True, text=True, timeout=60, check=True,
+        env={**os.environ, "TZ": timezone},
+    )
+    if '<pre id="result">passed</pre>' not in completed.stdout:
+        raise AssertionError(timezone + " " + mode + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":
