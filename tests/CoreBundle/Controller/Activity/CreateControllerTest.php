@@ -222,6 +222,10 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="fieldset-general"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-notes"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-weather"', $this->responseContent());
+        $this->assertStringContainsString('data-activity-fieldset-toggle="SPORT"', $this->responseContent());
+        $this->assertStringContainsString('data-activity-fieldset-toggle="WEATHER"', $this->responseContent());
+        $this->assertStringContainsString('data-activity-fieldset-toggle=""', $this->responseContent());
+        $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $this->responseContent());
     }
 
     public function testNewActionAcceptsAnExplicitDateQueryParameter(): void
