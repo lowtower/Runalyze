@@ -770,9 +770,34 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(mapLayerRequests[0].data.value, 'OpenStreetMap (de)');
             equal(mapLayerRequests[0].data._token, 'fixture-map-token');
 
+            const legacyFieldset = $('<fieldset id="legacy-fieldset"><legend>Legacy</legend></fieldset>').appendTo('body');
+            const legacyLegend = legacyFieldset.find('legend')[0];
+            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
+            equal(legacyFieldset.hasClass('collapsed'), true);
+            equal(mapLayerRequests.length, 1);
+
+            $('head').append('<meta name="runalyze-field-visibility-url" content="/subdir/settings/activity-form/field-visibility">');
+            $('head').append('<meta name="runalyze-field-visibility-token" content="fixture-field-token">');
+            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
+            equal(legacyFieldset.hasClass('collapsed'), false);
+            equal(mapLayerRequests.length, 2);
+            equal(mapLayerRequests[1].url, '/subdir/settings/activity-form/field-visibility');
+            equal(mapLayerRequests[1].type, 'POST');
+            equal(mapLayerRequests[1].data.key, 'SPORT');
+            equal(mapLayerRequests[1].data.value, 'true');
+            equal(mapLayerRequests[1].data._token, 'fixture-field-token');
+
+            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, '');
+            equal(legacyFieldset.hasClass('collapsed'), true);
+            equal(mapLayerRequests.length, 2);
+            equal(typeof Runalyze.Config.ignoreActivityID, 'undefined');
+
             Runalyze.Options.setSharedView();
             Runalyze.Config.setLeafletLayer('MapboxOutdoor');
-            equal(mapLayerRequests.length, 1);
+            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
+            equal(legacyFieldset.hasClass('collapsed'), false);
+            equal(mapLayerRequests.length, 2);
+            legacyFieldset.remove();
         } finally {
             $.ajax = originalAjax;
         }

@@ -10,7 +10,6 @@ use DataBrowser;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -33,7 +32,6 @@ class CallController extends AbstractController
     public function __construct(
         private TokenStorageInterface $tokenStorage,
         private ParameterBagInterface $parameterBag,
-        private ConfigurationUpdater $configurationUpdater,
         private PluginInstallationManager $pluginInstallationManager,
         private PluginSettingsProvider $pluginSettingsProvider,
         private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
@@ -123,42 +121,6 @@ class CallController extends AbstractController
         })->getContent();
 
         return $this->legacyContentResponseFactory->create($legacyContent, $request);
-    }
-
-    #[Route(path: '/call/ajax.change.Config.php', methods: ['GET'])]
-    public function ajaxChanceConfigAction(Request $request, ?Account $account = null): Response
-    {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $key = $request->query->get('key', '');
-        $value = $request->query->get('value');
-
-        switch ($key) {
-            case 'garmin-ignore':
-                if (is_string($value) && $value !== '') {
-                    $this->configurationUpdater->addIgnoredActivityId($account, $value);
-                }
-
-                break;
-
-            case 'leaflet-layer':
-                if (! is_string($value) || preg_match('/\A[A-Za-z0-9 ()_-]{1,64}\z/D', $value) !== 1) {
-                    throw new BadRequestHttpException('Invalid map layer.');
-                }
-
-                $this->configurationUpdater->updateMapLayer($account, $value);
-
-                break;
-
-            default:
-                $legendKey = str_starts_with($key, 'show-') ? substr($key, 5) : '';
-
-                if (in_array($legendKey, ['SPORT', 'GENERAL', 'DISTANCE', 'SPLITS', 'WEATHER', 'OTHER', 'NOTES', 'PUBLIC', 'ELEVATION', 'GPS'], true) && is_string($value)) {
-                    $this->configurationUpdater->updateFieldVisibility($account, $legendKey, $value);
-                }
-        }
-
-        return new Response();
     }
 
     #[Route(path: '/call/window.plotSumData.php', name: 'runalyze_core_call_windowsplotsumdata', methods: ['GET'])]
