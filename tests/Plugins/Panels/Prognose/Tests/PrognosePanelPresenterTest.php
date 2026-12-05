@@ -189,6 +189,9 @@ final class PrognosePanelPresenterTest extends TestCase
             ->getConfigurationData($this->account(12), $this->installation($this->account(13)));
     }
 
+    /**
+     * @param array<int, array<string, string>> $configuration
+     */
     private function presenter(
         array $configuration,
         AbstractDistanceUnit $distanceUnit,
