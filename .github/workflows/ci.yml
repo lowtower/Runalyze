@@ -166,10 +166,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      # Diagnostic baseline-free inventory for smaller production scopes (#517).
-      - name: PHPStan small scopes inventory (level 6)
+      # Required baseline-free analysis for smaller production scopes (#517).
+      - name: PHPStan small scopes (level 6)
         id: phpstan-small-scopes-level-6
-        continue-on-error: true
         run: |
           set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-small-scopes-level-6.json"
