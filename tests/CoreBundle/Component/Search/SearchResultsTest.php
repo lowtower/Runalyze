@@ -90,6 +90,9 @@ final class SearchResultsTest extends DatabaseTestCase
         $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
     }
 
+    /**
+     * @return iterable<string, array{string|array<int, string>, list<int>}>
+     */
     public static function sportFilters(): iterable
     {
         yield 'single sport' => ['765433', [1]];
