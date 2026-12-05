@@ -9,6 +9,9 @@
         <meta name="runalyze-map-layer-token" content="{{ csrf_token('activity-view-map-layer') }}">
         <meta name="runalyze-field-visibility-url" content="{{ path('settings-activity-form-field-visibility') }}">
         <meta name="runalyze-field-visibility-token" content="{{ csrf_token('activity-form-field-visibility') }}">
+        <meta name="runalyze-notifications-read-url" content="{{ path('internal-notifications-read', {'id': 'notification-id'}) }}">
+        <meta name="runalyze-notifications-read-all-url" content="{{ path('internal-notifications-read-all') }}">
+        <meta name="runalyze-notifications-read-token" content="{{ csrf_token('notifications-read') }}">
     {% endif %}
 {% endblock %}
 
