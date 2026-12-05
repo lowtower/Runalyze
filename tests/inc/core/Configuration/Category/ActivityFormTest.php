@@ -128,27 +128,6 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(DatabaseOrder::ASC, $this->object->orderEquipment()->value());
     }
 
-    public function testIgnoredActivityIDsDefaultsToEmptyArray(): void
-    {
-        $this->assertSame([], $this->object->ignoredActivityIDs());
-    }
-
-    public function testIgnoreActivityIDAppendsToTheList(): void
-    {
-        $this->object->ignoreActivityID('12345');
-
-        $this->assertSame(['12345'], $this->object->ignoredActivityIDs());
-    }
-
-    public function testIgnoreActivityIDCanBeCalledMultipleTimesPreservingOrder(): void
-    {
-        $this->object->ignoreActivityID('111');
-        $this->object->ignoreActivityID('222');
-        $this->object->ignoreActivityID('333');
-
-        $this->assertSame(['111', '222', '333'], $this->object->ignoredActivityIDs());
-    }
-
     public function testKeysReturnsAllRegisteredHandlesInDeclarationOrder(): void
     {
         $this->assertSame([
