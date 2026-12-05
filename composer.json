@@ -233,6 +233,10 @@
             "@cache:dev:warmup",
             "vendor/bin/phpstan analyse --configuration=phpstan-src-level-6.neon"
         ],
+        "analyse:small-scopes:level6": [
+            "@cache:dev:warmup",
+            "vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon"
+        ],
         "twig:lint": "twigcs templates plugins --severity error",
         "fix": [
             "@rector:fix",
