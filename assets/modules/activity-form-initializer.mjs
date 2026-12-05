@@ -1,0 +1,91 @@
+export function updateMultiEditorContinuation(form, navigation, continueLabel) {
+    if (!form.length) {
+        return;
+    }
+
+    const next = navigation.find('tr.link.highlight').next('tr[data-activity]');
+    form.find('#activity_next-multi-editor').val(next.length ? next.data('activity') : '');
+    form.find('input[type=submit]').val(next.length ? continueLabel : form[0].dataset.activityFormSaveLabel);
+}
+
+export function initializeActivityForm({ $, activityForm }) {
+    const form = $('#activity[data-activity-form]');
+
+    if (!form.length) {
+        return;
+    }
+
+    const { activityFormIsNew, activityFormCalculateCalories, activityFormLoadWeather, activityFormMultiId, activityFormContinueLabel } = form[0].dataset;
+
+    activityForm.init(form, {
+        isNew: activityFormIsNew === 'true',
+        calculateCalories: activityFormCalculateCalories === 'true',
+        loadWeather: activityFormLoadWeather === 'true'
+    });
+
+    if (activityFormMultiId) {
+        const navigation = $('#ajax-navigation');
+        navigation.find('tr.link.highlight').removeClass('highlight').addClass('edited');
+        navigation.find('tr[data-activity]').filter(function () {
+            return this.dataset.activity === activityFormMultiId;
+        }).removeClass('edited').addClass('highlight');
+
+        updateMultiEditorContinuation(form, navigation, activityFormContinueLabel);
+    }
+}
+
+export function registerActivityFormLifecycle() {
+    let initializedForm = null;
+
+    const initialize = () => {
+        const form = document.querySelector('#activity[data-activity-form]');
+        if (!form || form === initializedForm) {
+            return;
+        }
+
+        const $ = globalThis.jQuery;
+        const activityForm = globalThis.Runalyze?.ActivityForm;
+        if (typeof $?.fn?.jquery !== 'string' || typeof activityForm?.init !== 'function') {
+            return;
+        }
+
+        initializeActivityForm({ $, activityForm });
+        initializedForm = form;
+    };
+
+    document.addEventListener('runalyze:before-load-hooks', initialize);
+    initialize();
+}
+
+export function registerActivityFieldsetControls(root = document) {
+    root.addEventListener('click', event => {
+        const legend = event.target instanceof Element
+            ? event.target.closest('legend[data-activity-fieldset-toggle]')
+            : null;
+        const fieldset = legend?.parentElement;
+        if (!fieldset?.matches('fieldset[id]') || !fieldset.closest('#activity[data-activity-form]')) {
+            return;
+        }
+
+        const runalyze = globalThis.Runalyze;
+        if (typeof runalyze?.toggleFieldset !== 'function') {
+            return;
+        }
+
+        event.preventDefault();
+        runalyze.toggleFieldset(legend, fieldset.id, false, '');
+        const expanded = String(!fieldset.classList.contains('collapsed'));
+        legend.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', expanded);
+
+        const key = legend.dataset.activityFieldsetToggle;
+        const form = fieldset.closest('#activity[data-activity-form]');
+        const { activityFormVisibilityUrl, activityFormVisibilityToken } = form.dataset;
+        if (key && activityFormVisibilityUrl && activityFormVisibilityToken && !runalyze.Options.isSharedView()) {
+            globalThis.jQuery.ajax({
+                url: activityFormVisibilityUrl,
+                type: 'POST',
+                data: { key, value: expanded, _token: activityFormVisibilityToken }
+            });
+        }
+    });
+}

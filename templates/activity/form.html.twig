@@ -31,12 +31,25 @@
         </p>
         {% endif %}
 
-        {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload', 'id': 'activity'}}) }}
+        {{ form_start(form, {'attr': {
+            'novalidate': 'novalidate',
+            'class': 'ajax no-automatic-reload',
+            'id': 'activity',
+            'data-activity-form': 'true',
+            'data-activity-form-is-new': isNew ? 'true' : 'false',
+            'data-activity-form-calculate-calories': form_config.isComputingEnergyActivated() ? 'true' : 'false',
+            'data-activity-form-load-weather': form_config.isAutomaticWeatherForecastActivated() ? 'true' : 'false',
+            'data-activity-form-multi-id': isMulti ? activity_id : '',
+            'data-activity-form-visibility-url': path('settings-activity-form-field-visibility'),
+            'data-activity-form-visibility-token': csrf_token('activity-form-field-visibility'),
+            'data-activity-form-save-label': 'Save'|trans,
+            'data-activity-form-continue-label': isMulti ? 'Save and continue'|trans : ''
+        }}) }}
 
         <input type="hidden" name="distance-to-km-factor" value="{{ unitSystem().distanceUnit.toBaseUnit(1) }}">
 
         <fieldset id="fieldset-sports"{{ form_config.fieldSetIsCollapsed('SPORT') ? collapsed : '' }}>
-            <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-sports', false, 'SPORT')">{% trans %}Sport{% endtrans %}</legend>
+            <legend data-activity-fieldset-toggle="SPORT"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('SPORT') ? 'false' : 'true' }}" aria-controls="fieldset-sports">{% trans %}Sport{% endtrans %}</button></legend>
 
             {{ form_row(form.sport, {'div_class': 'w50'}) }}
             {{ form_row(form.type, {'div_class': 'w50'}) }}
@@ -46,7 +59,7 @@
         </fieldset>
 
         <fieldset id="fieldset-general"{{ form_config.fieldSetIsCollapsed('GENERAL') ? collapsed : '' }}>
-            <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-general', false, 'GENERAL')">{% trans %}General information{% endtrans %}</legend>
+            <legend data-activity-fieldset-toggle="GENERAL"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('GENERAL') ? 'false' : 'true' }}" aria-controls="fieldset-general">{% trans %}General information{% endtrans %}</button></legend>
 
             {{ form_row(form.time.date, {'div_class': 'w50', 'attr': {'class': 'pick-a-date', 'data-format': 'Y-m-d'}}) }}
             {{ form_row(form.time.time, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
@@ -59,7 +72,7 @@
         </fieldset>
 
         <fieldset id="fieldset-distance" class="only-distances{{ form_config.fieldSetIsCollapsed('DISTANCE') ? ' collapsed' : '' }}">
-            <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-distance', false, 'DISTANCE')">{% trans %}Distance{% endtrans %}</legend>
+            <legend data-activity-fieldset-toggle="DISTANCE"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('DISTANCE') ? 'false' : 'true' }}" aria-controls="fieldset-distance">{% trans %}Distance{% endtrans %}</button></legend>
 
             {{ form_row(form.distance, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
             {{ form_row(form.is_track, {'div_class': 'w50 only-race', 'help': 'This field is only meant for official track races such that distances can be shown correctly, e.g. as 10.000m. Use tags for all other purposes.'}) }}
@@ -119,7 +132,7 @@
         </fieldset>
 
         <fieldset id="fieldset-other"{{ form_config.fieldSetIsCollapsed('OTHER') ? collapsed : '' }}>
-            <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-other', false, 'OTHER')">{% trans %}Miscellaneous{% endtrans %}</legend>
+            <legend data-activity-fieldset-toggle="OTHER"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('OTHER') ? 'false' : 'true' }}" aria-controls="fieldset-other">{% trans %}Miscellaneous{% endtrans %}</button></legend>
 
             {{ form_row(form.use_vo2max, {'div_class': 'w100 with50erLabel only-running'}) }}
 
@@ -135,13 +148,13 @@
         </fieldset>
 
         <fieldset id="fieldset-notes"{{ form_config.fieldSetIsCollapsed('NOTES') ? collapsed : '' }}>
-            <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-notes', false, 'NOTES')">{% trans %}Notes{% endtrans %}</legend>
+            <legend data-activity-fieldset-toggle="NOTES"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('NOTES') ? 'false' : 'true' }}" aria-controls="fieldset-notes">{% trans %}Notes{% endtrans %}</button></legend>
 
             {{ form_row(form.notes, {'div_class': 'w100 with50erLabel', 'attr': {'class': 'full-size'}}) }}
         </fieldset>
 
         <fieldset id="fieldset-weather" class="only-outside{{ form_config.fieldSetIsCollapsed('WEATHER') ? ' collapsed' : '' }}">
-            <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-weather', false, 'WEATHER')">{% trans %}Weather{% endtrans %}</legend>
+            <legend data-activity-fieldset-toggle="WEATHER"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('WEATHER') ? 'false' : 'true' }}" aria-controls="fieldset-weather">{% trans %}Weather{% endtrans %}</button></legend>
 
             <div class="margin-bottom only-outside inline-span-menu">
                 <span class="inline-span-menu-item link weatherdata-button-load">{% trans %}Load weather data{% endtrans %}</span>
@@ -169,7 +182,7 @@
         </fieldset>
 
         <fieldset id="fieldset-equipment">
-            <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-equipment', false, '')">{% trans %}Equipment{% endtrans %}</legend>
+            <legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="fieldset-equipment">{% trans %}Equipment{% endtrans %}</button></legend>
 
             {{ form_row(form.equipment, {'div_class': 'depends-on-date'}) }}
         </fieldset>
@@ -177,7 +190,7 @@
         {% if not isNew %}
             {% if showElevationCorrectionLink|default(false) %}
             <fieldset id="fieldset-elevation-correction" class="collapsed">
-                <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-elevation-correction', false, '')">{% trans %}Use elevation correction{% endtrans %}</legend>
+                <legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="fieldset-elevation-correction">{% trans %}Use elevation correction{% endtrans %}</button></legend>
 
                 <div class="fieldset-messages">
                     <p class="info">
@@ -193,7 +206,7 @@
 
             {% if form.children.data_series_remover is defined %}
             <fieldset id="fieldset-remove-data-series" class="collapsed">
-                <legend onclick="Runalyze.toggleFieldset(this, 'fieldset-remove-data-series', false, '')">{% trans %}Remove data series{% endtrans %}</legend>
+                <legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="fieldset-remove-data-series">{% trans %}Remove data series{% endtrans %}</button></legend>
 
                 <div class="fieldset-messages">
                     <p class="info">
@@ -232,26 +245,4 @@
         <a data-size="small" id="ajax-next" class="window black-rounded-icon" href="{{ url('activity-edit', {'id': next_activity_id}) }}"><i class="fa fa-fw fa-chevron-right"></i></a>
     {% endif %}
 
-    <script type="text/javascript">
-    (function($){
-        Runalyze.ActivityForm.init($('#activity'), {
-            isNew: {{ isNew ? 'true' : 'false' }},
-            calculateCalories: {{ configVar('activity-form.COMPUTE_KCAL') }},
-            loadWeather: {{ configVar('activity-form.TRAINING_LOAD_WEATHER') }}
-        });
-
-        {% if isMulti %}
-        var $nav = $("#ajax-navigation");
-        $nav.find("tr.link.highlight").removeClass("highlight").addClass("edited");
-        $nav.find("tr[data-activity={{ activity_id }}]").removeClass("edited").addClass("highlight");
-
-        var $next = $nav.find(".highlight + tr");
-
-        if ($next.length) {
-            $("#activity_next-multi-editor").val($next.data("activity"));
-            $("#activity").find("input[type=submit]").val("{% trans %}Save and continue{% endtrans %}");
-        }
-        {% endif %}
-    })(jQuery);
-    </script>
 {% endblock %}

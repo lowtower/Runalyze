@@ -57,7 +57,7 @@ The `phpstan-tests-level-6.neon` configuration includes `phpstan-tests.neon` and
 
 ## Smaller production scopes
 
-Inventory `bin/`, `config/`, `lib/` and `public/` together, with the development container and without the production baseline:
+Run the required level 6 analysis of `bin/`, `config/`, `lib/` and `public/` together, with the development container and without the production baseline:
 
 ```sh
 docker compose exec -T app composer analyse:small-scopes:level6 -- --error-format=table -v
@@ -70,23 +70,57 @@ docker compose exec -T app composer cache:dev:warmup
 docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon --error-format=json --no-progress > phpstan-small-scopes-level-6.json
 ```
 
-The configuration explicitly lists the extensionless PHP entry point `bin/console` in addition to the four directories. The tracked Symfony-generated `config/reference.php` remains in the initial inventory; distinguish generator output from first-party findings before deciding how to address it. The existing production baseline includes a finding in `lib/jquery.form.include.php`; classify it instead of inheriting the baseline. The CI step is diagnostic until the inventory is clean and uploads `phpstan-small-scopes-level-6-inventory` on success or failure. Existing required checks remain unchanged.
+The configuration explicitly lists the extensionless PHP entry point `bin/console` in addition to the four directories. The tracked Symfony-generated `config/reference.php` remains in scope and produced no findings in the initial inventory. The initial inventory reported one finding (`variable.undefined` in `lib/jquery.form.include.php`) and zero global errors, confirmed by [CI run 47509070723](https://github.com/lowtower/Runalyze/actions/runs/47509070723). The legacy include was left behind when commit `1ac99a4` removed its `TrainingFormular` caller and introduced the Symfony/Twig activity form. PR #562 removed the obsolete include and its corresponding production baseline entry. The tracked-reference guard and activity-form browser tests passed, and the scoped inventory reported zero file findings and zero global errors in [CI run 47510258076](https://github.com/lowtower/Runalyze/actions/runs/47510258076). PHPUnit and coverage in that run were cancelled on PR closure; full CI must pass before merging the enforcement change. The CI step is required and uploads `phpstan-small-scopes-level-6-inventory` on success or failure. Existing required checks remain unchanged.
 
 The tracked PHP file inventory at the start of this increment contains 34 files across these four scopes (including `bin/console`), 66 migration files, 82 plugin files and 780 files in `inc/`. Other entry points and tooling scripts, including `dashboard.php`, still need their own coverage review. These are repository file counts, not counts of files actually analyzed by PHPStan.
+
+## Doctrine migrations
+
+Run the required level 6 analysis of the 66 tracked PHP migration files separately, using the existing development container configuration without the production baseline:
+
+```sh
+docker compose exec -T app composer analyse:migrations:level6 -- --error-format=table -v
+```
+
+For machine-readable output:
+
+```sh
+docker compose exec -T app composer cache:dev:warmup
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-6.neon --error-format=json --no-progress > phpstan-migrations-level-6.json
+```
+
+The CI step is required and publishes `phpstan-migrations-level-6-inventory` on success or failure. Migrations were outside the existing global PHPStan level 5 scope. The initial inventory contained nine findings and zero global errors ([CI run 47514088010](https://github.com/lowtower/Runalyze/actions/runs/47514088010)). All nine were resolved, with zero findings and zero global errors confirmed by [CI run 47515925729](https://github.com/lowtower/Runalyze/actions/runs/47515925729), including successful PHPUnit and coverage jobs. The fixes remove obsolete DBAL SQL logger calls, inject the existing climb score calculator, add return types and remove unused expressions. The migration factory smoke tests check instantiation and empty rollback methods; they do not execute historical data migrations. The namespace is already registered in Composer and Doctrine Migrations. Preserve historical SQL, migration identifiers, ordering, database prefix handling and upgrade/rollback behavior. Do not execute migrations merely to perform static analysis. Retain the existing historical migration qualification tests. Changes to the Rector and ECS scopes are separate decisions; do not mechanically rewrite historical migrations.
+
+## Plugins
+
+Run the required level 6 analysis of the 82 tracked PHP files in `plugins/` with the existing development container and without the production baseline:
+
+```sh
+docker compose exec -T app composer analyse:plugins:level6 -- --error-format=table -v
+```
+
+For machine-readable output:
+
+```sh
+docker compose exec -T app composer cache:dev:warmup
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-6.neon --error-format=json --no-progress > phpstan-plugins-level-6.json
+```
+
+The CI step is required and publishes `phpstan-plugins-level-6-inventory` on success or failure. Existing required checks, including production level 5, remain unchanged. The initial inventory contained four findings and zero global errors ([CI run 47519381168](https://github.com/lowtower/Runalyze/actions/runs/47519381168)). All four were resolved by precise monthly statistics array and covariant InputBag PHPDocs, consistent with the existing StatisticsFilterFactory. [CI run 47520583030](https://github.com/lowtower/Runalyze/actions/runs/47520583030) confirmed zero findings and zero global errors, with successful PHPUnit, coverage, Rector, ECS and dependency audit checks. Existing tests and the production baseline remain unchanged.
 
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. A scoped configuration must not inherit unrelated baseline entries without accounting for unmatched diagnostics. Keep the existing global check active. Raise the global minimum only once all scopes pass the next level.
 
 | Scope | Level 5 required now | Level 6 | Levels 7–10 |
 | --- | --- | --- | --- |
-| bin/ | Yes | Diagnostic inventory | Not assessed |
-| config/ | Yes | Diagnostic inventory | Not assessed |
+| bin/ | Yes | Required | Not assessed |
+| config/ | Yes | Required | Not assessed |
 | inc/ | Yes | Not assessed | Not assessed |
-| lib/ | Yes | Diagnostic inventory | Not assessed |
-| plugins/ | Yes | Not assessed | Not assessed |
-| public/ | Yes | Diagnostic inventory | Not assessed |
+| lib/ | Yes | Required | Not assessed |
+| plugins/ | Yes | Required | Not assessed |
+| public/ | Yes | Required | Not assessed |
 | src/ | Yes | Required | Not assessed |
 | tests/ | Yes | Required | Not assessed |
-| migrations/ (verify contents) | No | Not assessed | Not assessed |
+| migrations/ | Covered by required level 6 | Required | Not assessed |
 | Other first-party PHP entry points | Inventory required | Not assessed | Not assessed |
 
 Do not add blanket ignores, regenerate the baseline to hide defects, or weaken assertions. Each increment should pass PHPUnit, Rector, ECS and the applicable PHPStan checks. Update this inventory as checks become required; the table records configured scope, not independently verified passing results.
