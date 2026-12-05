@@ -73,7 +73,19 @@ export function registerActivityFieldsetControls(root = document) {
         }
 
         event.preventDefault();
-        runalyze.toggleFieldset(legend, fieldset.id, false, legend.dataset.activityFieldsetToggle);
-        legend.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', String(!fieldset.classList.contains('collapsed')));
+        runalyze.toggleFieldset(legend, fieldset.id, false, '');
+        const expanded = String(!fieldset.classList.contains('collapsed'));
+        legend.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', expanded);
+
+        const key = legend.dataset.activityFieldsetToggle;
+        const form = fieldset.closest('#activity[data-activity-form]');
+        const { activityFormVisibilityUrl, activityFormVisibilityToken } = form.dataset;
+        if (key && activityFormVisibilityUrl && activityFormVisibilityToken && !runalyze.Options.isSharedView()) {
+            globalThis.jQuery.ajax({
+                url: activityFormVisibilityUrl,
+                type: 'POST',
+                data: { key, value: expanded, _token: activityFormVisibilityToken }
+            });
+        }
     });
 }
