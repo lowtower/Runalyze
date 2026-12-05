@@ -26,7 +26,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 
     public function __construct(
         private readonly ManagerRegistry $doctrine,
-        #[Autowire('%app.osm_overpass_url%')]
+        #[Autowire(param: 'app.osm_overpass_url')]
         private readonly string $osmOverpassUrl,
         private readonly TrainingRepository $trainingRepository,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory
