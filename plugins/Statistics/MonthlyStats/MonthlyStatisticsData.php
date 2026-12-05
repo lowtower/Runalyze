@@ -17,7 +17,9 @@ final class MonthlyStatisticsData
 {
     private float $maximum = 1.0;
 
-    /** @var array<int, array<int, float>> */
+    /**
+     * @var array<int, array<int, float>>
+     */
     private array $data = [];
 
     private ?ValueExtension $valueExtension = null;
