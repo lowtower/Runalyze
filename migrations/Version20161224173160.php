@@ -36,9 +36,6 @@ class Version20161224173160 extends AbstractMigration
     {
         /** @var EntityManager $em */
         $em = $this->EntityManager;
-        $em->getConnection()
-            ->getConfiguration()
-            ->setSQLLogger();
 
         $repo = $em->getRepository(Route::class);
 
