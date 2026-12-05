@@ -51,9 +51,6 @@ class Version20171104230424 extends AbstractMigration
     {
         /** @var EntityManager $em */
         $em = $this->EntityManager;
-        $em->getConnection()
-            ->getConfiguration()
-            ->setSQLLogger();
 
         $this->NegativeTimeStepFilter = new NegativeTimeStepFilter();
         $this->NegativeDistanceStepFilter = new NegativeDistanceStepFilter(0.1);
@@ -107,7 +104,7 @@ class Version20171104230424 extends AbstractMigration
         }
     }
 
-    protected function fixActivity(Trackdata $trackData, ?Route $route = null)
+    protected function fixActivity(Trackdata $trackData, ?Route $route = null): void
     {
         $expectedSize = $trackData->hasTime() ? count($trackData->getTime()) : count($trackData->getDistance());
 
@@ -219,7 +216,7 @@ class Version20171104230424 extends AbstractMigration
         }
     }
 
-    protected function logMessage(string $message)
+    protected function logMessage(string $message): void
     {
         if ($this->LogFixes) {
             $this->write($message);

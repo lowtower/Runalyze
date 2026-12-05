@@ -166,10 +166,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-      # Diagnostic baseline-free inventory for smaller production scopes (#517).
-      - name: PHPStan small scopes inventory (level 6)
+      # Required baseline-free analysis for smaller production scopes (#517).
+      - name: PHPStan small scopes (level 6)
         id: phpstan-small-scopes-level-6
-        continue-on-error: true
         run: |
           set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-small-scopes-level-6.json"
@@ -180,6 +179,38 @@ jobs:
         with:
           name: phpstan-small-scopes-level-6-inventory
           path: ${{ runner.temp }}/phpstan-small-scopes-level-6.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Required baseline-free migration analysis (#517).
+      - name: PHPStan migrations (level 6)
+        id: phpstan-migrations-level-6
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-migrations-level-6.json"
+
+      - name: Upload PHPStan migrations level 6 inventory
+        if: ${{ always() && (steps.phpstan-migrations-level-6.outcome == 'success' || steps.phpstan-migrations-level-6.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-migrations-level-6-inventory
+          path: ${{ runner.temp }}/phpstan-migrations-level-6.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Required baseline-free plugin analysis (#517).
+      - name: PHPStan plugins (level 6)
+        id: phpstan-plugins-level-6
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-plugins-level-6.json"
+
+      - name: Upload PHPStan plugins level 6 inventory
+        if: ${{ always() && (steps.phpstan-plugins-level-6.outcome == 'success' || steps.phpstan-plugins-level-6.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-plugins-level-6-inventory
+          path: ${{ runner.temp }}/phpstan-plugins-level-6.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -272,6 +303,10 @@ jobs:
           fi
           if git grep -IlF 'lib/runalyze.lib.activity.form.js' -- src inc plugins templates lib assets scripts public ':!public/assets/js/scripts.min.js*'; then
             echo 'Direct references to the retired classic ActivityForm source remain.' >&2
+            exit 1
+          fi
+          if git grep -IlF 'jquery.form.include.php' -- . ':!.github/workflows/ci.yml' ':!docs/**'; then
+            echo 'References to the retired legacy activity form include remain.' >&2
             exit 1
           fi
           git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \

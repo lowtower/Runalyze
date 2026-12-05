@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
+use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use RuntimeException;
@@ -80,6 +82,187 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $this->assertSame([], $violations);
+    }
+
+    private function fieldVisibilityToken(): string
+    {
+        $crawler = $this->Client->request('POST', '/activity/new');
+        $this->assertStatusCode(200, $this->Client);
+        $token = $crawler->filter('#activity')->attr('data-activity-form-visibility-token');
+        $this->assertNotNull($token);
+        $this->assertNotSame('', $token);
+
+        return $token;
+    }
+
+    public function testFieldVisibilityRequiresAuthentication(): void
+    {
+        $this->Client->request('POST', '/settings/activity-form/field-visibility', [
+            'key' => 'SPORT',
+            'value' => 'false',
+        ]);
+
+        $this->isSuccessful($this->Client->getResponse(), false);
+    }
+
+    public function testFieldVisibilityPersistsBothStatesAndRendersTheUpdatedForm(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->fieldVisibilityToken();
+
+        foreach (['false', 'true'] as $value) {
+            $this->Client->request('POST', '/settings/activity-form/field-visibility', [
+                'key' => 'SPORT',
+                'value' => $value,
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(204, $this->Client);
+
+            $configuration = self::getContainer()->get(ConfRepository::class)
+                ->findForAccountAndKey($this->Account, 'FORMULAR_SHOW_SPORT');
+            $this->assertNotNull($configuration);
+            $this->assertSame($value, $configuration->getValue());
+            $crawler = $this->Client->request('POST', '/activity/new');
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame($value, $crawler->filter('#fieldset-sports legend button')->attr('aria-expanded'));
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    #[DataProvider('invalidFieldVisibilityRequests')]
+    public function testFieldVisibilityRejectsInvalidRequests(string $method, array $parameters, int $status): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->fieldVisibilityToken();
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'activity-form', 'FORMULAR_SHOW_SPORT', 'true');
+
+        $this->Client->request($method, '/settings/activity-form/field-visibility', array_merge([
+            'key' => 'SPORT',
+            'value' => 'false',
+            '_token' => $token,
+        ], $parameters));
+
+        $this->assertStatusCode($status, $this->Client);
+        $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'FORMULAR_SHOW_SPORT')?->getValue());
+        $this->assertNull($repository->findForAccountAndKey($this->Account, 'FORMULAR_SHOW_UNKNOWN'));
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>, int}>
+     */
+    public static function invalidFieldVisibilityRequests(): iterable
+    {
+        yield 'GET is not allowed' => ['GET', [], 405];
+        yield 'empty token' => ['POST', [
+            '_token' => '',
+        ], 403];
+        yield 'invalid token' => ['POST', [
+            '_token' => 'invalid',
+        ], 403];
+        yield 'unknown key' => ['POST', [
+            'key' => 'UNKNOWN',
+        ], 400];
+        yield 'invalid visibility' => ['POST', [
+            'value' => '1',
+        ], 400];
+        yield 'empty visibility' => ['POST', [
+            'value' => '',
+        ], 400];
+        yield 'array key' => ['POST', [
+            'key' => ['SPORT'],
+        ], 400];
+        yield 'array visibility' => ['POST', [
+            'value' => ['false'],
+        ], 400];
+    }
+
+    private function mapLayerToken(): string
+    {
+        $crawler = $this->Client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/settings/activity-view/map-layer', $crawler->filter('meta[name="runalyze-map-layer-url"]')->attr('content'));
+        $token = $crawler->filter('meta[name="runalyze-map-layer-token"]')->attr('content');
+        $this->assertNotNull($token);
+        $this->assertNotSame('', $token);
+
+        return $token;
+    }
+
+    public function testMapLayerRequiresAuthentication(): void
+    {
+        $this->Client->request('POST', '/settings/activity-view/map-layer', [
+            'value' => 'OpenStreetMap (de)',
+        ]);
+
+        $this->isSuccessful($this->Client->getResponse(), false);
+    }
+
+    public function testMapLayerPersistsValidSelections(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->mapLayerToken();
+
+        foreach (['OpenStreetMap (de)', 'MapboxOutdoor'] as $layer) {
+            $this->Client->request('POST', '/settings/activity-view/map-layer', [
+                'value' => $layer,
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(204, $this->Client);
+
+            $configuration = self::getContainer()->get(ConfRepository::class)
+                ->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER');
+            $this->assertNotNull($configuration);
+            $this->assertSame($layer, $configuration->getValue());
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    #[DataProvider('invalidMapLayerRequests')]
+    public function testMapLayerRejectsInvalidRequests(string $method, array $parameters, int $status): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->mapLayerToken();
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_LEAFLET_LAYER', 'OpenStreetMap');
+
+        $this->Client->request($method, '/settings/activity-view/map-layer', array_merge([
+            'value' => 'OpenStreetMap (de)',
+            '_token' => $token,
+        ], $parameters));
+
+        $this->assertStatusCode($status, $this->Client);
+        $this->assertSame('OpenStreetMap', $repository->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER')?->getValue());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>, int}>
+     */
+    public static function invalidMapLayerRequests(): iterable
+    {
+        yield 'GET is not allowed' => ['GET', [], 405];
+        yield 'empty token' => ['POST', [
+            '_token' => '',
+        ], 403];
+        yield 'invalid token' => ['POST', [
+            '_token' => 'invalid',
+        ], 403];
+        yield 'empty layer' => ['POST', [
+            'value' => '',
+        ], 400];
+        yield 'unsafe layer' => ['POST', [
+            'value' => 'x");alert(1);//',
+        ], 400];
+        yield 'oversized layer' => ['POST', [
+            'value' => str_repeat('a', 65),
+        ], 400];
+        yield 'array layer' => ['POST', [
+            'value' => ['OpenStreetMap'],
+        ], 400];
     }
 
     public function testSettingsAccountActionRequiresAuthentication(): void
