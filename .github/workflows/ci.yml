@@ -198,6 +198,22 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # Required baseline-free plugin analysis (#517).
+      - name: PHPStan plugins (level 6)
+        id: phpstan-plugins-level-6
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-plugins-level-6.json"
+
+      - name: Upload PHPStan plugins level 6 inventory
+        if: ${{ always() && (steps.phpstan-plugins-level-6.outcome == 'success' || steps.phpstan-plugins-level-6.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-plugins-level-6-inventory
+          path: ${{ runner.temp }}/phpstan-plugins-level-6.json
+          if-no-files-found: warn
+          retention-days: 7
+
   dependency-audit:
     name: Dependency audit (Composer and npm)
     runs-on: ubuntu-24.04
