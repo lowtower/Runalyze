@@ -8,6 +8,7 @@
 use Runalyze\Activity as runActivity;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Temperature;
+use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Factory;
@@ -369,7 +370,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $lookup = $this->Context->ageGradeLookup();
         $ageGradeItem = null;
 
-        if ($lookup !== null && $this->Context->sport()->getInternalProfileEnum() === SportProfile::RUNNING
+        if ($lookup instanceof Lookup
+            && $this->Context->sport()->getInternalProfileEnum() === SportProfile::RUNNING
             && $raceResult->officialDistance() >= $lookup->getMinimalDistance()
             && $raceResult->officialTime() >= 1
         ) {
