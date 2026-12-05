@@ -1,6 +1,5 @@
 export function registerSettingsUiLifecycle() {
-    const initializedTables = new WeakSet();
-    const initializedPagers = new WeakSet();
+    const initializedPagers = new WeakMap();
 
     const initialize = () => {
         const $ = globalThis.jQuery;
@@ -12,17 +11,16 @@ export function registerSettingsUiLifecycle() {
         sport.init(document);
 
         for (const table of document.querySelectorAll('table[data-runalyze-tablesorter]')) {
-            if (!initializedTables.has(table)) {
+            if (!table.hasInitialized) {
                 $(table).tablesorterAutosort();
-                initializedTables.add(table);
             }
         }
 
         for (const pager of document.querySelectorAll('[data-runalyze-tablesorter-target]')) {
             const table = document.querySelector(pager.dataset.runalyzeTablesorterTarget);
-            if (table && !initializedPagers.has(pager)) {
+            if (table && (initializedPagers.get(pager) !== table || !table.hasInitialized)) {
                 $(table).tablesorterWithPager(undefined, pager);
-                initializedPagers.add(pager);
+                initializedPagers.set(pager, table);
             }
         }
     };

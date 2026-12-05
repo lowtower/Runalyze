@@ -1,6 +1,6 @@
 {% if not app.request.xmlHttpRequest %}
 <div hidden data-runalyze-options
-     data-shared-view="{{ sharedView ? 'true' : 'false' }}"
+     data-shared-view="{{ sharedView|default(false) ? 'true' : 'false' }}"
      {% if nokia_here_appid and nokia_here_token %}
      data-nokia-app-id="{{ nokia_here_appid }}" data-nokia-token="{{ nokia_here_token }}"
      {% endif %}

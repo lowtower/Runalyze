@@ -93,11 +93,11 @@ try {
     equal($('#sortable')[0].hasInitialized, true);
     equal(Runalyze.Tablesorter.has('sortable'), true);
 
-    equal($('#paged tbody tr').length, 20);
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 20);
     initialize();
     $('#pager .next').trigger('click');
-    equal($('#paged tbody tr').first().text(), '21');
-    equal($('#paged tbody tr').length, 5);
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '21');
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 5);
 
     const parser = id => $.tablesorter.getParserById(id).format;
     equal(parser('resulttime')('1:02:03'), 3723);
