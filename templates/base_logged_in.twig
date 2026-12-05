@@ -7,6 +7,8 @@
     {% if is_granted('ROLE_USER') %}
         <meta name="runalyze-map-layer-url" content="{{ path('settings-activity-view-map-layer') }}">
         <meta name="runalyze-map-layer-token" content="{{ csrf_token('activity-view-map-layer') }}">
+        <meta name="runalyze-field-visibility-url" content="{{ path('settings-activity-form-field-visibility') }}">
+        <meta name="runalyze-field-visibility-token" content="{{ csrf_token('activity-form-field-visibility') }}">
     {% endif %}
 {% endblock %}
 
