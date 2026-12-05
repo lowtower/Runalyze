@@ -149,8 +149,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['install_start', '/install/start', 'GET', 302, false];
         yield ['install_finish', '/install/finish', 'GET', 302, false];
         yield ['internal-data-race-results-all', '/_internal/data/race-results/all', 'GET', 302, true];
-        yield ['internal-notifications-read-all', '/_internal/notifications/read/all', 'GET', 302, true];
-        yield ['internal-notifications-read', '/_internal/notifications/read/{id}', 'GET', 302, true];
+        // Notification write routes require CSRF tokens and are covered by NotificationsControllerTest.
         yield ['internal-notifications-list', '/_internal/notifications', 'GET', 302, true];
         yield ['internal-sport-panel', '/_internal/panel/sport', 'GET', 302, true];
         yield ['internal-plugin-toggle', '/_internal/plugin/toggle/{id}', 'GET', 302, true];

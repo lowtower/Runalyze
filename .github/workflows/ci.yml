@@ -290,6 +290,7 @@ jobs:
           python3 tests/shell/d3-annotation-browser-test.py "$browser" "$RUNNER_TEMP/dependency-audit/annotation"
           python3 tests/shell/registration-browser-test.py "$browser"
           python3 tests/shell/activity-form-browser-test.py "$browser"
+          python3 tests/shell/notifications-browser-test.py "$browser"
           for timezone in UTC Europe/Berlin America/New_York Asia/Kolkata Australia/Sydney; do
             TZ="$timezone" node --test tests/shell/common-module-test.mjs
           done
