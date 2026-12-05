@@ -52,6 +52,17 @@ final class TableHeaderTest extends TestCase
         return $method->invoke($table);
     }
 
+    public function testMixedLapsUseDeclarativeVisibilityControl(): void
+    {
+        $table = $this->createTable(new SecondsPerKilometer());
+        (new \ReflectionProperty(Table::class, 'IndexActive'))->setValue($table, 2);
+        (new \ReflectionProperty(Table::class, 'IndexResting'))->setValue($table, 2);
+        $markup = (new \ReflectionMethod(Table::class, 'checkboxToToggleInactiveSplits'))->invoke($table);
+
+        $this->assertStringContainsString('data-runalyze-visibility-target="#rounds-info-window tr.unimportant" checked', $markup);
+        $this->assertStringNotContainsString('<script', $markup);
+    }
+
     public function testHeaderShowsPaceLabelForTimeFormatUnit(): void
     {
         $header = $this->renderHeader($this->createTable(new SecondsPerKilometer()));

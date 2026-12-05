@@ -54,7 +54,7 @@ const jsFiles = [
   'lib/runalyze.lib.statistics.js',
   'lib/runalyze.lib.training.js',
   'module:assets/legacy/activity-form.js',
-  'lib/runalyze.lib.feature.js',
+  'module:assets/legacy/feature.js',
   'module:assets/legacy/notifications.js',
   'module:assets/legacy/sport.js',
   'lib/flot-0.8.3/base64.js',

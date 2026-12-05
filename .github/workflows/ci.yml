@@ -292,6 +292,7 @@ jobs:
           python3 tests/shell/activity-form-browser-test.py "$browser"
           python3 tests/shell/notifications-browser-test.py "$browser"
           python3 tests/shell/settings-ui-browser-test.py "$browser"
+          python3 tests/shell/feature-browser-test.py "$browser"
           for timezone in UTC Europe/Berlin America/New_York Asia/Kolkata Australia/Sydney; do
             TZ="$timezone" node --test tests/shell/common-module-test.mjs
           done
@@ -313,6 +314,10 @@ jobs:
           fi
           if git grep -IlE 'lib/runalyze\.lib\.(options|sport|tablesorter)\.js' -- src inc plugins templates lib assets scripts public ':!public/assets/js/scripts.min.js*'; then
             echo 'Direct references to the retired classic Options, Sport or Tablesorter sources remain.' >&2
+            exit 1
+          fi
+          if git grep -IlF 'lib/runalyze.lib.feature.js' -- src inc plugins templates lib assets scripts public ':!public/assets/js/scripts.min.js*'; then
+            echo 'Direct references to the retired classic Feature source remain.' >&2
             exit 1
           fi
           if git grep -InE '\.tablesorter(Autosort|WithPager)\(' -- inc src plugins templates; then

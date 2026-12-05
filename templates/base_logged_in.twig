@@ -23,7 +23,7 @@
 
         <div id="headline">
             {% block headline %}
-                <span id="menu-link" onclick="$('#headline').toggleClass('menu-expanded');"><i class="fa fa-fw fa-bars"></i></span>
+                <span id="menu-link" data-runalyze-toggle-target="#headline" data-runalyze-toggle-class="menu-expanded"><i class="fa fa-fw fa-bars"></i></span>
                 <a class="tab logo" href="{{ url('base_url') }}" title="Runalyze">Runalyze</a>
 
                 {% if is_granted('ROLE_USER') %}
