@@ -204,6 +204,9 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->assertSame($expectedNotes, $result->getNotes());
     }
 
+    /**
+     * @return iterable<string, array{list<string>, list<string>, list<string>, list<string>, list<string>, string, string}>
+     */
     public static function categoryCombinations(): iterable
     {
         yield 'all categories filled' => [

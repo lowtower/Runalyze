@@ -41,6 +41,9 @@ final class ClimbFinderTest extends TestCase
         return $training;
     }
 
+    /**
+     * @param list<int>|null $elevations
+     */
     private function createRoute(bool $hasElevations, ?array $elevations): Route&Stub
     {
         $route = $this->createStub(Route::class);
@@ -52,6 +55,9 @@ final class ClimbFinderTest extends TestCase
         return $route;
     }
 
+    /**
+     * @param list<float>|null $distance
+     */
     private function createTrackdata(?array $distance): Trackdata&Stub
     {
         $trackdata = $this->createStub(Trackdata::class);

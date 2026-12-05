@@ -10,6 +10,9 @@ use PHPUnit\Framework\TestCase;
 
 class EntityTestDouble extends Entity
 {
+    /**
+     * @param array<string, mixed> $data
+     */
     public function __construct(array $data = [], bool $checkArraySizes = false)
     {
         $this->checkArraySizes = $checkArraySizes;
@@ -17,6 +20,9 @@ class EntityTestDouble extends Entity
         parent::__construct($data);
     }
 
+    /**
+     * @return list<string>
+     */
     public function properties(): array
     {
         return ['scalar', 'arr', 'arr2', 'nullable', 'readonly'];
@@ -37,11 +43,17 @@ class EntityTestDouble extends Entity
         return $key !== 'readonly';
     }
 
+    /**
+     * @param string[]|string $keyOrKeys
+     */
     public function callEnsureNumericValue(array|string $keyOrKeys, int|float $defaultValue = 0): void
     {
         $this->ensureNumericValue($keyOrKeys, $defaultValue);
     }
 
+    /**
+     * @param string[]|string $keyOrKeys
+     */
     public function callEnsureNullIfEmpty(array|string $keyOrKeys, bool $ensureNumericIfNotEmpty = false, bool $treatZeroAsNull = false): void
     {
         $this->ensureNullIfEmpty($keyOrKeys, $ensureNumericIfNotEmpty, $treatZeroAsNull);
