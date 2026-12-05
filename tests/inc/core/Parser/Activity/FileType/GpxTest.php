@@ -32,6 +32,9 @@ final class GpxTest extends AbstractActivityParserTestCase
         $this->Parser->setFileContent($content);
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
     public static function invalidXmlProvider(): iterable
     {
         yield 'empty' => ['', 'Invalid XML document.'];

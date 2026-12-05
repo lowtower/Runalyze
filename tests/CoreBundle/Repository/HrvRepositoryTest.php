@@ -53,6 +53,9 @@ final class HrvRepositoryTest extends AbstractRepositoryTestCase
         $this->assertNull($this->HrvRepository->findForActivity($activity->getId() + 1));
     }
 
+    /**
+     * @param list<int> $data
+     */
     protected function insertActivityWithHrv(array $data): Training
     {
         $activity = $this->getActivityForDefaultAccount();

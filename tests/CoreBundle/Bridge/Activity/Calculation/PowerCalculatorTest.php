@@ -25,6 +25,10 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
         $this->Calculator = new PowerCalculator();
     }
 
+    /**
+     * @param list<float>|null $distance
+     * @param list<int>|null $elevation
+     */
     protected function setDataToActivity(?array $distance = null, ?array $elevation = null): void
     {
         $this->Activity->getSport()
@@ -41,7 +45,7 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
             $this->Activity->getTrackdata()
                 ->setDistance($distance);
             $this->Activity->getTrackdata()
-                ->setTime(array_map(fn ($v): float => 300.0 * $v, $distance));
+                ->setTime(array_map(fn (float $v): float => 300.0 * $v, $distance));
         }
     }
 

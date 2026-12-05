@@ -12,6 +12,9 @@ use Runalyze\Bundle\CoreBundle\Model\Equipment\EquipmentStatistics;
 
 final class EquipmentStatisticsTest extends TestCase
 {
+    /**
+     * @var \SplObjectStorage<Equipment, string>
+     */
     private \SplObjectStorage $labels;
 
     protected function setUp(): void
