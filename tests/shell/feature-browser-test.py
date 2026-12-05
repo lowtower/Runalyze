@@ -35,6 +35,14 @@ FIXTURE = """
         data-runalyze-visibility-target="#rounds-info-window tr.unimportant">
     <table id="rounds-info-window"><tbody><tr id="active-lap"><td>Active</td></tr>
         <tr id="rest-lap" class="unimportant"><td>Rest</td></tr></tbody></table>
+    <input id="privacy-active" type="checkbox" data-runalyze-visibility-target="#privacy-link" data-runalyze-disabled-target="#privacy-details">
+    <div id="privacy-link">Public link</div><div id="privacy-details">Details</div>
+    <table id="row-order"><tbody>
+        <tr id="row-a"><td><input data-runalyze-row-position value="1"><span data-runalyze-row-move="up">Up</span><span data-runalyze-row-move="down">Down</span></td></tr>
+        <tr id="row-b"><td><input data-runalyze-row-position value="2"><span data-runalyze-row-move="up">Up</span><span data-runalyze-row-move="down">Down</span></td></tr>
+    </tbody></table>
+    <table id="other-order"><tbody><tr><td><input data-runalyze-row-position value="1"></td></tr></tbody></table>
+    <div id="analysis-controls"></div>
     <select id="tags" class="chosen-select" multiple><option value="1">One</option><option value="2">Two</option></select>
     <button class="chosen-select-all" data-target="tags">All</button>
     <button class="chosen-select-none" data-target="tags">None</button>
@@ -87,6 +95,50 @@ try {
     initialize();
     const visible = selector => $(selector).is(':visible');
     equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
+
+    equal(visible('#privacy-link'), false);
+    equal($('#privacy-details').hasClass('disabled'), true);
+    $('#privacy-active').prop('checked', true).trigger('change');
+    equal(visible('#privacy-link'), true);
+    equal($('#privacy-details').hasClass('disabled'), false);
+
+    const rowOrder = () => $('#row-order tr').map(function () { return this.id; }).get().join(',');
+    const rowPosition = id => $(id).find('[data-runalyze-row-position]').val();
+    $('#row-a [data-runalyze-row-move=up]').trigger('click');
+    equal(rowOrder(), 'row-a,row-b');
+    $('#row-a [data-runalyze-row-move=down]').trigger('click');
+    equal(rowOrder(), 'row-b,row-a');
+    equal(rowPosition('#row-a'), '2');
+    equal(rowPosition('#row-b'), '1');
+    initialize();
+    $('#row-a [data-runalyze-row-move=up]').trigger('click');
+    equal(rowOrder(), 'row-a,row-b');
+    equal(rowPosition('#row-a'), '1');
+    equal(rowPosition('#row-b'), '2');
+    equal($('#other-order input').val(), '1');
+
+    for (const prefix of ['anova', 'trend_analysis']) {
+        $('#analysis-controls').html(
+            '<input id="' + prefix + '_dateFrom"><input id="' + prefix + '_dateTo">' +
+            '<select id="' + prefix + '_range" data-runalyze-range-from="#' + prefix + '_dateFrom" data-runalyze-range-to="#' + prefix + '_dateTo"><option value="01.01.2026-31.12.2026">Year</option></select>' +
+            '<select multiple class="chosen-select" id="' + prefix + '_sport" data-runalyze-type-target="#' + prefix + '_type"><option data-id="10" value="a" selected>Run</option><option data-id="20" value="b">Bike</option></select>' +
+            '<select multiple class="chosen-select" id="' + prefix + '_type"><option data-sportid="10" value="r" selected>Race</option><option data-sportid="20" value="b" selected>Tour</option></select>' +
+            '<span class="chosen-select-all" data-target="' + prefix + '_type">All</span>'
+        );
+        initialize();
+        const sport = $('#' + prefix + '_sport');
+        const type = $('#' + prefix + '_type');
+        equal(type.find('[value=b]').prop('disabled'), true);
+        equal(type.val().join(','), 'r');
+        sport.val(['b']).trigger('change');
+        equal(type.find('[value=r]').prop('disabled'), true);
+        equal(type.find('[value=b]').prop('disabled'), false);
+        $('#analysis-controls .chosen-select-all').trigger('click');
+        equal(type.val().join(','), 'b');
+        $('#' + prefix + '_range').trigger('change');
+        equal($('#' + prefix + '_dateFrom').val(), '01.01.2026');
+        equal($('#' + prefix + '_dateTo').val(), '31.12.2026');
+    }
 
     $('#menu-link').trigger('click');
     equal($('#headline').hasClass('menu-expanded'), true);

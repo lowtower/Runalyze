@@ -70,9 +70,9 @@
                                     {% endif %}
                                 </td>
                                 <td class="c">
-                                    <input class="dataset-position" type="text" id="{{ dataset.position.vars.id }}" name="{{ dataset.position.vars.full_name }}" value="{{ position }}" style="width: 20px;">
-                                    <span class="link" onclick="datasetMove({{ position }}, 'up')"><i class="fa fa-fw fa-arrow-up"></i></span>
-                                    <span class="link" onclick="datasetMove({{ position }}, 'down')"><i class="fa fa-fw fa-arrow-down"></i></span>
+                                    <input class="dataset-position" data-runalyze-row-position type="text" id="{{ dataset.position.vars.id }}" name="{{ dataset.position.vars.full_name }}" value="{{ position }}" style="width: 20px;">
+                                    <span class="link" data-runalyze-row-move="up"><i class="fa fa-fw fa-arrow-up"></i></span>
+                                    <span class="link" data-runalyze-row-move="down"><i class="fa fa-fw fa-arrow-down"></i></span>
                                 </td>
                                 <td class="c">
                                     {% if numberOfExistingKeys > 0 %}
@@ -102,23 +102,4 @@
             </fieldset>
         </div>
     </div>
-
-    <script>
-        function datasetMove(id, way) {
-            var pos = parseInt($("#" + id + "_tr .dataset-position").val()),
-                tr = $("#" + id + "_tr");
-            if (way == "up" && pos > 1) {
-                $("#" + id + "_tr .dataset-position").val(pos - 1);
-                tr.prev().find(".dataset-position").val(pos);
-                tr.prev().toggleClass("swapped");
-                tr.prev().before(tr);
-            } else if (way == "down" && tr.next().find(".dataset-position").val() > 0) {
-                $("#" + id + "_tr .dataset-position").val(pos + 1);
-                tr.next().find(".dataset-position").val(pos);
-                tr.next().toggleClass("swapped");
-                tr.next().after(tr);
-            }
-            tr.toggleClass("swapped");
-        }
-    </script>
 {% endblock %}

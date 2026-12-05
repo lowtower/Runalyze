@@ -1,6 +1,7 @@
 import { createFeatureNavigation } from './feature-navigation.mjs';
 import { createFeatureForms } from './feature-forms.mjs';
 import { createFeatureWidgets } from './feature-widgets.mjs';
+import { initializeFeatureFormControls } from './feature-form-controls.mjs';
 
 export function createFeature(dependencies) {
     const navigation = createFeatureNavigation(dependencies);
@@ -16,6 +17,7 @@ export function createFeature(dependencies) {
             navigation.initChangeDiv();
             navigation.initCalendarLink();
             forms.initFormularElements();
+            initializeFeatureFormControls(dependencies.$);
             forms.initFormularSubmit();
             widgets.initRelativeTimes();
             widgets.initDeclarativeControls();

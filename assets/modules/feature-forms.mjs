@@ -12,7 +12,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
 
         $(".chosen-select-all").off('click').on('click', function() {
             const target = $(this).data('target');
-            $("#"+target+" option").prop('selected', true);
+            $("#"+target+" option:not(:disabled)").prop('selected', true);
             $("#"+target).change().trigger('chosen:updated');
         });
         $(".chosen-select-none").off('click').on('click', function() {
@@ -90,7 +90,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
                                     element.closest('tr').remove();
                                 }
                             });
-                        } else if (element.data('action') == 'privacy') {
+                        } else if (element.data('action') === 'privacy') {
                             runalyze.Training.changePrivacyOfActivity(element.data('activityid'), {
                                 success: function() {
                                     $('#search').submit();
