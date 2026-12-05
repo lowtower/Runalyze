@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PrivacyGuard;
@@ -43,7 +44,8 @@ class SharedController extends AbstractController
         private PrivacyGuard $privacyGuard,
         private Feed $activityFeed,
         private SharedAthleteRequest $sharedAthleteRequest,
-        private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider
+        private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
+        private AgeGradeLookup $ageGradeLookup
     ) {}
 
     protected function getTrainingRepository(): TrainingRepository
@@ -88,7 +90,7 @@ class SharedController extends AbstractController
 
             $activityContext = $this->activityContextFactory
                 ->getContext($activity);
-            $activityContextLegacy = new Context($activityId, $account->getId(), isShared: true);
+            $activityContextLegacy = new Context($activityId, $account->getId(), isShared: true, ageGradeLookup: $this->ageGradeLookup->getLookup($account));
             $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
                 ->isMapVisible($activity, $activityContext->getRaceResult());
 

@@ -8,14 +8,11 @@
 use Runalyze\Activity as runActivity;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Temperature;
-use Runalyze\AgeGrade\Lookup;
-use Runalyze\AgeGrade\Table\FemaleTable;
-use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Factory;
 use Runalyze\Model\Trackdata;
-use Runalyze\Profile\Athlete\Gender;
+use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\View;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
@@ -369,27 +366,25 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         $raceResult = $this->Context->raceResult();
-        $athlete = \Runalyze\Context::Athlete();
+        $lookup = $this->Context->ageGradeLookup();
         $ageGradeItem = null;
 
-        if ($this->Context->sport()->getInternalProfileEnum() === \Runalyze\Profile\Sport\SportProfile::RUNNING && $athlete->knowsGender() && $athlete->knowsAge()) {
-            $table = $athlete->gender() === Gender::FEMALE ? new FemaleTable() : new MaleTable();
-            $lookup = new Lookup($table, $athlete->age());
+        if ($lookup !== null && $this->Context->sport()->getInternalProfileEnum() === SportProfile::RUNNING
+            && $raceResult->officialDistance() >= $lookup->getMinimalDistance()
+            && $raceResult->officialTime() >= 1
+        ) {
+            $ageGrade = $lookup->getAgeGrade($raceResult->officialDistance(), (int) $raceResult->officialTime(), date('Y') - date('Y', $this->Context->activity()->timestamp()));
+            $ageGradeIcon = new View\Icon('fa-info-circle');
+            $ageGradeIcon->setTooltip(
+                __('Age standard') . ': ' . Duration::format($ageGrade->getAgeStandard()) . ', '
+                . __('Open standard') . ': ' . Duration::format($ageGrade->getOpenStandard()) . '<br>'
+                . '<small><em>' . sprintf(__('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>'
+            );
 
-            if ($this->Context->raceResult()->officialDistance() >= $lookup->getMinimalDistance()) {
-                $ageGrade = $lookup->getAgeGrade($raceResult->officialDistance(), (int) $raceResult->officialTime(), date('Y') - date('Y', $this->Context->activity()->timestamp()));
-                $ageGradeIcon = new View\Icon('fa-info-circle');
-                $ageGradeIcon->setTooltip(
-                    __('Age standard') . ': ' . Duration::format($ageGrade->getAgeStandard()) . ', '
-                    . __('Open standard') . ': ' . Duration::format($ageGrade->getOpenStandard()) . '<br>'
-                    . '<small><em>' . sprintf(__('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>'
-                );
-
-                $ageGradeItem = [
-                    'label' => __('Age grade'),
-                    'content' => number_format(100 * $ageGrade->getPerformance(), 2) . ' &#37; ' . $ageGradeIcon->code(),
-                ];
-            }
+            $ageGradeItem = [
+                'label' => __('Age grade'),
+                'content' => number_format(100 * $ageGrade->getPerformance(), 2) . ' &#37; ' . $ageGradeIcon->code(),
+            ];
         }
 
         $RaceResultView = new View\RaceResult\Dataview($raceResult);
