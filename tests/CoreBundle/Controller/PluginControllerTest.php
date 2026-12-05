@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Runalyze\AgeGrade\Lookup;
+use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -1478,6 +1480,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('Spring <race>', $dashboard->filter('#pb-table a.training')->text());
         $this->assertCount(3, $dashboard->filter('#all-competitions-table a.training'));
         $this->assertStringContainsString('Age grade', $dashboard->filter('#pb-table thead')->text());
+        $grade = new Lookup(new FemaleTable(), 40)->getAgeGrade(10.0, 3200);
+        $this->assertSame(number_format(100 * $grade->getPerformance(), 2) . ' %', $dashboard->filter('#pb-table tbody td[rel="tooltip"]')->text());
         $this->assertStringContainsString('3.', $dashboard->filter('#pb-table tbody')->text());
         $this->assertSame('53:20', $dashboard->filter('#race-year-comparison td strong')->text());
         $this->assertSame('2x', $dashboard->filter('#race-year-comparison tr.no-zebra td')->last()->text());
