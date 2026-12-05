@@ -53,7 +53,7 @@ const jsFiles = [
   'lib/runalyze.lib.databrowser.js',
   'lib/runalyze.lib.statistics.js',
   'lib/runalyze.lib.training.js',
-  'lib/runalyze.lib.activity.form.js',
+  'module:assets/legacy/activity-form.js',
   'lib/runalyze.lib.feature.js',
   'lib/runalyze.lib.notifications.js',
   'lib/runalyze.lib.sport.js',

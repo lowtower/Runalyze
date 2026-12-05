@@ -1,12 +1,15 @@
-Runalyze.ActivityForm = (function($, Common, Formatter){
+import * as commonModule from './common.mjs';
+import { createFormatter } from './formatter.mjs';
 
-	// Public
+export function createActivityForm({ $ = globalThis.jQuery, common = commonModule, formatter = createFormatter({ common }) } = {}) {
 
-	var self = {};
+    // Public
 
-	// Private
+    var self = {};
 
-	var form = null;
+    // Private
+
+    var form = null;
     var splits = null;
     var weather = null;
     var equipment = null;
@@ -36,7 +39,7 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
         too_old: 'only provides current conditions; this activity is too old for that'
     };
 
-	// Private Methods
+    // Private Methods
     function isNewActivity() {
         return options.isNew;
     }
@@ -166,10 +169,10 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
                 dist += stringToDistance($(this).val());
             });
             splits.find('.splits .split-duration input').each(function(e){
-                time += Common.stringToSeconds($(this).val());
+                time += common.stringToSeconds($(this).val());
             });
 
-            findId('s').val(Common.secondsToString(time));
+            findId('s').val(common.secondsToString(time));
             findId('distance').val(dist.toFixed(2));
 
             updatePace();
@@ -328,12 +331,12 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
     }
 
     function updateAvailableEquipmentWithRespectToDate() {
-        var date = Common.parseDate(findId('time_date').val(), 'yyyy-mm-dd').getTime();
+        var date = common.parseDate(findId('time_date').val(), 'yyyy-mm-dd').getTime();
 
         form.find('.depends-on-date option, .depends-on-date input').each(function(){
             var available = date == 0 || (
-                    !($(this).data('start') && Common.parseDate($(this).data('start')) > date) &&
-                    !($(this).data('end') && Common.parseDate($(this).data('end')) < date)
+                    !($(this).data('start') && common.parseDate($(this).data('start')) > date) &&
+                    !($(this).data('end') && common.parseDate($(this).data('end')) < date)
                 );
 
             $(this).attr('disabled', !available).toggle(available);
@@ -362,7 +365,7 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
             s = getTimeInSeconds(),
             elem = findId('pace');
 
-        var paceObject = Formatter.getPaceObject(d > 0.0 ? s / d : 0.0, currentPaceUnit);
+        var paceObject = formatter.getPaceObject(d > 0.0 ? s / d : 0.0, currentPaceUnit);
 
         elem.val(paceObject.string);
         elem.next().text(paceObject.shortAppendix);
@@ -481,7 +484,7 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
      */ 
     function addMinutes(date, hhmmss) {
         // split the duration: format must be: [hh:]mm:ss
-        elements = hhmmss.split(':')
+        const elements = hhmmss.split(':');
         if(elements.length < 2 || elements.some(isNaN)) {
             return date;
         }
@@ -492,8 +495,8 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
         // now calculate from hh and mm the minutes of the duration
         // the loop iterates the reverse order (from minutes>hours) and increments the minutes
         // we do not use 60 (minutes) but 30 => we want the half duration
-        min = 0;
-        for(i = elements.length - 1, tt = 30 * 1000; i >= 0; i--, tt = tt * 60) {
+        let min = 0;
+        for(let i = elements.length - 1, tt = 30 * 1000; i >= 0; i--, tt = tt * 60) {
             min = min + elements[i] * tt;
         };
 
@@ -525,21 +528,21 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
     }
 
     function getTimeInSeconds() {
-        return Common.stringToSeconds(findId('s').val());
+        return common.stringToSeconds(findId('s').val());
     }
 
     function stringToDistance(string) {
         return Number(string.replace(',', '.')) * form.find('input[name=distance-to-km-factor]').val();
     }
 
-	// Public Methods
+    // Public Methods
 
     self.setOptions = function(opt) {
         options = $.extend({}, options, opt);
     };
 
-	self.init = function(elem, opt) {
-	    form = elem;
+    self.init = function(elem, opt) {
+        form = elem;
         splits = elem.find('#fieldset-splits');
         weather = elem.find('#fieldset-weather');
         equipment = elem.find('#fieldset-equipment');
@@ -552,7 +555,7 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
 
         initHandlers();
         initialUpdates();
-	};
+    };
 
-	return self;
-})(jQuery, Runalyze.Common, Runalyze.Formatter);
+    return self;
+}
