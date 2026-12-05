@@ -517,6 +517,73 @@ document.addEventListener('DOMContentLoaded', () => {
         Runalyze.reinit();
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
+
+        $('#ajax-navigation, #activity-fixture').remove();
+        $('body').append('<div id="container"></div>');
+        Runalyze.init();
+        const overlay = $('#ajax');
+        const continueLabel = 'Save & "continue"';
+        const makeNavigation = () => {
+            const nav = $('<div id="ajax-navigation" class="hide" data-multi-editor="true">')
+                .attr('data-multi-editor-continue-label', continueLabel);
+            const table = $('<table>').appendTo(nav);
+            const tbody = $('<tbody>').appendTo(table);
+            for (const id of [10, 20, 30]) {
+                $('<tr>').addClass(id === 10 ? 'link highlight' : 'link')
+                    .attr({'data-activity': id, 'data-edit-url': '/activity/' + id + '/edit'})
+                    .append('<td><span class="multi-edit-remove-link">Remove</span></td>')
+                    .appendTo(tbody);
+            }
+            return nav;
+        };
+        const requestedUrls = [];
+        $.fn.load = function(url, data, callback) {
+            requestedUrls.push(url);
+            this.html($(originalForm).attr('data-activity-form-is-new', 'false'));
+            this.append('<a id="ajax-prev"></a><a id="ajax-next"></a>');
+            callback.call(this[0], '', 'success');
+            return this;
+        };
+        try {
+            overlay.html(makeNavigation());
+            Runalyze.reinit();
+            equal(requestedUrls.join(','), '/activity/10/edit');
+            equal($('#ajax-outer > #ajax-navigation').length, 1);
+            equal($('#ajax-navigation').hasClass('hide'), false);
+            equal($('#activity_next-multi-editor').val(), '20');
+            equal($('#activity input[type=submit]').val(), continueLabel);
+            equal($('#ajax-prev, #ajax-next').length, 0);
+            equal(overlay.hasClass('small-window'), true);
+
+            Runalyze.reinit();
+            equal(requestedUrls.length, 1);
+            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit');
+            equal($('#ajax-navigation tr[data-activity="10"]').hasClass('edited'), true);
+            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#activity_next-multi-editor').val(), '30');
+
+            $('#ajax-navigation tr[data-activity="10"] .multi-edit-remove-link').trigger('click');
+            equal(requestedUrls.length, 2);
+            equal($('#ajax-navigation tr[data-activity="10"]').length, 0);
+            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit,/activity/30/edit');
+            equal($('#activity_next-multi-editor').val(), '');
+            equal($('#activity input[type=submit]').val(), 'Save');
+            equal($('#ajax-prev, #ajax-next').length, 0);
+
+            $('#ajax-navigation').remove();
+            overlay.html(makeNavigation().find('tbody').empty().end());
+            Runalyze.reinit();
+            equal(requestedUrls.length, 3);
+            equal($('#ajax-outer > #ajax-navigation').length, 1);
+            $('#ajax-navigation').remove();
+            overlay.html(makeNavigation());
+            Runalyze.reinit();
+            equal(requestedUrls.length, 4);
+        } finally {
+            $.fn.load = originalLoad;
+        }
         document.getElementById('result').textContent = 'passed';
     } catch (error) {
         document.getElementById('result').textContent = String(error);
