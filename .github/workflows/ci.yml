@@ -306,6 +306,10 @@ jobs:
             echo 'Direct references to the retired classic ActivityForm source remain.' >&2
             exit 1
           fi
+          if git grep -IlF 'lib/runalyze.lib.notifications.js' -- src inc plugins templates lib assets scripts public ':!public/assets/js/scripts.min.js*'; then
+            echo 'Direct references to the retired classic Notifications source remain.' >&2
+            exit 1
+          fi
           if git grep -IlF 'jquery.form.include.php' -- . ':!.github/workflows/ci.yml' ':!docs/**'; then
             echo 'References to the retired legacy activity form include remain.' >&2
             exit 1
