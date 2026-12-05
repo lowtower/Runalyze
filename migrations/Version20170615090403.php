@@ -19,7 +19,8 @@ class Version20170615090403 extends AbstractMigration
     public function __construct(
         Connection $connection,
         LoggerInterface $logger,
-        private readonly EntityManager $EntityManager
+        private readonly EntityManager $EntityManager,
+        private readonly ClimbScoreCalculator $climbScoreCalculator
     ) {
         parent::__construct($connection, $logger);
     }
@@ -33,15 +34,11 @@ class Version20170615090403 extends AbstractMigration
     {
         /** @var EntityManager $em */
         $em = $this->EntityManager;
-        $em->getConnection()
-            ->getConfiguration()
-            ->setSQLLogger();
 
         $repo = $em->getRepository(\Runalyze\Bundle\CoreBundle\Entity\Training::class);
         $numLocked = $this->getNumberOfLockedRoutes($em);
 
         $flatOrHillyAnalyzer = new FlatOrHillyAnalyzer();
-        $climbScoreCalculator = new ClimbScoreCalculator();
 
         while ($numLocked > 0) {
             $activities = $repo->createQueryBuilder('t')
@@ -82,7 +79,7 @@ class Version20170615090403 extends AbstractMigration
 
                 try {
                     $flatOrHillyAnalyzer->calculatePercentageHillyFor($activity);
-                    $climbScoreCalculator->calculateFor($activity);
+                    $this->climbScoreCalculator->calculateFor($activity);
                 } catch (\InvalidArgumentException $e) {
                     $this->write(sprintf(
                         '    <comment>Warning: Activity #%u failed. (%s)</comment>',
@@ -123,7 +120,7 @@ class Version20170615090403 extends AbstractMigration
             ->getSingleScalarResult();
     }
 
-    protected function correctSizeOfCorrectedElevationsIfRequired(Training $activity)
+    protected function correctSizeOfCorrectedElevationsIfRequired(Training $activity): void
     {
         if (
             $activity->hasRoute() && $activity->getRoute()
