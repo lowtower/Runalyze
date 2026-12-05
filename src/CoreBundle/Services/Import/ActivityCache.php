@@ -7,10 +7,12 @@ namespace Runalyze\Bundle\CoreBundle\Services\Import;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Symfony\Component\Cache\Adapter\AdapterInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class ActivityCache
 {
     public function __construct(
+        #[Autowire(service: 'app.cache.activity_uploads')]
         protected AdapterInterface $Cache
     ) {}
 
