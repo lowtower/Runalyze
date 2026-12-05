@@ -428,20 +428,21 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
         var args = [];
 
-        // #TSC build a date with date+time to an object with format 'yyyy-mm-ddThh:mm:ss'
-        // new is to use the time from the form in the date
-        var date = new Date(findId('time_date').val() + 'T' + findId('time_time').val() + ':00');
-        if(isNaN(date)) {
-            // if the input was wrong use current date
+        let date = new Date(findId('time_date').val() + 'T' + findId('time_time').val() + ':00');
+        if (Number.isNaN(date.getTime())) {
             date = new Date();
         } else {
-            // add the duration to the date # TSC
-            date = addMinutes(date, findId('s').val());
+            const duration = getTimeInSeconds();
+            if (Number.isFinite(duration) && duration >= 0) {
+                const midpoint = new Date(date.getTime() + duration * 500);
+                if (!Number.isNaN(midpoint.getTime())) {
+                    date = midpoint;
+                }
+            }
         }
-        // now we have a date with the time in the half of our activity -> ideal to get this weather
 
-        // build the parameters for the internal API call
-        args.push('date=' + date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate() + 'T' + date.getHours() + ':' + date.getMinutes())
+        // Preserve the weather API's local date parameter and minute precision.
+        args.push('date=' + date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate() + 'T' + date.getHours() + ':' + date.getMinutes());
 
         var startCoords = findId('start-coordinates').val();
 
@@ -476,32 +477,6 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').addClass('hide');
             }
         });
-    }
-
-    /**
-     * adds the hour+minutes of the duration to the date.
-     * #TSC
-     */ 
-    function addMinutes(date, hhmmss) {
-        // split the duration: format must be: [hh:]mm:ss
-        const elements = hhmmss.split(':');
-        if(elements.length < 2 || elements.some(isNaN)) {
-            return date;
-        }
-
-        // we have hh:mm:ss, so purge the ss=seconds; seconds not needed
-        elements.pop();
-
-        // now calculate from hh and mm the minutes of the duration
-        // the loop iterates the reverse order (from minutes>hours) and increments the minutes
-        // we do not use 60 (minutes) but 30 => we want the half duration
-        let min = 0;
-        for(let i = elements.length - 1, tt = 30 * 1000; i >= 0; i--, tt = tt * 60) {
-            min = min + elements[i] * tt;
-        };
-
-        // add the minutes/2 to the incoming date
-        return new Date(date.getTime() + min);
     }
 
     function hideAndUnsetWeatherInputs() {
