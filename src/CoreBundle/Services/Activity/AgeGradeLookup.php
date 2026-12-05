@@ -22,7 +22,7 @@ class AgeGradeLookup
     {
         $account = $account ?: $this->getUser();
 
-        return $account instanceof Account && $account->knowsGender() && $account->knowsBirthYear();
+        return $account instanceof Account && ($account->isFemale() || $account->isMale()) && $account->getAge() > 0;
     }
 
     public function getLookup(?Account $account = null): ?Lookup
