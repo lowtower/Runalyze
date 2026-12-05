@@ -26,6 +26,10 @@ FIXTURE = """
 <fieldset id="fieldset-weather">
 <select id="activity_weatherid"><option value="1">Unknown</option></select>
 <input id="activity_weatherSource" name="activity[weatherSource]">
+<div class="w50"><input id="activity_temperature" data-is-fahrenheit="0"></div>
+<span class="weatherdata-source"></span>
+<button type="button" class="weatherdata-button-edit">Edit</button>
+<button type="button" class="weatherdata-button-remove">Remove</button>
 <button type="button" class="weatherdata-button-load">Load</button>
 <span class="weatherdata-loading-text hide"></span>
 <span class="weatherdata-none-text"></span>
@@ -53,10 +57,12 @@ try {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
     let request;
+    let response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
+    let networkFailure = false;
     $.get = (url, callback) => {
         request = url;
-        callback({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
-        return {fail() {}};
+        if (!networkFailure) callback(response);
+        return {fail(handler) { if (networkFailure) handler(); }};
     };
     const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
@@ -92,6 +98,33 @@ try {
         equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
     }
     equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: no data available for this location/time');
+    const markup = '<b data-weather-test>untrusted</b>';
+    response = {empty: true, sources: [{source: markup, reason: markup}]};
+    $('.weatherdata-button-load').trigger('click');
+    equal($('.weatherdata-diagnostics li').text(), markup + ': ' + markup);
+    equal($('.weatherdata-diagnostics strong').text(), markup);
+    equal($('[data-weather-test]').length, 0);
+
+    response = {empty: false, weatherid: 1, temperature: 18, source: {id: 2, name: markup},
+        location: {name: markup}};
+    $('.weatherdata-button-load').trigger('click');
+    equal($('.weatherdata-source').text(), 'via ' + markup + ' (' + markup + ')');
+    equal($('[data-weather-test]').length, 0);
+    equal($('#activity_temperature').val(), '18');
+    equal($('.weatherdata-source').hasClass('hide'), false);
+
+    activityForm.setOptions({loadWeather: true});
+    response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
+    for (const fail of [false, true]) {
+        networkFailure = fail;
+        $('#activity_time_date').trigger('change');
+        equal($('.weatherdata-source').hasClass('hide'), false);
+        equal($('#activity_temperature').val(), '18');
+        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+    }
+    $('.weatherdata-button-load').trigger('click');
+    equal($('.weatherdata-source').hasClass('hide'), true);
+    equal($('.weatherdata-button-edit').hasClass('hide'), false);
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = String(error);
