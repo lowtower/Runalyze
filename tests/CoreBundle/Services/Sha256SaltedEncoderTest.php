@@ -86,6 +86,9 @@ final class Sha256SaltedEncoderTest extends TestCase
         $this->assertFalse($this->Encoder->verify($hashedPassword, 'abc'));
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function nonMatchingHashes(): iterable
     {
         yield 'empty hash' => [''];

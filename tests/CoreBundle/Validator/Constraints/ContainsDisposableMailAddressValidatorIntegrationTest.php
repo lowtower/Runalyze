@@ -10,6 +10,9 @@ use Runalyze\Bundle\CoreBundle\Validator\Constraints\ContainsDisposableMailAddre
 use Runalyze\Bundle\CoreBundle\Validator\Constraints\ContainsDisposableMailAddressValidator;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 
+/**
+ * @extends ConstraintValidatorTestCase<ContainsDisposableMailAddressValidator>
+ */
 final class ContainsDisposableMailAddressValidatorIntegrationTest extends ConstraintValidatorTestCase
 {
     private ?string $tempDir = null;
