@@ -1,3 +1,5 @@
+import { postConfigurationPreference } from './config-preferences.mjs';
+
 export function updateMultiEditorContinuation(form, navigation, continueLabel) {
     if (!form.length) {
         return;
@@ -80,11 +82,13 @@ export function registerActivityFieldsetControls(root = document) {
         const key = legend.dataset.activityFieldsetToggle;
         const form = fieldset.closest('#activity[data-activity-form]');
         const { activityFormVisibilityUrl, activityFormVisibilityToken } = form.dataset;
-        if (key && activityFormVisibilityUrl && activityFormVisibilityToken && !runalyze.Options.isSharedView()) {
-            globalThis.jQuery.ajax({
+        if (key) {
+            postConfigurationPreference({
+                $: globalThis.jQuery,
                 url: activityFormVisibilityUrl,
-                type: 'POST',
-                data: { key, value: expanded, _token: activityFormVisibilityToken }
+                token: activityFormVisibilityToken,
+                data: { key, value: expanded },
+                isSharedView: () => runalyze.Options.isSharedView()
             });
         }
     });
