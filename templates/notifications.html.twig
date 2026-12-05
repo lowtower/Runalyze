@@ -17,7 +17,7 @@
             </p>
         {% else %}
             <p class="text c">
-                <i class="fa fa-fw fa-check"></i> <a class="read-all-notifications-link external" href="{{ url('internal-notifications-read-all') }}">{% trans %}Mark all as read{% endtrans %}</a>
+                <i class="fa fa-fw fa-check"></i> <a class="read-all-notifications-link external" href="#">{% trans %}Mark all as read{% endtrans %}</a>
             </p>
             <ul>
                 {% for notification in notifications %}
