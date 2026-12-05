@@ -237,6 +237,94 @@ try {
     equal($('.weatherdata-button-edit').hasClass('hide'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
+    const pending = [];
+    $.get = (url, callback) => {
+        const entry = {resolve: callback};
+        pending.push(entry);
+        return {fail(handler) { entry.reject = handler; }};
+    };
+    const loadWeather = () => {
+        $('.weatherdata-button-load').trigger('click');
+        return pending.shift();
+    };
+    const weatherResponse = (temperature, name) => ({
+        empty: false, weatherid: 1, temperature, source: {id: 2, name}
+    });
+    const checkWeather = (temperature, name) => {
+        equal($('#activity_temperature').val(), String(temperature));
+        equal($('.weatherdata-source').text(), 'via ' + name);
+        equal($('.weatherdata-source').hasClass('hide'), false);
+        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-diagnostics').length, 0);
+    };
+
+    let older = loadWeather();
+    let newer = loadWeather();
+    newer.resolve(weatherResponse(21, 'Newer'));
+    older.resolve(weatherResponse(11, 'Older'));
+    checkWeather(21, 'Newer');
+
+    older = loadWeather();
+    newer = loadWeather();
+    older.reject();
+    equal($('.weatherdata-loading-text').hasClass('hide'), false);
+    equal($('.weatherdata-none-text').hasClass('hide'), true);
+    newer.resolve(weatherResponse(22, 'Latest'));
+    checkWeather(22, 'Latest');
+
+    older = loadWeather();
+    newer = loadWeather();
+    newer.resolve(weatherResponse(23, 'Latest'));
+    older.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
+    checkWeather(23, 'Latest');
+
+    older = loadWeather();
+    newer = loadWeather();
+    newer.resolve(weatherResponse(24, 'Latest'));
+    older.reject();
+    checkWeather(24, 'Latest');
+
+    older = loadWeather();
+    newer = loadWeather();
+    newer.reject();
+    older.resolve(weatherResponse(10, 'Older'));
+    equal($('.weatherdata-source').hasClass('hide'), true);
+    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    equal($('.weatherdata-loading-text').hasClass('hide'), true);
+    equal($('#activity_temperature').val(), '24');
+
+    const checkRemovedWeather = () => {
+        equal($('#activity_temperature').val(), '');
+        equal($('#activity_weatherSource').val(), '');
+        equal($('.weatherdata-source').text(), '');
+        equal($('.weatherdata-source').hasClass('hide'), true);
+        equal($('.weatherdata-none-text').hasClass('hide'), false);
+        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-diagnostics').length, 0);
+        checkPlaceholder();
+    };
+    for (const complete of [
+        entry => entry.resolve(weatherResponse(12, 'Removed')),
+        entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
+        entry => entry.reject()
+    ]) {
+        loadWeather().resolve(weatherResponse(25, 'Before removal'));
+        const outstanding = loadWeather();
+        $('.weatherdata-button-remove').trigger('click');
+        checkRemovedWeather();
+        complete(outstanding);
+        checkRemovedWeather();
+    }
+
+    older = loadWeather();
+    $('.weatherdata-button-remove').trigger('click');
+    newer = loadWeather();
+    older.resolve(weatherResponse(13, 'Removed'));
+    equal($('.weatherdata-loading-text').hasClass('hide'), false);
+    equal($('#activity_temperature').val(), '');
+    newer.resolve(weatherResponse(26, 'After removal'));
+    checkWeather(26, 'After removal');
+
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = String(error);
