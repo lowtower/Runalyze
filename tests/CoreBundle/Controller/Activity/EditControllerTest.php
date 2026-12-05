@@ -195,8 +195,8 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $content = (string) $this->Client->getResponse()
             ->getContent();
         $this->assertStringContainsString('id="activity"', $content);
-        $this->assertStringContainsString('isNew: false', $content);
-        $this->assertStringContainsString('Runalyze.ActivityForm.init', $content);
+        $this->assertStringContainsString('data-activity-form-is-new="false"', $content);
+        $this->assertStringContainsString('Runalyze.initializeActivityForm()', $content);
     }
 
     /**
