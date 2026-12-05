@@ -67,6 +67,7 @@ try {
     };
     const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
+    const activityFormTemplate = $('#activity').clone();
     activityForm.init($('#activity'), {loadWeather: false});
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
@@ -237,6 +238,115 @@ try {
     equal($('.weatherdata-button-edit').hasClass('hide'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
+    const pending = [];
+    $.get = (url, callback) => {
+        const entry = {resolve: callback};
+        pending.push(entry);
+        return {fail(handler) { entry.reject = handler; }};
+    };
+    const loadWeather = () => {
+        $('.weatherdata-button-load').trigger('click');
+        return pending.shift();
+    };
+    const weatherResponse = (temperature, name) => ({
+        empty: false, weatherid: 1, temperature, source: {id: 2, name}
+    });
+    const checkWeather = (temperature, name) => {
+        equal($('#activity_temperature').val(), String(temperature));
+        equal($('.weatherdata-source').text(), 'via ' + name);
+        equal($('.weatherdata-source').hasClass('hide'), false);
+        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-diagnostics').length, 0);
+    };
+
+    let older = loadWeather();
+    let newer = loadWeather();
+    newer.resolve(weatherResponse(21, 'Newer'));
+    older.resolve(weatherResponse(11, 'Older'));
+    checkWeather(21, 'Newer');
+
+    older = loadWeather();
+    newer = loadWeather();
+    older.reject();
+    equal($('.weatherdata-loading-text').hasClass('hide'), false);
+    equal($('.weatherdata-none-text').hasClass('hide'), true);
+    newer.resolve(weatherResponse(22, 'Latest'));
+    checkWeather(22, 'Latest');
+
+    older = loadWeather();
+    newer = loadWeather();
+    newer.resolve(weatherResponse(23, 'Latest'));
+    older.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
+    checkWeather(23, 'Latest');
+
+    older = loadWeather();
+    newer = loadWeather();
+    newer.resolve(weatherResponse(24, 'Latest'));
+    older.reject();
+    checkWeather(24, 'Latest');
+
+    older = loadWeather();
+    newer = loadWeather();
+    newer.reject();
+    older.resolve(weatherResponse(10, 'Older'));
+    equal($('.weatherdata-source').hasClass('hide'), true);
+    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    equal($('.weatherdata-loading-text').hasClass('hide'), true);
+    equal($('#activity_temperature').val(), '24');
+
+    const checkRemovedWeather = () => {
+        equal($('#activity_temperature').val(), '');
+        equal($('#activity_weatherSource').val(), '');
+        equal($('.weatherdata-source').text(), '');
+        equal($('.weatherdata-source').hasClass('hide'), true);
+        equal($('.weatherdata-none-text').hasClass('hide'), false);
+        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-diagnostics').length, 0);
+        checkPlaceholder();
+    };
+    for (const complete of [
+        entry => entry.resolve(weatherResponse(12, 'Removed')),
+        entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
+        entry => entry.reject()
+    ]) {
+        loadWeather().resolve(weatherResponse(25, 'Before removal'));
+        const outstanding = loadWeather();
+        $('.weatherdata-button-remove').trigger('click');
+        checkRemovedWeather();
+        complete(outstanding);
+        checkRemovedWeather();
+    }
+
+    older = loadWeather();
+    $('.weatherdata-button-remove').trigger('click');
+    newer = loadWeather();
+    older.resolve(weatherResponse(13, 'Removed'));
+    equal($('.weatherdata-loading-text').hasClass('hide'), false);
+    equal($('#activity_temperature').val(), '');
+    newer.resolve(weatherResponse(26, 'After removal'));
+    checkWeather(26, 'After removal');
+
+    for (const complete of [
+        entry => entry.resolve(weatherResponse(12, 'Previous activity')),
+        entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
+        entry => entry.reject()
+    ]) {
+        const outstanding = loadWeather();
+        const replacementForm = activityFormTemplate.clone();
+        replacementForm.find('#activity_temperature').val('33');
+        replacementForm.find('#activity_weatherSource').val('1');
+        $('#activity').replaceWith(replacementForm);
+        activityForm.init(replacementForm, {isNew: false, loadWeather: false});
+        equal(pending.length, 0);
+        checkWeather(33, 'openweathermap.org');
+        complete(outstanding);
+        checkWeather(33, 'openweathermap.org');
+        equal($('#activity_weatherSource').val(), '1');
+        equal($('.weatherdata-none-text').hasClass('hide'), true);
+    }
+    loadWeather().resolve(weatherResponse(34, 'Current activity'));
+    checkWeather(34, 'Current activity');
+
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = String(error);
