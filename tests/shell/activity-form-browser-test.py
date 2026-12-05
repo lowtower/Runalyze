@@ -26,8 +26,8 @@ FIXTURE = """
 <input id="activity_pace"><span id="pace-unit"></span>
 <input id="activity_is_race" type="checkbox">
 <div class="only-race">Race</div>
-<fieldset id="fieldset-equipment"></fieldset>
-<fieldset id="fieldset-weather">
+<fieldset id="fieldset-equipment"><legend data-activity-fieldset-toggle="">Equipment</legend></fieldset>
+<fieldset id="fieldset-weather"><legend data-activity-fieldset-toggle="WEATHER"><span>Weather</span></legend>
 <select id="activity_weatherid"><option value="1">Unknown</option></select>
 <input id="activity_weatherSource" name="activity[weatherSource]">
 <div class="w50"><input id="activity_temperature" data-is-fahrenheit="0"></div>
@@ -467,6 +467,43 @@ document.addEventListener('DOMContentLoaded', () => {
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
 
+        const configRequests = [];
+        const originalConfigAjax = $.ajax;
+        $.ajax = function(settings) {
+            if (typeof settings === 'string' && settings.startsWith('call/ajax.change.Config.php?')) {
+                configRequests.push(settings);
+                return $.Deferred().resolve().promise();
+            }
+            return originalConfigAjax.apply(this, arguments);
+        };
+        try {
+            const weather = $('#fieldset-weather');
+            const equipment = $('#fieldset-equipment');
+            const weatherInitiallyCollapsed = weather.hasClass('collapsed');
+            weather.find('legend span')[0].click();
+            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(configRequests.join(','), 'call/ajax.change.Config.php?key=show-WEATHER&value=' + weatherInitiallyCollapsed);
+
+            Runalyze.reinit();
+            weather.find('legend')[0].click();
+            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            equal(configRequests[1], 'call/ajax.change.Config.php?key=show-WEATHER&value=' + !weatherInitiallyCollapsed);
+
+            const equipmentInitiallyCollapsed = equipment.hasClass('collapsed');
+            equipment.find('legend')[0].click();
+            equal(equipment.hasClass('collapsed'), !equipmentInitiallyCollapsed);
+            equal(configRequests.length, 2);
+
+            $('body').append('<fieldset id="unrelated-fieldset"><legend data-activity-fieldset-toggle="WEATHER">Unrelated</legend></fieldset>');
+            $('#unrelated-fieldset legend')[0].click();
+            equal($('#unrelated-fieldset').hasClass('collapsed'), false);
+            equal(configRequests.length, 2);
+            $('#unrelated-fieldset').remove();
+        } finally {
+            $.ajax = originalConfigAjax;
+        }
+
         $('#activity_kcal').val('123');
         $('.add-split').trigger('click');
         Runalyze.reinit();
@@ -518,6 +555,10 @@ document.addEventListener('DOMContentLoaded', () => {
         Runalyze.reinit();
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
+        const replacementEquipment = $('#fieldset-equipment');
+        const replacementInitiallyCollapsed = replacementEquipment.hasClass('collapsed');
+        replacementEquipment.find('legend')[0].click();
+        equal(replacementEquipment.hasClass('collapsed'), !replacementInitiallyCollapsed);
 
         $('#ajax-navigation, #activity-fixture').remove();
         $('body').append('<div id="container"></div>');
