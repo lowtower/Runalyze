@@ -325,6 +325,17 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'map layer' => ['leaflet-layer', 'OpenStreetMap (de)'];
     }
 
+    public function testRetiredActivityMatcherRouteReturnsNotFound(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['GET', 'POST'] as $method) {
+            $this->Client->request($method, '/_internal/activity/matcher');
+
+            $this->assertStatusCode(404, $this->Client);
+        }
+    }
+
     public function testWindowSearchActionRequiresAuthentication(): void
     {
         $this->Client->request('GET', '/my/search');
