@@ -14,7 +14,7 @@ use Runalyze\Common\Enum\AbstractEnum;
  * In normal cases only ACTIVE exists. In swim cases or manual edit activities can have a REST.
  * In cases of Garmins trainings other cases are possible.
  *
- * The const's are also used in lib/runalyze.lib.activity.form.js, so if you change it, adapt the javascript.
+ * Keep the intensity values used by assets/modules/activity-form.mjs in sync with this enum.
  * #TSC
  *
  * @package Runalyze\Activity
