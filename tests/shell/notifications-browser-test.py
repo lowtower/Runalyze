@@ -15,6 +15,7 @@ FIXTURE = """
 <div id="new-notifications-menu">
     <span class="new-notifications-indicator"></span>
     <ul>
+        <li class="hide"><button type="button" data-notifications-permission>Enable desktop notifications</button></li>
         <li class="no-notifications-messages">No new notifications</li>
         <li id="tpl-notification-message-with-internal-link" class="hide notification-message is-new"><a class="internal"><span></span></a></li>
         <li id="tpl-notification-message-with-external-link" class="hide notification-message is-new"><a><span></span></a></li>
@@ -57,6 +58,27 @@ try {
     Runalyze.Overlay.load = (url, options) => overlays.push({url, size: options.size});
     let clock = 2000000000000;
     Date.now = () => clock;
+    let permissionRequests = 0;
+    let permissionResult;
+    const shown = [];
+    class FakeNotification {
+        static permission = 'default';
+        static requestPermission() {
+            permissionRequests++;
+            return new Promise((resolve, reject) => {
+                permissionResult = {resolve, reject};
+            });
+        }
+        constructor(title, options) {
+            if (options.body === 'Unsupported constructor') {
+                throw new TypeError('Unsupported');
+            }
+            shown.push({title, options});
+        }
+        close() {}
+    }
+    Object.defineProperty(window, 'Notification', {configurable: true, writable: true, value: FakeNotification});
+    $('#new-notifications-menu').attr('data-notifications-icon', '/subdir/favicon.ico');
     const pending = [];
     let pollRequests = 0;
     $.getJSON = url => {
@@ -212,6 +234,81 @@ try {
     pending.shift().resolve([lateMessage, {id: 14, link: '', text: 'Same timestamp', size: 'external', createdAt: 10}]);
     equal($('#new-notifications-menu .notification-message').length, 2);
     equal(menuItem(14).length, 1);
+
+    const permissionButton = $('[data-notifications-permission]');
+    equal(permissionButton.parent().hasClass('hide'), false);
+    equal(permissionRequests, 0);
+    equal(shown.length, 0);
+
+    const message = (id, text, age = 0) => ({
+        id, link: '', text, size: 'external', createdAt: Math.floor(clock / 1000) - age
+    });
+
+    clock += 60000;
+    poll();
+    pending.shift().resolve([message(30, 'Default permission')]);
+    equal(permissionRequests, 0);
+    equal(shown.length, 0);
+
+    permissionButton.trigger('click');
+    equal(permissionRequests, 1);
+    equal(permissionButton.prop('disabled'), true);
+    permissionButton.trigger('click');
+    equal(permissionRequests, 1);
+    permissionResult.reject(new Error('Permission rejected'));
+    await Promise.resolve();
+    equal(permissionButton.prop('disabled'), false);
+    equal(permissionButton.parent().hasClass('hide'), false);
+
+    permissionButton.trigger('click');
+    equal(permissionRequests, 2);
+    FakeNotification.permission = 'denied';
+    permissionResult.resolve('denied');
+    await Promise.resolve();
+    equal(permissionButton.parent().hasClass('hide'), true);
+    clock += 60000;
+    poll();
+    pending.shift().resolve([message(31, 'Denied permission')]);
+    equal(permissionRequests, 2);
+    equal(shown.length, 0);
+
+    FakeNotification.permission = 'default';
+    clock += 60000;
+    poll();
+    pending.shift().resolve([]);
+    equal(permissionButton.parent().hasClass('hide'), false);
+    permissionButton.trigger('click');
+    equal(permissionRequests, 3);
+    FakeNotification.permission = 'granted';
+    permissionResult.resolve('granted');
+    await Promise.resolve();
+    equal(permissionButton.parent().hasClass('hide'), true);
+
+    clock += 60000;
+    poll();
+    const recent = message(32, 'Granted permission');
+    pending.shift().resolve([
+        message(33, 'Expired', 86400),
+        message(34, 'Unsupported constructor'),
+        recent,
+        recent
+    ]);
+    equal(permissionRequests, 3);
+    equal(shown.length, 1);
+    equal(shown[0].title, 'RUNALYZE');
+    equal(shown[0].options.body, recent.text);
+    equal(shown[0].options.timestamp, recent.createdAt * 1000);
+    equal(shown[0].options.icon, '/subdir/favicon.ico');
+    equal(menuItem(34).length, 1);
+    equal(menuItem(32).length, 1);
+
+    window.Notification = undefined;
+    clock += 60000;
+    poll();
+    pending.shift().resolve([message(35, 'No API')]);
+    equal(permissionButton.parent().hasClass('hide'), true);
+    equal(shown.length, 1);
+    equal(menuItem(35).length, 1);
 
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
