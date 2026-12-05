@@ -22,6 +22,9 @@ final class PaceFormatterTest extends TestCase
         $this->assertSame($expected, PaceFormatter::forSport($sport)->format(300));
     }
 
+    /**
+     * @return iterable<string, array{int, string}>
+     */
     public static function sportUnits(): iterable
     {
         yield 'seconds per kilometer' => [0, '5:00/km'];

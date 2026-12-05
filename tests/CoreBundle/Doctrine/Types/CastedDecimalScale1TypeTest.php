@@ -35,6 +35,9 @@ final class CastedDecimalScale1TypeTest extends TestCase
         $this->assertSame($expected, $this->type->convertToDatabaseValue($value, $this->platform));
     }
 
+    /**
+     * @return iterable<string, array{int|float|string, string}>
+     */
     public static function valuesForTheDatabase(): iterable
     {
         yield 'float with many decimals' => [3.14159, '3.1'];
@@ -50,6 +53,9 @@ final class CastedDecimalScale1TypeTest extends TestCase
         $this->assertSame($expected, $this->type->convertToPHPValue($value, $this->platform));
     }
 
+    /**
+     * @return iterable<string, array{string, float}>
+     */
     public static function valuesFromTheDatabase(): iterable
     {
         yield 'decimal' => ['12.5', 12.5];

@@ -179,6 +179,9 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $this->assertStringContainsString('href="' . $nextUrl . '" target="publicList"', $browser->navigationLinks());
     }
 
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
     public static function publicDateRanges(): iterable
     {
         yield 'year' => ['2020-01-01 00:00:00', '2020-12-31 23:59:59', '2021-01-01 00:00:00', '2021-12-31 23:59:59'];
