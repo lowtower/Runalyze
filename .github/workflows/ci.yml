@@ -274,6 +274,10 @@ jobs:
             echo 'Direct references to the retired classic ActivityForm source remain.' >&2
             exit 1
           fi
+          if git grep -IlF 'jquery.form.include.php' -- . ':!.github/workflows/ci.yml' ':!docs/**'; then
+            echo 'References to the retired legacy activity form include remain.' >&2
+            exit 1
+          fi
           git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
             public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css public/build package.json package-lock.json
           test -z "$(git ls-files --others --exclude-standard -- public/build)"

@@ -14,19 +14,6 @@ parameters:
             path: inc/class.Frontend.php
 
         # ---------------------------------------------------------------
-        # Legacy jQuery plugin file, not first-party code. $this is used
-        # inside a function that is only ever included/called bound to an
-        # object context; PHPStan cannot verify this across the include
-        # boundary. Left untouched intentionally, as with any third-party
-        # vendored file outside our maintenance scope.
-        # ---------------------------------------------------------------
-        -
-            message: '#^Variable \$this might not be defined\.$#'
-            identifier: variable.undefined
-            count: 1
-            path: lib/jquery.form.include.php
-
-        # ---------------------------------------------------------------
         # Intentional trait-contract guard: method_exists() here protects against
         # a FUTURE class using this trait without implementing the required
         # getEnum() method. PHPStan can only verify this against the currently
