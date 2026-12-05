@@ -27,6 +27,7 @@ final readonly class RouteNetworkPresenter
     ) {}
 
     /**
+     * @param InputBag<covariant string|int|float|bool|null> $query
      * @return array<string, mixed>
      */
     public function present(Account $account, InputBag $query): array
