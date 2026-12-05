@@ -16,7 +16,7 @@ FIXTURE = """
 <select id="activity_sport"><option value="1" data-energy="600" data-internal="1"
  data-equipment-types="[]" data-speed="0" data-power="0" data-outside="1"
  data-distances="1" data-privacy="0" data-activity-type="">Running</option></select>
-<select id="activity_type"><option value="">None</option></select>
+<div class="w50"><select id="activity_type"><option value="">None</option></select></div>
 <input id="activity_time_date" value="2025-02-13">
 <input id="activity_time_time" value="10:00">
 <input id="activity_distance" value="10">
@@ -489,6 +489,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 event.preventDefault();
                 submissions++;
             });
+            equal($('#activity').is(':visible'), true);
             weatherButton.focus();
             equal(document.activeElement === weatherButton, true);
             weather.find('legend span')[0].click();
@@ -741,7 +742,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         document.getElementById('result').textContent = 'passed';
     } catch (error) {
-        document.getElementById('result').textContent = String(error);
+        document.getElementById('result').textContent = error.stack || String(error);
     }
 });
 </script>""",
