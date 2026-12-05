@@ -49,6 +49,9 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
             ->setTime(1700000000);
     }
 
+    /**
+     * @return FormInterface<Training>
+     */
     private function createActivityForm(Training $activity): FormInterface
     {
         return self::getContainer()->get('form.factory')->create(ActivityType::class, $activity);

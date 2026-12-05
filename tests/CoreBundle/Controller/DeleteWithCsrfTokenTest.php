@@ -60,7 +60,7 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @return array{class: class-string, id: int, deleteRoute: string, tokenPage: ?array{0: string, 1: array<string, mixed>}, redirect: ?string}
+     * @return array{class: class-string<Tag|Sport|ActivityType|EquipmentType|Equipment>, id: int, deleteRoute: string, tokenPage: ?array{0: string, 1: array<string, mixed>}, redirect: ?string}
      */
     private function createSubject(string $kind): array
     {
@@ -194,7 +194,7 @@ final class DeleteWithCsrfTokenTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @param array<string, mixed> $subject
+     * @param array{class: class-string<Tag|Sport|ActivityType|EquipmentType|Equipment>, id: int, deleteRoute: string, tokenPage: ?array{0: string, 1: array<string, mixed>}, redirect: ?string} $subject
      */
     private function entityExists(array $subject): bool
     {

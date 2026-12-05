@@ -124,6 +124,9 @@ final class ApiSessionUsageTest extends AbstractFixturesAwareWebTestCase
         $this->assertResponseSetsNoSessionCookie();
     }
 
+    /**
+     * @return iterable<string, array{?string, int}>
+     */
     public static function requestsWithoutFiles(): iterable
     {
         yield 'without credentials' => [null, 401];

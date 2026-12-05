@@ -82,6 +82,9 @@ final class SecurityConfigurationTest extends TestCase
         $this->assertSame($expectedFirewall, $this->resolveFirewall($path));
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
     public static function pathsAndTheirFirewalls(): iterable
     {
         yield 'activity import api' => ['/api/import/activity', 'externalapi'];

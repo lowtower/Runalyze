@@ -49,6 +49,9 @@ final class PaceTest extends TestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{int|null, list<float>, list<int>|string}>
+     */
     public static function paceUnits(): iterable
     {
         yield 'min/km' => [PaceEnum::SECONDS_PER_KILOMETER, [300000.0, 600000.0], [240000, 300000, 360000, 480000]];

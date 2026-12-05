@@ -103,6 +103,9 @@ final class RegistrationTest extends KernelTestCase
         $this->assertSame($expected, $account->getTimezone());
     }
 
+    /**
+     * @return iterable<string, array{string, int}>
+     */
     public static function browserTimezones(): iterable
     {
         yield 'Berlin' => ['Europe/Berlin', Timezone::BERLIN];
@@ -129,6 +132,9 @@ final class RegistrationTest extends KernelTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function unrecognizedTimezones(): iterable
     {
         yield 'empty' => [''];
@@ -178,6 +184,9 @@ final class RegistrationTest extends KernelTestCase
         $this->assertInstanceOf(EquipmentType::class, $equipmentType);
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function equipmentTypeNames(): iterable
     {
         yield 'shoes' => ['Shoes'];
@@ -206,6 +215,9 @@ final class RegistrationTest extends KernelTestCase
         $registration->{$getter}();
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function registeredDataGetters(): iterable
     {
         yield 'running sport' => ['getRegisteredSportForRunning'];
@@ -232,6 +244,9 @@ final class RegistrationTest extends KernelTestCase
         $registration->registerAccount();
     }
 
+    /**
+     * @return iterable<string, array{list<string>, string}>
+     */
     public static function incompleteSports(): iterable
     {
         $missingRunning = 'Default running sport could not be found for the new account.';
@@ -323,6 +338,9 @@ final class RegistrationTest extends KernelTestCase
         return $repository;
     }
 
+    /**
+     * @return ObjectRepository<EquipmentType>&Stub
+     */
     private function createEquipmentTypeRepository(?string $missingName): ObjectRepository&Stub
     {
         $repository = $this->createStub(ObjectRepository::class);
@@ -334,6 +352,9 @@ final class RegistrationTest extends KernelTestCase
         return $repository;
     }
 
+    /**
+     * @param ObjectRepository<EquipmentType> $equipmentTypeRepository
+     */
     private function createEntityManagerWithRepositories(
         SportRepository $sportRepository,
         ObjectRepository $equipmentTypeRepository

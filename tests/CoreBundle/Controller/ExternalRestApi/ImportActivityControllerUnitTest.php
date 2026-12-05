@@ -205,6 +205,9 @@ final class ImportActivityControllerUnitTest extends TestCase
         );
     }
 
+    /**
+     * @return iterable<string, array{int}>
+     */
     public static function uploadErrors(): iterable
     {
         yield 'file exceeds upload_max_filesize' => [UPLOAD_ERR_INI_SIZE];

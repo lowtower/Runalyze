@@ -212,6 +212,9 @@ final class FileHandlerTest extends TestCase
         $this->assertStringStartsWith('7-' . $expectedPart . '-2024-heatmap-4000-', $fileName);
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
     public static function sportNames(): iterable
     {
         yield 'plain name' => ['Running', 'Running'];

@@ -14,6 +14,9 @@ use Runalyze\Profile\Sport\SportProfile;
 
 final class PaceKeyTest extends TestCase
 {
+    /**
+     * @param array{class: string, style: string}|null $expectedBar
+     */
     #[DataProvider('paceValues')]
     public function testPaceTextAndBar(
         ?float $distance,
@@ -39,6 +42,9 @@ final class PaceKeyTest extends TestCase
         $this->assertSame($expectedBar, $key->valueDependendCssStyle($context));
     }
 
+    /**
+     * @return iterable<string, array{float|null, int, int|null, int|null, string, array{class: string, style: string}|null}>
+     */
     public static function paceValues(): iterable
     {
         yield 'activity pace' => [5.0, 1800, null, PaceEnum::SECONDS_PER_KILOMETER, '6:00/km', [

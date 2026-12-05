@@ -6,6 +6,9 @@ namespace Runalyze\Model;
 
 final class EntityWithID_MockTester extends EntityWithID
 {
+    /**
+     * @return list<string>
+     */
     public function properties(): array
     {
         return ['foo'];

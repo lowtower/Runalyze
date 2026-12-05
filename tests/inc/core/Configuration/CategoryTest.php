@@ -56,6 +56,9 @@ final class CategoryTest extends TestCase
 {
     private Category_MockTester $object;
 
+    /**
+     * @var array<string, mixed>
+     */
     private array $postBackup;
 
     protected function setUp(): void

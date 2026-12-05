@@ -13,6 +13,9 @@ use Runalyze\Bundle\CoreBundle\Validator\Constraints\ContainsDisposableMailAddre
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 
+/**
+ * @extends ConstraintValidatorTestCase<ContainsDisposableMailAddressValidator>
+ */
 #[AllowMockObjectsWithoutExpectations]
 final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidatorTestCase
 {

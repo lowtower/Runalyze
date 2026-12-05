@@ -23,6 +23,9 @@ final class AbstractDistributionTest extends \PHPUnit\Framework\TestCase
                 private readonly array $fixedHistogram
             ) {}
 
+            /**
+             * @return array<int, int>
+             */
             public function histogram(): array
             {
                 return $this->fixedHistogram;

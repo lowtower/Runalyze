@@ -182,6 +182,9 @@ final class FieldFactoryTest extends TestCase
         return $property->getValue($field);
     }
 
+    /**
+     * @return list<string>
+     */
     private function getLayoutClasses(\FormularField $field): array
     {
         $property = new \ReflectionProperty(\FormularField::class, 'layoutClasses');
