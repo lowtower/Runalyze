@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <form id="activity" data-activity-form="true" data-activity-form-is-new="true"
- data-activity-form-calculate-calories="true" data-activity-form-load-weather="false">
+ data-activity-form-calculate-calories="true" data-activity-form-load-weather="false"
+ data-activity-form-save-label="Save">
 <select id="activity_sport"><option value="1" data-energy="600" data-internal="1"
  data-equipment-types="[]" data-speed="0" data-power="0" data-outside="1"
  data-distances="1" data-privacy="0" data-activity-type="">Running</option></select>
@@ -581,6 +582,30 @@ document.addEventListener('DOMContentLoaded', () => {
             overlay.html(makeNavigation());
             Runalyze.reinit();
             equal(requestedUrls.length, 4);
+            $('#activity_kcal').val('123');
+            $('#ajax-navigation tr[data-activity="20"] .multi-edit-remove-link').trigger('click');
+            equal(requestedUrls.length, 4);
+            equal($('#activity_next-multi-editor').val(), '30');
+            equal($('#activity input[type=submit]').val(), continueLabel);
+            equal($('#activity_kcal').val(), '123');
+
+            $('#ajax-navigation tr[data-activity="30"] .multi-edit-remove-link').trigger('click');
+            equal(requestedUrls.length, 4);
+            equal($('#activity_next-multi-editor').val(), '');
+            equal($('#activity input[type=submit]').val(), 'Save');
+            equal($('#activity_kcal').val(), '123');
+
+            $('#ajax-navigation').remove();
+            overlay.html(makeNavigation());
+            Runalyze.reinit();
+            equal(requestedUrls.length, 5);
+            $('#activity_kcal').val('456');
+            $('#ajax-navigation tr[data-activity="10"] .multi-edit-remove-link').trigger('click');
+            equal(requestedUrls.length, 5);
+            equal($('#ajax-navigation tr.highlight').length, 0);
+            equal($('#activity_next-multi-editor').val(), '');
+            equal($('#activity input[type=submit]').val(), 'Save');
+            equal($('#activity_kcal').val(), '456');
         } finally {
             $.fn.load = originalLoad;
         }
