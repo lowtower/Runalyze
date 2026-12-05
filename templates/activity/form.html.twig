@@ -31,7 +31,17 @@
         </p>
         {% endif %}
 
-        {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload', 'id': 'activity'}}) }}
+        {{ form_start(form, {'attr': {
+            'novalidate': 'novalidate',
+            'class': 'ajax no-automatic-reload',
+            'id': 'activity',
+            'data-activity-form': 'true',
+            'data-activity-form-is-new': isNew ? 'true' : 'false',
+            'data-activity-form-calculate-calories': form_config.isComputingEnergyActivated() ? 'true' : 'false',
+            'data-activity-form-load-weather': form_config.isAutomaticWeatherForecastActivated() ? 'true' : 'false',
+            'data-activity-form-multi-id': isMulti ? activity_id : '',
+            'data-activity-form-continue-label': isMulti ? 'Save and continue'|trans : ''
+        }}) }}
 
         <input type="hidden" name="distance-to-km-factor" value="{{ unitSystem().distanceUnit.toBaseUnit(1) }}">
 
@@ -232,26 +242,5 @@
         <a data-size="small" id="ajax-next" class="window black-rounded-icon" href="{{ url('activity-edit', {'id': next_activity_id}) }}"><i class="fa fa-fw fa-chevron-right"></i></a>
     {% endif %}
 
-    <script type="text/javascript">
-    (function($){
-        Runalyze.ActivityForm.init($('#activity'), {
-            isNew: {{ isNew ? 'true' : 'false' }},
-            calculateCalories: {{ configVar('activity-form.COMPUTE_KCAL') }},
-            loadWeather: {{ configVar('activity-form.TRAINING_LOAD_WEATHER') }}
-        });
-
-        {% if isMulti %}
-        var $nav = $("#ajax-navigation");
-        $nav.find("tr.link.highlight").removeClass("highlight").addClass("edited");
-        $nav.find("tr[data-activity={{ activity_id }}]").removeClass("edited").addClass("highlight");
-
-        var $next = $nav.find(".highlight + tr");
-
-        if ($next.length) {
-            $("#activity_next-multi-editor").val($next.data("activity"));
-            $("#activity").find("input[type=submit]").val("{% trans %}Save and continue{% endtrans %}");
-        }
-        {% endif %}
-    })(jQuery);
-    </script>
+    <script>Runalyze.initializeActivityForm();</script>
 {% endblock %}
