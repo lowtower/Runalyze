@@ -91,6 +91,23 @@ docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-mi
 
 The CI step is required and publishes `phpstan-migrations-level-6-inventory` on success or failure. Migrations were outside the existing global PHPStan level 5 scope. The initial inventory contained nine findings and zero global errors ([CI run 47514088010](https://github.com/lowtower/Runalyze/actions/runs/47514088010)). All nine were resolved, with zero findings and zero global errors confirmed by [CI run 47515925729](https://github.com/lowtower/Runalyze/actions/runs/47515925729), including successful PHPUnit and coverage jobs. The fixes remove obsolete DBAL SQL logger calls, inject the existing climb score calculator, add return types and remove unused expressions. The migration factory smoke tests check instantiation and empty rollback methods; they do not execute historical data migrations. The namespace is already registered in Composer and Doctrine Migrations. Preserve historical SQL, migration identifiers, ordering, database prefix handling and upgrade/rollback behavior. Do not execute migrations merely to perform static analysis. Retain the existing historical migration qualification tests. Changes to the Rector and ECS scopes are separate decisions; do not mechanically rewrite historical migrations.
 
+## Plugins
+
+Inventory the 82 tracked PHP files in `plugins/` at level 6 with the existing development container and without the production baseline:
+
+```sh
+docker compose exec -T app composer analyse:plugins:level6 -- --error-format=table -v
+```
+
+For machine-readable output:
+
+```sh
+docker compose exec -T app composer cache:dev:warmup
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-6.neon --error-format=json --no-progress > phpstan-plugins-level-6.json
+```
+
+The initial CI step is diagnostic and publishes `phpstan-plugins-level-6-inventory` on success or failure. Existing required checks, including production level 5, remain unchanged. Classify findings by identifier and plugin, distinguish existing baseline findings from newly exposed level 6 diagnostics, and review existing Symfony services and plugin tests before changing contracts. Remove obsolete baseline entries only when the corresponding findings are resolved. Make the scoped check required after a confirmed clean inventory and full green CI.
+
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. A scoped configuration must not inherit unrelated baseline entries without accounting for unmatched diagnostics. Keep the existing global check active. Raise the global minimum only once all scopes pass the next level.
 
 | Scope | Level 5 required now | Level 6 | Levels 7–10 |
@@ -99,7 +116,7 @@ Classify findings, resolve them using native types, precise PHPDoc and existing 
 | config/ | Yes | Required | Not assessed |
 | inc/ | Yes | Not assessed | Not assessed |
 | lib/ | Yes | Required | Not assessed |
-| plugins/ | Yes | Not assessed | Not assessed |
+| plugins/ | Yes | Diagnostic inventory | Not assessed |
 | public/ | Yes | Required | Not assessed |
 | src/ | Yes | Required | Not assessed |
 | tests/ | Yes | Required | Not assessed |
