@@ -65,7 +65,9 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeClient();
         $this->loginClient($client, $this->getDefaultAccount(), 'default');
         $token = $this->readToken($client);
-        $client->request('POST', '/_internal/notifications/read/all', ['_token' => $token]);
+        $client->request('POST', '/_internal/notifications/read/all', [
+            '_token' => $token,
+        ]);
 
         $this->isSuccessful($client->getResponse());
         $this->assertTrue($this->reloadNotification($id)->wasRead());
@@ -79,7 +81,9 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeClient();
         $this->loginClient($client, $this->getDefaultAccount(), 'default');
         $token = $this->readToken($client);
-        $client->request('POST', '/_internal/notifications/read/all', ['_token' => $token]);
+        $client->request('POST', '/_internal/notifications/read/all', [
+            '_token' => $token,
+        ]);
 
         $this->isSuccessful($client->getResponse());
         $this->assertTrue($this->reloadNotification($ownNotificationId)->wasRead());
@@ -90,7 +94,9 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $client = $this->makeAuthenticatedClient();
         $token = $this->readToken($client);
-        $client->request('POST', '/_internal/notifications/read/314159', ['_token' => $token]);
+        $client->request('POST', '/_internal/notifications/read/314159', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $client);
     }
@@ -102,7 +108,9 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeClient();
         $this->loginClient($client, $this->getEmptyAccount(), 'default');
         $token = $this->readToken($client);
-        $client->request('POST', '/_internal/notifications/read/' . $id, ['_token' => $token]);
+        $client->request('POST', '/_internal/notifications/read/' . $id, [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $client);
         $this->assertFalse($this->reloadNotification($id)->wasRead());
@@ -115,7 +123,9 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeClient();
         $this->loginClient($client, $this->getDefaultAccount(), 'default');
         $token = $this->readToken($client);
-        $client->request('POST', '/_internal/notifications/read/' . $id, ['_token' => $token]);
+        $client->request('POST', '/_internal/notifications/read/' . $id, [
+            '_token' => $token,
+        ]);
 
         $this->isSuccessful($client->getResponse());
         $this->assertTrue($this->reloadNotification($id)->wasRead());
@@ -131,7 +141,9 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(405, $client);
             $this->assertFalse($this->reloadNotification($id)->wasRead());
 
-            foreach ([[], ['_token' => 'invalid']] as $parameters) {
+            foreach ([[], [
+                '_token' => 'invalid',
+            ]] as $parameters) {
                 $client->request('POST', $url, $parameters);
                 $this->assertStatusCode(403, $client);
                 $this->assertFalse($this->reloadNotification($id)->wasRead());
