@@ -195,8 +195,10 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $content = (string) $this->Client->getResponse()
             ->getContent();
         $this->assertStringContainsString('id="activity"', $content);
-        $this->assertStringContainsString('isNew: false', $content);
-        $this->assertStringContainsString('Runalyze.ActivityForm.init', $content);
+        $this->assertStringContainsString('data-activity-form-is-new="false"', $content);
+        $this->assertStringContainsString('data-activity-form="true"', $content);
+        $this->assertStringContainsString('data-activity-form-save-label="', $content);
+        $this->assertStringNotContainsString('Runalyze.initializeActivityForm()', $content);
     }
 
     /**
@@ -285,6 +287,11 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->getContent();
         $this->assertStringContainsString('data-activity="' . $first->getId() . '"', $content);
         $this->assertStringContainsString('data-activity="' . $second->getId() . '"', $content);
+        $this->assertStringContainsString('data-multi-editor="true"', $content);
+        $this->assertStringContainsString('data-multi-editor-continue-label="', $content);
+        $this->assertStringContainsString('data-edit-url="/activity/' . $first->getId() . '/edit"', $content);
+        $this->assertStringContainsString('data-edit-url="/activity/' . $second->getId() . '/edit"', $content);
+        $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
     }
 
     /**
