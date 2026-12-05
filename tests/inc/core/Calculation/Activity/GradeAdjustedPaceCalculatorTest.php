@@ -134,6 +134,9 @@ final class GradeAdjustedPaceCalculatorTest extends \PHPUnit\Framework\TestCase
             ->willReturn($route);
 
         return new class($context, $gradient) extends GradeAdjustedPaceCalculator {
+            /**
+             * @param int[] $gradient
+             */
             public function __construct(
                 Context $context,
                 private readonly array $gradient
@@ -141,6 +144,9 @@ final class GradeAdjustedPaceCalculatorTest extends \PHPUnit\Framework\TestCase
                 parent::__construct($context);
             }
 
+            /**
+             * @return int[]
+             */
             protected function getGradientSeries(): array
             {
                 return $this->gradient;
