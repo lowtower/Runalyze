@@ -20,8 +20,8 @@ final class ContainsDisposableMailAddressValidatorIntegrationTest extends Constr
     protected function setUp(): void
     {
         $this->tempDir = sys_get_temp_dir() . '/disposable_test_' . uniqid();
-        if (! is_dir($this->tempDir . '/var/email')) {
-            mkdir($this->tempDir . '/var/email', 0777, true);
+        if (! is_dir($this->tempDir . '/data/email')) {
+            mkdir($this->tempDir . '/data/email', 0777, true);
         }
 
         parent::setUp();
@@ -39,13 +39,13 @@ final class ContainsDisposableMailAddressValidatorIntegrationTest extends Constr
     {
         file_put_contents(
             $this->tempDir . '/data/email/disposable-domains.txt',
-            "mailinator.com\n"
+            "custom-disposable.example\n"
         );
 
-        $this->validator->validateInContext('test@mailinator.com', new ContainsDisposableMailAddress(), $this->context);
+        $this->validator->validateInContext('test@custom-disposable.example', new ContainsDisposableMailAddress(), $this->context);
 
         $this->buildViolation('Disposable email addresses are not permitted: "{{ value }}"')
-            ->setParameter('{{ value }}', 'test@mailinator.com')
+            ->setParameter('{{ value }}', 'test@custom-disposable.example')
             ->assertRaised();
     }
 
@@ -54,10 +54,10 @@ final class ContainsDisposableMailAddressValidatorIntegrationTest extends Constr
     {
         file_put_contents(
             $this->tempDir . '/data/email/disposable-domains.txt',
-            "mailinator.com\n"
+            "custom-disposable.example\n"
         );
 
-        $this->validator->validateInContext('user@gmail.com', new ContainsDisposableMailAddress(), $this->context);
+        $this->validator->validateInContext('test@mailinator.com', new ContainsDisposableMailAddress(), $this->context);
 
         $this->assertNoViolation();
     }
