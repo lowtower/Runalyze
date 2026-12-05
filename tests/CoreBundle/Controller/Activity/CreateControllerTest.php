@@ -145,7 +145,8 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
-        $this->assertStringContainsString('Runalyze.initializeActivityForm()', $this->responseContent());
+        $this->assertStringContainsString('data-activity-form="true"', $this->responseContent());
+        $this->assertStringNotContainsString('Runalyze.initializeActivityForm()', $this->responseContent());
     }
 
     public function testUploadActionWithoutFileOrFilesParameterShowsTheUploadForm(): void
