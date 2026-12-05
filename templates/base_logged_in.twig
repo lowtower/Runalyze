@@ -2,6 +2,14 @@
 
 {% set body_attributes = ' id="home" style="background-image:url(' ~ asset('assets/v2.x/img/backgrounds/' ~ configVar('design.DESIGN_BG_FILE')) ~ '"' %}
 
+{% block html_head_meta %}
+    {{ parent() }}
+    {% if is_granted('ROLE_USER') %}
+        <meta name="runalyze-map-layer-url" content="{{ path('settings-activity-view-map-layer') }}">
+        <meta name="runalyze-map-layer-token" content="{{ csrf_token('activity-view-map-layer') }}">
+    {% endif %}
+{% endblock %}
+
 {% block body %}
     {% if not app.request.xmlHttpRequest %}
         {{ include('_include/js_init.html.twig') }}
