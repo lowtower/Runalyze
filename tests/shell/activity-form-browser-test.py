@@ -67,6 +67,7 @@ try {
     };
     const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
+    const activityFormTemplate = $('#activity').clone();
     activityForm.init($('#activity'), {loadWeather: false});
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
@@ -324,6 +325,27 @@ try {
     equal($('#activity_temperature').val(), '');
     newer.resolve(weatherResponse(26, 'After removal'));
     checkWeather(26, 'After removal');
+
+    for (const complete of [
+        entry => entry.resolve(weatherResponse(12, 'Previous activity')),
+        entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
+        entry => entry.reject()
+    ]) {
+        const outstanding = loadWeather();
+        const replacementForm = activityFormTemplate.clone();
+        replacementForm.find('#activity_temperature').val('33');
+        replacementForm.find('#activity_weatherSource').val('1');
+        $('#activity').replaceWith(replacementForm);
+        activityForm.init(replacementForm, {isNew: false, loadWeather: false});
+        equal(pending.length, 0);
+        checkWeather(33, 'openweathermap.org');
+        complete(outstanding);
+        checkWeather(33, 'openweathermap.org');
+        equal($('#activity_weatherSource').val(), '1');
+        equal($('.weatherdata-none-text').hasClass('hide'), true);
+    }
+    loadWeather().resolve(weatherResponse(34, 'Current activity'));
+    checkWeather(34, 'Current activity');
 
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
