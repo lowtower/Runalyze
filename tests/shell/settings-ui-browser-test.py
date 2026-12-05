@@ -28,8 +28,13 @@ FIXTURE = """
     </div>
     <table id="sortable" data-runalyze-tablesorter><thead><tr><th>Number</th></tr></thead>
         <tbody><tr><td>20</td></tr><tr><td>3</td></tr></tbody></table>
+    <table id="legacy-first" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
+        <tbody><tr><td>12</td></tr><tr><td>2</td></tr></tbody></table>
+    <table id="legacy-second" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
+        <tbody><tr><td>8</td></tr><tr><td>1</td></tr></tbody></table>
+    <template data-runalyze-tablesorter-selector=".legacy-sortable:first, #legacy-second"></template>
     <table id="paged"><thead><tr><th>Number</th></tr></thead><tbody></tbody></table>
-    <div id="pager" data-runalyze-tablesorter-target="#paged">
+    <div id="pager" data-runalyze-tablesorter-target="#paged:first">
         <span class="first">first</span><span class="prev">previous</span>
         <input class="pagedisplay"><span class="next">next</span><span class="last">last</span>
         <select class="pagesize"><option value="20">20</option></select>
@@ -93,6 +98,14 @@ try {
     equal($('#sortable')[0].hasInitialized, true);
     equal(Runalyze.Tablesorter.has('sortable'), true);
 
+    equal($('#legacy-first')[0].hasInitialized, true);
+    equal($('#legacy-second')[0].hasInitialized, true);
+    $('#legacy-second').trigger('sorton', [[[0, 0]]]);
+    equal($('#legacy-second tbody tr').first().text(), '1');
+    $('#legacy-first').replaceWith('<table id="legacy-first" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead><tbody><tr><td>5</td></tr></tbody></table>');
+    initialize();
+    equal($('#legacy-first')[0].hasInitialized, true);
+
     equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 20);
     initialize();
     $('#pager .next').trigger('click');
@@ -137,6 +150,7 @@ const initialize = () => Runalyze.isReady() ? Runalyze.reinit() : Runalyze.init(
 const initialize = () => {
     Runalyze.Sport.init(document);
     $('[data-runalyze-tablesorter]').tablesorterAutosort();
+    $(document).find('.legacy-sortable:first, #legacy-second').tablesorterAutosort(true);
     $('#paged').tablesorterWithPager(undefined, document.getElementById('pager'));
 };
 """

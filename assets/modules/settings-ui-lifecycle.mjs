@@ -1,4 +1,5 @@
 export function registerSettingsUiLifecycle() {
+    const initializedSelectors = new WeakMap();
     const initializedPagers = new WeakMap();
 
     const initialize = () => {
@@ -16,12 +17,32 @@ export function registerSettingsUiLifecycle() {
             }
         }
 
-        for (const pager of document.querySelectorAll('[data-runalyze-tablesorter-target]')) {
-            const table = document.querySelector(pager.dataset.runalyzeTablesorterTarget);
-            if (table && (initializedPagers.get(pager) !== table || !table.hasInitialized)) {
-                $(table).tablesorterWithPager(undefined, pager);
-                initializedPagers.set(pager, table);
+        function initializeTargets(marker, selector, initialized, withPager) {
+            let tables = initialized.get(marker);
+            if (!tables) {
+                tables = new WeakSet();
+                initialized.set(marker, tables);
             }
+
+            // Preserve legacy jQuery selectors, including grouped selectors and positional filters.
+            $(document).find(selector).filter('table').each(function () {
+                if (!tables.has(this) || !this.hasInitialized) {
+                    if (withPager) {
+                        $(this).tablesorterWithPager(undefined, marker);
+                    } else {
+                        $(this).tablesorterAutosort();
+                    }
+                    tables.add(this);
+                }
+            });
+        }
+
+        for (const marker of document.querySelectorAll('[data-runalyze-tablesorter-selector]')) {
+            initializeTargets(marker, marker.dataset.runalyzeTablesorterSelector, initializedSelectors, false);
+        }
+
+        for (const pager of document.querySelectorAll('[data-runalyze-tablesorter-target]')) {
+            initializeTargets(pager, pager.dataset.runalyzeTablesorterTarget, initializedPagers, true);
         }
     };
 

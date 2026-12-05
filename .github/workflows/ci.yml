@@ -315,6 +315,10 @@ jobs:
             echo 'Direct references to the retired classic Options, Sport or Tablesorter sources remain.' >&2
             exit 1
           fi
+          if git grep -InE '\.tablesorter(Autosort|WithPager)\(' -- inc src plugins templates; then
+            echo 'Inline Tablesorter initialization remains in server-rendered sources.' >&2
+            exit 1
+          fi
           if git grep -IlF 'jquery.form.include.php' -- . ':!.github/workflows/ci.yml' ':!docs/**'; then
             echo 'References to the retired legacy activity form include remain.' >&2
             exit 1

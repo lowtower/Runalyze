@@ -374,7 +374,7 @@ class Ajax
      */
     public static function createTablesorterFor(string $selector, bool $reinit = false): void
     {
-        echo self::wrapJSforDocumentReady('$("' . $selector . '").tablesorterAutosort(' . ($reinit ? 'true' : '') . ');');
+        echo '<template data-runalyze-tablesorter-selector="' . htmlspecialchars($selector, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></template>';
     }
 
     /**
@@ -390,18 +390,16 @@ class Ajax
      */
     public static function getTablesorterWithPagerFor(string $selector, bool $reinit = false): string
     {
-        $Code = self::getPagerDiv();
-
-        return $Code . self::wrapJSforDocumentReady('$("' . $selector . '").tablesorterWithPager(' . ($reinit ? 'true' : '') . ');');
+        return self::getPagerDiv($selector);
     }
 
     /**
      * Get div for pager for tables
      */
-    private static function getPagerDiv(): string
+    private static function getPagerDiv(string $selector): string
     {
         return '
-<div id="pager" class="pager c">
+<div id="pager" class="pager c" data-runalyze-tablesorter-target="' . htmlspecialchars($selector, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">
     <form>
         <span class="link first">|&laquo; ' . __('Start') . '</span>
         <span class="link prev">&laquo; ' . __('previous') . '</span>

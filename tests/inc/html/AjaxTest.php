@@ -9,6 +9,22 @@ use PHPUnit\Framework\TestCase;
 #[Group('default')]
 final class AjaxTest extends TestCase
 {
+    public function testTablesorterHelperEmitsEscapedDeclarativeSelector(): void
+    {
+        $this->expectOutputString('<template data-runalyze-tablesorter-selector="table[data-name=&quot;A &amp; B&quot;]:first"></template>');
+
+        Ajax::createTablesorterFor('table[data-name="A & B"]:first', true);
+    }
+
+    public function testTablesorterPagerHelperEmitsEscapedTargetWithoutInlineScript(): void
+    {
+        $markup = Ajax::getTablesorterWithPagerFor('table[data-name="A & B"]:first', true);
+
+        $this->assertStringContainsString('data-runalyze-tablesorter-target="table[data-name=&quot;A &amp; B&quot;]:first"', $markup);
+        $this->assertStringContainsString('class="pagedisplay"', $markup);
+        $this->assertStringNotContainsString('<script', $markup);
+    }
+
     #[DataProvider('combinationProvider')]
     public function testCombineReloadFlagsProducesExpectedResult(int $first, int $second, int $expected): void
     {
