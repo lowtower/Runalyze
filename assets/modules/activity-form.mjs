@@ -16,6 +16,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     var defaultSplit = '';
     var caloriesPerHour = 0;
     var currentPaceUnit = 0;
+    let weatherRequestVersion = 0;
 
     var options = {
         baseId: 'activity',
@@ -426,6 +427,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     }
 
     function tryToLoadWeatherData(hideIfRequestFails = true) {
+        const requestVersion = ++weatherRequestVersion;
         clearWeatherDiagnostics();
 
         weather.find('.weatherdata-loading-text').removeClass('hide');
@@ -456,6 +458,10 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         }
 
         $.get('_internal/service/weather?'+args.join('&'), function(data) {
+            if (requestVersion !== weatherRequestVersion) {
+                return;
+            }
+
             if (!data.empty) {
                 updateWeatherDataFrom(data);
 
@@ -475,6 +481,10 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 }
             }
         }).fail(function(){
+            if (requestVersion !== weatherRequestVersion) {
+                return;
+            }
+
             weather.find('.weatherdata-loading-text').addClass('hide');
 
             if (hideIfRequestFails) {
@@ -485,7 +495,9 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     }
 
     function hideAndUnsetWeatherInputs() {
+        ++weatherRequestVersion;
         clearWeatherDiagnostics();
+        weather.find('.weatherdata-loading-text').addClass('hide');
         weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').addClass('hide');
         weather.find('.weatherdata-none-text, .weatherdata-button-edit').removeClass('hide');
 
@@ -523,6 +535,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     };
 
     self.init = function(elem, opt) {
+        ++weatherRequestVersion;
         form = elem;
         splits = elem.find('#fieldset-splits');
         weather = elem.find('#fieldset-weather');
