@@ -5,9 +5,9 @@ namespace Runalyze\Model;
 final class Loopable_MockTester extends Entity implements Loopable
 {
     /**
-     * @param array|false $data
+     * @param array<string, mixed>|false $data
      */
-    public function __construct($data = false)
+    public function __construct(array|false $data = false)
     {
         if ($data === false) {
             $data = [
@@ -52,6 +52,9 @@ final class Loopable_MockTester extends Entity implements Loopable
         return $this->has($key) && is_array($this->Data[$key]);
     }
 
+    /**
+     * @return list<string>
+     */
     public function properties(): array
     {
         return array_keys($this->Data);
@@ -60,7 +63,7 @@ final class Loopable_MockTester extends Entity implements Loopable
     /**
      * @throws \InvalidArgumentException
      */
-    public function at($index, $key): mixed
+    public function at(int $index, string $key): mixed
     {
         if (! $this->has($key) || ! array_key_exists((string) $index, $this->Data[$key])) {
             throw new \InvalidArgumentException(sprintf('Unknown data index "%s" at position %d.', $key, $index));

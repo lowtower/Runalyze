@@ -1,12 +1,15 @@
-Runalyze.ActivityForm = (function($, Common, Formatter){
+import * as commonModule from './common.mjs';
+import { createFormatter } from './formatter.mjs';
 
-	// Public
+export function createActivityForm({ $ = globalThis.jQuery, common = commonModule, formatter = createFormatter({ common }) } = {}) {
 
-	var self = {};
+    // Public
 
-	// Private
+    var self = {};
 
-	var form = null;
+    // Private
+
+    var form = null;
     var splits = null;
     var weather = null;
     var equipment = null;
@@ -36,7 +39,7 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
         too_old: 'only provides current conditions; this activity is too old for that'
     };
 
-	// Private Methods
+    // Private Methods
     function isNewActivity() {
         return options.isNew;
     }
@@ -166,10 +169,10 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
                 dist += stringToDistance($(this).val());
             });
             splits.find('.splits .split-duration input').each(function(e){
-                time += Common.stringToSeconds($(this).val());
+                time += common.stringToSeconds($(this).val());
             });
 
-            findId('s').val(Common.secondsToString(time));
+            findId('s').val(common.secondsToString(time));
             findId('distance').val(dist.toFixed(2));
 
             updatePace();
@@ -328,12 +331,12 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
     }
 
     function updateAvailableEquipmentWithRespectToDate() {
-        var date = Common.parseDate(findId('time_date').val(), 'yyyy-mm-dd').getTime();
+        var date = common.parseDate(findId('time_date').val(), 'yyyy-mm-dd').getTime();
 
         form.find('.depends-on-date option, .depends-on-date input').each(function(){
             var available = date == 0 || (
-                    !($(this).data('start') && Common.parseDate($(this).data('start')) > date) &&
-                    !($(this).data('end') && Common.parseDate($(this).data('end')) < date)
+                    !($(this).data('start') && common.parseDate($(this).data('start')) > date) &&
+                    !($(this).data('end') && common.parseDate($(this).data('end')) < date)
                 );
 
             $(this).attr('disabled', !available).toggle(available);
@@ -362,7 +365,7 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
             s = getTimeInSeconds(),
             elem = findId('pace');
 
-        var paceObject = Formatter.getPaceObject(d > 0.0 ? s / d : 0.0, currentPaceUnit);
+        var paceObject = formatter.getPaceObject(d > 0.0 ? s / d : 0.0, currentPaceUnit);
 
         elem.val(paceObject.string);
         elem.next().text(paceObject.shortAppendix);
@@ -390,7 +393,7 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
             findId('wind_deg', weather).val(data.wind_deg);
             findId('humidity', weather).val(data.humidity);
             findId('pressure', weather).val(data.pressure);
-            weather.find('.weatherdata-source').html('via ' + data.source.name + (locationDetails.length > 0 ? ' (' + locationDetails.join(', ') + ')' : ''));
+            weather.find('.weatherdata-source').text('via ' + data.source.name + (locationDetails.length > 0 ? ' (' + locationDetails.join(', ') + ')' : ''));
             findId('weatherSource', weather).val(data.source.id);
         }
     }
@@ -402,43 +405,44 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
 
         form.find('.only-race').toggle(val);
     }
-    function buildWeatherDiagnosticsHtml(sources) {
+    function buildWeatherDiagnostics(sources) {
         if (!sources || !sources.length) {
             return null;
         }
 
-        var items = sources.map(function(entry) {
+        const list = $('<ul>').addClass('weatherdata-diagnostics');
+        sources.forEach(function(entry) {
             var sourceLabel = weatherSourceLabels[entry.source] || entry.source;
             var reasonLabel = weatherReasonLabels[entry.reason] || entry.reason;
 
-            return '<li><strong>' + sourceLabel + '</strong>: ' + reasonLabel + '</li>';
+            $('<li>').append($('<strong>').text(sourceLabel), document.createTextNode(': ' + reasonLabel)).appendTo(list);
         });
 
-        return '<ul class="weatherdata-diagnostics">' + items.join('') + '</ul>';
+        return list;
     }
 
-    function tryToLoadWeatherData(hideIfRequestFails) {
-        hideIfRequestFails = hideIfRequestFails || true;
+    function tryToLoadWeatherData(hideIfRequestFails = true) {
 
         weather.find('.weatherdata-loading-text').removeClass('hide');
         weather.find('.weatherdata-none-text').addClass('hide');
 
         var args = [];
 
-        // #TSC build a date with date+time to an object with format 'yyyy-mm-ddThh:mm:ss'
-        // new is to use the time from the form in the date
-        var date = new Date(findId('time_date').val() + 'T' + findId('time_time').val() + ':00');
-        if(isNaN(date)) {
-            // if the input was wrong use current date
+        let date = new Date(findId('time_date').val() + 'T' + findId('time_time').val() + ':00');
+        if (Number.isNaN(date.getTime())) {
             date = new Date();
         } else {
-            // add the duration to the date # TSC
-            date = addMinutes(date, findId('s').val());
+            const duration = getTimeInSeconds();
+            if (Number.isFinite(duration) && duration >= 0) {
+                const midpoint = new Date(date.getTime() + duration * 500);
+                if (!Number.isNaN(midpoint.getTime())) {
+                    date = midpoint;
+                }
+            }
         }
-        // now we have a date with the time in the half of our activity -> ideal to get this weather
 
-        // build the parameters for the internal API call
-        args.push('date=' + date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate() + 'T' + date.getHours() + ':' + date.getMinutes())
+        // Preserve the weather API's local date parameter and minute precision.
+        args.push('date=' + date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate() + 'T' + date.getHours() + ':' + date.getMinutes());
 
         var startCoords = findId('start-coordinates').val();
 
@@ -455,9 +459,9 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
             } else {
                 weather.find('.weatherdata-loading-text').addClass('hide');
 
-                var diagnosticsHtml = buildWeatherDiagnosticsHtml(data.sources);
-                if (diagnosticsHtml) {
-                    weather.find('.weatherdata-none-text').html(diagnosticsHtml);
+                const diagnostics = buildWeatherDiagnostics(data.sources);
+                if (diagnostics) {
+                    weather.find('.weatherdata-none-text').empty().append(diagnostics);
                 }
 
                 if (hideIfRequestFails) {
@@ -473,32 +477,6 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
                 weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').addClass('hide');
             }
         });
-    }
-
-    /**
-     * adds the hour+minutes of the duration to the date.
-     * #TSC
-     */ 
-    function addMinutes(date, hhmmss) {
-        // split the duration: format must be: [hh:]mm:ss
-        elements = hhmmss.split(':')
-        if(elements.length < 2 || elements.some(isNaN)) {
-            return date;
-        }
-
-        // we have hh:mm:ss, so purge the ss=seconds; seconds not needed
-        elements.pop();
-
-        // now calculate from hh and mm the minutes of the duration
-        // the loop iterates the reverse order (from minutes>hours) and increments the minutes
-        // we do not use 60 (minutes) but 30 => we want the half duration
-        min = 0;
-        for(i = elements.length - 1, tt = 30 * 1000; i >= 0; i--, tt = tt * 60) {
-            min = min + elements[i] * tt;
-        };
-
-        // add the minutes/2 to the incoming date
-        return new Date(date.getTime() + min);
     }
 
     function hideAndUnsetWeatherInputs() {
@@ -525,21 +503,21 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
     }
 
     function getTimeInSeconds() {
-        return Common.stringToSeconds(findId('s').val());
+        return common.stringToSeconds(findId('s').val());
     }
 
     function stringToDistance(string) {
         return Number(string.replace(',', '.')) * form.find('input[name=distance-to-km-factor]').val();
     }
 
-	// Public Methods
+    // Public Methods
 
     self.setOptions = function(opt) {
         options = $.extend({}, options, opt);
     };
 
-	self.init = function(elem, opt) {
-	    form = elem;
+    self.init = function(elem, opt) {
+        form = elem;
         splits = elem.find('#fieldset-splits');
         weather = elem.find('#fieldset-weather');
         equipment = elem.find('#fieldset-equipment');
@@ -552,7 +530,7 @@ Runalyze.ActivityForm = (function($, Common, Formatter){
 
         initHandlers();
         initialUpdates();
-	};
+    };
 
-	return self;
-})(jQuery, Runalyze.Common, Runalyze.Formatter);
+    return self;
+}

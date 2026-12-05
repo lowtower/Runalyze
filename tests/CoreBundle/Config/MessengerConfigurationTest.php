@@ -132,6 +132,9 @@ final class MessengerConfigurationTest extends TestCase
         $this->assertSame($transport, $this->messenger()['routing'][$messageClass]);
     }
 
+    /**
+     * @return iterable<string, array{class-string, string}>
+     */
     public static function routedMessages(): iterable
     {
         yield 'backup' => [BackupGenerationMessage::class, 'backup'];

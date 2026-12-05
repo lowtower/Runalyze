@@ -40,6 +40,9 @@ final class ActivityDistanceMarkerTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString((string) json_encode('<strong>2. ' . $unit . '</strong> in -:--<br><strong>Time:</strong> 5:00'), $js);
     }
 
+    /**
+     * @return iterable<string, array{string, float, string}>
+     */
     public static function distanceUnits(): iterable
     {
         yield 'metric' => [DistanceUnitSystem::METRIC, 1.0, 'km'];

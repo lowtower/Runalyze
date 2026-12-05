@@ -56,6 +56,9 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         $method->invoke($command, $activity, $output);
     }
 
+    /**
+     * @return array<int|string, list<Equipment>>
+     */
     private function readSportEquipmentProperty(ActivityBulkImportCommand $command): array
     {
         $property = new \ReflectionProperty(ActivityBulkImportCommand::class, 'sportEquipment');
