@@ -68,6 +68,9 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{class-string}>
+     */
     public static function formTypes(): iterable
     {
         yield 'activity' => [ActivityType::class];
