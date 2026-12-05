@@ -27,3 +27,26 @@ export function initializeActivityForm({ $, activityForm }) {
         }
     }
 }
+
+export function registerActivityFormLifecycle() {
+    let initializedForm = null;
+
+    const initialize = () => {
+        const form = document.querySelector('#activity[data-activity-form]');
+        if (!form || form === initializedForm) {
+            return;
+        }
+
+        const $ = globalThis.jQuery;
+        const activityForm = globalThis.Runalyze?.ActivityForm;
+        if (typeof $?.fn?.jquery !== 'string' || typeof activityForm?.init !== 'function') {
+            return;
+        }
+
+        initializeActivityForm({ $, activityForm });
+        initializedForm = form;
+    };
+
+    document.addEventListener('runalyze:before-load-hooks', initialize);
+    initialize();
+}
