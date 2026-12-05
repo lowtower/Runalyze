@@ -122,6 +122,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{bool}>
+     */
     public static function athletePageVisibility(): iterable
     {
         yield 'public profile' => [true];
@@ -179,6 +182,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
     public static function datasetPages(): iterable
     {
         yield 'activity browser' => ['GET', '/databrowser'];
@@ -276,6 +282,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount((int) $showSaved, $page->filter('#submit-info'));
     }
 
+    /**
+     * @return iterable<string, array{string, string, bool, bool, bool}>
+     */
     public static function settingsTabRequests(): iterable
     {
         yield 'tab fragment' => ['GET', 'key=config_tab_plugins', false, true, false];
