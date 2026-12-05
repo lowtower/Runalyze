@@ -18,6 +18,9 @@ use SectionPaceRow;
 
 final class AveragePaceTest extends TestCase
 {
+    /**
+     * @param list<array{string, string}> $expected
+     */
     #[DataProvider('units')]
     public function testActivityPaceRowUsesTheSportUnitAndItsComplement(string $system, int $sportUnit, array $expected): void
     {
@@ -49,6 +52,9 @@ final class AveragePaceTest extends TestCase
         ));
     }
 
+    /**
+     * @return iterable<string, array{string, int, list<array{string, string}>}>
+     */
     public static function units(): iterable
     {
         yield 'metric speed complement' => [DistanceUnitSystem::METRIC, PaceEnum::SECONDS_PER_KILOMETER, [
