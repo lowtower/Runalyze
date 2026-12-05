@@ -321,15 +321,11 @@ class Table
 
         $Code = '<p class="checkbox-first">';
         $Code .= '<label>';
-        $Code .= '<input type="checkbox" name="toggle-active-splits" id="toggle-active-splits" checked> ';
+        $Code .= '<input type="checkbox" name="toggle-active-splits" id="toggle-active-splits" data-runalyze-visibility-target="#' . self::CSS_ID . ' tr.unimportant" checked> ';
         $Code .= __('Show inactive splits');
         $Code .= '</label>';
         $Code .= '</p>';
 
-        return $Code . Ajax::wrapJS(
-            '$("#toggle-active-splits").click(function(){'
-                . '$("#' . self::CSS_ID . ' tr.unimportant").toggle();'
-            . '});'
-        );
+        return $Code;
     }
 }
