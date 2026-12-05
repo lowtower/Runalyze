@@ -28,7 +28,5 @@ class Version20171217215801 extends AbstractMigration
 
     public function down(Schema $schema): void
     {
-        $this->DatabasePrefix;
-
     }
 }
