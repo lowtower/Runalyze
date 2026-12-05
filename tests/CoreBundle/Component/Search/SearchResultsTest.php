@@ -86,7 +86,10 @@ final class SearchResultsTest extends DatabaseTestCase
     public static function sportFilters(): iterable
     {
         yield 'single sport' => ['765433', [1]];
-        yield 'multiple sports' => [[2 => '765432', 5 => '765434'], [2, 0]];
+        yield 'multiple sports' => [[
+            2 => '765432',
+            5 => '765434',
+        ], [2, 0]];
         yield 'empty selection matches no activities' => [[], []];
     }
 
