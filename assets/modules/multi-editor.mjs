@@ -42,13 +42,13 @@ export function registerMultiEditorLifecycle() {
         navigation.on('click', 'tr.link[data-edit-url]', function () {
             navigation.find('tr.link.highlight').removeClass('highlight').addClass('edited');
             $(this).removeClass('edited').addClass('highlight');
-            overlay.load(this.dataset.editUrl, { success: onSuccess });
+            overlay.load(this.dataset.editUrl, { success: onSuccess, latestOnly: true });
         });
 
         const first = navigation.find('tr.link[data-edit-url]').first();
         if (first.length) {
             container.append($('<div>').addClass('panel-content').css('min-height', '400px'));
-            overlay.load(first[0].dataset.editUrl, { success: onSuccess, size: 'small' });
+            overlay.load(first[0].dataset.editUrl, { success: onSuccess, size: 'small', latestOnly: true });
         }
     };
 
