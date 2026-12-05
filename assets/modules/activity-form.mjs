@@ -393,7 +393,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             findId('wind_deg', weather).val(data.wind_deg);
             findId('humidity', weather).val(data.humidity);
             findId('pressure', weather).val(data.pressure);
-            weather.find('.weatherdata-source').html('via ' + data.source.name + (locationDetails.length > 0 ? ' (' + locationDetails.join(', ') + ')' : ''));
+            weather.find('.weatherdata-source').text('via ' + data.source.name + (locationDetails.length > 0 ? ' (' + locationDetails.join(', ') + ')' : ''));
             findId('weatherSource', weather).val(data.source.id);
         }
     }
@@ -405,23 +405,23 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
         form.find('.only-race').toggle(val);
     }
-    function buildWeatherDiagnosticsHtml(sources) {
+    function buildWeatherDiagnostics(sources) {
         if (!sources || !sources.length) {
             return null;
         }
 
-        var items = sources.map(function(entry) {
+        const list = $('<ul>').addClass('weatherdata-diagnostics');
+        sources.forEach(function(entry) {
             var sourceLabel = weatherSourceLabels[entry.source] || entry.source;
             var reasonLabel = weatherReasonLabels[entry.reason] || entry.reason;
 
-            return '<li><strong>' + sourceLabel + '</strong>: ' + reasonLabel + '</li>';
+            $('<li>').append($('<strong>').text(sourceLabel), document.createTextNode(': ' + reasonLabel)).appendTo(list);
         });
 
-        return '<ul class="weatherdata-diagnostics">' + items.join('') + '</ul>';
+        return list;
     }
 
-    function tryToLoadWeatherData(hideIfRequestFails) {
-        hideIfRequestFails = hideIfRequestFails || true;
+    function tryToLoadWeatherData(hideIfRequestFails = true) {
 
         weather.find('.weatherdata-loading-text').removeClass('hide');
         weather.find('.weatherdata-none-text').addClass('hide');
@@ -458,9 +458,9 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             } else {
                 weather.find('.weatherdata-loading-text').addClass('hide');
 
-                var diagnosticsHtml = buildWeatherDiagnosticsHtml(data.sources);
-                if (diagnosticsHtml) {
-                    weather.find('.weatherdata-none-text').html(diagnosticsHtml);
+                const diagnostics = buildWeatherDiagnostics(data.sources);
+                if (diagnostics) {
+                    weather.find('.weatherdata-none-text').empty().append(diagnostics);
                 }
 
                 if (hideIfRequestFails) {
