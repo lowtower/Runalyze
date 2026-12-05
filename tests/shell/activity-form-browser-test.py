@@ -166,6 +166,21 @@ try {
     equal($('#activity_temperature').val(), '18');
     equal($('.weatherdata-source').hasClass('hide'), false);
 
+    for (const [location, expected] of [
+        [{lat: 52.26, lng: 10.52}, '52.26 °N, 10.52 °E'],
+        [{lat: -33.87, lng: -70.67}, '33.87 °S, 70.67 °W'],
+        [{lat: 0, lng: -78.45}, '0.00 °N, 78.45 °W'],
+        [{lat: 51.48, lng: 0}, '51.48 °N, 0.00 °E'],
+        [{name: 'Named location', lat: 52.26, lng: 10.52}, 'Named location'],
+        [{lat: null, lng: 10.52}, ''],
+        [{lat: 52.26, lng: null}, ''],
+        [{lat: 52.26}, '']
+    ]) {
+        response.location = location;
+        $('.weatherdata-button-load').trigger('click');
+        equal($('.weatherdata-source').text(), 'via ' + markup + (expected ? ' (' + expected + ')' : ''));
+    }
+
     activityForm.setOptions({loadWeather: true});
     response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
     for (const fail of [false, true]) {
