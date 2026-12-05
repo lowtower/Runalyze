@@ -108,7 +108,7 @@ class Table
         $Fieldset->setHtmlCode($this->tableHeader() . $this->tableBody() . $this->tableFooter());
         $Fieldset->display();
 
-        Ajax::createTablesorterFor('#' . self::CSS_ID, true);
+        Ajax::createTablesorterFor('#' . self::CSS_ID);
     }
 
     protected function tableHeader(): string
