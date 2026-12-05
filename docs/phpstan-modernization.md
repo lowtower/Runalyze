@@ -74,6 +74,23 @@ The configuration explicitly lists the extensionless PHP entry point `bin/consol
 
 The tracked PHP file inventory at the start of this increment contains 34 files across these four scopes (including `bin/console`), 66 migration files, 82 plugin files and 780 files in `inc/`. Other entry points and tooling scripts, including `dashboard.php`, still need their own coverage review. These are repository file counts, not counts of files actually analyzed by PHPStan.
 
+## Doctrine migrations
+
+Run the required level 6 analysis of the 66 tracked PHP migration files separately, using the existing development container configuration without the production baseline:
+
+```sh
+docker compose exec -T app composer analyse:migrations:level6 -- --error-format=table -v
+```
+
+For machine-readable output:
+
+```sh
+docker compose exec -T app composer cache:dev:warmup
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-6.neon --error-format=json --no-progress > phpstan-migrations-level-6.json
+```
+
+The CI step is required and publishes `phpstan-migrations-level-6-inventory` on success or failure. Migrations were outside the existing global PHPStan level 5 scope. The initial inventory contained nine findings and zero global errors ([CI run 47514088010](https://github.com/lowtower/Runalyze/actions/runs/47514088010)). All nine were resolved, with zero findings and zero global errors confirmed by [CI run 47515925729](https://github.com/lowtower/Runalyze/actions/runs/47515925729), including successful PHPUnit and coverage jobs. The fixes remove obsolete DBAL SQL logger calls, inject the existing climb score calculator, add return types and remove unused expressions. The migration factory smoke tests check instantiation and empty rollback methods; they do not execute historical data migrations. The namespace is already registered in Composer and Doctrine Migrations. Preserve historical SQL, migration identifiers, ordering, database prefix handling and upgrade/rollback behavior. Do not execute migrations merely to perform static analysis. Retain the existing historical migration qualification tests. Changes to the Rector and ECS scopes are separate decisions; do not mechanically rewrite historical migrations.
+
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. A scoped configuration must not inherit unrelated baseline entries without accounting for unmatched diagnostics. Keep the existing global check active. Raise the global minimum only once all scopes pass the next level.
 
 | Scope | Level 5 required now | Level 6 | Levels 7–10 |
@@ -86,7 +103,7 @@ Classify findings, resolve them using native types, precise PHPDoc and existing 
 | public/ | Yes | Required | Not assessed |
 | src/ | Yes | Required | Not assessed |
 | tests/ | Yes | Required | Not assessed |
-| migrations/ (verify contents) | No | Not assessed | Not assessed |
+| migrations/ | Covered by required level 6 | Required | Not assessed |
 | Other first-party PHP entry points | Inventory required | Not assessed | Not assessed |
 
 Do not add blanket ignores, regenerate the baseline to hide defects, or weaken assertions. Each increment should pass PHPUnit, Rector, ECS and the applicable PHPStan checks. Update this inventory as checks become required; the table records configured scope, not independently verified passing results.
