@@ -221,14 +221,18 @@ final class CreateNotificationCommandTest extends TestCase
 
 final class TestableCreateNotificationCommand extends CreateNotificationCommand
 {
+    /**
+     * @param list<string> $lang
+     * @param list<string> $excludeLang
+     */
     public function insertNotificationsWithSubqueryPublic(
         Notification $notification,
         array $lang,
         array $excludeLang,
-        $lastActionBefore,
-        $lastActionAfter,
-        $registrationBefore,
-        $registrationAfter
+        ?int $lastActionBefore,
+        ?int $lastActionAfter,
+        ?int $registrationBefore,
+        ?int $registrationAfter
     ): int {
         return $this->insertNotificationsWithSubquery(
             $notification,
