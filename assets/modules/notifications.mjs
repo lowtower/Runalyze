@@ -5,6 +5,11 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
     let pollInFlight = false;
     let initialized = false;
     const seenIds = new Set();
+    const confirmedReadIds = new Set();
+    const pendingReadIds = new Set();
+    let readAllPending = false;
+    let readGeneration = 0;
+    let activeList = $();
 
     const elements = {
         menu: [],
@@ -37,56 +42,125 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
             return;
         }
 
-        $.ajax({
+        return $.ajax({
             url: id === undefined ? url : url.replace('notification-id', encodeURIComponent(String(id))),
             type: 'POST',
             data: { _token: token }
         });
     }
 
-    function bindNotificationLinks() {
-        elements.menu.find('.notification-message').unbind('click').click(function (e) {
-            if ($(this).hasClass('is-new')) {
-                $(this).removeClass('is-new');
-                postReadRequest('read', $(this).data('id'));
+    function matchingRows(rows, id) {
+        return rows.filter(function () {
+            return $(this).data('id') === id;
+        });
+    }
 
-                checkNewState();
+    function syncListReadState() {
+        activeList.find('.is-new[data-id]').each(function () {
+            if (confirmedReadIds.has($(this).data('id'))) {
+                $(this).removeClass('is-new');
+            }
+        });
+    }
+
+    function markRead(id) {
+        if (id === undefined || confirmedReadIds.has(id) || pendingReadIds.has(id) || readAllPending) {
+            return;
+        }
+
+        const request = postReadRequest('read', id);
+        if (!request) {
+            return;
+        }
+
+        pendingReadIds.add(id);
+        readGeneration++;
+        request.done(function () {
+            confirmedReadIds.add(id);
+            matchingRows(elements.menu.find('.notification-message'), id).removeClass('is-new');
+            syncListReadState();
+            checkNewState();
+        }).always(function () {
+            pendingReadIds.delete(id);
+        });
+    }
+
+    function markAllRead() {
+        if (readAllPending || pendingReadIds.size) {
+            return;
+        }
+
+        const ids = new Set(seenIds);
+        activeList.find('.is-new[data-id]').each(function () {
+            ids.add($(this).data('id'));
+        });
+
+        const request = postReadRequest('read-all');
+        if (!request) {
+            return;
+        }
+
+        readAllPending = true;
+        readGeneration++;
+        request.done(function () {
+            for (const id of ids) {
+                confirmedReadIds.add(id);
+            }
+
+            syncListReadState();
+            if (!activeList.find('.is-new').length) {
+                activeList.find('.read-all-notifications-link').parent().hide();
+            }
+            clearMenu();
+        }).always(function () {
+            readAllPending = false;
+        });
+    }
+
+    function bindReadLinks(rows) {
+        rows.off('click.notifications').on('click.notifications', function () {
+            if ($(this).hasClass('is-new')) {
+                markRead($(this).data('id'));
             }
         });
 
-        elements.menu.find('.notification-message a.internal').unbind('click').click(function (e) {
-            overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });
-
-            if ($(this).parent().hasClass('is-new')) {
-                $(this).parent().removeClass('is-new');
-                postReadRequest('read', $(this).parent().data('id'));
-
-                checkNewState();
+        rows.find('a.internal').off('click.notifications').on('click.notifications', function () {
+            const row = $(this).closest('li');
+            if (row.hasClass('is-new')) {
+                markRead(row.data('id'));
             }
 
+            overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });
             return false;
         });
+    }
 
+    function bindNotificationLinks() {
+        bindReadLinks(elements.menu.find('.notification-message'));
         overlay.bindLinks();
     }
 
     function checkForNewMessages() {
         const startedAt = Math.floor(now() / 1000);
         const elapsed = startedAt - lastPollStartedAt;
-        if (pollInFlight || (lastPollStartedAt !== null && elapsed >= 0 && elapsed < 30)) {
+        if (pollInFlight || readAllPending || pendingReadIds.size || (lastPollStartedAt !== null && elapsed >= 0 && elapsed < 30)) {
             return;
         }
 
         pollInFlight = true;
         lastPollStartedAt = startedAt;
+        const generation = readGeneration;
 
         // Keep the unread query's lower bound stable: a later commit can have an older creation timestamp.
         $.getJSON('_internal/notifications?last_request=' + notificationSince).always(function () {
             pollInFlight = false;
         }).done(function (data) {
+            if (generation !== readGeneration) {
+                return;
+            }
 
             $.each(data, function (key, val) {
-                if (seenIds.has(val.id)) {
+                if (seenIds.has(val.id) || confirmedReadIds.has(val.id)) {
                     return;
                 }
 
@@ -166,53 +240,18 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
     };
 
     self.bindToList = function (selector) {
-        const $list = $(selector);
-        const $new = $list.find('.is-new');
+        activeList = $(selector);
+        syncListReadState();
+        bindReadLinks(activeList.find('li[data-id]'));
 
-        if ($new.length) {
-            $list.find('.is-new').unbind('click').click(function (e) {
-                const $el = $(this);
+        const readAllLink = activeList.find('.read-all-notifications-link');
+        readAllLink.off('click.notifications').on('click.notifications', function (event) {
+            event.preventDefault();
+            markAllRead();
+        });
 
-                $el.removeClass('is-new');
-                postReadRequest('read', $el.data('id'));
-
-                elements.menu.find('.notification-message.is-new').filter(function () {
-                    return $(this).data('id') === $el.data('id');
-                }).remove();
-
-                checkNewState();
-            });
-
-            $list.find('.internal').unbind('click').click(function (e) {
-                overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });
-
-                if ($(this).parent().hasClass('is-new')) {
-                    const $el = $(this).parent();
-
-                    $el.removeClass('is-new');
-                    postReadRequest('read', $el.data('id'));
-
-                    elements.menu.find('.notification-message.is-new').filter(function () {
-                        return $(this).data('id') === $el.data('id');
-                    }).remove();
-
-                    checkNewState();
-                }
-
-                return false;
-            });
-
-            $list.find('.read-all-notifications-link').unbind('click').click(function (e) {
-                e.preventDefault();
-
-                $list.find('.is-new').removeClass('is-new');
-                postReadRequest('read-all');
-                $(this).parent().fadeOut();
-
-                clearMenu();
-            });
-        } else {
-            $list.find('.read-all-notifications-link').parent().remove();
+        if (!activeList.find('.is-new').length) {
+            readAllLink.parent().hide();
         }
     };
 
