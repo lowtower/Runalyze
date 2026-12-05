@@ -45,6 +45,9 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($expectedTemperature, new Dataview($activity)->windChillFactor()->value());
     }
 
+    /**
+     * @return iterable<string, array{float|null, float, float}>
+     */
     public static function activitySpeeds(): iterable
     {
         yield 'rounded speed reaches the threshold' => [1.0, 1.4, -7.26];

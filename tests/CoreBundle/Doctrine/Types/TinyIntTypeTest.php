@@ -35,6 +35,9 @@ final class TinyIntTypeTest extends TestCase
         $this->assertSame(17, $this->Type->convertToPHPValue('17', $this->PlatformMock));
     }
 
+    /**
+     * @return iterable<string, array{MySQLPlatform|MariaDBPlatform}>
+     */
     public static function mysqlFamilyPlatforms(): iterable
     {
         yield 'MySQL' => [new MySQLPlatform()];

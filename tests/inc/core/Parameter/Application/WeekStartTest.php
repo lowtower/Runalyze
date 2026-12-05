@@ -13,7 +13,7 @@ final class WeekStartTest extends \PHPUnit\Framework\TestCase
     protected \PDO $PDO;
 
     /**
-     * @var array ['date string' => [#week for Monday as start, #week for Sunday as start]]
+     * @var array<string, array{int, int}> Date mapped to Monday-start and Sunday-start week numbers.
      */
     protected array $TestDates = [
         '3 January 2015' => [1, 1],
@@ -73,7 +73,7 @@ final class WeekStartTest extends \PHPUnit\Framework\TestCase
         $this->runTestsForTestData(1);
     }
 
-    protected function runTestsForTestData($expectedWeekIndex): void
+    protected function runTestsForTestData(int $expectedWeekIndex): void
     {
         foreach ($this->TestDates as $dateString => $week) {
             $this->assertEquals(

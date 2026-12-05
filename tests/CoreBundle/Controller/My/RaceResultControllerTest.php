@@ -115,6 +115,9 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString($expectedPace, $crawler->filter('p.file')->text());
     }
 
+    /**
+     * @return iterable<string, array{int, string}>
+     */
     public static function sportPaceUnits(): iterable
     {
         yield 'typed sport pace' => [PaceEnum::SECONDS_PER_KILOMETER, '5:00/km'];

@@ -57,6 +57,9 @@ final class MessengerTransportsTest extends KernelTestCase
         $this->assertInstanceOf(InMemoryTransport::class, self::getContainer()->get('messenger.transport.' . $name));
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function transportNames(): iterable
     {
         yield 'backup' => ['backup'];

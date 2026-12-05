@@ -26,7 +26,7 @@ final class SummaryModeTest extends \PHPUnit\Framework\TestCase
         $this->PDO->exec('DROP TABLE `testtable`');
     }
 
-    protected function fetchResult(int $mode)
+    protected function fetchResult(int $mode): mixed
     {
         return $this->PDO->query('SELECT ' . SummaryMode::query($mode, 'value') . ' FROM `testtable`')->fetchColumn();
     }

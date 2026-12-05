@@ -75,6 +75,9 @@ final class AbstractEnumFactoryTraitTest extends TestCase
         ], $secondCache);
     }
 
+    /**
+     * @return array<int|string, string>|null
+     */
     private function readClassNamesCacheOf(string $class): ?array
     {
         $property = new \ReflectionProperty($class, 'ClassNames');

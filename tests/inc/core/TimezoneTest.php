@@ -10,6 +10,9 @@ use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 
 final class TimezoneTest extends TestCase
 {
+    /**
+     * @param list<mixed> $args
+     */
     private function invokeStaticPrivate(string $method, array $args): mixed
     {
         $reflection = new \ReflectionClass(Timezone::class);

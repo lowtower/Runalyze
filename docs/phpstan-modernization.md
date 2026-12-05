@@ -40,6 +40,21 @@ docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-sr
 
 The CI check is required and publishes the JSON artifact `phpstan-src-level-6-inventory` on success or failure. Both level 5 checks remain required. The initial 394 findings were reduced to zero, confirmed by [CI run 47442374063](https://github.com/lowtower/Runalyze/actions/runs/47442374063). The dedicated scope deliberately does not inherit the production baseline: existing level 5 findings in `src/` must be classified alongside newly exposed level 6 findings, not hidden. Promote clean scopes to required checks after resolving their findings.
 
+With `src/` level 6 required (PR #535), run the required level 6 analysis for `tests/` using the existing test container configuration:
+
+```sh
+docker compose exec -T app composer analyse:tests:level6 -- --error-format=table -v
+```
+
+For machine-readable output, warm the test cache separately:
+
+```sh
+docker compose exec -T app composer cache:test:warmup
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-tests-level-6.neon --error-format=json --no-progress > phpstan-tests-level-6.json
+```
+
+The `phpstan-tests-level-6.neon` configuration includes `phpstan-tests.neon` and overrides only the analysis level. The CI check is required and publishes the JSON artifact `phpstan-tests-level-6-inventory` on success or failure. The initial 139 findings were reduced to zero, confirmed by [CI run 47504719367](https://github.com/lowtower/Runalyze/actions/runs/47504719367). Existing required production level 5, test level 5 and src level 6 checks remain unchanged. Do not execute the PHPUnit bootstrap for static analysis or add baseline entries to hide test findings.
+
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. A scoped configuration must not inherit unrelated baseline entries without accounting for unmatched diagnostics. Keep the existing global check active. Raise the global minimum only once all scopes pass the next level.
 
 | Scope | Level 5 required now | Level 6 | Levels 7–10 |
@@ -51,7 +66,7 @@ Classify findings, resolve them using native types, precise PHPDoc and existing 
 | plugins/ | Yes | Not assessed | Not assessed |
 | public/ | Yes | Not assessed | Not assessed |
 | src/ | Yes | Required | Not assessed |
-| tests/ | Yes | Not assessed | Not assessed |
+| tests/ | Yes | Required | Not assessed |
 | migrations/ (verify contents) | No | Not assessed | Not assessed |
 | Other first-party PHP entry points | Inventory required | Not assessed | Not assessed |
 

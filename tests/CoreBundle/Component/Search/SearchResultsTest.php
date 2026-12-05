@@ -16,6 +16,10 @@ final class SearchResultsTest extends DatabaseTestCase
 {
     private const int ACCOUNT_ID = 1;
 
+    /**
+     * @param string|list<string> $from
+     * @param string|list<string> $to
+     */
     #[DataProvider('dateRanges')]
     public function testDateRangeFiltersInLocalTime(
         string|array $from,
@@ -49,6 +53,9 @@ final class SearchResultsTest extends DatabaseTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string|list<string>, string|list<string>, int, bool}>
+     */
     public static function dateRanges(): iterable
     {
         $startOfDst = gmmktime(0, 0, 0, 3, 31, 2024);
@@ -83,6 +90,9 @@ final class SearchResultsTest extends DatabaseTestCase
         $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
     }
 
+    /**
+     * @return iterable<string, array{string|array<int, string>, list<int>}>
+     */
     public static function sportFilters(): iterable
     {
         yield 'single sport' => ['765433', [1]];
@@ -150,6 +160,9 @@ final class SearchResultsTest extends DatabaseTestCase
         $this->assertSame([$ids[1], $ids[0]], $results->getIdsForMultiEditor());
     }
 
+    /**
+     * @param string|list<string>|null $order
+     */
     #[DataProvider('sortDirections')]
     public function testSortDirectionUsesSupportedValues(string|array|null $order, bool $ascending): void
     {
@@ -171,6 +184,9 @@ final class SearchResultsTest extends DatabaseTestCase
         $this->assertSame($ascending ? $ids : array_reverse($ids), $results->getIdsForMultiEditor());
     }
 
+    /**
+     * @return iterable<string, array{string|list<string>|null, bool}>
+     */
     public static function sortDirections(): iterable
     {
         yield 'ascending' => ['ASC', true];
@@ -206,6 +222,9 @@ final class SearchResultsTest extends DatabaseTestCase
         $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
     }
 
+    /**
+     * @return iterable<string, array{string|list<string>|null, list<int>}>
+     */
     public static function sortFields(): iterable
     {
         yield 'distance excludes zero' => ['distance', [0, 1]];

@@ -38,6 +38,9 @@ final class FormTest extends TestCase
         $this->assertSame('', $page->filter('input[name="distance"]')->attr('value'));
     }
 
+    /**
+     * @return iterable<string, array{bool}>
+     */
     public static function submittedOptions(): iterable
     {
         yield 'unchecked by default' => [false];
