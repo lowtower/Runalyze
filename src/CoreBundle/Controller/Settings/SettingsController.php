@@ -85,6 +85,33 @@ class SettingsController extends AbstractController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
+    /**
+     * @throws AccessDeniedException
+     * @throws BadRequestHttpException
+     */
+    #[Route(path: '/settings/activity-view/map-layer', name: 'settings-activity-view-map-layer', methods: ['POST'])]
+    public function activityViewMapLayerAction(Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+        $account = $this->getUser();
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (! $this->isCsrfTokenValid('activity-view-map-layer', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $layer = $request->request->getString('value');
+        if (preg_match('/\A[A-Za-z0-9 ()_-]{1,64}\z/D', $layer) !== 1) {
+            throw new BadRequestHttpException('Invalid map layer.');
+        }
+
+        $this->configurationUpdater->updateMapLayer($account, $layer);
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
     protected function getAccountRepository(): AccountRepository
     {
         return $this->doctrine
