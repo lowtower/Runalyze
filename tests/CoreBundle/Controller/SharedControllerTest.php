@@ -172,6 +172,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
 
             $this->assertStatusCode(200, $client);
+            $this->assertCount(0, $crawler->filter('meta[name="runalyze-map-layer-url"]'));
+            $this->assertCount(0, $crawler->filter('meta[name="runalyze-map-layer-token"]'));
             $this->assertStringContainsString($this->Account->getUsername(), $crawler->filter('title')->text());
             $this->assertStringContainsString('Owner running', (string) $crawler->filter('meta[property="og:title"]')->attr('content'));
             $this->assertSame($activityUrl, $crawler->filter('meta[property="og:url"]')->attr('content'));
