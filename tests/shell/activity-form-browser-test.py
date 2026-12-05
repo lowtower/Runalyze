@@ -12,7 +12,9 @@ FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <form id="activity" data-activity-form="true" data-activity-form-is-new="true"
  data-activity-form-calculate-calories="true" data-activity-form-load-weather="false"
- data-activity-form-save-label="Save">
+ data-activity-form-save-label="Save"
+ data-activity-form-visibility-url="/settings/activity-form/field-visibility"
+ data-activity-form-visibility-token="fixture-csrf-token">
 <select id="activity_sport"><option value="1" data-energy="600" data-internal="1"
  data-equipment-types="[]" data-speed="0" data-power="0" data-outside="1"
  data-distances="1" data-privacy="0" data-activity-type="">Running</option></select>
@@ -471,7 +473,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const originalConfigAjax = $.ajax;
         $.ajax = function(settings) {
             if (typeof settings === 'string' && settings.startsWith('call/ajax.change.Config.php?')) {
-                configRequests.push(settings);
+                throw new Error('Legacy configuration GET used');
+            }
+            if (settings.url === '/settings/activity-form/field-visibility') {
+                equal(settings.type, 'POST');
+                equal(settings.data._token, 'fixture-csrf-token');
+                equal(settings.data.key, 'WEATHER');
+                configRequests.push(settings.data.value);
                 return $.Deferred().resolve().promise();
             }
             return originalConfigAjax.apply(this, arguments);
@@ -496,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(document.activeElement === weatherButton, true);
             equal(weatherButton.getAttribute('aria-expanded'), String(weatherInitiallyCollapsed));
             equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
-            equal(configRequests.join(','), 'call/ajax.change.Config.php?key=show-WEATHER&value=' + weatherInitiallyCollapsed);
+            equal(configRequests.join(','), String(weatherInitiallyCollapsed));
 
             Runalyze.reinit();
             weatherButton.click();
@@ -504,7 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(weatherButton.getAttribute('aria-expanded'), String(!weatherInitiallyCollapsed));
             equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
             equal(configRequests.length, 2);
-            equal(configRequests[1], 'call/ajax.change.Config.php?key=show-WEATHER&value=' + !weatherInitiallyCollapsed);
+            equal(configRequests[1], String(!weatherInitiallyCollapsed));
 
             const equipmentInitiallyCollapsed = equipment.hasClass('collapsed');
             equipment.find('legend button')[0].click();
