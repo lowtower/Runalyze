@@ -1,22 +1,8 @@
-Runalyze.Notifications = (function($, Parent){
+export function createNotifications({ $, overlay, document, onEvery, now, getNotification, schedule }) {
+    const self = {};
+    let lastRequest = Math.floor(now() / 1000);
 
-    // Public
-
-    var self = {};
-
-    // Private
-
-    var options = {
-        cronjobInterval: 60
-    };
-
-    var lastRequest = Math.floor(new Date().valueOf() / 1000);
-
-    var urls = {
-        check: function(lastRequest) { return '_internal/notifications?last_request=' + lastRequest; }
-    };
-
-    var elements = {
+    const elements = {
         menu: [],
         newIndicator: [],
         noNewMessage: [],
@@ -24,8 +10,6 @@ Runalyze.Notifications = (function($, Parent){
         externalLink: [],
         noLink: []
     };
-
-    // Private Methods
 
     function initElements() {
         elements.menu = $('#new-notifications-menu');
@@ -39,7 +23,7 @@ Runalyze.Notifications = (function($, Parent){
     }
 
     function initCronjob() {
-        ifvisible.onEvery(options.cronjobInterval, checkForNewMessages);
+        onEvery(60, checkForNewMessages);
     }
 
     function postReadRequest(preference, id) {
@@ -57,7 +41,7 @@ Runalyze.Notifications = (function($, Parent){
     }
 
     function bindNotificationLinks() {
-        elements.menu.find('.notification-message').unbind('click').click(function(e){
+        elements.menu.find('.notification-message').unbind('click').click(function (e) {
             if ($(this).hasClass('is-new')) {
                 $(this).removeClass('is-new');
                 postReadRequest('read', $(this).data('id'));
@@ -66,8 +50,8 @@ Runalyze.Notifications = (function($, Parent){
             }
         });
 
-        elements.menu.find('.notification-message a.internal').unbind('click').click(function(e){
-            Parent.Overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });
+        elements.menu.find('.notification-message a.internal').unbind('click').click(function (e) {
+            overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });
 
             if ($(this).parent().hasClass('is-new')) {
                 $(this).parent().removeClass('is-new');
@@ -79,24 +63,24 @@ Runalyze.Notifications = (function($, Parent){
             return false;
         });
 
-        Parent.Overlay.bindLinks();
+        overlay.bindLinks();
     }
 
     function checkForNewMessages() {
-        if (lastRequest + 30 > Math.floor(new Date().valueOf() / 1000)) {
+        if (lastRequest + 30 > Math.floor(now() / 1000)) {
             return;
         }
 
-        $.getJSON(urls.check(lastRequest), function(data) {
+        $.getJSON('_internal/notifications?last_request=' + lastRequest, function (data) {
             // To be absolutely correct, the request itself should give this timestamp
-            lastRequest = Math.floor(new Date().valueOf() / 1000);
+            lastRequest = Math.floor(now() / 1000);
 
             if (data.length) {
                 elements.noNewMessage.addClass('hide');
             }
 
-            $.each(data, function(key, val) {
-                var li;
+            $.each(data, function (key, val) {
+                let li;
 
                 if ('' == val.link) {
                     li = elements.noLink.clone();
@@ -111,14 +95,15 @@ Runalyze.Notifications = (function($, Parent){
                 li.data('id', val.id);
                 li.find('span:not(.no-link)').text(val.text);
 
-                if(window.Notification && Notification.permission !== "denied" && (lastRequest - val.createdAt) < 86400) {
-                    Notification.requestPermission(function(status) {
-                        var n = new Notification('RUNALYZE', {
+                const Notification = getNotification();
+                if (Notification && Notification.permission !== "denied" && (lastRequest - val.createdAt) < 86400) {
+                    Notification.requestPermission(function() {
+                        const notification = new Notification('RUNALYZE', {
                             body: val.text,
                             icon: '/favicon.ico',
                             timestamp: val.createdAt,
                         });
-                        setTimeout(n.close.bind(n), 3500);
+                        schedule(notification.close.bind(notification), 3500);
                     });
                 }
 
@@ -131,7 +116,7 @@ Runalyze.Notifications = (function($, Parent){
     }
 
     function checkNewState() {
-        var status = elements.menu.find('.notification-message.is-new').length == 0;
+        const status = elements.menu.find('.notification-message.is-new').length == 0;
 
         elements.newIndicator.toggleClass('hide', status);
     }
@@ -142,8 +127,6 @@ Runalyze.Notifications = (function($, Parent){
         elements.newIndicator.addClass('hide');
     }
 
-    // Public Methods
-
     self.init = function() {
         initElements();
         initCronjob();
@@ -151,38 +134,38 @@ Runalyze.Notifications = (function($, Parent){
         checkForNewMessages(); // As long as base_logged_in.twig.html does not include current notifications
     };
 
-    self.setLastRequestTime = function(timestamp) {
+    self.setLastRequestTime = function (timestamp) {
         lastRequest = timestamp;
     };
 
-    self.bindToList = function(selector) {
-        var $list = $(selector);
-        var $new = $list.find('.is-new');
+    self.bindToList = function (selector) {
+        const $list = $(selector);
+        const $new = $list.find('.is-new');
 
         if ($new.length) {
-            $list.find('.is-new').unbind('click').click(function(e){
-                var $el = $(this);
+            $list.find('.is-new').unbind('click').click(function (e) {
+                const $el = $(this);
 
                 $el.removeClass('is-new');
                 postReadRequest('read', $el.data('id'));
 
-                elements.menu.find('.notification-message.is-new').filter(function(){
+                elements.menu.find('.notification-message.is-new').filter(function () {
                     return $(this).data('id') === $el.data('id');
                 }).remove();
 
                 checkNewState();
             });
 
-            $list.find('.internal').unbind('click').click(function(e){
-                Parent.Overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });
+            $list.find('.internal').unbind('click').click(function (e) {
+                overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });
 
                 if ($(this).parent().hasClass('is-new')) {
-                    var $el = $(this).parent();
+                    const $el = $(this).parent();
 
                     $el.removeClass('is-new');
                     postReadRequest('read', $el.data('id'));
 
-                    elements.menu.find('.notification-message.is-new').filter(function(){
+                    elements.menu.find('.notification-message.is-new').filter(function () {
                         return $(this).data('id') === $el.data('id');
                     }).remove();
 
@@ -192,7 +175,7 @@ Runalyze.Notifications = (function($, Parent){
                 return false;
             });
 
-            $list.find('.read-all-notifications-link').unbind('click').click(function(e){
+            $list.find('.read-all-notifications-link').unbind('click').click(function (e) {
                 e.preventDefault();
 
                 $list.find('.is-new').removeClass('is-new');
@@ -206,7 +189,5 @@ Runalyze.Notifications = (function($, Parent){
         }
     };
 
-    Parent.addInitHook('init-notifications', self.init);
-
     return self;
-})(jQuery, Runalyze);
+}
