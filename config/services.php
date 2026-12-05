@@ -6,6 +6,8 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ObjectManager;
 use GuzzleHttp\Client;
 use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
+use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
@@ -116,6 +118,7 @@ use Runalyze\Service\WeatherForecast\Strategy\DarkSky;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
+use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Runalyze\View\Activity\Feed;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -262,6 +265,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->load('Runalyze\Migrations\\', __DIR__ . '/../migrations/*')
         ->bind('$DatabasePrefix', '%app.database_prefix%');
+
+    $services->set(ClimbFinder::class);
+    $services->set(ClimbScoreCalculator::class);
+    $services->set(FietsIndex::class);
 
     $services->alias(EntityManager::class, 'doctrine.orm.default_entity_manager');
     $services->alias(ObjectManager::class, 'doctrine.orm.default_entity_manager');
