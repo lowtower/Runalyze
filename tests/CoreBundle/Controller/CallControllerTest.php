@@ -294,62 +294,35 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'unknown submitted tab' => ['POST', 'key=unknown&form=true', true, false, false];
     }
 
-    public function testAjaxChangeConfigActionRequiresAuthentication(): void
-    {
-        $this->Client->request('GET', '/call/ajax.change.Config.php');
-
-        $this->isSuccessful($this->Client->getResponse(), false);
-    }
-
-    public function testAjaxChangeConfigActionNoOpsWhenKeyIsMissing(): void
+    #[DataProvider('retiredConfigurationRequests')]
+    public function testRetiredConfigurationRouteDoesNotModifyPreferences(string $key, string $value): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'activity-form', 'GARMIN_IGNORE_IDS', '2013-02-28T08:29:54Z');
+        $repository->updateOrInsert($this->Account, 'activity-form', 'FORMULAR_SHOW_SPORT', 'true');
+        $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_LEAFLET_LAYER', 'OpenStreetMap');
 
-        $this->Client->request('GET', '/call/ajax.change.Config.php');
+        $this->Client->request('GET', '/call/ajax.change.Config.php?' . http_build_query([
+            'key' => $key,
+            'value' => $value,
+        ]));
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertStatusCode(404, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertSame('2013-02-28T08:29:54Z', $repository->findForAccountAndKey($this->Account, 'GARMIN_IGNORE_IDS')?->getValue());
+        $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'FORMULAR_SHOW_SPORT')?->getValue());
+        $this->assertSame('OpenStreetMap', $repository->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER')?->getValue());
     }
 
-    public function testAjaxChangeConfigActionNoOpsForAnUnrecognizedKey(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function retiredConfigurationRequests(): iterable
     {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('GET', '/call/ajax.change.Config.php?key=some-unrecognized-key&value=1');
-
-        $this->assertStatusCode(200, $this->Client);
-    }
-
-    public function testAjaxChangeConfigActionAcceptsAValidLeafletLayer(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('GET', '/call/ajax.change.Config.php?key=leaflet-layer&value=' . urlencode('OpenStreetMap (de)'));
-
-        $this->assertStatusCode(200, $this->Client);
-
-        $configuration = self::getContainer()->get(ConfRepository::class)
-            ->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER');
-
-        $this->assertNotNull($configuration);
-        $this->assertSame('OpenStreetMap (de)', $configuration->getValue());
-    }
-
-    public function testAjaxChangeConfigActionRejectsAnUnsafeLeafletLayer(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('GET', '/call/ajax.change.Config.php?key=leaflet-layer&value=' . urlencode('x");alert(1);//'));
-
-        $this->assertStatusCode(400, $this->Client);
-    }
-
-    public function testAjaxChangeConfigActionNoOpsForAnUnknownLegendKey(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('GET', '/call/ajax.change.Config.php?key=show-UNKNOWN&value=1');
-
-        $this->assertStatusCode(200, $this->Client);
+        yield 'ignored activity' => ['garmin-ignore', '2020-06-15T10:00:00Z'];
+        yield 'fieldset visibility' => ['show-SPORT', 'false'];
+        yield 'map layer' => ['leaflet-layer', 'OpenStreetMap (de)'];
     }
 
     public function testWindowSearchActionRequiresAuthentication(): void
