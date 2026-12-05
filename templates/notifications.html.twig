@@ -4,7 +4,7 @@
     <div class="panel-heading">
         <h1>{% trans %}Notifications{% endtrans %}</h1>
     </div>
-    <div id="full-notifications-list" class="panel-content notifications-list">
+    <div id="full-notifications-list" class="panel-content notifications-list" data-notifications-list>
         {% if notifications is empty %}
             <p class="text c">
                 <i class="fa far fa-5x fa-envelope fa-grey"></i>
@@ -38,8 +38,6 @@
                     </li>
                 {% endfor %}
             </ul>
-
-            <script>Runalyze.Notifications.bindToList('#full-notifications-list');</script>
         {% endif %}
     </div>
 {% endblock %}

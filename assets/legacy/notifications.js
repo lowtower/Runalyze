@@ -9,5 +9,3 @@ window.Runalyze.Notifications = createNotifications({
     getNotification: () => window.Notification,
     schedule: (callback, delay) => window.setTimeout(callback, delay)
 });
-
-window.Runalyze.addInitHook('init-notifications', window.Runalyze.Notifications.init);

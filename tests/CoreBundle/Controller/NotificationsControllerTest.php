@@ -57,9 +57,13 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->persistNotificationFor($this->getEmptyAccount());
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/notifications');
+        $crawler = $this->Client->request('GET', '/notifications');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('1', $crawler->filter('#new-notifications-menu')->attr('data-notifications-since'));
+        $this->assertCount(1, $crawler->filter('#full-notifications-list[data-notifications-list]'));
+        $this->assertStringNotContainsString('Runalyze.Notifications.setLastRequestTime(', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('Runalyze.Notifications.bindToList(', (string) $this->Client->getResponse()->getContent());
 
         $notifications = $this->getEntityManager()
             ->getRepository(Notification::class)
