@@ -55,16 +55,35 @@ docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-te
 
 The `phpstan-tests-level-6.neon` configuration includes `phpstan-tests.neon` and overrides only the analysis level. The CI check is required and publishes the JSON artifact `phpstan-tests-level-6-inventory` on success or failure. The initial 139 findings were reduced to zero, confirmed by [CI run 47504719367](https://github.com/lowtower/Runalyze/actions/runs/47504719367). Existing required production level 5, test level 5 and src level 6 checks remain unchanged. Do not execute the PHPUnit bootstrap for static analysis or add baseline entries to hide test findings.
 
+## Smaller production scopes
+
+Inventory `bin/`, `config/`, `lib/` and `public/` together, with the development container and without the production baseline:
+
+```sh
+docker compose exec -T app composer analyse:small-scopes:level6 -- --error-format=table -v
+```
+
+For machine-readable output:
+
+```sh
+docker compose exec -T app composer cache:dev:warmup
+docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon --error-format=json --no-progress > phpstan-small-scopes-level-6.json
+```
+
+The configuration explicitly lists the extensionless PHP entry point `bin/console` in addition to the four directories. The tracked Symfony-generated `config/reference.php` remains in the initial inventory; distinguish generator output from first-party findings before deciding how to address it. The existing production baseline includes a finding in `lib/jquery.form.include.php`; classify it instead of inheriting the baseline. The CI step is diagnostic until the inventory is clean and uploads `phpstan-small-scopes-level-6-inventory` on success or failure. Existing required checks remain unchanged.
+
+The tracked PHP file inventory at the start of this increment contains 34 files across these four scopes (including `bin/console`), 66 migration files, 82 plugin files and 780 files in `inc/`. Other entry points and tooling scripts, including `dashboard.php`, still need their own coverage review. These are repository file counts, not counts of files actually analyzed by PHPStan.
+
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. A scoped configuration must not inherit unrelated baseline entries without accounting for unmatched diagnostics. Keep the existing global check active. Raise the global minimum only once all scopes pass the next level.
 
 | Scope | Level 5 required now | Level 6 | Levels 7–10 |
 | --- | --- | --- | --- |
-| bin/ | Yes | Not assessed | Not assessed |
-| config/ | Yes | Not assessed | Not assessed |
+| bin/ | Yes | Diagnostic inventory | Not assessed |
+| config/ | Yes | Diagnostic inventory | Not assessed |
 | inc/ | Yes | Not assessed | Not assessed |
-| lib/ | Yes | Not assessed | Not assessed |
+| lib/ | Yes | Diagnostic inventory | Not assessed |
 | plugins/ | Yes | Not assessed | Not assessed |
-| public/ | Yes | Not assessed | Not assessed |
+| public/ | Yes | Diagnostic inventory | Not assessed |
 | src/ | Yes | Required | Not assessed |
 | tests/ | Yes | Required | Not assessed |
 | migrations/ (verify contents) | No | Not assessed | Not assessed |
