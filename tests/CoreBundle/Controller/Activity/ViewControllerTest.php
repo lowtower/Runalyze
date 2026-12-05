@@ -7,6 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 use Cache;
 use DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\AgeGrade\Lookup;
+use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -14,6 +16,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Factory;
+use Runalyze\Profile\Athlete\Gender;
+use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -150,7 +154,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testActivityUsesTheOwnersMetadataAndTheSignedInAccountsNavigation(): void
     {
-        $owner = $this->registerUniqueAccount();
+        $owner = $this->registerUniqueAccount()->setGender(Gender::FEMALE)->setBirthyear(1980);
         $viewer = $this->getEntityManager()->getRepository(Account::class)->find($this->Account->getId());
         $this->assertInstanceOf(Account::class, $viewer);
 
@@ -169,8 +173,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         try {
             $db->prepare('INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)')
                 ->execute([$ownerId, $owner->getUsername(), $owner->getMail()]);
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $ownerId, 'Owner running']);
+            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name, internal_sport_id) VALUES (?, ?, ?, ?)')
+                ->execute([$sportId, $ownerId, 'Owner running', SportProfile::RUNNING]);
             $db->prepare('INSERT INTO ' . PREFIX . 'type (accountid, sportid, name) VALUES (?, ?, ?)')
                 ->execute([$ownerId, $sportId, 'Owner intervals']);
             $typeId = (int) $db->lastInsertId();
@@ -192,9 +196,12 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $tagId = (int) $db->lastInsertId();
             $db->prepare('INSERT INTO ' . PREFIX . 'activity_tag (activityid, tagid) VALUES (?, ?)')
                 ->execute([$id, $tagId]);
+            $db->prepare('INSERT INTO ' . PREFIX . 'raceresult (activity_id, accountid, official_distance, official_time) VALUES (?, ?, 5, 1800)')
+                ->execute([$id, $ownerId]);
 
             $factory->clearCache();
             Cache::delete('training' . $id);
+            Cache::delete('raceresult' . $id);
 
             $this->loginClient($this->Client, $viewer, 'default');
             $page = $this->Client->request('GET', '/activity/' . $id);
@@ -208,10 +215,21 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $previous->getId() . '"] .fa-chevron-left'));
             $this->assertCount(1, $page->filter('.panel-heading a[href="activity/' . $next->getId() . '"] .fa-chevron-right'));
             $this->assertCount(0, $page->filter('.panel-heading a[href="activity/' . $ownersPrivateActivity->getId() . '"]'));
+
+            $year = (int) date('Y');
+            $grade = new Lookup(new FemaleTable(), $year - 1980)
+                ->getAgeGrade(5.0, 1800, $year - (int) date('Y', $activity->getTime()));
+            $expectedGrade = 'Age grade: ' . number_format(100 * $grade->getPerformance(), 2) . ' %';
+            $this->assertStringContainsString($expectedGrade, $page->filter('#training-view-tabbed-misc-notes')->text());
+
+            $sharedPage = $this->Client->request('GET', '/shared/' . base_convert((string) $id, 10, 35));
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString($expectedGrade, $sharedPage->filter('#training-view-tabbed-misc-notes')->text());
         } finally {
             $db->rollBack();
             $factory->clearCache();
             Cache::delete('training' . $id);
+            Cache::delete('raceresult' . $id);
         }
     }
 
