@@ -108,6 +108,22 @@ fieldset {
 		}
 	}
 
+    legend[data-activity-fieldset-toggle] > button {
+        appearance: none;
+        background: none;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        color: inherit;
+        font: inherit;
+        cursor: inherit;
+
+        &:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 2px;
+        }
+    }
+
 	&.collapsed legend {
 		&:before {
 			content: "\f0da";

@@ -223,6 +223,8 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="fieldset-notes"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-weather"', $this->responseContent());
         $this->assertStringContainsString('data-activity-fieldset-toggle="SPORT"', $this->responseContent());
+        $this->assertStringContainsString('aria-controls="fieldset-sports"', $this->responseContent());
+        $this->assertStringContainsString('<button type="button" aria-expanded="true" aria-controls="fieldset-equipment">', $this->responseContent());
         $this->assertStringContainsString('data-activity-fieldset-toggle="WEATHER"', $this->responseContent());
         $this->assertStringContainsString('data-activity-fieldset-toggle=""', $this->responseContent());
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $this->responseContent());
