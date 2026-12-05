@@ -1,4 +1,5 @@
 """Characterize the activity form in Chromium using the committed legacy bundle."""
+import json
 import os
 import subprocess
 import sys
@@ -71,7 +72,7 @@ try {
     const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
     const activityFormTemplate = $('#activity').clone();
-    const initialize = window.initializeActivityFormUnderTest || Runalyze.initializeActivityForm;
+    const initialize = () => initializeActivityForm({ $, activityForm });
     initialize();
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
@@ -410,7 +411,7 @@ def main():
         for mode in ("legacy", "module"):
             run(browser, bundle, module, initializer, mode, timezone)
         run_deferred(browser, bundle, timezone)
-    print("Activity form browser characterization passed in both modes and deferred startup across three timezones.")
+    print("Activity form browser characterization passed in both modes and Vite lifecycle across three timezones.")
 
 
 def run(browser, bundle, module, initializer, mode, timezone):
@@ -420,10 +421,8 @@ def run(browser, bundle, module, initializer, mode, timezone):
         setup = (
             f'<script type="module">import {{ createActivityForm }} from "{module}";'
             f'import {{ initializeActivityForm }} from "{initializer}";'
-            'window.activityFormUnderTest = createActivityForm();'
-            'window.initializeActivityFormUnderTest = () => initializeActivityForm({$: window.jQuery, activityForm: window.activityFormUnderTest});'
-            f'{SCRIPT}</script>'
-            if mode == "module" else f"<script>{SCRIPT}</script>"
+            + ('window.activityFormUnderTest = createActivityForm();' if mode == "module" else "")
+            + f'{SCRIPT}</script>'
         )
         page.write_text(
             FIXTURE + f'<script>window.expectedTimezone = "{timezone}";</script>'
@@ -436,25 +435,97 @@ def run(browser, bundle, module, initializer, mode, timezone):
 def run_deferred(browser, bundle, timezone):
     shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text(encoding="utf-8")
     shim = shim.split("\n<script>\n", 1)[1].rsplit("</script>", 1)[0]
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    assert manifest["isProd"] is True
+    scripts = manifest["entryPoints"]["app"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
+    fixture = FIXTURE.replace('<form id="activity"', '<div id="activity-fixture"><form id="activity"').replace(
+        '</form>', '</form></div>'
+    )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "activity-deferred.html"
         page.write_text(
-            FIXTURE + f"<script>{shim}</script>"
+            fixture + f"<script>{shim}</script>"
             + f'<script defer src="{bundle}"></script>'
+            + tags
             + """<script>
-Runalyze.initializeActivityForm();
+const originalForm = document.getElementById('activity').outerHTML;
 document.addEventListener('DOMContentLoaded', () => {
-    if (window.__runalyzeShimFlushed &&
-        document.getElementById('activity_pace').value === '5:00' &&
-        document.getElementById('activity_kcal').value === '500') {
+    try {
+        const $ = window.jQuery;
+        const equal = (actual, expected) => {
+            if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+        };
+        equal(window.__runalyzeShimFlushed, true);
+        equal(typeof Runalyze.initializeActivityForm, 'undefined');
+        equal($('#activity_pace').val(), '5:00');
+        equal($('#activity_kcal').val(), '500');
+
+        $('#activity_kcal').val('123');
+        $('.add-split').trigger('click');
+        Runalyze.reinit();
+        equal($('#activity_kcal').val(), '123');
+        equal($('.splits li').length, 1);
+        $('.add-split').trigger('click');
+        equal($('.splits li').length, 2);
+
+        $('body').append('<table id="ajax-navigation"><tbody>' +
+            '<tr class="link highlight" data-activity="10"></tr>' +
+            '<tr class="link edited" data-activity="20"></tr>' +
+            '<tr class="link" data-activity="30"></tr></tbody></table>');
+        const nextForm = $(originalForm).attr({
+            'data-activity-form-is-new': 'false',
+            'data-activity-form-multi-id': '20',
+            'data-activity-form-continue-label': 'Save & continue'
+        });
+        nextForm.find('#activity_s').val('1:00:00');
+        let observedByHook = false;
+        Runalyze.addLoadHook('activity-fixture-check', () => {
+            observedByHook = $('#activity_pace').val() === '6:00';
+        });
+
+        const originalLoad = $.fn.load;
+        $.fn.load = function(url, data, callback) {
+            this.html(nextForm);
+            callback.call(this[0], '', 'success');
+            return this;
+        };
+        let observedBySuccess = false;
+        try {
+            $('#activity-fixture').loadDiv('fixture', null, {success: () => {
+                equal(observedByHook, true);
+                equal($('#activity_pace').val(), '6:00');
+                equal($('#activity_kcal').val(), '600');
+                equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+                equal($('#activity_next-multi-editor').val(), '30');
+                equal($('#activity input[type=submit]').val(), 'Save & continue');
+                observedBySuccess = true;
+            }});
+        } finally {
+            $.fn.load = originalLoad;
+        }
+        equal(observedBySuccess, true);
+
+        $('#activity').remove();
+        Runalyze.reinit();
+        $('#activity-fixture').append(originalForm);
+        Runalyze.reinit();
+        equal($('#activity_pace').val(), '5:00');
+        equal($('#activity_kcal').val(), '500');
         document.getElementById('result').textContent = 'passed';
+    } catch (error) {
+        document.getElementById('result').textContent = String(error);
     }
 });
 </script>""",
             encoding="utf-8",
         )
-        assert_browser(browser, directory, page, timezone, "deferred")
+        assert_browser(browser, directory, page, timezone, "vite-lifecycle")
 
 
 def assert_browser(browser, directory, page, timezone, mode):
