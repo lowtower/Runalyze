@@ -1,3 +1,13 @@
+export function updateMultiEditorContinuation(form, navigation, continueLabel) {
+    if (!form.length) {
+        return;
+    }
+
+    const next = navigation.find('tr.link.highlight').next('tr[data-activity]');
+    form.find('#activity_next-multi-editor').val(next.length ? next.data('activity') : '');
+    form.find('input[type=submit]').val(next.length ? continueLabel : form[0].dataset.activityFormSaveLabel);
+}
+
 export function initializeActivityForm({ $, activityForm }) {
     const form = $('#activity[data-activity-form]');
 
@@ -20,11 +30,7 @@ export function initializeActivityForm({ $, activityForm }) {
             return this.dataset.activity === activityFormMultiId;
         }).removeClass('edited').addClass('highlight');
 
-        const next = navigation.find('.highlight + tr');
-        if (next.length) {
-            form.find('#activity_next-multi-editor').val(next.data('activity'));
-            form.find('input[type=submit]').val(activityFormContinueLabel);
-        }
+        updateMultiEditorContinuation(form, navigation, activityFormContinueLabel);
     }
 }
 
