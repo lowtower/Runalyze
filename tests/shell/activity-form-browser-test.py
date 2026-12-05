@@ -58,7 +58,9 @@ try {
         callback({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
         return {fail() {}};
     };
-    Runalyze.ActivityForm.init($('#activity'), {loadWeather: false});
+    const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
+    equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
+    activityForm.init($('#activity'), {loadWeather: false});
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
@@ -81,8 +83,14 @@ try {
     equal($('.splits li').length, 1);
     equal($('.splits li:first .split-distance input').attr('name'), 'activity[splits][0][distance]');
     $('#activity_s').val('1:02:59');
+    const globalsBeforeWeather = Object.fromEntries(['elements', 'min', 'i', 'tt'].map(
+        name => [name, Object.prototype.hasOwnProperty.call(window, name)]
+    ));
     $('.weatherdata-button-load').trigger('click');
     equal(request, '_internal/service/weather?date=2025-2-13T10:31');
+    for (const name of ['elements', 'min', 'i', 'tt']) {
+        equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
+    }
     equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: no data available for this location/time');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
@@ -94,11 +102,23 @@ try {
 def main():
     browser = sys.argv[1]
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
+    for mode in ("legacy", "module"):
+        run(browser, bundle, module, mode)
+    print("Activity form browser characterization passed in both modes.")
+
+
+def run(browser, bundle, module, mode):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "activity.html"
+        setup = (
+            f'<script type="module">import {{ createActivityForm }} from "{module}";'
+            f'window.activityFormUnderTest = createActivityForm(); {SCRIPT}</script>'
+            if mode == "module" else f"<script>{SCRIPT}</script>"
+        )
         page.write_text(
-            FIXTURE + f'<script src="{bundle}"></script><script>{SCRIPT}</script>',
+            FIXTURE + f'<script src="{bundle}"></script>' + setup,
             encoding="utf-8",
         )
         completed = subprocess.run(
@@ -108,8 +128,7 @@ def main():
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(completed.stdout + "\n" + completed.stderr)
-    print("Activity form browser characterization passed.")
+            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":
