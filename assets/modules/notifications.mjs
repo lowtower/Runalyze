@@ -10,6 +10,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
     let readAllPending = false;
     let readGeneration = 0;
     let activeList = $();
+    let permissionPending = false;
 
     const elements = {
         menu: [],
@@ -29,6 +30,56 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
         elements.noLink = $('#tpl-notification-message-without-link').remove().removeClass('hide').removeAttr('id');
 
         bindNotificationLinks();
+        bindPermissionControl();
+    }
+
+    function updatePermissionControl() {
+        const Notification = getNotification();
+        const button = elements.menu.find('[data-notifications-permission]');
+        const canRequest = Notification?.permission === 'default' && typeof Notification.requestPermission === 'function';
+        button.parent().toggleClass('hide', !canRequest);
+        button.prop('disabled', permissionPending);
+    }
+
+    function bindPermissionControl() {
+        const button = elements.menu.find('[data-notifications-permission]');
+        button.on('click.notifications', async function () {
+            const Notification = getNotification();
+            if (permissionPending || Notification?.permission !== 'default' || typeof Notification.requestPermission !== 'function') {
+                return;
+            }
+
+            permissionPending = true;
+            updatePermissionControl();
+            try {
+                await Notification.requestPermission();
+            } catch {
+                // Permission requests may be rejected by the browser.
+            } finally {
+                permissionPending = false;
+                updatePermissionControl();
+            }
+        });
+        updatePermissionControl();
+    }
+
+    function showDesktopNotification(message) {
+        const Notification = getNotification();
+        if (typeof Notification !== 'function' || Notification.permission !== 'granted'
+            || Math.floor(now() / 1000) - message.createdAt >= 86400) {
+            return;
+        }
+
+        try {
+            const notification = new Notification('RUNALYZE', {
+                body: message.text,
+                icon: elements.menu.attr('data-notifications-icon') || undefined,
+                timestamp: message.createdAt * 1000
+            });
+            schedule(() => notification.close(), 3500);
+        } catch {
+            // Some browsers expose the API but do not support the constructor.
+        }
     }
 
     function initCronjob() {
@@ -141,6 +192,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
     }
 
     function checkForNewMessages() {
+        updatePermissionControl();
         const startedAt = Math.floor(now() / 1000);
         const elapsed = startedAt - lastPollStartedAt;
         if (pollInFlight || readAllPending || pendingReadIds.size || (lastPollStartedAt !== null && elapsed >= 0 && elapsed < 30)) {
@@ -183,17 +235,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
                 elements.noNewMessage.addClass('hide');
                 seenIds.add(val.id);
 
-                const Notification = getNotification();
-                if (Notification && Notification.permission !== "denied" && (Math.floor(now() / 1000) - val.createdAt) < 86400) {
-                    Notification.requestPermission(function() {
-                        const notification = new Notification('RUNALYZE', {
-                            body: val.text,
-                            icon: '/favicon.ico',
-                            timestamp: val.createdAt,
-                        });
-                        schedule(notification.close.bind(notification), 3500);
-                    });
-                }
+                showDesktopNotification(val);
             });
 
             checkNewState();
