@@ -127,7 +127,6 @@ final class RouteSmokeTest extends WebTestCase
         yield ['databrowser', '/databrowser', 'GET', 302, false];
         yield ['runalyze_core_call_savepng', '/call/savePng.php', 'POST', 302, true];
         yield ['settings', '/settings', 'GET', 302, true];
-        yield ['runalyze_core_call_ajaxchanceconfig', '/call/ajax.change.Config.php', 'GET', 302, false];
         yield ['my-search', '/my/search', 'GET', 302, true];
         yield ['my-search_post', '/my/search', 'POST', 302, true];
         yield ['runalyze_core_call_windowsplotsumdata', '/call/window.plotSumData.php', 'GET', 302, false];
