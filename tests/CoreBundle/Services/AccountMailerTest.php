@@ -389,6 +389,9 @@ final class AccountMailerTest extends TestCase
         $this->assertSame($expectedPartial, $calls[0][1]['partial']);
     }
 
+    /**
+     * @return iterable<string, array{int, bool}>
+     */
     public static function posterStates(): iterable
     {
         yield 'partial state' => [PosterGeneratedMessage::STATE_PARTIAL, true];

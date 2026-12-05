@@ -189,6 +189,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
     public static function publicActivityUrls(): iterable
     {
         yield 'canonical URL at the web root' => ['', ''];

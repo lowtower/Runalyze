@@ -272,6 +272,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{bool, string, 2?: bool}>
+     */
     public static function shareMenuVariants(): iterable
     {
         yield 'public activity' => [true, 'example.test'];

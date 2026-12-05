@@ -44,6 +44,9 @@ final class LapsTest extends TestCase
         $this->assertStringContainsString($axisFormat, $computed);
     }
 
+    /**
+     * @return iterable<string, array{int, string, int, int, int, string, string}>
+     */
     public static function paceFormats(): iterable
     {
         yield 'minutes per mile' => [PaceEnum::SECONDS_PER_MILE, '496000', 482803, 496214, 495678, '8:16', '"timeformat":"%M:%S"'];
