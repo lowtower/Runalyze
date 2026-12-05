@@ -1,0 +1,153 @@
+"""Characterize dashboard compatibility APIs and the AJAX load lifecycle in Chromium."""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+FIXTURE = """
+<!doctype html><meta charset="utf-8">
+<div id="container">
+    <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
+    <div id="statistics"><div id="statistics-inner"></div></div>
+    <div id="data-browser"><div id="data-browser-inner">
+        <a id="refreshDataBrowser" href="call/call.DataBrowser.display.php?start=100&end=200">Refresh</a>
+        <table><tbody><tr class="training" id="training_42"><td><a class="training" rel="42" href="activity/42">Run</a>
+            <div class="submenu"><span id="delete" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span>
+            <span id="privacy" class="link" data-action="privacy" data-activityid="42">Privacy</span></div>
+        </td></tr></tbody></table>
+    </div></div>
+    <div id="panels">
+        <div class="panel" id="panel-1"><span class="clap" rel="1">Toggle</span><span class="down" rel="1">Down</span><div class="panel-content">Panel one</div></div>
+        <div class="panel skip" id="panel-2"><span class="up" rel="2">Up</span><div class="panel-content">Panel two</div></div>
+    </div>
+</div>
+<pre id="result">pending</pre>
+"""
+
+CHECKS = """
+try {
+    const $ = window.jQuery;
+    $.fx.off = true;
+    const equal = (actual, expected) => {
+        if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+    };
+    const loads = [];
+    const writes = [];
+    $.fn.loadDiv = function (url, data, settings) {
+        loads.push({target: this.attr('id'), url, data});
+        settings?.success?.();
+        return this;
+    };
+    Runalyze.createFlot = () => {};
+    RunalyzePlot.resizeTrainingCharts = () => {};
+    Runalyze.init();
+    Runalyze.reinit();
+    Runalyze.reinit();
+    const { DataBrowser, Panels, Statistics, Training } = Runalyze;
+    equal(Statistics.currentUrl(), 'my/plugin/1');
+    equal(Statistics.shows(1), true);
+    equal(Statistics.currentId(), '1');
+    $('#stat-two a').trigger('click');
+    equal(loads.length, 1);
+    equal(loads.at(-1).target, 'statistics-inner');
+    equal(loads.at(-1).url, 'my/plugin/2');
+    equal(Statistics.currentId(), '2');
+    equal($('#stat-two').hasClass('active'), true);
+    $('a.training').trigger('click');
+    equal(loads.length, 2);
+    equal(Statistics.showsTraining(), true);
+    equal(Statistics.currentId(), '42');
+    equal($('#training_42').hasClass('highlight'), true);
+    Statistics.reload();
+    equal(loads.at(-1).url, 'activity/42');
+    equal(DataBrowser.currentTimes().start, '100');
+    equal(DataBrowser.currentTimes().end, '200');
+    let refreshes = 0;
+    $('#refreshDataBrowser').on('click', event => { event.preventDefault(); refreshes++; });
+    DataBrowser.reload();
+    equal(refreshes, 1);
+    let allowed = false;
+    window.confirm = () => allowed;
+    Runalyze.Overlay.load = (url, settings) => writes.push({url, settings});
+    $.ajax = (url, settings) => {
+        writes.push({url, settings});
+        settings.beforeSend?.();
+        settings.success?.();
+    };
+    $('#delete').trigger('click');
+    equal(writes.length, 0);
+    allowed = true;
+    $('#delete').trigger('click');
+    equal(writes.length, 1);
+    equal(writes.at(-1).url, 'activity/42?action=delete');
+    equal(writes.at(-1).settings.useOverlay, true);
+    $('#privacy').trigger('click');
+    equal(writes.length, 2);
+    equal(writes.at(-1).url, 'activity/42?action=changePrivacy&silent=true');
+    equal(refreshes, 2);
+    $('#privacy').replaceWith('<span id="privacy" class="link" data-action="privacy" data-activityid="43">Privacy</span>');
+    Runalyze.reinit();
+    Runalyze.reinit();
+    $('#privacy').trigger('click');
+    equal(writes.length, 3);
+    equal(writes.at(-1).url, 'activity/43?action=changePrivacy&silent=true');
+    equal(refreshes, 3);
+    $.get = url => writes.push({url});
+    $('#panel-1 .clap').trigger('click');
+    equal(writes.at(-1).url, '_internal/plugin/toggle/1');
+    equal($('#panel-1 .panel-content').is(':visible'), false);
+    $('#panel-1 .down').trigger('click');
+    equal(writes.at(-1).url, '_internal/plugin/move/1/down');
+    equal($('#panels .panel').first().attr('id'), 'panel-2');
+    Panels.load(1);
+    equal(loads.at(-1).target, 'panel-1');
+    equal(loads.at(-1).url, 'my/plugin/1');
+    const before = loads.length;
+    Panels.reloadAll('skip');
+    equal(loads.length, before + 1);
+    equal(loads.at(-1).target, 'panel-1');
+    Panels.reloadAll();
+    equal(loads.at(-1).target, 'panels');
+    equal(loads.at(-1).url, '_internal/plugin/all-panels');
+    document.getElementById('result').textContent = 'passed';
+} catch (error) {
+    document.getElementById('result').textContent = error.stack || String(error);
+}
+"""
+
+def run(browser, mode):
+    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    tags = ""
+    if mode == "vite":
+        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        tags = "".join(
+            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+            for path in manifest["entryPoints"]["app"]["js"]
+        )
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        page = directory / "dashboard.html"
+        page.write_text(
+            FIXTURE + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
+            + tags
+            + "<script>document.addEventListener('DOMContentLoaded', () => {"
+            + "const mode = " + json.dumps(mode) + ";" + CHECKS + "});</script>",
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+             "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        if '<pre id="result">passed</pre>' not in completed.stdout:
+            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+
+
+if __name__ == "__main__":
+    for mode in ("legacy", "vite"):
+        run(sys.argv[1], mode)
+    print("Dashboard passed in Chromium in both modes.")
