@@ -372,7 +372,7 @@ class Ajax
     /**
      * Create code for binding tablesorter
      */
-    public static function createTablesorterFor(string $selector, bool $reinit = false): void
+    public static function createTablesorterFor(string $selector): void
     {
         echo '<template data-runalyze-tablesorter-selector="' . htmlspecialchars($selector, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></template>';
     }
@@ -380,15 +380,15 @@ class Ajax
     /**
      * Create code for binding tablesorter with pager
      */
-    public static function createTablesorterWithPagerFor(string $selector, bool $reinit = false): void
+    public static function createTablesorterWithPagerFor(string $selector): void
     {
-        echo self::getTablesorterWithPagerFor($selector, $reinit);
+        echo self::getTablesorterWithPagerFor($selector);
     }
 
     /**
      * Create code for binding tablesorter with pager
      */
-    public static function getTablesorterWithPagerFor(string $selector, bool $reinit = false): string
+    public static function getTablesorterWithPagerFor(string $selector): string
     {
         return self::getPagerDiv($selector);
     }

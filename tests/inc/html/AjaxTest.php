@@ -13,12 +13,12 @@ final class AjaxTest extends TestCase
     {
         $this->expectOutputString('<template data-runalyze-tablesorter-selector="table[data-name=&quot;A &amp; B&quot;]:first"></template>');
 
-        Ajax::createTablesorterFor('table[data-name="A & B"]:first', true);
+        Ajax::createTablesorterFor('table[data-name="A & B"]:first');
     }
 
     public function testTablesorterPagerHelperEmitsEscapedTargetWithoutInlineScript(): void
     {
-        $markup = Ajax::getTablesorterWithPagerFor('table[data-name="A & B"]:first', true);
+        $markup = Ajax::getTablesorterWithPagerFor('table[data-name="A & B"]:first');
 
         $this->assertStringContainsString('data-runalyze-tablesorter-target="table[data-name=&quot;A &amp; B&quot;]:first"', $markup);
         $this->assertStringContainsString('class="pagedisplay"', $markup);
