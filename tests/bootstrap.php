@@ -128,21 +128,21 @@ try {
 
 // Language functions
 if (! function_exists('__')) {
-    function __(string $text, $domain = 'runalyze'): string
+    function __(string $text, string $domain = 'runalyze'): string
     {
         return $text;
     }
 }
 
 if (! function_exists('_e')) {
-    function _e(string $text, $domain = 'runalyze'): void
+    function _e(string $text, string $domain = 'runalyze'): void
     {
         echo $text;
     }
 }
 
 if (! function_exists('_n')) {
-    function _n(string $msg1, string $msg2, int $n, $domain = 'runalyze'): string
+    function _n(string $msg1, string $msg2, int $n, string $domain = 'runalyze'): string
     {
         if ($n === 1) {
             return $msg1;
@@ -153,7 +153,7 @@ if (! function_exists('_n')) {
 }
 
 if (! function_exists('_ne')) {
-    function _ne(string $msg1, string $msg2, int $n, $domain = 'runalyze'): void
+    function _ne(string $msg1, string $msg2, int $n, string $domain = 'runalyze'): void
     {
         if ($n === 1) {
             echo $msg1;

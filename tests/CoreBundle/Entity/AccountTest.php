@@ -212,6 +212,9 @@ final class AccountTest extends TestCase
         $this->assertSame($expectedEnabled, $this->Account->isEnabled());
     }
 
+    /**
+     * @return iterable<string, array{?string, bool}>
+     */
     public static function activationHashes(): iterable
     {
         yield 'no hash' => [null, true];
@@ -226,6 +229,9 @@ final class AccountTest extends TestCase
         $this->assertMatchesRegularExpression('/^[0-9a-f]{' . ($bytes * 2) . '}$/', Account::getRandomHash($bytes));
     }
 
+    /**
+     * @return iterable<string, array{int}>
+     */
     public static function hashLengthsInBytes(): iterable
     {
         yield 'one byte' => [1];

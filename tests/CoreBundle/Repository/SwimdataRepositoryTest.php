@@ -55,6 +55,10 @@ final class SwimdataRepositoryTest extends AbstractRepositoryTestCase
         $this->assertNull($this->SwimdataRepository->findForActivity($activity->getId() + 1));
     }
 
+    /**
+     * @param list<int> $stroke
+     * @param list<int> $strokeType
+     */
     protected function insertActivityWithSwimdata(array $stroke, array $strokeType, int $poolLength): Training
     {
         $activity = $this->getActivityForDefaultAccount();

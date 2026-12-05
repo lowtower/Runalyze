@@ -51,6 +51,9 @@ final class MaintenanceListenerTest extends TestCase
         $this->assertFalse($event->hasResponse());
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function debugEnvironments(): iterable
     {
         yield 'development' => ['dev'];
@@ -66,6 +69,9 @@ final class MaintenanceListenerTest extends TestCase
         $this->assertFalse($event->hasResponse());
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function allowedRoutes(): iterable
     {
         yield 'update' => ['update'];

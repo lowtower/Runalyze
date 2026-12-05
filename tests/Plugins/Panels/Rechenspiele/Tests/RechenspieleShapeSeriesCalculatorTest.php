@@ -174,6 +174,19 @@ final class RechenspieleShapeSeriesCalculatorTest extends TestCase
      * @param list<float> $trimp
      * @param list<float>|null $weighted
      * @param list<float>|null $durations
+     * @return array{
+     *     atl: array<int, float>,
+     *     ctl: array<int, float>,
+     *     tsb: array<int, float>,
+     *     trimp: array<int, float>,
+     *     vo2max: array<int, float>,
+     *     vo2max_day: array<int, float>,
+     *     max_atl: int,
+     *     max_ctl: int,
+     *     recomputed_maxima: array{atl: int, ctl: int}|null,
+     *     max_trimp: float,
+     *     show_in_percent: bool
+     * }
      */
     private function calculate(
         array $trimp,

@@ -55,6 +55,9 @@ final class AnovaDataQueryTest extends TestCase
         $property->setValue($object, $value);
     }
 
+    /**
+     * @param array<array-key, mixed> $args
+     */
     private function invokeProtectedMethod(object $object, string $method, array $args = []): mixed
     {
         $reflection = new \ReflectionObject($object);

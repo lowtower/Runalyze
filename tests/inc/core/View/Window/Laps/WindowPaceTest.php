@@ -66,6 +66,9 @@ final class WindowPaceTest extends TestCase
         $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
     }
 
+    /**
+     * @return iterable<string, array{int, string, string, string, string}>
+     */
     public static function sportUnits(): iterable
     {
         yield 'pace' => [PaceEnum::SECONDS_PER_KILOMETER, '4:40/km', '0:20/km', '5:33/km', '4:55/km'];

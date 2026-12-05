@@ -16,7 +16,7 @@ final class ShapeFake extends Shape
 
 final class CategoryFake extends Category\VO2max
 {
-    public function __construct($vo2maxDays = 30, $elevationCorrector = false)
+    public function __construct(int $vo2maxDays = 30, bool $elevationCorrector = false)
     {
         parent::__construct();
 
@@ -40,15 +40,15 @@ final class ShapeTest extends \PHPUnit\Framework\TestCase
         $this->PDO = new PDO('sqlite::memory:');
         $this->PDO->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->PDO->exec('CREATE TABLE IF NOT EXISTS `' . PREFIX . 'training` (
-			`accountid` int(10),
-			`sportid` int(10),
-			`time` int(10),
-			`s` int(10),
-			`use_vo2max` tinyint(1),
-			`vo2max` decimal(5,2),
-			`vo2max_with_elevation` decimal(5,2)
-			);
-		');
+            `accountid` int(10),
+            `sportid` int(10),
+            `time` int(10),
+            `s` int(10),
+            `use_vo2max` tinyint(1),
+            `vo2max` decimal(5,2),
+            `vo2max_with_elevation` decimal(5,2)
+            );
+        ');
 
         EffectiveVO2maxCorrector::setGlobalFactor(1.0);
     }

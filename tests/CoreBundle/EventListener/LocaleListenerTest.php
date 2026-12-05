@@ -122,6 +122,9 @@ final class LocaleListenerTest extends TestCase
         $this->assertSame($storedLocale, $session->get('_locale'));
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
     public static function storedAndOtherLocales(): iterable
     {
         yield 'german stored while english is current' => ['de', 'en'];
@@ -155,6 +158,9 @@ final class LocaleListenerTest extends TestCase
         $this->assertSame($routeLocale, $session->get('_locale'));
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function routeLocales(): iterable
     {
         yield 'german' => ['de'];

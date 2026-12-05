@@ -173,6 +173,9 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{int, bool, string}>
+     */
     public static function embedVariants(): iterable
     {
         yield 'public HTML' => [Types::HTML, true, 'example.test'];

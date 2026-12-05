@@ -90,6 +90,9 @@ final class MailingCommandTest extends TestCase
         $this->assertTrue($this->command->validateLanguagePublic($languages));
     }
 
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
     public static function validLanguages(): iterable
     {
         yield 'empty list' => [[]];
@@ -107,6 +110,9 @@ final class MailingCommandTest extends TestCase
         $this->assertFalse($this->command->validateLanguagePublic($languages));
     }
 
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
     public static function invalidLanguages(): iterable
     {
         yield 'number in language key' => [['de2']];
@@ -125,6 +131,9 @@ final class MailingCommandTest extends TestCase
         $this->assertTrue($this->command->validateAccountIdsPublic($accountIds));
     }
 
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
     public static function validAccountIds(): iterable
     {
         yield 'empty list' => [[]];
@@ -142,6 +151,9 @@ final class MailingCommandTest extends TestCase
         $this->assertFalse($this->command->validateAccountIdsPublic($accountIds));
     }
 
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
     public static function invalidAccountIds(): iterable
     {
         yield 'negative ID' => [['-1']];
@@ -157,6 +169,9 @@ final class MailingCommandTest extends TestCase
         $this->assertSame($expected, $this->command->validateLifetimePublic($value));
     }
 
+    /**
+     * @return iterable<string, array{?string, bool}>
+     */
     public static function lifetimeValues(): iterable
     {
         yield 'null' => [null, true];
@@ -174,6 +189,9 @@ final class MailingCommandTest extends TestCase
         $this->assertTrue($this->command->validateSubjectPublic($subject));
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function validSubjects(): iterable
     {
         yield 'single word' => ['Maintenance'];
@@ -187,6 +205,9 @@ final class MailingCommandTest extends TestCase
         $this->assertFalse($this->command->validateSubjectPublic($subject));
     }
 
+    /**
+     * @return iterable<string, array{null|string|bool|list<string>}>
+     */
     public static function invalidSubjects(): iterable
     {
         yield 'null' => [null];
@@ -390,6 +411,9 @@ final class MailingCommandTest extends TestCase
         $this->assertStringContainsString('Invalid input: ' . $expectedMessage, $tester->getDisplay());
     }
 
+    /**
+     * @return iterable<string, array{string, array<string, string|list<string>>, string}>
+     */
     public static function invalidInputs(): iterable
     {
         yield 'missing template' => [
@@ -463,6 +487,9 @@ final class MailingCommandTest extends TestCase
         $this->assertSame($expectedParameters, $parameters);
     }
 
+    /**
+     * @return iterable<string, array{array<string, string|list<string>>, list<string>, array<string, int|list<int|string>>}>
+     */
     public static function queryFilterOptions(): iterable
     {
         yield 'no options' => [
