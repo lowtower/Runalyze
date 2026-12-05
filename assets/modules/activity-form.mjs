@@ -421,7 +421,12 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         return list;
     }
 
+    function clearWeatherDiagnostics() {
+        weather.find('.weatherdata-none-text .weatherdata-diagnostics').remove();
+    }
+
     function tryToLoadWeatherData(hideIfRequestFails = true) {
+        clearWeatherDiagnostics();
 
         weather.find('.weatherdata-loading-text').removeClass('hide');
         weather.find('.weatherdata-none-text').addClass('hide');
@@ -461,7 +466,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
                 const diagnostics = buildWeatherDiagnostics(data.sources);
                 if (diagnostics) {
-                    weather.find('.weatherdata-none-text').empty().append(diagnostics);
+                    weather.find('.weatherdata-none-text').append(diagnostics);
                 }
 
                 if (hideIfRequestFails) {
@@ -480,6 +485,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     }
 
     function hideAndUnsetWeatherInputs() {
+        clearWeatherDiagnostics();
         weather.find('.w50, .weatherdata-source, .weatherdata-button-remove').addClass('hide');
         weather.find('.weatherdata-none-text, .weatherdata-button-edit').removeClass('hide');
 
