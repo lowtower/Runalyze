@@ -1,3 +1,5 @@
+import { updateMultiEditorContinuation } from './activity-form-initializer.mjs';
+
 export function registerMultiEditorLifecycle() {
     const initialized = new WeakSet();
 
@@ -18,19 +20,23 @@ export function registerMultiEditorLifecycle() {
         initialized.add(navigation[0]);
         navigation.appendTo(outer).removeClass('hide');
 
-        const onSuccess = () => {
-            const next = navigation.find('.highlight + tr');
-            if (next.length) {
-                $('#activity_next-multi-editor').val(next.data('activity'));
-                $('#activity').find('input[type=submit]').val(navigation[0].dataset.multiEditorContinueLabel);
-            }
+        const updateContinuation = () => {
+            updateMultiEditorContinuation(
+                container.find('#activity[data-activity-form]'),
+                navigation,
+                navigation[0].dataset.multiEditorContinueLabel
+            );
+        };
 
+        const onSuccess = () => {
+            updateContinuation();
             $('#ajax-prev, #ajax-next').remove();
         };
 
         navigation.on('click', '.multi-edit-remove-link', function (event) {
             $(this).closest('tr').remove();
             event.stopPropagation();
+            updateContinuation();
         });
 
         navigation.on('click', 'tr.link[data-edit-url]', function () {
