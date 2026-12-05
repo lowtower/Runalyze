@@ -286,6 +286,11 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->getContent();
         $this->assertStringContainsString('data-activity="' . $first->getId() . '"', $content);
         $this->assertStringContainsString('data-activity="' . $second->getId() . '"', $content);
+        $this->assertStringContainsString('data-multi-editor="true"', $content);
+        $this->assertStringContainsString('data-multi-editor-continue-label="', $content);
+        $this->assertStringContainsString('data-edit-url="/activity/' . $first->getId() . '/edit"', $content);
+        $this->assertStringContainsString('data-edit-url="/activity/' . $second->getId() . '/edit"', $content);
+        $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
     }
 
     /**
