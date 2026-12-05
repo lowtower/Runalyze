@@ -182,6 +182,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # Diagnostic baseline-free migration inventory (#517).
+      - name: PHPStan migrations inventory (level 6)
+        id: phpstan-migrations-level-6
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-migrations-level-6.json"
+
+      - name: Upload PHPStan migrations level 6 inventory
+        if: ${{ always() && (steps.phpstan-migrations-level-6.outcome == 'success' || steps.phpstan-migrations-level-6.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-migrations-level-6-inventory
+          path: ${{ runner.temp }}/phpstan-migrations-level-6.json
+          if-no-files-found: warn
+          retention-days: 7
+
   dependency-audit:
     name: Dependency audit (Composer and npm)
     runs-on: ubuntu-24.04
