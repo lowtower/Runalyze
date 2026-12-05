@@ -514,6 +514,27 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(configRequests.length, 2);
             equal(configRequests[1], String(!weatherInitiallyCollapsed));
 
+            const form = $('#activity')[0];
+            const token = form.dataset.activityFormVisibilityToken;
+            delete form.dataset.activityFormVisibilityToken;
+            weatherButton.click();
+            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            weatherButton.click();
+            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            form.dataset.activityFormVisibilityToken = token;
+
+            const url = form.dataset.activityFormVisibilityUrl;
+            delete form.dataset.activityFormVisibilityUrl;
+            weatherButton.click();
+            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            weatherButton.click();
+            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            form.dataset.activityFormVisibilityUrl = url;
+
             const equipmentInitiallyCollapsed = equipment.hasClass('collapsed');
             equipment.find('legend button')[0].click();
             equal(equipment.find('legend button').attr('aria-expanded'), String(equipmentInitiallyCollapsed));
