@@ -214,6 +214,91 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # Diagnostic baseline-free src analysis (#517).
+      - name: PHPStan src (level 7)
+        id: phpstan-src-level-7
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-src-level-7.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-src-level-7.json"
+
+      - name: Upload PHPStan src level 7 inventory
+        if: ${{ always() && (steps.phpstan-src-level-7.outcome == 'success' || steps.phpstan-src-level-7.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-src-level-7-inventory
+          path: ${{ runner.temp }}/phpstan-src-level-7.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Diagnostic baseline-free test analysis (#517).
+      - name: PHPStan tests (level 7)
+        id: phpstan-tests-level-7
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-tests-level-7.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-tests-level-7.json"
+
+      - name: Upload PHPStan tests level 7 inventory
+        if: ${{ always() && (steps.phpstan-tests-level-7.outcome == 'success' || steps.phpstan-tests-level-7.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-tests-level-7-inventory
+          path: ${{ runner.temp }}/phpstan-tests-level-7.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Diagnostic baseline-free analysis for smaller production scopes (#517).
+      - name: PHPStan small scopes (level 7)
+        id: phpstan-small-scopes-level-7
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-7.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-small-scopes-level-7.json"
+
+      - name: Upload PHPStan small scopes level 7 inventory
+        if: ${{ always() && (steps.phpstan-small-scopes-level-7.outcome == 'success' || steps.phpstan-small-scopes-level-7.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-small-scopes-level-7-inventory
+          path: ${{ runner.temp }}/phpstan-small-scopes-level-7.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Diagnostic baseline-free migration analysis (#517).
+      - name: PHPStan migrations (level 7)
+        id: phpstan-migrations-level-7
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-7.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-migrations-level-7.json"
+
+      - name: Upload PHPStan migrations level 7 inventory
+        if: ${{ always() && (steps.phpstan-migrations-level-7.outcome == 'success' || steps.phpstan-migrations-level-7.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-migrations-level-7-inventory
+          path: ${{ runner.temp }}/phpstan-migrations-level-7.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      # Diagnostic baseline-free plugin analysis (#517).
+      - name: PHPStan plugins (level 7)
+        id: phpstan-plugins-level-7
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-7.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-plugins-level-7.json"
+
+      - name: Upload PHPStan plugins level 7 inventory
+        if: ${{ always() && (steps.phpstan-plugins-level-7.outcome == 'success' || steps.phpstan-plugins-level-7.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-plugins-level-7-inventory
+          path: ${{ runner.temp }}/phpstan-plugins-level-7.json
+          if-no-files-found: warn
+          retention-days: 7
+
   dependency-audit:
     name: Dependency audit (Composer and npm)
     runs-on: ubuntu-24.04
