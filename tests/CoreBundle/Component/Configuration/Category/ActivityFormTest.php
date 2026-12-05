@@ -21,6 +21,36 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($legacy->correctElevation());
     }
 
+    public function testAutomaticPauseDetectionIsEnabledByDefault(): void
+    {
+        $config = new ActivityForm();
+
+        $this->assertTrue($config->isAutomaticPauseDetectionActivated());
+    }
+
+    public function testAutomaticPauseDetectionCanBeDisabled(): void
+    {
+        $config = new ActivityForm([
+            'DETECT_PAUSES' => 'false',
+        ]);
+
+        $this->assertFalse($config->isAutomaticPauseDetectionActivated());
+    }
+
+    public function testFieldVisibilityCanBeUpdated(): void
+    {
+        $config = new ActivityForm();
+
+        $this->assertFalse($config->fieldSetIsCollapsed('SPORT'));
+        $this->assertTrue($config->fieldSetIsCollapsed('NOTES'));
+
+        $config->updateFieldVisibility('SPORT', 'false');
+        $config->updateFieldVisibility('NOTES', 'true');
+
+        $this->assertTrue($config->fieldSetIsCollapsed('SPORT'));
+        $this->assertFalse($config->fieldSetIsCollapsed('NOTES'));
+    }
+
     public function testRetiredGarminPreferenceRemainsRegisteredForHistoricalValues(): void
     {
         $value = '2013-02-28T08:29:54Z';
