@@ -57,7 +57,7 @@ The `phpstan-tests-level-6.neon` configuration includes `phpstan-tests.neon` and
 
 ## Smaller production scopes
 
-Inventory `bin/`, `config/`, `lib/` and `public/` together, with the development container and without the production baseline:
+Run the required level 6 analysis of `bin/`, `config/`, `lib/` and `public/` together, with the development container and without the production baseline:
 
 ```sh
 docker compose exec -T app composer analyse:small-scopes:level6 -- --error-format=table -v
@@ -70,7 +70,7 @@ docker compose exec -T app composer cache:dev:warmup
 docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon --error-format=json --no-progress > phpstan-small-scopes-level-6.json
 ```
 
-The configuration explicitly lists the extensionless PHP entry point `bin/console` in addition to the four directories. The tracked Symfony-generated `config/reference.php` remains in the initial inventory; distinguish generator output from first-party findings before deciding how to address it. The initial inventory reported one finding (`variable.undefined` in `lib/jquery.form.include.php`) and zero global errors, confirmed by [CI run 47509070723](https://github.com/lowtower/Runalyze/actions/runs/47509070723). The legacy include was left behind when commit `1ac99a4` removed its `TrainingFormular` caller and introduced the Symfony/Twig activity form. Remove the obsolete include and its corresponding production baseline entry; verify that no tracked source references remain and rerun the inventory before enforcement. The CI step is diagnostic until the inventory is clean and uploads `phpstan-small-scopes-level-6-inventory` on success or failure. Existing required checks remain unchanged.
+The configuration explicitly lists the extensionless PHP entry point `bin/console` in addition to the four directories. The tracked Symfony-generated `config/reference.php` remains in scope and produced no findings in the initial inventory. The initial inventory reported one finding (`variable.undefined` in `lib/jquery.form.include.php`) and zero global errors, confirmed by [CI run 47509070723](https://github.com/lowtower/Runalyze/actions/runs/47509070723). The legacy include was left behind when commit `1ac99a4` removed its `TrainingFormular` caller and introduced the Symfony/Twig activity form. PR #562 removed the obsolete include and its corresponding production baseline entry. The tracked-reference guard and activity-form browser tests passed, and the scoped inventory reported zero file findings and zero global errors in [CI run 47510258076](https://github.com/lowtower/Runalyze/actions/runs/47510258076). PHPUnit and coverage in that run were cancelled on PR closure; full CI must pass before merging the enforcement change. The CI step is required and uploads `phpstan-small-scopes-level-6-inventory` on success or failure. Existing required checks remain unchanged.
 
 The tracked PHP file inventory at the start of this increment contains 34 files across these four scopes (including `bin/console`), 66 migration files, 82 plugin files and 780 files in `inc/`. Other entry points and tooling scripts, including `dashboard.php`, still need their own coverage review. These are repository file counts, not counts of files actually analyzed by PHPStan.
 
@@ -78,12 +78,12 @@ Classify findings, resolve them using native types, precise PHPDoc and existing 
 
 | Scope | Level 5 required now | Level 6 | Levels 7–10 |
 | --- | --- | --- | --- |
-| bin/ | Yes | Diagnostic inventory | Not assessed |
-| config/ | Yes | Diagnostic inventory | Not assessed |
+| bin/ | Yes | Required | Not assessed |
+| config/ | Yes | Required | Not assessed |
 | inc/ | Yes | Not assessed | Not assessed |
-| lib/ | Yes | Diagnostic inventory | Not assessed |
+| lib/ | Yes | Required | Not assessed |
 | plugins/ | Yes | Not assessed | Not assessed |
-| public/ | Yes | Diagnostic inventory | Not assessed |
+| public/ | Yes | Required | Not assessed |
 | src/ | Yes | Required | Not assessed |
 | tests/ | Yes | Required | Not assessed |
 | migrations/ (verify contents) | No | Not assessed | Not assessed |
