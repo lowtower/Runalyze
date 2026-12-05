@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -51,6 +52,38 @@ class SettingsController extends AbstractController
         private ConfigurationManager $configurationManager,
         private ConfigurationUpdater $configurationUpdater
     ) {}
+
+    /**
+     * @throws AccessDeniedException
+     * @throws BadRequestHttpException
+     */
+    #[Route(path: '/settings/activity-form/field-visibility', name: 'settings-activity-form-field-visibility', methods: ['POST'])]
+    public function activityFormFieldVisibilityAction(Request $request): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+        $account = $this->getUser();
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (! $this->isCsrfTokenValid('activity-form-field-visibility', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $key = $request->request->getString('key');
+        $value = $request->request->getString('value');
+        $defaults = $this->configurationManager->getList($account)
+            ->getActivityForm()
+            ->getDefaultVariables();
+
+        if (! array_key_exists('FORMULAR_SHOW_' . $key, $defaults) || ! in_array($value, ['true', 'false'], true)) {
+            throw new BadRequestHttpException('Invalid field visibility.');
+        }
+
+        $this->configurationUpdater->updateFieldVisibility($account, $key, $value);
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
 
     protected function getAccountRepository(): AccountRepository
     {
