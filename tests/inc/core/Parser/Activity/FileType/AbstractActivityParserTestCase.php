@@ -43,7 +43,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
      * @param string $file file path relative to 'testfiles/'
      * @param string[] $expectedOutputFiles
      */
-    protected function convertAndParseFile(FileTypeConverterInterface $converter, FileContentAwareParserInterface $parser, string $file, array $expectedOutputFiles, bool $completeAfterwards = true)
+    protected function convertAndParseFile(FileTypeConverterInterface $converter, FileContentAwareParserInterface $parser, string $file, array $expectedOutputFiles, bool $completeAfterwards = true): void
     {
         $outputFile = $converter->convertFile($this->pathToTestFiles() . $file);
 
@@ -63,7 +63,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
     /**
      * @param string[] $files
      */
-    protected function parseFiles(FileContentAwareParserInterface $parser, array $files, bool $completeAfterwards = true)
+    protected function parseFiles(FileContentAwareParserInterface $parser, array $files, bool $completeAfterwards = true): void
     {
         $tmpContainer = [];
 
@@ -84,12 +84,12 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
     /**
      * @param string $file file path relative to 'testfiles/'
      */
-    protected function parseFile(FileContentAwareParserInterface $parser, string $file, bool $completeAfterwards = true)
+    protected function parseFile(FileContentAwareParserInterface $parser, string $file, bool $completeAfterwards = true): void
     {
         $this->parseFileContent($parser, file_get_contents($this->pathToTestFiles() . $file), $completeAfterwards);
     }
 
-    protected function parseFileContent(FileContentAwareParserInterface $parser, string $fileContent, bool $completeAfterwards = true)
+    protected function parseFileContent(FileContentAwareParserInterface $parser, string $fileContent, bool $completeAfterwards = true): void
     {
         $parser->setFileContent($fileContent);
         $parser->parse();
@@ -97,7 +97,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
         $this->setContainerFrom($parser, $completeAfterwards);
     }
 
-    protected function setContainerFrom(ParserInterface $parser, bool $completeAfterwards = true, bool $runFilter = true)
+    protected function setContainerFrom(ParserInterface $parser, bool $completeAfterwards = true, bool $runFilter = true): void
     {
         $filterCollection = new DefaultFilterCollection();
         $this->NumberOfActivities = $parser->getNumberOfActivities();
@@ -125,21 +125,21 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
     }
 
     /**
-     * @param array $expectedRounds [[duration [s], distance [km]], ...]
+     * @param list<array{int|float, int|float}> $expectedRounds [[duration [s], distance [km]], ...]
      * @param float $deltaDuration [s]
      * @param float $deltaDistance [km]
      */
-    protected function checkExpectedRoundData(array $expectedRounds, float $deltaDuration = 0.0, float $deltaDistance = 0.0)
+    protected function checkExpectedRoundData(array $expectedRounds, float $deltaDuration = 0.0, float $deltaDistance = 0.0): void
     {
         $this->checkExpectedRoundDataFor($this->Container, $expectedRounds, $deltaDuration, $deltaDistance);
     }
 
     /**
-     * @param array $expectedRounds [[duration [s], distance [km]], ...]
+     * @param list<array{int|float, int|float}> $expectedRounds [[duration [s], distance [km]], ...]
      * @param float $deltaDuration [s]
      * @param float $deltaDistance [km]
      */
-    protected function checkExpectedRoundDataFor(ActivityDataContainer $container, array $expectedRounds, float $deltaDuration = 0.0, float $deltaDistance = 0.0)
+    protected function checkExpectedRoundDataFor(ActivityDataContainer $container, array $expectedRounds, float $deltaDuration = 0.0, float $deltaDistance = 0.0): void
     {
         $this->assertCount(count($expectedRounds), $container->Rounds, 'The number of rounds does not match.');
 
@@ -150,10 +150,10 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
     }
 
     /**
-     * @param array $expectedPauses [[time index [s], duration [km](, hr start [bpm], hr end [bpm])], ...]
+     * @param list<array{int|float, int|float, 2?: int, 3?: int}> $expectedPauses [[time index [s], duration [s](, hr start [bpm], hr end [bpm])], ...]
      * @param float $deltaDuration [s]
      */
-    protected function checkExpectedPauseData(array $expectedPauses, float $deltaDuration = 0.0)
+    protected function checkExpectedPauseData(array $expectedPauses, float $deltaDuration = 0.0): void
     {
         $this->assertCount(count($expectedPauses), $this->Container->Pauses, 'The number of pauses does not match.');
 

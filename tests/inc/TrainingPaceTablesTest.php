@@ -39,6 +39,9 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertSame(substr($zone, strlen('&gt; ')), $heartRateRows[1]['average']);
     }
 
+    /**
+     * @return iterable<string, array{int, string, string, string}>
+     */
     public static function paceFormats(): iterable
     {
         yield 'pace' => [PaceEnum::SECONDS_PER_KILOMETER, '2:30<small>/km</small>', '&gt; 2:30/km', '-'];

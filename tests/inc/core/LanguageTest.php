@@ -18,12 +18,24 @@ final class LanguageTest extends TestCase
         'LC_MESSAGES' => LC_MESSAGES,
     ];
 
+    /**
+     * @var array<string, mixed>
+     */
     private array $originalGet;
 
+    /**
+     * @var array<string, mixed>
+     */
     private array $originalCookie;
 
+    /**
+     * @var array<string, mixed>
+     */
     private array $originalServer;
 
+    /**
+     * @var array<string, array{string, string}>|null
+     */
     private ?array $originalAvailableLanguages;
 
     private string $originalCurrentLang;
@@ -81,6 +93,9 @@ final class LanguageTest extends TestCase
         return $reflection->newInstanceWithoutConstructor();
     }
 
+    /**
+     * @param array<int|string, mixed> $args
+     */
     private function invokeProtected(object $object, string $method, array $args = []): mixed
     {
         $reflection = new \ReflectionObject($object);
@@ -104,6 +119,9 @@ final class LanguageTest extends TestCase
         $prop->setValue(null, $value);
     }
 
+    /**
+     * @param array<string, int|float> $expected
+     */
     #[DataProvider('provideSortAcceptScenarios')]
     public function testSortAccept(string $header, array $expected): void
     {
@@ -115,7 +133,7 @@ final class LanguageTest extends TestCase
     }
 
     /**
-     * @return \Iterator<string, array<mixed>>
+     * @return \Iterator<string, array{string, array<string, int|float>}>
      */
     public static function provideSortAcceptScenarios(): \Iterator
     {

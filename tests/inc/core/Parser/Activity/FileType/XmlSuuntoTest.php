@@ -27,6 +27,9 @@ final class XmlSuuntoTest extends AbstractActivityParserTestCase
         $this->Parser->setFileContent($content);
     }
 
+    /**
+     * @return iterable<string, array{string}>
+     */
     public static function unsupportedXmlProvider(): iterable
     {
         yield 'empty' => [''];

@@ -19,6 +19,9 @@ final class ElevationCalculatorTest extends TestCase
         $this->calculator = new ElevationCalculator();
     }
 
+    /**
+     * @param list<int>|null $elevations
+     */
     private function createRoute(bool $hasElevations, ?array $elevations = null): Route&MockObject
     {
         $route = $this->createMock(Route::class);
