@@ -378,8 +378,8 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             if (data.location) {
                 if (data.location.name) {
                     locationDetails.push(data.location.name);
-                } else if (data.location.lat && data.location.lng) {
-                    locationDetails.push(Math.abs(data.location.lat).toFixed(2) + ' °' + (data.location.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(data.location.lng).toFixed(2) + ' °' + (data.location.lng >= 0 ? 'W' : 'E'));
+                } else if (Number.isFinite(data.location.lat) && Number.isFinite(data.location.lng)) {
+                    locationDetails.push(Math.abs(data.location.lat).toFixed(2) + ' °' + (data.location.lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(data.location.lng).toFixed(2) + ' °' + (data.location.lng >= 0 ? 'E' : 'W'));
                 }
 
                 if (data.location.date && !isNaN(Date.parse(data.location.date))) {
