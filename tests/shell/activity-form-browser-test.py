@@ -33,7 +33,7 @@ FIXTURE = """
 <button type="button" class="weatherdata-button-remove">Remove</button>
 <button type="button" class="weatherdata-button-load">Load</button>
 <span class="weatherdata-loading-text hide"></span>
-<span class="weatherdata-none-text"></span>
+<div class="weatherdata-none-text hide"><p><em>No weather data present</em></p></div>
 </fieldset>
 <fieldset id="fieldset-splits">
 <ul class="splits"></ul>
@@ -99,6 +99,46 @@ try {
         equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
     }
     equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: no data available for this location/time');
+    const noWeatherMessage = $('.weatherdata-none-text p em')[0];
+    const checkPlaceholder = () => {
+        equal($('.weatherdata-none-text p em')[0] === noWeatherMessage, true);
+        equal($(noWeatherMessage).text(), 'No weather data present');
+    };
+    checkPlaceholder();
+    response = {empty: true, sources: [{source: 'openweathermap', reason: 'rate_limited'}]};
+    $('.weatherdata-button-load').trigger('click');
+    equal($('.weatherdata-diagnostics li').length, 1);
+    equal($('.weatherdata-diagnostics li').text(), 'OpenWeatherMap: query limit exceeded');
+    checkPlaceholder();
+
+    for (const emptyResponse of [{empty: true}, {empty: true, sources: []}]) {
+        response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
+        $('.weatherdata-button-load').trigger('click');
+        equal($('.weatherdata-diagnostics li').length, 1);
+        response = emptyResponse;
+        $('.weatherdata-button-load').trigger('click');
+        equal($('.weatherdata-diagnostics').length, 0);
+        equal($('.weatherdata-none-text').hasClass('hide'), false);
+        checkPlaceholder();
+    }
+
+    response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
+    $('.weatherdata-button-load').trigger('click');
+    equal($('.weatherdata-diagnostics li').length, 1);
+    networkFailure = true;
+    $('.weatherdata-button-load').trigger('click');
+    equal($('.weatherdata-diagnostics').length, 0);
+    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    checkPlaceholder();
+    networkFailure = false;
+
+    $('.weatherdata-button-load').trigger('click');
+    equal($('.weatherdata-diagnostics li').length, 1);
+    $('.weatherdata-button-remove').trigger('click');
+    equal($('.weatherdata-diagnostics').length, 0);
+    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    checkPlaceholder();
+
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     equal(timezone, window.expectedTimezone);
     const checkMidpoint = (date, time, duration, expected) => {
@@ -165,6 +205,8 @@ try {
     equal($('[data-weather-test]').length, 0);
     equal($('#activity_temperature').val(), '18');
     equal($('.weatherdata-source').hasClass('hide'), false);
+    equal($('.weatherdata-diagnostics').length, 0);
+    checkPlaceholder();
 
     for (const [location, expected] of [
         [{lat: 52.26, lng: 10.52}, '52.26 °N, 10.52 °E'],
@@ -193,6 +235,8 @@ try {
     $('.weatherdata-button-load').trigger('click');
     equal($('.weatherdata-source').hasClass('hide'), true);
     equal($('.weatherdata-button-edit').hasClass('hide'), false);
+    equal($('.weatherdata-diagnostics').length, 0);
+    checkPlaceholder();
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = String(error);
