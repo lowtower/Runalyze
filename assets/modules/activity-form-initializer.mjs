@@ -74,5 +74,6 @@ export function registerActivityFieldsetControls(root = document) {
 
         event.preventDefault();
         runalyze.toggleFieldset(legend, fieldset.id, false, legend.dataset.activityFieldsetToggle);
+        legend.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', String(!fieldset.classList.contains('collapsed')));
     });
 }
