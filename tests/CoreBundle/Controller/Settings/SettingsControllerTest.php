@@ -179,6 +179,92 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         ], 400];
     }
 
+    private function mapLayerToken(): string
+    {
+        $crawler = $this->Client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/settings/activity-view/map-layer', $crawler->filter('meta[name="runalyze-map-layer-url"]')->attr('content'));
+        $token = $crawler->filter('meta[name="runalyze-map-layer-token"]')->attr('content');
+        $this->assertNotNull($token);
+        $this->assertNotSame('', $token);
+
+        return $token;
+    }
+
+    public function testMapLayerRequiresAuthentication(): void
+    {
+        $this->Client->request('POST', '/settings/activity-view/map-layer', [
+            'value' => 'OpenStreetMap (de)',
+        ]);
+
+        $this->isSuccessful($this->Client->getResponse(), false);
+    }
+
+    public function testMapLayerPersistsValidSelections(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->mapLayerToken();
+
+        foreach (['OpenStreetMap (de)', 'MapboxOutdoor'] as $layer) {
+            $this->Client->request('POST', '/settings/activity-view/map-layer', [
+                'value' => $layer,
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(204, $this->Client);
+
+            $configuration = self::getContainer()->get(ConfRepository::class)
+                ->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER');
+            $this->assertNotNull($configuration);
+            $this->assertSame($layer, $configuration->getValue());
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    #[DataProvider('invalidMapLayerRequests')]
+    public function testMapLayerRejectsInvalidRequests(string $method, array $parameters, int $status): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->mapLayerToken();
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_LEAFLET_LAYER', 'OpenStreetMap');
+
+        $this->Client->request($method, '/settings/activity-view/map-layer', array_merge([
+            'value' => 'OpenStreetMap (de)',
+            '_token' => $token,
+        ], $parameters));
+
+        $this->assertStatusCode($status, $this->Client);
+        $this->assertSame('OpenStreetMap', $repository->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER')?->getValue());
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>, int}>
+     */
+    public static function invalidMapLayerRequests(): iterable
+    {
+        yield 'GET is not allowed' => ['GET', [], 405];
+        yield 'empty token' => ['POST', [
+            '_token' => '',
+        ], 403];
+        yield 'invalid token' => ['POST', [
+            '_token' => 'invalid',
+        ], 403];
+        yield 'empty layer' => ['POST', [
+            'value' => '',
+        ], 400];
+        yield 'unsafe layer' => ['POST', [
+            'value' => 'x");alert(1);//',
+        ], 400];
+        yield 'oversized layer' => ['POST', [
+            'value' => str_repeat('a', 65),
+        ], 400];
+        yield 'array layer' => ['POST', [
+            'value' => ['OpenStreetMap'],
+        ], 400];
+    }
+
     public function testSettingsAccountActionRequiresAuthentication(): void
     {
         $this->Client->request('GET', '/settings/account');
