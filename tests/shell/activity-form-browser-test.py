@@ -1,0 +1,116 @@
+"""Characterize the activity form in Chromium using the committed legacy bundle."""
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+FIXTURE = """
+<!doctype html><meta charset="utf-8">
+<form id="activity">
+<select id="activity_sport"><option value="1" data-energy="600" data-internal="1"
+ data-equipment-types="[]" data-speed="0" data-power="0" data-outside="1"
+ data-distances="1" data-privacy="0" data-activity-type="">Running</option></select>
+<select id="activity_type"><option value="">None</option></select>
+<input id="activity_time_date" value="2025-02-13">
+<input id="activity_time_time" value="10:00">
+<input id="activity_distance" value="10">
+<input name="distance-to-km-factor" value="1">
+<input id="activity_s" value="50:00">
+<input id="activity_kcal" name="activity[kcal]" value="">
+<input id="activity_pace"><span id="pace-unit"></span>
+<input id="activity_is_race" type="checkbox">
+<div class="only-race">Race</div>
+<fieldset id="fieldset-equipment"></fieldset>
+<fieldset id="fieldset-weather">
+<select id="activity_weatherid"><option value="1">Unknown</option></select>
+<input id="activity_weatherSource" name="activity[weatherSource]">
+<button type="button" class="weatherdata-button-load">Load</button>
+<span class="weatherdata-loading-text hide"></span>
+<span class="weatherdata-none-text"></span>
+</fieldset>
+<fieldset id="fieldset-splits">
+<ul class="splits"></ul>
+<div class="split-prototype">
+<div class="split-distance"><label>Distance</label><input></div>
+<div class="split-duration"><input></div>
+<div class="split-intensity"><select><option value="">Active</option><option value="R">Rest</option></select></div>
+<button type="button" class="split-copy">Copy</button>
+<button type="button" class="split-remove">Remove</button>
+</div>
+<button type="button" class="add-split">Add</button>
+<button type="button" class="sum-splits">Sum</button>
+</fieldset>
+</form>
+<pre id="result">pending</pre>
+"""
+
+SCRIPT = """
+try {
+    const $ = window.jQuery;
+    const equal = (actual, expected) => {
+        if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+    };
+    let request;
+    $.get = (url, callback) => {
+        request = url;
+        callback({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
+        return {fail() {}};
+    };
+    Runalyze.ActivityForm.init($('#activity'), {loadWeather: false});
+    equal($('#activity_pace').val(), '5:00');
+    equal($('#pace-unit').text(), '/km');
+    equal($('#activity_kcal').val(), '500');
+    $('#activity_s').val('1:00:00').trigger('change');
+    equal($('#activity_pace').val(), '6:00');
+    equal($('#activity_kcal').val(), '600');
+    $('#activity_is_race').prop('checked', true).trigger('change');
+    equal($('.only-race').css('display'), 'block');
+    $('#activity_is_race').prop('checked', false).trigger('change');
+    equal($('.only-race').css('display'), 'none');
+    $('.add-split').trigger('click');
+    $('.split-copy').trigger('click');
+    equal($('.splits li').length, 2);
+    equal($('.splits li:last .split-distance input').attr('name'), 'activity[splits][1][distance]');
+    $('.sum-splits').trigger('click');
+    equal($('#activity_distance').val(), '2.00');
+    equal($('#activity_s').val(), '00:12:00');
+    equal($('#activity_pace').val(), '6:00');
+    $('.splits li:first .split-remove').trigger('click');
+    equal($('.splits li').length, 1);
+    equal($('.splits li:first .split-distance input').attr('name'), 'activity[splits][0][distance]');
+    $('#activity_s').val('1:02:59');
+    $('.weatherdata-button-load').trigger('click');
+    equal(request, '_internal/service/weather?date=2025-2-13T10:31');
+    equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: no data available for this location/time');
+    document.getElementById('result').textContent = 'passed';
+} catch (error) {
+    document.getElementById('result').textContent = String(error);
+}
+"""
+
+
+def main():
+    browser = sys.argv[1]
+    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        page = directory / "activity.html"
+        page.write_text(
+            FIXTURE + f'<script src="{bundle}"></script><script>{SCRIPT}</script>',
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+             "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        if '<pre id="result">passed</pre>' not in completed.stdout:
+            raise AssertionError(completed.stdout + "\n" + completed.stderr)
+    print("Activity form browser characterization passed.")
+
+
+if __name__ == "__main__":
+    main()
