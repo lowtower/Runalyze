@@ -156,13 +156,27 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
     public static function invalidFieldVisibilityRequests(): iterable
     {
         yield 'GET is not allowed' => ['GET', [], 405];
-        yield 'empty token' => ['POST', ['_token' => ''], 403];
-        yield 'invalid token' => ['POST', ['_token' => 'invalid'], 403];
-        yield 'unknown key' => ['POST', ['key' => 'UNKNOWN'], 400];
-        yield 'invalid visibility' => ['POST', ['value' => '1'], 400];
-        yield 'empty visibility' => ['POST', ['value' => ''], 400];
-        yield 'array key' => ['POST', ['key' => ['SPORT']], 400];
-        yield 'array visibility' => ['POST', ['value' => ['false']], 400];
+        yield 'empty token' => ['POST', [
+            '_token' => '',
+        ], 403];
+        yield 'invalid token' => ['POST', [
+            '_token' => 'invalid',
+        ], 403];
+        yield 'unknown key' => ['POST', [
+            'key' => 'UNKNOWN',
+        ], 400];
+        yield 'invalid visibility' => ['POST', [
+            'value' => '1',
+        ], 400];
+        yield 'empty visibility' => ['POST', [
+            'value' => '',
+        ], 400];
+        yield 'array key' => ['POST', [
+            'key' => ['SPORT'],
+        ], 400];
+        yield 'array visibility' => ['POST', [
+            'value' => ['false'],
+        ], 400];
     }
 
     public function testSettingsAccountActionRequiresAuthentication(): void
