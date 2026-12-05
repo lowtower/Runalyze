@@ -1,4 +1,5 @@
 """Characterize the activity form in Chromium using the committed legacy bundle."""
+import os
 import subprocess
 import sys
 import tempfile
@@ -98,6 +99,58 @@ try {
         equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
     }
     equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: no data available for this location/time');
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    equal(timezone, window.expectedTimezone);
+    const checkMidpoint = (date, time, duration, expected) => {
+        $('#activity_time_date').val(date);
+        $('#activity_time_time').val(time);
+        $('#activity_s').val(duration);
+        $('.weatherdata-button-load').trigger('click');
+        equal(request, '_internal/service/weather?date=' + expected);
+    };
+    for (const [duration, expected] of [
+        ['120', '10:1'],
+        ['3:54,2', '10:1'],
+        ['3:54.2', '10:1'],
+        ['1:02:59', '10:31'],
+        ['1d 02:00:00', '23:0'],
+        ['27:00:00', '23:30'],
+        ['invalid', '10:0'],
+        ['-120', '10:0'],
+        ['1e20', '10:0'],
+        ['', '10:0']
+    ]) {
+        checkMidpoint('2025-02-13', '10:00', duration, '2025-2-13T' + expected);
+    }
+    checkMidpoint('2025-02-13', '23:50', '30:00', '2025-2-14T0:5');
+    checkMidpoint('2025-02-13', '10:00', '2d 02:00:00', '2025-2-14T11:0');
+
+    const transitions = {
+        UTC: [
+            ['2025-03-30', '01:45', '1:00:00', '2025-3-30T2:15'],
+            ['2025-10-26', '01:45', '4:00:00', '2025-10-26T3:45']
+        ],
+        'Europe/Berlin': [
+            ['2025-03-30', '01:45', '1:00:00', '2025-3-30T3:15'],
+            ['2025-10-26', '01:45', '4:00:00', '2025-10-26T2:45']
+        ],
+        'America/New_York': [
+            ['2025-03-09', '01:45', '1:00:00', '2025-3-9T3:15'],
+            ['2025-11-02', '00:45', '4:00:00', '2025-11-2T1:45']
+        ]
+    };
+    for (const scenario of transitions[timezone]) checkMidpoint(...scenario);
+
+    const formatDate = date => date.getFullYear() + '-' + (date.getMonth() + 1) +
+        '-' + date.getDate() + 'T' + date.getHours() + ':' + date.getMinutes();
+    $('#activity_time_date').val('invalid');
+    $('#activity_s').val('4:00:00');
+    const before = formatDate(new Date());
+    $('.weatherdata-button-load').trigger('click');
+    const after = formatDate(new Date());
+    equal([before, after].some(value => request === '_internal/service/weather?date=' + value), true);
+    checkMidpoint('2025-02-13', '10:00', '1:02:59', '2025-2-13T10:31');
+
     const markup = '<b data-weather-test>untrusted</b>';
     response = {empty: true, sources: [{source: markup, reason: markup}]};
     $('.weatherdata-button-load').trigger('click');
@@ -136,12 +189,13 @@ def main():
     browser = sys.argv[1]
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
     module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
-    for mode in ("legacy", "module"):
-        run(browser, bundle, module, mode)
-    print("Activity form browser characterization passed in both modes.")
+    for timezone in ("UTC", "Europe/Berlin", "America/New_York"):
+        for mode in ("legacy", "module"):
+            run(browser, bundle, module, mode, timezone)
+    print("Activity form browser characterization passed in both modes and three timezones.")
 
 
-def run(browser, bundle, module, mode):
+def run(browser, bundle, module, mode, timezone):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "activity.html"
@@ -151,7 +205,8 @@ def run(browser, bundle, module, mode):
             if mode == "module" else f"<script>{SCRIPT}</script>"
         )
         page.write_text(
-            FIXTURE + f'<script src="{bundle}"></script>' + setup,
+            FIXTURE + f'<script>window.expectedTimezone = "{timezone}";</script>'
+            + f'<script src="{bundle}"></script>' + setup,
             encoding="utf-8",
         )
         completed = subprocess.run(
@@ -159,9 +214,10 @@ def run(browser, bundle, module, mode):
              "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
              "--dump-dom", page.as_uri()],
             capture_output=True, text=True, timeout=60, check=True,
+            env={**os.environ, "TZ": timezone},
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError(timezone + " " + mode + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":
