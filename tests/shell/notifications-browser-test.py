@@ -1,4 +1,5 @@
 """Verify notifications in Chromium against the legacy adapter and ES module."""
+import json
 import subprocess
 import sys
 import tempfile
@@ -43,7 +44,9 @@ try {
         return $.Deferred().resolve().promise();
     };
     let poll;
+    let registrations = 0;
     window.ifvisible.onEvery = (interval, callback) => {
+        registrations++;
         equal(interval, 60);
         poll = callback;
     };
@@ -64,6 +67,8 @@ try {
     notifications.init();
     equal(typeof poll, 'function');
     equal(pollRequests, 1);
+    notifications.init();
+    equal(registrations, 1);
     poll();
     equal(pollRequests, 1);
     equal($('#new-notifications-menu .notification-message').length, 3);
@@ -116,7 +121,8 @@ def main():
     module = (ROOT / "assets/modules/notifications.mjs").as_uri()
     for mode in ("legacy", "module"):
         run(browser, bundle, module, mode)
-    print("Notification read requests and polling passed in Chromium in both modes.")
+    run_lifecycle(browser, bundle)
+    print("Notification read requests and polling passed in Chromium in both modes and Vite lifecycle.")
 
 
 def run(browser, bundle, module, mode):
@@ -147,6 +153,112 @@ window.notificationsUnderTest = createNotifications({
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
             raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+
+
+
+def run_lifecycle(browser, bundle):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    assert manifest["isProd"] is True
+    scripts = manifest["entryPoints"]["app"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
+    fixture = FIXTURE.replace(
+        '<div id="new-notifications-menu">',
+        '<div id="new-notifications-menu" data-notifications-since="1">'
+    ).replace(
+        '<div id="full-notifications-list">',
+        '<div id="full-notifications-list" data-notifications-list>'
+    ).replace('<pre id="result">', '<div id="container"></div><pre id="result">')
+
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        page = directory / "notifications-lifecycle.html"
+        page.write_text(
+            fixture + f'<script defer src="{bundle}"></script>' + tags + """<script>
+document.addEventListener('DOMContentLoaded', () => {
+    try {
+        const $ = window.jQuery;
+        const equal = (actual, expected) => {
+            if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+        };
+        let registrations = 0;
+        let polls = 0;
+        const writes = [];
+        const overlays = [];
+        window.ifvisible.onEvery = (interval, callback) => {
+            equal(interval, 60);
+            registrations++;
+        };
+        $.getJSON = (url, callback) => {
+            equal(url, '_internal/notifications?last_request=1');
+            polls++;
+            callback([{id: 11, link: '', text: 'New message', size: 'external', createdAt: 10}]);
+        };
+        $.ajax = settings => {
+            writes.push(settings);
+            return $.Deferred().resolve().promise();
+        };
+        Runalyze.Overlay.load = (url, options) => overlays.push(url);
+
+        const menu = $('#new-notifications-menu').detach();
+        const list = $('#full-notifications-list').detach();
+        const listMarkup = list[0].outerHTML;
+        Runalyze.init();
+        equal(registrations, 0);
+        equal(polls, 0);
+
+        menu.appendTo('body');
+        list.appendTo('#ajax');
+        Runalyze.reinit();
+        equal(registrations, 1);
+        equal(polls, 1);
+        equal(menu.find('.notification-message').length, 1);
+
+        Runalyze.reinit();
+        Runalyze.Notifications.init();
+        equal(registrations, 1);
+        equal(polls, 1);
+        equal(menu.find('.notification-message').length, 1);
+
+        list.find('[data-id="21"] a').trigger('click');
+        equal(overlays.join(','), '/activity/21');
+        equal(writes.length, 1);
+        equal(writes[0].url, '/subdir/_internal/notifications/read/21');
+        equal(writes[0].type, 'POST');
+        equal(writes[0].data._token, 'fixture-token');
+
+        $('#ajax').html(listMarkup);
+        Runalyze.reinit();
+        Runalyze.reinit();
+        $('#full-notifications-list [data-id="22"]').trigger('click');
+        equal(writes.length, 2);
+        equal(writes[1].url, '/subdir/_internal/notifications/read/22');
+        equal(registrations, 1);
+        equal(polls, 1);
+
+        $('#full-notifications-list .read-all-notifications-link').trigger('click');
+        equal(writes.length, 3);
+        equal(writes[2].url, '/subdir/_internal/notifications/read/all');
+        equal(menu.find('.notification-message').length, 0);
+        document.getElementById('result').textContent = 'passed';
+    } catch (error) {
+        document.getElementById('result').textContent = error.stack || String(error);
+    }
+});
+</script>""",
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+             "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        if '<pre id="result">passed</pre>' not in completed.stdout:
+            raise AssertionError("vite-lifecycle\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":
