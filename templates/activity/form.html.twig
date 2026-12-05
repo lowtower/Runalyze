@@ -40,6 +40,8 @@
             'data-activity-form-calculate-calories': form_config.isComputingEnergyActivated() ? 'true' : 'false',
             'data-activity-form-load-weather': form_config.isAutomaticWeatherForecastActivated() ? 'true' : 'false',
             'data-activity-form-multi-id': isMulti ? activity_id : '',
+            'data-activity-form-visibility-url': path('settings-activity-form-field-visibility'),
+            'data-activity-form-visibility-token': csrf_token('activity-form-field-visibility'),
             'data-activity-form-save-label': 'Save'|trans,
             'data-activity-form-continue-label': isMulti ? 'Save and continue'|trans : ''
         }}) }}
