@@ -108,19 +108,35 @@ docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan-pl
 
 The CI step is required and publishes `phpstan-plugins-level-6-inventory` on success or failure. Existing required checks, including production level 5, remain unchanged. The initial inventory contained four findings and zero global errors ([CI run 47519381168](https://github.com/lowtower/Runalyze/actions/runs/47519381168)). All four were resolved by precise monthly statistics array and covariant InputBag PHPDocs, consistent with the existing StatisticsFilterFactory. [CI run 47520583030](https://github.com/lowtower/Runalyze/actions/runs/47520583030) confirmed zero findings and zero global errors, with successful PHPUnit, coverage, Rector, ECS and dependency audit checks. Existing tests and the production baseline remain unchanged.
 
+## Level 7 inventory of clean scopes
+
+PR #567 completed the required baseline-free level 6 checks for the eight previously selected directories. Defer the level 6 cleanup of legacy `inc/` and keep its existing global level 5 coverage. Inventory these clean scopes at level 7 independently of the legacy cleanup; do not raise the global minimum yet. Other first-party entry points remain a separate inventory task.
+
+Each level 7 configuration includes its corresponding baseline-free level 6 configuration and overrides only the level. The test scope retains the compiled test container; production scopes retain the development container. `bin/console` remains explicitly included. The five CI steps are diagnostic and publish separate JSON artifacts on success or failure. Existing level 5 and level 6 checks remain required.
+
+```sh
+docker compose exec -T app composer analyse:src:level7 -- --error-format=table -v
+docker compose exec -T app composer analyse:tests:level7 -- --error-format=table -v
+docker compose exec -T app composer analyse:small-scopes:level7 -- --error-format=table -v
+docker compose exec -T app composer analyse:migrations:level7 -- --error-format=table -v
+docker compose exec -T app composer analyse:plugins:level7 -- --error-format=table -v
+```
+
+For machine-readable output, warm the corresponding container separately and use `vendor/bin/phpstan analyse --configuration=phpstan-<scope>-level-7.neon --error-format=json --no-progress`. CI artifacts are named `phpstan-<scope>-level-7-inventory`. Record file findings by identifier and directory, separate global analysis errors from source findings, and prioritize cleanup only after confirming the inventory. Promote individual clean scopes to required checks after validation.
+
 Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. A scoped configuration must not inherit unrelated baseline entries without accounting for unmatched diagnostics. Keep the existing global check active. Raise the global minimum only once all scopes pass the next level.
 
-| Scope | Level 5 required now | Level 6 | Levels 7–10 |
-| --- | --- | --- | --- |
-| bin/ | Yes | Required | Not assessed |
-| config/ | Yes | Required | Not assessed |
-| inc/ | Yes | Not assessed | Not assessed |
-| lib/ | Yes | Required | Not assessed |
-| plugins/ | Yes | Required | Not assessed |
-| public/ | Yes | Required | Not assessed |
-| src/ | Yes | Required | Not assessed |
-| tests/ | Yes | Required | Not assessed |
-| migrations/ | Covered by required level 6 | Required | Not assessed |
-| Other first-party PHP entry points | Inventory required | Not assessed | Not assessed |
+| Scope | Level 5 required now | Level 6 | Level 7 | Levels 8–10 |
+| --- | --- | --- | --- | --- |
+| bin/ | Yes | Required | Diagnostic inventory | Not assessed |
+| config/ | Yes | Required | Diagnostic inventory | Not assessed |
+| inc/ | Yes | Deferred | Deferred | Not assessed |
+| lib/ | Yes | Required | Diagnostic inventory | Not assessed |
+| plugins/ | Yes | Required | Diagnostic inventory | Not assessed |
+| public/ | Yes | Required | Diagnostic inventory | Not assessed |
+| src/ | Yes | Required | Diagnostic inventory | Not assessed |
+| tests/ | Yes | Required | Diagnostic inventory | Not assessed |
+| migrations/ | Covered by required level 6 | Required | Diagnostic inventory | Not assessed |
+| Other first-party PHP entry points | Inventory required | Not assessed | Not assessed | Not assessed |
 
 Do not add blanket ignores, regenerate the baseline to hide defects, or weaken assertions. Each increment should pass PHPUnit, Rector, ECS and the applicable PHPStan checks. Update this inventory as checks become required; the table records configured scope, not independently verified passing results.
