@@ -53,6 +53,9 @@ final class ResourceValueConversionTest extends TestCase
         $this->assertEquals($expected, $type->convertToPHPValue($storedValue, $this->platform));
     }
 
+    /**
+     * @return iterable<string, array{GeohashArray::GEOHASH_ARRAY|PipeDelimitedArray::PIPE_ARRAY|PipeDelimitedArrayString::PIPE_ARRAY, string, list<int|float|string|null>}>
+     */
     public static function storedValues(): iterable
     {
         yield 'geohashes' => [
@@ -79,6 +82,9 @@ final class ResourceValueConversionTest extends TestCase
         $this->assertNull($type->convertToPHPValue($this->createStream(''), $this->platform));
     }
 
+    /**
+     * @return iterable<string, array{GeohashArray::GEOHASH_ARRAY|PipeDelimitedArray::PIPE_ARRAY|PipeDelimitedArrayString::PIPE_ARRAY}>
+     */
     public static function typeNames(): iterable
     {
         yield 'geohashes' => [GeohashArray::GEOHASH_ARRAY];
