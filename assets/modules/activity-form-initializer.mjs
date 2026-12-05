@@ -56,3 +56,23 @@ export function registerActivityFormLifecycle() {
     document.addEventListener('runalyze:before-load-hooks', initialize);
     initialize();
 }
+
+export function registerActivityFieldsetControls(root = document) {
+    root.addEventListener('click', event => {
+        const legend = event.target instanceof Element
+            ? event.target.closest('legend[data-activity-fieldset-toggle]')
+            : null;
+        const fieldset = legend?.parentElement;
+        if (!fieldset?.matches('fieldset[id]') || !fieldset.closest('#activity[data-activity-form]')) {
+            return;
+        }
+
+        const runalyze = globalThis.Runalyze;
+        if (typeof runalyze?.toggleFieldset !== 'function') {
+            return;
+        }
+
+        event.preventDefault();
+        runalyze.toggleFieldset(legend, fieldset.id, false, legend.dataset.activityFieldsetToggle);
+    });
+}
