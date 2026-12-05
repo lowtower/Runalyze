@@ -1,4 +1,4 @@
-"""Verify notification read requests in Chromium against the legacy bundle."""
+"""Verify notifications in Chromium against the legacy adapter and ES module."""
 import subprocess
 import sys
 import tempfile
@@ -42,9 +42,15 @@ try {
         requests.push(settings);
         return $.Deferred().resolve().promise();
     };
-    window.ifvisible.onEvery = () => {};
+    let poll;
+    window.ifvisible.onEvery = (interval, callback) => {
+        equal(interval, 60);
+        poll = callback;
+    };
     Runalyze.Overlay.load = (url, options) => overlays.push({url, size: options.size});
+    let pollRequests = 0;
     $.getJSON = (url, callback) => {
+        pollRequests++;
         equal(url, '_internal/notifications?last_request=1');
         callback([
             {id: 11, link: '/activity/11', text: 'Internal', size: 'small', createdAt: 10},
@@ -52,8 +58,14 @@ try {
             {id: 13, link: '', text: 'Another', size: 'external', createdAt: 10}
         ]);
     };
-    Runalyze.Notifications.setLastRequestTime(1);
-    Runalyze.Notifications.init();
+    const notifications = window.notificationsUnderTest || Runalyze.Notifications;
+    equal(Object.keys(notifications).sort().join(','), 'bindToList,init,setLastRequestTime');
+    notifications.setLastRequestTime(1);
+    notifications.init();
+    equal(typeof poll, 'function');
+    equal(pollRequests, 1);
+    poll();
+    equal(pollRequests, 1);
     equal($('#new-notifications-menu .notification-message').length, 3);
     const menuItem = id => $('#new-notifications-menu .notification-message').filter(function () {
         return $(this).data('id') === id;
@@ -81,7 +93,7 @@ try {
     equal(requests.length, 2);
     token.attr('content', 'fixture-token');
 
-    Runalyze.Notifications.bindToList('#full-notifications-list');
+    notifications.bindToList('#full-notifications-list');
     $('#full-notifications-list [data-id="21"] a').trigger('click');
     check(2, '21');
     equal(overlays[1].url, '/activity/21');
@@ -101,10 +113,32 @@ try {
 def main():
     browser = sys.argv[1]
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    module = (ROOT / "assets/modules/notifications.mjs").as_uri()
+    for mode in ("legacy", "module"):
+        run(browser, bundle, module, mode)
+    print("Notification read requests and polling passed in Chromium in both modes.")
+
+
+def run(browser, bundle, module, mode):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "notifications.html"
-        page.write_text(FIXTURE + f'<script src="{bundle}"></script><script>{SCRIPT}</script>', encoding="utf-8")
+        setup = (
+            f'<script type="module">import {{ createNotifications }} from "{module}";'
+            + ("""
+window.notificationsUnderTest = createNotifications({
+    $: window.jQuery,
+    overlay: window.Runalyze.Overlay,
+    document: window.document,
+    onEvery: (interval, callback) => window.ifvisible.onEvery(interval, callback),
+    now: () => Date.now(),
+    getNotification: () => window.Notification,
+    schedule: (callback, delay) => window.setTimeout(callback, delay)
+});
+""" if mode == "module" else "")
+            + f'{SCRIPT}</script>'
+        )
+        page.write_text(FIXTURE + f'<script src="{bundle}"></script>' + setup, encoding="utf-8")
         completed = subprocess.run(
             [browser, "--headless", "--disable-gpu", "--no-sandbox",
              "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
@@ -112,8 +146,7 @@ def main():
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(completed.stdout + "\n" + completed.stderr)
-    print("Notification read requests passed in Chromium.")
+            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":
