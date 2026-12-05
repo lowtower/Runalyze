@@ -145,7 +145,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
-        $this->assertStringContainsString('Runalyze.ActivityForm.init', $this->responseContent());
+        $this->assertStringContainsString('Runalyze.initializeActivityForm()', $this->responseContent());
     }
 
     public function testUploadActionWithoutFileOrFilesParameterShowsTheUploadForm(): void
@@ -171,7 +171,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
         $this->assertStringContainsString('>Form</a>', $this->responseContent());
-        $this->assertStringContainsString('isNew: true', $this->responseContent());
+        $this->assertStringContainsString('data-activity-form-is-new="true"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-sports"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-equipment"', $this->responseContent());
     }
@@ -186,7 +186,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
-        $this->assertStringContainsString('isNew: true', $this->responseContent());
+        $this->assertStringContainsString('data-activity-form-is-new="true"', $this->responseContent());
     }
 
     public function testUploadActionRejectsFileNamesWithPathTraversal(): void
@@ -217,7 +217,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
-        $this->assertStringContainsString('isNew: true', $this->responseContent());
+        $this->assertStringContainsString('data-activity-form-is-new="true"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-general"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-notes"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-weather"', $this->responseContent());
