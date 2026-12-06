@@ -127,3 +127,17 @@ test('maps categorical training-time bars without escaping series names or dropp
     assert.deepEqual(options.series[0].data, [[0, 2], [1, 0]]);
     assert.equal(options.series[1].name, 'Ride & <Hill>');
 });
+
+test('maps freezing thresholds and arbitrary time ranges', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'time' }, yAxes: [{}],
+        series: [{
+            name: 'Temperature', data: [[0, 32]],
+            markings: [{ axis: 'y', from: 32 }, { axis: 'y', from: -146.2, to: 32 },
+                { axis: 'x', from: 1000, to: 2000, color: '#eee' }]
+        }]
+    });
+    assert.equal(options.series[0].markLine.data[0].yAxis, 32);
+    assert.equal(options.series[0].markArea.data[0][0].yAxis, -146.2);
+    assert.equal(options.series[0].markArea.data[1][1].xAxis, 2000);
+});
