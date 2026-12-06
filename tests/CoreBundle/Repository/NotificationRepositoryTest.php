@@ -78,6 +78,29 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
         $this->assertCount(0, $this->NotificationRepository->findAllSince(35, $this->Account));
     }
 
+    public function testUnreadPollingIncludesLateNotificationsWithOlderAndEqualTimestamps(): void
+    {
+        $firstId = $this->insertMessageFor($this->Account, 20);
+        $readId = $this->insertMessageFor($this->Account, 10);
+        $this->insertMessageFor($this->getEmptyAccount(), 20);
+        $this->NotificationRepository->markAsRead($this->NotificationRepository->find($readId));
+
+        $this->assertSame([$firstId], array_map(
+            static fn (Notification $notification): ?int => $notification->getId(),
+            $this->NotificationRepository->findAllSince(1, $this->Account)
+        ));
+
+        $olderId = $this->insertMessageFor($this->Account, 10);
+        $sameTimeId = $this->insertMessageFor($this->Account, 20);
+
+        $ids = array_map(
+            static fn (Notification $notification): ?int => $notification->getId(),
+            $this->NotificationRepository->findAllSince(1, $this->Account)
+        );
+
+        $this->assertEqualsCanonicalizing([$firstId, $olderId, $sameTimeId], $ids);
+    }
+
     public function testMarkSingleNotificationAsRead(): void
     {
         $idRead = $this->insertMessageFor($this->Account);

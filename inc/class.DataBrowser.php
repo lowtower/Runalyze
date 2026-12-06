@@ -404,12 +404,12 @@ class DataBrowser
         }
 
         if (! $this->isShared) {
-            return Ajax::trainingLinkAsOnclick($id);
+            return Ajax::trainingLinkAttributes($id);
         }
 
         $url = $context->publicActivityUrl();
 
-        return $url === null ? '' : Ajax::trainingLinkAsOnclick($id, $url);
+        return $url === null ? '' : Ajax::trainingLinkAttributes($id, $url);
     }
 
     private function calendarLocaleJson(): string

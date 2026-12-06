@@ -1,5 +1,5 @@
 {% macro pager(selector, reinit) %}
-    <div id="pager" class="pager c">
+    <div id="pager" class="pager c" data-runalyze-tablesorter-target="{{ selector }}">
         <form>
             <span class="link first">|&laquo; {% trans %}Start{% endtrans %}</span>
             <span class="link prev">&laquo; {% trans %}previous{% endtrans %}</span>
@@ -16,9 +16,4 @@
             </select>
         </form>
     </div>
-    <script>
-        (function($){$(document).ready(function(){
-            $("{{ selector }}").tablesorterWithPager({% if reinit %}'true'{% endif %});
-        });})(jQuery);
-    </script>
 {% endmacro %}
