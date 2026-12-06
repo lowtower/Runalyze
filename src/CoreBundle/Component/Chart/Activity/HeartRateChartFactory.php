@@ -77,18 +77,28 @@ final readonly class HeartRateChartFactory
 
         unset($value);
 
+        if ($last === null) {
+            return null;
+        }
+
         $trackdata->set(Trackdata::HEARTRATE, $data);
         $collector = new DataCollector($trackdata, Trackdata::HEARTRATE);
         $points = $this->trackData->points($collector);
-        $percentage = ! $unit->isBPM() && $maximum !== null && $maximum > 0;
-        $reserve = $percentage && $unit->isHRreserve() && $resting !== null && $resting > 0 && $resting < $maximum;
-        $offset = $reserve ? $resting : 0;
-        $factor = $percentage ? 100 / ($maximum - $offset) : 1.0;
+        $percentage = false;
+        $offset = 0;
+        $factor = 1.0;
+
+        if (! $unit->isBPM() && $maximum !== null && $maximum > 0) {
+            $percentage = true;
+            if ($unit->isHRreserve() && $resting !== null && $resting > 0 && $resting < $maximum) {
+                $offset = $resting;
+            }
+
+            $factor = 100 / ($maximum - $offset);
+        }
 
         foreach ($points as &$point) {
-            if ($point[1] !== null) {
-                $point[1] = ((int) $point[1] - $offset) * $factor;
-            }
+            $point[1] = $point[1] !== null && $point[1] > 0 ? ((int) $point[1] - $offset) * $factor : null;
         }
 
         unset($point);

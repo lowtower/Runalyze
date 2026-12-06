@@ -6,7 +6,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Factory;
+use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
@@ -213,6 +215,51 @@ final class TrainingViewTest extends DatabaseTestCase
         } finally {
             $unit->setFromString($previousUnit);
             $precision->setFromString($previousPrecision);
+        }
+    }
+
+    public function testTrainingViewUsesDeclarativeHeartRateChartWithDatabaseMeasurements(): void
+    {
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?')
+            ->execute([135, 170, self::TRAINING_ID]);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `heartrate`) VALUES (?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '100|120|0|170']);
+
+        $unit = Configuration::General()->heartRateUnit();
+        $previousUnit = $unit->valueAsString();
+        $precision = Configuration::ActivityView()->plotPrecision();
+        $previousPrecision = $precision->valueAsString();
+        $mode = Configuration::ActivityView()->plotMode();
+        $previousMode = $mode->valueAsString();
+
+        try {
+            $unit->setFromString(HeartRateUnit::BPM);
+            $precision->setFromString('200points');
+            $mode->setFromString(ActivityPlotMode::SEPERATED);
+
+            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+            foreach ($data['sections'] as $section) {
+                foreach ($section['rows'] as $row) {
+                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                        if (($tab['plot']['css_id'] ?? null) === 'heartrate_' . self::TRAINING_ID) {
+                            $this->assertArrayNotHasKey('js', $tab['plot']);
+                            $spec = json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                            $this->assertSame([[600000, 120.0], [1200000, 120.0], [1800000, 170.0]], $spec['series'][0]['data']);
+                            $this->assertSame('bpm', $spec['yAxes'][0]['formatter']['unit']);
+                            $this->assertSame('avg: 135 bpm', $spec['series'][0]['annotations'][0]['text']);
+                            $this->assertTrue($spec['selection']);
+
+                            return;
+                        }
+                    }
+                }
+            }
+
+            $this->fail('The declarative heart rate chart is missing.');
+        } finally {
+            $unit->setFromString($previousUnit);
+            $precision->setFromString($previousPrecision);
+            $mode->setFromString($previousMode);
         }
     }
 
