@@ -580,7 +580,40 @@ function checkAnalysisCharts() {
     }
 }
 
+
+function checkClimbProfile() {
+    const element = document.createElement('div');
+    element.innerHTML = '<div id="hill-score-elevation-plot"></div><div id="hill-score-progress"><span class="inset"></span></div>'
+        + '<div id="hill-score-hilly-or-not"></div><table><tbody id="climb-table"></tbody></table>';
+    document.body.append(element);
+    try {
+        window.Runalyze.ClimbScoreView({
+            distance: [0, 0.125, 0.25, 0.375, 0.5, 0.625],
+            elevation: [0.1, 0.1, 0.125, 0.15, 0.175, 0.2],
+            time: [0, 10, 25, 45, 70, 100]
+        }, {
+            transformer: { distance: value => value * 0.621371192, elevation: value => value * 3280.84, pace: value => value },
+            formatter: { distance: value => value.toFixed(2) + ' mi', elevation: value => value.toFixed(0) + ' ft', pace: value => value.toFixed(0) }
+        }, 'Error');
+        const row = element.querySelector('tr.climb-details');
+        assert(row, 'Missing climb details');
+        equal(row.cells[6].textContent, '1:00');
+        assert(element.querySelector('#hill-score-elevation-plot svg .climb'), 'Missing climb overlay');
+        window.jQuery(row).trigger('mouseover');
+        assert(element.querySelector('#hill-score-elevation-plot svg .climb.hover'), 'Missing climb hover');
+        window.jQuery(row).trigger('mouseout');
+        window.jQuery(row).trigger('click');
+        assert(element.querySelector('tr.climb-profile svg'), 'Missing expanded climb profile');
+        assert(element.querySelector('tr.climb-profile svg path.area'), 'Missing colored gradient segment');
+        window.jQuery(row).trigger('click');
+        assert(!element.querySelector('#hill-score-elevation-plot svg .climb.clicked'), 'Climb selection did not close');
+    } finally {
+        element.remove();
+    }
+}
+
 try {
+    checkClimbProfile();
     checkAnalysisCharts();
     checkCompositePaceChart();
     checkExplicitPaceTicks();

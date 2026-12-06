@@ -1,17 +1,21 @@
 import { radialProgress } from '../../modules/feature-widgets.mjs';
+import { secondsToString } from '../../modules/common.mjs';
+import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../modules/charts/climb-profile.mjs';
 
 window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
     var $plot = $("#hill-score-elevation-plot");
-    var data = [], untransformedData = [];
-
-    for (var i = 1; i < stream.distance.length - 1; ++i) {
-        untransformedData.push([stream.distance[i], stream.elevation[i] * 1000]);
-        data.push([
-            unitSystem.transformer.distance(stream.distance[i]),
-            unitSystem.transformer.elevation(stream.elevation[i])
-        ]);
+    const showError = element => {
+        element.empty().append($('<p class="text">').append($('<em>').text(errorMessage))).removeClass('loading');
+    };
+    let profile;
+    try {
+        profile = prepareClimbProfile(stream, unitSystem.transformer.distance, unitSystem.transformer.elevation);
+    } catch (error) {
+        console.error(error);
+        showError($plot);
+        return;
     }
-
+    const { raw: untransformedData, display: data, times } = profile;
     var score = ClimbScore(untransformedData);
     var hillScore = score.totalScore.weightedSumClimbs;
 
@@ -38,17 +42,17 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
             width = 690 - margin.left - margin.right;
 
         $.each(score.climbs, function (i, climb) {
-            score.climbs[i].duration = stream.time[score.climbs[i].indexEnd] - stream.time[score.climbs[i].indexStart];
+            climb.duration = climbDuration(times, climb);
 
             $('<tr class="climb-details">' +
-                '<td>' + unitSystem.formatter.distance(climb.distanceStart) + '</td>' +
-                '<td>' + unitSystem.formatter.elevation(climb.elevation) + '</td>' +
-                '<td>' + unitSystem.formatter.distance(climb.distance) + '</td>' +
+                '<td>' + unitSystem.formatter.distance(unitSystem.transformer.distance(climb.distanceStart)) + '</td>' +
+                '<td>' + unitSystem.formatter.elevation(unitSystem.transformer.elevation(climb.elevation / 1000)) + '</td>' +
+                '<td>' + unitSystem.formatter.distance(unitSystem.transformer.distance(climb.distance)) + '</td>' +
                 '<td>' + climb.gradient.toFixed(1) + ' &#37;</td>' +
                 '<td class="c">' + climb.category + '</td>' +
                 '<td>' + climb.scoreFietsSum.toFixed(1) + '</td>' +
-                '<td>' + d3.utcFormat(climb.duration >= 3600 ? '%-H:%M:%S' : '%-M:%S')(climb.duration*1000) + '</td>' +
-                '<td>' + unitSystem.formatter.pace(unitSystem.transformer.pace(climb.duration / climb.distance)) + '</td>' +
+                '<td>' + (climb.duration === null ? '-' : secondsToString(climb.duration, true)) + '</td>' +
+                '<td>' + (climb.duration === null ? '-' : unitSystem.formatter.pace(unitSystem.transformer.pace(climb.duration / climb.distance))) + '</td>' +
                 '<td>' + unitSystem.formatter.elevation(Math.round(climb.elevation / (climb.duration/3600))) + '/h</td>' +
                 '</tr>')
                 .appendTo($table)
@@ -77,10 +81,10 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                             '</td></tr>').insertAfter($(this));
 
                         try {
-                            var climbData = data.slice(climb.indexStart, climb.indexEnd + 1).map(function(v){ return [v[0] - data[climb.indexStart][0], v[1]]; }),
-                                segWidth = Math.max(0.1, Math.ceil(climbData[climbData.length - 1][0] / 2) / 10),
-                                numSegs = Math.ceil(climbData[climbData.length - 1][0] / segWidth),
-                                segStart = NaN, segEnd = 0, segGrade = NaN, segAlpha = NaN, segData = [];
+                            const climbData = data.slice(climb.indexStart, climb.indexEnd + 1)
+                                .map(point => [point[0] - data[climb.indexStart][0], point[1]]);
+                            const segments = climbProfileSegments(
+                                untransformedData.slice(climb.indexStart, climb.indexEnd + 1), climbData);
 
                             var climbPlot = d3.runalyzeplot(climbData).size(690, 200);
                             climbPlot.yValue = function(d) { return d[1]; };
@@ -88,7 +92,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                             var yDomainClimb = [d3.min(climbData, climbPlot.yValue), d3.max(climbData, climbPlot.yValue)],
                                 h = climbPlot.height();
 
-                            climbPlot.yScale = d3.scaleLinear().range([plot.height(), 0]).domain([yDomainClimb[0] - 0.1*(yDomainClimb[1]-yDomainClimb[0]), yDomainClimb[1]]).nice();
+                            climbPlot.yScale = d3.scaleLinear().range([h, 0]).domain([yDomainClimb[0] - 0.1*(yDomainClimb[1]-yDomainClimb[0]), yDomainClimb[1]]).nice();
                             climbPlot.select("#hill-score-climb-profile-"+i);
 
                             climbPlot.xAxis.tickFormat(unitSystem.formatter.distance);
@@ -97,23 +101,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                             climbPlot.drawAxes();
                             climbPlot.drawYGrid(6);
 
-                            for (var seg = 0; seg < numSegs; ++seg) {
-                                if (segStart !== segEnd) {
-                                    segStart = segEnd;
-                                }
-
-                                while (climbData[segEnd][0] < (seg + 1) * segWidth && segEnd < climbData.length - 1) {
-                                    ++segEnd;
-                                }
-
-                                if (segStart === segEnd) {
-                                    continue;
-                                }
-
-                                segData = climbData.slice(segStart, segEnd + 1);
-                                segGrade = (climbData[segEnd][1] - climbData[segStart][1]) / (climbData[segEnd][0] - climbData[segStart][0]) / 10;
-                                segAlpha = Math.min(1.0, Math.max(0.1, 0.1 + segGrade / 20)).toFixed(2);
-
+                            for (const { points: segData, grade: segGrade, alpha: segAlpha, showLabel } of segments) {
                                 climbPlot.plotArea().append("path")
                                     .datum(segData)
                                     .attr("class", "area")
@@ -127,7 +115,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                                     .attr("stroke-width", "2px")
                                     .attr("d", d3.line().x(climbPlot.xMap).y(climbPlot.yMap)(segData));
 
-                                if (seg < numSegs - 1 || segData[segData.length-1][0] - segData[0][0] > 0.8*segWidth) {
+                                if (showLabel) {
                                     climbPlot.plotArea().append("text")
                                         .attr("class", "c")
                                         .attr("x", climbPlot.xMap([(segData[segData.length-1][0] + segData[0][0])/2, 0]))
@@ -138,7 +126,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                         } catch (e) {
                             console.log(e);
 
-                            $('#hill-score-climb-profile-'+i).html('<p class="text"><em>' + errorMessage + '</em></p>');
+                            showError($('#hill-score-climb-profile-'+i));
                         } finally {
                             $('#hill-score-climb-profile-'+i).removeClass('loading');
                         }
@@ -167,10 +155,10 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
 
         $.each(score.climbs, function (i, c) {
             var g = climbArea.append("g").attr("class", "climb"),
-                x0 = plot.xMap([c.distanceStart, 0]),
-                y0 = plot.yMap([0, c.altitudeTop - c.elevation]),
-                x = plot.xMap([c.distanceStart + c.distance, 0]),
-                y = plot.yMap([0, c.altitudeTop]),
+                x0 = plot.xMap(data[c.indexStart]),
+                y0 = plot.yMap(data[c.indexStart]),
+                x = plot.xMap(data[c.indexEnd]),
+                y = plot.yMap(data[c.indexEnd]),
                 h = plot.height(),
                 b = g.append("g").attr("class", "climb-badge")
                     .attr("transform", "translate(" + x + "," + (y - 10) + ")");
@@ -191,7 +179,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
     } catch (e) {
         console.log(e);
 
-        $plot.html('<p class="text"><em>' + errorMessage + '</em></p>');
+        showError($plot);
     } finally {
         $plot.removeClass('loading');
     }

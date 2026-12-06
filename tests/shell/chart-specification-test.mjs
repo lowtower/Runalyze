@@ -5,6 +5,7 @@ import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/ch
 import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
 import regression from '../../public/vendor/regression-js/build/regression.min.js';
+import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -479,4 +480,29 @@ test('trend analysis handles empty, constant, undersampled and singular data wit
     const singular = createTrendSpecification(values, range, {}, trendLabels, () => ({ equation: [NaN, 0, 0, 0, 0] }));
     assert.equal(singular.series.length, 1);
     assert.throws(() => createTrendSpecification(values, { from: 60, to: 0 }, {}, trendLabels, regression), RangeError);
+});
+
+test('climb profile keeps trimmed samples and durations aligned with the scoring indices', () => {
+    const stream = { distance: [0, 0.1, 0.2, 0.3, 0.4], elevation: [0.1, 0.11, 0.12, 0.14, 0.15], time: [0, 10, 25, 50, 90] };
+    const profile = prepareClimbProfile(stream, value => value, value => value * 1000);
+    assert.deepEqual(profile.raw, [[0.1, 110], [0.2, 120], [0.3, 140]]);
+    assert.deepEqual(profile.display, profile.raw);
+    assert.equal(climbDuration(profile.times, { indexStart: 0, indexEnd: 2 }), 40);
+    assert.equal(climbDuration(profile.times, { indexStart: 0, indexEnd: 0 }), null);
+    assert.equal(climbDuration(profile.times, { indexStart: 0, indexEnd: 10 }), null);
+    assert.throws(() => prepareClimbProfile({ ...stream, time: [] }, Number, Number), TypeError);
+    assert.throws(() => prepareClimbProfile({ ...stream, distance: [0, 0.3, 0.2, 0.4, 0.5] }, Number, Number), RangeError);
+});
+
+test('climb segment gradients and color weights are independent of display units', () => {
+    const raw = [[0, 100], [0.125, 110], [0.25, 135], [0.375, 130]];
+    const imperial = raw.map(([distance, elevation]) => [distance * 0.621371192, elevation * 3.28084]);
+    const metricSegments = climbProfileSegments(raw, raw);
+    const imperialSegments = climbProfileSegments(raw, imperial);
+    assert.deepEqual(metricSegments.map(segment => segment.grade), [8, 20, -4]);
+    assert.deepEqual(metricSegments.map(segment => segment.alpha), [0.5, 1, 0.1]);
+    assert.deepEqual(imperialSegments.map(segment => [segment.grade, segment.alpha, segment.showLabel]),
+        metricSegments.map(segment => [segment.grade, segment.alpha, segment.showLabel]));
+    assert.deepEqual(imperialSegments[1].points, imperial.slice(1, 3));
+    assert.deepEqual(climbProfileSegments([[0, 100], [0, 110]], [[0, 100], [0, 110]]), []);
 });
