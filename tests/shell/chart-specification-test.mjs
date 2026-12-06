@@ -7,6 +7,8 @@ import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs'
 import regression from '../../public/vendor/regression-js/build/regression.min.js';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
 import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
+import { prepareRaceResults, prepareAgeStandards, filterRaceResults, bestRacePerDistance, closestRaceDistance } from '../../assets/modules/charts/race-performance-data.mjs';
+import { createRacePerformanceInitializer } from '../../assets/modules/charts/race-performance-lifecycle.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -546,4 +548,66 @@ test('climb initializer mounts each declarative element once and handles newly i
     assert.deepEqual(calls[0][0], { distance: [0, 1], time: [0, 60], elevation: [0.1, 0.2] });
     assert.equal(calls[0][3], first);
     assert.equal(calls[1][3], second);
+});
+
+const raceOptions = { sportId: 1, mainDistances: [0.4, 5, 10], ageStandardTimes: [60, 1200, 2500],
+    ageStandardVO2max: [99, 50, null], ageStandardLabel: 'Age standard' };
+const raceResult = (distance, duration, extra = {}) => ({
+    sport_id: 1, date: '2025-01-01T10:00:00Z', distance, duration,
+    age_grade: 0.75, vo2max_by_time: 42, name: 'Race', ...extra
+});
+
+test('race preparation excludes fun races, other sports and invalid log coordinates, retaining official PB ties', () => {
+    const races = prepareRaceResults([
+        raceResult(5, 1300), raceResult(5, 1200), raceResult(5, 1200),
+        raceResult(4.999, 1100), raceResult(0.4, 60), raceResult(0, 100),
+        raceResult(5, 0), raceResult(10, null), raceResult(5, 1000, { is_fun: true }),
+        raceResult(5, 1000, { sport_id: 2 })
+    ], 1, raceOptions.mainDistances);
+    assert.deepEqual(races.map(race => race.distance), [0.4, 4.999, 5, 5, 5]);
+    assert.deepEqual(races.map(race => race.isPb), [true, false, true, true, false]);
+    assert.equal(races[2].pace, 240);
+    assert.equal(bestRacePerDistance(races)[1].duration, 1100);
+    assert.equal(closestRaceDistance(4.8, [0.4, 5, 10]), 5);
+    assert.equal(closestRaceDistance(1, []), undefined);
+});
+
+test('race modes respect missing age grades, minimum VO2max distance, official standards and PB filter', () => {
+    const standards = prepareAgeStandards(raceOptions);
+    const races = prepareRaceResults([
+        raceResult(0.4, 60), raceResult(5, 1200, { age_grade: null }),
+        raceResult(5, 1300), raceResult(7, 1800), raceResult(10, 2500)
+    ], 1, raceOptions.mainDistances);
+    assert.equal(standards.length, 3);
+    assert.ok(Number.isNaN(standards[0].vo2maxByTime));
+    assert.deepEqual(filterRaceResults(races, 'agegrade', true, true, standards).map(race => race.distance), [0.4, 10]);
+    assert.deepEqual(filterRaceResults(races, 'vo2max', false, true, standards).map(race => race.distance), [5, 5]);
+    assert.deepEqual(filterRaceResults(races, 'vo2max', false, false, standards).map(race => race.distance), [5, 5, 7, 10]);
+    assert.equal(filterRaceResults(races, 'pace', false, true, standards).length, 5);
+});
+
+test('race initialization ignores a pending request after removal and mounts each replacement once', async () => {
+    const element = () => ({ isConnected: true, getAttribute: () => JSON.stringify({ url: '/races' }) });
+    const first = element();
+    const second = element();
+    let elements = [first];
+    const requests = [];
+    const rendered = [];
+    const initialize = createRacePerformanceInitializer({
+        root: { querySelectorAll: () => elements },
+        request: (url, options) => new Promise(resolve => requests.push({ ...options, resolve })),
+        render: element => rendered.push(element)
+    });
+    const original = initialize();
+    await initialize();
+    assert.equal(requests.length, 1);
+    first.isConnected = false;
+    elements = [second];
+    const replacement = initialize();
+    assert.equal(requests[0].signal.aborted, true);
+    for (const request of requests) {
+        request.resolve({ ok: true, json: async () => [] });
+    }
+    await Promise.all([original, replacement]);
+    assert.deepEqual(rendered, [second]);
 });

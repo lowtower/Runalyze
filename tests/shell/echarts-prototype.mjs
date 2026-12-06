@@ -624,7 +624,58 @@ function checkClimbProfile() {
     }
 }
 
+
+function checkRacePerformance() {
+    const element = document.createElement('div');
+    element.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
+        + '<input type="checkbox" data-runalyze-race-standard checked>'
+        + '<select data-runalyze-race-year><option value="all">All</option><option value="2025">2025</option></select>'
+        + '<div data-runalyze-race-plot></div>';
+    document.body.append(element);
+    try {
+        const race = (distance, duration, date) => ({ sport_id: 1, distance, duration, date, name: 'Race',
+            age_grade: 0.75, vo2max_by_time: 42, is_fun: false });
+        window.Runalyze.RacePerformanceChartView(element, [
+            race(0.4, 60, '2025-01-01T12:00:00Z'), race(5, 1200, '2025-01-01T12:00:00Z'),
+            race(5, 1300, '2024-01-01T12:00:00Z'), race(10, 2500, '2024-01-01T12:00:00Z')
+        ], { sportId: 1, mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
+            ageStandardTimes: [60, 1200, 2500], ageStandardVO2max: [null, 50, 48],
+            ageStandardLabel: 'Age standard', noDataMessage: 'No races', errorMessage: 'Error' });
+        const plot = element.querySelector('[data-runalyze-race-plot]');
+        assert(plot.querySelector('svg'), 'Missing race SVG');
+        equal(plot.querySelectorAll('.race circle').length, 4);
+        const first = plot.querySelector('.race.pb-main-distances circle');
+        const last = plot.querySelector('.race.pb-main-distances circle:last-child');
+        const middle = plot.querySelectorAll('.race.pb-main-distances circle')[1];
+        const spacing = (Number(middle.getAttribute('cx')) - Number(first.getAttribute('cx')))
+            / (Number(last.getAttribute('cx')) - Number(first.getAttribute('cx')));
+        assert(Math.abs(spacing - Math.log(5 / 0.4) / Math.log(10 / 0.4)) < 0.001, 'Race distance axis is not logarithmic');
+        const pb = element.querySelector('[data-runalyze-race-pb]');
+        pb.click();
+        equal(plot.querySelectorAll('.race circle').length, 3);
+        const year = element.querySelector('[data-runalyze-race-year]');
+        year.value = '2025';
+        window.jQuery(year).trigger('change');
+        equal(plot.querySelectorAll('.race circle.current-year').length, 2);
+        const switchMode = () => plot.querySelector('.y-axis-labels rect').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        switchMode();
+        equal(plot.querySelectorAll('.race circle').length, 2);
+        equal(plot.querySelectorAll('.age-standards circle').length, 2);
+        switchMode();
+        equal(plot.querySelectorAll('.race circle').length, 3);
+        equal(plot.querySelectorAll('.age-standards circle').length, 3);
+        const point = plot.querySelector('.race circle');
+        point.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        assert(point.classList.contains('clicked'), 'Race result was not pinned');
+        plot.querySelector('svg').querySelector('g').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        assert(!point.classList.contains('clicked'), 'Pinned result was not cleared');
+    } finally {
+        element.remove();
+    }
+}
+
 try {
+    checkRacePerformance();
     checkClimbProfile();
     checkAnalysisCharts();
     checkCompositePaceChart();

@@ -255,9 +255,14 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPerformanceChartActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/performance-chart');
+        $crawler = $client->request('GET', '/my/raceresult/performance-chart');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $crawler->filter('[data-runalyze-race-performance]'));
+        $this->assertCount(1, $crawler->filter('[data-runalyze-race-plot]'));
+        $this->assertCount(1, $crawler->filter('[data-runalyze-race-pb]'));
+        $this->assertCount(1, $crawler->filter('[data-runalyze-race-standard]'));
+        $this->assertCount(1, $crawler->filter('[data-runalyze-race-year]'));
     }
 
     public function testPerformanceChartActionUsesAccountSpecificLookupWhenGenderAndBirthYearAreKnown(): void

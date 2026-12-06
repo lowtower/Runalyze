@@ -83,7 +83,7 @@ const jsFiles = [
   'assets/js/d3js-boxplot.js',
   'assets/js/climb-score.js',
   'module:assets/js/views/climb-score-view.js',
-  'assets/js/views/race-performance-chart-view.js',
+  'module:assets/js/views/race-performance-chart-view.js',
   'npm:d3-svg-annotation',
   'public/vendor/fontIconPicker/jquery.fonticonpicker.js',
   'public/vendor/moment/moment.js',
