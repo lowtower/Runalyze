@@ -292,15 +292,38 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $url = '/runalyze/athlete/' . $this->Account->getUsername();
         $sport = $this->getRunningSportForAccount($this->Account)->getId();
-        $query = '?type=week&y=2025&sportid=' . $sport . '&group=types&analysis=trimp';
-        $crawler = $this->Client->request('GET', $url . $query, server: [
-            'SCRIPT_NAME' => '/runalyze/index.php',
-            'SCRIPT_FILENAME' => '/var/www/public/index.php',
-        ]);
+        $accountId = $this->Account->getId();
+        $year = (int) date('Y');
+        $query = '?type=week&y=' . $year . '&sportid=' . $sport . '&group=types&analysis=trimp';
+        $db = DB::getInstance();
+        $db->beginTransaction();
+        try {
+            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
+                ->execute([$sport, $accountId, 'Owner running']);
+            $db->prepare('INSERT INTO ' . PREFIX . 'training (accountid, sportid, time, s, distance, trimp) VALUES (?, ?, ?, 1800, 5, 42)')
+                ->execute([$accountId, $sport, gmmktime(12, 0, 0, 6, 15, $year)]);
+            unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Weekly chart:', $crawler->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
+            $crawler = $this->Client->request('GET', $url . $query, server: [
+                'SCRIPT_NAME' => '/runalyze/index.php',
+                'SCRIPT_FILENAME' => '/var/www/public/index.php',
+            ]);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('Weekly chart:', $crawler->filter('.panel-heading h1')->text());
+            $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
+            $chart = $crawler->filter('[data-runalyze-chart]');
+            $this->assertCount(1, $chart);
+            $this->assertSame('weekKM' . $year . '_' . $sport, $chart->attr('id'));
+            $spec = json_decode((string) $chart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame('category', $spec['xAxis']['type']);
+            $this->assertSame('bar', $spec['series'][0]['type']);
+            $this->assertEqualsWithDelta(42.0, array_sum(array_column($spec['series'][0]['data'], 1)), PHP_FLOAT_EPSILON);
+            $this->assertStringNotContainsString('RunalyzePlot.preparePlot(', (string) $this->Client->getResponse()->getContent());
+        } finally {
+            $db->rollBack();
+            unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
+        }
     }
 
     public function testPublicAthleteRowsOpenTheSharedActivityInTheDeploymentPath(): void
