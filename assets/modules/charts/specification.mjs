@@ -106,6 +106,7 @@ export function buildChartOptions(specification) {
     }
 
     const names = new Set();
+    const rightAxisCount = yAxes.filter(axis => axis.position === 'right').length;
 
     const result = series.map(item => {
         const { name, type = 'line', axis = 0, data } = item;
@@ -160,7 +161,8 @@ export function buildChartOptions(specification) {
             ...(type === 'line' ? {
                 showSymbol: item.showPoints === true || data.length === 1,
                 connectNulls: false,
-                step: item.step === true ? 'end' : false
+                step: item.step === true ? 'end' : false,
+                ...(item.fillOpacity === undefined ? {} : { areaStyle: { opacity: item.fillOpacity } })
             } : {}),
             ...(item.stack === undefined ? {} : { stack: item.stack }),
             ...(lines.length === 0 ? {} : {
@@ -181,7 +183,7 @@ export function buildChartOptions(specification) {
 
     return {
         animation: false,
-        grid: { left: 8, right: 8, top: specification.showLegend === false || series.length <= 1 ? 8 : 26,
+        grid: { left: 8, right: 8 + Math.max(0, rightAxisCount - 1) * 55, top: specification.showLegend === false || series.length <= 1 ? 8 : 26,
             bottom: 8, containLabel: true },
         xAxis: axisOptions(xAxis),
         yAxis: yAxes.map(axisOptions),

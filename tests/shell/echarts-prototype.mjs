@@ -213,6 +213,33 @@ function checkDeclarativeLifecycle() {
     }
 }
 
+function checkShapeChart() {
+    const element = container();
+    const chart = createChart(element, buildChartOptions({
+        xAxis: { type: 'time', min: 1760000000000, max: 1760172800000 },
+        yAxes: [{ min: 0, max: 100 }, { position: 'right' },
+            { position: 'right', offset: 55, min: 0, max: 100 },
+            { position: 'right', offset: 110, min: 0, max: 100 }],
+        series: [
+            { name: 'CTL', fillOpacity: 0.7, data: [[1760000000000, 18], [1760086400000, 24]],
+                markings: [{ axis: 'x', from: 1760086400000, to: 1760172800000 }] },
+            { name: 'TRIMP', type: 'bar', axis: 2, data: [[1760000000000, 50]] },
+            { name: 'VO2max', type: 'scatter', axis: 1, data: [[1760000000000, 46]] },
+            { name: 'Shape', axis: 3, data: [[1760000000000, 70]] }
+        ]
+    }));
+    try {
+        chart.getZr().flush();
+        equal(chart.getOption().yAxis.length, 4);
+        equal(chart.getOption().series[0].areaStyle.opacity, 0.7);
+        equal(chart.getOption().series[0].markArea.data[0][1].xAxis, 1760172800000);
+        assert(Number.isFinite(chart.convertToPixel({ yAxisIndex: 3 }, 70)), 'Invalid shape axis');
+    } finally {
+        chart.dispose();
+        element.remove();
+    }
+}
+
 function checkStackedCategories() {
     const element = container();
     const chart = createChart(element, buildChartOptions({
@@ -237,6 +264,7 @@ function checkStackedCategories() {
 }
 
 try {
+    checkShapeChart();
     checkStackedCategories();
     checkDeclarativeLifecycle();
     checkMixedChart();
