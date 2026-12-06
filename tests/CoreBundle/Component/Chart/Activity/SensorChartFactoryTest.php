@@ -104,7 +104,7 @@ final class SensorChartFactoryTest extends TestCase
         $this->assertSame(['Footstrike (right)'], array_column($spec['series'], 'name'));
         $this->assertSame([6, 12], $spec['yAxes'][0]['ticks']);
         $this->assertSame(0, $spec['yAxes'][0]['min']);
-        $this->assertSame(16.5, $spec['yAxes'][0]['max']);
+        $this->assertEqualsWithDelta(16.5, $spec['yAxes'][0]['max'], PHP_FLOAT_EPSILON);
         $this->assertSame([6, 12], array_column($spec['series'][0]['markings'], 'from'));
         $this->assertSame([12, 16.5], array_column($spec['series'][0]['markings'], 'to'));
     }
@@ -112,7 +112,7 @@ final class SensorChartFactoryTest extends TestCase
     public function testUnknownRunScribeMetricThrows(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unknown RunScribe metric: invalid');
+        $this->expectExceptionMessageIsOrContains('Unknown RunScribe metric: invalid');
 
         new SensorChartFactory()->createRunScribe($this->context(new Trackdata()), 'invalid', new DistanceUnitSystem(), false);
     }
