@@ -7,6 +7,7 @@
 
 namespace Runalyze\View\Activity\Plot\Series;
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithRoute;
 use Runalyze\Configuration;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Parameter\Application\DistanceUnitSystem;

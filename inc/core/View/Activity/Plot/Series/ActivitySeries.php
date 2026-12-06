@@ -8,6 +8,7 @@
 namespace Runalyze\View\Activity\Plot\Series;
 
 use Plot;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\View\Activity\Context;

@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
@@ -16,7 +17,6 @@ use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
-use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 #[Group('default')]
 final class PowerChartFactoryTest extends TestCase

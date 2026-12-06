@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForArray;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithRoute;
 use Runalyze\Calculation\Math\MovingAverage\Kernel\Uniform;
 use Runalyze\Calculation\Route\Gradient;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
-use Runalyze\View\Activity\Plot\Series\DataCollector;
-use Runalyze\View\Activity\Plot\Series\DataCollectorForArray;
-use Runalyze\View\Activity\Plot\Series\DataCollectorWithRoute;
 
 final readonly class TrackChartData
 {

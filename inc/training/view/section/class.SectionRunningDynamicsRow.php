@@ -1,5 +1,7 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForStrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Configuration;
@@ -7,8 +9,6 @@ use Runalyze\Data\Cadence;
 use Runalyze\Model\Trackdata;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
-use Runalyze\View\Activity\Plot\Series\DataCollector;
-use Runalyze\View\Activity\Plot\Series\DataCollectorForStrideLength;
 
 class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 {

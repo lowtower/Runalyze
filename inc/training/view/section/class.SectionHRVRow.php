@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HrvChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
@@ -14,7 +15,6 @@ use Runalyze\Configuration;
 use Runalyze\Model\HRV;
 use Runalyze\Model\Trackdata;
 use Runalyze\View\Activity\Box;
-use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 /**
  * Row: HRV

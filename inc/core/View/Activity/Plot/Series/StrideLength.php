@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity\Plot\Series;
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForStrideLength;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;

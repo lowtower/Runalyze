@@ -2,22 +2,18 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::DataCollector
- * @package Runalyze\View\Activity\Plot\Series
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
-namespace Runalyze\View\Activity\Plot\Series;
-
+use InvalidArgumentException;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Model\Trackdata\Loop;
+use Runalyze\Parameter\Application\ActivityPlotPrecision;
 
 /**
  * Collect data from trackdata
  *
  * @author Hannes Christiansen
- * @package Runalyze\View\Activity\Plot\Series
  */
 class DataCollector
 {
@@ -29,7 +25,7 @@ class DataCollector
 
     protected string $Key;
 
-    protected \Runalyze\Model\Trackdata\Loop $Loop;
+    protected Loop $Loop;
 
     /**
      * Step distance in kilometers.
@@ -39,22 +35,21 @@ class DataCollector
     protected int $XAxis = 0;
 
     /**
-     * @var float[]|int[]
+     * @var array<int|string, int|float|string|null>
      */
     protected array $Data = [];
 
-    protected \Runalyze\Parameter\Application\ActivityPlotPrecision $Precision;
+    protected ActivityPlotPrecision $Precision;
 
     protected bool $KnowsDistance;
 
     /**
-     * Construct collector
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public function __construct(Trackdata $trackdata, string $key)
     {
         if (! $trackdata->has($key)) {
-            throw new \InvalidArgumentException('Trackdata has no data for "' . $key . '".');
+            throw new InvalidArgumentException('Trackdata has no data for "' . $key . '".');
         }
 
         $this->Key = $key;
@@ -65,23 +60,20 @@ class DataCollector
         $this->collect();
     }
 
+    /**
+     * @return array<int|string, int|float|string|null>
+     */
     public function data(): array
     {
         return $this->Data;
     }
 
-    /**
-     * Type of x-axis
-     */
     public function xAxis(): int
     {
         return $this->XAxis;
     }
 
-    /**
-     * Init loop
-     */
-    protected function init(Trackdata $trackdata)
+    protected function init(Trackdata $trackdata): void
     {
         $this->Loop = new Loop($trackdata);
 
@@ -89,10 +81,7 @@ class DataCollector
         $this->defineXAxis($trackdata);
     }
 
-    /**
-     * Collect data
-     */
-    protected function collect()
+    protected function collect(): void
     {
         $useCurrentValue = ($this->Key === Trackdata::DISTANCE || $this->Key === Trackdata::TIME);
 
@@ -114,7 +103,7 @@ class DataCollector
     /**
      * Get next step for plot data
      */
-    protected function move()
+    protected function move(): void
     {
         if ($this->KnowsDistance && $this->Precision->byDistance()) {
             $this->Loop->moveDistance($this->StepDistance);
@@ -126,7 +115,7 @@ class DataCollector
     /**
      * Set step size
      */
-    protected function defineStepSize(Trackdata $trackdata)
+    protected function defineStepSize(Trackdata $trackdata): void
     {
         if ($this->Precision->byPoints() && $trackdata->num() > $this->Precision->numberOfPoints()) {
             $this->Loop->setStepSize((int) round($trackdata->num() / $this->Precision->numberOfPoints()));
@@ -138,7 +127,7 @@ class DataCollector
     /**
      * Define x-axis
      */
-    protected function defineXAxis(Trackdata $trackdata)
+    protected function defineXAxis(Trackdata $trackdata): void
     {
         if (Configuration::ActivityView()->usesTimeAsXAxis() && $trackdata->has(Trackdata::TIME) && $trackdata->totalTime() > 0) {
             $this->XAxis = self::X_AXIS_TIME;

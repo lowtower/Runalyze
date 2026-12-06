@@ -7,6 +7,7 @@
 
 namespace Runalyze\View\Activity\Plot\Series;
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Calculation\HRV\Calculator;
 use Runalyze\Model;
 

@@ -11,6 +11,7 @@ use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
@@ -25,7 +26,6 @@ use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\View;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
-use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 /**
  * Row: Miscellaneous

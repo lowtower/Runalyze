@@ -2,16 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Activity\Plot\Series;
+namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
+use InvalidArgumentException;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 
 class DataCollectorForArray extends DataCollector
 {
+    /**
+     * @var array<int, int|float|null>
+     */
     protected array $RawData;
 
     /**
-     * @throws \InvalidArgumentException
+     * @param array<int, int|float|null> $data
+     * @throws InvalidArgumentException
      */
     public function __construct(
         Trackdata $trackdata,
@@ -19,7 +24,7 @@ class DataCollectorForArray extends DataCollector
         protected bool $InterpolateData = true
     ) {
         if (count($data) !== $trackdata->num()) {
-            throw new \InvalidArgumentException('Provided data must be of same size as trackdata.');
+            throw new InvalidArgumentException('Provided data must be of same size as trackdata.');
         }
 
         $this->RawData = $data;
@@ -27,7 +32,8 @@ class DataCollectorForArray extends DataCollector
         parent::__construct($trackdata, Trackdata::DISTANCE);
     }
 
-    protected function collect()
+    #[\Override]
+    protected function collect(): void
     {
         do {
             $this->move();

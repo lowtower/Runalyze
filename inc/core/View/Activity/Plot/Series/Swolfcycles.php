@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity\Plot\Series;
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithSwimdata;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\View\Activity;
 

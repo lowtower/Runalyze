@@ -7,12 +7,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\TemperatureUnit;
-use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 #[Group('default')]
 final class TemperatureChartFactoryTest extends TestCase

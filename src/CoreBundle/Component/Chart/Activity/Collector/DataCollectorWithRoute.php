@@ -2,36 +2,30 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::DataCollector
- * @package Runalyze\View\Activity\Plot\Series
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
-namespace Runalyze\View\Activity\Plot\Series;
-
+use InvalidArgumentException;
 use Runalyze\Configuration;
-use Runalyze\Model\Swimdata\Entity as Swimdata;
-use Runalyze\Model\Swimdata\Loop;
+use Runalyze\Model\Route\Entity as Route;
+use Runalyze\Model\Route\Loop;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 
 /**
  * Collect data from trackdata
  *
  * @author Hannes Christiansen
- * @package Runalyze\View\Activity\Plot\Series
  */
-class DataCollectorWithSwimdata extends DataCollector
+class DataCollectorWithRoute extends DataCollector
 {
-    protected Loop $LoopSwimdata;
+    protected Loop $LoopRoute;
 
     /**
-     * Construct collector
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
-    public function __construct(Trackdata $trackdata, string $key, Swimdata $swimdata)
+    public function __construct(Trackdata $trackdata, string $key, Route $route)
     {
-        if (! $swimdata->has($key)) {
-            throw new \InvalidArgumentException('Swimdata has no data for "' . $key . '".');
+        if (! $route->has($key)) {
+            throw new InvalidArgumentException('Route has no data for "' . $key . '".');
         }
 
         $this->Key = $key;
@@ -39,19 +33,17 @@ class DataCollectorWithSwimdata extends DataCollector
         $this->KnowsDistance = $trackdata->has(Trackdata::DISTANCE);
 
         $this->init($trackdata);
-        $this->LoopSwimdata = new Loop($swimdata);
+        $this->LoopRoute = new Loop($route);
         $this->collect();
     }
 
-    /**
-     * Collect data
-     */
-    protected function collect()
+    #[\Override]
+    protected function collect(): void
     {
         do {
             $this->move();
 
-            $value = $this->LoopSwimdata->average($this->Key);
+            $value = $this->LoopRoute->average($this->Key);
 
             if ($this->XAxis === self::X_AXIS_DISTANCE) {
                 $this->Data[(string) $this->Loop->current(Trackdata::DISTANCE)] = $value;
@@ -66,10 +58,11 @@ class DataCollectorWithSwimdata extends DataCollector
     /**
      * Get next step for plot data
      */
-    protected function move()
+    #[\Override]
+    protected function move(): void
     {
         parent::move();
 
-        $this->LoopSwimdata->goToIndex($this->Loop->index());
+        $this->LoopRoute->goToIndex($this->Loop->index());
     }
 }

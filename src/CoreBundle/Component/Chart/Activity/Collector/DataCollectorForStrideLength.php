@@ -2,36 +2,28 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::DataCollectorForStrideLength
- * @package Runalyze\View\Activity\Plot\Series
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
-namespace Runalyze\View\Activity\Plot\Series;
-
+use InvalidArgumentException;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 
 /**
  * Collect data from trackdata for stride length
  *
  * @author Hannes Christiansen
- * @package Runalyze\View\Activity\Plot\Series
  */
 class DataCollectorForStrideLength extends DataCollector
 {
     /**
-     * Construct collector
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public function __construct(Trackdata $trackdata)
     {
         parent::__construct($trackdata, Trackdata::CADENCE);
     }
 
-    /**
-     * Collect data
-     */
-    protected function collect()
+    #[\Override]
+    protected function collect(): void
     {
         do {
             $this->move();
