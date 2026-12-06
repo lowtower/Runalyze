@@ -5,7 +5,9 @@
         <button type="button" data-runalyze-chart-action="legend" aria-pressed="false" title="{{ 'Toggle legend'|trans }}" aria-label="{{ 'Toggle legend'|trans }}"><i class="fa fa-fw fa-list-ul" aria-hidden="true"></i></button>
         <button type="button" data-runalyze-chart-action="annotations" aria-pressed="true" title="{{ 'Toggle annotations'|trans }}" aria-label="{{ 'Toggle annotations'|trans }}"><i class="fa fa-fw fa-tag" aria-hidden="true"></i></button>
         <button type="button" data-runalyze-chart-action="crosshair" aria-pressed="true" title="{{ 'Toggle crosshair'|trans }}" aria-label="{{ 'Toggle crosshair'|trans }}"><i class="fa fa-fw fa-crosshairs" aria-hidden="true"></i></button>
+        <button type="button" data-runalyze-chart-action="selection" hidden aria-pressed="false" title="{{ 'Toggle selection'|trans }}" aria-label="{{ 'Toggle selection'|trans }}"><i class="fa fa-fw fa-crop" aria-hidden="true"></i></button>
         <span data-runalyze-chart-status hidden role="status">{{ 'There is an unknown problem with this plot.'|trans }}</span>
     </div>
     <div id="{{ chart.id }}" class="runalyze-chart" data-runalyze-chart="{{ chart.specification|e('html_attr') }}" style="width:{{ chart.width }}px;max-width:100%;height:{{ chart.height }}px;"></div>
+    <div class="runalyze-chart-summary" data-runalyze-chart-summary hidden role="status"></div>
 </div>

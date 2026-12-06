@@ -107,6 +107,8 @@ export function buildChartOptions(specification) {
 
     const names = new Set();
     const rightAxisCount = yAxes.filter(axis => axis.position === 'right').length;
+    const allowSelection = specification.selection === true && specification.zoom !== true
+        && xAxis.type !== 'category' && series.some(item => item.type !== 'bar');
 
     const result = series.map(item => {
         const { name, type = 'line', axis = 0, data } = item;
@@ -232,6 +234,10 @@ export function buildChartOptions(specification) {
         },
         tooltip: { trigger: 'axis', renderMode: 'richText', show: specification.crosshair !== false,
             axisPointer: { type: specification.crosshair === false ? 'none' : 'line' } },
+        ...(allowSelection ? {
+            brush: { toolbox: [], xAxisIndex: 0, brushMode: 'single', brushType: false,
+                removeOnClick: true, outOfBrush: { opacity: 1 }, inBrush: { opacity: 1 } }
+        } : {}),
         ...(specification.zoom === true ? {
             dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none' }]
         } : {})
