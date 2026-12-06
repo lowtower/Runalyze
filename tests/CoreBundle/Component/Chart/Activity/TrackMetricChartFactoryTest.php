@@ -240,6 +240,7 @@ final class TrackMetricChartFactoryTest extends TestCase
         ]);
         $swimdata->fillDistanceArray($trackdata);
         $swimdata->fillSwolfArray($trackdata);
+
         $context = $this->swimmingContext($trackdata, $swimdata);
 
         $configuration = Configuration::ActivityView();
