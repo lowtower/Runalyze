@@ -2,6 +2,8 @@ import { buildChartOptions } from './specification.mjs';
 
 export function createChartRegistry({
     createChart,
+    connectControls = () => () => {},
+    onError = error => console.error(error),
     ResizeObserverClass = globalThis.ResizeObserver
 }) {
     const entries = new Map();
@@ -19,6 +21,7 @@ export function createChartRegistry({
         }
 
         entry.chart = createChart(element, entry.options);
+        entry.disconnectControls = connectControls(element, entry.chart, entry.specification);
     }
 
     const observer = new ResizeObserverClass(changes => {
@@ -26,7 +29,12 @@ export function createChartRegistry({
             if (!target.isConnected) {
                 remove(target);
             } else {
-                update(target);
+                try {
+                    update(target);
+                } catch (error) {
+                    remove(target);
+                    onError(error);
+                }
             }
         }
     });
@@ -38,7 +46,11 @@ export function createChartRegistry({
         }
         observer.unobserve(element);
         entries.delete(element);
-        entry.chart?.dispose();
+        try {
+            entry.disconnectControls?.();
+        } finally {
+            entry.chart?.dispose();
+        }
     }
 
     function prune() {
@@ -58,7 +70,7 @@ export function createChartRegistry({
 
         if (!entries.has(element)) {
             const options = buildChartOptions(specification);
-            entries.set(element, { options, chart: null });
+            entries.set(element, { options, specification, chart: null });
             observer.observe(element);
         }
         try {

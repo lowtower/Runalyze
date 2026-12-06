@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
+use Twig\TwigFilter;
 
 #[Group('default')]
 final class ChartTemplateTest extends TestCase
@@ -57,12 +58,15 @@ final class ChartTemplateTest extends TestCase
             'autoescape' => 'html',
             'strict_variables' => true,
         ]);
+        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
         $html = $twig->render('_include/chart.html.twig', [
             'chart' => $data,
         ]);
 
         $this->assertStringContainsString('id="weight"', $html);
         $this->assertStringContainsString('width:320px;max-width:100%;height:150px;', $html);
+        $this->assertStringContainsString('data-runalyze-chart-toolbar hidden', $html);
+        $this->assertStringContainsString('data-runalyze-chart-action="save"', $html);
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertSame(1, preg_match('/data-runalyze-chart="([^"]*)"/', $html, $matches));
         $this->assertSame($data['specification'], html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));

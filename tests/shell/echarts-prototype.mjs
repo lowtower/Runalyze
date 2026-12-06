@@ -1,5 +1,6 @@
 import { createChart } from '../../assets/modules/charts/renderer.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
+import { connectChartControls, downloadChart } from '../../assets/modules/charts/controls.mjs';
 import { buildChartOptions } from '../../assets/modules/charts/specification.mjs';
 import { createChartLifecycle } from '../../assets/modules/charts/lifecycle.mjs';
 import { selectChartTab } from '../../assets/modules/charts/register.mjs';
@@ -213,6 +214,79 @@ function checkDeclarativeLifecycle() {
     }
 }
 
+function checkChartControls() {
+    const frame = document.createElement('div');
+    frame.setAttribute('data-runalyze-chart-frame', '');
+    frame.innerHTML = '<div data-runalyze-chart-toolbar hidden>' +
+        '<button data-runalyze-chart-action="fullscreen"></button><button data-runalyze-chart-action="save"></button>' +
+        '<button data-runalyze-chart-action="legend"></button><button data-runalyze-chart-action="crosshair"></button>' +
+        '<span data-runalyze-chart-status hidden></span></div>';
+    document.body.append(frame);
+    const element = container();
+    element.id = 'export-test';
+    frame.append(element);
+    const specification = {
+        xAxis: {}, yAxes: [{}],
+        series: [
+            { name: 'Visible', data: [[0, 10], [1, 20]] },
+            { name: 'Hidden', visible: false, data: [[0, 1], [1, 2]] }
+        ]
+    };
+    const errors = [];
+    let exported = 0;
+    const registry = createChartRegistry({
+        createChart,
+        connectControls: (element, chart, spec) => connectChartControls(element, chart, spec, {
+            download: (element, chart) => {
+                const original = HTMLAnchorElement.prototype.click;
+                try {
+                    HTMLAnchorElement.prototype.click = function () {
+                        equal(this.download, 'export-test.png');
+                        assert(this.href.startsWith('data:image/png;base64,'), 'Invalid exported PNG');
+                        exported++;
+                    };
+                    downloadChart(element, chart);
+                } finally {
+                    HTMLAnchorElement.prototype.click = original;
+                }
+            },
+            onError: error => errors.push(error)
+        })
+    });
+    try {
+        const chart = registry.mount(element, specification);
+        const toolbar = frame.querySelector('[data-runalyze-chart-toolbar]');
+        const legend = toolbar.querySelector('[data-runalyze-chart-action="legend"]');
+        const crosshair = toolbar.querySelector('[data-runalyze-chart-action="crosshair"]');
+        const save = toolbar.querySelector('[data-runalyze-chart-action="save"]');
+        equal(toolbar.hidden, false);
+        legend.click();
+        equal(chart.getOption().legend[0].show, false);
+        equal(legend.getAttribute('aria-pressed'), 'false');
+        legend.click();
+        equal(chart.getOption().legend[0].show, true);
+        equal(chart.getOption().legend[0].selected.Hidden, false);
+        crosshair.click();
+        equal(chart.getOption().tooltip[0].show, false);
+        crosshair.click();
+        equal(chart.getOption().tooltip[0].show, true);
+        save.click();
+        equal(exported, 1);
+        equal(errors.length, 0);
+        registry.remove(element);
+        equal(toolbar.hidden, true);
+        equal(chart.isDisposed(), true);
+        save.click();
+        equal(exported, 1);
+        registry.mount(element, specification);
+        save.click();
+        equal(exported, 2);
+    } finally {
+        registry.clear();
+        frame.remove();
+    }
+}
+
 function checkShapeChart() {
     const element = container();
     const chart = createChart(element, buildChartOptions({
@@ -264,6 +338,7 @@ function checkStackedCategories() {
 }
 
 try {
+    checkChartControls();
     checkShapeChart();
     checkStackedCategories();
     checkDeclarativeLifecycle();

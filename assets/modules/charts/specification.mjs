@@ -173,10 +173,13 @@ export function buildChartOptions(specification) {
                 markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' }, data: areas }
             }),
             tooltip: {
-                valueFormatter: value => formatChartValue(
-                    transformChartValue(value === '-' || value === undefined ? null : value, transform),
-                    yAxes[axis].formatter
-                )
+                valueFormatter: value => {
+                    const measurement = Array.isArray(value) ? value[1] : value;
+                    return formatChartValue(
+                        transformChartValue(measurement === '-' || measurement === undefined ? null : measurement, transform),
+                        yAxes[axis].formatter
+                    );
+                }
             }
         };
     });
@@ -194,7 +197,8 @@ export function buildChartOptions(specification) {
             data: series.map(item => item.name),
             selected: Object.fromEntries(series.map(item => [item.name, item.visible !== false]))
         },
-        tooltip: { trigger: 'axis', renderMode: 'richText' },
+        tooltip: { trigger: 'axis', renderMode: 'richText', show: specification.crosshair !== false,
+            axisPointer: { type: specification.crosshair === false ? 'none' : 'line' } },
         ...(specification.zoom === true ? {
             dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none' }]
         } : {})
