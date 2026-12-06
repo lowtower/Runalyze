@@ -4,54 +4,51 @@
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
 export function createStatistics({ $, runalyze }) {
-
     const self = {};
+    const menuItems = '#statistics-nav li';
+    const content = '#statistics-inner';
+    const pluginPrefix = 'my/plugin/';
+    let currentUrl = '';
 
-    const options = {
-        selectorMenu:        '#statistics-nav',
-        selectorMenuItems:    '#statistics-nav li',
-        selectorContent:    '#statistics-inner',
-        activeClass:        'active',
-        urlStat:            'my/plugin/'
-    };
+    function normalizeUrl(url) {
+        return typeof url === 'string' ? url.replace(/^app_dev\.php\//, '') : '';
+    }
 
-    var $menu;
-    var $menuItems;
-    var $content;
+    function path(url) {
+        return normalizeUrl(url).split(/[?#]/, 1)[0];
+    }
 
-    var currentUrl;
+    function synchronizeSelection() {
+        const $items = $(menuItems);
+        $items.removeClass('active');
 
-    function initObjects() {
-        $menu = $( options.selectorMenu );
-        $menuItems = $( options.selectorMenuItems );
-        $content = $( options.selectorContent );
-
-        if (!runalyze.isReady()) {
-            self.resetUrl();
-        } else {
-            $menuItems.removeClass( options.activeClass );
-            $menuItems.children("a[href='"+self.currentTabContentUrl+"']").parent().addClass("active");
+        if (path(currentUrl).startsWith(pluginPrefix)) {
+            $items.children('a').filter(function () {
+                return path($(this).attr('href')) === path(currentUrl);
+            }).parent().addClass('active');
+            runalyze.Training.removeHighlighting();
+        } else if (self.showsTraining()) {
+            runalyze.Training.removeHighlighting();
+            runalyze.Training.addHighlighting(self.currentId());
         }
     }
 
-    function bindLinks() {
-        $menuItems.off('click').on('click', function (e) {
-            e.preventDefault();
+    self.init = function () {
+        if (!currentUrl) {
+            self.resetUrl();
+        }
 
-            runalyze.Training.removeHighlighting();
-            $menuItems.removeClass( options.activeClass );
+        synchronizeSelection();
+        $(menuItems).off('click.statistics').on('click.statistics', function (event) {
+            const url = $(this).find('a').attr('href');
+            if (!url || !$(content).length) {
+                return;
+            }
 
-            $(this).addClass( options.activeClass );
-
-            self.load( $(this).find('a').attr('href') );
-
+            event.preventDefault();
+            self.load(url);
             return false;
         });
-    }
-
-    self.init = function () {
-        initObjects();
-        bindLinks();
     };
 
     self.currentUrl = function () {
@@ -59,51 +56,46 @@ export function createStatistics({ $, runalyze }) {
     };
 
     self.setUrl = function (url) {
-        currentUrl = url;
+        currentUrl = normalizeUrl(url);
     };
 
     self.resetUrl = function () {
-        currentUrl = $( options.selectorMenuItems + ':first a' ).attr('href');
+        self.setUrl($(menuItems + ':first a').attr('href'));
     };
 
     self.showsTraining = function () {
-        return runalyze.Training.isUrl( currentUrl );
+        return runalyze.Training.isUrl(currentUrl);
     };
 
     self.shows = function (id) {
-        return (currentUrl == options.urlStat + id.toString()) || (currentUrl.lastIndexOf( options.urlStat + id.toString() + '?', 0 ) === 0);
+        return path(currentUrl) === pluginPrefix + String(id);
     };
 
     self.currentId = function () {
-        if (self.showsTraining())
-            return currentUrl.substr( runalyze.Training.url('').length );
+        const currentPath = path(currentUrl);
+        if (self.showsTraining()) {
+            return currentPath.slice(runalyze.Training.url('').length);
+        }
 
-        return currentUrl.substr(options.urlStat.length).split('?', 1)[0];
+        return currentPath.startsWith(pluginPrefix) ? currentPath.slice(pluginPrefix.length) : '';
     };
 
     self.reload = function () {
-        if (currentUrl != '') {
-            var $link = $menuItems.children("a[href='"+self.currentTabContentUrl+"']");
-
-            if ($link.length) {
-                runalyze.Training.removeHighlighting();
-
-                $menuItems.removeClass( options.activeClass );
-                $link.addClass( options.activeClass );
-            }
-
-            self.load( currentUrl );
-        }
+        self.load(currentUrl);
     };
 
     self.load = function (url) {
-        $content.loadDiv( url );
-        currentUrl = url.replace('app_dev.php/', '');
+        const $content = $(content);
+        if (!normalizeUrl(url) || !$content.length) {
+            return;
+        }
+
+        self.setUrl(url);
+        synchronizeSelection();
+        $content.loadDiv(url, null, {latestOnly: true});
     };
 
     self.loadTraining = function (url) {
-        $menuItems.removeClass( options.activeClass );
-
         self.load(url);
     };
 
