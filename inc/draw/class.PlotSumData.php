@@ -90,7 +90,7 @@ abstract class PlotSumData extends Plot
 
     private bool $validRange = false;
 
-    private int $baseAverage = 0;
+    private int $baseAverage;
 
     /**
      * @var list<array{value: float, label: string, index: int}>
