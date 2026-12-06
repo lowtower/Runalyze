@@ -40,7 +40,7 @@ class ElevationInfo
 
     public function __construct(
         protected \Runalyze\View\Activity\Context $Context,
-        private string $plotHtml
+        private readonly string $plotHtml
     ) {}
 
     public function display(): void

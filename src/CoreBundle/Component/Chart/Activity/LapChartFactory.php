@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
+use Runalyze\Model\Activity\Splits\Entity as Splits;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Util\StringReader;
@@ -41,6 +42,7 @@ final readonly class LapChartFactory
 
         $laps = new Laps();
         $laps->calculateFrom($distances, $trackdata);
+
         $count = $laps->num();
         $labels = [];
         $paces = [];
@@ -74,7 +76,7 @@ final readonly class LapChartFactory
         $id = $key . '_' . $context->activity()->id();
         $splits = $context->activity()->splits();
 
-        if ($splits === null || $splits->isEmpty() || $splits->totalDistance() <= 0) {
+        if (! $splits instanceof Splits || $splits->isEmpty() || $splits->totalDistance() <= 0) {
             return new ActivityChart($key, $id, null, __('There are no manual laps.'));
         }
 
