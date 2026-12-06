@@ -9,6 +9,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
+<meta name="runalyze-panel-toggle-url" content="/subdir/_internal/plugin/toggle/panel-id">
+<meta name="runalyze-panel-move-up-url" content="/subdir/_internal/plugin/move/panel-id/up">
+<meta name="runalyze-panel-move-down-url" content="/subdir/_internal/plugin/move/panel-id/down">
+<meta name="runalyze-panel-write-token" content="panel-token">
 <div id="container">
     <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
     <div id="statistics"><div id="statistics-inner"></div></div>
@@ -97,13 +101,41 @@ try {
     equal(writes.length, 3);
     equal(writes.at(-1).url, 'activity/43?action=changePrivacy&silent=true');
     equal(refreshes, 3);
-    $.get = url => writes.push({url});
+    const panelRequests = [];
+    $.ajax = settings => {
+        const response = $.Deferred();
+        panelRequests.push({settings, response});
+        return response.promise();
+    };
     $('#panel-1 .clap').trigger('click');
-    equal(writes.at(-1).url, '_internal/plugin/toggle/1');
+    equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/toggle/1');
+    equal(panelRequests.at(-1).settings.type, 'POST');
+    equal(panelRequests.at(-1).settings.data._token, 'panel-token');
+    equal($('#panel-1 .panel-content').is(':visible'), true);
+    $('#panel-1 .clap').trigger('click');
+    equal(panelRequests.length, 1);
+    panelRequests.at(-1).response.reject();
+    equal($('#panel-1 .panel-content').is(':visible'), true);
+    $('#panel-1 .clap').trigger('click');
+    panelRequests.at(-1).response.resolve();
     equal($('#panel-1 .panel-content').is(':visible'), false);
     $('#panel-1 .down').trigger('click');
-    equal(writes.at(-1).url, '_internal/plugin/move/1/down');
+    equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/move/1/down');
+    equal($('#panels .panel').first().attr('id'), 'panel-1');
+    panelRequests.at(-1).response.reject();
+    equal($('#panels .panel').first().attr('id'), 'panel-1');
+    $('#panel-1 .down').trigger('click');
+    panelRequests.at(-1).response.resolve();
     equal($('#panels .panel').first().attr('id'), 'panel-2');
+    const beforeBlocked = panelRequests.length;
+    $('meta[name="runalyze-panel-write-token"]').removeAttr('content');
+    $('#panel-2 .up').trigger('click');
+    equal(panelRequests.length, beforeBlocked);
+    $('meta[name="runalyze-panel-write-token"]').attr('content', 'panel-token');
+    Runalyze.Options.setSharedView(true);
+    $('#panel-2 .up').trigger('click');
+    equal(panelRequests.length, beforeBlocked);
+    Runalyze.Options.setSharedView(false);
     Panels.load(1);
     equal(loads.at(-1).target, 'panel-1');
     equal(loads.at(-1).url, 'my/plugin/1');
