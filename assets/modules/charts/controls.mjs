@@ -23,6 +23,7 @@ export function connectChartControls(element, chart, specification, {
     const save = toolbar.querySelector('[data-runalyze-chart-action="save"]');
     const legend = toolbar.querySelector('[data-runalyze-chart-action="legend"]');
     const crosshair = toolbar.querySelector('[data-runalyze-chart-action="crosshair"]');
+    const annotations = toolbar.querySelector('[data-runalyze-chart-action="annotations"]');
 
     function report(error) {
         if (!controller.signal.aborted) {
@@ -74,6 +75,24 @@ export function connectChartControls(element, chart, specification, {
         }
         showCrosshair = next;
         crosshair.setAttribute('aria-pressed', String(showCrosshair));
+    }), events);
+
+    const annotatedSeries = chart.getOption().series
+        .filter(series => series.markPoint?.data?.length)
+        .map(series => ({ name: series.name, data: series.markPoint.data }));
+    let showAnnotations = true;
+    annotations.hidden = annotatedSeries.length === 0;
+    annotations.setAttribute('aria-pressed', 'true');
+    annotations.addEventListener('click', () => perform(() => {
+        const next = !showAnnotations;
+        chart.setOption({
+            series: annotatedSeries.map(series => ({
+                name: series.name,
+                markPoint: { data: next ? series.data : [] }
+            }))
+        });
+        showAnnotations = next;
+        annotations.setAttribute('aria-pressed', String(showAnnotations));
     }), events);
 
     toolbar.hidden = false;

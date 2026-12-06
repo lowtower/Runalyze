@@ -32,6 +32,11 @@ final class ChartTemplateTest extends TestCase
                 'name' => $label,
                 'axis' => 1,
                 'data' => [[1000, 0.0], [2000, null]],
+                'annotations' => [[
+                    'x' => 1000,
+                    'y' => 0.0,
+                    'text' => $label,
+                ]],
             ]],
             false,
             true
@@ -46,6 +51,11 @@ final class ChartTemplateTest extends TestCase
                 'name' => $label,
                 'axis' => 1,
                 'data' => [[1000, 0.0], [2000, null]],
+                'annotations' => [[
+                    'x' => 1000,
+                    'y' => 0.0,
+                    'text' => $label,
+                ]],
             ]],
             'showLegend' => false,
             'zoom' => true,

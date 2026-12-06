@@ -220,6 +220,7 @@ function checkChartControls() {
     frame.innerHTML = '<div data-runalyze-chart-toolbar hidden>' +
         '<button data-runalyze-chart-action="fullscreen"></button><button data-runalyze-chart-action="save"></button>' +
         '<button data-runalyze-chart-action="legend"></button><button data-runalyze-chart-action="crosshair"></button>' +
+        '<button data-runalyze-chart-action="annotations"></button>' +
         '<span data-runalyze-chart-status hidden></span></div>';
     document.body.append(frame);
     const element = container();
@@ -228,7 +229,7 @@ function checkChartControls() {
     const specification = {
         xAxis: {}, yAxes: [{}],
         series: [
-            { name: 'Visible', data: [[0, 10], [1, 20]] },
+            { name: 'Visible', data: [[0, 10], [1, 20]], annotations: [{ x: 1, y: 20, text: 'Maximum' }] },
             { name: 'Hidden', visible: false, data: [[0, 1], [1, 2]] }
         ]
     };
@@ -259,6 +260,7 @@ function checkChartControls() {
         const legend = toolbar.querySelector('[data-runalyze-chart-action="legend"]');
         const crosshair = toolbar.querySelector('[data-runalyze-chart-action="crosshair"]');
         const save = toolbar.querySelector('[data-runalyze-chart-action="save"]');
+        const annotations = toolbar.querySelector('[data-runalyze-chart-action="annotations"]');
         equal(toolbar.hidden, false);
         legend.click();
         equal(chart.getOption().legend[0].show, false);
@@ -270,6 +272,11 @@ function checkChartControls() {
         equal(chart.getOption().tooltip[0].show, false);
         crosshair.click();
         equal(chart.getOption().tooltip[0].show, true);
+        equal(chart.getOption().series[0].markPoint.data[0].name, 'Maximum');
+        annotations.click();
+        equal(chart.getOption().series[0].markPoint.data.length, 0);
+        annotations.click();
+        equal(chart.getOption().series[0].markPoint.data[0].name, 'Maximum');
         save.click();
         equal(exported, 1);
         equal(errors.length, 0);

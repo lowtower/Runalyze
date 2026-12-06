@@ -146,6 +146,21 @@ export function buildChartOptions(specification) {
             }
         }
 
+        const annotations = (item.annotations ?? []).map(annotation => {
+            if (!Number.isFinite(annotation.x) || typeof annotation.text !== 'string') {
+                throw new TypeError('Invalid chart annotation');
+            }
+            const y = transformChartValue(annotation.y, transform);
+            if (y === null) {
+                return null;
+            }
+            return {
+                name: annotation.text,
+                coord: [annotation.x, y],
+                label: { offset: [annotation.offsetX ?? 0, annotation.offsetY ?? 0] }
+            };
+        }).filter(annotation => annotation !== null);
+
         return {
             name, type, yAxisIndex: axis,
             data: data.map(point => {
@@ -171,6 +186,24 @@ export function buildChartOptions(specification) {
             }),
             ...(areas.length === 0 ? {} : {
                 markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' }, data: areas }
+            }),
+            ...(annotations.length === 0 ? {} : {
+                markPoint: {
+                    silent: true,
+                    symbol: 'circle',
+                    symbolSize: 1,
+                    tooltip: { show: false },
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: '#fff',
+                        backgroundColor: '#000',
+                        padding: [1, 3],
+                        fontSize: 10,
+                        formatter: params => params.name
+                    },
+                    data: annotations
+                }
             }),
             tooltip: {
                 valueFormatter: value => {
