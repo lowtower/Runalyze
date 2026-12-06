@@ -5,9 +5,10 @@ parameters:
     level: 6
     paths:
         - bin/
+        - bin/console
         - config/
-#        - inc/
         - lib/
+        - migrations/
         - plugins/
         - public/
         - src/
