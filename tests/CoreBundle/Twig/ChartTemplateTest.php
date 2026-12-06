@@ -9,6 +9,7 @@ use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Model\HRV\Entity;
@@ -140,6 +141,22 @@ final class ChartTemplateTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         new ChartDefinition($id, $width, $height, [], $axes, []);
+    }
+
+    public function testSpecificMissingPlotErrorIsEscaped(): void
+    {
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 3) . '/templates'), [
+            'autoescape' => 'html',
+            'strict_variables' => true,
+        ]);
+        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
+
+        $chart = new ActivityChart('laps_manual', 'laps_manual_42', null, 'No laps <script>');
+        $html = $twig->render('activity/training_view/plot.html.twig', $chart->templateData());
+
+        $this->assertStringContainsString('No laps &lt;script&gt;', $html);
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringNotContainsString('data-runalyze-chart=', $html);
     }
 
     public function testRejectsNonFiniteMeasurementsDuringSerialization(): void

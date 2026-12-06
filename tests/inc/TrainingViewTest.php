@@ -389,6 +389,41 @@ final class TrainingViewTest extends DatabaseTestCase
         }
     }
 
+    public function testTrainingViewUsesDeclarativeManualAndComputedLapBars(): void
+    {
+        $this->DB->prepare('UPDATE `' . PREFIX . 'sport` SET `speed` = ? WHERE `id` = ?')
+            ->execute([PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `s` = ?, `splits` = ?, `title` = ? WHERE `id` = ?')
+            ->execute([2, 620, '1|5:00-1|5:20', 'Run in 5:10', self::TRAINING_ID]);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`) VALUES (?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|300|620', '0|1|2']);
+
+        $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+        $charts = [];
+
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                $plot = $row['data']['plot']['plot'] ?? null;
+                if (in_array($plot['key'] ?? null, ['laps_manual', 'laps_computed'], true)) {
+                    $charts[$plot['key']] = $plot;
+                }
+            }
+        }
+
+        $this->assertCount(2, $charts);
+        foreach ([
+            'laps_manual' => ['1 km', '1 km'],
+            'laps_computed' => ['1', '2'],
+        ] as $key => $labels) {
+            $this->assertArrayNotHasKey('js', $charts[$key]);
+            $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame($labels, $spec['xAxis']['categories']);
+            $this->assertSame('bar', $spec['series'][0]['type']);
+            $this->assertSame([[0, 300000.0], [1, 320000.0]], $spec['series'][0]['data']);
+            $this->assertSame('avg: 5:10', $spec['series'][0]['annotations'][0]['text']);
+        }
+    }
+
     public function testTrainingViewUsesDeclarativeHeartRateChartWithDatabaseMeasurements(): void
     {
         $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?')

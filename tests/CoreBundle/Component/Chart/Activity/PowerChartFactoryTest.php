@@ -179,6 +179,60 @@ final class PowerChartFactoryTest extends TestCase
         $this->assertNull($chart->templateData()['chart']);
     }
 
+    public function testElevationAlgorithmsUseOriginalAndCorrectedProfilesAndOriginalSampleCoordinates(): void
+    {
+        $route = new Route([
+            Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
+            Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
+        ]);
+        $chart = new TerrainChartFactory()->createAlgorithms($this->context($this->trackdata(), $route), new DistanceUnitSystem(), 5);
+        $spec = $this->specification($chart);
+
+        $this->assertSame('elevation-algorithms_42', $chart->templateData()['css_id']);
+        $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
+        $this->assertSame([[10000, 110.0], [20000, 140.0], [30000, 160.0]], $spec['series'][0]['data']);
+        $this->assertSame([[10000, 15.0], [20000, 30.0], [30000, 40.0]], $spec['series'][1]['data']);
+        $this->assertSame([[0, 100.0], [30000, 160.0]], $spec['series'][2]['data']);
+        $this->assertSame($spec['series'][2]['data'], $spec['series'][3]['data']);
+        $this->assertSame([false, false, false, false], array_column($spec['series'], 'smooth'));
+        $this->assertLessThanOrEqual(15.0, $spec['yAxes'][0]['min']);
+        $this->assertGreaterThanOrEqual(160.0, $spec['yAxes'][0]['max']);
+        $this->assertSame('m', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertTrue($spec['selection']);
+        $this->assertArrayNotHasKey('route', $spec);
+    }
+
+    public function testElevationAlgorithmsUseImperialDistanceAndElevationWithoutOriginalOverlay(): void
+    {
+        Configuration::ActivityView()->setValues([
+            'TRAINING_PLOT_XAXIS_TIME' => 'false',
+        ]);
+        $context = $this->context($this->trackdata(), new Route([
+            Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
+        ]));
+        $spec = $this->specification(new TerrainChartFactory()->createAlgorithms(
+            $context,
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL),
+            5
+        ));
+
+        $this->assertSame(['Elevation', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
+        $this->assertSame('mi', $spec['xAxis']['formatter']['unit']);
+        $this->assertSame('ft', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertSame([[0.0, 328.0], [0.3, 525.0]], $spec['series'][1]['data']);
+        $this->assertSame($spec['series'][1]['data'], $spec['series'][2]['data']);
+    }
+
+    public function testElevationAlgorithmsRejectMisalignedTrackdata(): void
+    {
+        $context = $this->context($this->trackdata(), new Route([
+            Route::ELEVATIONS_ORIGINAL => [100, 120],
+        ]));
+        $chart = new TerrainChartFactory()->createAlgorithms($context, new DistanceUnitSystem(), 5);
+
+        $this->assertNull($chart->templateData()['chart']);
+    }
+
     public function testMissingPowerDoesNotProduceAChart(): void
     {
         $chart = new PowerChartFactory()->create(
