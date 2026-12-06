@@ -1,7 +1,0 @@
-includes:
-    - phpstan-common.neon
-
-parameters:
-    level: 6
-    paths:
-        - src/
