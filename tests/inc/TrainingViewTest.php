@@ -281,6 +281,53 @@ final class TrainingViewTest extends DatabaseTestCase
         }
     }
 
+    public function testTrainingViewUsesDeclarativeSensorChartsIncludingSecondSensorOnly(): void
+    {
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `impact_gs_left`, `braking_gs_right`, `footstrike_type_right`, `pronation_excursion_left`, `performance_condition`, `thb_1`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '5|6|0|8', '2|3||4', '5|6|0|12', '5|6|0|8', '0|-6|0|12', '1000|1250|0|1500']);
+
+        $precision = Configuration::ActivityView()->plotPrecision();
+        $previousPrecision = $precision->valueAsString();
+
+        try {
+            $precision->setFromString('200points');
+
+            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+            $expected = [
+                'impact_gs' => ['impact_gs', 'Impact Gs (left)', [[600000, 6.0], [1800000, 8.0]]],
+                'braking_gs' => ['braking_gs', 'Braking Gs (right)', [[600000, 3.0], [1800000, 4.0]]],
+                'footstrike_type' => ['footstrike_type', 'Footstrike (right)', [[600000, 6.0], [1800000, 12.0]]],
+                'pronation_excursion' => ['pronation_excursion', 'Pronation excursion (left)', [[600000, 6.0], [1800000, 8.0]]],
+                'performancecondition' => ['performancecondition', 'Leistungszustand', [[600000, -6.0], [1200000, 0.0], [1800000, 12.0]]],
+                'smo2AndThb' => ['smo2andthb', 'THb (2)', [[600000, 12.5], [1800000, 15.0]]],
+            ];
+            $charts = [];
+
+            foreach ($data['sections'] as $section) {
+                foreach ($section['rows'] as $row) {
+                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                        if (isset($expected[$tab['key']])) {
+                            $charts[$tab['key']] = $tab['plot'];
+                        }
+                    }
+                }
+            }
+
+            $this->assertCount(6, $charts);
+            foreach ($expected as $key => [$plotKey, $name, $points]) {
+                $this->assertSame($plotKey . '_' . self::TRAINING_ID, $charts[$key]['css_id']);
+                $this->assertArrayNotHasKey('js', $charts[$key]);
+                $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                $this->assertSame([$name], array_column($spec['series'], 'name'));
+                $this->assertSame($points, $spec['series'][0]['data']);
+                $this->assertCount(1, $spec['yAxes']);
+                $this->assertTrue($spec['selection']);
+            }
+        } finally {
+            $precision->setFromString($previousPrecision);
+        }
+    }
+
     public function testTrainingViewUsesDeclarativeHeartRateChartWithDatabaseMeasurements(): void
     {
         $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?')
