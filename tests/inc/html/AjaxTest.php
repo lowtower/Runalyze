@@ -35,10 +35,10 @@ final class AjaxTest extends TestCase
 
     public function testTrainingNavigationAttributesEscapeThePublicUrl(): void
     {
-        $this->assertSame('data-runalyze-training-id="42"', Ajax::trainingLinkAsOnclick(42));
+        $this->assertSame('data-runalyze-training-id="42"', Ajax::trainingLinkAttributes(42));
         $this->assertSame(
             'data-runalyze-training-id="42" data-runalyze-training-url="/shared/42?name=&quot;A &amp; B&quot;"',
-            Ajax::trainingLinkAsOnclick(42, '/shared/42?name="A & B"')
+            Ajax::trainingLinkAttributes(42, '/shared/42?name="A & B"')
         );
     }
 

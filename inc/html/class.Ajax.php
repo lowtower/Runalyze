@@ -133,7 +133,7 @@ class Ajax
     /**
      * Return declarative activity navigation attributes for legacy callers.
      */
-    public static function trainingLinkAsOnclick(int $id, ?string $publicUrl = null): string
+    public static function trainingLinkAttributes(int $id, ?string $publicUrl = null): string
     {
         return 'data-runalyze-training-id="' . $id . '"' . ($publicUrl === null
             ? ''
