@@ -1,9 +1,14 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Configuration;
 use Runalyze\Data\Cadence;
 use Runalyze\Model\Trackdata;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
+use Runalyze\View\Activity\Plot\Series\DataCollector;
+use Runalyze\View\Activity\Plot\Series\DataCollectorForStrideLength;
 
 class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 {
@@ -16,20 +21,32 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
     protected function setRightContent()
     {
-        if ($this->Context->trackdata()->has(Trackdata\Entity::CADENCE)) {
-            if ($this->Context->activity()->sportid() === Runalyze\Configuration::General()->runningSport()) {
+        $trackdata = $this->Context->trackdata();
+        $activity = $this->Context->activity();
+        $distanceUnit = Configuration::General()->distanceUnitSystem();
+        $routeDistance = new TrackChartData()->routeDistance($this->Context);
+        $factory = new TrackMetricChartFactory();
+
+        if ($trackdata->has(Trackdata\Entity::CADENCE)) {
+            if ($this->Context->activity()->sportid() === Configuration::General()->runningSport()) {
                 $Cadence = new Cadence\Running();
             } else {
                 $Cadence = new Cadence\General();
             }
 
-            $Plot = new Activity\Plot\Cadence($this->Context);
-            $this->addRightContent('cadence', $Cadence->label(), $Plot);
+            $this->addRightContent('cadence', $Cadence->label(), $factory->createCadence(
+                $activity->id(),
+                new DataCollector($trackdata, Trackdata\Entity::CADENCE),
+                $Cadence,
+                $activity->cadence(),
+                $distanceUnit,
+                $routeDistance
+            ));
         }
 
         if (
             $this->Context->activity()
-                ->sportid() === Runalyze\Configuration::General()->runningSport()
+                ->sportid() === Configuration::General()->runningSport()
             && $this->Context->trackdata()
                 ->has(Trackdata\Entity::TIME)
             && $this->Context->trackdata()
@@ -37,7 +54,13 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             && $this->Context->trackdata()
                 ->has(Trackdata\Entity::CADENCE)
         ) {
-            $this->addRightContent('stridelength', __('Stride length'), new Activity\Plot\StrideLength($this->Context));
+            $this->addRightContent('stridelength', __('Stride length'), $factory->createStrideLength(
+                $activity->id(),
+                new DataCollectorForStrideLength($trackdata),
+                $activity->strideLength(),
+                $distanceUnit,
+                $routeDistance
+            ));
 
             if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_RATIO)) {
                 $this->addRightContent('verticalratio', __('Vertical ratio'), new Activity\Plot\VerticalRatio($this->Context));
