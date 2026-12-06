@@ -11,6 +11,8 @@ use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 final readonly class TemperatureChartFactory
 {
+    public function __construct(private TrackChartData $trackData = new TrackChartData()) {}
+
     public function create(
         ?int $activityId,
         DataCollector $collector,
@@ -21,7 +23,7 @@ final readonly class TemperatureChartFactory
     ): ActivityChart {
         $key = 'temperature';
         $id = $key . '_' . $activityId;
-        $points = $this->points($collector);
+        $points = $this->trackData->points($collector);
 
         $sum = 0.0;
         $count = 0;
@@ -46,38 +48,8 @@ final readonly class TemperatureChartFactory
         $unit = (string) $temperatureUnit->unit();
         $average = round($sum / $count, 1);
         $axisType = $collector->xAxis();
-        $xAxis = match ($axisType) {
-            DataCollector::X_AXIS_TIME => [
-                'formatter' => [
-                    'kind' => 'duration',
-                ],
-            ],
-            DataCollector::X_AXIS_DISTANCE => [
-                'formatter' => [
-                    'factor' => $distanceUnit->distanceToPreferredUnitFactor(),
-                    'unit' => $distanceUnit->distanceUnit(),
-                ],
-            ],
-            default => [
-                'show' => false,
-            ],
-        };
-
-        $route = null;
-        if ($activityId !== null && $activityId > 0 && $routeDistance instanceof DataCollector && $routeDistance->xAxis() === $axisType) {
-            $route = match ($axisType) {
-                DataCollector::X_AXIS_TIME => [
-                    'activityId' => $activityId,
-                    'mode' => 'time',
-                    'distanceByTime' => $this->points($routeDistance),
-                ],
-                DataCollector::X_AXIS_DISTANCE => [
-                    'activityId' => $activityId,
-                    'mode' => 'distance',
-                ],
-                default => null,
-            };
-        }
+        $xAxis = $this->trackData->xAxis($axisType, $distanceUnit);
+        $route = $this->trackData->route($activityId, $axisType, $routeDistance);
 
         return new ActivityChart($key, $id, new ChartDefinition($id, 600, 190, $xAxis, [[
             'minInterval' => 10,
@@ -101,22 +73,5 @@ final readonly class TemperatureChartFactory
                 'text' => __('avg:') . ' ' . $average . ' ' . $unit,
             ]],
         ]], showLegend: false, selection: true, route: $route));
-    }
-
-    /**
-     * @return list<array{int|float, float|null}>
-     */
-    private function points(DataCollector $collector): array
-    {
-        $data = $collector->data();
-        ksort($data, SORT_NUMERIC);
-        $points = [];
-
-        foreach ($data as $x => $value) {
-            $coordinate = is_int($x) ? $x : (float) $x;
-            $points[] = [$coordinate, is_numeric($value) && is_finite((float) $value) ? (float) $value : null];
-        }
-
-        return $points;
     }
 }

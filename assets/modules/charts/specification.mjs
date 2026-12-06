@@ -173,7 +173,13 @@ export function buildChartOptions(specification) {
                 if (xAxis.type === 'category' && (!Number.isInteger(point[0]) || point[0] < 0 || point[0] >= xAxis.categories.length)) {
                     throw new RangeError('Chart category index is out of range');
                 }
-                return [point[0], transformChartValue(point[1], transform)];
+                const value = [point[0], transformChartValue(point[1], transform)];
+                if (type !== 'scatter' || point[1] === null || !item.pointColorThresholds?.length) {
+                    return value;
+                }
+                const color = item.pointColorThresholds.find(threshold => point[1] > threshold.above)?.color
+                    ?? item.pointColorFallback ?? item.color;
+                return { value, itemStyle: { color } };
             }),
             ...(item.color === undefined ? {} : { itemStyle: { color: item.color } }),
             ...(item.symbolSize === undefined ? {} : { symbolSize: item.symbolSize }),

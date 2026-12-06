@@ -408,7 +408,32 @@ function checkStackedCategories() {
     }
 }
 
+function checkThresholdScatter() {
+    const element = container();
+    const chart = createChart(element, buildChartOptions({
+        xAxis: {}, yAxes: [{}],
+        series: [{
+            name: 'Cadence', type: 'scatter', data: [[0, 186], [1, 185], [2, null], [3, 151]],
+            pointColorThresholds: [{ above: 185, color: '#8E44AD' }, { above: 151, color: '#2980B9' }],
+            pointColorFallback: '#E74C3C'
+        }]
+    }));
+    try {
+        chart.getZr().flush();
+        const data = chart.getOption().series[0].data;
+        equal(data[0].itemStyle.color, '#8E44AD');
+        equal(data[1].itemStyle.color, '#2980B9');
+        equal(data[2][1], null);
+        equal(data[3].itemStyle.color, '#E74C3C');
+        assert(Number.isFinite(chart.convertToPixel({ yAxisIndex: 0 }, 186)), 'Invalid cadence axis');
+    } finally {
+        chart.dispose();
+        element.remove();
+    }
+}
+
 try {
+    checkThresholdScatter();
     checkChartControls();
     checkRouteMarker();
     checkShapeChart();

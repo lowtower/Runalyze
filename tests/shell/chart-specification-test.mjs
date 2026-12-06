@@ -248,3 +248,26 @@ test('enables monotonic line smoothing only when requested', () => {
     assert.equal(options.series[0].connectNulls, false);
     assert.equal(options.series[1].smooth, undefined);
 });
+
+test('scatter colors use strict thresholds without changing the source measurements', () => {
+    const data = [[0, 186], [1, 185], [2, 173], [3, 162], [4, 151], [5, null], [6, 0]];
+    const spec = {
+        xAxis: {}, yAxes: [{ formatter: { unit: 'spm' } }],
+        series: [{
+            name: 'Cadence', type: 'scatter', data, color: '#2980B9',
+            pointColorThresholds: [
+                { above: 185, color: '#8E44AD' }, { above: 173, color: '#2980B9' },
+                { above: 162, color: '#27AE60' }, { above: 151, color: '#E67E22' }
+            ],
+            pointColorFallback: '#E74C3C'
+        }]
+    };
+    const original = JSON.stringify(spec);
+    const series = buildChartOptions(spec).series[0];
+    assert.deepEqual(series.data.map(point => point.itemStyle?.color ?? null),
+        ['#8E44AD', '#2980B9', '#27AE60', '#E67E22', '#E74C3C', null, '#E74C3C']);
+    assert.deepEqual(series.data.map(point => point.value ?? point), data);
+    assert.equal(series.tooltip.valueFormatter(series.data[0].value), '186 spm');
+    assert.equal(JSON.stringify(spec), original);
+    assert.equal(summarizeChartRange(spec, 0, 6)[0].count, 6);
+});

@@ -12,6 +12,9 @@ use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Data\Cadence;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Factory;
@@ -55,8 +58,17 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $this->addRightContent('fitdetails', __('FIT details'), $this->fitDetailsTemplateData());
 
         if ($this->showCadence && $this->Context->trackdata()->has(Trackdata\Entity::CADENCE)) {
-            $Plot = new Activity\Plot\Cadence($this->Context);
-            $this->addRightContent('cadence', __('Cadence plot'), $Plot);
+            $activity = $this->Context->activity();
+            $cadence = $activity->sportid() === Configuration::General()->runningSport() ? new Cadence\Running() : new Cadence\General();
+
+            $this->addRightContent('cadence', __('Cadence plot'), new TrackMetricChartFactory()->createCadence(
+                $activity->id(),
+                new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE),
+                $cadence,
+                $activity->cadence(),
+                Configuration::General()->distanceUnitSystem(),
+                new TrackChartData()->routeDistance($this->Context)
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::POWER)) {
@@ -90,16 +102,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     private function temperatureChart(): ActivityChart
     {
         $trackdata = $this->Context->trackdata();
-        $routeDistance = null;
-
-        if ($this->Context->hasRoute()
-            && ! $this->Context->hideMap()
-            && $this->Context->route()->hasPositionData()
-            && $this->Context->route()->num() === $trackdata->num()
-            && $trackdata->has(Trackdata\Entity::TIME)
-            && $trackdata->has(Trackdata\Entity::DISTANCE)) {
-            $routeDistance = new DataCollector($trackdata, Trackdata\Entity::DISTANCE);
-        }
+        $routeDistance = new TrackChartData()->routeDistance($this->Context);
 
         return new TemperatureChartFactory()->create(
             $this->Context->activity()->id(),

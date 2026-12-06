@@ -7,10 +7,13 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HrvChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Configuration;
 use Runalyze\Calculation\HRV\Calculator;
 use Runalyze\Model\HRV;
 use Runalyze\Model\Trackdata;
-use Runalyze\View\Activity;
+use Runalyze\View\Activity\Plot\Series\DataCollector;
 use Runalyze\View\Activity\Box;
 
 /**
@@ -45,7 +48,13 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
         // #TSC show respiration-rate, if available; it's not part of the HVR table, but on Fenix its only
         // available/tracked if the HRM sensor run is used
         if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata\Entity::RESPIRATION_RATE)) {
-            $this->addRightContent('respirationrate', __('Atemfrequenz'), new Activity\Plot\RespirationRate($this->Context));
+            $this->addRightContent('respirationrate', __('Atemfrequenz'), new TrackMetricChartFactory()->createRespirationRate(
+                $this->Context->activity()->id(),
+                new DataCollector($this->Context->trackdata(), Trackdata\Entity::RESPIRATION_RATE),
+                Configuration::General()->distanceUnitSystem(),
+                Configuration::ActivityView()->smoothCurves(),
+                new TrackChartData()->routeDistance($this->Context)
+            ));
         }
     }
 
