@@ -1,0 +1,5 @@
+includes:
+    - phpstan-small-scopes-level-6.neon
+
+parameters:
+    level: 7

@@ -245,6 +245,26 @@
             "@cache:dev:warmup",
             "vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-6.neon"
         ],
+        "analyse:src:level7": [
+            "@cache:dev:warmup",
+            "vendor/bin/phpstan analyse --configuration=phpstan-src-level-7.neon"
+        ],
+        "analyse:tests:level7": [
+            "@cache:test:warmup",
+            "vendor/bin/phpstan analyse --configuration=phpstan-tests-level-7.neon"
+        ],
+        "analyse:small-scopes:level7": [
+            "@cache:dev:warmup",
+            "vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-7.neon"
+        ],
+        "analyse:migrations:level7": [
+            "@cache:dev:warmup",
+            "vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-7.neon"
+        ],
+        "analyse:plugins:level7": [
+            "@cache:dev:warmup",
+            "vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-7.neon"
+        ],
         "twig:lint": "twigcs templates plugins --severity error",
         "fix": [
             "@rector:fix",
