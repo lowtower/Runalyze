@@ -114,7 +114,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             $weightSeries['target'] = $data['configuration']['desiredWeight'];
         }
 
-        $data['weight_chart'] = self::hasValues($weights, $restingHeartRates)
+        $data['weight_chart'] = $this->hasValues($weights, $restingHeartRates)
             ? new ChartDefinition('sportler_weights-' . $data['pluginId'], 320, 150, $xAxis, [
                 [
                     'position' => 'left',
@@ -149,7 +149,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             'unit' => '%',
             'decimals' => 0,
         ];
-        $data['composition_chart'] = self::hasValues($fat, $water, $muscles)
+        $data['composition_chart'] = $this->hasValues($fat, $water, $muscles)
             ? new ChartDefinition('sportler_analyse-' . $data['pluginId'], 320, 150, $xAxis, [
                 [
                     'position' => 'left',
@@ -193,7 +193,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
     /**
      * @param list<array{int|float, int|float|null}> ...$series
      */
-    private static function hasValues(array ...$series): bool
+    private function hasValues(array ...$series): bool
     {
         foreach ($series as $points) {
             foreach ($points as [, $value]) {
