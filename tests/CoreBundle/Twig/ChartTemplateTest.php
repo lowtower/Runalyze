@@ -24,16 +24,28 @@ final class ChartTemplateTest extends TestCase
             320,
             150,
             [],
-            [[], ['position' => 'right']],
-            [['name' => $label, 'axis' => 1, 'data' => [[1000, 0.0], [2000, null]]]],
+            [[], [
+                'position' => 'right',
+            ]],
+            [[
+                'name' => $label,
+                'axis' => 1,
+                'data' => [[1000, 0.0], [2000, null]],
+            ]],
             false,
             true
         );
         $data = $chart->templateData();
         $expected = [
             'xAxis' => [],
-            'yAxes' => [[], ['position' => 'right']],
-            'series' => [['name' => $label, 'axis' => 1, 'data' => [[1000, 0.0], [2000, null]]]],
+            'yAxes' => [[], [
+                'position' => 'right',
+            ]],
+            'series' => [[
+                'name' => $label,
+                'axis' => 1,
+                'data' => [[1000, 0.0], [2000, null]],
+            ]],
             'showLegend' => false,
             'zoom' => true,
         ];
@@ -45,7 +57,9 @@ final class ChartTemplateTest extends TestCase
             'autoescape' => 'html',
             'strict_variables' => true,
         ]);
-        $html = $twig->render('_include/chart.html.twig', ['chart' => $data]);
+        $html = $twig->render('_include/chart.html.twig', [
+            'chart' => $data,
+        ]);
 
         $this->assertStringContainsString('id="weight"', $html);
         $this->assertStringContainsString('width:320px;max-width:100%;height:150px;', $html);
@@ -79,7 +93,10 @@ final class ChartTemplateTest extends TestCase
     public function testRejectsNonFiniteMeasurementsDuringSerialization(): void
     {
         $chart = new ChartDefinition('chart', 320, 150, [], [[]], [
-            ['name' => 'Weight', 'data' => [[1000, INF]]],
+            [
+                'name' => 'Weight',
+                'data' => [[1000, INF]],
+            ],
         ]);
 
         $this->expectException(JsonException::class);
