@@ -30,7 +30,7 @@ class PluginController extends AbstractPluginsAwareController
         $plugin = $this->getPluginRepository()
             ->findForAccountAndId($account, $id);
 
-        if ($plugin === null) {
+        if (! $plugin instanceof Plugin) {
             throw $this->createAccessDeniedException();
         }
 
