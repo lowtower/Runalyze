@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
 use Runalyze\AgeGrade\Lookup;
@@ -7,6 +9,7 @@ use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\TokenStorageAwareServiceTrait;
+use Runalyze\Profile\Athlete\Gender;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 class AgeGradeLookup
@@ -18,24 +21,22 @@ class AgeGradeLookup
         $this->TokenStorageInterface = $tokenStorage;
     }
 
-    public function isLookupPossible(?Account $account = null): bool
+    public function getLookup(?Account $account = null, ?int $referenceYear = null): ?Lookup
     {
-        $account = $account ?: $this->getUser();
-
-        return $account instanceof Account && $account->knowsGender() && $account->knowsBirthYear();
-    }
-
-    public function getLookup(?Account $account = null): ?Lookup
-    {
-        if (! $this->isLookupPossible($account)) {
+        $account ??= $this->getUser();
+        if (! $account instanceof Account || ! in_array($account->getGender(), [Gender::MALE, Gender::FEMALE], true)) {
             return null;
         }
 
-        $account = $account ?: $this->getUser();
+        $birthYear = $account->getBirthyear();
+        $referenceYear ??= (int) date('Y');
+        if ($birthYear === null || $birthYear >= $referenceYear) {
+            return null;
+        }
 
         return new Lookup(
             $account->isFemale() ? new FemaleTable() : new MaleTable(),
-            $account->getAge()
+            $referenceYear - $birthYear
         );
     }
 
