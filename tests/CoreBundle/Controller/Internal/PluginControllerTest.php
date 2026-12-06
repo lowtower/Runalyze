@@ -82,12 +82,31 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             ->find($id);
     }
 
+    private function panelWriteToken(): string
+    {
+        $crawler = $this->Client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $this->Client);
+        $token = $crawler->filter('meta[name="runalyze-panel-write-token"]')->attr('content');
+        $this->assertNotNull($token);
+        $this->assertNotSame('', $token);
+
+        return $token;
+    }
+
+    private function requestPanelWrite(string $url): void
+    {
+        $token = $this->panelWriteToken();
+        $this->Client->request('POST', $url, [
+            '_token' => $token,
+        ]);
+    }
+
     public function testThatTogglePanelActionMakesAnActivePluginHidden(): void
     {
         $plugin = $this->persistPluginForAccount($this->Account, Plugin::TYPE_STAT, Plugin::STATE_ACTIVE, 0);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/toggle/' . $plugin->getId());
+        $this->requestPanelWrite('/_internal/plugin/toggle/' . $plugin->getId());
 
         $this->isSuccessful($this->Client->getResponse());
         $this->assertTrue($this->reloadPlugin($plugin->getId())->isHidden());
@@ -98,7 +117,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $plugin = $this->persistPluginForAccount($this->Account, Plugin::TYPE_STAT, Plugin::STATE_HIDDEN, 0);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/toggle/' . $plugin->getId());
+        $this->requestPanelWrite('/_internal/plugin/toggle/' . $plugin->getId());
 
         $this->isSuccessful($this->Client->getResponse());
         $this->assertTrue($this->reloadPlugin($plugin->getId())->isActive());
@@ -109,7 +128,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $plugin = $this->persistPluginForAccount($this->Account, Plugin::TYPE_STAT, Plugin::STATE_INACTIVE, 0);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/toggle/' . $plugin->getId());
+        $this->requestPanelWrite('/_internal/plugin/toggle/' . $plugin->getId());
 
         $this->isSuccessful($this->Client->getResponse());
         $this->assertTrue($this->reloadPlugin($plugin->getId())->isInactive());
@@ -118,7 +137,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     public function testThatTogglePanelActionThrowsAccessDeniedForUnknownId(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/toggle/314159');
+        $this->requestPanelWrite('/_internal/plugin/toggle/314159');
 
         $this->assertStatusCode(403, $this->Client);
     }
@@ -128,7 +147,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $plugin = $this->persistPluginForAccount($this->getEmptyAccount(), Plugin::TYPE_STAT, Plugin::STATE_ACTIVE, 0);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/toggle/' . $plugin->getId());
+        $this->requestPanelWrite('/_internal/plugin/toggle/' . $plugin->getId());
 
         $this->assertStatusCode(403, $this->Client);
     }
@@ -141,7 +160,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $upperPanel = $this->persistPluginForAccount($this->Account, Plugin::TYPE_PANEL, Plugin::STATE_ACTIVE, 1);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/move/' . $upperPanel->getId() . '/up');
+        $this->requestPanelWrite('/_internal/plugin/move/' . $upperPanel->getId() . '/up');
 
         $this->isSuccessful($this->Client->getResponse());
         $this->assertSame(0, $this->reloadPlugin($upperPanel->getId())->getOrder());
@@ -155,7 +174,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $panel = $this->persistPluginForAccount($this->Account, Plugin::TYPE_PANEL, Plugin::STATE_ACTIVE, 0);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/move/' . $panel->getId() . '/up');
+        $this->requestPanelWrite('/_internal/plugin/move/' . $panel->getId() . '/up');
 
         $this->isSuccessful($this->Client->getResponse());
         $this->assertSame(0, $this->reloadPlugin($panel->getId())->getOrder());
@@ -169,7 +188,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $lowerPanel = $this->persistPluginForAccount($this->Account, Plugin::TYPE_PANEL, Plugin::STATE_ACTIVE, 1);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/move/' . $upperPanel->getId() . '/down');
+        $this->requestPanelWrite('/_internal/plugin/move/' . $upperPanel->getId() . '/down');
 
         $this->isSuccessful($this->Client->getResponse());
         $this->assertSame(1, $this->reloadPlugin($upperPanel->getId())->getOrder());
@@ -183,7 +202,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $panel = $this->persistPluginForAccount($this->Account, Plugin::TYPE_PANEL, Plugin::STATE_ACTIVE, 0);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/move/' . $panel->getId() . '/down');
+        $this->requestPanelWrite('/_internal/plugin/move/' . $panel->getId() . '/down');
 
         $this->isSuccessful($this->Client->getResponse());
         $this->assertSame(0, $this->reloadPlugin($panel->getId())->getOrder());
@@ -194,7 +213,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $panel = $this->persistPluginForAccount($this->getEmptyAccount(), Plugin::TYPE_PANEL, Plugin::STATE_ACTIVE, 0);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/move/' . $panel->getId() . '/up');
+        $this->requestPanelWrite('/_internal/plugin/move/' . $panel->getId() . '/up');
 
         $this->assertStatusCode(403, $this->Client);
     }
@@ -204,9 +223,50 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $panel = $this->persistPluginForAccount($this->getEmptyAccount(), Plugin::TYPE_PANEL, Plugin::STATE_ACTIVE, 0);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/_internal/plugin/move/' . $panel->getId() . '/down');
+        $this->requestPanelWrite('/_internal/plugin/move/' . $panel->getId() . '/down');
 
         $this->assertStatusCode(403, $this->Client);
+    }
+
+    public function testPanelWritesRejectGetAndInvalidCsrfTokensWithoutChangingPlugins(): void
+    {
+        $this->removeExistingPanelPluginsFor($this->Account);
+        $first = $this->persistPluginForAccount($this->Account, Plugin::TYPE_PANEL, Plugin::STATE_ACTIVE, 0);
+        $second = $this->persistPluginForAccount($this->Account, Plugin::TYPE_PANEL, Plugin::STATE_ACTIVE, 1);
+        $firstId = $first->getId();
+        $secondId = $second->getId();
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach ([
+            '/_internal/plugin/toggle/' . $firstId,
+            '/_internal/plugin/move/' . $secondId . '/up',
+            '/_internal/plugin/move/' . $firstId . '/down',
+        ] as $url) {
+            $this->Client->request('GET', $url);
+            $this->assertStatusCode(405, $this->Client);
+
+            foreach ([[], [
+                '_token' => 'invalid',
+            ]] as $parameters) {
+                $this->Client->request('POST', $url, $parameters);
+                $this->assertStatusCode(403, $this->Client);
+            }
+
+            $this->assertTrue($this->reloadPlugin($firstId)->isActive());
+            $this->assertSame(0, $this->reloadPlugin($firstId)->getOrder());
+            $this->assertSame(1, $this->reloadPlugin($secondId)->getOrder());
+        }
+    }
+
+    public function testPanelWritesRequireAuthentication(): void
+    {
+        $client = $this->makeClient();
+
+        foreach (['/_internal/plugin/toggle/1', '/_internal/plugin/move/1/up', '/_internal/plugin/move/1/down'] as $url) {
+            $client->request('POST', $url);
+            $this->isSuccessful($client->getResponse(), false);
+        }
     }
 
     public function testThatContentPanelsActionReturnsEmptyContentForAccountWithoutAnyPanels(): void

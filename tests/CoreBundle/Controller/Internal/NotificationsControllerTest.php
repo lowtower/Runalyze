@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -46,13 +47,27 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         return $this->NotificationRepository->find($id);
     }
 
+    private function readToken(KernelBrowser $client): string
+    {
+        $crawler = $client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $client);
+        $token = $crawler->filter('meta[name="runalyze-notifications-read-token"]')->attr('content');
+        $this->assertNotNull($token);
+        $this->assertNotSame('', $token);
+
+        return $token;
+    }
+
     public function testThatReadAllNotificationsActionMarksNotificationAsReadForCurrentAccount(): void
     {
         $id = $this->insertMessageFor($this->Account);
 
         $client = $this->makeClient();
         $this->loginClient($client, $this->getDefaultAccount(), 'default');
-        $client->request('GET', '/_internal/notifications/read/all');
+        $token = $this->readToken($client);
+        $client->request('POST', '/_internal/notifications/read/all', [
+            '_token' => $token,
+        ]);
 
         $this->isSuccessful($client->getResponse());
         $this->assertTrue($this->reloadNotification($id)->wasRead());
@@ -65,7 +80,10 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeClient();
         $this->loginClient($client, $this->getDefaultAccount(), 'default');
-        $client->request('GET', '/_internal/notifications/read/all');
+        $token = $this->readToken($client);
+        $client->request('POST', '/_internal/notifications/read/all', [
+            '_token' => $token,
+        ]);
 
         $this->isSuccessful($client->getResponse());
         $this->assertTrue($this->reloadNotification($ownNotificationId)->wasRead());
@@ -75,7 +93,10 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testThatReadNotificationThrowsAccessDeniedForUnknownId(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/_internal/notifications/read/314159');
+        $token = $this->readToken($client);
+        $client->request('POST', '/_internal/notifications/read/314159', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $client);
     }
@@ -86,9 +107,13 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeClient();
         $this->loginClient($client, $this->getEmptyAccount(), 'default');
-        $client->request('GET', '/_internal/notifications/read/' . $id);
+        $token = $this->readToken($client);
+        $client->request('POST', '/_internal/notifications/read/' . $id, [
+            '_token' => $token,
+        ]);
 
-        $this->isSuccessful($client->getResponse(), false);
+        $this->assertStatusCode(404, $client);
+        $this->assertFalse($this->reloadNotification($id)->wasRead());
     }
 
     public function testThatReadNotificationWorksForCorrectUser(): void
@@ -97,9 +122,43 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeClient();
         $this->loginClient($client, $this->getDefaultAccount(), 'default');
-        $client->request('GET', '/_internal/notifications/read/' . $id);
+        $token = $this->readToken($client);
+        $client->request('POST', '/_internal/notifications/read/' . $id, [
+            '_token' => $token,
+        ]);
 
         $this->isSuccessful($client->getResponse());
+        $this->assertTrue($this->reloadNotification($id)->wasRead());
+    }
+
+    public function testReadActionsRejectGetAndInvalidCsrfTokensWithoutChangingNotifications(): void
+    {
+        $id = $this->insertMessageFor($this->Account);
+        $client = $this->makeAuthenticatedClient();
+
+        foreach (['/_internal/notifications/read/all', '/_internal/notifications/read/' . $id] as $url) {
+            $client->request('GET', $url);
+            $this->assertStatusCode(405, $client);
+            $this->assertFalse($this->reloadNotification($id)->wasRead());
+
+            foreach ([[], [
+                '_token' => 'invalid',
+            ]] as $parameters) {
+                $client->request('POST', $url, $parameters);
+                $this->assertStatusCode(403, $client);
+                $this->assertFalse($this->reloadNotification($id)->wasRead());
+            }
+        }
+    }
+
+    public function testReadActionsRequireAuthentication(): void
+    {
+        $client = $this->makeClient();
+
+        foreach (['/_internal/notifications/read/all', '/_internal/notifications/read/314159'] as $url) {
+            $client->request('POST', $url);
+            $this->isSuccessful($client->getResponse(), false);
+        }
     }
 
     public function testThatNewNotificationActionIsEmptyForEmptyAccount(): void

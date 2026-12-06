@@ -127,19 +127,17 @@ class Ajax
      */
     public static function trainingLink(int $id, string $name, bool $closeOverlay = false, $classes = '', $htmlID = ''): string
     {
-        return '<a ' . (! empty($htmlID) ? 'id="' . $htmlID . '" ' : '') . 'class="training ' . $classes . '" href="activity/' . $id . '" rel="' . $id . '"' . ($closeOverlay ? ' onclick="Runalyze.Overlay.close()"' : '') . '>' . $name . '</a>';
+        return '<a ' . (! empty($htmlID) ? 'id="' . $htmlID . '" ' : '') . 'class="training ' . $classes . '" href="activity/' . $id . '" rel="' . $id . '"' . ($closeOverlay ? ' data-runalyze-close-overlay' : '') . '>' . $name . '</a>';
     }
 
     /**
-     * Get onclick-string for loading training
+     * Return declarative activity navigation attributes for legacy callers.
      */
-    public static function trainingLinkAsOnclick(int $id, ?string $publicUrl = null): string
+    public static function trainingLinkAttributes(int $id, ?string $publicUrl = null): string
     {
-        $url = $publicUrl === null
-            ? 'false'
-            : htmlspecialchars(json_encode($publicUrl, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), ENT_QUOTES);
-
-        return 'onclick="Pace.restart();Runalyze.Training.load(' . $id . ', ' . $url . ', event)"';
+        return 'data-runalyze-training-id="' . $id . '"' . ($publicUrl === null
+            ? ''
+            : ' data-runalyze-training-url="' . htmlspecialchars($publicUrl, ENT_QUOTES) . '"');
     }
 
     /**
@@ -372,36 +370,34 @@ class Ajax
     /**
      * Create code for binding tablesorter
      */
-    public static function createTablesorterFor(string $selector, bool $reinit = false): void
+    public static function createTablesorterFor(string $selector): void
     {
-        echo self::wrapJSforDocumentReady('$("' . $selector . '").tablesorterAutosort(' . ($reinit ? 'true' : '') . ');');
+        echo '<template data-runalyze-tablesorter-selector="' . htmlspecialchars($selector, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></template>';
     }
 
     /**
      * Create code for binding tablesorter with pager
      */
-    public static function createTablesorterWithPagerFor(string $selector, bool $reinit = false): void
+    public static function createTablesorterWithPagerFor(string $selector): void
     {
-        echo self::getTablesorterWithPagerFor($selector, $reinit);
+        echo self::getTablesorterWithPagerFor($selector);
     }
 
     /**
      * Create code for binding tablesorter with pager
      */
-    public static function getTablesorterWithPagerFor(string $selector, bool $reinit = false): string
+    public static function getTablesorterWithPagerFor(string $selector): string
     {
-        $Code = self::getPagerDiv();
-
-        return $Code . self::wrapJSforDocumentReady('$("' . $selector . '").tablesorterWithPager(' . ($reinit ? 'true' : '') . ');');
+        return self::getPagerDiv($selector);
     }
 
     /**
      * Get div for pager for tables
      */
-    private static function getPagerDiv(): string
+    private static function getPagerDiv(string $selector): string
     {
         return '
-<div id="pager" class="pager c">
+<div id="pager" class="pager c" data-runalyze-tablesorter-target="' . htmlspecialchars($selector, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '">
     <form>
         <span class="link first">|&laquo; ' . __('Start') . '</span>
         <span class="link prev">&laquo; ' . __('previous') . '</span>

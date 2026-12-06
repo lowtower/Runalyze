@@ -4,7 +4,7 @@
     <div class="panel-heading">
         <h1>{% trans %}Notifications{% endtrans %}</h1>
     </div>
-    <div id="full-notifications-list" class="panel-content notifications-list">
+    <div id="full-notifications-list" class="panel-content notifications-list" data-notifications-list>
         {% if notifications is empty %}
             <p class="text c">
                 <i class="fa far fa-5x fa-envelope fa-grey"></i>
@@ -17,7 +17,7 @@
             </p>
         {% else %}
             <p class="text c">
-                <i class="fa fa-fw fa-check"></i> <a class="read-all-notifications-link external" href="{{ url('internal-notifications-read-all') }}">{% trans %}Mark all as read{% endtrans %}</a>
+                <i class="fa fa-fw fa-check"></i> <a class="read-all-notifications-link external" href="#">{% trans %}Mark all as read{% endtrans %}</a>
             </p>
             <ul>
                 {% for notification in notifications %}
@@ -38,8 +38,6 @@
                     </li>
                 {% endfor %}
             </ul>
-
-            <script>Runalyze.Notifications.bindToList('#full-notifications-list');</script>
         {% endif %}
     </div>
 {% endblock %}

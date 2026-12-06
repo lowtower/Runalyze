@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\View\Window\Laps;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use ReflectionProperty;
 use Runalyze\Activity\Duration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
@@ -47,9 +49,20 @@ final class TableHeaderTest extends TestCase
      */
     private function renderHeader(Table $table): string
     {
-        $method = new \ReflectionMethod(Table::class, 'tableHeader');
+        $method = new ReflectionMethod(Table::class, 'tableHeader');
 
         return $method->invoke($table);
+    }
+
+    public function testMixedLapsUseDeclarativeVisibilityControl(): void
+    {
+        $table = $this->createTable(new SecondsPerKilometer());
+        new ReflectionProperty(Table::class, 'IndexActive')->setValue($table, 2);
+        new ReflectionProperty(Table::class, 'IndexResting')->setValue($table, 2);
+        $markup = (string) new ReflectionMethod(Table::class, 'checkboxToToggleInactiveSplits')->invoke($table);
+
+        $this->assertStringContainsString('data-runalyze-visibility-target="#rounds-info-window tr.unimportant" checked', $markup);
+        $this->assertStringNotContainsString('<script', $markup);
     }
 
     public function testHeaderShowsPaceLabelForTimeFormatUnit(): void

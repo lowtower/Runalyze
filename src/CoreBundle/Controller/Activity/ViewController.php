@@ -32,9 +32,11 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Throwable;
 use TrainingView;
 
@@ -84,6 +86,7 @@ class ViewController extends AbstractController
 
     /**
      * @throws NotFoundHttpException
+     * @throws BadRequestHttpException if an obsolete write action is requested
      * @throws Throwable if the legacy training view throws
      */
     #[Route(path: '/activity/{id}', name: 'ActivityShow', requirements: [
@@ -93,26 +96,14 @@ class ViewController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
+        if (in_array($request->query->get('action'), ['changePrivacy', 'delete'], true)) {
+            throw new BadRequestHttpException('Use the dedicated activity write endpoint.');
+        }
+
         $activity = $this->getTraining($id);
 
         if (! $activity instanceof Training) {
             throw $this->createNotFoundException('Activity not found.');
-        }
-
-        switch ($request->query->get('action')) {
-            case 'changePrivacy':
-                $this->checkThatEntityBelongsToActivity($activity, $account);
-                $this->getTrainingRepository()
-                    ->save($activity->togglePrivacy());
-                $this->legacyCache
-                    ->clearActivityCache($activity);
-                break;
-            case 'delete':
-                $this->checkThatEntityBelongsToActivity($activity, $account);
-                $this->getTrainingRepository()
-                    ->remove($activity);
-
-                return $this->render('activity/activity_has_been_removed.html.twig');
         }
 
         $isOwnActivity = $activity->getAccount()
@@ -139,6 +130,35 @@ class ViewController extends AbstractController
                 $request
             );
         }
+
+        return new Response();
+    }
+
+    /**
+     * @throws AccessDeniedException if the CSRF token is invalid
+     * @throws NotFoundHttpException if the activity does not exist or does not belong to the account
+     */
+    #[Route(path: '/activity/{id}/privacy', name: 'activity-privacy', requirements: [
+        'id' => '\d+',
+    ], methods: ['POST'])]
+    public function changePrivacyAction(Request $request, int $id, ?Account $account = null): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (! $this->isCsrfTokenValid('activity-privacy', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $activity = $this->getTraining($id);
+        if (! $activity instanceof Training) {
+            throw $this->createNotFoundException('Activity not found.');
+        }
+
+        $this->checkThatEntityBelongsToActivity($activity, $account);
+        $this->getTrainingRepository()
+            ->save($activity->togglePrivacy());
+        $this->legacyCache
+            ->clearActivityCache($activity);
 
         return new Response();
     }

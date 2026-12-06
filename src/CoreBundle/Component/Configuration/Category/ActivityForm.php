@@ -24,6 +24,7 @@ class ActivityForm extends AbstractCategory
             'TRAINING_SORT_SPORTS' => 'id-asc',
             'TRAINING_SORT_TYPES' => 'id-asc',
             'TRAINING_SORT_SHOES' => 'id-asc',
+            // Retain the retired preference until historical data cleanup.
             'GARMIN_IGNORE_IDS' => '',
             'DETECT_PAUSES' => 'true',
             'IMPORT_MAX_HR_USER' => 'false',
@@ -91,31 +92,6 @@ class ActivityForm extends AbstractCategory
         $order->set($this->Variables[$key]);
 
         return $order;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function getIgnoredActivityIds(): array
-    {
-        return array_values(array_filter(
-            explode(',', $this->Variables['GARMIN_IGNORE_IDS'])
-        ));
-    }
-
-    public function getIgnoredActivityIdsAsString(): string
-    {
-        return implode(',', $this->getIgnoredActivityIds());
-    }
-
-    public function addIgnoredActivityId(string $activityId): void
-    {
-        $ids = $this->getIgnoredActivityIds();
-
-        if (! in_array($activityId, $ids, true)) {
-            $ids[] = $activityId;
-            $this->Variables['GARMIN_IGNORE_IDS'] = implode(',', $ids);
-        }
     }
 
     public function updateFieldVisibility(string $legendKey, string $value): void
