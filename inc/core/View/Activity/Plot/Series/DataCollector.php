@@ -32,10 +32,9 @@ class DataCollector
     protected \Runalyze\Model\Trackdata\Loop $Loop;
 
     /**
-     * Step distance
-     * @var int [m]
+     * Step distance in kilometers.
      */
-    protected int $StepDistance;
+    protected float $StepDistance;
 
     protected int $XAxis = 0;
 
