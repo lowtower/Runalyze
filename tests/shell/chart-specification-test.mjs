@@ -141,3 +141,19 @@ test('maps freezing thresholds and arbitrary time ranges', () => {
     assert.equal(options.series[0].markArea.data[0][0].yAxis, -146.2);
     assert.equal(options.series[0].markArea.data[1][1].xAxis, 2000);
 });
+
+test('maps filled lines and reserves space for multiple right axes', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'time' },
+        yAxes: [{}, { position: 'right' }, { position: 'right', offset: 55 }, { position: 'right', offset: 110 }],
+        series: [
+            { name: 'CTL', fillOpacity: 0.7, data: [[0, 18]] },
+            { name: 'TRIMP', type: 'bar', axis: 2, data: [[0, 50]] },
+            { name: 'VO2max', type: 'scatter', axis: 1, data: [[0, 46]] }
+        ]
+    });
+    assert.equal(options.series[0].areaStyle.opacity, 0.7);
+    assert.equal(options.series[1].yAxisIndex, 2);
+    assert.equal(options.series[2].yAxisIndex, 1);
+    assert.equal(options.grid.right, 118);
+});
