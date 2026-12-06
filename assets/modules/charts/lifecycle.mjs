@@ -6,10 +6,17 @@ export function createChartLifecycle({
     MutationObserverClass = globalThis.MutationObserver,
     onError = error => console.error(error)
 }) {
-    const mounted = new WeakMap();
+    const mounted = new Map();
 
     function scan() {
         registry.prune();
+
+        for (const element of mounted.keys()) {
+            if (!root.contains(element) || !element.hasAttribute('data-runalyze-chart')) {
+                registry.remove(element);
+                mounted.delete(element);
+            }
+        }
 
         for (const element of root.querySelectorAll(selector)) {
             const serialized = element.getAttribute('data-runalyze-chart');
@@ -35,10 +42,6 @@ export function createChartLifecycle({
     const observer = new MutationObserverClass(records => {
         for (const record of records) {
             if (record.type === 'attributes') {
-                if (!record.target.hasAttribute('data-runalyze-chart')) {
-                    registry.remove(record.target);
-                    mounted.delete(record.target);
-                }
                 scan();
                 return;
             }
@@ -65,9 +68,7 @@ export function createChartLifecycle({
     function stop() {
         observer.disconnect();
         registry.clear();
-        for (const element of root.querySelectorAll(selector)) {
-            mounted.delete(element);
-        }
+        mounted.clear();
     }
 
     return { start, stop, scan };

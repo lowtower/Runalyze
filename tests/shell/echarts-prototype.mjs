@@ -180,6 +180,13 @@ function checkDeclarativeLifecycle() {
         replacement.setAttribute('data-runalyze-chart', JSON.stringify(spec));
         lifecycle.scan();
         assert(registry.get(replacement), 'Failed to recover after invalid JSON');
+        const beforeDetach = registry.get(replacement);
+        replacement.remove();
+        lifecycle.scan();
+        equal(beforeDetach.isDisposed(), true);
+        root.append(replacement);
+        lifecycle.scan();
+        assert(registry.get(replacement), 'Failed to remount reinserted element');
         const finalChart = registry.get(replacement);
         lifecycle.stop();
         equal(finalChart.isDisposed(), true);
