@@ -20,6 +20,9 @@ FIXTURE = """
     <div id="visible" class="flot wait-img"></div>
     <div id="hidden" class="flot wait-img flot-hide"></div>
 </div>
+<div id="mixed" class="flot wait-img"></div>
+<div id="stacked" class="flot wait-img"></div>
+<div id="empty" class="flot wait-img"></div>
 <pre id="result">pending</pre>
 """
 
@@ -84,8 +87,73 @@ try {
     equal(Boolean(RunalyzePlot.getPlot('hidden')), true);
     equal($('#hidden canvas.flot-base').length, 1);
 
+    prepare('mixed', [
+        {label: 'Pace', data: [[0, 300000], [60000, 400000], [120000, 600000]], yaxis: 1},
+        {label: 'Heart rate', data: [[0, 120], [60000, null], [120000, 160]], yaxis: 2},
+        {label: 'Load', data: [[0, 10], [60000, 20], [120000, 30]], yaxis: 3,
+            lines: {show: false}, bars: {show: true, barWidth: 20000}},
+        {label: 'Result', data: [[60000, 80]], yaxis: 4,
+            lines: {show: false}, points: {show: true}}
+    ], {
+        xaxis: {mode: 'time', timeformat: '%M:%S', min: 0, max: 180000},
+        yaxes: [
+            {mode: 'time', timeformat: '%M:%S', min: 240000, max: 720000,
+                transform: value => 1 / value, inverseTransform: value => 1 / value},
+            {position: 'right', min: 0, max: 200},
+            {position: 'right', min: 0, max: 100},
+            {position: 'right', min: 0, max: 100}
+        ],
+        series: {lines: {show: true}, curvedLines: {apply: false}},
+        grid: {markings: [{xaxis: {from: 30000, to: 90000}, color: '#dddddd'}]}
+    });
+    prepare('stacked', [
+        {label: 'Run', data: [[0, 2], [1, 3]]},
+        {label: 'Bike', data: [[0, 4], [1, 5]]}
+    ], {
+        xaxis: {ticks: [[0, 'Mon'], [1, 'Tue']]},
+        series: {stack: 'stack', bars: {show: true}, lines: {show: false}}
+    });
+    RunalyzePlot.preparePlot('empty', 480, 190, () => {
+        $('#empty').append('<div class="flot-error">No data available.</div>');
+    });
+    Runalyze.createFlot();
+
+    const mixed = RunalyzePlot.getPlot('mixed');
+    equal(mixed.getData().length, 4);
+    equal(mixed.getData()[2].bars.show, true);
+    equal(mixed.getData()[3].points.show, true);
+    equal(mixed.getData()[1].data[1][1], null);
+    equal(mixed.getOptions().grid.markings.length, 1);
+    const pace = mixed.getData()[0].yaxis;
+    equal(Math.round(pace.c2p(pace.p2c(400000))), 400000);
+    equal(pace.p2c(300000) < pace.p2c(600000), true);
+    equal(Math.abs(pace.p2c(400000) - (pace.p2c(300000) + pace.p2c(600000)) / 2) < 0.001, true);
+    equal(pace.tickFormatter(300000, pace), '05:00');
+    equal(mixed.getAxes().xaxis.tickFormatter(60000, mixed.getAxes().xaxis), '01:00');
+
+    const stacked = RunalyzePlot.getPlot('stacked');
+    const stackedData = stacked.getData()[1].datapoints;
+    equal(stackedData.points[1], 6);
+    equal(stackedData.points[2], 2);
+    equal(stacked.getAxes().xaxis.ticks[0].label, 'Mon');
+    equal($('#empty .flot-error').text(), 'No data available.');
+    equal(RunalyzePlot.getPlot('empty'), undefined);
+
+    const png = $('#mixed canvas.flot-base')[0].toDataURL('image/png');
+    equal(png.startsWith('data:image/png;base64,'), true);
+
     RunalyzePlot.remove('activity');
     equal(RunalyzePlot.getPlot('activity'), undefined);
+    const originalElement = document.getElementById('activity');
+    $('#activity').replaceWith('<div id="activity" class="flot wait-img"></div>');
+    prepare('activity', [{label: 'Replacement', data: [[0, 7], [1, 8]]}], {
+        series: {lines: {show: true}}
+    });
+    Runalyze.createFlot();
+    equal(document.getElementById('activity') === originalElement, false);
+    equal(RunalyzePlot.getPlot('activity').getData()[0].label, 'Replacement');
+    equal($('#activity canvas.flot-base').length, 1);
+    equal($('#activity .flot-options').length, 1);
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
