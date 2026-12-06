@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildChartOptions, formatChartValue, transformChartValue } from '../../assets/modules/charts/specification.mjs';
+import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/charts/distribution.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -347,4 +348,45 @@ test('lower-is-better and balance scatter thresholds preserve strict legacy boun
         assert.deepEqual(series.data.map(point => point.itemStyle?.color ?? null), expected);
         assert.deepEqual(series.data.map(point => point.value ?? point), data);
     }
+});
+
+test('interpolates sorted quantiles using the legacy D3 rank convention', () => {
+    const values = [10, 0, 30, 20];
+    assert.deepEqual(interpolatedQuantiles(values, [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]),
+        [0, 3.0000000000000004, 7.5, 15, 22.5, 27, 30]);
+    assert.deepEqual(values, [10, 0, 30, 20]);
+    assert.deepEqual(interpolatedQuantiles([5], [0.1, 0.5, 0.9]), [5, 5, 5]);
+    assert.deepEqual(interpolatedQuantiles([], [0.1, 0.5, 0.9]), [null, null, null]);
+    for (const probability of [-0.1, 1.1, NaN, Infinity]) {
+        assert.throws(() => interpolatedQuantiles([1], [probability]), RangeError);
+    }
+});
+
+test('Tukey boxplots retain actual whisker measurements and repeated outliers', () => {
+    const values = [6, 2, 0, -4, 2, 0, 6, 0, 2, -4];
+    assert.deepEqual(summarizeBoxplot(values), {
+        box: [0, 0, 1, 2, 2], outliers: [-4, -4, 6, 6]
+    });
+    assert.deepEqual(values, [6, 2, 0, -4, 2, 0, 6, 0, 2, -4]);
+    assert.deepEqual(summarizeBoxplot([-3, 0, 0, 0, 2, 2, 2, 5]), {
+        box: [-3, 0, 1, 2, 5], outliers: []
+    });
+});
+
+test('boxplots preserve singleton and zero-width distributions without inventing measurements', () => {
+    assert.deepEqual(summarizeBoxplot([0]), { box: [0, 0, 0, 0, 0], outliers: [] });
+    assert.deepEqual(summarizeBoxplot([2, 2, 2, 2, 10]), {
+        box: [2, 2, 2, 2, 2], outliers: [10]
+    });
+    assert.deepEqual(summarizeBoxplot([1.25, 2.75]), {
+        box: [1.25, 1.625, 2, 2.375, 2.75], outliers: []
+    });
+    assert.equal(summarizeBoxplot([]), null);
+});
+
+test('distribution calculations exclude missing and nonfinite values but preserve genuine zero', () => {
+    const values = [null, NaN, Infinity, -Infinity, 0, 2, undefined];
+    assert.deepEqual(interpolatedQuantiles(values, [0, 0.5, 1]), [0, 1, 2]);
+    assert.deepEqual(summarizeBoxplot(values), { box: [0, 0.5, 1, 1.5, 2], outliers: [] });
+    assert.equal(summarizeBoxplot([null, NaN, Infinity]), null);
 });
