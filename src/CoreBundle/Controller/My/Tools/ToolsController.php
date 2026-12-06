@@ -8,6 +8,7 @@ use DB;
 use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
@@ -215,7 +216,7 @@ class ToolsController extends AbstractController
             $query->loadAllGroups($entityManager, $account);
 
             return new JsonResponse([
-                'tickFormatter' => JavaScriptFormatter::getFormatter($query->getValueUnit($unitSystem)),
+                'formatter' => ChartUnitFormatter::forConvertedValue($query->getValueUnit($unitSystem)),
                 'groups' => $query->getResults(
                     $this->doctrine
                         ->getRepository(Training::class),

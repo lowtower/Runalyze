@@ -1,5 +1,5 @@
 import { init, use } from 'echarts/core';
-import { BarChart, LineChart, ScatterChart } from 'echarts/charts';
+import { BarChart, BoxplotChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
     BrushComponent,
     DataZoomComponent,
@@ -13,7 +13,7 @@ import {
 import { CanvasRenderer } from 'echarts/renderers';
 
 use([
-    BarChart, LineChart, ScatterChart, BrushComponent, DataZoomComponent, GridComponent,
+    BarChart, BoxplotChart, LineChart, ScatterChart, BrushComponent, DataZoomComponent, GridComponent,
     LegendComponent, MarkAreaComponent, MarkLineComponent, MarkPointComponent, TooltipComponent,
     CanvasRenderer
 ]);

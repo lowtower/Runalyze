@@ -1,4 +1,5 @@
 import { secondsToString } from '../common.mjs';
+import { buildBoxplotOptions } from './boxplot.mjs';
 
 export function formatChartValue(value, formatter = {}) {
     if (value === null || !Number.isFinite(value)) {
@@ -12,6 +13,12 @@ export function formatChartValue(value, formatter = {}) {
         case 'number': {
             const converted = value * factor;
             text = decimals === undefined ? String(Math.round(converted * 100) / 100) : converted.toFixed(decimals);
+            break;
+        }
+        case 'pace-seconds': {
+            const seconds = Math.round(value * factor);
+            text = (seconds < 0 ? '-' : '') + Math.floor(Math.abs(seconds) / 60) + ':'
+                + String(Math.abs(seconds) % 60).padStart(2, '0');
             break;
         }
         case 'duration':
@@ -106,6 +113,10 @@ function axisOptions(axis) {
 }
 
 export function buildChartOptions(specification) {
+    if (specification.kind === 'boxplot') {
+        return buildBoxplotOptions(specification, formatChartValue);
+    }
+
     const { xAxis, yAxes, series } = specification;
 
     if (!xAxis || xAxis.transform && xAxis.transform !== 'identity'

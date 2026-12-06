@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildChartOptions, formatChartValue, transformChartValue } from '../../assets/modules/charts/specification.mjs';
 import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/charts/distribution.mjs';
+import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -389,4 +390,35 @@ test('distribution calculations exclude missing and nonfinite values but preserv
     assert.deepEqual(interpolatedQuantiles(values, [0, 0.5, 1]), [0, 1, 2]);
     assert.deepEqual(summarizeBoxplot(values), { box: [0, 0.5, 1, 1.5, 2], outliers: [] });
     assert.equal(summarizeBoxplot([null, NaN, Infinity]), null);
+});
+
+test('native horizontal boxplots preserve group order, empty rows and duplicate labels', () => {
+    const groups = [
+        { label: 'A', data: [6, 2, 0, -4, 2, 0, 6, 0, 2, -4] },
+        { label: 'Empty', data: [] },
+        { label: 'A', data: [0] }
+    ];
+    const specification = createBoxplotSpecification(groups, { unit: 'W' },
+        { median: 'Median', quartiles: 'Quartiles', outliers: 'Outliers' });
+    const options = buildChartOptions(specification);
+    assert.equal(options.yAxis.type, 'category');
+    assert.equal(options.yAxis.inverse, true);
+    assert.equal(options.xAxis.position, 'top');
+    assert.deepEqual(options.yAxis.data, ['0', '1', '2']);
+    assert.equal(options.yAxis.axisLabel.formatter('1'), 'Empty');
+    assert.equal(options.yAxis.axisLabel.formatter('2'), 'A');
+    assert.deepEqual(options.series[0].data, [[0, 0, 0, 1, 2, 2], [2, 0, 0, 0, 0, 0]]);
+    assert.deepEqual(options.series[1].data, [[-4, 0], [-4, 0], [6, 0], [6, 0]]);
+    assert.equal(options.series[0].tooltip.formatter({ value: options.series[0].data[0] }),
+        'A\nMedian: 1 W\nQuartiles: 0 W – 2 W');
+    assert.equal(options.tooltip.renderMode, 'richText');
+    assert.equal(createBoxplotSpecification([{ label: 'Empty', data: [] }], {}, {}), null);
+    assert.equal(createBoxplotSpecification([], {}, {}), null);
+    assert.throws(() => createBoxplotSpecification({}, {}, {}), TypeError);
+});
+
+test('formats already converted statistical pace without changing units or wrapping at an hour', () => {
+    assert.equal(formatChartValue(299.8, { kind: 'pace-seconds', unit: '/km' }), '5:00 /km');
+    assert.equal(formatChartValue(3601, { kind: 'pace-seconds', unit: '/mi' }), '60:01 /mi');
+    assert.equal(formatChartValue(1.25, { decimals: 1, unit: 'h' }), '1.3 h');
 });

@@ -220,7 +220,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $responseData = $this->decodeJsonResponse($client);
 
-        $this->assertArrayHasKey('tickFormatter', $responseData);
+        $this->assertArrayHasKey('formatter', $responseData);
+        $this->assertArrayHasKey('kind', $responseData['formatter']);
+        $this->assertArrayHasKey('unit', $responseData['formatter']);
+        $this->assertArrayNotHasKey('tickFormatter', $responseData);
         $this->assertArrayHasKey('groups', $responseData);
     }
 
