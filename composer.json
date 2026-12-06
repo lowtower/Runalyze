@@ -218,32 +218,21 @@
             "vendor/bin/rector process"
         ],
         "analyse": [
+            "@analyse:production",
+            "@analyse:inc",
+            "@analyse:tests"
+        ],
+        "analyse:production": [
             "@cache:dev:warmup",
-            "vendor/bin/phpstan analyse"
+            "vendor/bin/phpstan analyse --configuration=phpstan.dist.neon"
+        ],
+        "analyse:inc": [
+            "@cache:dev:warmup",
+            "vendor/bin/phpstan analyse --configuration=phpstan-inc.neon"
         ],
         "analyse:tests": [
             "@cache:test:warmup",
             "vendor/bin/phpstan analyse --configuration=phpstan-tests.neon"
-        ],
-        "analyse:tests:level6": [
-            "@cache:test:warmup",
-            "vendor/bin/phpstan analyse --configuration=phpstan-tests-level-6.neon"
-        ],
-        "analyse:src:level6": [
-            "@cache:dev:warmup",
-            "vendor/bin/phpstan analyse --configuration=phpstan-src-level-6.neon"
-        ],
-        "analyse:small-scopes:level6": [
-            "@cache:dev:warmup",
-            "vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon"
-        ],
-        "analyse:migrations:level6": [
-            "@cache:dev:warmup",
-            "vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-6.neon"
-        ],
-        "analyse:plugins:level6": [
-            "@cache:dev:warmup",
-            "vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-6.neon"
         ],
         "twig:lint": "twigcs templates plugins --severity error",
         "fix": [
