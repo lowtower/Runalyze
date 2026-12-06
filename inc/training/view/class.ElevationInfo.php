@@ -28,10 +28,7 @@ class ElevationInfo
      */
     protected int $highestPoint = 0;
 
-    /**
-     * Manual elevation
-     */
-    protected int $manualElevation = 0;
+    protected ?int $manualElevation = null;
 
     /**
      * Calculated elevation
