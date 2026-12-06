@@ -1,4 +1,5 @@
-/*global Runalyze, d3, $*/
+/*global Runalyze, $*/
+import * as d3 from '../../modules/charts/d3-runtime.mjs';
 import { drawBestResultAnnotation } from '../../modules/charts/race-performance-annotation.mjs';
 import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
 import { prepareRaceResults, bestRacePerDistance, prepareAgeStandards, filterRaceResults, closestRaceDistance } from '../../modules/charts/race-performance-data.mjs';
@@ -69,17 +70,17 @@ export function renderRacePerformance(root, raceData, options) {
 
         var drawCircles = function(d, c) {
             plot.drawCircles(d, c)
-                .on('mouseover', function(d) { currentHoverRace = d; })
-                .on('click', function(d) {
+                .on('mouseover', function(event, d) { currentHoverRace = d; })
+                .on('click', function(event, d) {
                     currentRaceFixed = false;
                     currentHoverRace = d;
                     plot.svg().selectAll('circle.clicked').classed('clicked', false);
-                    showCrossbar.call(plot.plotArea().node());
+                    showCrossbar.call(plot.plotArea().node(), event);
                     d3.select(this).classed('clicked', true);
                     currentRaceFixed = true;
-                    d3.event.stopPropagation();
+                    event.stopPropagation();
                 })
-                .on('mouseout', function(d) { currentHoverRace = false; })
+                .on('mouseout', function() { currentHoverRace = false; })
                 .attr("class", function(d) { return d.date ? "year-" + d.date.getFullYear() : ""; });
         };
 
@@ -229,12 +230,12 @@ export function renderRacePerformance(root, raceData, options) {
 
         redraw();
 
-        var showCrossbar = function() {
+        var showCrossbar = function(event) {
             if (currentRaceFixed || !plot.tooltip) {
                 return;
             }
 
-            var pos = d3.mouse(this);
+            var pos = d3.pointer(event, this);
             const candidates = currentYUnit === 'pace'
                 ? [...new Set(visibleRaces.map(race => race.distance))]
                 : options.mainDistances;

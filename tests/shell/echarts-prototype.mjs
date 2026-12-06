@@ -1,4 +1,6 @@
 import { drawBestResultAnnotation } from '../../assets/modules/charts/race-performance-annotation.mjs';
+import { renderClimbScore } from '../../assets/js/views/climb-score-view.js';
+import { renderRacePerformance } from '../../assets/js/views/race-performance-chart-view.js';
 import { createChart } from '../../assets/modules/charts/renderer.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { connectChartControls, downloadChart } from '../../assets/modules/charts/controls.mjs';
@@ -586,7 +588,7 @@ function checkClimbProfile() {
             },
             error_message: 'Error'
         }));
-        const initialize = createClimbScoreInitializer({ render: window.Runalyze.ClimbScoreView });
+        const initialize = createClimbScoreInitializer({ render: renderClimbScore });
         initialize();
         initialize();
         equal(element.querySelectorAll('#hill-score-elevation-plot svg').length, 1);
@@ -660,7 +662,7 @@ function checkRacePerformance() {
     try {
         const race = (distance, duration, date) => ({ sport_id: 1, distance, duration, date, name: 'Race',
             age_grade: 0.75, vo2max_by_time: 42, is_fun: false });
-        window.Runalyze.RacePerformanceChartView(element, [
+        renderRacePerformance(element, [
             race(0.4, 60, '2025-01-01T12:00:00Z'), race(5, 1200, '2025-01-01T12:00:00Z'),
             race(5, 1300, '2024-01-01T12:00:00Z'), race(10, 2500, '2024-01-01T12:00:00Z')
         ], { sportId: 1, mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
@@ -697,6 +699,8 @@ function checkRacePerformance() {
         const point = plot.querySelector('.race circle');
         point.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         assert(point.classList.contains('clicked'), 'Race result was not pinned');
+        equal(plot.querySelector('#crossbar-info .title').textContent, 'Race');
+        assert(plot.querySelector('#crossbar-info').style.display !== 'none', 'Pinned race tooltip is hidden');
         plot.querySelector('svg').querySelector('g').dispatchEvent(new MouseEvent('click', { bubbles: true }));
         assert(!point.classList.contains('clicked'), 'Pinned result was not cleared');
         checkClimbProfile();
@@ -709,8 +713,9 @@ try {
     equal(typeof window.RunalyzePlot, 'undefined');
     equal(typeof window.jQuery.plot, 'undefined');
     equal(typeof window.Runalyze.createFlot, 'undefined');
-    equal(typeof window.d3.runalyzeplot, 'undefined');
-    equal(typeof window.d3.annotation, 'undefined');
+    equal(typeof window.d3, 'undefined');
+    equal(typeof window.Runalyze.ClimbScoreView, 'undefined');
+    equal(typeof window.Runalyze.RacePerformanceChartView, 'undefined');
     checkNativeAnnotation();
     checkRacePerformance();
     checkAnalysisCharts();

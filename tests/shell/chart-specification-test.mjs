@@ -590,7 +590,7 @@ test('declarative climb units convert base measurements without executing source
     assert.throws(() => convertClimbUnit(NaN, { conversion: 'factor', multiplier: 1 }), RangeError);
 });
 
-test('climb initializer mounts each declarative element once and handles newly inserted elements', () => {
+test('climb initializer mounts each declarative element once and handles newly inserted elements', async () => {
     const data = { distance: [0, 1], time: [0, 60], elevation: [100, 200], units: {
         distance: { conversion: 'factor', multiplier: 1 },
         elevation: { conversion: 'factor', multiplier: 1000 },
@@ -604,11 +604,11 @@ test('climb initializer mounts each declarative element once and handles newly i
         root: { querySelectorAll: () => elements },
         render: (...args) => calls.push(args)
     });
-    initialize();
-    initialize();
+    await initialize();
+    await initialize();
     const second = element();
     elements.push(second);
-    initialize();
+    await initialize();
     assert.equal(calls.length, 2);
     assert.deepEqual(calls[0][0], { distance: [0, 1], time: [0, 60], elevation: [0.1, 0.2] });
     assert.equal(calls[0][3], first);

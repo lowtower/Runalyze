@@ -26,7 +26,7 @@ export function createRacePerformanceInitializer({ root = document, render, requ
             }
             const races = await response.json();
             if (element.isConnected && !controller.signal.aborted) {
-                render(element, races, options);
+                await render(element, races, options, controller.signal);
             }
         } catch (error) {
             if (!controller.signal.aborted) {
@@ -58,17 +58,23 @@ export function createRacePerformanceInitializer({ root = document, render, requ
     };
 }
 
-export function registerRacePerformanceLifecycle() {
+export function registerRacePerformanceLifecycle({ loadRenderer = () => import('../../js/views/race-performance-chart-view.js') } = {}) {
     let runtime;
     const register = () => {
         const runalyze = globalThis.Runalyze;
         if (typeof globalThis.jQuery?.fn?.jquery !== 'string'
-            || typeof runalyze?.RacePerformanceChartView !== 'function'
             || typeof runalyze?.addLoadHook !== 'function' || runtime === runalyze) {
             return;
         }
         runtime = runalyze;
-        const initialize = createRacePerformanceInitializer({ render: runalyze.RacePerformanceChartView });
+        const initialize = createRacePerformanceInitializer({
+            render: async (element, races, options, signal) => {
+                const { renderRacePerformance } = await loadRenderer();
+                if (element.isConnected && !signal.aborted) {
+                    renderRacePerformance(element, races, options);
+                }
+            }
+        });
         runalyze.addLoadHook('init-race-performance', initialize);
         initialize();
     };

@@ -1,3 +1,4 @@
+import * as d3 from '../../modules/charts/d3-runtime.mjs';
 import { radialProgress } from '../../modules/feature-widgets.mjs';
 import { secondsToString } from '../../modules/common.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../modules/charts/climb-profile.mjs';
