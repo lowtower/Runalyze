@@ -25,6 +25,8 @@ test('maps reciprocal axes and keeps original measurements untouched', () => {
     assert.equal(options.series[1].data[0][1], 0);
     assert.equal(options.yAxis[0].axisLabel.formatter(1 / 300000), '5:00 min/km');
     assert.equal(options.series[0].tooltip.valueFormatter(1 / 300000), '5:00 min/km');
+    assert.equal(options.series[0].tooltip.valueFormatter([60000, 1 / 300000]), '5:00 min/km');
+    assert.equal(options.series[0].tooltip.valueFormatter([60000, null]), '-');
     assert.equal(options.series[0].tooltip.valueFormatter('-'), '-');
     assert.equal(options.xAxis.axisLabel.formatter(90000000), '25:00:00');
     assert.equal(options.legend.selected['Heart rate'], false);
@@ -81,8 +83,10 @@ test('registry waits for visibility, reuses instances and disposes detached elem
         disconnect() { observed.clear(); }
     }
     const created = [];
+    const disconnected = [];
     const registry = createChartRegistry({
         ResizeObserverClass: Observer,
+        connectControls: (element, chart) => () => disconnected.push(chart),
         createChart: (element, options) => {
             const chart = { element, options, resizes: 0, disposed: false,
                 resize() { this.resizes++; },
@@ -110,6 +114,7 @@ test('registry waits for visibility, reuses instances and disposes detached elem
     assert.equal(registry.get(first), null);
     registry.clear();
     assert.equal(next.disposed, true);
+    assert.deepEqual(disconnected, [chart, next]);
     assert.equal(observed.size, 0);
 });
 

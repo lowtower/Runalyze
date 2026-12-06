@@ -1,5 +1,6 @@
 import { createChartLifecycle } from './lifecycle.mjs';
 import { createChartRegistry } from './registry.mjs';
+import { connectChartControls } from './controls.mjs';
 
 export function selectChartTab(button) {
     const group = button.closest('[data-runalyze-chart-group]');
@@ -38,7 +39,7 @@ export function registerChartLifecycle() {
 
         observer.disconnect();
         import('./renderer.mjs').then(({ createChart }) => {
-            createChartLifecycle({ registry: createChartRegistry({ createChart }) }).start();
+            createChartLifecycle({ registry: createChartRegistry({ createChart, connectControls: connectChartControls }) }).start();
         }).catch(error => console.error(error));
     }
 
