@@ -1,74 +1,65 @@
 <?php
 
-/**
- * This file contains class::PlotSumData
- * @package Runalyze\Plot
- */
+declare(strict_types=1);
 
+namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
+
+use Ajax;
+use DB;
+use HTML;
 use Runalyze\Activity\Distance;
 use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Configuration;
 use Runalyze\Model\Factory;
+use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\HttpFoundation\InputBag;
 
-/**
- * Plot sum data
- * @package Runalyze\Plot
- */
-abstract class PlotSumData extends Plot
+abstract class SumChartData
 {
     /**
      * Key as year for last 6 months
-     * @var string
      */
-    public const LAST_6_MONTHS = 'last6months';
+    protected const string LAST_6_MONTHS = 'last6months';
 
     /**
      * Key as year for last 12 months
-     * @var string
      */
-    public const LAST_12_MONTHS = 'last12months';
+    protected const string LAST_12_MONTHS = 'last12months';
+
+    protected const string ANALYSIS_DEFAULT = 'kmorh';
+
+    protected const string ANALYSIS_TRIMP = 'trimp';
 
     /**
-     * @var string
+     * @var list<array{label: string, data: array<int, int|float|numeric-string>, color?: string}>
      */
-    public const ANALYSIS_DEFAULT = 'kmorh';
-
-    /**
-     * @var string
-     */
-    public const ANALYSIS_TRIMP = 'trimp';
-
-    /**
-     * URL to window
-     */
-    public static string $URL = 'call/window.plotSumData.php';
+    private array $Data = [];
 
     /**
      * Year
      */
-    protected string $Year = '';
+    protected string $Year;
 
     /**
      * Sport
      */
-    protected \Runalyze\Model\Sport\Entity $Sport;
+    protected SportEntity $Sport;
 
     /**
-     * Raw data from database
+     * @var list<array{sportid: int, typeid: int|null, wk: int, sum: int|float|numeric-string, timer: int}>
      */
     protected array $RawData = [];
 
     /**
      * First week/month/etc.
      */
-    protected int $timerStart = 0;
+    protected int $timerStart;
 
     /**
      * Last week/month/etc.
      */
-    protected int $timerEnd = 0;
+    protected int $timerEnd;
 
     /**
      * Show distance instead of time?
@@ -97,6 +88,9 @@ abstract class PlotSumData extends Plot
      */
     private array $chartLines = [];
 
+    /**
+     * @param InputBag<covariant string|int|float|bool|null> $query
+     */
     public function __construct(
         private readonly int $accountId,
         InputBag $query,
@@ -115,8 +109,6 @@ abstract class PlotSumData extends Plot
         $this->Sport = $this->factory->sport($sportid);
         $this->initTimer();
 
-        parent::__construct($this->getCSSid(), 800, 500);
-
         $this->init();
         $this->addAverage();
         $this->addTarget();
@@ -125,13 +117,13 @@ abstract class PlotSumData extends Plot
     /**
      * Get requested year/key
      */
-    protected function getRequestedYear(): int|string
+    private function getRequestedYear(): string
     {
         if ($this->ParamYear === self::LAST_12_MONTHS || $this->ParamYear === self::LAST_6_MONTHS) {
             return $this->ParamYear;
         }
 
-        return (int) $this->ParamYear;
+        return (string) (int) $this->ParamYear;
     }
 
     /**
@@ -159,7 +151,7 @@ abstract class PlotSumData extends Plot
 
         $categories = [];
         foreach ($this->getXLabels() as [, $label]) {
-            $categories[] = (string) $label;
+            $categories[] = $label;
         }
 
         $series = [];
@@ -170,10 +162,10 @@ abstract class PlotSumData extends Plot
             }
 
             $series[] = [
-                'name' => (string) $data['label'],
+                'name' => $data['label'],
                 'data' => $points,
                 ...(isset($data['color']) ? [
-                    'color' => (string) $data['color'],
+                    'color' => $data['color'],
                 ] : []),
             ];
         }
@@ -218,7 +210,7 @@ abstract class PlotSumData extends Plot
     }
 
     /**
-     * @return array<string, string|string[]>
+     * @return array{title: string, links: list<string>}
      */
     private function getMenuLinksForGrouping(): array
     {
@@ -239,7 +231,7 @@ abstract class PlotSumData extends Plot
     }
 
     /**
-     * @return array<string, string|string[]>
+     * @return array{title: string, links: list<string>}
      */
     private function getMenuLinksForAnalysis(): array
     {
@@ -261,7 +253,7 @@ abstract class PlotSumData extends Plot
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{title: string, links: list<string>}
      */
     private function getMenuLinksForSports(): array
     {
@@ -290,7 +282,7 @@ abstract class PlotSumData extends Plot
     }
 
     /**
-     * @return array<string, string|non-empty-list<string>>
+     * @return array{title: string, links: non-empty-list<string>}
      */
     private function getMenuLinksForYears(): array
     {
@@ -308,7 +300,7 @@ abstract class PlotSumData extends Plot
         ];
 
         for ($Y = date('Y'); $Y >= START_YEAR; $Y--) {
-            $Links[] = $this->link($Y, $Y, (int) $this->ParamSportId, $this->ParamGroup, $Y == $this->Year);
+            $Links[] = $this->link((string) $Y, (string) $Y, (int) $this->ParamSportId, $this->ParamGroup, $Y == $this->Year);
         }
 
         return [
@@ -320,9 +312,9 @@ abstract class PlotSumData extends Plot
     /**
      * Link to plot
      */
-    private function link(string $text, string $year, int $sportid, string $group, bool $current = false, $analysis = false): string
+    private function link(string $text, string $year, int $sportid, string $group, bool $current = false, ?string $analysis = null): string
     {
-        if (! $analysis) {
+        if ($analysis === null) {
             $analysis = $this->Analysis;
         }
 
@@ -357,55 +349,32 @@ abstract class PlotSumData extends Plot
         return $this->Year;
     }
 
+    /**
+     * @return list<array{int, string}>
+     */
     abstract protected function getXLabels(): array;
 
-    private function init()
+    private function init(): void
     {
         $this->initData();
         $this->baseAverage = $this->getAverage();
         $this->adjustDataForUnit();
-        $this->setAxis();
-        $this->setOptions();
     }
 
-    protected function adjustDataForUnit()
+    private function adjustDataForUnit(): void
     {
         if ($this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance) {
             $factor = Configuration::General()->distanceUnitSystem()->distanceToPreferredUnitFactor();
 
             if ($factor != 1) {
                 foreach ($this->Data as $index => $plotData) {
-                    $this->Data[$index]['data'] = array_map(fn ($v): float => $v * $factor, $this->Data[$index]['data']);
+                    $this->Data[$index]['data'] = array_map(fn (int|float|string $v): float => (float) $v * $factor, $this->Data[$index]['data']);
                 }
             }
         }
     }
 
-    private function setAxis()
-    {
-        $this->setXLabels($this->getXLabels());
-        $this->addYAxis(1, 'left');
-
-        if ($this->Analysis === self::ANALYSIS_DEFAULT) {
-            if ($this->usesDistance) {
-                $this->addYUnit(1, Configuration::General()->distanceUnitSystem()->distanceUnit());
-                $this->setYTicks(1, 10, false);
-            } else {
-                $this->addYUnit(1, 'h');
-                $this->setYTicks(1, 1, false);
-            }
-        }
-    }
-
-    private function setOptions()
-    {
-        $this->showBars(true);
-        #        $this->setTitle($this->getTitle());
-
-        $this->stacked();
-    }
-
-    private function initData()
+    private function initData(): void
     {
         if (time() != START_TIME && (
             ($this->Year >= START_YEAR && $this->Year <= date('Y') && time() != START_TIME)
@@ -415,28 +384,26 @@ abstract class PlotSumData extends Plot
             $this->validRange = true;
             $this->loadData();
             $this->setData();
-        } else {
-            $this->raiseError(__('There are no data for this timerange.'));
         }
     }
 
     /**
      * Init to show year
      */
-    private function loadData()
+    private function loadData(): void
     {
         $whereSport = ($this->ParamGroup === 'sport' || $this->ParamGroup === 'mainsport') ? '' : '`sportid`=' . (int) $this->Sport->id() . ' AND';
 
         $this->usesDistance = $this->Sport->hasDistances();
         if ($this->ParamGroup !== 'sport' && $this->ParamGroup !== 'mainsport' && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance) {
             $num = DB::getInstance()->query('
-				SELECT COUNT(*) FROM `' . PREFIX . 'training`
-				WHERE
-					`accountid` = ' . $this->accountId . ' AND
-					' . $whereSport . '
-					`distance` = 0 AND `s` > 0 AND
-				' . $this->whereDate() . '
-			')->fetchColumn();
+                SELECT COUNT(*) FROM `' . PREFIX . 'training`
+                WHERE
+                    `accountid` = ' . $this->accountId . ' AND
+                    ' . $whereSport . '
+                    `distance` = 0 AND `s` > 0 AND
+                ' . $this->whereDate() . '
+            ')->fetchColumn();
 
             if ($num > 0) {
                 $this->usesDistance = false;
@@ -445,19 +412,19 @@ abstract class PlotSumData extends Plot
 
         $this->RawData = DB::getInstance()->query(
             '
-			SELECT
-				`sportid`,
-				`typeid`,
-				(r.`official_time` IS NOT NULL )as `wk`,
-				' . $this->dataSum() . ' as `sum`,
-				' . $this->timer() . ' as `timer`
-			FROM `' . PREFIX . 'training` tr
-			    LEFT JOIN `' . PREFIX . 'raceresult` r ON tr.id = r.activity_id
-			WHERE
-				`tr`.`accountid` = ' . $this->accountId . ' AND
-				' . $whereSport . '
-				' . $this->whereDate() . '
-			GROUP BY ' . $this->groupBy() . ', ' . $this->timer()
+            SELECT
+                `sportid`,
+                `typeid`,
+                (r.`official_time` IS NOT NULL )as `wk`,
+                ' . $this->dataSum() . ' as `sum`,
+                ' . $this->timer() . ' as `timer`
+            FROM `' . PREFIX . 'training` tr
+                LEFT JOIN `' . PREFIX . 'raceresult` r ON tr.id = r.activity_id
+            WHERE
+                `tr`.`accountid` = ' . $this->accountId . ' AND
+                ' . $whereSport . '
+                ' . $this->whereDate() . '
+            GROUP BY ' . $this->groupBy() . ', ' . $this->timer()
         )->fetchAll();
     }
 
@@ -515,7 +482,7 @@ abstract class PlotSumData extends Plot
         return 'wk';
     }
 
-    private function setData()
+    private function setData(): void
     {
         if ($this->ParamGroup === 'sport' || $this->ParamGroup === 'mainsport') {
             $this->setDataForSports();
@@ -524,35 +491,12 @@ abstract class PlotSumData extends Plot
         } else {
             $this->setDataForCompetitionAndTraining();
         }
-
-        if ($this->RawData === []) {
-            $this->setYLimits(1, 0, 10);
-        } else {
-            $this->setYLimitsFromData();
-        }
-    }
-
-    private function setYLimitsFromData()
-    {
-        $values = [];
-
-        foreach ($this->Data as $data) {
-            foreach ($data['data'] as $i => $val) {
-                if (! isset($values[$i])) {
-                    $values[$i] = $val;
-                } else {
-                    $values[$i] += $val;
-                }
-            }
-        }
-
-        $this->setYLimits(1, 0, Helper::ceilFor(max([0, ...$values]), 10));
     }
 
     /**
      * Set data to compare training and competition
      */
-    private function setDataForSports()
+    private function setDataForSports(): void
     {
         $emptyData = array_fill(0, $this->timerEnd - $this->timerStart + 1, 0);
         $Sports = [];
@@ -592,7 +536,7 @@ abstract class PlotSumData extends Plot
 
         foreach ($Sports as $Sport) {
             $this->Data[] = [
-                'label' => $Sport['name'] ?? '?',
+                'label' => $Sport['name'],
                 'data' => $Sport['data'],
             ];
         }
@@ -601,7 +545,7 @@ abstract class PlotSumData extends Plot
     /**
      * Set data to compare training and competition
      */
-    private function setDataForTypes()
+    private function setDataForTypes(): void
     {
         $emptyData = array_fill(0, $this->timerEnd - $this->timerStart + 1, 0);
         $Types = [[
@@ -634,7 +578,7 @@ abstract class PlotSumData extends Plot
     /**
      * Set data to compare training and competition
      */
-    private function setDataForCompetitionAndTraining()
+    private function setDataForCompetitionAndTraining(): void
     {
         $Kilometers = array_fill(0, $this->timerEnd - $this->timerStart + 1, 0);
         $KilometersCompetition = array_fill(0, $this->timerEnd - $this->timerStart + 1, 0);
@@ -670,7 +614,7 @@ abstract class PlotSumData extends Plot
         }
     }
 
-    protected function showsTarget(): bool
+    private function showsTarget(): bool
     {
         return $this->Sport->getInternalProfileEnum() === SportProfile::RUNNING && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance;
     }
@@ -678,7 +622,7 @@ abstract class PlotSumData extends Plot
     /**
      * Add line for target
      */
-    protected function addTarget()
+    private function addTarget(): void
     {
         if ($this->showsTarget()) {
             $BasicEndurance = new BasicEndurance();
@@ -694,15 +638,13 @@ abstract class PlotSumData extends Plot
                 'label' => $label,
                 'index' => max(0, count($labelKeys) - 1),
             ];
-            $this->addThreshold('y', $value, '#999');
-            $this->addAnnotation(end($labelKeys), $value, $label, 0, -10);
         }
     }
 
     /**
      * Add line for average
      */
-    protected function addAverage()
+    private function addAverage(): void
     {
         $avg = $this->baseAverage;
 
@@ -722,11 +664,9 @@ abstract class PlotSumData extends Plot
             'label' => $label,
             'index' => 0,
         ];
-        $this->addThreshold('y', $avg, '#999');
-        $this->addAnnotation(-1, $avg, $label, 0, -10);
     }
 
-    protected function getAverage(): int
+    private function getAverage(): int
     {
         $sum = 0;
 

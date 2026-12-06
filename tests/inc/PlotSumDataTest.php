@@ -40,10 +40,6 @@ final class PlotSumDataTest extends DatabaseTestCase
                 'sportid' => (string) $sportId,
             ]);
 
-            $plot = new PlotMonthSumData($accountId, $query, '/plot', 'month');
-
-            $this->assertMatchesRegularExpression('/\[5,"?17\.50*"?\]/', $plot->getJavaScript());
-
             $factory = new SumPlotFactory();
             $data = $factory->create($accountId, $query, '/plot');
             $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
@@ -61,6 +57,15 @@ final class PlotSumDataTest extends DatabaseTestCase
             $this->assertEqualsWithDelta(20.0, $spec['yAxes'][0]['max'], PHP_FLOAT_EPSILON);
             $this->assertEqualsWithDelta(1.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
 
+            $query->set('type', 'week');
+            $weekly = $factory->create($accountId, $query, '/plot');
+            $weeklySpec = json_decode($weekly['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame('weekKM' . $year . '_' . $sportId, $weekly['chart']['id']);
+            $this->assertCount((int) date('W', mktime(0, 0, 0, 12, 28, $year)), $weeklySpec['xAxis']['categories']);
+            $this->assertSame('km', $weeklySpec['yAxes'][0]['formatter']['unit']);
+            $this->assertEqualsWithDelta(17.5, array_sum(array_column($weeklySpec['series'][0]['data'], 1)), PHP_FLOAT_EPSILON);
+            $query->remove('type');
+
             $distanceUnits->setFromString(DistanceUnitSystem::IMPERIAL);
             $imperial = $factory->create($accountId, $query, '/plot');
             $spec = json_decode($imperial['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
@@ -70,10 +75,6 @@ final class PlotSumDataTest extends DatabaseTestCase
 
             $distanceUnits->setFromString(DistanceUnitSystem::METRIC);
             $insert->execute([$accountId, $sportId, $time, 3600, 0]);
-
-            $plot = new PlotMonthSumData($accountId, $query, '/plot', 'month');
-
-            $this->assertMatchesRegularExpression('/\[5,"?2(?:\.0+)?"?\]/', $plot->getJavaScript());
 
             $data = $factory->create($accountId, $query, '/plot');
             $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
