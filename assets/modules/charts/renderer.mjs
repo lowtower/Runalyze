@@ -6,13 +6,14 @@ import {
     LegendComponent,
     MarkAreaComponent,
     MarkLineComponent,
+    MarkPointComponent,
     TooltipComponent
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 
 use([
     BarChart, LineChart, ScatterChart, DataZoomComponent, GridComponent,
-    LegendComponent, MarkAreaComponent, MarkLineComponent, TooltipComponent,
+    LegendComponent, MarkAreaComponent, MarkLineComponent, MarkPointComponent, TooltipComponent,
     CanvasRenderer
 ]);
 

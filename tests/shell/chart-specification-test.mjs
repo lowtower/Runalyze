@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildChartOptions, formatChartValue, transformChartValue } from '../../assets/modules/charts/specification.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
+import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
 const specification = {
     xAxis: { formatter: { kind: 'duration' } },
@@ -161,4 +162,53 @@ test('maps filled lines and reserves space for multiple right axes', () => {
     assert.equal(options.series[1].yAxisIndex, 2);
     assert.equal(options.series[2].yAxisIndex, 1);
     assert.equal(options.grid.right, 118);
+});
+
+test('maps text annotations to the transformed axis without changing raw values', () => {
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{ transform: 'reciprocal' }],
+        series: [{
+            name: 'Pace', data: [[1000, 300000]],
+            annotations: [{ x: 1000, y: 300000, text: 'avg: 5:00', offsetX: 2, offsetY: 3 }]
+        }]
+    });
+    assert.deepEqual(options.series[0].markPoint.data, [{
+        name: 'avg: 5:00', coord: [1000, 1 / 300000], label: { offset: [2, 3] }
+    }]);
+    assert.equal(options.series[0].markPoint.label.formatter({ name: '<script>text</script>' }), '<script>text</script>');
+});
+
+test('selection averages use the original values and exclude gaps and hidden series', () => {
+    const activity = {
+        xAxis: {},
+        yAxes: [{ transform: 'reciprocal', formatter: { kind: 'duration' } }, { formatter: { unit: 'bpm' } }],
+        series: [
+            { name: 'Pace', data: [[0, 300000], [1000, 600000], [2000, null], [3000, 0], [4000, 900000]] },
+            { name: 'HR', axis: 1, data: [[0, 0], [1000, 120], [2000, null]] },
+            { name: 'Hidden', visible: false, data: [[0, 300000]] }
+        ]
+    };
+    const before = JSON.stringify(activity);
+    assert.deepEqual(summarizeChartRange(activity, 3000, 0), [
+        { name: 'Pace', count: 2, average: 450000, formatted: '7:30' },
+        { name: 'HR', count: 2, average: 60, formatted: '60 bpm' }
+    ]);
+    assert.deepEqual(summarizeChartRange(activity, 6000, 7000, { Hidden: true }), [
+        { name: 'Pace', count: 0, average: null, formatted: '-' },
+        { name: 'HR', count: 0, average: null, formatted: '-' },
+        { name: 'Hidden', count: 0, average: null, formatted: '-' }
+    ]);
+    assert.equal(JSON.stringify(activity), before);
+    assert.throws(() => summarizeChartRange(activity, NaN, 0), TypeError);
+});
+
+test('time-to-distance lookup preserves recorded kilometers and handles gaps', () => {
+    const points = [[0, 0], [1000, 0.1], [2000, null], [3000, 0.3]];
+    assert.equal(distanceAtTime(points, -1), 0);
+    assert.equal(distanceAtTime(points, 999), 0.1);
+    assert.equal(distanceAtTime(points, 1000), 0.1);
+    assert.equal(distanceAtTime(points, 1001), null);
+    assert.equal(distanceAtTime(points, 4000), 0.3);
+    assert.equal(distanceAtTime([], 1000), null);
+    assert.equal(distanceAtTime(points, NaN), null);
 });
