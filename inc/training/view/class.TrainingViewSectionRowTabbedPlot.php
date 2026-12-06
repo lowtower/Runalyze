@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\View\Activity\Context;
-use Runalyze\View\Activity\Plot\ActivityPlot;
 
 /**
  * Row of the training view
@@ -54,9 +53,9 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
     abstract protected function setRightContent();
 
     /**
-     * @param string|ActivityPlot|ActivityChart|array<string, mixed> $content html string, plot or template data (an optional 'template' key selects the twig template, defaults to activity/training_view/table.html.twig)
+     * @param string|ActivityChart|array<string, mixed> $content html string, plot or template data (an optional 'template' key selects the twig template, defaults to activity/training_view/table.html.twig)
      */
-    final protected function addRightContent(string $key, string $title, string|ActivityPlot|ActivityChart|array $content): void
+    final protected function addRightContent(string $key, string $title, string|ActivityChart|array $content): void
     {
         $this->RightContent[$key] = $content;
         $this->RightContentTitle[$key] = $title;
@@ -77,7 +76,7 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
         $tabs = [];
 
         foreach ($this->RightContent as $key => $Content) {
-            if ($Content instanceof ActivityPlot || $Content instanceof ActivityChart) {
+            if ($Content instanceof ActivityChart) {
                 $tabs[] = [
                     'key' => (string) $key,
                     'html' => '',

@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Model\HRV\Entity;
 use Twig\Environment;
+use Twig\Error\RuntimeError;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
 
@@ -193,6 +194,27 @@ final class ChartTemplateTest extends TestCase
         $this->assertStringContainsString('No laps &lt;script&gt;', $html);
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringNotContainsString('data-runalyze-chart=', $html);
+    }
+
+    public function testActivityPlotTemplateRejectsLegacyScriptData(): void
+    {
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 3) . '/templates'), [
+            'autoescape' => 'html',
+            'strict_variables' => true,
+        ]);
+        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
+
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('Variable "chart" does not exist');
+
+        $twig->render('activity/training_view/plot.html.twig', [
+            'key' => 'legacy',
+            'css_id' => 'legacy_42',
+            'img_wait' => '',
+            'width' => 320,
+            'height' => 150,
+            'js' => '<script>alert(1)</script>',
+        ]);
     }
 
     public function testRejectsNonFiniteMeasurementsDuringSerialization(): void

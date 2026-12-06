@@ -627,7 +627,8 @@ final class TrainingViewTest extends DatabaseTestCase
 
                         if (isset($tab['plot'])) {
                             $this->assertArrayHasKey('css_id', $tab['plot']);
-                            $this->assertTrue(array_key_exists('chart', $tab['plot']) || array_key_exists('js', $tab['plot']));
+                            $this->assertArrayHasKey('chart', $tab['plot']);
+                            $this->assertArrayNotHasKey('js', $tab['plot']);
                         }
 
                         if (isset($tab['table']) && ! isset($tab['table']['template'])) {
@@ -635,6 +636,11 @@ final class TrainingViewTest extends DatabaseTestCase
                             $this->assertTrue(isset($tab['table']['rows']) || isset($tab['table']['bodies']));
                         }
                     }
+                }
+
+                if (($row['data']['plot']['kind'] ?? '') === 'plot' && isset($row['data']['plot']['plot'])) {
+                    $this->assertArrayHasKey('chart', $row['data']['plot']['plot']);
+                    $this->assertArrayNotHasKey('js', $row['data']['plot']['plot']);
                 }
 
                 if (($row['data']['kind'] ?? '') === 'row') {
