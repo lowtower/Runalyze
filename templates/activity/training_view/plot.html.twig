@@ -13,7 +13,7 @@
         {% if chart is not null %}
             {{ include('_include/chart.html.twig', {chart: chart}, with_context=false) }}
         {% else %}
-            <p id="{{ css_id }}" class="text c">{{ 'No plot available.'|trans }}</p>
+            <p id="{{ css_id }}" class="text c">{{ error|default('No plot available.'|trans) }}</p>
         {% endif %}
     {% else %}
         <div class="flot {{ img_wait }} " id="{{ css_id }}" style="width:{{ width }}px;height:{{ height }}px;position:absolute;"></div>{{ js|raw }}
