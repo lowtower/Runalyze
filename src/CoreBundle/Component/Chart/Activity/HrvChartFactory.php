@@ -75,7 +75,7 @@ final readonly class HrvChartFactory
             return array_map(static fn ($time): float => 1000.0 * (float) $time, $trackTimes);
         }
 
-        $totalTime = 1000.0 * (float) $trackTimes[array_key_last($trackTimes)];
+        $totalTime = 1000.0 * (float) array_last($trackTimes);
         $correctTime = abs(array_sum($raw) - $totalTime) > 0.005 * $totalTime;
         $elapsed = 0.0;
         $times = [];
