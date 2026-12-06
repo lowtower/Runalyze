@@ -39,7 +39,8 @@ class ElevationInfo
     protected int $calculatedElevation = 0;
 
     public function __construct(
-        protected \Runalyze\View\Activity\Context $Context
+        protected \Runalyze\View\Activity\Context $Context,
+        private string $plotHtml
     ) {}
 
     public function display(): void
@@ -257,13 +258,9 @@ class ElevationInfo
 
     protected function displayPlot()
     {
-        $Plot = new Runalyze\View\Activity\Plot\ElevationAlgorithms($this->Context);
-
         echo '<fieldset>';
         echo '<legend>' . __('Compare algorithms') . '</legend>';
-        echo '<div id="plot-' . $Plot->getKey() . '" class="plot-container">';
-        $Plot->display();
-        echo '</div>';
+        echo $this->plotHtml;
         echo '</fieldset>';
     }
 

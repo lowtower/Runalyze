@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Calculation\Elevation\Calculator;
+use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Plot\Series\DataCollector;
 
@@ -52,6 +55,94 @@ final readonly class TerrainChartFactory
             190,
             $this->trackData->xAxis($axisType, $distanceUnit),
             $axes,
+            $series,
+            selection: true,
+            route: $this->trackData->route($activityId, $axisType, $this->trackData->routeDistance($context))
+        ));
+    }
+
+    public function createAlgorithms(Context $context, DistanceUnitSystem $distanceUnit, int $threshold): ActivityChart
+    {
+        $key = 'elevation-algorithms';
+        $activityId = $context->activity()->id();
+        $id = $key . '_' . $activityId;
+        $elevation = $this->elevation($context, $distanceUnit, false);
+
+        if ($elevation === null) {
+            return new ActivityChart($key, $id, null);
+        }
+
+        $axisType = $elevation['axisType'];
+        $series = [$elevation['series']];
+        $route = $context->route();
+        $trackdata = $context->trackdata();
+
+        if ($route->hasCorrectedElevations() && $route->hasOriginalElevations()) {
+            $original = $this->elevation($context, $distanceUnit, false, true);
+            if ($original !== null) {
+                $series[] = [
+                    ...$original['series'],
+                    'name' => __('Original data'),
+                    'color' => '#ccc',
+                    'fillOpacity' => 0.0,
+                ];
+            }
+        }
+
+        foreach ([
+            ElevationMethod::THRESHOLD => [__('Threshold'), '#008'],
+            ElevationMethod::DOUGLAS_PEUCKER => [__('Douglas-Peucker'), '#800'],
+        ] as $method => [$name, $color]) {
+            $parameter = new ElevationMethod();
+            $parameter->set($method);
+
+            $calculator = new Calculator($route->elevations(), $parameter, $threshold);
+            $calculator->calculate();
+            $strategy = $calculator->strategy();
+            $smoothed = $strategy->smoothedData();
+            $points = [];
+
+            foreach ($strategy->smoothingIndices() as $i => $index) {
+                $index = min($index, $trackdata->num() - 1);
+                $x = match ($axisType) {
+                    DataCollector::X_AXIS_DISTANCE => (float) $trackdata->at($index, Trackdata::DISTANCE),
+                    DataCollector::X_AXIS_TIME => 1000 * (int) $trackdata->at($index, Trackdata::TIME),
+                    default => $index,
+                };
+                $value = (float) $smoothed[$i];
+                if ($distanceUnit->isImperial()) {
+                    $value = round($value * DistanceUnitSystem::FEET_MULTIPLIER / 1000);
+                }
+
+                $points[(string) $x] = [$x, $value];
+            }
+
+            $series[] = [
+                'name' => $name,
+                'color' => $color,
+                'smooth' => false,
+                'data' => array_values($points),
+            ];
+        }
+
+        $values = [];
+        foreach ($series as $item) {
+            foreach ($item['data'] as [, $value]) {
+                if ($value !== null) {
+                    $values[] = $value;
+                }
+            }
+        }
+
+        return new ActivityChart($key, $id, new ChartDefinition(
+            $id,
+            600,
+            190,
+            $this->trackData->xAxis($axisType, $distanceUnit),
+            [[
+                ...$elevation['axis'],
+                ...$this->elevationLimits(min($values), max($values)),
+            ]],
             $series,
             selection: true,
             route: $this->trackData->route($activityId, $axisType, $this->trackData->routeDistance($context))

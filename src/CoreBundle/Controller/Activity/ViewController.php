@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecorator;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
@@ -24,6 +25,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
+use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\View\Activity\Context;
@@ -230,7 +232,7 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/elevation-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function elevationInfoAction(int $id, Request $request, ?Account $account = null): Response
+    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -256,9 +258,16 @@ class ViewController extends AbstractController
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
+        $plot = $terrainCharts->createAlgorithms(
+            $context,
+            Configuration::General()->distanceUnitSystem(),
+            Configuration::ActivityView()->elevationMinDiff()
+        );
+        $plotHtml = $this->renderView('activity/training_view/plot.html.twig', $plot->templateData());
+
         return $this->legacyContentResponseFactory->create(
-            $this->legacyPluginOutputRenderer->render(function () use ($context): void {
-                $elevationInfo = new ElevationInfo($context);
+            $this->legacyPluginOutputRenderer->render(function () use ($context, $plotHtml): void {
+                $elevationInfo = new ElevationInfo($context, $plotHtml);
                 $elevationInfo->display();
             })->getContent(),
             $this->requestStack->getCurrentRequest()
