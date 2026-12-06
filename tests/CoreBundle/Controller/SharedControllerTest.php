@@ -335,11 +335,18 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
             $rows = $crawler->filter('#data-browser-container tr.training');
             $this->assertCount(2, $rows);
-            $this->assertCount(1, $rows->filter('[onclick]'));
-            $this->assertStringContainsString(
+            $this->assertCount(0, $rows->filter('[onclick]'));
+            $this->assertCount(1, $rows->filter('[data-runalyze-training-id]'));
+            $this->assertCount(1, $rows->filter('[data-runalyze-training-url]'));
+
+            $publicRow = $rows->filter('#training_' . $publicActivity->getId());
+            $this->assertSame((string) $publicActivity->getId(), $publicRow->attr('data-runalyze-training-id'));
+            $this->assertSame(
                 $base . '/shared/' . $this->encodeActivityHash($publicActivity->getId()),
-                (string) $rows->filter('#training_' . $publicActivity->getId())->attr('onclick')
+                $publicRow->attr('data-runalyze-training-url')
             );
+            $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-id]'));
+            $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-url]'));
         } finally {
             $db->rollBack();
             unset(Factory::$StaticCache['sport']);

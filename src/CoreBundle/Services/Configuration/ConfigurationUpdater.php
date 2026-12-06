@@ -100,14 +100,6 @@ class ConfigurationUpdater
         }
     }
 
-    public function addIgnoredActivityId(Account $account, string $activityId): void
-    {
-        $category = $this->Manager->getList($account)->getActivityForm();
-        $category->addIgnoredActivityId($activityId);
-
-        $this->updateInCategoryConfiguration($account, 'activity-form', 'GARMIN_IGNORE_IDS', $category->getIgnoredActivityIdsAsString());
-    }
-
     public function updateMapLayer(Account $account, string $layer): void
     {
         $this->updateInCategoryConfiguration($account, 'activity-view', 'TRAINING_LEAFLET_LAYER', $layer);

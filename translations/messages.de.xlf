@@ -18,6 +18,10 @@
                 <source>by number</source>
                 <target>nach Anzahl</target>
             </trans-unit>
+            <trans-unit id="enable-desktop-notifications">
+                <source>Enable desktop notifications</source>
+                <target>Desktop-Benachrichtigungen aktivieren</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

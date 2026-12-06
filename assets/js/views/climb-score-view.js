@@ -1,4 +1,6 @@
-Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
+import { radialProgress } from '../../modules/feature-widgets.mjs';
+
+window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
     var $plot = $("#hill-score-elevation-plot");
     var data = [], untransformedData = [];
 
@@ -15,7 +17,7 @@ Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
 
     var $circleScore = $("#hill-score-progress");
 
-    Runalyze.Feature.radialProgress($circleScore, hillScore / 10.0, hillScore);
+    radialProgress($circleScore, hillScore / 10.0, hillScore);
 
     var $flatOrHilly = $("#hill-score-hilly-or-not");
     var $flatOrHillyScore = $flatOrHilly.find(".hilly-score-hilly-or-not-score");

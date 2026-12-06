@@ -5,7 +5,7 @@
         <h1>{{ 'Your equipment'|trans ~ ': ' ~ category.name }}</h1>
     </div>
     <div class="panel-content">
-        <table id="list-of-all-equipment" class="fullwidth zebra-style">
+        <table id="list-of-all-equipment" class="fullwidth zebra-style" data-runalyze-tablesorter>
             <thead>
             <tr>
                 <th class="{sorter: false}"></th>
@@ -47,6 +47,5 @@
             </tbody>
         </table>
 
-        <script>$("#list-of-all-equipment").tablesorterAutosort(true);</script>
     </div>
 {% endblock %}

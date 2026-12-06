@@ -79,6 +79,6 @@ final class EventSubscribersTest extends KernelTestCase
             }
         }
 
-        $this->assertSame(33, $nonPluginControllerCount);
+        $this->assertSame(32, $nonPluginControllerCount);
     }
 }

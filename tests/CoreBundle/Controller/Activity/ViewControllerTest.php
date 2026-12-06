@@ -301,12 +301,95 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'public activity in the dashboard' => [true, 'example.test', true];
     }
 
+    private function activityWriteToken(string $action): string
+    {
+        $crawler = $this->Client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $this->Client);
+        $token = $crawler->filter('meta[name="runalyze-activity-' . $action . '-token"]')->attr('content');
+        $this->assertNotNull($token);
+        $this->assertNotSame('', $token);
+
+        return $token;
+    }
+
+    public function testActivityWritesReturn404ForAnUnknownActivityWithValidTokens(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['delete', 'privacy'] as $action) {
+            $token = $this->activityWriteToken($action);
+            $this->Client->request('POST', '/activity/999999999/' . $action, [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(404, $this->Client);
+        }
+    }
+
+    public function testActivityWritesRequireAuthentication(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $id = $activity->getId();
+
+        foreach (['delete', 'privacy'] as $action) {
+            $this->Client->request('POST', '/activity/' . $id . '/' . $action);
+            $this->isSuccessful($this->Client->getResponse(), false);
+        }
+
+        $this->getEntityManager()
+            ->clear();
+        $reloaded = $this->getTrainingRepository()
+            ->find($id);
+        $this->assertInstanceOf(Training::class, $reloaded);
+        $this->assertFalse($reloaded->isPublic());
+    }
+
+    public function testActivityWritesRejectObsoleteGetActionsAndInvalidTokens(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $id = $activity->getId();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['delete', 'changePrivacy'] as $action) {
+            $this->request('GET', '/activity/' . $id . '?action=' . $action);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
+        $deleteToken = $this->activityWriteToken('delete');
+        $privacyToken = $this->activityWriteToken('privacy');
+
+        foreach (['delete', 'privacy'] as $action) {
+            $url = '/activity/' . $id . '/' . $action;
+            $this->request('GET', $url);
+            $this->assertStatusCode(405, $this->Client);
+            $this->Client->request('POST', $url);
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->request('POST', $url, [
+                '_token' => 'invalid',
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->request('POST', $url, [
+                '_token' => $action === 'delete' ? $privacyToken : $deleteToken,
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+        }
+
+        $this->getEntityManager()
+            ->clear();
+        $reloaded = $this->getTrainingRepository()
+            ->find($id);
+        $this->assertInstanceOf(Training::class, $reloaded);
+        $this->assertFalse($reloaded->isPublic());
+    }
+
     public function testDisplayActionChangePrivacyTogglesPrivacyForOwnActivity(): void
     {
         $activity = $this->createTrainingForAccount($this->Account, isPublic: false);
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->request('GET', '/activity/' . $activity->getId() . '?action=changePrivacy&silent=1');
+        $token = $this->activityWriteToken('privacy');
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/privacy', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString(
@@ -329,7 +412,10 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($otherAccount, isPublic: true);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/activity/' . $activity->getId() . '?action=changePrivacy&silent=1');
+        $token = $this->activityWriteToken('privacy');
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/privacy', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $this->Client);
 
@@ -347,7 +433,12 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $activityId = $activity->getId();
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->request('GET', '/activity/' . $activityId . '?action=delete');
+        $token = $this->activityWriteToken('delete');
+        $this->Client->request('POST', '/activity/' . $activityId . '/delete', [
+            '_token' => $token,
+        ], [], [
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString(
@@ -368,7 +459,12 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $activityId = $activity->getId();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/activity/' . $activityId . '?action=delete');
+        $token = $this->activityWriteToken('delete');
+        $this->Client->request('POST', '/activity/' . $activityId . '/delete', [
+            '_token' => $token,
+        ], [], [
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
 
         $this->assertStatusCode(404, $this->Client);
 
