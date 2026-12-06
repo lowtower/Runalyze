@@ -56,8 +56,9 @@ export function connectChartControls(element, chart, specification, {
 
     save.addEventListener('click', () => perform(() => download(element, chart)), events);
 
-    let showLegend = specification.showLegend !== false && specification.series.length > 1;
-    legend.hidden = specification.series.length <= 1;
+    const legendCount = specification.series.filter(series => series.auxiliary !== true).length;
+    let showLegend = specification.showLegend !== false && legendCount > 1;
+    legend.hidden = legendCount <= 1;
     legend.setAttribute('aria-pressed', String(showLegend));
     legend.addEventListener('click', () => perform(() => {
         const next = !showLegend;

@@ -107,7 +107,8 @@ export function buildChartOptions(specification) {
     }
 
     const names = new Set();
-    const rightAxisCount = yAxes.filter(axis => axis.position === 'right').length;
+    const legendSeries = series.filter(item => item.auxiliary !== true);
+    const rightAxisCount = yAxes.filter(axis => axis.position === 'right' && axis.show !== false).length;
     const allowSelection = specification.selection === true && specification.zoom !== true
         && xAxis.type !== 'category' && series.some(item => item.type !== 'bar');
 
@@ -190,6 +191,13 @@ export function buildChartOptions(specification) {
                 step: item.step === true ? 'end' : false,
                 ...(item.fillOpacity === undefined ? {} : { areaStyle: { opacity: item.fillOpacity } })
             } : {}),
+            ...(item.auxiliary === true ? {
+                showSymbol: false,
+                silent: true,
+                lineStyle: { opacity: 0 },
+                itemStyle: { opacity: 0, color: item.color },
+                emphasis: { disabled: true }
+            } : {}),
             ...(item.stack === undefined ? {} : { stack: item.stack }),
             ...(lines.length === 0 ? {} : {
                 markLine: { silent: true, symbol: 'none', label: { show: false },
@@ -230,16 +238,16 @@ export function buildChartOptions(specification) {
 
     return {
         animation: false,
-        grid: { left: 8, right: 8 + Math.max(0, rightAxisCount - 1) * 55, top: specification.showLegend === false || series.length <= 1 ? 8 : 26,
+        grid: { left: 8, right: 8 + Math.max(0, rightAxisCount - 1) * 55, top: specification.showLegend === false || legendSeries.length <= 1 ? 8 : 26,
             bottom: xAxis.name === undefined ? 8 : 35, containLabel: true },
         xAxis: axisOptions(xAxis),
         yAxis: yAxes.map(axisOptions),
         series: result,
         legend: {
-            show: specification.showLegend !== false && series.length > 1,
+            show: specification.showLegend !== false && legendSeries.length > 1,
             textStyle: { fontSize: 10 },
-            data: series.map(item => item.name),
-            selected: Object.fromEntries(series.map(item => [item.name, item.visible !== false]))
+            data: legendSeries.map(item => item.name),
+            selected: Object.fromEntries(legendSeries.map(item => [item.name, item.visible !== false]))
         },
         tooltip: { trigger: 'axis', renderMode: 'richText', show: specification.crosshair !== false,
             axisPointer: { type: specification.crosshair === false ? 'none' : 'line' } },

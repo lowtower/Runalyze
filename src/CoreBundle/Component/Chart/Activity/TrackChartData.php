@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Calculation\Math\MovingAverage\Kernel\Uniform;
+use Runalyze\Calculation\Route\Gradient;
+use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Plot\Series\DataCollector;
+use Runalyze\View\Activity\Plot\Series\DataCollectorForArray;
+use Runalyze\View\Activity\Plot\Series\DataCollectorWithRoute;
 
 final readonly class TrackChartData
 {
@@ -49,6 +54,44 @@ final readonly class TrackChartData
                 'show' => false,
             ],
         };
+    }
+
+    public function elevation(Context $context, bool $forceOriginal = false): ?DataCollector
+    {
+        if (! $context->hasRoute() || ! $context->hasTrackdata()) {
+            return null;
+        }
+
+        $route = $context->route();
+        $trackdata = $context->trackdata();
+        $key = $route->hasCorrectedElevations() && ! $forceOriginal ? Route::ELEVATIONS_CORRECTED : Route::ELEVATIONS_ORIGINAL;
+
+        if (! $route->has($key) || $route->num() !== $trackdata->num()) {
+            return null;
+        }
+
+        return new DataCollectorWithRoute($trackdata, $key, $route);
+    }
+
+    public function gradient(Context $context): ?DataCollector
+    {
+        if (! $context->hasRoute() || ! $context->hasTrackdata()) {
+            return null;
+        }
+
+        $route = $context->route();
+        $trackdata = $context->trackdata();
+
+        if (! $route->hasElevations() || ! $trackdata->has(Trackdata::DISTANCE) || $trackdata->num() < 2 || $route->num() !== $trackdata->num()) {
+            return null;
+        }
+
+        $gradient = new Gradient();
+        $gradient->setDataFrom($route, $trackdata);
+        $gradient->setMovingAverageKernel(new Uniform(20));
+        $gradient->calculate();
+
+        return new DataCollectorForArray($trackdata, $gradient->getSeries());
     }
 
     public function routeDistance(Context $context): ?DataCollector

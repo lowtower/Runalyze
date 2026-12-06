@@ -432,7 +432,41 @@ function checkThresholdScatter() {
     }
 }
 
+function checkPowerWithAuxiliarySeries() {
+    const element = container();
+    const chart = createChart(element, buildChartOptions({
+        xAxis: { formatter: { kind: 'duration' } },
+        yAxes: [{ min: 50, max: 150 }, { show: false }, { position: 'right' },
+            { show: false, formatter: { kind: 'duration', factor: 1000 } }, { show: false }],
+        series: [
+            { name: 'Elevation', fillOpacity: 0.7, data: [[1000, 90], [2000, 110]] },
+            { name: 'Gradient', auxiliary: true, axis: 1, data: [[1000, 1], [2000, 2]] },
+            { name: 'Power', axis: 2, data: [[1000, 180], [2000, 250]] },
+            { name: 'Time', auxiliary: true, axis: 3, data: [[1000, 1], [2000, 2]] },
+            { name: 'Distance', auxiliary: true, axis: 4, data: [[1000, 0.1], [2000, 0.2]] }
+        ],
+        selection: true
+    }));
+    try {
+        chart.getZr().flush();
+        const option = chart.getOption();
+        equal(option.series.length, 5);
+        equal(option.legend[0].data.join(','), 'Elevation,Power');
+        equal(option.series[1].lineStyle.opacity, 0);
+        equal(option.series[3].data[1][1], 2);
+        equal(option.yAxis[4].show, false);
+        assert(Number.isFinite(chart.convertToPixel({ yAxisIndex: 2 }, 200)), 'Invalid power axis');
+        chart.dispatchAction({ type: 'legendUnSelect', name: 'Elevation' });
+        equal(chart.getOption().legend[0].selected.Elevation, false);
+        equal(chart.getOption().series[1].data[0][1], 1);
+    } finally {
+        chart.dispose();
+        element.remove();
+    }
+}
+
 try {
+    checkPowerWithAuxiliarySeries();
     checkThresholdScatter();
     checkChartControls();
     checkRouteMarker();
