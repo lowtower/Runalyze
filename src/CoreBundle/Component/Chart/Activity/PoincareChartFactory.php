@@ -14,7 +14,10 @@ final readonly class PoincareChartFactory
     {
         $key = 'hrvpoincare';
         $id = $key . '_' . $activityId;
-        $pairs = array_values(new PoincareCollector($hrv)->pairs());
+        $pairs = array_map(
+            static fn (array $pair): array => [(float) $pair[0], (float) $pair[1]],
+            array_values(new PoincareCollector($hrv)->pairs())
+        );
 
         if ($pairs === []) {
             return new ActivityChart($key, $id, null);
