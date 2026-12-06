@@ -53,7 +53,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                 '<td>' + climb.scoreFietsSum.toFixed(1) + '</td>' +
                 '<td>' + (climb.duration === null ? '-' : secondsToString(climb.duration, true)) + '</td>' +
                 '<td>' + (climb.duration === null ? '-' : unitSystem.formatter.pace(unitSystem.transformer.pace(climb.duration / climb.distance))) + '</td>' +
-                '<td>' + unitSystem.formatter.elevation(Math.round(climb.elevation / (climb.duration/3600))) + '/h</td>' +
+                '<td>' + (climb.duration === null ? '-' : unitSystem.formatter.elevation(unitSystem.transformer.elevation(climb.elevation / (climb.duration / 3600) / 1000)) + '/h') + '</td>' +
                 '</tr>')
                 .appendTo($table)
                 .on('mouseover', function(){ $(this).addClass('highlight'); $plot.find('.climb:eq('+i+')').addClass('hover'); })

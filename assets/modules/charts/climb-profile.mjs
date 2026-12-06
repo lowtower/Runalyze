@@ -39,11 +39,12 @@ export function climbProfileSegments(raw, display) {
     const segments = [];
     let start = 0;
     let end = 0;
-    while (end < raw.length - 1) {
-        const boundary = raw[start][0] + segmentWidth;
-        do {
+    const count = Math.ceil(distance / segmentWidth);
+    for (let segment = 0; segment < count && end < raw.length - 1; segment++) {
+        const boundary = (segment + 1) * segmentWidth;
+        while (end < raw.length - 1 && raw[end][0] - raw[0][0] < boundary) {
             end++;
-        } while (end < raw.length - 1 && raw[end][0] < boundary);
+        }
 
         const length = raw[end][0] - raw[start][0];
         if (length > 0) {
@@ -53,7 +54,7 @@ export function climbProfileSegments(raw, display) {
                 points: display.slice(start, end + 1),
                 grade,
                 alpha,
-                showLabel: end < raw.length - 1 || length > 0.8 * segmentWidth
+                showLabel: segment < count - 1 || length > 0.8 * segmentWidth
             });
         }
         start = end;

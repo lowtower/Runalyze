@@ -597,7 +597,11 @@ function checkClimbProfile() {
         }, 'Error');
         const row = element.querySelector('tr.climb-details');
         assert(row, 'Missing climb details');
+        equal(row.cells[0].textContent, '0.08 mi');
+        equal(row.cells[1].textContent, '246 ft');
+        equal(row.cells[2].textContent, '0.23 mi');
         equal(row.cells[6].textContent, '1:00');
+        equal(row.cells[8].textContent, '14764 ft/h');
         assert(element.querySelector('#hill-score-elevation-plot svg .climb'), 'Missing climb overlay');
         window.jQuery(row).trigger('mouseover');
         assert(element.querySelector('#hill-score-elevation-plot svg .climb.hover'), 'Missing climb hover');
