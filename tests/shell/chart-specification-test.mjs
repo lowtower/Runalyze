@@ -271,3 +271,31 @@ test('scatter colors use strict thresholds without changing the source measureme
     assert.equal(JSON.stringify(spec), original);
     assert.equal(summarizeChartRange(spec, 0, 6)[0].count, 6);
 });
+
+test('auxiliary activity series retain their measurements without a visible legend entry or line', () => {
+    const spec = {
+        xAxis: { formatter: { kind: 'duration' } },
+        yAxes: [{ formatter: { unit: 'W' } }, { show: false, formatter: { kind: 'duration', factor: 1000 } },
+            { show: false, formatter: { unit: 'km', decimals: 2 } }],
+        series: [
+            { name: 'Power', data: [[1000, 100], [2000, 200]] },
+            { name: 'Time', auxiliary: true, axis: 1, data: [[1000, 1], [2000, 2]] },
+            { name: 'Distance', auxiliary: true, axis: 2, data: [[1000, 0.1], [2000, 0.2]] }
+        ],
+        selection: true
+    };
+    const options = buildChartOptions(spec);
+    assert.deepEqual(options.legend.data, ['Power']);
+    assert.equal(options.legend.show, false);
+    assert.equal(options.grid.top, 8);
+    assert.equal(options.series[1].lineStyle.opacity, 0);
+    assert.equal(options.series[1].showSymbol, false);
+    assert.equal(options.series[1].emphasis.disabled, true);
+    assert.equal(options.yAxis[1].show, false);
+    assert.equal(options.series[1].tooltip.valueFormatter([2000, 2]), '0:02');
+    assert.equal(options.series[2].tooltip.valueFormatter([2000, 0.2]), '0.20 km');
+    const summary = summarizeChartRange(spec, 1000, 2000, { Power: false });
+    assert.deepEqual(summary.map(item => item.name), ['Time', 'Distance']);
+    assert.equal(summary[0].average, 1.5);
+    assert.equal(summary[1].formatted, '0.15 km');
+});

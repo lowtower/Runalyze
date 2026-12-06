@@ -11,6 +11,7 @@ use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
@@ -72,8 +73,11 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::POWER)) {
-            $Plot = new Activity\Plot\Power($this->Context);
-            $this->addRightContent('power', __('Power plot'), $Plot);
+            $this->addRightContent('power', __('Power plot'), new PowerChartFactory()->create(
+                $this->Context,
+                Configuration::General()->distanceUnitSystem(),
+                Configuration::ActivityView()->smoothCurves()
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::TEMPERATURE)) {

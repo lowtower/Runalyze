@@ -139,10 +139,10 @@ final class TrainingViewTest extends DatabaseTestCase
         }
     }
 
-    public function testTrainingViewUsesDeclarativeTemperatureRespirationAndHrvChartsWithDatabaseMeasurements(): void
+    public function testTrainingViewUsesDeclarativePowerTemperatureRespirationAndHrvChartsWithDatabaseMeasurements(): void
     {
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`, `respiration_rate`) VALUES (?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '10|0||10', '12|12.5||20.5']);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`, `respiration_rate`, `power`) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '10|0||10', '12|12.5||20.5', '100|150||250']);
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'hrv` (`activityid`, `accountid`, `data`) VALUES (?, ?, ?)')
             ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '500|510|500|520|800']);
 
@@ -160,14 +160,24 @@ final class TrainingViewTest extends DatabaseTestCase
             foreach ($data['sections'] as $section) {
                 foreach ($section['rows'] as $row) {
                     foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (in_array($tab['key'], ['temperature', 'respirationrate', 'hrv', 'hrv-sd', 'hrvpoincare'], true)) {
+                        if (in_array($tab['key'], ['power', 'temperature', 'respirationrate', 'hrv', 'hrv-sd', 'hrvpoincare'], true)) {
                             $charts[$tab['key']] = $tab['plot'];
                         }
                     }
                 }
             }
 
-            $this->assertCount(5, $charts);
+            $this->assertCount(6, $charts);
+            $this->assertSame('power_' . self::TRAINING_ID, $charts['power']['css_id']);
+            $this->assertArrayNotHasKey('js', $charts['power']);
+            $power = json_decode($charts['power']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame(['Power', 'Time'], array_column($power['series'], 'name'));
+            $this->assertSame([[600000, 150.0], [1200000, null], [1800000, 250.0]], $power['series'][0]['data']);
+            $this->assertTrue($power['series'][1]['auxiliary']);
+            $this->assertSame([[600000, 600.0], [1200000, 1200.0], [1800000, 1800.0]], $power['series'][1]['data']);
+            $this->assertTrue($power['selection']);
+            $this->assertArrayNotHasKey('route', $power);
+
             $this->assertSame('temperature_' . self::TRAINING_ID, $charts['temperature']['css_id']);
             $this->assertArrayNotHasKey('js', $charts['temperature']);
             $temperature = json_decode($charts['temperature']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);

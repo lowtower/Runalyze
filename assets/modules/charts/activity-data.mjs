@@ -8,7 +8,7 @@ export function summarizeChartRange(specification, first, last, selected = {}) {
     const from = Math.min(first, last);
     const to = Math.max(first, last);
     return specification.series
-        .filter(series => selected[series.name] ?? series.visible !== false)
+        .filter(series => series.auxiliary === true || (selected[series.name] ?? series.visible !== false))
         .map(series => {
             let count = 0;
             let sum = 0;
