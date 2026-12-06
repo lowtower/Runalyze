@@ -64,7 +64,7 @@ final readonly class TemperatureChartFactory
         };
 
         $route = null;
-        if ($activityId !== null && $activityId > 0 && $routeDistance !== null && $routeDistance->xAxis() === $axisType) {
+        if ($activityId !== null && $activityId > 0 && $routeDistance instanceof DataCollector && $routeDistance->xAxis() === $axisType) {
             $route = match ($axisType) {
                 DataCollector::X_AXIS_TIME => [
                     'activityId' => $activityId,
