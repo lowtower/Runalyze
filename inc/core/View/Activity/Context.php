@@ -7,6 +7,7 @@
 
 namespace Runalyze\View\Activity;
 
+use Runalyze\AgeGrade\Lookup;
 use Runalyze\Configuration;
 use Runalyze\Model;
 
@@ -37,7 +38,8 @@ class Context
     public function __construct(
         int $activityID,
         protected readonly int $accountID,
-        protected readonly bool $isShared = false
+        protected readonly bool $isShared = false,
+        private readonly ?Lookup $ageGradeLookup = null
     ) {
         $Factory = new Model\Factory($accountID);
 
@@ -67,6 +69,11 @@ class Context
     public function accountId(): int
     {
         return $this->accountID;
+    }
+
+    public function ageGradeLookup(): ?Lookup
+    {
+        return $this->ageGradeLookup;
     }
 
     public function activity(): Model\Activity\Entity

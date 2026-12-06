@@ -9,8 +9,6 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
-use Runalyze\AgeGrade\Table\FemaleTable;
-use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -22,10 +20,10 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRequestHandlerInterface;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
+use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Data\Weather\Condition;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Profile\Athlete\Gender;
 use Runalyze\View\RaceResult\Dataview;
 use Symfony\Component\HttpFoundation\InputBag;
 
@@ -41,7 +39,8 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         private SportRepository $sports,
         private RaceresultRepository $races,
         private ConfigurationManager $configurationManager,
-        private RaceStatisticsSettings $settings
+        private RaceStatisticsSettings $settings,
+        private AgeGradeLookup $ageGradeLookup
     ) {}
 
     public function getKey(): string
@@ -112,13 +111,9 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $sport = $sports[(int) $requestedSport] ?? $sports[$general->getMainSport()] ?? null;
         $sportId = $sport?->getId();
         $races = $sportId === null ? [] : $this->races->findForStatistics($account, $sportId);
-        $birthYear = $account->getBirthyear();
-        $gender = $account->getGender();
         $isRunning = $sportId === $general->getRunningSport();
         $currentYear = (int) $this->filters->todayFor($account)->format('Y');
-        $ageGrade = $isRunning && $birthYear !== null && $birthYear < $currentYear && in_array($gender, [Gender::MALE, Gender::FEMALE], true)
-            ? new Lookup($gender === Gender::FEMALE ? new FemaleTable() : new MaleTable(), $currentYear - $birthYear)
-            : null;
+        $ageGrade = $isRunning ? $this->ageGradeLookup->getLookup($account, $currentYear) : null;
         $paceFormatter = PaceFormatter::forSport($sport);
 
         $funIds = array_fill_keys($settings['funIds'], true);
