@@ -1247,8 +1247,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([1, null], $average[2025][1]);
         $this->assertSame([11, 68.0], $average[2024][11]);
         $specification = json_decode((string) $window->filter('#year2025')->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
-        $this->assertSame(32.0, $specification['series'][0]['markings'][0]['from']);
-        $this->assertStringContainsString('"yaxis":{"from":32,"to":32}', $html);
+        $this->assertSame('y', $specification['series'][0]['markings'][0]['axis']);
+        $this->assertEqualsWithDelta(32.0, $specification['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+        $this->assertArrayNotHasKey('to', $specification['series'][0]['markings'][0]);
+        $this->assertSame('y', $specification['series'][0]['markings'][1]['axis']);
+        $this->assertEqualsWithDelta(32.0, $specification['series'][0]['markings'][1]['to'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(-146.2, $specification['series'][0]['markings'][1]['from'], 0.000001);
 
         $previous = $window->selectLink('2024')->link()->getUri();
         $this->assertStringEndsWith('?y=2024', $previous);
