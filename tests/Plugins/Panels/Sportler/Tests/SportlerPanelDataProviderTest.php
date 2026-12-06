@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
+use Runalyze\Parameter\Application\WeightUnit;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelDataProvider;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelPresenter;
 use Symfony\Component\Clock\ClockInterface;
@@ -330,7 +331,7 @@ final class SportlerPanelDataProviderTest extends TestCase
         ]]);
         $configuration = $this->createStub(ConfigurationManager::class);
         $configuration->method('getList')->willReturn(new RunalyzeConfigurationList([
-            'general.WEIGHT_UNIT' => '1',
+            'general.WEIGHT_UNIT' => WeightUnit::POUNDS,
         ]));
         $clock = $this->createStub(ClockInterface::class);
         $clock->method('now')->willReturn(new DateTimeImmutable('@2000000'));
