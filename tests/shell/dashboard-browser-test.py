@@ -15,7 +15,7 @@ FIXTURE = """
 <meta name="runalyze-panel-write-token" content="panel-token">
 <div id="container">
     <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
-    <div id="statistics"><div id="statistics-inner"></div></div>
+    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span></div></div>
     <div id="data-browser"><div id="data-browser-inner">
         <a id="refreshDataBrowser" href="call/call.DataBrowser.display.php?start=100&end=200">Refresh</a>
         <table><tbody><tr class="training" id="training_42"><td><a class="training" rel="42" href="activity/42">Run</a>
@@ -67,8 +67,11 @@ try {
     equal(Statistics.currentId(), '42');
     equal($('#training_42').hasClass('highlight'), true);
     equal($('#statistics-nav .active').length, 0);
-    Statistics.reload();
+    $('#statistics-refresh').trigger('click');
     equal(loads.at(-1).url, 'activity/42');
+    $('#training_42').replaceWith($('#training_42').clone().removeClass('highlight'));
+    Runalyze.reinit();
+    equal($('#training_42').hasClass('highlight'), true);
     equal(DataBrowser.currentTimes().start, '100');
     equal(DataBrowser.currentTimes().end, '200');
     let refreshes = 0;
@@ -154,8 +157,14 @@ try {
     equal($('#training_42').hasClass('highlight'), false);
     $('#statistics-nav').replaceWith('<ul id="statistics-nav"><li id="new-stat-two"><a href="my/plugin/2">Two</a></li></ul>');
     $('#statistics-inner').replaceWith('<div id="statistics-inner"></div>');
-    Statistics.init();
+    Runalyze.reinit();
+    Runalyze.reinit();
+    equal(Runalyze.Statistics, Statistics);
     equal($('#new-stat-two').hasClass('active'), true);
+    const beforeNewNav = loads.length;
+    $('#new-stat-two a').trigger('click');
+    equal(loads.length, beforeNewNav + 1);
+    Statistics.setUrl('my/plugin/2?period=week');
     Statistics.reload();
     equal(loads.at(-1).target, 'statistics-inner');
     equal(loads.at(-1).url, 'my/plugin/2?period=week');
