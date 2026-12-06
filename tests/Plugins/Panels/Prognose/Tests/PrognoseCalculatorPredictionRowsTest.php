@@ -63,7 +63,8 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         $this->assertSame('6:07/km', $rows[0]['prognosis-pace']);
         $this->assertSame('6:01/km', $rows[0]['pb-pace']);
         $this->assertStringContainsString('activity/51', $rows[0]['pb-date']);
-        $this->assertStringContainsString('Runalyze.Overlay.close()', $rows[0]['pb-date']);
+        $this->assertStringContainsString('data-runalyze-close-overlay', $rows[0]['pb-date']);
+        $this->assertStringNotContainsString('onclick', $rows[0]['pb-date']);
     }
 
     public function testRendersPredictionsWithoutPersonalBests(): void

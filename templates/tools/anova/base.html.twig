@@ -30,7 +30,7 @@
                         {% trans %}or{% endtrans %}
 
                         {% set start_time = configVar('data.START_TIME') %}
-                        <select id="anova_dateSelect" name="anova_dateSelect">
+                        <select id="anova_dateSelect" name="anova_dateSelect" data-runalyze-range-from="#anova_dateFrom" data-runalyze-range-to="#anova_dateTo">
                             <option disabled selected>{{ 'choose a specific period'|trans }}</option>
                             <option value="{{ date('-6months')|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'last 6 months'|trans }}</option>
                             <option value="{{ date('-12months')|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'last 12 months'|trans }}</option>
@@ -41,16 +41,6 @@
                                 <option value="{{ start_time|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'entire period'|trans }}</option>
                             {% endif %}
                         </select>
-
-                        <script>
-                            var $dateFrom = $("#anova_dateFrom"),
-                                $dateTo = $("#anova_dateTo");
-                            $("#anova_dateSelect").on('change', function(){
-                                var t = $(this).val().split('-');
-                                $dateFrom.val(t[0]);
-                                $dateTo.val(t[1]);
-                            });
-                        </script>
 
                     </div>
                 </div>
@@ -64,7 +54,7 @@
                         </span>
                     </label>
 
-                    {{ form_widget(form.sport) }}
+                    {{ form_widget(form.sport, {'attr': {'data-runalyze-type-target': '#anova_type'}}) }}
                 </div>
 
                 <div class="w100 with33erLabel">
@@ -78,18 +68,6 @@
 
                     {{ form_widget(form.type) }}
                 </div>
-
-                <script>
-                    $("#trend_analysis_sport").chosen().change(function(){
-                        var type = $("#trend_analysis_type");
-
-                        type.find('option').attr('disabled', 'disabled');
-                        $(this).find('option:selected').each(function(i){
-                            type.find('option[data-sportid='+$(this).data('id')+']').removeAttr('disabled');
-                        });
-                        type.trigger('chosen:updated');
-                    });
-                </script>
             </fieldset>
 
             <fieldset>
