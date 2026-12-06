@@ -9,12 +9,15 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelDataProvider;
+use Runalyze\Plugins\Panels\Sportler\SportlerPanelPresenter;
 use Symfony\Component\Clock\ClockInterface;
 
 #[Group('plugin')]
@@ -306,6 +309,46 @@ final class SportlerPanelDataProviderTest extends TestCase
                 'plot_points' => '30',
             ]
         );
+    }
+
+    public function testPresenterConvertsWeightAndPreservesMissingMeasurementsAndTarget(): void
+    {
+        $account = $this->createAccount(7);
+        $installation = $this->createInstallation($account, 17);
+        $repository = $this->createStub(UserRepository::class);
+        $repository->method('getLatestEntryFor')->willReturn(null);
+        $repository->method('findWeightHistoryFor')->willReturn([[
+            'time' => 100,
+            'weight' => 70.0,
+            'pulseRest' => 0,
+        ]]);
+        $repository->method('findBodyCompositionHistoryFor')->willReturn([[
+            'time' => 100,
+            'fat' => null,
+            'water' => 0.0,
+            'muscles' => null,
+        ]]);
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList([
+            'general.WEIGHT_UNIT' => '1',
+        ]));
+        $clock = $this->createStub(ClockInterface::class);
+        $clock->method('now')->willReturn(new DateTimeImmutable('@2000000'));
+        $presenter = new SportlerPanelPresenter($this->createProvider($repository, [
+            17 => [
+                'wunschgewicht' => '150',
+            ],
+        ]), $configuration, $clock);
+
+        $data = $presenter->present($account, $installation);
+        $this->assertNull($data['composition_chart']);
+        $specification = json_decode($data['weight_chart']['specification'], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('lbs', $specification['yAxes'][0]['formatter']['unit']);
+        $this->assertSame(150, $specification['series'][0]['target']);
+        $this->assertCount(1, $specification['series'][0]['data']);
+        $this->assertEqualsWithDelta(154.32354, $specification['series'][0]['data'][0][1], 0.00001);
+        $this->assertSame([[100000, null]], $specification['series'][1]['data']);
+        $this->assertSame(2000000000, $specification['xAxis']['max']);
     }
 
     private function providerWithStorage(PluginConfigurationStorageInterface $storage): SportlerPanelDataProvider

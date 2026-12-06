@@ -43,6 +43,19 @@ test('formats units, dates and durations without executing server-provided funct
     assert.throws(() => transformChartValue(1, 'unknown'), RangeError);
 });
 
+test('maps body-value target markings and calendar labels', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'time', formatter: { kind: 'month-year', locale: 'en-US', timeZone: 'UTC' } },
+        yAxes: [{ minInterval: 2, formatter: { unit: 'kg', decimals: 1 } }, { alignTicks: true }],
+        series: [{ name: 'Weight', data: [[0, 70]], target: 75 }]
+    });
+    assert.equal(options.series[0].markLine.data[0].yAxis, 75);
+    assert.equal(options.series[0].markArea.data[0][1].yAxis, 75);
+    assert.equal(options.xAxis.axisLabel.formatter(0), '01/70');
+    assert.equal(options.yAxis[0].minInterval, 2);
+    assert.equal(options.yAxis[1].alignTicks, true);
+});
+
 test('supports singleton points and rejects invalid axes, data and duplicate series names', () => {
     const chart = buildChartOptions({
         xAxis: {}, yAxes: [{}], series: [{ name: 'Weight', data: [[1, 70]] }]

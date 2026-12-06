@@ -17,6 +17,11 @@ export function formatChartValue(value, formatter = {}) {
         case 'duration':
             text = secondsToString(value * factor / 1000, true);
             break;
+        case 'month-year':
+            text = new Intl.DateTimeFormat(formatter.locale, {
+                year: '2-digit', month: '2-digit', timeZone: formatter.timeZone
+            }).format(new Date(value));
+            break;
         case 'date':
             text = new Intl.DateTimeFormat(formatter.locale, {
                 year: 'numeric', month: '2-digit', day: '2-digit',
@@ -74,9 +79,12 @@ function axisOptions(axis) {
         ...(upper === null ? {} : { max: upper }),
         ...(axis.position === undefined ? {} : { position: axis.position }),
         ...(axis.offset === undefined ? {} : { offset: axis.offset }),
+        ...(axis.minInterval === undefined ? {} : { minInterval: axis.minInterval }),
+        ...(axis.alignTicks === true ? { alignTicks: true } : {}),
         inverse: axis.inverse === true,
         show: axis.show !== false,
         axisLabel: {
+            fontSize: 10,
             formatter: value => formatChartValue(transformChartValue(value, transform), formatter)
         }
     };
@@ -102,6 +110,7 @@ export function buildChartOptions(specification) {
         names.add(name);
 
         const transform = yAxes[axis].transform ?? 'identity';
+        const target = item.target === undefined ? null : transformChartValue(item.target, transform);
 
         return {
             name, type, yAxisIndex: axis,
@@ -118,6 +127,12 @@ export function buildChartOptions(specification) {
                 step: item.step === true ? 'end' : false
             } : {}),
             ...(item.stack === undefined ? {} : { stack: item.stack }),
+            ...(target === null ? {} : {
+                markLine: { silent: true, symbol: 'none', label: { show: false },
+                    lineStyle: { color: '#000', type: 'solid' }, data: [{ yAxis: target }] },
+                markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' },
+                    data: [[{ yAxis: 'min' }, { yAxis: target }]] }
+            }),
             tooltip: {
                 valueFormatter: value => formatChartValue(
                     transformChartValue(value === '-' || value === undefined ? null : value, transform),
@@ -129,11 +144,14 @@ export function buildChartOptions(specification) {
 
     return {
         animation: false,
+        grid: { left: 8, right: 8, top: specification.showLegend === false || series.length <= 1 ? 8 : 26,
+            bottom: 8, containLabel: true },
         xAxis: axisOptions(xAxis),
         yAxis: yAxes.map(axisOptions),
         series: result,
         legend: {
             show: specification.showLegend !== false && series.length > 1,
+            textStyle: { fontSize: 10 },
             data: series.map(item => item.name),
             selected: Object.fromEntries(series.map(item => [item.name, item.visible !== false]))
         },

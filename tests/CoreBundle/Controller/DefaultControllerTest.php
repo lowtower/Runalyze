@@ -1174,8 +1174,11 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('Resting HR', $content);
             $this->assertStringContainsString('sportler_weights', $content);
             $this->assertStringContainsString('sportler_analyse', $content);
-            $this->assertStringContainsString('RunalyzePlot.addPlot', $content);
-            $this->assertStringContainsString('from: 75, to: 75', $content);
+            $chart = $this->Client->getCrawler()->filter('#sportler_weights-' . $plugin->getId());
+            $this->assertCount(1, $chart);
+            $specification = json_decode((string) $chart->attr('data-runalyze-chart'), true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame(75, $specification['series'][0]['target']);
+            $this->assertCount(1, $specification['series'][0]['data']);
         } finally {
             $this->getEntityManager()->remove($user);
             $this->getEntityManager()->remove($configuration);

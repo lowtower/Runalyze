@@ -12,7 +12,7 @@ final readonly class ChartDefinition
     /**
      * @param array<string, mixed> $xAxis
      * @param list<array<string, mixed>> $yAxes
-     * @param list<array{name: string, data: list<array{int|float, int|float|null}>, type?: string, axis?: int, color?: string, visible?: bool, showPoints?: bool, step?: bool, stack?: string}> $series
+     * @param list<array{name: string, data: list<array{int|float, int|float|null}>, type?: string, axis?: int, color?: string, visible?: bool, showPoints?: bool, step?: bool, stack?: string, target?: int|float}> $series
      * @throws InvalidArgumentException
      */
     public function __construct(
