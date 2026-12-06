@@ -294,6 +294,19 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         return $token;
     }
 
+    public function testActivityWritesReturn404ForAnUnknownActivityWithValidTokens(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['delete', 'privacy'] as $action) {
+            $token = $this->activityWriteToken($action);
+            $this->Client->request('POST', '/activity/999999999/' . $action, [
+                '_token' => $token,
+            ]);
+            $this->assertStatusCode(404, $this->Client);
+        }
+    }
+
     public function testActivityWritesRequireAuthentication(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
