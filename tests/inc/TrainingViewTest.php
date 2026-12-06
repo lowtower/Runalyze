@@ -139,7 +139,7 @@ final class TrainingViewTest extends DatabaseTestCase
         }
     }
 
-    public function testTrainingViewUsesDeclarativeTemperatureAndPoincareChartsWithDatabaseMeasurements(): void
+    public function testTrainingViewUsesDeclarativeTemperatureAndHrvChartsWithDatabaseMeasurements(): void
     {
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`) VALUES (?, ?, ?, ?)')
             ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '10|0||10']);
@@ -160,14 +160,14 @@ final class TrainingViewTest extends DatabaseTestCase
             foreach ($data['sections'] as $section) {
                 foreach ($section['rows'] as $row) {
                     foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (in_array($tab['key'], ['temperature', 'hrvpoincare'], true)) {
+                        if (in_array($tab['key'], ['temperature', 'hrv', 'hrv-sd', 'hrvpoincare'], true)) {
                             $charts[$tab['key']] = $tab['plot'];
                         }
                     }
                 }
             }
 
-            $this->assertCount(2, $charts);
+            $this->assertCount(4, $charts);
             $this->assertSame('temperature_' . self::TRAINING_ID, $charts['temperature']['css_id']);
             $this->assertArrayNotHasKey('js', $charts['temperature']);
             $temperature = json_decode($charts['temperature']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
@@ -181,6 +181,17 @@ final class TrainingViewTest extends DatabaseTestCase
             $this->assertSame([[500.0, 510.0], [510.0, 500.0], [500.0, 520.0]], $poincare['series'][0]['data']);
             $this->assertArrayNotHasKey('selection', $poincare);
             $this->assertArrayNotHasKey('route', $poincare);
+
+            $this->assertArrayNotHasKey('js', $charts['hrv']);
+            $intervals = json_decode($charts['hrv']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame([[0, 500.0], [1, 510.0], [2, 500.0], [3, 520.0], [4, 800.0]], $intervals['series'][0]['data']);
+            $this->assertFalse($intervals['xAxis']['show']);
+            $this->assertArrayNotHasKey('selection', $intervals);
+
+            $this->assertArrayNotHasKey('js', $charts['hrv-sd']);
+            $differences = json_decode($charts['hrv-sd']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame([[1, 10.0], [2, -10.0], [3, 20.0], [4, 280.0]], $differences['series'][0]['data']);
+            $this->assertArrayNotHasKey('selection', $differences);
         } finally {
             $unit->setFromString($previousUnit);
             $precision->setFromString($previousPrecision);
