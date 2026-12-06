@@ -115,7 +115,7 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     protected function plotTemplateData(): array
     {
-        if ($this->Plot === null) {
+        if (! $this->Plot instanceof ActivityChart) {
             return [
                 'kind' => 'plot',
                 'plot' => null,

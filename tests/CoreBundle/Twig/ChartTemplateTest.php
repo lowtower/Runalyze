@@ -205,7 +205,7 @@ final class ChartTemplateTest extends TestCase
         $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
 
         $this->expectException(RuntimeError::class);
-        $this->expectExceptionMessage('Variable "chart" does not exist');
+        $this->expectExceptionMessageIsOrContains('Variable "chart" does not exist');
 
         $twig->render('activity/training_view/plot.html.twig', [
             'key' => 'legacy',
