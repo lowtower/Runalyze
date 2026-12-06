@@ -63,23 +63,44 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             ));
 
             if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_RATIO)) {
-                $this->addRightContent('verticalratio', __('Vertical ratio'), new Activity\Plot\VerticalRatio($this->Context));
+                $this->addRightContent('verticalratio', __('Vertical ratio'), $factory->createVerticalRatio(
+                    $activity->id(),
+                    new DataCollector($trackdata, Trackdata\Entity::VERTICAL_RATIO),
+                    $activity->verticalRatio(),
+                    $distanceUnit,
+                    $routeDistance
+                ));
             }
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_OSCILLATION)) {
-            $Plot = new Activity\Plot\VerticalOscillation($this->Context);
-            $this->addRightContent('verticaloscillation', __('Oscillation'), $Plot);
+            $this->addRightContent('verticaloscillation', __('Oscillation'), $factory->createVerticalOscillation(
+                $activity->id(),
+                new DataCollector($trackdata, Trackdata\Entity::VERTICAL_OSCILLATION),
+                $activity->verticalOscillation(),
+                $distanceUnit,
+                $routeDistance
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT)) {
-            $Plot = new Activity\Plot\GroundContact($this->Context);
-            $this->addRightContent('groundcontact', __('Ground contact'), $Plot);
+            $this->addRightContent('groundcontact', __('Ground contact'), $factory->createGroundContact(
+                $activity->id(),
+                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT),
+                $activity->groundcontact(),
+                $distanceUnit,
+                $routeDistance
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT_BALANCE)) {
-            $Plot = new Activity\Plot\GroundContactBalance($this->Context);
-            $this->addRightContent('groundcontact_balance', __('Ground contact balance'), $Plot);
+            $this->addRightContent('groundcontact_balance', __('Ground contact balance'), $factory->createGroundContactBalance(
+                $activity->id(),
+                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT_BALANCE),
+                $activity->groundContactBalance(),
+                $distanceUnit,
+                $routeDistance
+            ));
         }
     }
 

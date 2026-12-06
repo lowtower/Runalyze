@@ -104,6 +104,208 @@ final readonly class TrackMetricChartFactory
         );
     }
 
+    public function createVerticalRatio(
+        ?int $activityId,
+        DataCollector $collector,
+        ?int $average,
+        DistanceUnitSystem $distanceUnit,
+        ?DataCollector $routeDistance = null
+    ): ActivityChart {
+        $points = $this->trackData->points($collector);
+
+        foreach ($points as &$point) {
+            if ($point[1] !== null) {
+                $point[1] = $point[1] === 0.0 ? null : $point[1] * 0.1;
+            }
+        }
+
+        unset($point);
+
+        return $this->create(
+            'verticalRatio',
+            $activityId,
+            $collector,
+            $distanceUnit,
+            $routeDistance,
+            $points,
+            __('Vertical ratio'),
+            '%',
+            1,
+            1,
+            'rgb(200,100,0)',
+            $average === null ? null : $average * 0.1,
+            scatter: true,
+            thresholds: [
+                [
+                    'above' => 10.1,
+                    'color' => '#E74C3C',
+                ],
+                [
+                    'above' => 8.6,
+                    'color' => '#E67E22',
+                ],
+                [
+                    'above' => 7.4,
+                    'color' => '#27AE60',
+                ],
+                [
+                    'above' => 6.1,
+                    'color' => '#2980B9',
+                ],
+            ],
+            thresholdFallback: '#8E44AD'
+        );
+    }
+
+    public function createVerticalOscillation(
+        ?int $activityId,
+        DataCollector $collector,
+        ?int $average,
+        DistanceUnitSystem $distanceUnit,
+        ?DataCollector $routeDistance = null
+    ): ActivityChart {
+        $points = $this->trackData->points($collector);
+
+        foreach ($points as &$point) {
+            if ($point[1] !== null) {
+                $point[1] = (int) $point[1] * 0.1;
+            }
+        }
+
+        unset($point);
+
+        return $this->create(
+            'verticaloscillation',
+            $activityId,
+            $collector,
+            $distanceUnit,
+            $routeDistance,
+            $points,
+            __('Vertical oscillation'),
+            'cm',
+            1,
+            1,
+            'rgb(200,100,0)',
+            $average === null ? null : $average * 0.1,
+            scatter: true,
+            thresholds: [
+                [
+                    'above' => 11.8,
+                    'color' => '#E74C3C',
+                ],
+                [
+                    'above' => 10.0,
+                    'color' => '#E67E22',
+                ],
+                [
+                    'above' => 8.3,
+                    'color' => '#27AE60',
+                ],
+                [
+                    'above' => 6.7,
+                    'color' => '#2980B9',
+                ],
+            ],
+            thresholdFallback: '#8E44AD'
+        );
+    }
+
+    public function createGroundContact(
+        ?int $activityId,
+        DataCollector $collector,
+        ?int $average,
+        DistanceUnitSystem $distanceUnit,
+        ?DataCollector $routeDistance = null
+    ): ActivityChart {
+        return $this->create(
+            'groundcontact',
+            $activityId,
+            $collector,
+            $distanceUnit,
+            $routeDistance,
+            $this->trackData->points($collector),
+            __('Ground contact'),
+            'ms',
+            0,
+            10,
+            'rgb(200,100,0)',
+            $average,
+            scatter: true,
+            thresholds: [
+                [
+                    'above' => 305,
+                    'color' => '#E74C3C',
+                ],
+                [
+                    'above' => 272,
+                    'color' => '#E67E22',
+                ],
+                [
+                    'above' => 240,
+                    'color' => '#27AE60',
+                ],
+                [
+                    'above' => 208,
+                    'color' => '#2980B9',
+                ],
+            ],
+            thresholdFallback: '#8E44AD'
+        );
+    }
+
+    public function createGroundContactBalance(
+        ?int $activityId,
+        DataCollector $collector,
+        ?int $average,
+        DistanceUnitSystem $distanceUnit,
+        ?DataCollector $routeDistance = null
+    ): ActivityChart {
+        $points = $this->trackData->points($collector);
+
+        foreach ($points as &$point) {
+            if ($point[1] !== null) {
+                $point[1] = $point[1] === 0.0 ? null : $point[1] * 0.01;
+            }
+        }
+
+        unset($point);
+
+        return $this->create(
+            'groundcontact_balance',
+            $activityId,
+            $collector,
+            $distanceUnit,
+            $routeDistance,
+            $points,
+            __('Ground contact balance'),
+            '%',
+            1,
+            0.2,
+            'rgb(200,100,0)',
+            $average === null ? null : $average * 0.01,
+            scatter: true,
+            thresholds: [
+                [
+                    'above' => 52.2,
+                    'color' => '#E74C3C',
+                ],
+                [
+                    'above' => 50.7,
+                    'color' => '#E67E22',
+                ],
+                [
+                    'above' => 49.2,
+                    'color' => '#27AE60',
+                ],
+                [
+                    'above' => 47.7,
+                    'color' => '#E67E22',
+                ],
+            ],
+            thresholdFallback: '#E74C3C'
+        );
+    }
+
     public function createRespirationRate(
         ?int $activityId,
         DataCollector $collector,
@@ -143,13 +345,14 @@ final readonly class TrackMetricChartFactory
         string $label,
         string $unit,
         int $decimals,
-        int $minInterval,
+        int|float $minInterval,
         string $color,
         ?float $average,
         bool $scatter = false,
         bool $smooth = false,
         bool $extrema = false,
-        array $thresholds = []
+        array $thresholds = [],
+        string $thresholdFallback = '#E74C3C'
     ): ActivityChart {
         $id = $key . '_' . $activityId;
         $sum = 0.0;
@@ -217,7 +420,7 @@ final readonly class TrackMetricChartFactory
                 'smooth' => ! $scatter && $smooth,
                 'data' => $points,
                 'pointColorThresholds' => $thresholds,
-                'pointColorFallback' => '#E74C3C',
+                'pointColorFallback' => $thresholdFallback,
                 'markings' => [[
                     'axis' => 'y',
                     'from' => $average,

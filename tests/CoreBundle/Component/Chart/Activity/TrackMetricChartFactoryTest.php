@@ -129,6 +129,86 @@ final class TrackMetricChartFactoryTest extends TestCase
         ], $spec['series'][0]['annotations'][2]);
     }
 
+    public function testVerticalRatioConvertsTenthsOfPercentAndRetainsThresholdBoundaries(): void
+    {
+        $chart = new TrackMetricChartFactory()->createVerticalRatio(
+            42,
+            $this->collector(DataCollector::X_AXIS_INDEX, [61, 74, 86, 101, 0, null]),
+            80,
+            new DistanceUnitSystem()
+        );
+        $spec = $this->specification($chart);
+
+        $this->assertSame('verticalRatio_42', $chart->templateData()['css_id']);
+        $this->assertSame('%', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertSame('scatter', $spec['series'][0]['type']);
+        foreach ([6.1, 7.4, 8.6, 10.1] as $index => $expected) {
+            $this->assertEqualsWithDelta($expected, $spec['series'][0]['data'][$index][1], 0.000001);
+        }
+
+        $this->assertSame([[4, null], [5, null]], array_slice($spec['series'][0]['data'], 4));
+        $this->assertSame([10.1, 8.6, 7.4, 6.1], array_column($spec['series'][0]['pointColorThresholds'], 'above'));
+        $this->assertSame(['#E74C3C', '#E67E22', '#27AE60', '#2980B9'], array_column($spec['series'][0]['pointColorThresholds'], 'color'));
+        $this->assertSame('#8E44AD', $spec['series'][0]['pointColorFallback']);
+        $this->assertEqualsWithDelta(8.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testVerticalOscillationConvertsMillimetersAndExplicitlyTruncatesFractionalSamples(): void
+    {
+        $spec = $this->specification(new TrackMetricChartFactory()->createVerticalOscillation(
+            42,
+            $this->collector(DataCollector::X_AXIS_INDEX, [67, 83.9, null, 0]),
+            90,
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
+        ));
+
+        $this->assertSame('cm', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertEqualsWithDelta(6.7, $spec['series'][0]['data'][0][1], 0.000001);
+        $this->assertEqualsWithDelta(8.3, $spec['series'][0]['data'][1][1], 0.000001);
+        $this->assertSame([[2, null], [3, 0.0]], array_slice($spec['series'][0]['data'], 2));
+        $this->assertSame([11.8, 10.0, 8.3, 6.7], array_column($spec['series'][0]['pointColorThresholds'], 'above'));
+        $this->assertSame('#8E44AD', $spec['series'][0]['pointColorFallback']);
+        $this->assertEqualsWithDelta(9.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testGroundContactKeepsMillisecondsAndLowerIsBetterThresholds(): void
+    {
+        $spec = $this->specification(new TrackMetricChartFactory()->createGroundContact(
+            42,
+            $this->collector(DataCollector::X_AXIS_TIME, [1000 => 208, 2000 => null, 3000 => 305]),
+            null,
+            new DistanceUnitSystem()
+        ));
+
+        $this->assertSame([[1000, 208.0], [2000, null], [3000, 305.0]], $spec['series'][0]['data']);
+        $this->assertSame('ms', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertSame([305, 272, 240, 208], array_column($spec['series'][0]['pointColorThresholds'], 'above'));
+        $this->assertSame('#8E44AD', $spec['series'][0]['pointColorFallback']);
+        $this->assertEqualsWithDelta(257.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testGroundContactBalancePreservesAsymmetricThresholdsAndFractionalAxisInterval(): void
+    {
+        $spec = $this->specification(new TrackMetricChartFactory()->createGroundContactBalance(
+            42,
+            $this->collector(DataCollector::X_AXIS_INDEX, [4770, 4920, 5070, 5220, 0, null]),
+            5030,
+            new DistanceUnitSystem()
+        ));
+
+        $this->assertSame('%', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertEqualsWithDelta(0.2, $spec['yAxes'][0]['minInterval'], PHP_FLOAT_EPSILON);
+        foreach ([47.7, 49.2, 50.7, 52.2] as $index => $expected) {
+            $this->assertEqualsWithDelta($expected, $spec['series'][0]['data'][$index][1], 0.000001);
+        }
+
+        $this->assertSame([[4, null], [5, null]], array_slice($spec['series'][0]['data'], 4));
+        $this->assertSame([52.2, 50.7, 49.2, 47.7], array_column($spec['series'][0]['pointColorThresholds'], 'above'));
+        $this->assertSame(['#E74C3C', '#E67E22', '#27AE60', '#E67E22'], array_column($spec['series'][0]['pointColorThresholds'], 'color'));
+        $this->assertSame('#E74C3C', $spec['series'][0]['pointColorFallback']);
+        $this->assertEqualsWithDelta(50.3, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+    }
+
     public function testMissingMeasurementsProduceNoChart(): void
     {
         $chart = new TrackMetricChartFactory()->createRespirationRate(
