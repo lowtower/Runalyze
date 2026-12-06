@@ -13,9 +13,13 @@ FIXTURE = """
 <meta name="runalyze-panel-move-up-url" content="/subdir/_internal/plugin/move/panel-id/up">
 <meta name="runalyze-panel-move-down-url" content="/subdir/_internal/plugin/move/panel-id/down">
 <meta name="runalyze-panel-write-token" content="panel-token">
+<meta name="runalyze-activity-delete-url" content="/subdir/activity/0/delete">
+<meta name="runalyze-activity-delete-token" content="delete-token">
+<meta name="runalyze-activity-privacy-url" content="/subdir/activity/0/privacy">
+<meta name="runalyze-activity-privacy-token" content="privacy-token">
 <div id="container">
     <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
-    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span></div></div>
+    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
     <div id="data-browser"><div id="data-browser-inner">
         <a id="refreshDataBrowser" href="call/call.DataBrowser.display.php?start=100&end=200">Refresh</a>
         <table><tbody><tr class="training" id="training_42"><td><a class="training" rel="42" href="activity/42">Run</a>
@@ -80,30 +84,62 @@ try {
     equal(refreshes, 1);
     let allowed = false;
     window.confirm = () => allowed;
-    Runalyze.Overlay.load = (url, settings) => writes.push({url, settings});
+    Runalyze.Overlay.load = (url, settings, data) => writes.push({url, settings, data});
+    let activityWriteSucceeds = true;
     $.ajax = (url, settings) => {
         writes.push({url, settings});
         settings.beforeSend?.();
-        settings.success?.();
+        if (activityWriteSucceeds) {
+            settings.success?.();
+        } else {
+            settings.error?.();
+        }
     };
     $('#delete').trigger('click');
     equal(writes.length, 0);
     allowed = true;
     $('#delete').trigger('click');
     equal(writes.length, 1);
-    equal(writes.at(-1).url, 'activity/42?action=delete');
+    equal(writes.at(-1).url, '/subdir/activity/42/delete');
     equal(writes.at(-1).settings.useOverlay, true);
+    equal(writes.at(-1).data._token, 'delete-token');
     $('#privacy').trigger('click');
     equal(writes.length, 2);
-    equal(writes.at(-1).url, 'activity/42?action=changePrivacy&silent=true');
+    equal(writes.at(-1).url, '/subdir/activity/42/privacy');
+    equal(writes.at(-1).settings.type, 'POST');
+    equal(writes.at(-1).settings.data._token, 'privacy-token');
     equal(refreshes, 2);
     $('#privacy').replaceWith('<span id="privacy" class="link" data-action="privacy" data-activityid="43">Privacy</span>');
     Runalyze.reinit();
     Runalyze.reinit();
     $('#privacy').trigger('click');
     equal(writes.length, 3);
-    equal(writes.at(-1).url, 'activity/43?action=changePrivacy&silent=true');
+    equal(writes.at(-1).url, '/subdir/activity/43/privacy');
     equal(refreshes, 3);
+    activityWriteSucceeds = false;
+    $('#privacy').trigger('click');
+    equal(refreshes, 3);
+    equal($('#data-browser-inner').hasClass('loading'), false);
+    activityWriteSucceeds = true;
+    const beforeToolbar = writes.length;
+    $('#toolbar-privacy').trigger('click');
+    equal(writes.length, beforeToolbar + 1);
+    equal(writes.at(-1).url, '/subdir/activity/42/privacy');
+    equal(refreshes, 4);
+    $('#toolbar-delete').trigger('click');
+    equal(writes.at(-1).url, '/subdir/activity/42/delete');
+    Training.deleteActivity(42, 'Delete?', { success: () => {} });
+    equal(writes.at(-1).settings.type, 'POST');
+    equal(writes.at(-1).settings.data._token, 'delete-token');
+    const beforeBlockedActivity = writes.length;
+    $('meta[name="runalyze-activity-privacy-token"]').removeAttr('content');
+    $('#privacy').trigger('click');
+    equal(writes.length, beforeBlockedActivity);
+    $('meta[name="runalyze-activity-privacy-token"]').attr('content', 'privacy-token');
+    Runalyze.Options.setSharedView(true);
+    $('#toolbar-delete, #toolbar-privacy').trigger('click');
+    equal(writes.length, beforeBlockedActivity);
+    Runalyze.Options.setSharedView(false);
     const panelRequests = [];
     $.ajax = settings => {
         const response = $.Deferred();

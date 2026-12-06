@@ -325,13 +325,27 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('icons8-Running', (string) $this->Client->getResponse()->getContent());
     }
 
+    private function activityDeleteToken(): string
+    {
+        $crawler = $this->Client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $this->Client);
+        $token = $crawler->filter('meta[name="runalyze-activity-delete-token"]')->attr('content');
+        $this->assertNotNull($token);
+        $this->assertNotSame('', $token);
+
+        return $token;
+    }
+
     public function testDeleteActionRemovesTheActivityAndRedirects(): void
     {
         $activity = $this->createTrainingForAccount($this->Account, time());
         $activityId = $activity->getId();
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/activity/' . $activityId . '/delete');
+        $token = $this->activityDeleteToken();
+        $this->Client->request('POST', '/activity/' . $activityId . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
 
@@ -346,7 +360,10 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($otherAccount, time());
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/activity/' . $activity->getId() . '/delete');
+        $token = $this->activityDeleteToken();
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $this->Client);
     }

@@ -16,6 +16,10 @@
         <meta name="runalyze-panel-move-up-url" content="{{ path('internal-plugin-move-up', {'id': 'panel-id'}) }}">
         <meta name="runalyze-panel-move-down-url" content="{{ path('internal-plugin-move-down', {'id': 'panel-id'}) }}">
         <meta name="runalyze-panel-write-token" content="{{ csrf_token('panel-write') }}">
+        <meta name="runalyze-activity-delete-url" content="{{ path('activity-delete', {'id': 0}) }}">
+        <meta name="runalyze-activity-delete-token" content="{{ csrf_token('activity-delete') }}">
+        <meta name="runalyze-activity-privacy-url" content="{{ path('activity-privacy', {'id': 0}) }}">
+        <meta name="runalyze-activity-privacy-token" content="{{ csrf_token('activity-privacy') }}">
     {% endif %}
 {% endblock %}
 

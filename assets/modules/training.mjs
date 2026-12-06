@@ -13,11 +13,44 @@ export function createTraining({ $, runalyze, browser }) {
         highlightClass:        'highlight'
     };
 
+    function writeRequest(action, id) {
+        const template = $('meta[name="runalyze-activity-' + action + '-url"]').attr('content');
+        const token = $('meta[name="runalyze-activity-' + action + '-token"]').attr('content');
+
+        if (!template || !token || !/^\d+$/.test(String(id)) || runalyze.Options.isSharedView()) {
+            return null;
+        }
+
+        const url = template.replace(/\/0\/(delete|privacy)$/, '/' + id + '/$1');
+        if (url === template && String(id) !== '0') {
+            return null;
+        }
+
+        return { url, data: { _token: token } };
+    }
+
     self.initLinks = function () {
         $("a.training").off("click").on('click', function (e){
             e.preventDefault();
             self.load($(this).attr("rel"));
             return false;
+        });
+
+        $('[data-runalyze-activity-action]').off('click.training').on('click.training', function (event) {
+            event.preventDefault();
+            const element = $(this);
+            const id = element.data('activityid');
+
+            if (element.data('runalyze-activity-action') === 'delete') {
+                self.deleteActivity(id, element.data('confirm'), { useOverlay: true });
+            } else if (element.data('runalyze-activity-action') === 'privacy') {
+                self.changePrivacyOfActivity(id, {
+                    success: function () {
+                        runalyze.Statistics.reload();
+                        runalyze.DataBrowser.reload();
+                    }
+                });
+            }
         });
     };
 
@@ -80,28 +113,26 @@ export function createTraining({ $, runalyze, browser }) {
     };
 
     self.deleteActivity = function (id, confirmMsg, settings) {
-        if (confirmMsg) {
-            if (!browser.confirm(confirmMsg)) {
-                return false;
-            }
+        const request = writeRequest('delete', id);
+        if (!request || (confirmMsg && !browser.confirm(confirmMsg))) {
+            return false;
         }
 
         settings = $.extend({}, {size:'small', useOverlay: false}, settings);
 
         if (settings.useOverlay) {
-            runalyze.Overlay.load(
-                runalyze.Training.url(id) + "?action=delete",
-                settings
-            );
-
+            runalyze.Overlay.load(request.url, settings, request.data);
             return false;
         }
 
-        $.ajax(self.url(id) + "?action=delete", settings);
+        $.ajax(request.url, $.extend({}, settings, { type: 'POST', data: request.data }));
     };
 
     self.changePrivacyOfActivity = function (id, settings) {
-        $.ajax(self.url(id) + "?action=changePrivacy&silent=true", settings);
+        const request = writeRequest('privacy', id);
+        if (request) {
+            $.ajax(request.url, $.extend({}, settings, { type: 'POST', data: request.data }));
+        }
     };
 
     return self;

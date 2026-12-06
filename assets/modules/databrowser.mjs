@@ -31,7 +31,10 @@ export function createDataBrowser({ $, runalyze }) {
                     beforeSend: function () {
                         $("#data-browser-inner").addClass('loading');
                     },
-                    success: self.reload
+                    success: self.reload,
+                    error: function () {
+                        $("#data-browser-inner").removeClass('loading');
+                    }
                 });
             }
         });
