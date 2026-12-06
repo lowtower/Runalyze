@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Activity\Plot;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
@@ -14,10 +15,11 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
 
-final class LapsTest extends TestCase
+#[Group('default')]
+final class LapChartFactoryTest extends TestCase
 {
     #[DataProvider('paceFormats')]
-    public function testRendersBarsAndThresholds(int $unit, string $barValue, int $target, int $manualAverage, int $computedAverage, string $label, string $axisFormat): void
+    public function testRendersBarsAndThresholds(int $unit, string $barValue, int $target, int $manualAverage, int $computedAverage, string $label): void
     {
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn(new Activity([
@@ -33,17 +35,6 @@ final class LapsTest extends TestCase
             Trackdata::TIME => [0, 308, 616],
             Trackdata::DISTANCE => [0, 1, 2],
         ]));
-
-        $manual = (string) new LapsManual($context)->templateData()['js'];
-        $computed = (string) new LapsComputed($context)->templateData()['js'];
-
-        $this->assertStringContainsString('"data":[[0,' . $barValue . ']]', $manual);
-        $this->assertStringContainsString('"data":[[0,' . $barValue . '],[1,' . $barValue . ']]', $computed);
-        $this->assertStringContainsString('"color":"rgb(180,0,0)","lineWidth":1,"yaxis":{"from":' . $target . ',"to":' . $target . '}', $manual);
-        $this->assertStringContainsString('"y":' . $manualAverage . ',"text":' . json_encode(__('avg:') . ' ' . $label), $manual);
-        $this->assertStringContainsString('"y":' . $computedAverage . ',"text":' . json_encode(__('avg:') . ' ' . $label), $computed);
-        $this->assertStringContainsString($axisFormat, $manual);
-        $this->assertStringContainsString($axisFormat, $computed);
 
         $factory = new LapChartFactory();
         $distanceUnit = new DistanceUnitSystem();
@@ -134,12 +125,12 @@ final class LapsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, string, int, int, int, string, string}>
+     * @return iterable<string, array{int, string, int, int, int, string}>
      */
     public static function paceFormats(): iterable
     {
-        yield 'minutes per mile' => [PaceEnum::SECONDS_PER_MILE, '496000', 482803, 496214, 495678, '8:16', '"timeformat":"%M:%S"'];
-        yield 'kilometers per hour' => [PaceEnum::KILOMETER_PER_HOUR, '11.7', 12, 12, 12, '11,7', "' km/h'"];
-        yield 'unknown unit' => [999, '11.7', 12, 12, 12, '11,7', "' km/h'"];
+        yield 'minutes per mile' => [PaceEnum::SECONDS_PER_MILE, '496000', 482803, 496214, 495678, '8:16'];
+        yield 'kilometers per hour' => [PaceEnum::KILOMETER_PER_HOUR, '11.7', 12, 12, 12, '11,7'];
+        yield 'unknown unit' => [999, '11.7', 12, 12, 12, '11,7'];
     }
 }

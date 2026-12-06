@@ -8,7 +8,6 @@
 namespace Runalyze\View\Plot;
 
 use Plot;
-use Runalyze\View\Activity\Plot\ActivityPlot;
 
 /**
  * Plot series
@@ -130,13 +129,6 @@ class Series
             $minX = array_keys($this->Data, $min);
 
             $Plot->addAnnotation($minX[0], round($min), round($min) . $this->UnitString);
-        }
-    }
-
-    public function hideIn(ActivityPlot $plot): void
-    {
-        if ($this->YAxis !== null) {
-            $plot->hideYAxisAndSeries($this->YAxis);
         }
     }
 
