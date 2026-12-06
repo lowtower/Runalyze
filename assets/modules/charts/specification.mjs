@@ -1,0 +1,145 @@
+import { secondsToString } from '../common.mjs';
+
+export function formatChartValue(value, formatter = {}) {
+    if (value === null || !Number.isFinite(value)) {
+        return '-';
+    }
+
+    const { kind = 'number', decimals, factor = 1, unit = '' } = formatter;
+    let text;
+
+    switch (kind) {
+        case 'number': {
+            const converted = value * factor;
+            text = decimals === undefined ? String(Math.round(converted * 100) / 100) : converted.toFixed(decimals);
+            break;
+        }
+        case 'duration':
+            text = secondsToString(value * factor / 1000, true);
+            break;
+        case 'date':
+            text = new Intl.DateTimeFormat(formatter.locale, {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                timeZone: formatter.timeZone
+            }).format(new Date(value));
+            break;
+        default:
+            throw new RangeError('Unsupported chart formatter: ' + kind);
+    }
+
+    return unit === '' ? text : text + ' ' + unit;
+}
+
+export function transformChartValue(value, transform = 'identity') {
+    if (value === null) {
+        return null;
+    }
+
+    if (!Number.isFinite(value)) {
+        throw new TypeError('Chart values must be finite numbers or null');
+    }
+
+    switch (transform) {
+        case 'identity':
+            return value;
+        case 'reciprocal':
+            return value > 0 ? 1 / value : null;
+        default:
+            throw new RangeError('Unsupported chart transform: ' + transform);
+    }
+}
+
+function axisOptions(axis) {
+    const { type = 'value', transform = 'identity', formatter, min, max } = axis;
+
+    if (!['value', 'time'].includes(type)) {
+        throw new RangeError('Unsupported chart axis type: ' + type);
+    }
+
+    if (!['identity', 'reciprocal'].includes(transform)) {
+        throw new RangeError('Unsupported chart transform: ' + transform);
+    }
+
+    if (transform !== 'identity' && (type !== 'value' || axis.inverse)) {
+        throw new RangeError('Transformed axes require a non-inverted value axis');
+    }
+
+    const lower = transformChartValue(transform === 'reciprocal' ? max ?? null : min ?? null, transform);
+    const upper = transformChartValue(transform === 'reciprocal' ? min ?? null : max ?? null, transform);
+
+    return {
+        type,
+        scale: true,
+        ...(lower === null ? {} : { min: lower }),
+        ...(upper === null ? {} : { max: upper }),
+        ...(axis.position === undefined ? {} : { position: axis.position }),
+        ...(axis.offset === undefined ? {} : { offset: axis.offset }),
+        inverse: axis.inverse === true,
+        show: axis.show !== false,
+        axisLabel: {
+            formatter: value => formatChartValue(transformChartValue(value, transform), formatter)
+        }
+    };
+}
+
+export function buildChartOptions(specification) {
+    const { xAxis, yAxes, series } = specification;
+
+    if (!xAxis || xAxis.transform && xAxis.transform !== 'identity'
+        || !Array.isArray(yAxes) || yAxes.length === 0 || !Array.isArray(series)) {
+        throw new TypeError('A chart requires an untransformed x-axis, y-axes and series');
+    }
+
+    const names = new Set();
+
+    const result = series.map(item => {
+        const { name, type = 'line', axis = 0, data } = item;
+        if (typeof name !== 'string' || name === '' || names.has(name)
+            || !['line', 'scatter', 'bar'].includes(type)
+            || !Number.isInteger(axis) || !yAxes[axis] || !Array.isArray(data)) {
+            throw new TypeError('Invalid chart series');
+        }
+        names.add(name);
+
+        const transform = yAxes[axis].transform ?? 'identity';
+
+        return {
+            name, type, yAxisIndex: axis,
+            data: data.map(point => {
+                if (!Array.isArray(point) || point.length !== 2 || !Number.isFinite(point[0])) {
+                    throw new TypeError('Chart points must contain a numeric x-coordinate and a value');
+                }
+                return [point[0], transformChartValue(point[1], transform)];
+            }),
+            ...(item.color === undefined ? {} : { itemStyle: { color: item.color } }),
+            ...(type === 'line' ? {
+                showSymbol: item.showPoints === true || data.length === 1,
+                connectNulls: false,
+                step: item.step === true ? 'end' : false
+            } : {}),
+            ...(item.stack === undefined ? {} : { stack: item.stack }),
+            tooltip: {
+                valueFormatter: value => formatChartValue(
+                    transformChartValue(value === '-' || value === undefined ? null : value, transform),
+                    yAxes[axis].formatter
+                )
+            }
+        };
+    });
+
+    return {
+        animation: false,
+        xAxis: axisOptions(xAxis),
+        yAxis: yAxes.map(axisOptions),
+        series: result,
+        legend: {
+            show: specification.showLegend !== false && series.length > 1,
+            data: series.map(item => item.name),
+            selected: Object.fromEntries(series.map(item => [item.name, item.visible !== false]))
+        },
+        tooltip: { trigger: 'axis', renderMode: 'richText' },
+        ...(specification.zoom === true ? {
+            dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none' }]
+        } : {})
+    };
+}

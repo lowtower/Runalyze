@@ -462,6 +462,7 @@ jobs:
           python3 tests/shell/dashboard-browser-test.py "$browser"
           python3 tests/shell/plot-browser-test.py "$browser"
           python3 tests/shell/echarts-prototype-browser-test.py "$browser"
+          node --test tests/shell/chart-specification-test.mjs
           for timezone in UTC Europe/Berlin America/New_York Asia/Kolkata Australia/Sydney; do
             TZ="$timezone" node --test tests/shell/common-module-test.mjs
           done

@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildChartOptions, formatChartValue, transformChartValue } from '../../assets/modules/charts/specification.mjs';
+import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
+
+const specification = {
+    xAxis: { formatter: { kind: 'duration' } },
+    yAxes: [
+        { min: 240000, max: 720000, transform: 'reciprocal', formatter: { kind: 'duration', unit: 'min/km' } },
+        { min: 0, max: 200, formatter: { unit: 'bpm' } }
+    ],
+    series: [
+        { name: 'Pace', data: [[0, 300000], [60000, null], [120000, 0]] },
+        { name: 'Heart rate', axis: 1, visible: false, data: [[0, 0], [60000, 120]] }
+    ],
+    zoom: true
+};
+
+test('maps reciprocal axes and keeps original measurements untouched', () => {
+    const original = JSON.stringify(specification);
+    const options = buildChartOptions(specification);
+    assert.equal(options.yAxis[0].min, 1 / 720000);
+    assert.equal(options.yAxis[0].max, 1 / 240000);
+    assert.deepEqual(options.series[0].data, [[0, 1 / 300000], [60000, null], [120000, null]]);
+    assert.equal(options.series[1].data[0][1], 0);
+    assert.equal(options.yAxis[0].axisLabel.formatter(1 / 300000), '5:00 min/km');
+    assert.equal(options.series[0].tooltip.valueFormatter(1 / 300000), '5:00 min/km');
+    assert.equal(options.series[0].tooltip.valueFormatter('-'), '-');
+    assert.equal(options.xAxis.axisLabel.formatter(90000000), '25:00:00');
+    assert.equal(options.legend.selected['Heart rate'], false);
+    assert.equal(options.dataZoom[0].filterMode, 'none');
+    assert.equal(options.tooltip.renderMode, 'richText');
+    assert.equal(JSON.stringify(specification), original);
+});
+
+test('formats units, dates and durations without executing server-provided functions', () => {
+    assert.equal(formatChartValue(10, { factor: 0.621371192, decimals: 2, unit: 'mi' }), '6.21 mi');
+    assert.equal(formatChartValue(0, { unit: '%' }), '0 %');
+    assert.equal(formatChartValue(null), '-');
+    assert.equal(formatChartValue(0, { kind: 'date', locale: 'de-DE', timeZone: 'UTC' }), '01.01.1970');
+    assert.throws(() => formatChartValue(1, { kind: 'function(d){return d;}' }), RangeError);
+    assert.throws(() => transformChartValue(Infinity), TypeError);
+    assert.throws(() => transformChartValue(1, 'unknown'), RangeError);
+});
+
+test('supports singleton points and rejects invalid axes, data and duplicate series names', () => {
+    const chart = buildChartOptions({
+        xAxis: {}, yAxes: [{}], series: [{ name: 'Weight', data: [[1, 70]] }]
+    });
+    assert.equal(chart.series[0].showSymbol, true);
+    for (const series of [
+        [{ name: 'A', axis: 2, data: [] }],
+        [{ name: 'A', data: [['1', 2]] }],
+        [{ name: 'A', data: [[1, '2']] }],
+        [{ name: 'A', data: [] }, { name: 'A', data: [] }]
+    ]) {
+        assert.throws(() => buildChartOptions({ xAxis: {}, yAxes: [{}], series }), TypeError);
+    }
+});
+
+test('registry waits for visibility, reuses instances and disposes detached elements', () => {
+    let notify;
+    const observed = new Set();
+    class Observer {
+        constructor(callback) { notify = callback; }
+        observe(element) { observed.add(element); }
+        unobserve(element) { observed.delete(element); }
+        disconnect() { observed.clear(); }
+    }
+    const created = [];
+    const registry = createChartRegistry({
+        ResizeObserverClass: Observer,
+        createChart: (element, options) => {
+            const chart = { element, options, resizes: 0, disposed: false,
+                resize() { this.resizes++; },
+                dispose() { this.disposed = true; }
+            };
+            created.push(chart);
+            return chart;
+        }
+    });
+    const first = { id: 'plot', clientWidth: 0, clientHeight: 200, isConnected: true };
+    assert.equal(registry.mount(first, specification), null);
+    assert.equal(created.length, 0);
+    first.clientWidth = 400;
+    notify([{ target: first }]);
+    const chart = registry.get(first);
+    assert.equal(created.length, 1);
+    assert.equal(registry.mount(first, specification), chart);
+    assert.equal(chart.resizes, 1);
+    first.isConnected = false;
+    const replacement = { ...first, isConnected: true };
+    const next = registry.mount(replacement, specification);
+    assert.notEqual(next, chart);
+    assert.equal(chart.disposed, true);
+    assert.equal(observed.has(first), false);
+    assert.equal(registry.get(first), null);
+    registry.clear();
+    assert.equal(next.disposed, true);
+    assert.equal(observed.size, 0);
+});
