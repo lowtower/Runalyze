@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TrackdataRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
+use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
@@ -92,7 +93,7 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}', name: 'ActivityShow', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, ?Account $account = null): Response
+    public function displayAction(Request $request, int $id, ActivityShareMenu $shareMenu, AgeGradeLookup $ageGradeLookup, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -116,7 +117,8 @@ class ViewController extends AbstractController
         if (! $request->query->get('silent')) {
             new Frontend($this->tokenStorage, $this->parameterBag);
 
-            $context = new Context($activity->getId(), $activity->getAccount()->getId());
+            $owner = $activity->getAccount();
+            $context = new Context($activity->getId(), $owner->getId(), ageGradeLookup: $ageGradeLookup->getLookup($owner));
             $repository = $this->getTrainingRepository();
             $view = new TrainingView(
                 $context,

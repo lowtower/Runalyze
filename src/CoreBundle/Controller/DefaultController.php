@@ -17,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
+use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
@@ -60,7 +61,8 @@ class DefaultController extends AbstractPluginsAwareController
         StatisticsRegistry $statisticsRegistry,
         RequestStack $requestStack,
         private readonly ActivityShareMenu $shareMenu,
-        private readonly SharedActivityUrlGenerator $sharedActivityUrls
+        private readonly SharedActivityUrlGenerator $sharedActivityUrls,
+        private readonly AgeGradeLookup $ageGradeLookup
     ) {
         parent::__construct(
             $doctrine,
@@ -105,7 +107,7 @@ class DefaultController extends AbstractPluginsAwareController
         $statistics = $provider->getStatistics($request);
 
         if ($statistics->activityId !== null) {
-            $context = new ActivityContext($statistics->activityId, $accountId);
+            $context = new ActivityContext($statistics->activityId, $accountId, ageGradeLookup: $this->ageGradeLookup->getLookup($account));
             /** @var TrainingRepository $repository */
             $repository = $this->doctrine->getRepository(Training::class);
             $time = $context->activity()->timestamp();
