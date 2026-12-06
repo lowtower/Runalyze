@@ -1,4 +1,6 @@
 import { createChart } from '../../assets/modules/charts/renderer.mjs';
+import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
+import { createChartLifecycle } from '../../assets/modules/charts/lifecycle.mjs';
 
 function equal(actual, expected) {
     if (actual !== expected) {
@@ -130,7 +132,67 @@ function checkMixedChart() {
     }
 }
 
+function checkDeclarativeLifecycle() {
+    const registry = createChartRegistry({ createChart });
+    const root = document.createElement('section');
+    document.body.append(root);
+    const errors = [];
+    const lifecycle = createChartLifecycle({ registry, root, onError: error => errors.push(error) });
+    const spec = {
+        xAxis: { type: 'time', formatter: { kind: 'date', timeZone: 'UTC' } },
+        yAxes: [{ formatter: { unit: 'kg' } }, { position: 'right', formatter: { unit: 'bpm' } }],
+        series: [
+            { name: 'Weight', data: [[1700000000000, 70]] },
+            { name: 'Heart rate', axis: 1, data: [[1700000000000, 50]] }
+        ]
+    };
+    const make = specification => {
+        const element = document.createElement('div');
+        element.id = 'body-values';
+        element.style.cssText = 'width:480px;height:190px';
+        element.setAttribute('data-runalyze-chart', JSON.stringify(specification));
+        return element;
+    };
+
+    try {
+        const first = make(spec);
+        root.append(first);
+        lifecycle.start();
+        const chart = registry.get(first);
+        assert(chart, 'Missing declarative chart');
+        equal(chart.getOption().series[0].showSymbol, true);
+        lifecycle.scan();
+        equal(registry.get(first), chart);
+
+        const replacement = make(spec);
+        first.replaceWith(replacement);
+        lifecycle.scan();
+        equal(chart.isDisposed(), true);
+        assert(registry.get(replacement), 'Missing replacement chart');
+
+        const secondChart = registry.get(replacement);
+        replacement.setAttribute('data-runalyze-chart', '{invalid');
+        lifecycle.scan();
+        equal(secondChart.isDisposed(), true);
+        equal(errors.length, 1);
+        equal(registry.get(replacement), null);
+
+        replacement.setAttribute('data-runalyze-chart', JSON.stringify(spec));
+        lifecycle.scan();
+        assert(registry.get(replacement), 'Failed to recover after invalid JSON');
+        const finalChart = registry.get(replacement);
+        lifecycle.stop();
+        equal(finalChart.isDisposed(), true);
+        lifecycle.start();
+        assert(registry.get(replacement), 'Failed to restart lifecycle');
+    } finally {
+        lifecycle.stop();
+        root.remove();
+    }
+}
+
 try {
+    checkDeclarativeLifecycle();
     checkMixedChart();
     const timings = [10000, 100000].map(benchmark);
     document.getElementById('result').textContent = JSON.stringify({ timings });
