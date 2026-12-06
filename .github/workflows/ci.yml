@@ -164,113 +164,64 @@ jobs:
         if: matrix.check == 'qa'
         run: composer lint
 
-      - name: PHPStan
-        if: matrix.check == 'qa'
-        run: composer analyse
-
       - name: TwigCS
         if: matrix.check == 'qa'
         run: composer twig:lint
 
-      - name: PHPStan tests (level 5)
+      # Required PHPStan scopes (#517): one baseline-free level 6 production
+      # check, one level 5 legacy check, and one baseline-free level 6 test check.
+      - name: Warm up PHPStan containers
         if: matrix.check == 'qa'
-        id: phpstan-test-inventory
+        id: phpstan-warmup
+        run: |
+          composer cache:dev:warmup
+          composer cache:test:warmup
+
+      - name: PHPStan production (level 6)
+        if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
+        id: phpstan-production
         run: |
           set -o pipefail
-          composer cache:test:warmup
+          vendor/bin/phpstan analyse --configuration=phpstan.dist.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-production.json"
+
+      - name: Upload PHPStan production inventory
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-production.outcome == 'success' || steps.phpstan-production.outcome == 'failure')) }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-production-inventory
+          path: ${{ runner.temp }}/phpstan-production.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: PHPStan inc (level 5)
+        if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
+        id: phpstan-inc
+        run: |
+          set -o pipefail
+          vendor/bin/phpstan analyse --configuration=phpstan-inc.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-inc.json"
+
+      - name: Upload PHPStan inc inventory
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-inc.outcome == 'success' || steps.phpstan-inc.outcome == 'failure')) }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpstan-inc-inventory
+          path: ${{ runner.temp }}/phpstan-inc.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: PHPStan tests (level 6)
+        if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
+        id: phpstan-tests
+        run: |
+          set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-tests.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-tests.json"
 
-      - name: Upload PHPStan test inventory
-        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-test-inventory.outcome == 'success' || steps.phpstan-test-inventory.outcome == 'failure')) }}
+      - name: Upload PHPStan tests inventory
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-tests.outcome == 'success' || steps.phpstan-tests.outcome == 'failure')) }}
         uses: actions/upload-artifact@v7
         with:
           name: phpstan-test-inventory
           path: ${{ runner.temp }}/phpstan-tests.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      # Required baseline-free src analysis (#517).
-      - name: PHPStan src (level 6)
-        if: matrix.check == 'qa'
-        id: phpstan-src-level-6
-        run: |
-          set -o pipefail
-          vendor/bin/phpstan analyse --configuration=phpstan-src-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-src-level-6.json"
-
-      - name: Upload PHPStan src level 6 inventory
-        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-src-level-6.outcome == 'success' || steps.phpstan-src-level-6.outcome == 'failure')) }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpstan-src-level-6-inventory
-          path: ${{ runner.temp }}/phpstan-src-level-6.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      # Required baseline-free test analysis (#517).
-      - name: PHPStan tests (level 6)
-        if: matrix.check == 'qa'
-        id: phpstan-tests-level-6
-        run: |
-          set -o pipefail
-          vendor/bin/phpstan analyse --configuration=phpstan-tests-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-tests-level-6.json"
-
-      - name: Upload PHPStan tests level 6 inventory
-        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-tests-level-6.outcome == 'success' || steps.phpstan-tests-level-6.outcome == 'failure')) }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpstan-tests-level-6-inventory
-          path: ${{ runner.temp }}/phpstan-tests-level-6.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      # Required baseline-free analysis for smaller production scopes (#517).
-      - name: PHPStan small scopes (level 6)
-        if: matrix.check == 'qa'
-        id: phpstan-small-scopes-level-6
-        run: |
-          set -o pipefail
-          vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-small-scopes-level-6.json"
-
-      - name: Upload PHPStan small scopes level 6 inventory
-        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-small-scopes-level-6.outcome == 'success' || steps.phpstan-small-scopes-level-6.outcome == 'failure')) }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpstan-small-scopes-level-6-inventory
-          path: ${{ runner.temp }}/phpstan-small-scopes-level-6.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      # Required baseline-free migration analysis (#517).
-      - name: PHPStan migrations (level 6)
-        if: matrix.check == 'qa'
-        id: phpstan-migrations-level-6
-        run: |
-          set -o pipefail
-          vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-migrations-level-6.json"
-
-      - name: Upload PHPStan migrations level 6 inventory
-        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-migrations-level-6.outcome == 'success' || steps.phpstan-migrations-level-6.outcome == 'failure')) }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpstan-migrations-level-6-inventory
-          path: ${{ runner.temp }}/phpstan-migrations-level-6.json
-          if-no-files-found: warn
-          retention-days: 7
-
-      # Required baseline-free plugin analysis (#517).
-      - name: PHPStan plugins (level 6)
-        if: matrix.check == 'qa'
-        id: phpstan-plugins-level-6
-        run: |
-          set -o pipefail
-          vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-plugins-level-6.json"
-
-      - name: Upload PHPStan plugins level 6 inventory
-        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-plugins-level-6.outcome == 'success' || steps.phpstan-plugins-level-6.outcome == 'failure')) }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpstan-plugins-level-6-inventory
-          path: ${{ runner.temp }}/phpstan-plugins-level-6.json
           if-no-files-found: warn
           retention-days: 7
 
