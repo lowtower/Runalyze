@@ -314,9 +314,7 @@ abstract class SumChartData
      */
     private function link(string $text, string $year, int $sportid, string $group, bool $current = false, ?string $analysis = null): string
     {
-        if ($analysis === null) {
-            $analysis = $this->Analysis;
-        }
+        $analysis ??= $this->Analysis;
 
         $query = http_build_query([
             'type' => $this->type,
