@@ -88,6 +88,15 @@ abstract class PlotSumData extends Plot
 
     private readonly Factory $factory;
 
+    private bool $validRange = false;
+
+    private int $baseAverage = 0;
+
+    /**
+     * @var list<array{value: float, label: string, index: int}>
+     */
+    private array $chartLines = [];
+
     public function __construct(
         private readonly int $accountId,
         InputBag $query,
@@ -135,9 +144,49 @@ abstract class PlotSumData extends Plot
         return [
             'navigation_menu' => $this->getNavigationMenu(),
             'title' => $this->getTitle() . ' ' . $this->getTitleAppendix(),
-            'plot_div' => $this->getDiv(),
-            'plot_js' => $this->getJavaScript(),
             'info' => $this->showsTarget() ? HTML::info(__('Target is based on current marathon shape calculations.')) : '',
+        ];
+    }
+
+    /**
+     * @return array{id: string, categories: list<string>, unit: string, minInterval: int|null, series: list<array{name: string, data: list<array{int, float}>, color?: string}>, lines: list<array{value: float, label: string, index: int}>}|null
+     */
+    public function chartData(): ?array
+    {
+        if (! $this->validRange || $this->Data === []) {
+            return null;
+        }
+
+        $categories = [];
+        foreach ($this->getXLabels() as [, $label]) {
+            $categories[] = (string) $label;
+        }
+
+        $series = [];
+        foreach ($this->Data as $data) {
+            $points = [];
+            foreach (array_values($data['data']) as $index => $value) {
+                $points[] = [$index, (float) $value];
+            }
+
+            $series[] = [
+                'name' => (string) $data['label'],
+                'data' => $points,
+                ...(isset($data['color']) ? [
+                    'color' => (string) $data['color'],
+                ] : []),
+            ];
+        }
+
+        $isTrimp = $this->Analysis === self::ANALYSIS_TRIMP;
+
+        return [
+            'id' => $this->getCSSid(),
+            'categories' => $categories,
+            'unit' => $isTrimp ? '' : ($this->usesDistance ? Configuration::General()->distanceUnitSystem()->distanceUnit() : 'h'),
+            'minInterval' => $isTrimp ? null : ($this->usesDistance ? 10 : 1),
+            'series' => $series,
+            'lines' => $this->chartLines,
         ];
     }
 
@@ -160,7 +209,7 @@ abstract class PlotSumData extends Plot
         $Code = '<ul>';
 
         foreach ($Menus as $Menu) {
-            $Code .= '<li class="with-submenu"><span class="link">' . $Menu['title'] . '</span><ul class="submenu">';
+            $Code .= '<li class="with-submenu"><span class="link">' . htmlspecialchars($Menu['title'], ENT_QUOTES, 'UTF-8') . '</span><ul class="submenu">';
             $Code .= implode('', $Menu['links']);
             $Code .= '</ul></li>';
         }
@@ -286,7 +335,7 @@ abstract class PlotSumData extends Plot
         ]);
         $href = htmlspecialchars($this->navigationUrl . '?' . $query, ENT_QUOTES, 'UTF-8');
 
-        return Ajax::window('<li' . ($current ? ' class="active"' : '') . '><a href="' . $href . '">' . $text . '</a></li>');
+        return Ajax::window('<li' . ($current ? ' class="active"' : '') . '><a href="' . $href . '">' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</a></li>');
     }
 
     abstract protected function initTimer(): void;
@@ -313,6 +362,7 @@ abstract class PlotSumData extends Plot
     private function init()
     {
         $this->initData();
+        $this->baseAverage = $this->getAverage();
         $this->adjustDataForUnit();
         $this->setAxis();
         $this->setOptions();
@@ -362,6 +412,7 @@ abstract class PlotSumData extends Plot
             || $this->Year === self::LAST_6_MONTHS
             || $this->Year === self::LAST_12_MONTHS
         )) {
+            $this->validRange = true;
             $this->loadData();
             $this->setData();
         } else {
@@ -495,7 +546,7 @@ abstract class PlotSumData extends Plot
             }
         }
 
-        $this->setYLimits(1, 0, Helper::ceilFor(max($values), 10));
+        $this->setYLimits(1, 0, Helper::ceilFor(max([0, ...$values]), 10));
     }
 
     /**
@@ -520,7 +571,7 @@ abstract class PlotSumData extends Plot
         }
 
         if ($this->ParamGroup === 'mainsport') {
-            $altId = max(array_keys($Sports)) + 1;
+            $altId = max([0, ...array_keys($Sports)]) + 1;
             $Sports[$altId] = [
                 'name' => 'Alternative sports',
                 'data' => $emptyData,
@@ -636,8 +687,15 @@ abstract class PlotSumData extends Plot
             $target = new Distance($this->factorForWeekKm() * $BasicEndurance->getTargetWeekKm());
             $labelKeys = array_keys($this->getXLabels());
 
-            $this->addThreshold('y', round($target->valueInPreferredUnit()), '#999');
-            $this->addAnnotation(end($labelKeys), round($target->valueInPreferredUnit()), __('target:') . '&nbsp;' . $target->string(true, 0), 0, -10);
+            $value = round($target->valueInPreferredUnit());
+            $label = __('target:') . ' ' . $target->string(true, 0);
+            $this->chartLines[] = [
+                'value' => $value,
+                'label' => $label,
+                'index' => max(0, count($labelKeys) - 1),
+            ];
+            $this->addThreshold('y', $value, '#999');
+            $this->addAnnotation(end($labelKeys), $value, $label, 0, -10);
         }
     }
 
@@ -646,7 +704,7 @@ abstract class PlotSumData extends Plot
      */
     protected function addAverage()
     {
-        $avg = $this->getAverage();
+        $avg = $this->baseAverage;
 
         if ($this->usesDistance && $this->Analysis === self::ANALYSIS_DEFAULT) {
             $avgDistance = new Distance($avg);
@@ -658,8 +716,14 @@ abstract class PlotSumData extends Plot
             $string = $avg;
         }
 
+        $label = __('avg:') . ' ' . $string;
+        $this->chartLines[] = [
+            'value' => (float) $avg,
+            'label' => $label,
+            'index' => 0,
+        ];
         $this->addThreshold('y', $avg, '#999');
-        $this->addAnnotation(-1, $avg, __('avg:') . '&nbsp;' . $string, 0, -10);
+        $this->addAnnotation(-1, $avg, $label, 0, -10);
     }
 
     protected function getAverage(): int
