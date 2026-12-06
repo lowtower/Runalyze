@@ -8,6 +8,10 @@ export function selectChartTab(button) {
     }
 
     const selected = button.dataset.runalyzeChartTab;
+    const label = group.querySelector('[data-runalyze-chart-selection]');
+    if (label) {
+        label.textContent = button.textContent;
+    }
     for (const tab of group.querySelectorAll('[data-runalyze-chart-tab]')) {
         const active = tab.dataset.runalyzeChartTab === selected;
         tab.setAttribute('aria-pressed', String(active));
