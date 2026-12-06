@@ -49,8 +49,12 @@ final readonly class ChartDefinition
                 'series' => $this->series,
                 'showLegend' => $this->showLegend,
                 'zoom' => $this->zoom,
-                ...($this->selection ? ['selection' => true] : []),
-                ...($this->route === null ? [] : ['route' => $this->route]),
+                ...($this->selection ? [
+                    'selection' => true,
+                ] : []),
+                ...($this->route === null ? [] : [
+                    'route' => $this->route,
+                ]),
             ], JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
         ];
     }

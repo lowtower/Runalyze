@@ -18,11 +18,19 @@ final class TemperatureChartFactoryTest extends TestCase
     {
         $chart = new TemperatureChartFactory()->create(
             42,
-            $this->collector(DataCollector::X_AXIS_TIME, [1000 => 0, 2000 => null, 3000 => 10]),
+            $this->collector(DataCollector::X_AXIS_TIME, [
+                1000 => 0,
+                2000 => null,
+                3000 => 10,
+            ]),
             new TemperatureUnit(TemperatureUnit::FAHRENHEIT),
             new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL),
             true,
-            $this->collector(DataCollector::X_AXIS_TIME, [1000 => 0.1, 2000 => 0.2, 3000 => 0.3])
+            $this->collector(DataCollector::X_AXIS_TIME, [
+                1000 => 0.1,
+                2000 => 0.2,
+                3000 => 0.3,
+            ])
         )->templateData();
 
         $this->assertSame('temperature_42', $chart['css_id']);
@@ -94,7 +102,9 @@ final class TemperatureChartFactoryTest extends TestCase
     {
         $chart = new TemperatureChartFactory()->create(
             42,
-            $this->collector(DataCollector::X_AXIS_TIME, [1000 => 0]),
+            $this->collector(DataCollector::X_AXIS_TIME, [
+                1000 => 0,
+            ]),
             new TemperatureUnit(),
             new DistanceUnitSystem(),
             false
@@ -109,7 +119,10 @@ final class TemperatureChartFactoryTest extends TestCase
     {
         $chart = new TemperatureChartFactory()->create(
             42,
-            $this->collector(DataCollector::X_AXIS_TIME, [1000 => null, 2000 => INF]),
+            $this->collector(DataCollector::X_AXIS_TIME, [
+                1000 => null,
+                2000 => INF,
+            ]),
             new TemperatureUnit(),
             new DistanceUnitSystem(),
             false
