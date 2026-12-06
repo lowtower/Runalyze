@@ -75,15 +75,25 @@ final readonly class TrackChartData
 
     public function gradient(Context $context): ?DataCollector
     {
+        $values = $this->gradientValues($context);
+
+        return $values === [] ? null : new DataCollectorForArray($context->trackdata(), $values);
+    }
+
+    /**
+     * @return list<float>
+     */
+    public function gradientValues(Context $context): array
+    {
         if (! $context->hasRoute() || ! $context->hasTrackdata()) {
-            return null;
+            return [];
         }
 
         $route = $context->route();
         $trackdata = $context->trackdata();
 
         if (! $route->hasElevations() || ! $trackdata->has(Trackdata::DISTANCE) || $trackdata->num() < 2 || $route->num() !== $trackdata->num()) {
-            return null;
+            return [];
         }
 
         $gradient = new Gradient();
@@ -91,7 +101,7 @@ final readonly class TrackChartData
         $gradient->setMovingAverageKernel(new Uniform(20));
         $gradient->calculate();
 
-        return new DataCollectorForArray($trackdata, $gradient->getSeries());
+        return array_values($gradient->getSeries());
     }
 
     public function routeDistance(Context $context): ?DataCollector

@@ -465,7 +465,35 @@ function checkPowerWithAuxiliarySeries() {
     }
 }
 
+function checkExplicitPaceTicks() {
+    const element = container();
+    const chart = createChart(element, buildChartOptions({
+        xAxis: {}, yAxes: [{ transform: 'reciprocal', min: 240000, max: 600000,
+            ticks: [240000, 300000, 360000, 480000, 600000], formatter: { kind: 'duration' } }],
+        series: [{ name: 'Pace', data: [[0, 300000], [1, 600000]] },
+            { name: 'Moving average', visible: false, data: [[0, 300000], [1, 450000]] }]
+    }));
+    try {
+        chart.getZr().flush();
+        const axis = chart.getOption().yAxis[0];
+        equal(axis.axisLabel.customValues.length, 5);
+        equal(axis.axisLabel.formatter(1 / 300000), '5:00');
+        const fast = chart.convertToPixel({ yAxisIndex: 0 }, 1 / 240000);
+        const middle = chart.convertToPixel({ yAxisIndex: 0 }, 1 / 300000);
+        const slow = chart.convertToPixel({ yAxisIndex: 0 }, 1 / 600000);
+        assert(fast < middle && middle < slow, 'Invalid reciprocal pace order');
+        assert(Math.abs((middle - fast) / (slow - fast) - (1 / 240000 - 1 / 300000) / (1 / 240000 - 1 / 600000)) < 0.001, 'Invalid reciprocal pace spacing');
+        equal(chart.getOption().legend[0].selected['Moving average'], false);
+        chart.dispatchAction({ type: 'legendSelect', name: 'Moving average' });
+        equal(chart.getOption().legend[0].selected['Moving average'], true);
+    } finally {
+        chart.dispose();
+        element.remove();
+    }
+}
+
 try {
+    checkExplicitPaceTicks();
     checkPowerWithAuxiliarySeries();
     checkThresholdScatter();
     checkChartControls();
