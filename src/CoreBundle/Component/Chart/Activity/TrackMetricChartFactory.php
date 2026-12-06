@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Data\Cadence\AbstractCadence;
 use Runalyze\Data\Cadence\Running;
+use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Plot\Series\DataCollector;
+use Runalyze\View\Activity\Plot\Series\DataCollectorWithSwimdata;
 
 final readonly class TrackMetricChartFactory
 {
@@ -303,6 +307,49 @@ final readonly class TrackMetricChartFactory
                 ],
             ],
             thresholdFallback: '#E74C3C'
+        );
+    }
+
+    /**
+     * @throws InvalidArgumentException
+     */
+    public function createSwimming(Context $context, string $key, DistanceUnitSystem $distanceUnit): ActivityChart
+    {
+        [$label, $unit, $average] = match ($key) {
+            Swimdata::STROKE => [__('Stroke'), _('strokes'), null],
+            Swimdata::SWOLF => [__('Swolf'), '', $context->activity()->swolf()],
+            Swimdata::SWOLFCYCLES => [__('Swolf'), '', null],
+            default => throw new InvalidArgumentException('Unknown swimming metric: ' . $key),
+        };
+        $activityId = $context->activity()->id();
+        $id = $key . '_' . $activityId;
+
+        if (! $context->hasSwimdata() || ! $context->hasTrackdata()) {
+            return new ActivityChart($key, $id, null);
+        }
+
+        $swimdata = $context->swimdata();
+        $trackdata = $context->trackdata();
+        if (! $swimdata->has($key) || $swimdata->num() !== $trackdata->num()) {
+            return new ActivityChart($key, $id, null);
+        }
+
+        $collector = new DataCollectorWithSwimdata($trackdata, $key, $swimdata);
+
+        return $this->create(
+            $key,
+            $activityId,
+            $collector,
+            $distanceUnit,
+            $this->trackData->routeDistance($context),
+            $this->trackData->points($collector),
+            $label,
+            $unit,
+            0,
+            10,
+            'rgb(41,128,185)',
+            $average,
+            scatter: true
         );
     }
 

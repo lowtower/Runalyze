@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Configuration;
 use Runalyze\Data\Cadence\General;
 use Runalyze\Data\Cadence\Running;
+use Runalyze\Model\Activity\Entity as Activity;
+use Runalyze\Model\Swimdata\Entity as Swimdata;
+use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 #[Group('default')]
@@ -211,6 +218,145 @@ final class TrackMetricChartFactoryTest extends TestCase
         $this->assertSame(['#E74C3C', '#E67E22', '#27AE60', '#E67E22'], array_column($spec['series'][0]['pointColorThresholds'], 'color'));
         $this->assertSame('#E74C3C', $spec['series'][0]['pointColorFallback']);
         $this->assertEqualsWithDelta(50.3, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+    }
+
+    /**
+     * @param list<float> $expected
+     */
+    #[DataProvider('swimmingMetrics')]
+    public function testSwimmingUsesExistingLaneCollectorAndAverage(
+        string $key,
+        string $label,
+        string $unit,
+        array $expected,
+        float $average
+    ): void {
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [20, 42, 66, 92],
+        ]);
+        $swimdata = new Swimdata([
+            Swimdata::STROKE => [20, 22, 24, 26],
+            Swimdata::POOL_LENGTH => 2500,
+        ]);
+        $swimdata->fillDistanceArray($trackdata);
+        $swimdata->fillSwolfArray($trackdata);
+        $context = $this->swimmingContext($trackdata, $swimdata);
+
+        $configuration = Configuration::ActivityView();
+        $precision = $configuration->plotPrecision();
+        $previousPrecision = $precision->valueAsString();
+        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+
+        try {
+            $precision->setFromString('200points');
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => 'true',
+            ]);
+            $chart = new TrackMetricChartFactory()->createSwimming($context, $key, new DistanceUnitSystem());
+            $spec = $this->specification($chart);
+
+            $this->assertSame($key . '_42', $chart->templateData()['css_id']);
+            $this->assertSame($label, $spec['series'][0]['name']);
+            $this->assertSame($unit, $spec['yAxes'][0]['formatter']['unit']);
+            $this->assertSame([[42000, $expected[0]], [66000, $expected[1]], [92000, $expected[2]]], $spec['series'][0]['data']);
+            $this->assertEqualsWithDelta($average, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+            $this->assertSame('scatter', $spec['series'][0]['type']);
+            $this->assertFalse($spec['series'][0]['smooth']);
+            $this->assertTrue($spec['selection']);
+            $this->assertFalse($spec['showLegend']);
+            $this->assertArrayNotHasKey('route', $spec);
+        } finally {
+            $precision->setFromString($previousPrecision);
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
+            ]);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, list<float>, float}>
+     */
+    public static function swimmingMetrics(): iterable
+    {
+        yield 'stroke' => [Swimdata::STROKE, 'Stroke', 'strokes', [21.0, 24.0, 26.0], 24.0];
+        yield 'swolf' => [Swimdata::SWOLF, 'Swolf', '', [42.0, 48.0, 52.0], 49.0];
+        yield 'swolf cycles' => [Swimdata::SWOLFCYCLES, 'Swolf', '', [31.5, 36.0, 39.0], 36.0];
+    }
+
+    public function testSwimmingUsesPreferredDistanceUnitWhenDistanceAxisIsConfigured(): void
+    {
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [20, 42, 66, 92],
+            Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
+        ]);
+        $swimdata = new Swimdata([
+            Swimdata::STROKE => [20, 22, 24, 26],
+        ]);
+        $configuration = Configuration::ActivityView();
+        $precision = $configuration->plotPrecision();
+        $previousPrecision = $precision->valueAsString();
+        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+
+        try {
+            $precision->setFromString('200points');
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => 'false',
+            ]);
+            $spec = $this->specification(new TrackMetricChartFactory()->createSwimming(
+                $this->swimmingContext($trackdata, $swimdata),
+                Swimdata::STROKE,
+                new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
+            ));
+
+            $this->assertSame([[0.05, 21.0], [0.075, 24.0], [0.1, 26.0]], $spec['series'][0]['data']);
+            $this->assertSame('mi', $spec['xAxis']['formatter']['unit']);
+        } finally {
+            $precision->setFromString($previousPrecision);
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
+            ]);
+        }
+    }
+
+    public function testSwimmingRejectsMissingOrMisalignedData(): void
+    {
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [20, 42, 66, 92],
+        ]);
+        $swimdata = new Swimdata([
+            Swimdata::STROKE => [20, 22],
+        ]);
+        $factory = new TrackMetricChartFactory();
+        $distanceUnit = new DistanceUnitSystem();
+
+        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, new Swimdata()), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext(new Trackdata(), $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::SWOLF, $distanceUnit)->templateData()['chart']);
+    }
+
+    public function testUnknownSwimmingMetricThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Unknown swimming metric: invalid');
+
+        new TrackMetricChartFactory()->createSwimming($this->swimmingContext(new Trackdata(), new Swimdata()), 'invalid', new DistanceUnitSystem());
+    }
+
+    private function swimmingContext(Trackdata $trackdata, Swimdata $swimdata): Context
+    {
+        $context = $this->createStub(Context::class);
+        $context->method('activity')->willReturn(new Activity([
+            'id' => 42,
+            Activity::SWOLF => 49,
+        ]));
+        $context->method('trackdata')->willReturn($trackdata);
+        $context->method('swimdata')->willReturn($swimdata);
+        $context->method('hasTrackdata')->willReturn(! $trackdata->isEmpty());
+        $context->method('hasSwimdata')->willReturn(true);
+        $context->method('hasRoute')->willReturn(false);
+
+        return $context;
     }
 
     public function testMissingMeasurementsProduceNoChart(): void
