@@ -1,7 +1,8 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
+use Runalyze\Configuration;
 use Runalyze\Model\Trackdata;
-use Runalyze\View\Activity;
 
 class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
 {
@@ -50,26 +51,46 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
         return $value . ' / ' . $type;
     }
 
-    protected function setRightContent()
+    protected function setRightContent(): void
     {
+        $factory = new SensorChartFactory();
+        $distanceUnit = Configuration::General()->distanceUnitSystem();
+        $smooth = Configuration::ActivityView()->smoothCurves();
+
         if ($this->Context->trackdata()->has(Trackdata\Entity::IMPACT_GS_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::IMPACT_GS_RIGHT)) {
-            $Plot = new Activity\Plot\ImpactGs($this->Context);
-            $this->addRightContent('impact_gs', __('Impact Gs'), $Plot);
+            $this->addRightContent('impact_gs', __('Impact Gs'), $factory->createRunScribe(
+                $this->Context,
+                'impact_gs',
+                $distanceUnit,
+                $smooth
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::BRAKING_GS_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::BRAKING_GS_RIGHT)) {
-            $Plot = new Activity\Plot\BrakingGs($this->Context);
-            $this->addRightContent('braking_gs', __('Braking Gs'), $Plot);
+            $this->addRightContent('braking_gs', __('Braking Gs'), $factory->createRunScribe(
+                $this->Context,
+                'braking_gs',
+                $distanceUnit,
+                $smooth
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::FOOTSTRIKE_TYPE_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::FOOTSTRIKE_TYPE_RIGHT)) {
-            $Plot = new Activity\Plot\FootstrikeType($this->Context);
-            $this->addRightContent('footstrike_type', __('Footstrike'), $Plot);
+            $this->addRightContent('footstrike_type', __('Footstrike'), $factory->createRunScribe(
+                $this->Context,
+                'footstrike_type',
+                $distanceUnit,
+                $smooth
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::PRONATION_EXCURSION_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::PRONATION_EXCURSION_RIGHT)) {
-            $Plot = new Activity\Plot\PronationExcursion($this->Context);
-            $this->addRightContent('pronation_excursion', __('Pronation excursion'), $Plot);
+            $this->addRightContent('pronation_excursion', __('Pronation excursion'), $factory->createRunScribe(
+                $this->Context,
+                'pronation_excursion',
+                $distanceUnit,
+                $smooth
+            ));
         }
     }
 }
