@@ -478,6 +478,8 @@ function checkExplicitPaceTicks() {
         const axis = chart.getOption().yAxis[0];
         equal(axis.axisLabel.customValues.length, 5);
         equal(axis.axisLabel.formatter(1 / 300000), '5:00');
+        const labels = chart.getZr().storage.getDisplayList().map(item => item.style?.text);
+        assert(labels.includes('5:00'), 'Custom pace label was not rendered');
         const fast = chart.convertToPixel({ yAxisIndex: 0 }, 1 / 240000);
         const middle = chart.convertToPixel({ yAxisIndex: 0 }, 1 / 300000);
         const slow = chart.convertToPixel({ yAxisIndex: 0 }, 1 / 600000);
