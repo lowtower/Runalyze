@@ -48,7 +48,7 @@ export function createTraining({ $, runalyze, browser }) {
     };
 
     self.isUrl = function (urlToCheck) {
-        return (urlToCheck.lastIndexOf( options.url, 0 ) === 0);
+        return typeof urlToCheck === 'string' && urlToCheck.startsWith(options.url);
     };
 
     self.url = function (id) {
