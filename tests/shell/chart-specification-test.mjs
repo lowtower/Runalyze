@@ -6,6 +6,7 @@ import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
 import regression from '../../public/vendor/regression-js/build/regression.min.js';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
+import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -505,4 +506,44 @@ test('climb segment gradients and color weights are independent of display units
         metricSegments.map(segment => [segment.grade, segment.alpha, segment.showLabel]));
     assert.deepEqual(imperialSegments[1].points, imperial.slice(1, 3));
     assert.deepEqual(climbProfileSegments([[0, 100], [0, 110]], [[0, 100], [0, 110]]), []);
+});
+
+test('declarative climb units convert base measurements without executing source code', () => {
+    const units = createClimbUnitSystem({
+        distance: { kind: 'number', unit: 'mi', conversion: 'factor', multiplier: 0.621371192 },
+        elevation: { kind: 'number', unit: 'ft', conversion: 'factor', multiplier: 3280.84 },
+        pace: { kind: 'number', unit: 'km/h', decimals: 1, conversion: 'dividend', multiplier: 3600 }
+    });
+    assert.equal(units.formatter.distance(units.transformer.distance(1)), '0.62 mi');
+    assert.equal(units.formatter.elevation(units.transformer.elevation(0.1)), '328.08 ft');
+    assert.equal(units.formatter.pace(units.transformer.pace(300)), '12.0 km/h');
+    assert.equal(units.transformer.pace(0), 0);
+    assert.throws(() => convertClimbUnit(1, { conversion: 'eval', multiplier: 1 }), RangeError);
+    assert.throws(() => convertClimbUnit(1, { conversion: 'factor', multiplier: 0 }), RangeError);
+    assert.throws(() => convertClimbUnit(NaN, { conversion: 'factor', multiplier: 1 }), RangeError);
+});
+
+test('climb initializer mounts each declarative element once and handles newly inserted elements', () => {
+    const data = { distance: [0, 1], time: [0, 60], elevation: [100, 200], units: {
+        distance: { conversion: 'factor', multiplier: 1 },
+        elevation: { conversion: 'factor', multiplier: 1000 },
+        pace: { conversion: 'factor', multiplier: 1 }
+    }, error_message: 'Error' };
+    const element = () => ({ getAttribute: () => JSON.stringify(data) });
+    const first = element();
+    const elements = [first];
+    const calls = [];
+    const initialize = createClimbScoreInitializer({
+        root: { querySelectorAll: () => elements },
+        render: (...args) => calls.push(args)
+    });
+    initialize();
+    initialize();
+    const second = element();
+    elements.push(second);
+    initialize();
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[0][0], { distance: [0, 1], time: [0, 60], elevation: [0.1, 0.2] });
+    assert.equal(calls[0][3], first);
+    assert.equal(calls[1][3], second);
 });

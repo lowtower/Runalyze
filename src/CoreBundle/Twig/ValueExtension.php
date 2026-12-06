@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -179,6 +180,16 @@ class ValueExtension
             $activityContext->getActivity()
                 ->getUseVO2max()
         );
+    }
+
+    /**
+     * @return array{kind: string, unit: string, decimals?: int, conversion: 'factor'|'dividend', multiplier: float}
+     * @throws \InvalidArgumentException
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'chart_unit')]
+    public function chartUnit(UnitInterface $unit): array
+    {
+        return ChartUnitFormatter::forBaseValue($unit);
     }
 
     #[\Twig\Attribute\AsTwigFunction(name: 'jsFormatter', isSafe: ['html'])]

@@ -10,6 +10,7 @@ String.prototype.hashCode = function () {
 
 (function() {
     /* global d3 */
+    let nextPlotId = 0;
     d3.runalyzeplot = function(plotData) {
         var data = plotData,
             svg = [],
@@ -60,7 +61,7 @@ String.prototype.hashCode = function () {
         };
 
         self.select = function(selector) {
-            id = selector.hashCode();
+            id = 'runalyze-d3-' + (++nextPlotId);
             svg = d3.select(selector).append("svg")
                 .attr("width", width + margin.left + margin.right)
                 .attr("height", height + margin.top + margin.bottom)

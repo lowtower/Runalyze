@@ -2,8 +2,9 @@ import { radialProgress } from '../../modules/feature-widgets.mjs';
 import { secondsToString } from '../../modules/common.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../modules/charts/climb-profile.mjs';
 
-window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
-    var $plot = $("#hill-score-elevation-plot");
+window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage, root = document) {
+    const $root = $(root);
+    var $plot = $root.find('[id="hill-score-elevation-plot"]');
     const showError = element => {
         element.empty().append($('<p class="text">').append($('<em>').text(errorMessage))).removeClass('loading');
     };
@@ -19,11 +20,11 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
     var score = ClimbScore(untransformedData);
     var hillScore = score.totalScore.weightedSumClimbs;
 
-    var $circleScore = $("#hill-score-progress");
+    var $circleScore = $root.find('[id="hill-score-progress"]');
 
     radialProgress($circleScore, hillScore / 10.0, hillScore);
 
-    var $flatOrHilly = $("#hill-score-hilly-or-not");
+    var $flatOrHilly = $root.find('[id="hill-score-hilly-or-not"]');
     var $flatOrHillyScore = $flatOrHilly.find(".hilly-score-hilly-or-not-score");
     var $flatOrHillyBar = $flatOrHilly.find(".hilly-score-hilly-or-not-bar");
 
@@ -32,30 +33,28 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
     $($flatOrHillyBar[0]).css('width', (0.99 * score.percentageHilly).toFixed(0) + "%");
     $($flatOrHillyBar[1]).css('width', (0.99 * score.percentageFlat).toFixed(0) + "%");
 
-    var $table = $("#climb-table");
+    var $table = $root.find('[id="climb-table"]');
 
     if (score.climbs.length) {
         $table.find("tr").remove();
 
-        var margin = {top: 10, right: 10, bottom: 30, left: 50},
-            height = 200,
-            width = 690 - margin.left - margin.right;
-
         $.each(score.climbs, function (i, climb) {
             climb.duration = climbDuration(times, climb);
 
-            $('<tr class="climb-details">' +
-                '<td>' + unitSystem.formatter.distance(unitSystem.transformer.distance(climb.distanceStart)) + '</td>' +
-                '<td>' + unitSystem.formatter.elevation(unitSystem.transformer.elevation(climb.elevation / 1000)) + '</td>' +
-                '<td>' + unitSystem.formatter.distance(unitSystem.transformer.distance(climb.distance)) + '</td>' +
-                '<td>' + climb.gradient.toFixed(1) + ' &#37;</td>' +
-                '<td class="c">' + climb.category + '</td>' +
-                '<td>' + climb.scoreFietsSum.toFixed(1) + '</td>' +
-                '<td>' + (climb.duration === null ? '-' : secondsToString(climb.duration, true)) + '</td>' +
-                '<td>' + (climb.duration === null ? '-' : unitSystem.formatter.pace(unitSystem.transformer.pace(climb.duration / climb.distance))) + '</td>' +
-                '<td>' + (climb.duration === null ? '-' : unitSystem.formatter.elevation(unitSystem.transformer.elevation(climb.elevation / (climb.duration / 3600) / 1000)) + '/h') + '</td>' +
-                '</tr>')
-                .appendTo($table)
+            const row = $('<tr class="climb-details">');
+            const values = [
+                unitSystem.formatter.distance(unitSystem.transformer.distance(climb.distanceStart)),
+                unitSystem.formatter.elevation(unitSystem.transformer.elevation(climb.elevation / 1000)),
+                unitSystem.formatter.distance(unitSystem.transformer.distance(climb.distance)),
+                climb.gradient.toFixed(1) + ' %',
+                climb.category,
+                climb.scoreFietsSum.toFixed(1),
+                climb.duration === null ? '-' : secondsToString(climb.duration, true),
+                climb.duration === null ? '-' : unitSystem.formatter.pace(unitSystem.transformer.pace(climb.duration / climb.distance)),
+                climb.duration === null ? '-' : unitSystem.formatter.elevation(unitSystem.transformer.elevation(climb.elevation / (climb.duration / 3600) / 1000)) + '/h'
+            ];
+            values.forEach((value, index) => $('<td>').toggleClass('c', index === 4).text(value).appendTo(row));
+            row.appendTo($table)
                 .on('mouseover', function(){ $(this).addClass('highlight'); $plot.find('.climb:eq('+i+')').addClass('hover'); })
                 .on('mouseout', function(){ $(this).removeClass('highlight'); $plot.find('.climb:eq('+i+')').removeClass('hover'); })
                 .on('click', function(){
@@ -75,10 +74,8 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                     if ($(this).next().hasClass('climb-profile')) {
                         $(this).next().fadeIn();
                     } else {
-                        $('<tr class="climb-profile">' +
-                            '<td colspan="9">' +
-                            '<div id="hill-score-climb-profile-' + i + '" class="svg-container loading" style="min-height:200px;margin-left:auto"></div>' +
-                            '</td></tr>').insertAfter($(this));
+                        const detail = $('<div class="svg-container loading" style="min-height:200px;margin-left:auto">');
+                        $('<tr class="climb-profile">').append($('<td colspan="9">').append(detail)).insertAfter($(this));
 
                         try {
                             const climbData = data.slice(climb.indexStart, climb.indexEnd + 1)
@@ -93,7 +90,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                                 h = climbPlot.height();
 
                             climbPlot.yScale = d3.scaleLinear().range([h, 0]).domain([yDomainClimb[0] - 0.1*(yDomainClimb[1]-yDomainClimb[0]), yDomainClimb[1]]).nice();
-                            climbPlot.select("#hill-score-climb-profile-"+i);
+                            climbPlot.select(detail[0]);
 
                             climbPlot.xAxis.tickFormat(unitSystem.formatter.distance);
                             climbPlot.yAxis.tickFormat(unitSystem.formatter.elevation).ticks(6);
@@ -126,9 +123,9 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
                         } catch (e) {
                             console.log(e);
 
-                            showError($('#hill-score-climb-profile-'+i));
+                            showError(detail);
                         } finally {
-                            $('#hill-score-climb-profile-'+i).removeClass('loading');
+                            detail.removeClass('loading');
                         }
                     }
                 });
@@ -142,7 +139,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage) {
         var yDomain = [d3.min(data, plot.yValue), d3.max(data, plot.yValue)];
 
         plot.yScale = d3.scaleLinear().range([plot.height(), 0]).domain([Math.max(Math.min(0, yDomain[0]), yDomain[0]-.2*(yDomain[1]-yDomain[0])), yDomain[1]+.2*(yDomain[1]-yDomain[0])]).nice();
-        plot.select("#hill-score-elevation-plot");
+        plot.select($plot[0]);
 
         plot.xAxis.tickFormat(unitSystem.formatter.distance);
         plot.yAxis.tickFormat(unitSystem.formatter.elevation).ticks(6);

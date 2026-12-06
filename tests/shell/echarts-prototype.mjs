@@ -3,6 +3,7 @@ import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { connectChartControls, downloadChart } from '../../assets/modules/charts/controls.mjs';
 import { connectRouteMarker } from '../../assets/modules/charts/activity-interactions.mjs';
 import { buildChartOptions } from '../../assets/modules/charts/specification.mjs';
+import { createClimbScoreInitializer } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
 import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
 import { createChartLifecycle } from '../../assets/modules/charts/lifecycle.mjs';
@@ -587,21 +588,28 @@ function checkClimbProfile() {
         + '<div id="hill-score-hilly-or-not"></div><table><tbody id="climb-table"></tbody></table>';
     document.body.append(element);
     try {
-        window.Runalyze.ClimbScoreView({
+        element.setAttribute('data-runalyze-climb-score', JSON.stringify({
             distance: [0, 0.125, 0.25, 0.375, 0.5, 0.625],
-            elevation: [0.1, 0.1, 0.125, 0.15, 0.175, 0.2],
-            time: [0, 10, 25, 45, 70, 100]
-        }, {
-            transformer: { distance: value => value * 0.621371192, elevation: value => value * 3280.84, pace: value => value },
-            formatter: { distance: value => value.toFixed(2) + ' mi', elevation: value => value.toFixed(0) + ' ft', pace: value => value.toFixed(0) }
-        }, 'Error');
+            elevation: [100, 100, 125, 150, 175, 200],
+            time: [0, 10, 25, 45, 70, 100],
+            units: {
+                distance: { kind: 'number', unit: 'mi', conversion: 'factor', multiplier: 0.621371192 },
+                elevation: { kind: 'number', unit: 'ft', conversion: 'factor', multiplier: 3280.84 },
+                pace: { kind: 'pace-seconds', unit: '/km', conversion: 'factor', multiplier: 1 }
+            },
+            error_message: 'Error'
+        }));
+        const initialize = createClimbScoreInitializer({ render: window.Runalyze.ClimbScoreView });
+        initialize();
+        initialize();
+        equal(element.querySelectorAll('#hill-score-elevation-plot svg').length, 1);
         const row = element.querySelector('tr.climb-details');
         assert(row, 'Missing climb details');
         equal(row.cells[0].textContent, '0.08 mi');
-        equal(row.cells[1].textContent, '246 ft');
+        equal(row.cells[1].textContent, '246.06 ft');
         equal(row.cells[2].textContent, '0.23 mi');
         equal(row.cells[6].textContent, '1:00');
-        equal(row.cells[8].textContent, '14764 ft/h');
+        equal(row.cells[8].textContent, '14763.78 ft/h');
         assert(element.querySelector('#hill-score-elevation-plot svg .climb'), 'Missing climb overlay');
         window.jQuery(row).trigger('mouseover');
         assert(element.querySelector('#hill-score-elevation-plot svg .climb.hover'), 'Missing climb hover');

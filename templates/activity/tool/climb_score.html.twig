@@ -8,6 +8,19 @@
 {%- endmacro %}
 
 {% block content %}
+    {% set climb_score_data = {
+        distance: context.trackdata.distance,
+        time: context.trackdata.time,
+        elevation: context.route.elevations,
+        units: {
+            pace: chart_unit(paceUnit),
+            distance: chart_unit(unitSystem().distanceUnit),
+            elevation: chart_unit(unitSystem().elevationUnit)
+        },
+        error_message: ('There was a problem.'|trans) ~ ' (' ~ ('Plotting failed'|trans) ~ ')'
+    } %}
+    <div data-runalyze-climb-score="{{ climb_score_data|json_encode|e('html_attr') }}"
+         data-runalyze-climb-error="{{ climb_score_data.error_message|e('html_attr') }}">
     <div class="panel-heading">
         <h1>{{ context.activity.time|date('d.m.Y') }}: {{ decorator.title }}</h1>
     </div>
@@ -87,33 +100,5 @@
             </tbody>
         </table>
     </div>
-<!--
-    <div class="panel-heading panel-sub-heading">
-        <h2>{{ 'Gradient distribution'|trans }}</h2>
     </div>
-
-    <div class="panel-content">
-        <div id="" class="loading">
-
-        </div>
-    </div>
--->
-    <script>
-        Runalyze.ClimbScoreView({
-            distance: {{ context.trackdata.distance|json_encode }},
-            time: {{ context.trackdata.time|json_encode }},
-            elevation: ({{ context.route.elevations|json_encode }}).map(function(v){return v/1000;})
-        }, {
-            transformer: {
-                pace: {{ jsTransformer(paceUnit) }},
-                distance: {{ jsTransformer(unitSystem().distanceUnit) }},
-                elevation: {{ jsTransformer(unitSystem().elevationUnit) }}
-            },
-            formatter: {
-                pace: {{ jsFormatter(paceUnit) }},
-                distance: {{ jsFormatter(unitSystem().distanceUnit) }},
-                elevation: {{ jsFormatter(unitSystem().elevationUnit) }}
-            }
-        }, "{% trans %}There was a problem.{% endtrans %} ({% trans %}Plotting failed{% endtrans %})");
-    </script>
 {% endblock %}

@@ -1,4 +1,5 @@
 import { registerAnalysisForms } from './analysis-form.mjs';
+import { registerClimbScoreLifecycle } from './climb-score-lifecycle.mjs';
 import { createChartLifecycle } from './lifecycle.mjs';
 import { createChartRegistry } from './registry.mjs';
 import { connectChartControls } from './controls.mjs';
@@ -26,6 +27,7 @@ export function selectChartTab(button) {
 
 export function registerChartLifecycle() {
     registerAnalysisForms();
+    registerClimbScoreLifecycle();
     document.addEventListener('click', event => {
         const button = event.target.closest?.('[data-runalyze-chart-tab]');
         if (button) {
