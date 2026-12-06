@@ -494,7 +494,51 @@ function checkExplicitPaceTicks() {
     }
 }
 
+function checkCompositePaceChart() {
+    const element = container();
+    const chart = createChart(element, buildChartOptions({
+        xAxis: { formatter: { kind: 'duration' } },
+        yAxes: [
+            { position: 'left', min: 50, max: 150, formatter: { unit: 'm' } },
+            { position: 'right', formatter: { unit: '%' } },
+            { position: 'right', offset: 55, min: 100, max: 200, formatter: { unit: 'bpm' } },
+            { position: 'right', offset: 110, transform: 'reciprocal', min: 240000, max: 600000,
+                ticks: [240000, 300000, 360000, 480000, 600000], formatter: { kind: 'duration' } }
+        ],
+        series: [
+            { name: 'Elevation', fillOpacity: 0.7, data: [[1000, 90], [2000, 110]] },
+            { name: 'Gradient', axis: 1, visible: false, data: [[1000, 1], [2000, 2]] },
+            { name: 'Heartrate', axis: 2, data: [[1000, 140], [2000, 160]],
+                markings: [{ axis: 'y', from: 160, to: 180, color: 'rgba(255,100,100,0.2)' }] },
+            { name: 'Pace', axis: 3, data: [[1000, 300000], [2000, 600000]] },
+            { name: 'Grade adjusted pace (beta)', axis: 3, visible: false, data: [[1000, 300000], [2000, 480000]] }
+        ],
+        selection: true
+    }));
+    try {
+        chart.getZr().flush();
+        const option = chart.getOption();
+        equal(option.yAxis.length, 4);
+        equal(option.series[3].yAxisIndex, 3);
+        equal(option.series[4].yAxisIndex, 3);
+        equal(option.legend[0].selected.Gradient, false);
+        equal(option.legend[0].selected['Grade adjusted pace (beta)'], false);
+        equal(option.series[2].markArea.data[0][0].yAxis, 160);
+        chart.dispatchAction({ type: 'legendSelect', name: 'Gradient' });
+        chart.dispatchAction({ type: 'legendSelect', name: 'Grade adjusted pace (beta)' });
+        equal(chart.getOption().legend[0].selected.Gradient, true);
+        equal(chart.getOption().legend[0].selected['Grade adjusted pace (beta)'], true);
+        const pace = chart.convertToPixel({ yAxisIndex: 3 }, 1 / 300000);
+        assert(Number.isFinite(pace), 'Invalid shared pace axis');
+        equal(chart.getOption().series[4].tooltip.valueFormatter([1000, 1 / 300000]), '5:00');
+    } finally {
+        chart.dispose();
+        element.remove();
+    }
+}
+
 try {
+    checkCompositePaceChart();
     checkExplicitPaceTicks();
     checkPowerWithAuxiliarySeries();
     checkThresholdScatter();
