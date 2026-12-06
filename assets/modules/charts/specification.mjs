@@ -131,7 +131,7 @@ export function buildChartOptions(specification) {
                 markLine: { silent: true, symbol: 'none', label: { show: false },
                     lineStyle: { color: '#000', type: 'solid' }, data: [{ yAxis: target }] },
                 markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' },
-                    data: [[{ yAxis: 'min' }, { yAxis: target }]] }
+                    data: [[{ yAxis: 0 }, { yAxis: target }]] }
             }),
             tooltip: {
                 valueFormatter: value => formatChartValue(

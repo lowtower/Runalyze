@@ -1178,7 +1178,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $chart);
             $specification = json_decode((string) $chart->attr('data-runalyze-chart'), true, 512, JSON_THROW_ON_ERROR);
             $this->assertSame(75, $specification['series'][0]['target']);
-            $this->assertCount(1, $specification['series'][0]['data']);
+            $this->assertContains([$user->getTime() * 1000, 70.5], $specification['series'][0]['data']);
         } finally {
             $this->getEntityManager()->remove($user);
             $this->getEntityManager()->remove($configuration);

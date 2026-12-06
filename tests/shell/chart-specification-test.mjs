@@ -50,7 +50,7 @@ test('maps body-value target markings and calendar labels', () => {
         series: [{ name: 'Weight', data: [[0, 70]], target: 75 }]
     });
     assert.equal(options.series[0].markLine.data[0].yAxis, 75);
-    assert.equal(options.series[0].markArea.data[0][1].yAxis, 75);
+    assert.deepEqual(options.series[0].markArea.data, [[{ yAxis: 0 }, { yAxis: 75 }]]);
     assert.equal(options.xAxis.axisLabel.formatter(0), '01/70');
     assert.equal(options.yAxis[0].minInterval, 2);
     assert.equal(options.yAxis[1].alignTicks, true);
