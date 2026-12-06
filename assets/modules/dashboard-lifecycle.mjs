@@ -5,6 +5,19 @@ export function initializeDashboardStatistics($, runalyze) {
         event.preventDefault();
         runalyze.Statistics.reload();
     });
+
+    const removed = $('[data-runalyze-activity-removed]');
+    if (removed.length) {
+        removed.each(function () {
+            this.removeAttribute('data-runalyze-activity-removed');
+            const multiEditorId = this.getAttribute('data-runalyze-multi-editor-id');
+            if (multiEditorId) {
+                this.ownerDocument.getElementById('multi-edit-' + multiEditorId)?.remove();
+            }
+        });
+        runalyze.Statistics.resetUrl();
+        runalyze.reloadContent();
+    }
 }
 
 export function registerDashboardLifecycle() {

@@ -96,14 +96,14 @@ class ViewController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
+        if (in_array($request->query->get('action'), ['changePrivacy', 'delete'], true)) {
+            throw new BadRequestHttpException('Use the dedicated activity write endpoint.');
+        }
+
         $activity = $this->getTraining($id);
 
         if (! $activity instanceof Training) {
             throw $this->createNotFoundException('Activity not found.');
-        }
-
-        if (in_array($request->query->get('action'), ['changePrivacy', 'delete'], true)) {
-            throw new BadRequestHttpException('Use the dedicated activity write endpoint.');
         }
 
         $isOwnActivity = $activity->getAccount()

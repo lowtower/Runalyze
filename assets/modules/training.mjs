@@ -32,8 +32,16 @@ export function createTraining({ $, runalyze, browser }) {
     self.initLinks = function () {
         $("a.training").off("click").on('click', function (e){
             e.preventDefault();
+            if (this.hasAttribute('data-runalyze-close-overlay')) {
+                runalyze.Overlay.close();
+            }
             self.load($(this).attr("rel"));
             return false;
+        });
+
+        $('[data-runalyze-training-id]').off('click.training').on('click.training', function (event) {
+            browser.Pace?.restart();
+            self.load(this.dataset.runalyzeTrainingId, this.dataset.runalyzeTrainingUrl, event);
         });
 
         $('[data-runalyze-activity-action]').off('click.training').on('click.training', function (event) {

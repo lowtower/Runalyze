@@ -294,6 +294,24 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         return $token;
     }
 
+    public function testActivityWritesRequireAuthentication(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $id = $activity->getId();
+
+        foreach (['delete', 'privacy'] as $action) {
+            $this->Client->request('POST', '/activity/' . $id . '/' . $action);
+            $this->isSuccessful($this->Client->getResponse(), false);
+        }
+
+        $this->getEntityManager()
+            ->clear();
+        $reloaded = $this->getTrainingRepository()
+            ->find($id);
+        $this->assertInstanceOf(Training::class, $reloaded);
+        $this->assertFalse($reloaded->isPublic());
+    }
+
     public function testActivityWritesRejectObsoleteGetActionsAndInvalidTokens(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
@@ -305,6 +323,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(400, $this->Client);
         }
 
+        $deleteToken = $this->activityWriteToken('delete');
+        $privacyToken = $this->activityWriteToken('privacy');
+
         foreach (['delete', 'privacy'] as $action) {
             $url = '/activity/' . $id . '/' . $action;
             $this->request('GET', $url);
@@ -313,6 +334,10 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(403, $this->Client);
             $this->Client->request('POST', $url, [
                 '_token' => 'invalid',
+            ]);
+            $this->assertStatusCode(403, $this->Client);
+            $this->Client->request('POST', $url, [
+                '_token' => $action === 'delete' ? $privacyToken : $deleteToken,
             ]);
             $this->assertStatusCode(403, $this->Client);
         }
