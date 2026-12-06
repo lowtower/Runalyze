@@ -24,30 +24,71 @@ env:
   PHP_VERSION: '8.5.13'
 
 jobs:
-  qa:
-    name: Static analysis & code style
+  checks:
+    name: ${{ matrix.check == 'qa' && 'Static analysis & code style' || format('PHPUnit (PHP {0})', matrix.php-version) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.timeout }}
+    outputs:
+      coverage_report: ${{ steps.coverage.outputs.report }}
+    strategy:
+      # Preserve complete diagnostics for branch pushes and manual release runs.
+      fail-fast: ${{ github.event_name == 'pull_request' }}
+      matrix:
+        include:
+          - check: qa
+            timeout: 15
+          - check: phpunit
+            php-version: '8.5.13'
+            timeout: 45
+    services:
+      mariadb:
+        image: ${{ matrix.check == 'phpunit' && 'mariadb:12.3@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba' || '' }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          TZ: Europe/Berlin
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=30
+      redis:
+        image: ${{ matrix.check == 'phpunit' && 'redis:6.2-alpine@sha256:3f9c6e23ed6bea3b41d0ef709fc164c1a0b7c00d5a21a60e0e9c33ada5496881' || '' }}
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # Static analysis and standalone checks (no database services).
       - name: Validate development Compose configuration
+        if: matrix.check == 'qa'
         run: bash tests/shell/development-compose-test.sh
 
       - name: Validate standalone production Compose configuration
+        if: matrix.check == 'qa'
         run: bash tests/shell/production-compose-test.sh
 
       - name: Test release bundle generation and verification
+        if: matrix.check == 'qa'
         run: python3 tests/shell/release-bundle-test.py
 
       - name: Test production image security policy
+        if: matrix.check == 'qa'
         run: python3 tests/shell/production-image-security-policy-test.py
 
       - name: Test production Python distribution inventory
+        if: matrix.check == 'qa'
         run: python3 tests/shell/production-python-inventory-test.py
 
       - name: Test database setup safeguards
+        if: matrix.check == 'qa'
         run: |
           bash -n docker/setup-test-db.sh
           bash -n docker/remove-production-build-tools.sh
@@ -71,15 +112,19 @@ jobs:
           bash tests/shell/setup-test-db-test.sh
 
       - name: Test entrypoint restart behavior and permission scope
+        if: matrix.check == 'qa'
         run: bash tests/shell/entrypoint-test.sh
 
       - name: Test production runtime permissions
+        if: matrix.check == 'qa'
         run: sudo bash tests/shell/production-permissions-test.sh
 
       - name: Test Docker build context exclusions
+        if: matrix.check == 'qa'
         run: bash tests/shell/docker-build-context-test.sh
 
       - name: Test atomic data downloads
+        if: matrix.check == 'qa'
         run: |
           if ! command -v sqlite3 >/dev/null; then
             sudo apt-get update
@@ -88,6 +133,7 @@ jobs:
           bash tests/shell/download-data-test.sh
 
       - name: Setup PHP
+        if: matrix.check == 'qa'
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
@@ -95,30 +141,39 @@ jobs:
           coverage: none
 
       - name: Test PHP environment configuration
+        if: matrix.check == 'qa'
         run: bash tests/shell/php-configuration-test.sh
 
       - name: Validate Composer manifest and lockfile
+        if: matrix.check == 'qa'
         run: composer validate --no-check-publish
 
       - name: Install Composer dependencies
+        if: matrix.check == 'qa'
         uses: ramsey/composer-install@v4
 
       - name: Run standalone unit tests without database services
+        if: matrix.check == 'qa'
         run: composer test:unit
 
       - name: Rector (dry-run)
+        if: matrix.check == 'qa'
         run: composer rector
 
       - name: EasyCodingStandard
+        if: matrix.check == 'qa'
         run: composer lint
 
       - name: PHPStan
+        if: matrix.check == 'qa'
         run: composer analyse
 
       - name: TwigCS
+        if: matrix.check == 'qa'
         run: composer twig:lint
 
       - name: PHPStan tests (level 5)
+        if: matrix.check == 'qa'
         id: phpstan-test-inventory
         run: |
           set -o pipefail
@@ -126,7 +181,7 @@ jobs:
           vendor/bin/phpstan analyse --configuration=phpstan-tests.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-tests.json"
 
       - name: Upload PHPStan test inventory
-        if: ${{ always() && (steps.phpstan-test-inventory.outcome == 'success' || steps.phpstan-test-inventory.outcome == 'failure') }}
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-test-inventory.outcome == 'success' || steps.phpstan-test-inventory.outcome == 'failure')) }}
         uses: actions/upload-artifact@v7
         with:
           name: phpstan-test-inventory
@@ -136,13 +191,14 @@ jobs:
 
       # Required baseline-free src analysis (#517).
       - name: PHPStan src (level 6)
+        if: matrix.check == 'qa'
         id: phpstan-src-level-6
         run: |
           set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-src-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-src-level-6.json"
 
       - name: Upload PHPStan src level 6 inventory
-        if: ${{ always() && (steps.phpstan-src-level-6.outcome == 'success' || steps.phpstan-src-level-6.outcome == 'failure') }}
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-src-level-6.outcome == 'success' || steps.phpstan-src-level-6.outcome == 'failure')) }}
         uses: actions/upload-artifact@v7
         with:
           name: phpstan-src-level-6-inventory
@@ -152,13 +208,14 @@ jobs:
 
       # Required baseline-free test analysis (#517).
       - name: PHPStan tests (level 6)
+        if: matrix.check == 'qa'
         id: phpstan-tests-level-6
         run: |
           set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-tests-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-tests-level-6.json"
 
       - name: Upload PHPStan tests level 6 inventory
-        if: ${{ always() && (steps.phpstan-tests-level-6.outcome == 'success' || steps.phpstan-tests-level-6.outcome == 'failure') }}
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-tests-level-6.outcome == 'success' || steps.phpstan-tests-level-6.outcome == 'failure')) }}
         uses: actions/upload-artifact@v7
         with:
           name: phpstan-tests-level-6-inventory
@@ -168,13 +225,14 @@ jobs:
 
       # Required baseline-free analysis for smaller production scopes (#517).
       - name: PHPStan small scopes (level 6)
+        if: matrix.check == 'qa'
         id: phpstan-small-scopes-level-6
         run: |
           set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-small-scopes-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-small-scopes-level-6.json"
 
       - name: Upload PHPStan small scopes level 6 inventory
-        if: ${{ always() && (steps.phpstan-small-scopes-level-6.outcome == 'success' || steps.phpstan-small-scopes-level-6.outcome == 'failure') }}
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-small-scopes-level-6.outcome == 'success' || steps.phpstan-small-scopes-level-6.outcome == 'failure')) }}
         uses: actions/upload-artifact@v7
         with:
           name: phpstan-small-scopes-level-6-inventory
@@ -184,13 +242,14 @@ jobs:
 
       # Required baseline-free migration analysis (#517).
       - name: PHPStan migrations (level 6)
+        if: matrix.check == 'qa'
         id: phpstan-migrations-level-6
         run: |
           set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-migrations-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-migrations-level-6.json"
 
       - name: Upload PHPStan migrations level 6 inventory
-        if: ${{ always() && (steps.phpstan-migrations-level-6.outcome == 'success' || steps.phpstan-migrations-level-6.outcome == 'failure') }}
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-migrations-level-6.outcome == 'success' || steps.phpstan-migrations-level-6.outcome == 'failure')) }}
         uses: actions/upload-artifact@v7
         with:
           name: phpstan-migrations-level-6-inventory
@@ -200,19 +259,175 @@ jobs:
 
       # Required baseline-free plugin analysis (#517).
       - name: PHPStan plugins (level 6)
+        if: matrix.check == 'qa'
         id: phpstan-plugins-level-6
         run: |
           set -o pipefail
           vendor/bin/phpstan analyse --configuration=phpstan-plugins-level-6.neon --error-format=json --no-progress | tee "$RUNNER_TEMP/phpstan-plugins-level-6.json"
 
       - name: Upload PHPStan plugins level 6 inventory
-        if: ${{ always() && (steps.phpstan-plugins-level-6.outcome == 'success' || steps.phpstan-plugins-level-6.outcome == 'failure') }}
+        if: ${{ matrix.check == 'qa' && (!cancelled() && (steps.phpstan-plugins-level-6.outcome == 'success' || steps.phpstan-plugins-level-6.outcome == 'failure')) }}
         uses: actions/upload-artifact@v7
         with:
           name: phpstan-plugins-level-6-inventory
           path: ${{ runner.temp }}/phpstan-plugins-level-6.json
           if-no-files-found: warn
           retention-days: 7
+
+      # Database-backed PHPUnit and coverage.
+      - name: Configure PHPUnit environment
+        if: matrix.check == 'phpunit'
+        run: |
+          cat >> "$GITHUB_ENV" <<'EOF'
+          TZ=Europe/Berlin
+          TEST_TIMEZONE=Europe/Berlin
+          DATABASE_PREFIX=runalyze_
+          DB_TEST_HOST=127.0.0.1
+          DB_TEST_PORT=3306
+          DB_TEST_USER=root
+          DB_TEST_PASSWORD=root
+          DB_UNITTEST_NAME=runalyze_unittest
+          DB_TEST_EMPTY_NAME=runalyze_test_empty
+          TEST_SQLITE_PATH=/dev/shm/runalyze-test.db
+          SQLITE_MOD_SPATIALITE=mod_spatialite.so
+          REDIS_URL=redis://127.0.0.1
+          MAILER_DSN=null://null
+          EOF
+
+      - name: Build development PHP test image
+        if: matrix.check == 'phpunit'
+        run: docker build --build-arg APP_ENV=dev --build-arg PHP_VERSION="${{ matrix.php-version }}" --target app-runtime -t runalyze-ci-phpunit:dev .
+
+      - name: Verify test runtime has no application dependencies
+        if: matrix.check == 'phpunit'
+        run: |
+          docker run --rm --network none --entrypoint bash runalyze-ci-phpunit:dev -euc '
+            test ! -e /var/www/html/composer.json
+            test ! -e /var/www/html/vendor
+            test ! -e /var/www/html/src
+            composer --version
+            php --ri xdebug
+          '
+
+      - name: Fingerprint coverage runtime
+        if: matrix.check == 'phpunit'
+        id: coverage-runtime
+        env:
+          MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
+          REDIS_CONTAINER: ${{ job.services.redis.id }}
+        run: |
+          fingerprint="$(bash tests/shell/coverage-runtime-fingerprint.sh runalyze-ci-phpunit:dev "$MARIADB_CONTAINER" "$REDIS_CONTAINER")"
+          [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          echo "Coverage runtime fingerprint: $fingerprint"
+
+      - name: Run PHPUnit with coverage
+        if: matrix.check == 'phpunit'
+        run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev .
+
+      - name: Prepare branch coverage baseline
+        if: ${{ matrix.check == 'phpunit' && (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')) }}
+        run: |
+          mkdir -p coverage-baseline/var/coverage
+          cp var/coverage/clover.xml coverage-baseline/var/coverage/clover.xml
+
+      - name: Store branch coverage baseline
+        if: ${{ matrix.check == 'phpunit' && (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')) }}
+        uses: actions/cache/save@v6
+        with:
+          path: coverage-baseline/var/coverage/clover.xml
+          key: coverage-container-v3-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.sha }}
+
+      - name: Detect PHPUnit coverage scope changes
+        if: ${{ matrix.check == 'phpunit' && (github.event_name == 'pull_request') }}
+        id: coverage-scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git show "$BASE_SHA:phpunit.xml.dist" > "$RUNNER_TEMP/base-phpunit.xml.dist"
+          if cmp -s phpunit.xml.dist "$RUNNER_TEMP/base-phpunit.xml.dist"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "PHPUnit configuration changed; recalculating base coverage with the PR's configuration."
+          fi
+
+      - name: Restore base branch coverage
+        if: ${{ matrix.check == 'phpunit' && (github.event_name == 'pull_request' && steps.coverage-scope.outputs.changed == 'false') }}
+        id: baseline-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: coverage-baseline/var/coverage/clover.xml
+          key: coverage-container-v3-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.event.pull_request.base.sha }}
+
+      - name: Checkout pull request base revision
+        if: >-
+          matrix.check == 'phpunit' &&
+          github.event_name == 'pull_request' &&
+          (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: coverage-baseline
+          fetch-depth: 1
+
+      - name: Apply PR coverage configuration to base revision
+        if: ${{ matrix.check == 'phpunit' && (github.event_name == 'pull_request' && steps.coverage-scope.outputs.changed == 'true') }}
+        run: cp phpunit.xml.dist coverage-baseline/phpunit.xml.dist
+
+      - name: Measure base branch coverage
+        if: >-
+          matrix.check == 'phpunit' &&
+          github.event_name == 'pull_request' &&
+          (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
+        run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
+
+      - name: Compare code coverage
+        if: ${{ matrix.check == 'phpunit' && (github.event_name == 'pull_request') }}
+        id: coverage
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/var/www/html,readonly" \
+            --mount "type=bind,source=$GITHUB_STEP_SUMMARY,target=/tmp/coverage-summary" \
+            --mount "type=bind,source=$GITHUB_OUTPUT,target=/tmp/coverage-output" \
+            --env GITHUB_STEP_SUMMARY=/tmp/coverage-summary \
+            --env GITHUB_OUTPUT=/tmp/coverage-output \
+            --env BASELINE_COVERAGE=coverage-baseline/var/coverage/clover.xml \
+            --env PULL_REQUEST_COVERAGE=var/coverage/clover.xml \
+            --workdir /var/www/html --entrypoint php runalyze-ci-phpunit:dev \
+            .github/scripts/compare-coverage.php
+
+      - name: Upload PHPUnit results
+        if: ${{ matrix.check == 'phpunit' && (!cancelled()) }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpunit-junit-${{ matrix.php-version }}
+          path: var/log/phpunit-junit.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload coverage reports
+        if: ${{ matrix.check == 'phpunit' && (!cancelled()) }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: phpunit-coverage-${{ matrix.php-version }}
+          path: |
+            var/coverage/clover.xml
+            coverage-baseline/var/coverage/clover.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Enforce coverage gate
+        if: ${{ matrix.check == 'phpunit' && (github.event_name == 'pull_request') }}
+        env:
+          COVERAGE_FAILED: ${{ steps.coverage.outputs.failed }}
+        run: |
+          echo "Coverage gate input: '$COVERAGE_FAILED'"
+          if [ "$COVERAGE_FAILED" != "false" ]; then
+            echo "::error::Statement coverage decreased or could not be determined."
+            exit 1
+          fi
 
   dependency-audit:
     name: Dependency audit (Composer and npm)
@@ -357,7 +572,7 @@ jobs:
 
   build-production-images:
     name: Build production images
-    needs: tests
+    needs: checks
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
@@ -546,187 +761,9 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-  tests:
-    name: PHPUnit (PHP ${{ matrix.php-version }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    outputs:
-      coverage_report: ${{ steps.coverage.outputs.report }}
-    strategy:
-      matrix:
-        php-version: ['8.5.13']
-    services:
-      mariadb:
-        image: mariadb:12.3@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          TZ: Europe/Berlin
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -proot --silent"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=30
-      redis:
-        image: redis:6.2-alpine@sha256:3f9c6e23ed6bea3b41d0ef709fc164c1a0b7c00d5a21a60e0e9c33ada5496881
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=20
-    env:
-      TZ: Europe/Berlin
-      TEST_TIMEZONE: Europe/Berlin
-      DATABASE_PREFIX: runalyze_
-      DB_TEST_HOST: 127.0.0.1
-      DB_TEST_PORT: '3306'
-      DB_TEST_USER: root
-      DB_TEST_PASSWORD: root
-      DB_UNITTEST_NAME: runalyze_unittest
-      DB_TEST_EMPTY_NAME: runalyze_test_empty
-      TEST_SQLITE_PATH: /dev/shm/runalyze-test.db
-      SQLITE_MOD_SPATIALITE: mod_spatialite.so
-      REDIS_URL: redis://127.0.0.1
-      MAILER_DSN: null://null
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Build development PHP test image
-        run: docker build --build-arg APP_ENV=dev --build-arg PHP_VERSION="${{ matrix.php-version }}" --target app-runtime -t runalyze-ci-phpunit:dev .
-
-      - name: Verify test runtime has no application dependencies
-        run: |
-          docker run --rm --network none --entrypoint bash runalyze-ci-phpunit:dev -euc '
-            test ! -e /var/www/html/composer.json
-            test ! -e /var/www/html/vendor
-            test ! -e /var/www/html/src
-            composer --version
-            php --ri xdebug
-          '
-
-      - name: Fingerprint coverage runtime
-        id: coverage-runtime
-        env:
-          MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
-          REDIS_CONTAINER: ${{ job.services.redis.id }}
-        run: |
-          fingerprint="$(bash tests/shell/coverage-runtime-fingerprint.sh runalyze-ci-phpunit:dev "$MARIADB_CONTAINER" "$REDIS_CONTAINER")"
-          [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
-          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
-          echo "Coverage runtime fingerprint: $fingerprint"
-
-      - name: Run PHPUnit with coverage
-        run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev .
-
-      - name: Prepare branch coverage baseline
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
-        run: |
-          mkdir -p coverage-baseline/var/coverage
-          cp var/coverage/clover.xml coverage-baseline/var/coverage/clover.xml
-
-      - name: Store branch coverage baseline
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
-        uses: actions/cache/save@v6
-        with:
-          path: coverage-baseline/var/coverage/clover.xml
-          key: coverage-container-v3-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.sha }}
-
-      - name: Detect PHPUnit coverage scope changes
-        if: github.event_name == 'pull_request'
-        id: coverage-scope
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          git show "$BASE_SHA:phpunit.xml.dist" > "$RUNNER_TEMP/base-phpunit.xml.dist"
-          if cmp -s phpunit.xml.dist "$RUNNER_TEMP/base-phpunit.xml.dist"; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "PHPUnit configuration changed; recalculating base coverage with the PR's configuration."
-          fi
-
-      - name: Restore base branch coverage
-        if: github.event_name == 'pull_request' && steps.coverage-scope.outputs.changed == 'false'
-        id: baseline-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: coverage-baseline/var/coverage/clover.xml
-          key: coverage-container-v3-${{ steps.coverage-runtime.outputs.fingerprint }}-${{ github.event.pull_request.base.sha }}
-
-      - name: Checkout pull request base revision
-        if: >-
-          github.event_name == 'pull_request' &&
-          (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: coverage-baseline
-          fetch-depth: 1
-
-      - name: Apply PR coverage configuration to base revision
-        if: github.event_name == 'pull_request' && steps.coverage-scope.outputs.changed == 'true'
-        run: cp phpunit.xml.dist coverage-baseline/phpunit.xml.dist
-
-      - name: Measure base branch coverage
-        if: >-
-          github.event_name == 'pull_request' &&
-          (steps.coverage-scope.outputs.changed == 'true' || steps.baseline-cache.outputs.cache-hit != 'true')
-        run: bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
-
-      - name: Compare code coverage
-        if: github.event_name == 'pull_request'
-        id: coverage
-        run: |
-          docker run --rm --network none --user "$(id -u):$(id -g)" \
-            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/var/www/html,readonly" \
-            --mount "type=bind,source=$GITHUB_STEP_SUMMARY,target=/tmp/coverage-summary" \
-            --mount "type=bind,source=$GITHUB_OUTPUT,target=/tmp/coverage-output" \
-            --env GITHUB_STEP_SUMMARY=/tmp/coverage-summary \
-            --env GITHUB_OUTPUT=/tmp/coverage-output \
-            --env BASELINE_COVERAGE=coverage-baseline/var/coverage/clover.xml \
-            --env PULL_REQUEST_COVERAGE=var/coverage/clover.xml \
-            --workdir /var/www/html --entrypoint php runalyze-ci-phpunit:dev \
-            .github/scripts/compare-coverage.php
-
-      - name: Upload PHPUnit results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpunit-junit-${{ matrix.php-version }}
-          path: var/log/phpunit-junit.xml
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Upload coverage reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: phpunit-coverage-${{ matrix.php-version }}
-          path: |
-            var/coverage/clover.xml
-            coverage-baseline/var/coverage/clover.xml
-          if-no-files-found: ignore
-          retention-days: 7
-
-      - name: Enforce coverage gate
-        if: github.event_name == 'pull_request'
-        env:
-          COVERAGE_FAILED: ${{ steps.coverage.outputs.failed }}
-        run: |
-          echo "Coverage gate input: '$COVERAGE_FAILED'"
-          if [ "$COVERAGE_FAILED" != "false" ]; then
-            echo "::error::Statement coverage decreased or could not be determined."
-            exit 1
-          fi
-
   attest-production-archives:
     name: Attest validated production archives
-    needs: [build-production-images, production-images, production-image-security, qa, dependency-audit, tests]
+    needs: [build-production-images, production-images, production-image-security, checks, dependency-audit]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -795,7 +832,7 @@ jobs:
 
   publish-production-images:
     name: Publish tested production images
-    needs: [build-production-images, production-images, production-image-security, qa, dependency-audit, tests]
+    needs: [build-production-images, production-images, production-image-security, checks, dependency-audit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GHCR_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -948,11 +985,12 @@ jobs:
 
   coverage-comment:
     name: Publish coverage report
-    needs: tests
+    needs: checks
     if: >-
+      !cancelled() &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      needs.tests.outputs.coverage_report != ''
+      needs.checks.outputs.coverage_report != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -962,7 +1000,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          COVERAGE_REPORT: ${{ needs.tests.outputs.coverage_report }}
+          COVERAGE_REPORT: ${{ needs.checks.outputs.coverage_report }}
         run: |
           comment_id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
             --jq '.[] | select(.body | contains("<!-- runalyze-coverage-report -->")) | .id' | head -n 1)"
