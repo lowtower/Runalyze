@@ -118,6 +118,32 @@ export function buildChartOptions(specification) {
 
         const transform = yAxes[axis].transform ?? 'identity';
         const target = item.target === undefined ? null : transformChartValue(item.target, transform);
+        const lines = [];
+        const areas = [];
+        if (target !== null) {
+            lines.push({ yAxis: target });
+            areas.push([{ yAxis: 0 }, { yAxis: target }]);
+        }
+        for (const marking of item.markings ?? []) {
+            if (!['x', 'y'].includes(marking.axis)) {
+                throw new RangeError('Unsupported marking axis');
+            }
+            const key = marking.axis + 'Axis';
+            const convert = value => transformChartValue(value, marking.axis === 'y' ? transform : 'identity');
+            const from = convert(marking.from);
+            const to = marking.to === undefined ? from : convert(marking.to);
+            if (from === null || to === null) {
+                continue;
+            }
+            if (from === to) {
+                lines.push({ [key]: from, lineStyle: { color: marking.color ?? '#000' } });
+            } else {
+                areas.push([
+                    { [key]: Math.min(from, to), itemStyle: { color: marking.color ?? 'rgba(255,255,255,0.2)' } },
+                    { [key]: Math.max(from, to) }
+                ]);
+            }
+        }
 
         return {
             name, type, yAxisIndex: axis,
@@ -137,11 +163,12 @@ export function buildChartOptions(specification) {
                 step: item.step === true ? 'end' : false
             } : {}),
             ...(item.stack === undefined ? {} : { stack: item.stack }),
-            ...(target === null ? {} : {
+            ...(lines.length === 0 ? {} : {
                 markLine: { silent: true, symbol: 'none', label: { show: false },
-                    lineStyle: { color: '#000', type: 'solid' }, data: [{ yAxis: target }] },
-                markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' },
-                    data: [[{ yAxis: 0 }, { yAxis: target }]] }
+                    lineStyle: { color: '#000', type: 'solid' }, data: lines }
+            }),
+            ...(areas.length === 0 ? {} : {
+                markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' }, data: areas }
             }),
             tooltip: {
                 valueFormatter: value => formatChartValue(

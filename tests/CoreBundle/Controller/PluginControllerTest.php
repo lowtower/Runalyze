@@ -1240,13 +1240,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Temperatures', $window->filter('h1')->text());
         $this->assertCount(2, $window->filter('#average, #year2025'));
-        $html = (string) $this->Client->getResponse()->getContent();
-        $daily = $this->plotData($html, 'year2025');
-        $this->assertSame([[1735689600000, 41], [1735776000000, 32]], $daily['Temperatures 2025']);
-        $average = $this->plotData($html, 'average');
-        $this->assertSame([0, 38], $average[2025][0]);
+        $daily = $this->chartData($window, 'year2025');
+        $this->assertSame([[1735689600000, 41.0], [1735776000000, 32.0]], $daily['Temperatures 2025']);
+        $average = $this->chartData($window, 'average');
+        $this->assertSame([0, 38.0], $average[2025][0]);
         $this->assertSame([1, null], $average[2025][1]);
-        $this->assertSame([11, 68], $average[2024][11]);
+        $this->assertSame([11, 68.0], $average[2024][11]);
+        $specification = json_decode((string) $window->filter('#year2025')->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(32.0, $specification['series'][0]['markings'][0]['from']);
         $this->assertStringContainsString('"yaxis":{"from":32,"to":32}', $html);
 
         $previous = $window->selectLink('2024')->link()->getUri();
@@ -1254,7 +1255,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $direct = $this->Client->request('GET', $previous);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $direct->filter('html #year2024'));
-        $this->assertSame([[1735603200000, 68]], $this->plotData((string) $this->Client->getResponse()->getContent(), 'year2024')['Temperatures 2024']);
+        $this->assertSame([[1735603200000, 68.0]], $this->chartData($direct, 'year2024')['Temperatures 2024']);
         $empty = $this->Client->xmlHttpRequest('GET', $url . '?y=2000');
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $empty->filter('#year2000'));
