@@ -511,8 +511,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(ActivityDataContainerFilter::class);
 
-    $services->set(ActivityCache::class)
-        ->arg('$Cache', service('app.cache.activity_uploads'));
+    $services->set(ActivityCache::class);
 
     $services->set(DarkSky::class)
         ->arg('$ApiKey', '%app.darksky_api_key%');
