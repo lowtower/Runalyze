@@ -1,6 +1,7 @@
 import { createChart } from '../../assets/modules/charts/renderer.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { connectChartControls, downloadChart } from '../../assets/modules/charts/controls.mjs';
+import { connectRouteMarker } from '../../assets/modules/charts/activity-interactions.mjs';
 import { buildChartOptions } from '../../assets/modules/charts/specification.mjs';
 import { createChartLifecycle } from '../../assets/modules/charts/lifecycle.mjs';
 import { selectChartTab } from '../../assets/modules/charts/register.mjs';
@@ -220,14 +221,15 @@ function checkChartControls() {
     frame.innerHTML = '<div data-runalyze-chart-toolbar hidden>' +
         '<button data-runalyze-chart-action="fullscreen"></button><button data-runalyze-chart-action="save"></button>' +
         '<button data-runalyze-chart-action="legend"></button><button data-runalyze-chart-action="crosshair"></button>' +
-        '<button data-runalyze-chart-action="annotations"></button>' +
-        '<span data-runalyze-chart-status hidden></span></div>';
+        '<button data-runalyze-chart-action="annotations"></button><button data-runalyze-chart-action="selection" hidden></button>' +
+        '<span data-runalyze-chart-status hidden></span></div><div data-runalyze-chart-summary hidden></div>';
     document.body.append(frame);
     const element = container();
     element.id = 'export-test';
     frame.append(element);
     const specification = {
         xAxis: {}, yAxes: [{}],
+        selection: true,
         series: [
             { name: 'Visible', data: [[0, 10], [1, 20]], annotations: [{ x: 1, y: 20, text: 'Maximum' }] },
             { name: 'Hidden', visible: false, data: [[0, 1], [1, 2]] }
@@ -261,6 +263,8 @@ function checkChartControls() {
         const crosshair = toolbar.querySelector('[data-runalyze-chart-action="crosshair"]');
         const save = toolbar.querySelector('[data-runalyze-chart-action="save"]');
         const annotations = toolbar.querySelector('[data-runalyze-chart-action="annotations"]');
+        const selection = toolbar.querySelector('[data-runalyze-chart-action="selection"]');
+        const summary = frame.querySelector('[data-runalyze-chart-summary]');
         equal(toolbar.hidden, false);
         legend.click();
         equal(chart.getOption().legend[0].show, false);
@@ -277,6 +281,20 @@ function checkChartControls() {
         equal(chart.getOption().series[0].markPoint.data.length, 0);
         annotations.click();
         equal(chart.getOption().series[0].markPoint.data[0].name, 'Maximum');
+        equal(selection.hidden, false);
+        selection.click();
+        equal(selection.getAttribute('aria-pressed'), 'true');
+        chart.dispatchAction({ type: 'brush', areas: [{ brushType: 'lineX', xAxisIndex: 0, coordRange: [0, 1] }] });
+        chart.dispatchAction({ type: 'brushEnd', areas: [{ brushType: 'lineX', xAxisIndex: 0, coordRange: [0, 1] }] });
+        equal(summary.hidden, false);
+        assert(summary.textContent.includes('Visible: Ø 15'), 'Missing selection average');
+        assert(!summary.textContent.includes('Hidden:'), 'Hidden series included');
+        chart.dispatchAction({ type: 'legendToggleSelect', name: 'Hidden' });
+        assert(summary.textContent.includes('Hidden: Ø 1.5'), 'Selection did not follow legend');
+        chart.dispatchAction({ type: 'brush', areas: [] });
+        equal(summary.hidden, true);
+        selection.click();
+        equal(selection.getAttribute('aria-pressed'), 'false');
         save.click();
         equal(exported, 1);
         equal(errors.length, 0);
@@ -292,6 +310,52 @@ function checkChartControls() {
         registry.clear();
         frame.remove();
     }
+}
+
+function checkRouteMarker() {
+    const element = container();
+    const mapContainer = document.createElement('div');
+    mapContainer.id = 'map-42';
+    document.body.append(mapContainer);
+    const specification = {
+        xAxis: { min: 0, max: 2000, formatter: { kind: 'duration' } },
+        yAxes: [{ min: 0, max: 200 }],
+        series: [{ name: 'HR', data: [[0, 100], [1000, 120], [2000, 140]] }],
+        route: { activityId: 42, mode: 'time', distanceByTime: [[0, 0], [1000, 0.1], [2000, 0.2]] }
+    };
+    const chart = createChart(element, buildChartOptions(specification));
+    const markerPositions = [];
+    let clears = 0;
+    const map = { getContainer: () => mapContainer };
+    const leaflet = {
+        map: () => map,
+        Routes: { movePosMarker: value => markerPositions.push(value), unsetPosMarker: () => clears++ }
+    };
+    const marker = connectRouteMarker(element, chart, specification, { getLeaflet: () => leaflet });
+    try {
+        const zr = chart.getZr();
+        const pixel = chart.convertToPixel({ seriesIndex: 0 }, [500, 120]);
+        zr.trigger('mousemove', { offsetX: pixel[0], offsetY: pixel[1] });
+        equal(markerPositions[0], 0.1);
+        zr.trigger('globalout', {});
+        equal(clears, 1);
+        marker.setEnabled(false);
+        zr.trigger('mousemove', { offsetX: pixel[0], offsetY: pixel[1] });
+        equal(markerPositions.length, 1);
+        marker.setEnabled(true);
+        mapContainer.id = 'map-99';
+        zr.trigger('mousemove', { offsetX: pixel[0], offsetY: pixel[1] });
+        equal(markerPositions.length, 1);
+        mapContainer.id = 'map-42';
+        zr.trigger('mousemove', { offsetX: pixel[0], offsetY: pixel[1] });
+        equal(markerPositions.length, 2);
+    } finally {
+        marker.dispose();
+        chart.dispose();
+        element.remove();
+        mapContainer.remove();
+    }
+    equal(clears, 2);
 }
 
 function checkShapeChart() {
@@ -346,6 +410,7 @@ function checkStackedCategories() {
 
 try {
     checkChartControls();
+    checkRouteMarker();
     checkShapeChart();
     checkStackedCategories();
     checkDeclarativeLifecycle();

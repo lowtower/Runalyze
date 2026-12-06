@@ -212,3 +212,12 @@ test('time-to-distance lookup preserves recorded kilometers and handles gaps', (
     assert.equal(distanceAtTime([], 1000), null);
     assert.equal(distanceAtTime(points, NaN), null);
 });
+
+test('enables range brushing only for eligible numeric charts without zoom', () => {
+    const chart = { xAxis: {}, yAxes: [{}], series: [{ name: 'Activity', data: [[0, 1]] }], selection: true };
+    assert.equal(buildChartOptions(chart).brush.xAxisIndex, 0);
+    assert.equal(buildChartOptions(chart).brush.brushType, false);
+    assert.equal(buildChartOptions({ ...chart, zoom: true }).brush, undefined);
+    assert.equal(buildChartOptions({ ...chart, xAxis: { type: 'category', categories: ['A'] } }).brush, undefined);
+    assert.equal(buildChartOptions({ ...chart, series: [{ ...chart.series[0], type: 'bar' }] }).brush, undefined);
+});

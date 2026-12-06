@@ -13,6 +13,7 @@ final readonly class ChartDefinition
      * @param array<string, mixed> $xAxis
      * @param list<array<string, mixed>> $yAxes
      * @param list<array{name: string, data: list<array{int|float, int|float|null}>, type?: string, axis?: int, color?: string, visible?: bool, showPoints?: bool, step?: bool, stack?: string, target?: int|float, fillOpacity?: float, annotations?: list<array{x: int|float, y: int|float, text: string, offsetX?: int|float, offsetY?: int|float}>, markings?: list<array{axis: string, from: int|float, to?: int|float, color?: string}>}> $series
+     * @param array{activityId: int, mode: 'time'|'distance', distanceByTime?: list<array{int|float, int|float|null}>}|null $route
      * @throws InvalidArgumentException
      */
     public function __construct(
@@ -23,7 +24,9 @@ final readonly class ChartDefinition
         private array $yAxes,
         private array $series,
         private bool $showLegend = true,
-        private bool $zoom = false
+        private bool $zoom = false,
+        private bool $selection = false,
+        private ?array $route = null
     ) {
         if ($id === '' || $width <= 0 || $height <= 0 || $yAxes === []) {
             throw new InvalidArgumentException('A chart requires an identifier, positive dimensions and at least one y-axis.');
@@ -46,6 +49,8 @@ final readonly class ChartDefinition
                 'series' => $this->series,
                 'showLegend' => $this->showLegend,
                 'zoom' => $this->zoom,
+                ...($this->selection ? ['selection' => true] : []),
+                ...($this->route === null ? [] : ['route' => $this->route]),
             ], JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
         ];
     }

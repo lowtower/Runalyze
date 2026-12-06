@@ -1,3 +1,5 @@
+import { connectRangeSelection, connectRouteMarker } from './activity-interactions.mjs';
+
 export function downloadChart(element, chart) {
     const link = element.ownerDocument.createElement('a');
     link.download = (element.id || 'plot') + '.png';
@@ -7,7 +9,8 @@ export function downloadChart(element, chart) {
 
 export function connectChartControls(element, chart, specification, {
     download = downloadChart,
-    onError = error => console.error(error)
+    onError = error => console.error(error),
+    getLeaflet
 } = {}) {
     const frame = element.closest('[data-runalyze-chart-frame]');
     const toolbar = frame?.querySelector('[data-runalyze-chart-toolbar]');
@@ -63,6 +66,8 @@ export function connectChartControls(element, chart, specification, {
         legend.setAttribute('aria-pressed', String(showLegend));
     }), events);
 
+    const marker = connectRouteMarker(element, chart, specification, { getLeaflet });
+    const disconnectSelection = connectRangeSelection(element, chart, specification, frame, events);
     let showCrosshair = specification.crosshair !== false;
     crosshair.hidden = specification.series.every(series => series.type === 'bar');
     crosshair.setAttribute('aria-pressed', String(showCrosshair));
@@ -73,6 +78,7 @@ export function connectChartControls(element, chart, specification, {
             chart.dispatchAction({ type: 'hideTip' });
             chart.dispatchAction({ type: 'updateAxisPointer', currTrigger: 'leave' });
         }
+        marker.setEnabled?.(next);
         showCrosshair = next;
         crosshair.setAttribute('aria-pressed', String(showCrosshair));
     }), events);
@@ -99,6 +105,8 @@ export function connectChartControls(element, chart, specification, {
 
     return () => {
         controller.abort();
+        disconnectSelection();
+        marker.dispose();
         toolbar.hidden = true;
         status.hidden = true;
         if (document.fullscreenElement === frame) {
