@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
-use PlotMonthSumData;
-use PlotWeekSumData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\MonthlySumChartData;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\WeeklySumChartData;
 use Symfony\Component\HttpFoundation\InputBag;
 
 final class SumPlotFactory
@@ -18,8 +18,8 @@ final class SumPlotFactory
     public function create(int $accountId, InputBag $query, string $navigationUrl): array
     {
         $plot = $query->getString('type') === 'week'
-            ? new PlotWeekSumData($accountId, $query, $navigationUrl, 'week')
-            : new PlotMonthSumData($accountId, $query, $navigationUrl, 'month');
+            ? new WeeklySumChartData($accountId, $query, $navigationUrl, 'week')
+            : new MonthlySumChartData($accountId, $query, $navigationUrl, 'month');
         $data = $plot->chartData();
         $presentation = $plot->templateData();
 

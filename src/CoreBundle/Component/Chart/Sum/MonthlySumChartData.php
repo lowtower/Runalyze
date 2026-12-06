@@ -2,19 +2,12 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::PlotMonthSumData
- * @package Runalyze\Plot
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
 
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
 
-/**
- * Plot month data
- * @package Runalyze\Plot
- */
-class PlotMonthSumData extends PlotSumData
+final class MonthlySumChartData extends SumChartData
 {
     protected function initTimer(): void
     {
@@ -32,6 +25,9 @@ class PlotMonthSumData extends PlotSumData
         return __('Monthly chart:');
     }
 
+    /**
+     * @return list<array{int, string}>
+     */
     protected function getXLabels(): array
     {
         $months = [];
