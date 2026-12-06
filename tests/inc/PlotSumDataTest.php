@@ -105,6 +105,7 @@ final class PlotSumDataTest extends DatabaseTestCase
         $insertType = $this->DB->prepare('INSERT INTO `' . PREFIX . 'type` (`id`, `accountid`, `sportid`, `name`, `abbr`) VALUES (?, ?, ?, ?, ?)');
         $insertType->execute([$firstTypeId, $accountId, $sportId, 'Type A', 'A']);
         $insertType->execute([$secondTypeId, $accountId, $sportId, 'Type B', 'A']);
+
         $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training` (`accountid`, `sportid`, `typeid`, `time`, `s`, `distance`, `trimp`) VALUES (?, ?, ?, ?, 3600, 10, ?)');
         $insert->execute([$accountId, $sportId, $firstTypeId, $time, 30]);
         $insert->execute([$accountId, $sportId, $secondTypeId, $time, 40]);
@@ -131,8 +132,8 @@ final class PlotSumDataTest extends DatabaseTestCase
             $values = [$spec['series'][1]['data'][5][1], $spec['series'][2]['data'][5][1]];
             sort($values, SORT_NUMERIC);
             $this->assertSame([30.0, 40.0], $values);
-            $this->assertStringContainsString('Test &lt;sport&gt;', $data['navigation_menu']);
-            $this->assertStringNotContainsString('Test <sport>', $data['navigation_menu']);
+            $this->assertStringContainsString('Test &lt;sport&gt;', (string) $data['navigation_menu']);
+            $this->assertStringNotContainsString('Test <sport>', (string) $data['navigation_menu']);
         } finally {
             $factory->clearCache('sport');
             $factory->clearCache('type');
