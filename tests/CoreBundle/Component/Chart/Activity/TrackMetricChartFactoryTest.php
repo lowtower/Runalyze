@@ -175,7 +175,11 @@ final class TrackMetricChartFactoryTest extends TestCase
     {
         $spec = $this->specification(new TrackMetricChartFactory()->createGroundContact(
             42,
-            $this->collector(DataCollector::X_AXIS_TIME, [1000 => 208, 2000 => null, 3000 => 305]),
+            $this->collector(DataCollector::X_AXIS_TIME, [
+                1000 => 208,
+                2000 => null,
+                3000 => 305,
+            ]),
             null,
             new DistanceUnitSystem()
         ));
