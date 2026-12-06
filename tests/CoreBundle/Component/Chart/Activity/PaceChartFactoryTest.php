@@ -106,6 +106,7 @@ final class PaceChartFactoryTest extends TestCase
             Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
         ]);
         $trackdata->setTheoreticalPace([0, 300, 600, 300]);
+
         $route = new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
@@ -143,6 +144,7 @@ final class PaceChartFactoryTest extends TestCase
             Trackdata::DISTANCE => [0, 0.1, 0.2],
         ]);
         $trackdata->setTheoreticalPace([0, 300, 300]);
+
         $route = new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140],
         ]);
