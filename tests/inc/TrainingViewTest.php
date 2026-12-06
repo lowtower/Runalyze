@@ -264,14 +264,15 @@ final class TrainingViewTest extends DatabaseTestCase
         }
     }
 
-    public function testTrainingViewUsesDeclarativePaceChartWithDatabaseMeasurements(): void
+    #[DataProvider('pacePlotModes')]
+    public function testTrainingViewUsesDeclarativePaceChartWithDatabaseMeasurements(string $plotMode, string $plotKey, int $paceIndex): void
     {
         $this->DB->prepare('UPDATE `' . PREFIX . 'sport` SET `speed` = ? WHERE `id` = ?')
             ->execute([PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ? WHERE `id` = ?')
-            ->execute([6, self::TRAINING_ID]);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`) VALUES (?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6']);
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?')
+            ->execute([6, 135, 170, self::TRAINING_ID]);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `heartrate`) VALUES (?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6', '100|120|0|170']);
 
         $configuration = Configuration::ActivityView();
         $precision = $configuration->plotPrecision();
@@ -285,10 +286,13 @@ final class TrainingViewTest extends DatabaseTestCase
         $maximum = $configuration->paceYaxisMaximum();
         $previousMaximum = $maximum->valueAsString();
         $previousTimeAxis = $configuration->usesTimeAsXAxis();
+        $heartRateUnit = Configuration::General()->heartRateUnit();
+        $previousHeartRateUnit = $heartRateUnit->valueAsString();
 
         try {
             $precision->setFromString('200points');
-            $mode->setFromString(ActivityPlotMode::SEPERATED);
+            $mode->setFromString($plotMode);
+            $heartRateUnit->setFromString(HeartRateUnit::BPM);
             $axisType->setFromString(PaceAxisType::AS_SPEED);
             $minimum->setFromString('240');
             $maximum->setFromString('480');
@@ -300,16 +304,26 @@ final class TrainingViewTest extends DatabaseTestCase
             foreach ($data['sections'] as $section) {
                 foreach ($section['rows'] as $row) {
                     foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (($tab['plot']['css_id'] ?? null) === 'pace_' . self::TRAINING_ID) {
+                        if (($tab['plot']['css_id'] ?? null) === $plotKey . '_' . self::TRAINING_ID) {
                             $this->assertArrayNotHasKey('js', $tab['plot']);
                             $spec = json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                            $this->assertSame([[600000, 300000.0], [1200000, 300000.0], [1800000, 300000.0]], $spec['series'][0]['data']);
-                            $this->assertSame('reciprocal', $spec['yAxes'][0]['transform']);
-                            $this->assertSame(240000, $spec['yAxes'][0]['min']);
-                            $this->assertSame(480000, $spec['yAxes'][0]['max']);
-                            $this->assertSame([240000, 300000, 360000, 480000], $spec['yAxes'][0]['ticks']);
-                            $this->assertSame('Moving average', $spec['series'][1]['name']);
-                            $this->assertFalse($spec['series'][1]['visible']);
+                            $this->assertSame([[600000, 300000.0], [1200000, 300000.0], [1800000, 300000.0]], $spec['series'][$paceIndex]['data']);
+                            $this->assertSame('reciprocal', $spec['yAxes'][$paceIndex]['transform']);
+                            $this->assertSame(240000, $spec['yAxes'][$paceIndex]['min']);
+                            $this->assertSame(480000, $spec['yAxes'][$paceIndex]['max']);
+                            $this->assertSame([240000, 300000, 360000, 480000], $spec['yAxes'][$paceIndex]['ticks']);
+                            if ($plotMode === ActivityPlotMode::SEPERATED) {
+                                $this->assertSame('Moving average', $spec['series'][1]['name']);
+                                $this->assertFalse($spec['series'][1]['visible']);
+                            } else {
+                                $heartRateIndex = 1 - $paceIndex;
+                                $this->assertCount(2, $spec['series']);
+                                $this->assertSame('Heartrate', $spec['series'][$heartRateIndex]['name']);
+                                $this->assertSame([[600000, 120.0], [1200000, 120.0], [1800000, 170.0]], $spec['series'][$heartRateIndex]['data']);
+                                $this->assertSame('bpm', $spec['yAxes'][$heartRateIndex]['formatter']['unit']);
+                                $this->assertSame($paceIndex, $spec['series'][$paceIndex]['axis']);
+                                $this->assertSame($heartRateIndex, $spec['series'][$heartRateIndex]['axis']);
+                            }
                             $this->assertTrue($spec['selection']);
 
                             return;
@@ -322,6 +336,7 @@ final class TrainingViewTest extends DatabaseTestCase
         } finally {
             $precision->setFromString($previousPrecision);
             $mode->setFromString($previousMode);
+            $heartRateUnit->setFromString($previousHeartRateUnit);
             $axisType->setFromString($previousAxisType);
             $minimum->setFromString($previousMinimum);
             $maximum->setFromString($previousMaximum);
@@ -329,6 +344,16 @@ final class TrainingViewTest extends DatabaseTestCase
                 'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
             ]);
         }
+    }
+
+    /**
+     * @return iterable<string, array{string, string, int}>
+     */
+    public static function pacePlotModes(): iterable
+    {
+        yield 'separated' => [ActivityPlotMode::SEPERATED, 'pace', 0];
+        yield 'pace and heart rate' => [ActivityPlotMode::PACE_HR, 'pacehr', 0];
+        yield 'collection without terrain' => [ActivityPlotMode::PACE_HR_ELEVATION, 'pacehrelevation', 1];
     }
 
     #[DataProvider('fitThresholds')]
