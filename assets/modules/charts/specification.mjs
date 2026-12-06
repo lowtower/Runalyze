@@ -180,6 +180,7 @@ export function buildChartOptions(specification) {
             ...(type === 'line' ? {
                 showSymbol: item.showPoints === true || data.length === 1,
                 connectNulls: false,
+                ...(item.smooth === true ? { smooth: 0.3, smoothMonotone: 'x' } : {}),
                 step: item.step === true ? 'end' : false,
                 ...(item.fillOpacity === undefined ? {} : { areaStyle: { opacity: item.fillOpacity } })
             } : {}),
