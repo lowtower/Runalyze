@@ -69,6 +69,7 @@ final class ChartTemplateTest extends TestCase
             'strict_variables' => true,
         ]);
         $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
+
         $html = $twig->render('_include/chart.html.twig', [
             'chart' => $data,
         ]);
