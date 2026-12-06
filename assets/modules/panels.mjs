@@ -3,7 +3,7 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createPanels({ $, runalyze, getPlot }) {
+export function createPanels({ $, runalyze }) {
     const self = {};
     let writePending = false;
 
@@ -29,11 +29,7 @@ export function createPanels({ $, runalyze, getPlot }) {
         $('#panels .clap').off('click.panels').on('click.panels', function () {
             const $panel = $(this).closest('.panel');
             write('toggle', $(this).attr('rel'), function () {
-                $panel.find('.panel-content').toggle(runalyze.Options.fadeSpeed(), function () {
-                    $(this).closest('.content').find('.flot').each(function () {
-                        getPlot().resize($(this).attr('id'));
-                    });
-                });
+                $panel.find('.panel-content').toggle(runalyze.Options.fadeSpeed());
             });
         });
     }

@@ -103,7 +103,7 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertSame(Icon::$REFRESH_SMALL, $data['refresh_icon']);
 
         $this->assertThatSectionsProvideTheOverviewRow($data);
-        $this->assertStringContainsString('RunalyzePlot.resizeTrainingCharts();', (string) $data['plots_js']);
+        $this->assertArrayNotHasKey('plots_js', $data);
     }
 
     public function testThatTheSharedActivityViewOmitsThePrivateToolbarAndNavigation(): void

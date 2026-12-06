@@ -13,8 +13,7 @@ export function registerFeatureLifecycle() {
         const feature = createFeature({
             $,
             runalyze,
-            browser: globalThis,
-            getPlot: () => globalThis.RunalyzePlot
+            browser: globalThis
         });
 
         // Replace the legacy hook in place: navigation handlers must retain their

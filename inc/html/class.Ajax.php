@@ -253,14 +253,6 @@ class Ajax
     }
 
     /**
-     * Transform text to link for changing flot
-     */
-    public static function flotChange(string $text, string $divID, string $flotID, bool $active = true): string
-    {
-        return '<span class="link' . ($active ? '' : ' unimportant') . ' flotChanger-' . $divID . ' flotChanger-id-' . $flotID . '" onclick="Runalyze.flotChange(\'' . $divID . "','" . $flotID . '\')">' . $text . '</span>';
-    }
-
-    /**
      * Adds a new class-value or creates a class-attribute
      * @param string $link    The full HTML-link
      * @param string $class   The new css-class

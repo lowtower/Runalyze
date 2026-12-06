@@ -49,8 +49,6 @@ try {
         settings?.success?.();
         return this;
     };
-    Runalyze.createFlot = () => {};
-    RunalyzePlot.resizeTrainingCharts = () => {};
     Runalyze.init();
     Runalyze.reinit();
     Runalyze.reinit();
