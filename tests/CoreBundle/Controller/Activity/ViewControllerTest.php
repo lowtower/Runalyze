@@ -11,9 +11,7 @@ use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -608,33 +606,50 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     public function testElevationInfoRendersDeclarativeAlgorithmComparison(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
-        $route = new Route()
-            ->setAccount($this->Account)
-            ->setDistance(2.0)
-            ->setElevationsOriginal([10, 20, 30])
-            ->setElevationsCorrected([100, 120, 140]);
-        $trackdata = new Trackdata()
-            ->setTime([0, 900, 1800])
-            ->setDistance([0, 1, 2]);
-        $activity->setRoute($route)->setDistance(2.0);
-        $activity->setTrackdata($trackdata);
-        $manager = $this->getEntityManager();
-        $manager->persist($route);
-        $manager->persist($trackdata);
-        $manager->flush();
+        $id = $activity->getId();
+        $sportId = $activity->getSport()->getId();
+        $accountId = $this->Account->getId();
+        $db = DB::getInstance();
+        $routeId = null;
+        $db->beginTransaction();
+        try {
+            $db->prepare('INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)')
+                ->execute([$accountId, $this->Account->getUsername(), $this->Account->getMail()]);
+            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
+                ->execute([$sportId, $accountId, 'Running']);
+            $db->prepare('INSERT INTO ' . PREFIX . 'route (accountid, distance, elevations_original, elevations_corrected) VALUES (?, 2, ?, ?)')
+                ->execute([$accountId, '10|20|30', '100|120|140']);
+            $routeId = (int) $db->lastInsertId();
+            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, routeid) VALUES (?, ?, ?, ?, 1800, 2, ?)')
+                ->execute([$id, $accountId, $sportId, $activity->getTime(), $routeId]);
+            $db->prepare('INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)')
+                ->execute([$id, $accountId, '0|900|1800', '0|1|2']);
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $id);
+            Cache::delete('trackdata' . $id);
+            Cache::delete('route' . $routeId);
 
-        $this->loginClient($this->Client, $this->Account, 'default');
-        $this->request('GET', '/activity/' . $activity->getId() . '/elevation-info');
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $this->request('GET', '/activity/' . $id . '/elevation-info');
 
-        $this->assertStatusCode(200, $this->Client);
-        $html = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringContainsString('id="elevation-algorithms_' . $activity->getId() . '"', $html);
-        $this->assertStringContainsString('data-runalyze-chart=', $html);
-        $this->assertStringNotContainsString('RunalyzePlot.preparePlot', $html);
-        $this->assertSame(1, preg_match('/data-runalyze-chart="([^"]*)"/', $html, $matches));
-        $spec = json_decode(html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true, flags: JSON_THROW_ON_ERROR);
-        $this->assertCount(4, $spec['series']);
-        $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
+            $this->assertStatusCode(200, $this->Client);
+            $html = (string) $this->Client->getResponse()->getContent();
+            $this->assertStringContainsString('id="elevation-algorithms_' . $id . '"', $html);
+            $this->assertStringContainsString('data-runalyze-chart=', $html);
+            $this->assertStringNotContainsString('RunalyzePlot.preparePlot', $html);
+            $this->assertSame(1, preg_match('/data-runalyze-chart="([^"]*)"/', $html, $matches));
+            $spec = json_decode(html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true, flags: JSON_THROW_ON_ERROR);
+            $this->assertCount(4, $spec['series']);
+            $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
+        } finally {
+            $db->rollBack();
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $id);
+            Cache::delete('trackdata' . $id);
+            if ($routeId !== null) {
+                Cache::delete('route' . $routeId);
+            }
+        }
     }
 
     public function testElevationInfoActionWithUseCalculatedValueReturns404ForAnUnknownId(): void
