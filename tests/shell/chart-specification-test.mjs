@@ -299,3 +299,20 @@ test('auxiliary activity series retain their measurements without a visible lege
     assert.equal(summary[0].average, 1.5);
     assert.equal(summary[1].formatted, '0.15 km');
 });
+
+test('explicit pace ticks are transformed into speed coordinates without changing source values', () => {
+    const spec = {
+        xAxis: {}, yAxes: [{ transform: 'reciprocal', min: 240000, max: 600000,
+            ticks: [180000, 240000, 300000, 360000, 480000, 600000],
+            formatter: { kind: 'duration' } }],
+        series: [{ name: 'Pace', data: [[0, 300000], [1, 600000]] }]
+    };
+    const options = buildChartOptions(spec);
+    const ticks = [600000, 480000, 360000, 300000, 240000].map(value => 1 / value);
+    assert.deepEqual(options.yAxis[0].axisTick.customValues, ticks);
+    assert.deepEqual(options.yAxis[0].axisLabel.customValues, ticks);
+    assert.equal(options.yAxis[0].axisLabel.formatter(1 / 300000), '5:00');
+    assert.equal(options.series[0].tooltip.valueFormatter([0, 1 / 300000]), '5:00');
+    assert.equal(summarizeChartRange(spec, 0, 1)[0].formatted, '7:30');
+    assert.deepEqual(spec.series[0].data, [[0, 300000], [1, 600000]]);
+});

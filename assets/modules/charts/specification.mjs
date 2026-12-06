@@ -79,6 +79,11 @@ function axisOptions(axis) {
     const lower = transformChartValue(transform === 'reciprocal' ? max ?? null : min ?? null, transform);
     const upper = transformChartValue(transform === 'reciprocal' ? min ?? null : max ?? null, transform);
 
+    const ticks = axis.ticks === undefined ? undefined : axis.ticks
+        .map(value => transformChartValue(value, transform))
+        .filter(value => value !== null && (lower === null || value >= lower) && (upper === null || value <= upper))
+        .sort((a, b) => a - b);
+
     return {
         type,
         scale: true,
@@ -91,8 +96,10 @@ function axisOptions(axis) {
         ...(axis.alignTicks === true ? { alignTicks: true } : {}),
         inverse: axis.inverse === true,
         show: axis.show !== false,
+        ...(ticks === undefined ? {} : { axisTick: { show: true, customValues: ticks }, splitLine: { show: false } }),
         axisLabel: {
             fontSize: 10,
+            ...(ticks === undefined ? {} : { customValues: ticks, hideOverlap: true }),
             formatter: value => formatChartValue(transformChartValue(value, transform), formatter)
         }
     };
