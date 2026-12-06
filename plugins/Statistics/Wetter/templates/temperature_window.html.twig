@@ -21,8 +21,11 @@
 
     {% for plot in plots %}
         <div class="panel-content">
-            {{ plot.div|raw }}
-            {{ plot.script|raw }}
+            {% if plot.chart is not null %}
+                {{ include('_include/chart.html.twig', {chart: plot.chart}, with_context=false) }}
+            {% else %}
+                <p id="{{ plot.id }}" class="text c">{{ 'No data available.'|trans }}</p>
+            {% endif %}
         </div>
     {% endfor %}
 {% endblock %}

@@ -5,11 +5,13 @@
   "entryPoints": {
     "app": {
       "js": [
-        "build/app-goTVcPWm.js"
+        "build/app-3CLuyL-g.js"
       ],
       "css": [],
       "preload": [],
-      "dynamic": []
+      "dynamic": [
+        "build/renderer-6RXeBNqG.js"
+      ]
     }
   }
 }

@@ -662,7 +662,7 @@ class DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return Ajax::window('<a href="' . PlotSumData::$URL . '?type=month" ' . Ajax::tooltip('', __('Activity per month'), false, true) . '>' . Icon::$BARS_BIG . '</a>');
+        return Ajax::window('<a href="call/window.plotSumData.php?type=month" ' . Ajax::tooltip('', __('Activity per month'), false, true) . '>' . Icon::$BARS_BIG . '</a>');
     }
 
     /**
@@ -670,7 +670,7 @@ class DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return Ajax::window('<a href="' . PlotSumData::$URL . '?type=week" ' . Ajax::tooltip('', __('Activity per week'), false, true) . '>' . Icon::$BARS_SMALL . '</a>');
+        return Ajax::window('<a href="call/window.plotSumData.php?type=week" ' . Ajax::tooltip('', __('Activity per week'), false, true) . '>' . Icon::$BARS_SMALL . '</a>');
     }
 
     /**

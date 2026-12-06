@@ -5,6 +5,8 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\View\Activity;
@@ -60,13 +62,25 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function getPlot(): Activity\Plot\ActivityPlot
+    protected function getPlot(): ActivityChart
     {
-        if (Configuration::ActivityView()->plotMode()->showCollection()) {
-            return new Activity\Plot\PaceAndHeartrateAndElevation($this->Context);
-        }
+        $configuration = Configuration::ActivityView();
+        $minimum = $configuration->paceYaxisMinimum();
+        $maximum = $configuration->paceYaxisMaximum();
 
-        return new Activity\Plot\PaceAndHeartrate($this->Context);
+        return new CompositeChartFactory()->create(
+            $this->Context,
+            Configuration::General()->distanceUnitSystem(),
+            Configuration::General()->heartRateUnit(),
+            Configuration::Data()->HRmax(),
+            Configuration::Data()->HRrest(),
+            $configuration->smoothCurves(),
+            $configuration->paceAxisType()->valueAsString(),
+            $configuration->ignorePaceOutliers(),
+            $configuration->plotMode()->showCollection(),
+            $minimum->automatic() ? null : (int) $minimum->value(),
+            $maximum->automatic() ? null : (int) $maximum->value()
+        );
     }
 
     protected function setContent()

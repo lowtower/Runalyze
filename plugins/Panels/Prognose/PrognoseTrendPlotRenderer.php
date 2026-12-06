@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Plot;
+use JsonException;
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Util\LocalTime;
-use Throwable;
 
 final readonly class PrognoseTrendPlotRenderer
 {
@@ -15,9 +15,9 @@ final readonly class PrognoseTrendPlotRenderer
      * @param array<int, float> $prognosisWithEndurance
      * @param list<array{time: int, id: int, official_time: float}> $raceResults
      * @param null|callable(int): bool $isFunCompetition
-     * @return array{plot_id: string, html: string, javascript: string}
+     * @return array{plot_id: string, chart: array{id: string, width: int, height: int, specification: string}|null}
      *
-     * @throws Throwable
+     * @throws JsonException
      */
     public function render(
         float $distance,
@@ -27,91 +27,69 @@ final readonly class PrognoseTrendPlotRenderer
         bool $hasHistory,
         ?callable $isFunCompetition = null
     ): array {
-        $results = [];
-
-        if ($hasHistory) {
-            foreach ($raceResults as $result) {
-                if ($isFunCompetition !== null && $isFunCompetition($result['id'])) {
-                    continue;
-                }
-
-                $results[new LocalTime($result['time'])->toServerTimestamp() . '000'] = $result['official_time'] * 1000;
-            }
-        }
-
         $plotId = 'formverlauf_' . str_replace('.', '_', (string) $distance);
-        $plot = new Plot($plotId, 800, 450);
-
-        $plot->Data[] = [
-            'label' => __('Prognosis'),
-            'color' => '#880000',
-            'data' => $prognosis,
-            'lines' => [
-                'show' => true,
-            ],
-            'points' => [
-                'show' => false,
-            ],
-            'curvedLines' => [
-                'apply' => false,
-            ],
-        ];
-        $plot->Data[] = [
-            'label' => __('Prognosis with marathon shape'),
-            'color' => '#000088',
-            'data' => $prognosisWithEndurance,
-            'lines' => [
-                'show' => true,
-            ],
-            'points' => [
-                'show' => false,
-            ],
-            'curvedLines' => [
-                'apply' => false,
-            ],
-        ];
-        $plot->Data[] = [
-            'label' => __('Result'),
-            'color' => '#000000',
-            'data' => $results,
-            'lines' => [
-                'show' => false,
-            ],
-            'points' => [
-                'show' => true,
-            ],
-            'curvedLines' => [
-                'apply' => false,
-            ],
-        ];
-
-        $plot->setZeroPointsToNull();
-        $plot->setMarginForGrid(5);
-        $plot->setXAxisAsTime();
-        $plot->addYAxis(1, 'left');
-        $plot->setYAxisTimeFormat($prognosis !== [] && max($prognosis) > 1000 * 3600 ? '%H:%M:%S' : '%M:%S');
 
         if (! $hasHistory) {
-            $plot->raiseError(__('No data available.'));
+            return [
+                'plot_id' => $plotId,
+                'chart' => null,
+            ];
         }
 
-        $html = Plot::getDivFor($plotId, 800, 450);
+        $results = [];
+        foreach ($raceResults as $result) {
+            if ($isFunCompetition !== null && $isFunCompetition($result['id'])) {
+                continue;
+            }
 
-        ob_start();
-
-        try {
-            $plot->outputJavaScript();
-            $javascript = ob_get_clean();
-        } catch (Throwable $throwable) {
-            ob_end_clean();
-
-            throw $throwable;
+            $results[new LocalTime($result['time'])->toServerTimestamp() * 1000] = $result['official_time'] * 1000;
         }
 
         return [
             'plot_id' => $plotId,
-            'html' => $html,
-            'javascript' => $javascript === false ? '' : $javascript,
+            'chart' => new ChartDefinition($plotId, 800, 450, [
+                'type' => 'time',
+                'formatter' => [
+                    'kind' => 'date',
+                    'timeZone' => 'UTC',
+                ],
+            ], [[
+                'formatter' => [
+                    'kind' => 'duration',
+                ],
+            ]], [
+                [
+                    'name' => __('Prognosis'),
+                    'color' => '#880000',
+                    'data' => $this->points($prognosis),
+                ],
+                [
+                    'name' => __('Prognosis with marathon shape'),
+                    'color' => '#000088',
+                    'data' => $this->points($prognosisWithEndurance),
+                ],
+                [
+                    'name' => __('Result'),
+                    'type' => 'scatter',
+                    'color' => '#000000',
+                    'data' => $this->points($results),
+                ],
+            ])->templateData(),
         ];
+    }
+
+    /**
+     * @param array<int, float> $values
+     * @return list<array{int, float|null}>
+     */
+    private function points(array $values): array
+    {
+        ksort($values, SORT_NUMERIC);
+        $points = [];
+        foreach ($values as $timestamp => $value) {
+            $points[] = [$timestamp, $value == 0.0 ? null : $value];
+        }
+
+        return $points;
     }
 }

@@ -5,6 +5,8 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
+use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\View\Activity;
 
@@ -22,7 +24,18 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     protected function setRightContent()
     {
         if ($this->Context->trackdata()->has(\Runalyze\Model\Trackdata\Entity::PACE)) {
-            $this->addRightContent('plot', __('Pace plot'), new Activity\Plot\Pace($this->Context));
+            $configuration = Configuration::ActivityView();
+            $minimum = $configuration->paceYaxisMinimum();
+            $maximum = $configuration->paceYaxisMaximum();
+            $this->addRightContent('plot', __('Pace plot'), new PaceChartFactory()->create(
+                $this->Context,
+                Configuration::General()->distanceUnitSystem(),
+                $configuration->smoothCurves(),
+                $configuration->paceAxisType()->valueAsString(),
+                $configuration->ignorePaceOutliers(),
+                $minimum->automatic() ? null : (int) $minimum->value(),
+                $maximum->automatic() ? null : (int) $maximum->value()
+            ));
         }
 
         if (

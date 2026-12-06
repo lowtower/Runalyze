@@ -30,74 +30,26 @@
         {% endif %}
     </div>
 
-    <div class="panel-content">
-    <div class="flot-menu flot-menu-inline">
-        <span class="link flotChanger-sportler_flots flotChanger-id-sportler_weights" onclick="Runalyze.flotChange('sportler_flots','sportler_weights')">{{ 'Weight'|trans }}</span>
-        <span class="link unimportant flotChanger-sportler_flots flotChanger-id-sportler_analyse" onclick="Runalyze.flotChange('sportler_flots','sportler_analyse')">{{ 'Other values'|trans }}</span>
+    <div data-runalyze-chart-group>
+        <div class="right" style="padding:5px;">
+            <button type="button" class="link" data-runalyze-chart-tab="weight" aria-pressed="true">{{ 'Weight'|trans }}</button>
+            <button type="button" class="link unimportant" data-runalyze-chart-tab="composition" aria-pressed="false">{{ 'Other values'|trans }}</button>
+        </div>
+        <div class="clear" style="width:320px;max-width:100%;margin:0 auto;">
+            <div data-runalyze-chart-panel="weight">
+                {% if panel_data.weight_chart is not null %}
+                    {{ include('_include/chart.html.twig', {chart: panel_data.weight_chart}, with_context=false) }}
+                {% else %}
+                    <p class="text c">{{ 'No data available.'|trans }}</p>
+                {% endif %}
+            </div>
+            <div data-runalyze-chart-panel="composition" hidden>
+                {% if panel_data.composition_chart is not null %}
+                    {{ include('_include/chart.html.twig', {chart: panel_data.composition_chart}, with_context=false) }}
+                {% else %}
+                    <p class="text c">{{ 'No data available.'|trans }}</p>
+                {% endif %}
+            </div>
+        </div>
     </div>
-    <div id="sportler_flots" class="flot-changeable" style="position:relative;width:320px;height:150px;margin:0 auto;">
-        <div class="flot wait-img" id="sportler_weights" style="width:320px;height:150px;position:absolute;"></div>
-        <div class="flot wait-img flot-hide" id="sportler_analyse" style="width:320px;height:150px;position:absolute;"></div>
-    </div>
-    </div>
-
-    {% set weight_data = [] %}
-    {% set resting_heartrate_data = [] %}
-    {% for entry in panel_data.weightHistory %}
-        {% set displayable_weight = entry.weight is not null ? weight(entry.weight) : null %}
-        {% set timestamp = entry.time * 1000 %}
-        {% set weight_data = weight_data|merge([[timestamp, displayable_weight is not null and displayable_weight.rawValue != 0 ? displayable_weight.rawValue : null]]) %}
-        {% set resting_heartrate_data = resting_heartrate_data|merge([[timestamp, entry.pulseRest > 0 ? entry.pulseRest : null]]) %}
-    {% endfor %}
-
-    {% set fat_data = [] %}
-    {% set water_data = [] %}
-    {% set muscles_data = [] %}
-    {% for entry in panel_data.bodyCompositionHistory %}
-        {% set timestamp = entry.time * 1000 %}
-        {% set fat_data = fat_data|merge([[timestamp, entry.fat > 0 ? entry.fat : null]]) %}
-        {% set water_data = water_data|merge([[timestamp, entry.water > 0 ? entry.water : null]]) %}
-        {% set muscles_data = muscles_data|merge([[timestamp, entry.muscles > 0 ? entry.muscles : null]]) %}
-    {% endfor %}
-
-    <script>
-        RunalyzePlot.preparePlot('sportler_weights', 320, 150, function () {
-            {% if weight_data is empty %}
-                $('#sportler_weights').append('<div class="flot-error"><span>{{ 'No data available.'|trans|e('js') }}</span></div>');
-            {% else %}
-                RunalyzePlot.addPlot('sportler_weights', [
-                    {label: {{ 'Weight'|trans|json_encode|raw }}, color: '#008', data: {{ weight_data|json_encode|raw }}},
-                    {label: {{ 'Resting HR'|trans|json_encode|raw }}, color: '#800', data: {{ resting_heartrate_data|json_encode|raw }}, yaxis: 2}
-                ], {
-                    xaxis: {mode: 'time', timeformat: '%m/%y', max: Date.now(), labelWidth: 50},
-                    yaxes: [
-                        {position: 'left', minTickSize: 2, tickFormatter: function (value) { return Math.round(value * 10) / 10 + ' ' + {{ weight(1).unit|json_encode|raw }}; }},
-                        {position: 'right', alignTicksWithAxis: 1, minTickSize: 1, tickFormatter: function (value) { return Math.round(value) + ' bpm'; }}
-                    ],
-                    grid: {minBorderMargin: 5{% if panel_data.configuration.desiredWeight > 1 %}, markings: [{color: '#000', lineWidth: 1, y1axis: {from: {{ panel_data.configuration.desiredWeight|json_encode|raw }}, to: {{ panel_data.configuration.desiredWeight|json_encode|raw }}}}, {color: 'rgba(255,255,255,0.2)', y1axis: {from: 0, to: {{ panel_data.configuration.desiredWeight|json_encode|raw }}}}]{% endif %}},
-                    series: {curvedLines: {monotonicFit: true}}
-                }, {allowSelection: false}, []);
-            {% endif %}
-        });
-
-        RunalyzePlot.preparePlot('sportler_analyse', 320, 150, function () {
-            {% if fat_data is empty %}
-                $('#sportler_analyse').append('<div class="flot-error"><span>{{ 'No data available.'|trans|e('js') }}</span></div>');
-            {% else %}
-                RunalyzePlot.addPlot('sportler_analyse', [
-                    {label: {{ 'Fat'|trans|json_encode|raw }}, color: '#800', data: {{ fat_data|json_encode|raw }}},
-                    {label: {{ 'Water'|trans|json_encode|raw }}, color: '#008', data: {{ water_data|json_encode|raw }}, yaxis: 2},
-                    {label: {{ 'Muscles'|trans|json_encode|raw }}, color: '#080', data: {{ muscles_data|json_encode|raw }}, yaxis: 2}
-                ], {
-                    xaxis: {mode: 'time', timeformat: '%m/%y', max: Date.now(), labelWidth: 50},
-                    yaxes: [
-                        {position: 'left', minTickSize: 1, tickFormatter: function (value) { return Math.round(value) + ' %'; }},
-                        {position: 'right', min: 0, max: 100, minTickSize: 1, tickFormatter: function (value) { return Math.round(value) + ' %'; }}
-                    ],
-                    grid: {minBorderMargin: 5},
-                    series: {curvedLines: {monotonicFit: true}}
-                }, {allowSelection: false}, []);
-            {% endif %}
-        });
-    </script>
 {% endblock %}

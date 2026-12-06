@@ -1,0 +1,93 @@
+import { buildChartOptions } from './specification.mjs';
+
+export function createChartRegistry({
+    createChart,
+    connectControls = () => () => {},
+    onError = error => console.error(error),
+    ResizeObserverClass = globalThis.ResizeObserver
+}) {
+    const entries = new Map();
+
+    function update(element) {
+        const entry = entries.get(element);
+
+        if (!entry || !element.isConnected || element.clientWidth === 0 || element.clientHeight === 0) {
+            return;
+        }
+
+        if (entry.chart) {
+            entry.chart.resize();
+            return;
+        }
+
+        entry.chart = createChart(element, entry.options);
+        entry.disconnectControls = connectControls(element, entry.chart, entry.specification);
+    }
+
+    const observer = new ResizeObserverClass(changes => {
+        for (const { target } of changes) {
+            if (!target.isConnected) {
+                remove(target);
+            } else {
+                try {
+                    update(target);
+                } catch (error) {
+                    remove(target);
+                    onError(error);
+                }
+            }
+        }
+    });
+
+    function remove(element) {
+        const entry = entries.get(element);
+        if (!entry) {
+            return;
+        }
+        observer.unobserve(element);
+        entries.delete(element);
+        try {
+            entry.disconnectControls?.();
+        } finally {
+            entry.chart?.dispose();
+        }
+    }
+
+    function prune() {
+        for (const element of entries.keys()) {
+            if (!element.isConnected) {
+                remove(element);
+            }
+        }
+    }
+
+    function mount(element, specification) {
+        prune();
+
+        if (!element.isConnected) {
+            return null;
+        }
+
+        if (!entries.has(element)) {
+            const options = buildChartOptions(specification);
+            entries.set(element, { options, specification, chart: null });
+            observer.observe(element);
+        }
+        try {
+            update(element);
+        } catch (error) {
+            remove(element);
+            throw error;
+        }
+        return entries.get(element).chart;
+    }
+
+    function clear() {
+        for (const element of entries.keys()) {
+            remove(element);
+        }
+        observer.disconnect();
+    }
+
+    return { mount, remove, prune, clear, get: element => entries.get(element)?.chart ?? null };
+}

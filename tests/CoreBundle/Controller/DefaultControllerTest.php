@@ -1171,11 +1171,22 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStringContainsString('class="panel dont-reload-for-training" id="panel-' . $plugin->getId() . '"', $content);
             $this->assertStringContainsString('Body values', $content);
-            $this->assertStringContainsString('Resting HR', $content);
-            $this->assertStringContainsString('sportler_weights', $content);
-            $this->assertStringContainsString('sportler_analyse', $content);
-            $this->assertStringContainsString('RunalyzePlot.addPlot', $content);
-            $this->assertStringContainsString('from: 75, to: 75', $content);
+            $chart = $this->Client->getCrawler()->filter('#sportler_weights-' . $plugin->getId());
+            $this->assertCount(1, $chart);
+            $specification = json_decode((string) $chart->attr('data-runalyze-chart'), true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame('Weight', $specification['series'][0]['name']);
+            $this->assertSame('Resting HR', $specification['series'][1]['name']);
+            $this->assertSame(75, $specification['series'][0]['target']);
+            $this->assertContains([$user->getTime() * 1000, 70.5], $specification['series'][0]['data']);
+            $this->assertContains([$user->getTime() * 1000, 55], $specification['series'][1]['data']);
+
+            $composition = $this->Client->getCrawler()->filter('#sportler_analyse-' . $plugin->getId());
+            $this->assertCount(1, $composition);
+            $compositionSpecification = json_decode((string) $composition->attr('data-runalyze-chart'), true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame(['Fat', 'Water', 'Muscles'], array_column($compositionSpecification['series'], 'name'));
+            $this->assertContains([$user->getTime() * 1000, 20.0], $compositionSpecification['series'][0]['data']);
+            $this->assertContains([$user->getTime() * 1000, 55.0], $compositionSpecification['series'][1]['data']);
+            $this->assertContains([$user->getTime() * 1000, 40.0], $compositionSpecification['series'][2]['data']);
         } finally {
             $this->getEntityManager()->remove($user);
             $this->getEntityManager()->remove($configuration);

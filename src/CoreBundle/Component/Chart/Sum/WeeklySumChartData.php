@@ -1,26 +1,22 @@
 <?php
 
-/**
- * This file contains class::PlotWeekSumData
- * @package Runalyze\Plot
- */
+declare(strict_types=1);
 
+namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
+
+use Runalyze\Configuration;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
 
-/**
- * Plot week data
- * @package Runalyze\Plot
- */
-class PlotWeekSumData extends PlotSumData
+final class WeeklySumChartData extends SumChartData
 {
-    protected WeekStart $WeekStart;
+    private WeekStart $WeekStart;
 
     protected function initTimer(): void
     {
         $this->timerStart = 1;
-        $this->WeekStart = Runalyze\Configuration::General()->weekStart();
+        $this->WeekStart = Configuration::General()->weekStart();
 
         if ($this->Year === self::LAST_6_MONTHS) {
             $this->timerEnd = 26;
@@ -45,6 +41,9 @@ class PlotWeekSumData extends PlotSumData
         return __('Weekly chart:');
     }
 
+    /**
+     * @return list<array{int, string}>
+     */
     protected function getXLabels(): array
     {
         $weeks = [];
@@ -103,7 +102,7 @@ class PlotWeekSumData extends PlotSumData
         return $this->beginningOfTimerange();
     }
 
-    protected function beginningOfTimerange(): int
+    private function beginningOfTimerange(): int
     {
         if ($this->WeekStart->isSunday() && date('w') != 0) {
             return LocalTime::fromString($this->WeekStart->firstDayOfWeekForStrtotime() . ' -' . $this->timerEnd . ' weeks 00:00')->getTimestamp();

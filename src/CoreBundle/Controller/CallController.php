@@ -140,7 +140,7 @@ class CallController extends AbstractController
         $plot = $plotFactory->create($accountId, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 
         return $this->legacyContentResponseFactory->create(
-            $this->renderView('shared/athlete/plot_sum_data.html.twig', $plot->templateData()),
+            $this->renderView('shared/athlete/plot_sum_data.html.twig', $plot),
             $request
         );
     }

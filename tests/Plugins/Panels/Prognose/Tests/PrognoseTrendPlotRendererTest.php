@@ -26,9 +26,15 @@ final class PrognoseTrendPlotRendererTest extends TestCase
         );
 
         $this->assertSame('formverlauf_5_72', $plot['plot_id']);
-        $this->assertStringContainsString('formverlauf_5_72', $plot['html']);
-        $this->assertNotSame('', $plot['javascript']);
-        $this->assertStringContainsString('formverlauf_5_72', $plot['javascript']);
+        $this->assertNotNull($plot['chart']);
+        $this->assertSame('formverlauf_5_72', $plot['chart']['id']);
+        $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('time', $specification['xAxis']['type']);
+        $this->assertSame('duration', $specification['yAxes'][0]['formatter']['kind']);
+        $this->assertSame([[1760000000000, 1200000.0]], $specification['series'][0]['data']);
+        $this->assertSame([[1760000000000, 1300000.0]], $specification['series'][1]['data']);
+        $this->assertSame('scatter', $specification['series'][2]['type']);
+        $this->assertSame([], $specification['series'][2]['data']);
     }
 
     public function testFiltersFunCompetitionsWithoutDroppingOfficialResults(): void
@@ -59,8 +65,21 @@ final class PrognoseTrendPlotRendererTest extends TestCase
         );
 
         $this->assertSame([11, 12], $checked);
-        $this->assertStringContainsString('2200000', $plot['javascript']);
-        $this->assertStringNotContainsString('2300000', $plot['javascript']);
+        $this->assertNotNull($plot['chart']);
+        $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([2200000.0], array_column($specification['series'][2]['data'], 1));
+    }
+
+    public function testSortsTimestampsAndPreservesZeroAsMissing(): void
+    {
+        $plot = new PrognoseTrendPlotRenderer()->render(10.0, [
+            2000 => 0.0,
+            1000 => 5000000.0,
+        ], [], [], true);
+
+        $this->assertNotNull($plot['chart']);
+        $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([[1000, 5000000.0], [2000, null]], $specification['series'][0]['data']);
     }
 
     public function testMissingHistoryDoesNotInspectRaceResults(): void
@@ -84,7 +103,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
         );
 
         $this->assertSame([], $checked);
-        $this->assertStringContainsString('formverlauf_10', $plot['html']);
-        $this->assertNotSame('', $plot['javascript']);
+        $this->assertSame('formverlauf_10', $plot['plot_id']);
+        $this->assertNull($plot['chart']);
     }
 }

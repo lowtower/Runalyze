@@ -1,0 +1,350 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildChartOptions, formatChartValue, transformChartValue } from '../../assets/modules/charts/specification.mjs';
+import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
+import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
+
+const specification = {
+    xAxis: { formatter: { kind: 'duration' } },
+    yAxes: [
+        { min: 240000, max: 720000, transform: 'reciprocal', formatter: { kind: 'duration', unit: 'min/km' } },
+        { min: 0, max: 200, formatter: { unit: 'bpm' } }
+    ],
+    series: [
+        { name: 'Pace', data: [[0, 300000], [60000, null], [120000, 0]] },
+        { name: 'Heart rate', axis: 1, visible: false, data: [[0, 0], [60000, 120]] }
+    ],
+    zoom: true
+};
+
+test('maps reciprocal axes and keeps original measurements untouched', () => {
+    const original = JSON.stringify(specification);
+    const options = buildChartOptions(specification);
+    assert.equal(options.yAxis[0].min, 1 / 720000);
+    assert.equal(options.yAxis[0].max, 1 / 240000);
+    assert.deepEqual(options.series[0].data, [[0, 1 / 300000], [60000, null], [120000, null]]);
+    assert.equal(options.series[1].data[0][1], 0);
+    assert.equal(options.yAxis[0].axisLabel.formatter(1 / 300000), '5:00 min/km');
+    assert.equal(options.series[0].tooltip.valueFormatter(1 / 300000), '5:00 min/km');
+    assert.equal(options.series[0].tooltip.valueFormatter([60000, 1 / 300000]), '5:00 min/km');
+    assert.equal(options.series[0].tooltip.valueFormatter([60000, null]), '-');
+    assert.equal(options.series[0].tooltip.valueFormatter('-'), '-');
+    assert.equal(options.xAxis.axisLabel.formatter(90000000), '25:00:00');
+    assert.equal(options.legend.selected['Heart rate'], false);
+    assert.equal(options.dataZoom[0].filterMode, 'none');
+    assert.equal(options.tooltip.renderMode, 'richText');
+    assert.equal(JSON.stringify(specification), original);
+});
+
+test('formats units, dates and durations without executing server-provided functions', () => {
+    assert.equal(formatChartValue(10, { factor: 0.621371192, decimals: 2, unit: 'mi' }), '6.21 mi');
+    assert.equal(formatChartValue(0, { unit: '%' }), '0 %');
+    assert.equal(formatChartValue(null), '-');
+    assert.equal(formatChartValue(0, { kind: 'date', locale: 'de-DE', timeZone: 'UTC' }), '01.01.1970');
+    assert.throws(() => formatChartValue(1, { kind: 'function(d){return d;}' }), RangeError);
+    assert.throws(() => transformChartValue(Infinity), TypeError);
+    assert.throws(() => transformChartValue(1, 'unknown'), RangeError);
+});
+
+test('maps body-value target markings and calendar labels', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'time', formatter: { kind: 'month-year', locale: 'en-US', timeZone: 'UTC' } },
+        yAxes: [{ minInterval: 2, formatter: { unit: 'kg', decimals: 1 } }, { alignTicks: true }],
+        series: [{ name: 'Weight', data: [[0, 70]], target: 75 }]
+    });
+    assert.equal(options.series[0].markLine.data[0].yAxis, 75);
+    assert.deepEqual(options.series[0].markArea.data, [[{ yAxis: 0 }, { yAxis: 75 }]]);
+    assert.equal(options.xAxis.axisLabel.formatter(0), '01/70');
+    assert.equal(options.yAxis[0].minInterval, 2);
+    assert.equal(options.yAxis[1].alignTicks, true);
+});
+
+test('supports singleton points and rejects invalid axes, data and duplicate series names', () => {
+    const chart = buildChartOptions({
+        xAxis: {}, yAxes: [{}], series: [{ name: 'Weight', data: [[1, 70]] }]
+    });
+    assert.equal(chart.series[0].showSymbol, true);
+    for (const series of [
+        [{ name: 'A', axis: 2, data: [] }],
+        [{ name: 'A', data: [['1', 2]] }],
+        [{ name: 'A', data: [[1, '2']] }],
+        [{ name: 'A', data: [] }, { name: 'A', data: [] }]
+    ]) {
+        assert.throws(() => buildChartOptions({ xAxis: {}, yAxes: [{}], series }), TypeError);
+    }
+});
+
+test('registry waits for visibility, reuses instances and disposes detached elements', () => {
+    let notify;
+    const observed = new Set();
+    class Observer {
+        constructor(callback) { notify = callback; }
+        observe(element) { observed.add(element); }
+        unobserve(element) { observed.delete(element); }
+        disconnect() { observed.clear(); }
+    }
+    const created = [];
+    const disconnected = [];
+    const registry = createChartRegistry({
+        ResizeObserverClass: Observer,
+        connectControls: (element, chart) => () => disconnected.push(chart),
+        createChart: (element, options) => {
+            const chart = { element, options, resizes: 0, disposed: false,
+                resize() { this.resizes++; },
+                dispose() { this.disposed = true; }
+            };
+            created.push(chart);
+            return chart;
+        }
+    });
+    const first = { id: 'plot', clientWidth: 0, clientHeight: 200, isConnected: true };
+    assert.equal(registry.mount(first, specification), null);
+    assert.equal(created.length, 0);
+    first.clientWidth = 400;
+    notify([{ target: first }]);
+    const chart = registry.get(first);
+    assert.equal(created.length, 1);
+    assert.equal(registry.mount(first, specification), chart);
+    assert.equal(chart.resizes, 1);
+    first.isConnected = false;
+    const replacement = { ...first, isConnected: true };
+    const next = registry.mount(replacement, specification);
+    assert.notEqual(next, chart);
+    assert.equal(chart.disposed, true);
+    assert.equal(observed.has(first), false);
+    assert.equal(registry.get(first), null);
+    registry.clear();
+    assert.equal(next.disposed, true);
+    assert.deepEqual(disconnected, [chart, next]);
+    assert.equal(observed.size, 0);
+});
+
+test('maps categorical training-time bars without escaping series names or dropping zero values', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'category', categories: ['Mon', 'Tue'] },
+        yAxes: [{ min: 0, max: 3, formatter: { unit: 'h' } }],
+        series: [
+            { name: 'Run', type: 'bar', stack: 'hours', data: [[0, 2], [1, 0]] },
+            { name: 'Ride & <Hill>', type: 'bar', stack: 'hours', data: [[0, 1], [1, 2]] }
+        ]
+    });
+    assert.deepEqual(options.xAxis.data, ['Mon', 'Tue']);
+    assert.equal(options.series[0].stack, options.series[1].stack);
+    assert.deepEqual(options.series[0].data, [[0, 2], [1, 0]]);
+    assert.equal(options.series[1].name, 'Ride & <Hill>');
+});
+
+test('maps freezing thresholds and arbitrary time ranges', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'time' }, yAxes: [{}],
+        series: [{
+            name: 'Temperature', data: [[0, 32]],
+            markings: [{ axis: 'y', from: 32 }, { axis: 'y', from: -146.2, to: 32 },
+                { axis: 'x', from: 1000, to: 2000, color: '#eee' }]
+        }]
+    });
+    assert.equal(options.series[0].markLine.data[0].yAxis, 32);
+    assert.equal(options.series[0].markArea.data[0][0].yAxis, -146.2);
+    assert.equal(options.series[0].markArea.data[1][1].xAxis, 2000);
+});
+
+test('maps filled lines and reserves space for multiple right axes', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'time' },
+        yAxes: [{}, { position: 'right' }, { position: 'right', offset: 55 }, { position: 'right', offset: 110 }],
+        series: [
+            { name: 'CTL', fillOpacity: 0.7, data: [[0, 18]] },
+            { name: 'TRIMP', type: 'bar', axis: 2, data: [[0, 50]] },
+            { name: 'VO2max', type: 'scatter', axis: 1, data: [[0, 46]] }
+        ]
+    });
+    assert.equal(options.series[0].areaStyle.opacity, 0.7);
+    assert.equal(options.series[1].yAxisIndex, 2);
+    assert.equal(options.series[2].yAxisIndex, 1);
+    assert.equal(options.grid.right, 118);
+});
+
+test('maps text annotations to the transformed axis without changing raw values', () => {
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{ transform: 'reciprocal' }],
+        series: [{
+            name: 'Pace', data: [[1000, 300000]],
+            annotations: [{ x: 1000, y: 300000, text: 'avg: 5:00', offsetX: 2, offsetY: 3 }]
+        }]
+    });
+    assert.deepEqual(options.series[0].markPoint.data, [{
+        name: 'avg: 5:00', coord: [1000, 1 / 300000], label: { offset: [2, 3] }
+    }]);
+    assert.equal(options.series[0].markPoint.label.formatter({ name: '<script>text</script>' }), '<script>text</script>');
+});
+
+test('selection averages use the original values and exclude gaps and hidden series', () => {
+    const activity = {
+        xAxis: {},
+        yAxes: [{ transform: 'reciprocal', formatter: { kind: 'duration' } }, { formatter: { unit: 'bpm' } }],
+        series: [
+            { name: 'Pace', data: [[0, 300000], [1000, 600000], [2000, null], [3000, 0], [4000, 900000]] },
+            { name: 'HR', axis: 1, data: [[0, 0], [1000, 120], [2000, null]] },
+            { name: 'Hidden', visible: false, data: [[0, 300000]] }
+        ]
+    };
+    const before = JSON.stringify(activity);
+    assert.deepEqual(summarizeChartRange(activity, 3000, 0), [
+        { name: 'Pace', count: 2, average: 450000, formatted: '7:30' },
+        { name: 'HR', count: 2, average: 60, formatted: '60 bpm' }
+    ]);
+    assert.deepEqual(summarizeChartRange(activity, 6000, 7000, { Hidden: true }), [
+        { name: 'Pace', count: 0, average: null, formatted: '-' },
+        { name: 'HR', count: 0, average: null, formatted: '-' },
+        { name: 'Hidden', count: 0, average: null, formatted: '-' }
+    ]);
+    assert.equal(JSON.stringify(activity), before);
+    assert.throws(() => summarizeChartRange(activity, NaN, 0), TypeError);
+});
+
+test('time-to-distance lookup preserves recorded kilometers and handles gaps', () => {
+    const points = [[0, 0], [1000, 0.1], [2000, null], [3000, 0.3]];
+    assert.equal(distanceAtTime(points, -1), 0);
+    assert.equal(distanceAtTime(points, 999), 0.1);
+    assert.equal(distanceAtTime(points, 1000), 0.1);
+    assert.equal(distanceAtTime(points, 1001), null);
+    assert.equal(distanceAtTime(points, 4000), 0.3);
+    assert.equal(distanceAtTime([], 1000), null);
+    assert.equal(distanceAtTime(points, NaN), null);
+});
+
+test('enables range brushing only for eligible numeric charts without zoom', () => {
+    const chart = { xAxis: {}, yAxes: [{}], series: [{ name: 'Activity', data: [[0, 1]] }], selection: true };
+    assert.equal(buildChartOptions(chart).brush.xAxisIndex, 0);
+    assert.equal(buildChartOptions(chart).brush.brushType, false);
+    assert.equal(buildChartOptions({ ...chart, zoom: true }).brush, undefined);
+    assert.equal(buildChartOptions({ ...chart, xAxis: { type: 'category', categories: ['A'] } }).brush, undefined);
+    assert.equal(buildChartOptions({ ...chart, series: [{ ...chart.series[0], type: 'bar' }] }).brush, undefined);
+});
+
+test('keeps duplicate Poincare x coordinates in scatter data with named axes', () => {
+    const options = buildChartOptions({
+        xAxis: { name: 'R-R interval n', formatter: { unit: 'ms' } },
+        yAxes: [{ formatter: { unit: 'ms' } }],
+        series: [{ name: 'R-R interval n+1', type: 'scatter', symbolSize: 3, data: [[500, 510], [510, 500], [500, 520]] }]
+    });
+    assert.equal(options.xAxis.name, 'R-R interval n');
+    assert.equal(options.grid.bottom, 35);
+    assert.deepEqual(options.series[0].data, [[500, 510], [510, 500], [500, 520]]);
+    assert.equal(options.series[0].symbolSize, 3);
+    assert.equal(options.brush, undefined);
+});
+
+test('enables monotonic line smoothing only when requested', () => {
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{}],
+        series: [
+            { name: 'Temperature', smooth: true, data: [[0, 10], [1, null], [2, 12]] },
+            { name: 'Raw', data: [[0, 10], [1, 11], [2, 12]] }
+        ]
+    });
+    assert.equal(options.series[0].smooth, 0.3);
+    assert.equal(options.series[0].smoothMonotone, 'x');
+    assert.equal(options.series[0].connectNulls, false);
+    assert.equal(options.series[1].smooth, undefined);
+});
+
+test('scatter colors use strict thresholds without changing the source measurements', () => {
+    const data = [[0, 186], [1, 185], [2, 173], [3, 162], [4, 151], [5, null], [6, 0]];
+    const spec = {
+        xAxis: {}, yAxes: [{ formatter: { unit: 'spm' } }],
+        series: [{
+            name: 'Cadence', type: 'scatter', data, color: '#2980B9',
+            pointColorThresholds: [
+                { above: 185, color: '#8E44AD' }, { above: 173, color: '#2980B9' },
+                { above: 162, color: '#27AE60' }, { above: 151, color: '#E67E22' }
+            ],
+            pointColorFallback: '#E74C3C'
+        }]
+    };
+    const original = JSON.stringify(spec);
+    const series = buildChartOptions(spec).series[0];
+    assert.deepEqual(series.data.map(point => point.itemStyle?.color ?? null),
+        ['#8E44AD', '#2980B9', '#27AE60', '#E67E22', '#E74C3C', null, '#E74C3C']);
+    assert.deepEqual(series.data.map(point => point.value ?? point), data);
+    assert.equal(series.tooltip.valueFormatter(series.data[0].value), '186 spm');
+    assert.equal(JSON.stringify(spec), original);
+    assert.equal(summarizeChartRange(spec, 0, 6)[0].count, 6);
+});
+
+test('auxiliary activity series retain their measurements without a visible legend entry or line', () => {
+    const spec = {
+        xAxis: { formatter: { kind: 'duration' } },
+        yAxes: [{ formatter: { unit: 'W' } }, { show: false, formatter: { kind: 'duration', factor: 1000 } },
+            { show: false, formatter: { unit: 'km', decimals: 2 } }],
+        series: [
+            { name: 'Power', data: [[1000, 100], [2000, 200]] },
+            { name: 'Time', auxiliary: true, axis: 1, data: [[1000, 1], [2000, 2]] },
+            { name: 'Distance', auxiliary: true, axis: 2, data: [[1000, 0.1], [2000, 0.2]] }
+        ],
+        selection: true
+    };
+    const options = buildChartOptions(spec);
+    assert.deepEqual(options.legend.data, ['Power']);
+    assert.equal(options.legend.show, false);
+    assert.equal(options.grid.top, 8);
+    assert.equal(options.series[1].lineStyle.opacity, 0);
+    assert.equal(options.series[1].showSymbol, false);
+    assert.equal(options.series[1].emphasis.disabled, true);
+    assert.equal(options.yAxis[1].show, false);
+    assert.equal(options.series[1].tooltip.valueFormatter([2000, 2]), '0:02');
+    assert.equal(options.series[2].tooltip.valueFormatter([2000, 0.2]), '0.20 km');
+    const summary = summarizeChartRange(spec, 1000, 2000, { Power: false });
+    assert.deepEqual(summary.map(item => item.name), ['Time', 'Distance']);
+    assert.equal(summary[0].average, 1.5);
+    assert.equal(summary[1].formatted, '0.15 km');
+});
+
+test('explicit pace ticks are transformed into speed coordinates without changing source values', () => {
+    const spec = {
+        xAxis: {}, yAxes: [{ transform: 'reciprocal', min: 240000, max: 600000,
+            ticks: [180000, 240000, 300000, 360000, 480000, 600000],
+            formatter: { kind: 'duration' } }],
+        series: [{ name: 'Pace', data: [[0, 300000], [1, 600000]] }]
+    };
+    const options = buildChartOptions(spec);
+    const ticks = [600000, 480000, 360000, 300000, 240000].map(value => 1 / value);
+    assert.deepEqual(options.yAxis[0].axisTick.customValues, ticks);
+    assert.deepEqual(options.yAxis[0].axisLabel.customValues, ticks);
+    assert.equal(options.yAxis[0].axisLabel.formatter(1 / 300000), '5:00');
+    assert.equal(options.series[0].tooltip.valueFormatter([0, 1 / 300000]), '5:00');
+    assert.equal(summarizeChartRange(spec, 0, 1)[0].formatted, '7:30');
+    assert.deepEqual(spec.series[0].data, [[0, 300000], [1, 600000]]);
+});
+
+test('lower-is-better and balance scatter thresholds preserve strict legacy boundaries', () => {
+    const cases = [
+        {
+            values: [306, 305, 273, 272, 241, 240, 209, 208, 207, null],
+            thresholds: [305, 272, 240, 208],
+            colors: ['#E74C3C', '#E67E22', '#27AE60', '#2980B9'],
+            fallback: '#8E44AD',
+            expected: ['#E74C3C', '#E67E22', '#E67E22', '#27AE60', '#27AE60', '#2980B9', '#2980B9', '#8E44AD', '#8E44AD', null]
+        },
+        {
+            values: [52.3, 52.2, 50.8, 50.7, 49.3, 49.2, 47.8, 47.7, null],
+            thresholds: [52.2, 50.7, 49.2, 47.7],
+            colors: ['#E74C3C', '#E67E22', '#27AE60', '#E67E22'],
+            fallback: '#E74C3C',
+            expected: ['#E74C3C', '#E67E22', '#E67E22', '#27AE60', '#27AE60', '#E67E22', '#E67E22', '#E74C3C', null]
+        }
+    ];
+    for (const { values, thresholds, colors, fallback, expected } of cases) {
+        const data = values.map((value, index) => [index, value]);
+        const series = buildChartOptions({
+            xAxis: {}, yAxes: [{}],
+            series: [{
+                name: 'Running dynamics', type: 'scatter', data,
+                pointColorThresholds: thresholds.map((above, index) => ({ above, color: colors[index] })),
+                pointColorFallback: fallback
+            }]
+        }).series[0];
+        assert.deepEqual(series.data.map(point => point.itemStyle?.color ?? null), expected);
+        assert.deepEqual(series.data.map(point => point.value ?? point), data);
+    }
+});

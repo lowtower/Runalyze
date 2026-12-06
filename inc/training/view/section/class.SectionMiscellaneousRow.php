@@ -10,6 +10,14 @@ use Runalyze\Activity\Duration;
 use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Configuration;
+use Runalyze\Data\Cadence;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Factory;
 use Runalyze\Model\Trackdata;
@@ -17,6 +25,7 @@ use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\View;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
+use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 /**
  * Row: Miscellaneous
@@ -51,30 +60,49 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $this->addRightContent('fitdetails', __('FIT details'), $this->fitDetailsTemplateData());
 
         if ($this->showCadence && $this->Context->trackdata()->has(Trackdata\Entity::CADENCE)) {
-            $Plot = new Activity\Plot\Cadence($this->Context);
-            $this->addRightContent('cadence', __('Cadence plot'), $Plot);
+            $activity = $this->Context->activity();
+            $cadence = $activity->sportid() === Configuration::General()->runningSport() ? new Cadence\Running() : new Cadence\General();
+
+            $this->addRightContent('cadence', __('Cadence plot'), new TrackMetricChartFactory()->createCadence(
+                $activity->id(),
+                new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE),
+                $cadence,
+                $activity->cadence(),
+                Configuration::General()->distanceUnitSystem(),
+                new TrackChartData()->routeDistance($this->Context)
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::POWER)) {
-            $Plot = new Activity\Plot\Power($this->Context);
-            $this->addRightContent('power', __('Power plot'), $Plot);
+            $this->addRightContent('power', __('Power plot'), new PowerChartFactory()->create(
+                $this->Context,
+                Configuration::General()->distanceUnitSystem(),
+                Configuration::ActivityView()->smoothCurves()
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::TEMPERATURE)) {
-            $Plot = new Activity\Plot\Temperature($this->Context);
-            $this->addRightContent('temperature', __('Temperature plot'), $Plot);
+            $this->addRightContent('temperature', __('Temperature plot'), $this->temperatureChart());
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::PERFORMANCE_CONDITION)) {
-            $Plot = new Activity\Plot\PerformanceCondition($this->Context);
-            $this->addRightContent('performancecondition', __('Leistungszustand'), $Plot);
+            $this->addRightContent('performancecondition', __('Leistungszustand'), new SensorChartFactory()->createPerformanceCondition(
+                $this->Context,
+                Configuration::General()->distanceUnitSystem(),
+                Configuration::ActivityView()->smoothCurves()
+            ));
         }
 
-        if ($this->Context->trackdata()->has(Trackdata\Entity::SMO2_0)
-            || $this->Context->trackdata()
-                ->has(Trackdata\Entity::THB_0)) {
-            $Plot = new Activity\Plot\Smo2AndThb($this->Context);
-            $this->addRightContent('smo2AndThb', __('SmO2') . ' / ' . __('THb'), $Plot);
+        $trackdata = $this->Context->trackdata();
+        if ($trackdata->has(Trackdata\Entity::SMO2_0)
+            || $trackdata->has(Trackdata\Entity::SMO2_1)
+            || $trackdata->has(Trackdata\Entity::THB_0)
+            || $trackdata->has(Trackdata\Entity::THB_1)) {
+            $this->addRightContent('smo2AndThb', __('SmO2') . ' / ' . __('THb'), new SensorChartFactory()->createMuscleOxygenation(
+                $this->Context,
+                Configuration::General()->distanceUnitSystem(),
+                Configuration::ActivityView()->smoothCurves()
+            ));
         }
 
         // #TSC pauses
@@ -82,6 +110,21 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             $Table = new TablePauses($this->Context);
             $this->addRightContent('pauses', __('Pausen'), $Table->templateData());
         }
+    }
+
+    private function temperatureChart(): ActivityChart
+    {
+        $trackdata = $this->Context->trackdata();
+        $routeDistance = new TrackChartData()->routeDistance($this->Context);
+
+        return new TemperatureChartFactory()->create(
+            $this->Context->activity()->id(),
+            new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE),
+            Configuration::General()->temperatureUnit(),
+            Configuration::General()->distanceUnitSystem(),
+            Configuration::ActivityView()->smoothCurves(),
+            $routeDistance
+        );
     }
 
     protected function setBoxedValues()
