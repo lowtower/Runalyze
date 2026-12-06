@@ -108,7 +108,7 @@ class Table
         $Fieldset->setHtmlCode($this->tableHeader() . $this->tableBody() . $this->tableFooter());
         $Fieldset->display();
 
-        Ajax::createTablesorterFor('#' . self::CSS_ID, true);
+        Ajax::createTablesorterFor('#' . self::CSS_ID);
     }
 
     protected function tableHeader(): string
@@ -321,15 +321,11 @@ class Table
 
         $Code = '<p class="checkbox-first">';
         $Code .= '<label>';
-        $Code .= '<input type="checkbox" name="toggle-active-splits" id="toggle-active-splits" checked> ';
+        $Code .= '<input type="checkbox" name="toggle-active-splits" id="toggle-active-splits" data-runalyze-visibility-target="#' . self::CSS_ID . ' tr.unimportant" checked> ';
         $Code .= __('Show inactive splits');
         $Code .= '</label>';
         $Code .= '</p>';
 
-        return $Code . Ajax::wrapJS(
-            '$("#toggle-active-splits").click(function(){'
-                . '$("#' . self::CSS_ID . ' tr.unimportant").toggle();'
-            . '});'
-        );
+        return $Code;
     }
 }

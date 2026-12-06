@@ -94,9 +94,9 @@ class ConfigTabPlugins extends ConfigTab
 								<option value="' . PluginInstallation::STATE_INACTIVE . '"' . HTML::Selected(($Plugin['active'] === PluginInstallation::STATE_INACTIVE)) . '>' . __('not enabled') . '</option>
 							</select></td>
 						<td style="white-space:nowrap;">
-							<input class="plugin-position" type="text" name="plugin_order_' . $Plugin['id'] . '" size="3" value="' . ($pos + 1) . '">
-							<span class="link" onclick="pluginMove(' . $Plugin['id'] . ', \'up\')">' . Icon::$UP . '</span>
-							<span class="link" onclick="pluginMove(' . $Plugin['id'] . ', \'down\')">' . Icon::$DOWN . '</span>
+							<input class="plugin-position" data-runalyze-row-position type="text" name="plugin_order_' . $Plugin['id'] . '" size="3" value="' . ($pos + 1) . '">
+							<span class="link" data-runalyze-row-move="up">' . Icon::$UP . '</span>
+							<span class="link" data-runalyze-row-move="down">' . Icon::$DOWN . '</span>
 						</td>
 					</tr>';
         }
@@ -104,27 +104,6 @@ class ConfigTabPlugins extends ConfigTab
         $Code .= '
 				</tbody>
 			</table>';
-
-        $Code .= Ajax::wrapJS('
-			function pluginMove(id, way) {
-				var pos = parseInt($("input[name=\'plugin_order_"+id+"\']").val()),
-					tr = $("#"+id+"_tr");
-
-				if (way == "up" && pos > 1) {
-					$("#"+id+"_tr .plugin-position").val(pos-1);
-					tr.prev().find(".plugin-position").val(pos);
-					tr.prev().toggleClass("swapped");
-					tr.prev().before(tr);
-				} else if (way == "down" && tr.next().find(".plugin-position").val() > 0) {
-					$("#"+id+"_tr .plugin-position").val(pos+1);
-					tr.next().find(".plugin-position").val(pos);
-					tr.next().toggleClass("swapped");
-					tr.next().after(tr);
-				}
-
-				tr.toggleClass("swapped");
-			}
-		');
 
         match ($PluginType) {
             PluginInstallation::TYPE_PANEL => $Code .= HTML::info(__('* Hidden plugins only show their headings.')),

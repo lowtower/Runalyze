@@ -1,4 +1,5 @@
 """Characterize the activity form in Chromium using the committed legacy bundle."""
+import json
 import os
 import subprocess
 import sys
@@ -10,11 +11,14 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <form id="activity" data-activity-form="true" data-activity-form-is-new="true"
- data-activity-form-calculate-calories="true" data-activity-form-load-weather="false">
+ data-activity-form-calculate-calories="true" data-activity-form-load-weather="false"
+ data-activity-form-save-label="Save"
+ data-activity-form-visibility-url="/settings/activity-form/field-visibility"
+ data-activity-form-visibility-token="fixture-csrf-token">
 <select id="activity_sport"><option value="1" data-energy="600" data-internal="1"
  data-equipment-types="[]" data-speed="0" data-power="0" data-outside="1"
  data-distances="1" data-privacy="0" data-activity-type="">Running</option></select>
-<select id="activity_type"><option value="">None</option></select>
+<div class="w50"><select id="activity_type"><option value="">None</option></select></div>
 <input id="activity_time_date" value="2025-02-13">
 <input id="activity_time_time" value="10:00">
 <input id="activity_distance" value="10">
@@ -24,8 +28,8 @@ FIXTURE = """
 <input id="activity_pace"><span id="pace-unit"></span>
 <input id="activity_is_race" type="checkbox">
 <div class="only-race">Race</div>
-<fieldset id="fieldset-equipment"></fieldset>
-<fieldset id="fieldset-weather">
+<fieldset id="fieldset-equipment"><legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="fieldset-equipment">Equipment</button></legend></fieldset>
+<fieldset id="fieldset-weather"><legend data-activity-fieldset-toggle="WEATHER"><button type="button" aria-expanded="true" aria-controls="fieldset-weather"><span>Weather</span></button></legend>
 <select id="activity_weatherid"><option value="1">Unknown</option></select>
 <input id="activity_weatherSource" name="activity[weatherSource]">
 <div class="w50"><input id="activity_temperature" data-is-fahrenheit="0"></div>
@@ -71,7 +75,7 @@ try {
     const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
     const activityFormTemplate = $('#activity').clone();
-    const initialize = window.initializeActivityFormUnderTest || Runalyze.initializeActivityForm;
+    const initialize = () => initializeActivityForm({ $, activityForm });
     initialize();
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
@@ -410,7 +414,7 @@ def main():
         for mode in ("legacy", "module"):
             run(browser, bundle, module, initializer, mode, timezone)
         run_deferred(browser, bundle, timezone)
-    print("Activity form browser characterization passed in both modes and deferred startup across three timezones.")
+    print("Activity form browser characterization passed in both modes and Vite lifecycle across three timezones.")
 
 
 def run(browser, bundle, module, initializer, mode, timezone):
@@ -420,10 +424,8 @@ def run(browser, bundle, module, initializer, mode, timezone):
         setup = (
             f'<script type="module">import {{ createActivityForm }} from "{module}";'
             f'import {{ initializeActivityForm }} from "{initializer}";'
-            'window.activityFormUnderTest = createActivityForm();'
-            'window.initializeActivityFormUnderTest = () => initializeActivityForm({$: window.jQuery, activityForm: window.activityFormUnderTest});'
-            f'{SCRIPT}</script>'
-            if mode == "module" else f"<script>{SCRIPT}</script>"
+            + ('window.activityFormUnderTest = createActivityForm();' if mode == "module" else "")
+            + f'{SCRIPT}</script>'
         )
         page.write_text(
             FIXTURE + f'<script>window.expectedTimezone = "{timezone}";</script>'
@@ -436,25 +438,399 @@ def run(browser, bundle, module, initializer, mode, timezone):
 def run_deferred(browser, bundle, timezone):
     shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text(encoding="utf-8")
     shim = shim.split("\n<script>\n", 1)[1].rsplit("</script>", 1)[0]
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    assert manifest["isProd"] is True
+    scripts = manifest["entryPoints"]["app"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
+    fixture = FIXTURE.replace('<form id="activity"', '<div id="activity-fixture"><form id="activity"').replace(
+        '</form>', '</form></div>'
+    )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "activity-deferred.html"
         page.write_text(
-            FIXTURE + f"<script>{shim}</script>"
+            fixture + f"<script>{shim}</script>"
             + f'<script defer src="{bundle}"></script>'
+            + tags
             + """<script>
-Runalyze.initializeActivityForm();
+const originalForm = document.getElementById('activity').outerHTML;
 document.addEventListener('DOMContentLoaded', () => {
-    if (window.__runalyzeShimFlushed &&
-        document.getElementById('activity_pace').value === '5:00' &&
-        document.getElementById('activity_kcal').value === '500') {
+    try {
+        const $ = window.jQuery;
+        const equal = (actual, expected) => {
+            if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+        };
+        equal(window.__runalyzeShimFlushed, true);
+        equal(typeof Runalyze.initializeActivityForm, 'undefined');
+        equal($('#activity_pace').val(), '5:00');
+        equal($('#activity_kcal').val(), '500');
+
+        const configRequests = [];
+        const originalConfigAjax = $.ajax;
+        $.ajax = function(settings) {
+            if (typeof settings === 'string' && settings.startsWith('call/ajax.change.Config.php?')) {
+                throw new Error('Legacy configuration GET used');
+            }
+            if (settings.url === '/settings/activity-form/field-visibility') {
+                equal(settings.type, 'POST');
+                equal(settings.data._token, 'fixture-csrf-token');
+                equal(settings.data.key, 'WEATHER');
+                configRequests.push(settings.data.value);
+                return $.Deferred().resolve().promise();
+            }
+            return originalConfigAjax.apply(this, arguments);
+        };
+        try {
+            const weather = $('#fieldset-weather');
+            const equipment = $('#fieldset-equipment');
+            const weatherInitiallyCollapsed = weather.hasClass('collapsed');
+            const weatherButton = weather.find('legend button')[0];
+            equal(weatherButton.type, 'button');
+            equal(weatherButton.getAttribute('aria-controls'), 'fieldset-weather');
+            equal(weatherButton.getAttribute('aria-expanded'), String(!weatherInitiallyCollapsed));
+            let submissions = 0;
+            $('#activity').on('submit.disclosure-test', event => {
+                event.preventDefault();
+                submissions++;
+            });
+            equal($('#activity').is(':visible'), true);
+            weatherButton.focus();
+            equal(document.activeElement === weatherButton, true);
+            weather.find('legend span')[0].click();
+            equal(document.activeElement === weatherButton, true);
+            equal(weatherButton.getAttribute('aria-expanded'), String(weatherInitiallyCollapsed));
+            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(configRequests.join(','), String(weatherInitiallyCollapsed));
+
+            Runalyze.reinit();
+            weatherButton.click();
+            equal(document.activeElement === weatherButton, true);
+            equal(weatherButton.getAttribute('aria-expanded'), String(!weatherInitiallyCollapsed));
+            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            equal(configRequests[1], String(!weatherInitiallyCollapsed));
+
+            const form = $('#activity')[0];
+            const token = form.dataset.activityFormVisibilityToken;
+            delete form.dataset.activityFormVisibilityToken;
+            weatherButton.click();
+            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            weatherButton.click();
+            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            form.dataset.activityFormVisibilityToken = token;
+
+            const url = form.dataset.activityFormVisibilityUrl;
+            delete form.dataset.activityFormVisibilityUrl;
+            weatherButton.click();
+            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            weatherButton.click();
+            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(configRequests.length, 2);
+            form.dataset.activityFormVisibilityUrl = url;
+
+            const equipmentInitiallyCollapsed = equipment.hasClass('collapsed');
+            equipment.find('legend button')[0].click();
+            equal(equipment.find('legend button').attr('aria-expanded'), String(equipmentInitiallyCollapsed));
+            equal(equipment.hasClass('collapsed'), !equipmentInitiallyCollapsed);
+            equal(submissions, 0);
+            $('#activity').off('submit.disclosure-test');
+            equal(configRequests.length, 2);
+
+            $('body').append('<fieldset id="unrelated-fieldset"><legend data-activity-fieldset-toggle="WEATHER">Unrelated</legend></fieldset>');
+            $('#unrelated-fieldset legend')[0].click();
+            equal($('#unrelated-fieldset').hasClass('collapsed'), false);
+            equal(configRequests.length, 2);
+            $('#unrelated-fieldset').remove();
+        } finally {
+            $.ajax = originalConfigAjax;
+        }
+
+        $('#activity_kcal').val('123');
+        $('.add-split').trigger('click');
+        Runalyze.reinit();
+        equal($('#activity_kcal').val(), '123');
+        equal($('.splits li').length, 1);
+        $('.add-split').trigger('click');
+        equal($('.splits li').length, 2);
+
+        $('body').append('<table id="ajax-navigation"><tbody>' +
+            '<tr class="link highlight" data-activity="10"></tr>' +
+            '<tr class="link edited" data-activity="20"></tr>' +
+            '<tr class="link" data-activity="30"></tr></tbody></table>');
+        const nextForm = $(originalForm).attr({
+            'data-activity-form-is-new': 'false',
+            'data-activity-form-multi-id': '20',
+            'data-activity-form-continue-label': 'Save & continue'
+        });
+        nextForm.find('#activity_s').val('1:00:00');
+        let observedByHook = false;
+        Runalyze.addLoadHook('activity-fixture-check', () => {
+            observedByHook = $('#activity_pace').val() === '6:00';
+        });
+
+        const originalLoad = $.fn.load;
+        $.fn.load = function(url, data, callback) {
+            this.html(nextForm);
+            callback.call(this[0], '', 'success');
+            return this;
+        };
+        let observedBySuccess = false;
+        try {
+            $('#activity-fixture').loadDiv('fixture', null, {success: () => {
+                equal(observedByHook, true);
+                equal($('#activity_pace').val(), '6:00');
+                equal($('#activity_kcal').val(), '600');
+                equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+                equal($('#activity_next-multi-editor').val(), '30');
+                equal($('#activity input[type=submit]').val(), 'Save & continue');
+                observedBySuccess = true;
+            }});
+        } finally {
+            $.fn.load = originalLoad;
+        }
+        equal(observedBySuccess, true);
+
+        $('#activity').remove();
+        Runalyze.reinit();
+        $('#activity-fixture').append(originalForm);
+        Runalyze.reinit();
+        equal($('#activity_pace').val(), '5:00');
+        equal($('#activity_kcal').val(), '500');
+        const replacementEquipment = $('#fieldset-equipment');
+        const replacementInitiallyCollapsed = replacementEquipment.hasClass('collapsed');
+        replacementEquipment.find('legend button')[0].click();
+        equal(replacementEquipment.hasClass('collapsed'), !replacementInitiallyCollapsed);
+        equal(replacementEquipment.find('legend button').attr('aria-expanded'), String(replacementInitiallyCollapsed));
+
+        $('#ajax-navigation, #activity-fixture').remove();
+        $('body').append('<div id="container"></div>');
+        Runalyze.init();
+        const overlay = $('#ajax');
+        const continueLabel = 'Save & "continue"';
+        const makeNavigation = () => {
+            const nav = $('<div id="ajax-navigation" class="hide" data-multi-editor="true">')
+                .attr('data-multi-editor-continue-label', continueLabel);
+            const table = $('<table>').appendTo(nav);
+            const tbody = $('<tbody>').appendTo(table);
+            for (const id of [10, 20, 30]) {
+                $('<tr>').addClass(id === 10 ? 'link highlight' : 'link')
+                    .attr({'data-activity': id, 'data-edit-url': '/activity/' + id + '/edit'})
+                    .append('<td><span class="multi-edit-remove-link">Remove</span></td>')
+                    .appendTo(tbody);
+            }
+            return nav;
+        };
+        const requestedUrls = [];
+        const originalAjax = $.ajax;
+        const responseFor = url => $(originalForm).attr({
+            'data-activity-form-is-new': 'false',
+            'data-fixture-url': url
+        })[0].outerHTML + '<a id="ajax-prev"></a><a id="ajax-next"></a>';
+        $.ajax = function(settings) {
+            if (!settings.url.startsWith('/activity/')) {
+                return originalAjax.apply(this, arguments);
+            }
+            equal(settings.type, 'GET');
+            equal(settings.dataType, 'html');
+            requestedUrls.push(settings.url);
+            return $.Deferred().resolve(responseFor(settings.url), 'success', {}).promise();
+        };
+        try {
+            overlay.html(makeNavigation());
+            Runalyze.reinit();
+            equal(requestedUrls.join(','), '/activity/10/edit');
+            equal($('#ajax-outer > #ajax-navigation').length, 1);
+            equal($('#ajax-navigation').hasClass('hide'), false);
+            equal($('#activity_next-multi-editor').val(), '20');
+            equal($('#activity input[type=submit]').val(), continueLabel);
+            equal($('#ajax-prev, #ajax-next').length, 0);
+            equal(overlay.hasClass('small-window'), true);
+
+            Runalyze.reinit();
+            equal(requestedUrls.length, 1);
+            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit');
+            equal($('#ajax-navigation tr[data-activity="10"]').hasClass('edited'), true);
+            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#activity_next-multi-editor').val(), '30');
+
+            $('#ajax-navigation tr[data-activity="10"] .multi-edit-remove-link').trigger('click');
+            equal(requestedUrls.length, 2);
+            equal($('#ajax-navigation tr[data-activity="10"]').length, 0);
+            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit,/activity/30/edit');
+            equal($('#activity_next-multi-editor').val(), '');
+            equal($('#activity input[type=submit]').val(), 'Save');
+            equal($('#ajax-prev, #ajax-next').length, 0);
+
+            $('#ajax-navigation').remove();
+            overlay.html(makeNavigation().find('tbody').empty().end());
+            Runalyze.reinit();
+            equal(requestedUrls.length, 3);
+            equal($('#ajax-outer > #ajax-navigation').length, 1);
+            $('#ajax-navigation').remove();
+            overlay.html(makeNavigation());
+            Runalyze.reinit();
+            equal(requestedUrls.length, 4);
+            $('#activity_kcal').val('123');
+            $('#ajax-navigation tr[data-activity="20"] .multi-edit-remove-link').trigger('click');
+            equal(requestedUrls.length, 4);
+            equal($('#activity_next-multi-editor').val(), '30');
+            equal($('#activity input[type=submit]').val(), continueLabel);
+            equal($('#activity_kcal').val(), '123');
+
+            $('#ajax-navigation tr[data-activity="30"] .multi-edit-remove-link').trigger('click');
+            equal(requestedUrls.length, 4);
+            equal($('#activity_next-multi-editor').val(), '');
+            equal($('#activity input[type=submit]').val(), 'Save');
+            equal($('#activity_kcal').val(), '123');
+
+            $('#ajax-navigation').remove();
+            overlay.html(makeNavigation());
+            Runalyze.reinit();
+            equal(requestedUrls.length, 5);
+            $('#activity_kcal').val('456');
+            $('#ajax-navigation tr[data-activity="10"] .multi-edit-remove-link').trigger('click');
+            equal(requestedUrls.length, 5);
+            equal($('#ajax-navigation tr.highlight').length, 0);
+            equal($('#activity_next-multi-editor').val(), '');
+            equal($('#activity input[type=submit]').val(), 'Save');
+            equal($('#activity_kcal').val(), '456');
+
+            const pending = [];
+            $.ajax = function(settings) {
+                if (!settings.url.startsWith('/activity/')) {
+                    return originalAjax.apply(this, arguments);
+                }
+                const deferred = $.Deferred();
+                const url = settings.url;
+                pending.push({
+                    url,
+                    resolve: () => deferred.resolve(
+                        responseFor(url) + '<script>window.executedActivityResponses.push(' +
+                        JSON.stringify(url) + ');<'+ '/script>', 'success', {}
+                    ),
+                    reject: () => deferred.reject({status: 500, statusText: 'Fixture failure'}, 'error')
+                });
+                return deferred.promise();
+            };
+            window.executedActivityResponses = [];
+            $('#ajax-navigation').remove();
+            overlay.html(makeNavigation());
+            Runalyze.reinit();
+            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            equal(pending.length, 2);
+            const first = pending.shift();
+            const second = pending.shift();
+            equal(first.url, '/activity/10/edit');
+            equal(second.url, '/activity/20/edit');
+            second.resolve();
+            const currentForm = $('#activity')[0];
+            equal($('#activity').attr('data-fixture-url'), second.url);
+            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#activity_next-multi-editor').val(), '30');
+            first.resolve();
+            equal($('#activity')[0] === currentForm, true);
+            equal(window.executedActivityResponses.join(','), second.url);
+            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+
+            $('#ajax-navigation tr[data-activity="10"]').trigger('click');
+            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            pending.shift().reject();
+            equal($('#activity')[0] === currentForm, true);
+            equal(overlay.hasClass(Runalyze.Options.loadingClass()), true);
+            pending.shift().resolve();
+            equal($('#activity').attr('data-fixture-url'), '/activity/30/edit');
+            equal(overlay.hasClass(Runalyze.Options.loadingClass()), false);
+
+            $('#ajax-navigation tr[data-activity="10"]').trigger('click');
+            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            const staleSuccess = pending.shift();
+            pending.shift().reject();
+            equal(overlay.find('.error').text().includes('Fixture failure'), true);
+            staleSuccess.resolve();
+            equal(overlay.find('.error').text().includes('Fixture failure'), true);
+
+            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            const closingRequest = pending.shift();
+            const beforeClose = window.executedActivityResponses.length;
+            Runalyze.Overlay.close();
+            closingRequest.resolve();
+            equal(window.executedActivityResponses.length, beforeClose);
+            equal(overlay.find('.error').text().includes('Fixture failure'), true);
+        } finally {
+            $.ajax = originalAjax;
+            $.fn.load = originalLoad;
+        }
+
+        const mapLayerRequests = [];
+        $.ajax = settings => {
+            mapLayerRequests.push(settings);
+            return $.Deferred().resolve().promise();
+        };
+        try {
+            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            equal(mapLayerRequests.length, 0);
+
+            $('head').append('<meta name="runalyze-map-layer-url" content="/subdir/settings/activity-view/map-layer">');
+            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            equal(mapLayerRequests.length, 0);
+
+            $('head').append('<meta name="runalyze-map-layer-token" content="fixture-map-token">');
+            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            equal(mapLayerRequests.length, 1);
+            equal(mapLayerRequests[0].url, '/subdir/settings/activity-view/map-layer');
+            equal(mapLayerRequests[0].type, 'POST');
+            equal(mapLayerRequests[0].data.value, 'OpenStreetMap (de)');
+            equal(mapLayerRequests[0].data._token, 'fixture-map-token');
+
+            const legacyFieldset = $('<fieldset id="legacy-fieldset"><legend>Legacy</legend></fieldset>').appendTo('body');
+            const legacyLegend = legacyFieldset.find('legend')[0];
+            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
+            equal(legacyFieldset.hasClass('collapsed'), true);
+            equal(mapLayerRequests.length, 1);
+
+            $('head').append('<meta name="runalyze-field-visibility-url" content="/subdir/settings/activity-form/field-visibility">');
+            $('head').append('<meta name="runalyze-field-visibility-token" content="fixture-field-token">');
+            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
+            equal(legacyFieldset.hasClass('collapsed'), false);
+            equal(mapLayerRequests.length, 2);
+            equal(mapLayerRequests[1].url, '/subdir/settings/activity-form/field-visibility');
+            equal(mapLayerRequests[1].type, 'POST');
+            equal(mapLayerRequests[1].data.key, 'SPORT');
+            equal(mapLayerRequests[1].data.value, 'true');
+            equal(mapLayerRequests[1].data._token, 'fixture-field-token');
+
+            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, '');
+            equal(legacyFieldset.hasClass('collapsed'), true);
+            equal(mapLayerRequests.length, 2);
+            equal(typeof Runalyze.Config.ignoreActivityID, 'undefined');
+
+            Runalyze.Options.setSharedView();
+            Runalyze.Config.setLeafletLayer('MapboxOutdoor');
+            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
+            equal(legacyFieldset.hasClass('collapsed'), false);
+            equal(mapLayerRequests.length, 2);
+            legacyFieldset.remove();
+        } finally {
+            $.ajax = originalAjax;
+        }
         document.getElementById('result').textContent = 'passed';
+    } catch (error) {
+        document.getElementById('result').textContent = error.stack || String(error);
     }
 });
 </script>""",
             encoding="utf-8",
         )
-        assert_browser(browser, directory, page, timezone, "deferred")
+        assert_browser(browser, directory, page, timezone, "vite-lifecycle")
 
 
 def assert_browser(browser, directory, page, timezone, mode):

@@ -32,6 +32,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class EditController extends AbstractController
@@ -184,14 +185,19 @@ class EditController extends AbstractController
     }
 
     /**
+     * @throws AccessDeniedException if the CSRF token is invalid
      * @throws NotFoundHttpException if the activity does not exist or does not belong to the account
      */
     #[Route(path: '/activity/{id}/delete', name: 'activity-delete', requirements: [
         'id' => '\d+',
-    ], methods: ['GET', 'POST'])]
-    public function deleteAction(int $id, ?Account $account = null): Response
+    ], methods: ['POST'])]
+    public function deleteAction(Request $request, int $id, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (! $this->isCsrfTokenValid('activity-delete', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
 
         $activity = $this->getTraining($id);
         if (! $activity instanceof Training) {
@@ -200,12 +206,16 @@ class EditController extends AbstractController
 
         $this->checkThatEntityBelongsToActivity($activity, $account);
 
-        $this->getTrainingRepository()
-            ->remove($activity);
         $this->legacyCache
             ->clearActivityCache($activity);
+        $this->getTrainingRepository()
+            ->remove($activity);
         $this->automaticReloadFlagSetter
             ->set(AutomaticReloadFlagSetter::FLAG_ALL);
+
+        if ($request->isXmlHttpRequest()) {
+            return $this->render('activity/activity_has_been_removed.html.twig');
+        }
 
         $this->addFlash('success', 'Activity has been deleted.');
 

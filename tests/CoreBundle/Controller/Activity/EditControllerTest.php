@@ -196,7 +196,9 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->getContent();
         $this->assertStringContainsString('id="activity"', $content);
         $this->assertStringContainsString('data-activity-form-is-new="false"', $content);
-        $this->assertStringContainsString('Runalyze.initializeActivityForm()', $content);
+        $this->assertStringContainsString('data-activity-form="true"', $content);
+        $this->assertStringContainsString('data-activity-form-save-label="', $content);
+        $this->assertStringNotContainsString('Runalyze.initializeActivityForm()', $content);
     }
 
     /**
@@ -285,6 +287,11 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
             ->getContent();
         $this->assertStringContainsString('data-activity="' . $first->getId() . '"', $content);
         $this->assertStringContainsString('data-activity="' . $second->getId() . '"', $content);
+        $this->assertStringContainsString('data-multi-editor="true"', $content);
+        $this->assertStringContainsString('data-multi-editor-continue-label="', $content);
+        $this->assertStringContainsString('data-edit-url="/activity/' . $first->getId() . '/edit"', $content);
+        $this->assertStringContainsString('data-edit-url="/activity/' . $second->getId() . '/edit"', $content);
+        $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
     }
 
     /**
@@ -318,13 +325,27 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('icons8-Running', (string) $this->Client->getResponse()->getContent());
     }
 
+    private function activityDeleteToken(): string
+    {
+        $crawler = $this->Client->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $this->Client);
+        $token = $crawler->filter('meta[name="runalyze-activity-delete-token"]')->attr('content');
+        $this->assertNotNull($token);
+        $this->assertNotSame('', $token);
+
+        return $token;
+    }
+
     public function testDeleteActionRemovesTheActivityAndRedirects(): void
     {
         $activity = $this->createTrainingForAccount($this->Account, time());
         $activityId = $activity->getId();
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/activity/' . $activityId . '/delete');
+        $token = $this->activityDeleteToken();
+        $this->Client->request('POST', '/activity/' . $activityId . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(302, $this->Client);
 
@@ -339,7 +360,10 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($otherAccount, time());
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/activity/' . $activity->getId() . '/delete');
+        $token = $this->activityDeleteToken();
+        $this->Client->request('POST', '/activity/' . $activity->getId() . '/delete', [
+            '_token' => $token,
+        ]);
 
         $this->assertStatusCode(404, $this->Client);
     }

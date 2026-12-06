@@ -2,6 +2,27 @@
 
 {% set body_attributes = ' id="home" style="background-image:url(' ~ asset('assets/v2.x/img/backgrounds/' ~ configVar('design.DESIGN_BG_FILE')) ~ '"' %}
 
+{% block html_head_meta %}
+    {{ parent() }}
+    {% if is_granted('ROLE_USER') %}
+        <meta name="runalyze-map-layer-url" content="{{ path('settings-activity-view-map-layer') }}">
+        <meta name="runalyze-map-layer-token" content="{{ csrf_token('activity-view-map-layer') }}">
+        <meta name="runalyze-field-visibility-url" content="{{ path('settings-activity-form-field-visibility') }}">
+        <meta name="runalyze-field-visibility-token" content="{{ csrf_token('activity-form-field-visibility') }}">
+        <meta name="runalyze-notifications-read-url" content="{{ path('internal-notifications-read', {'id': 'notification-id'}) }}">
+        <meta name="runalyze-notifications-read-all-url" content="{{ path('internal-notifications-read-all') }}">
+        <meta name="runalyze-notifications-read-token" content="{{ csrf_token('notifications-read') }}">
+        <meta name="runalyze-panel-toggle-url" content="{{ path('internal-plugin-toggle', {'id': 'panel-id'}) }}">
+        <meta name="runalyze-panel-move-up-url" content="{{ path('internal-plugin-move-up', {'id': 'panel-id'}) }}">
+        <meta name="runalyze-panel-move-down-url" content="{{ path('internal-plugin-move-down', {'id': 'panel-id'}) }}">
+        <meta name="runalyze-panel-write-token" content="{{ csrf_token('panel-write') }}">
+        <meta name="runalyze-activity-delete-url" content="{{ path('activity-delete', {'id': 0}) }}">
+        <meta name="runalyze-activity-delete-token" content="{{ csrf_token('activity-delete') }}">
+        <meta name="runalyze-activity-privacy-url" content="{{ path('activity-privacy', {'id': 0}) }}">
+        <meta name="runalyze-activity-privacy-token" content="{{ csrf_token('activity-privacy') }}">
+    {% endif %}
+{% endblock %}
+
 {% block body %}
     {% if not app.request.xmlHttpRequest %}
         {{ include('_include/js_init.html.twig') }}
@@ -10,7 +31,7 @@
 
         <div id="headline">
             {% block headline %}
-                <span id="menu-link" onclick="$('#headline').toggleClass('menu-expanded');"><i class="fa fa-fw fa-bars"></i></span>
+                <span id="menu-link" data-runalyze-toggle-target="#headline" data-runalyze-toggle-class="menu-expanded"><i class="fa fa-fw fa-bars"></i></span>
                 <a class="tab logo" href="{{ url('base_url') }}" title="Runalyze">Runalyze</a>
 
                 {% if is_granted('ROLE_USER') %}
@@ -53,7 +74,7 @@
                         </ul>
                     </div>
 
-                    <div id="new-notifications-menu" class="headline-menu right">
+                    <div id="new-notifications-menu" class="headline-menu right" data-notifications-since="1" data-notifications-icon="{{ asset('favicon.ico') }}">
                         <div class="submenu-label only-icon">
                             <i class="fa fa-fw fa-envelope"><span class="hide new-notifications-indicator"></span></i><i class="fa fa-fw fa-caret-down"></i>
                         </div>
@@ -61,12 +82,11 @@
                             <li class="separator"></li>
                             <li class="no-notifications-messages"><em class="no-link">{% trans %}No new notifications{% endtrans %}</em></li>
                             <li><a class="window" data-size="small" href="{{ url('notifications-list') }}"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;{% trans %}Show all notifications{% endtrans %}</a></li>
+                            <li class="hide"><button type="button" data-notifications-permission>{% trans %}Enable desktop notifications{% endtrans %}</button></li>
                             <li id="tpl-notification-message-with-internal-link" class="hide notification-message is-new"><a class="internal" href=""><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;<span></span></a></li>
                             <li id="tpl-notification-message-with-external-link" class="hide notification-message is-new"><a href="" target="_blank"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;<span></span></a></li>
                             <li id="tpl-notification-message-without-link" class="hide notification-message is-new"><span class="no-link"><i class="fa fa-fw fa-chevron-right small"></i>&nbsp;<span></span></span></li>
                         </ul>
-
-                        <script>Runalyze.Notifications.setLastRequestTime(1);</script>
                     </div>
 
                     <div class="headline-menu right">
