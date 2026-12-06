@@ -56,6 +56,10 @@ export function createDataBrowser({ $, runalyze }) {
         var start;
         var end;
 
+        if (!href || !href.includes('?')) {
+            return {start, end};
+        }
+
         href = href.substr(href.indexOf('?')+1);
         params = href.split('&');
 
