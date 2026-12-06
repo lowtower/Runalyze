@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Util\LocalTime;
@@ -134,6 +136,54 @@ final class TrainingViewTest extends DatabaseTestCase
             $this->assertFalse($shared->hideMap());
         } finally {
             $routePrivacy->set($previousValue);
+        }
+    }
+
+    public function testTrainingViewUsesDeclarativeTemperatureAndPoincareChartsWithDatabaseMeasurements(): void
+    {
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`) VALUES (?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '10|0||10']);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'hrv` (`activityid`, `accountid`, `data`) VALUES (?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '500|510|500|520|800']);
+
+        $unit = Configuration::General()->temperatureUnit();
+        $previousUnit = $unit->valueAsString();
+        $precision = Configuration::ActivityView()->plotPrecision();
+        $previousPrecision = $precision->valueAsString();
+
+        try {
+            $unit->setFromString(TemperatureUnit::CELSIUS);
+            $precision->setFromString('200points');
+
+            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+            $charts = [];
+            foreach ($data['sections'] as $section) {
+                foreach ($section['rows'] as $row) {
+                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                        if (in_array($tab['key'], ['temperature', 'hrvpoincare'], true)) {
+                            $charts[$tab['key']] = $tab['plot'];
+                        }
+                    }
+                }
+            }
+
+            $this->assertCount(2, $charts);
+            $this->assertSame('temperature_' . self::TRAINING_ID, $charts['temperature']['css_id']);
+            $this->assertArrayNotHasKey('js', $charts['temperature']);
+            $temperature = json_decode($charts['temperature']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame([[600000, 0.0], [1200000, null], [1800000, 10.0]], $temperature['series'][0]['data']);
+            $this->assertTrue($temperature['selection']);
+            $this->assertArrayNotHasKey('route', $temperature);
+
+            $this->assertSame('hrvpoincare_' . self::TRAINING_ID, $charts['hrvpoincare']['css_id']);
+            $this->assertArrayNotHasKey('js', $charts['hrvpoincare']);
+            $poincare = json_decode($charts['hrvpoincare']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame([[500.0, 510.0], [510.0, 500.0], [500.0, 520.0]], $poincare['series'][0]['data']);
+            $this->assertArrayNotHasKey('selection', $poincare);
+            $this->assertArrayNotHasKey('route', $poincare);
+        } finally {
+            $unit->setFromString($previousUnit);
+            $precision->setFromString($previousPrecision);
         }
     }
 

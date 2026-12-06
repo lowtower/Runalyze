@@ -88,14 +88,14 @@ final class ChartTemplateTest extends TestCase
     public function testRendersAllPoincarePairsWithoutLegacyScripts(): void
     {
         $activityChart = new PoincareChartFactory()->create(42, new Entity([
-            Entity::DATA => [500, 510, 500, 520, 800],
+            Entity::DATA => '500|510|500|520|800',
         ]));
         $data = $activityChart->templateData();
         $this->assertSame('hrvpoincare', $data['key']);
         $this->assertSame('hrvpoincare_42', $data['css_id']);
         $this->assertNotNull($data['chart']);
         $specification = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-        $this->assertSame([[500, 510], [510, 500], [500, 520]], $specification['series'][0]['data']);
+        $this->assertSame([[500.0, 510.0], [510.0, 500.0], [500.0, 520.0]], $specification['series'][0]['data']);
         $this->assertSame('scatter', $specification['series'][0]['type']);
         $this->assertSame('R-R interval n', $specification['xAxis']['name']);
         $this->assertFalse($specification['showLegend']);
