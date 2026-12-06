@@ -1487,8 +1487,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('53:20', $dashboard->filter('#race-year-comparison td strong')->text());
         $this->assertSame('2x', $dashboard->filter('#race-year-comparison tr.no-zebra td')->last()->text());
         $this->assertStringContainsString('4x', $dashboard->filter('#all-competitions')->text());
-        $points = $this->plotData((string) $this->Client->getResponse()->getContent(), 'bestzeit10000');
-        $this->assertSame([[strtotime('2025-02-09 UTC') * 1000, 3200000]], array_first($points));
+        $points = $this->chartData($this->Client->getCrawler(), 'bestzeit10000');
+        $this->assertSame([[strtotime('2025-02-09 UTC') * 1000, 3200000.0]], array_first($points));
 
         $fragment = $this->Client->xmlHttpRequest('GET', $url . '?sport=' . $cycling->getId());
         $this->assertStatusCode(200, $this->Client);
@@ -1510,7 +1510,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $this->assertSame($winterId . ', ' . $funId, $configuration->findValuesForPlugins([$id])[$id]['fun_ids']);
-        $points = $this->plotData((string) $this->Client->getResponse()->getContent(), 'bestzeit10000');
+        $points = $this->chartData($this->Client->getCrawler(), 'bestzeit10000');
         $this->assertSame([], array_first($points));
 
         $this->Client->xmlHttpRequest('GET', $url . '?dat=nofun-' . $winterId);
@@ -1528,7 +1528,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $fragment = $this->Client->xmlHttpRequest('GET', $url);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(2, $fragment->filter('#pb-table a.training'));
-        $this->assertCount(1, $fragment->filter('#bestzeit7000:not(.flot-hide)'));
+        $this->assertCount(1, $fragment->filter('[data-runalyze-chart-panel="bestzeit7000"]:not([hidden]) #bestzeit7000'));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -1582,16 +1582,6 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $specification = json_decode((string) $chart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
 
         return array_column($specification['series'], 'data', 'name');
-    }
-
-    /**
-     * @return array<int|string, list<array{int, int|float|null}>>
-     */
-    private function plotData(string $html, string $plot): array
-    {
-        $this->assertSame(1, preg_match('/RunalyzePlot\.addPlot\("' . preg_quote($plot, '/') . '", (\[.*?\]), \{/', $html, $match));
-
-        return array_column(json_decode($match[1], true, flags: JSON_THROW_ON_ERROR), 'data', 'label');
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
