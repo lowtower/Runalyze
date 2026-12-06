@@ -3,6 +3,8 @@ import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { connectChartControls, downloadChart } from '../../assets/modules/charts/controls.mjs';
 import { connectRouteMarker } from '../../assets/modules/charts/activity-interactions.mjs';
 import { buildChartOptions } from '../../assets/modules/charts/specification.mjs';
+import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
+import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
 import { createChartLifecycle } from '../../assets/modules/charts/lifecycle.mjs';
 import { selectChartTab } from '../../assets/modules/charts/register.mjs';
 
@@ -537,7 +539,49 @@ function checkCompositePaceChart() {
     }
 }
 
+
+function checkAnalysisCharts() {
+    const box = container();
+    const trend = container();
+    let boxChart;
+    let trendChart;
+    try {
+        boxChart = createChart(box, buildChartOptions(createBoxplotSpecification([
+            { label: 'First', data: [0, 0, 0, 1, 2, 2, 2, 10] },
+            { label: 'Empty', data: [] },
+            { label: 'Last', data: [3, 4, 5] }
+        ], { unit: 'W' }, { median: 'Median', quartiles: 'Quartiles', outliers: 'Outliers' })));
+        boxChart.getZr().flush();
+        equal(boxChart.getOption().series[0].type, 'boxplot');
+        equal(boxChart.getOption().series[0].data.length, 2);
+        equal(boxChart.getOption().series[1].data.length, 1);
+        assert(box.querySelector('canvas'), 'Missing boxplot canvas');
+        const boxData = boxChart.getModel().getSeriesByIndex(0).getData();
+        assert(boxData.getItemGraphicEl(0), 'First box was not rendered');
+        assert(boxData.getItemGraphicEl(1), 'Last box was not rendered');
+
+        const labels = { measurements: 'Activities', trend: 'Trend', median: 'Median' };
+        const range = { from: 1767225600, to: 1767657600 };
+        const values = Object.fromEntries(Array.from({ length: 6 }, (_, index) => [range.from + 86400 * index, 10 + index]));
+        const specification = createTrendSpecification(values, range, { unit: 'W' }, labels, window.regression);
+        trendChart = createChart(trend, buildChartOptions(specification));
+        trendChart.getZr().flush();
+        equal(trendChart.getOption().series[0].data.length, 6);
+        equal(trendChart.getOption().series[1].data.length, 201);
+        equal(trendChart.getOption().series[0].markLine.data.length, 3);
+        assert(trend.querySelector('canvas'), 'Missing trend canvas');
+        assert(Number.isFinite(trendChart.convertToPixel({ xAxisIndex: 0 }, range.from * 1000)), 'Invalid trend time axis');
+        assert(trendChart.getZr().storage.getDisplayList().some(item => item.style?.text?.includes?.('Median')), 'Median label not rendered');
+    } finally {
+        boxChart?.dispose();
+        trendChart?.dispose();
+        box.remove();
+        trend.remove();
+    }
+}
+
 try {
+    checkAnalysisCharts();
     checkCompositePaceChart();
     checkExplicitPaceTicks();
     checkPowerWithAuxiliarySeries();

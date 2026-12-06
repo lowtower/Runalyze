@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { buildChartOptions, formatChartValue, transformChartValue } from '../../assets/modules/charts/specification.mjs';
 import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/charts/distribution.mjs';
 import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
+import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
+import regression from '../../public/vendor/regression-js/build/regression.min.js';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -421,4 +423,60 @@ test('formats already converted statistical pace without changing units or wrapp
     assert.equal(formatChartValue(299.8, { kind: 'pace-seconds', unit: '/km' }), '5:00 /km');
     assert.equal(formatChartValue(3601, { kind: 'pace-seconds', unit: '/mi' }), '60:01 /mi');
     assert.equal(formatChartValue(1.25, { decimals: 1, unit: 'h' }), '1.3 h');
+});
+
+const trendLabels = { measurements: 'Activities', trend: 'Trend', median: 'Median' };
+
+test('trend analysis fits a fourth-degree polynomial with real epoch timestamps and the existing solver', () => {
+    const start = 1767225600;
+    const day = 86400;
+    const polynomial = x => 20 + 2 * x - 3 * x ** 2 + x ** 3 + 4 * x ** 4;
+    const values = Object.fromEntries(Array.from({ length: 9 }, (_, i) =>
+        [start + day * i, polynomial((i - 4) / 4)]));
+    const before = JSON.stringify(values);
+    const range = { from: start - day, to: start + 9 * day };
+    const specification = createTrendSpecification(values, range, { unit: 'W' }, trendLabels, regression);
+    assert.equal(specification.series[0].data.length, 9);
+    const curve = specification.series[1].data;
+    assert.equal(curve.length, 201);
+    assert.equal(curve[0][0], range.from * 1000);
+    assert.equal(curve.at(-1)[0], range.to * 1000);
+    for (const [time, value] of curve) {
+        const x = (time / 1000 - start - 4 * day) / (4 * day);
+        assert.ok(Math.abs(value - polynomial(x)) < 1e-8);
+    }
+    assert.equal(JSON.stringify(values), before);
+});
+
+test('trend analysis preserves selected UTC range, measurement tooltip and quantile markers', () => {
+    const range = { from: 0, to: 86400 };
+    const specification = createTrendSpecification({ 20: 30, 0: 0, 10: 10, 30: 20, 40: null, 50: Infinity, 90000: 100 },
+        range, { unit: 'W' }, trendLabels, regression);
+    assert.deepEqual(specification.series[0].data, [[0, 0], [10000, 10], [20000, 30], [30000, 20]]);
+    assert.equal(specification.series.length, 1);
+    const options = buildChartOptions(specification);
+    assert.equal(options.useUTC, true);
+    assert.equal(options.xAxis.min, 0);
+    assert.equal(options.xAxis.max, 86400000);
+    assert.equal(options.xAxis.axisLabel.formatter(0), '01.01.1970');
+    assert.equal(options.tooltip.trigger, 'item');
+    assert.equal(options.tooltip.formatter({ value: [0, 0] }), '01.01.1970: 0 W');
+    assert.deepEqual(options.series[0].markLine.data.map(line => line.yAxis), [3.0000000000000004, 15, 27]);
+    assert.equal(options.series[0].markLine.data[1].label.formatter(), 'Median\n15 W');
+    assert.ok(options.yAxis[0].min < 0 && options.yAxis[0].max > 30);
+});
+
+test('trend analysis handles empty, constant, undersampled and singular data without invalid chart values', () => {
+    const range = { from: 0, to: 60 };
+    assert.equal(createTrendSpecification({}, range, {}, trendLabels, regression), null);
+    assert.equal(createTrendSpecification({ 0: null, 1: Infinity }, range, {}, trendLabels, regression), null);
+    const singleton = createTrendSpecification({ 0: 0 }, range, {}, trendLabels, regression);
+    assert.equal(singleton.series.length, 1);
+    assert.ok(singleton.yAxes[0].min < 0 && singleton.yAxes[0].max > 0);
+    const values = { 0: 7, 1: 7, 2: 7, 3: 7, 4: 7 };
+    const constant = createTrendSpecification(values, range, {}, trendLabels, regression);
+    assert.ok(constant.series[1].data.every(point => Math.abs(point[1] - 7) < 1e-6));
+    const singular = createTrendSpecification(values, range, {}, trendLabels, () => ({ equation: [NaN, 0, 0, 0, 0] }));
+    assert.equal(singular.series.length, 1);
+    assert.throws(() => createTrendSpecification(values, { from: 60, to: 0 }, {}, trendLabels, regression), RangeError);
 });

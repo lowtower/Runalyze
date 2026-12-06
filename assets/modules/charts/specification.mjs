@@ -1,5 +1,6 @@
 import { secondsToString } from '../common.mjs';
 import { buildBoxplotOptions } from './boxplot.mjs';
+import { buildTrendOptions } from './trend.mjs';
 
 export function formatChartValue(value, formatter = {}) {
     if (value === null || !Number.isFinite(value)) {
@@ -115,6 +116,9 @@ function axisOptions(axis) {
 export function buildChartOptions(specification) {
     if (specification.kind === 'boxplot') {
         return buildBoxplotOptions(specification, formatChartValue);
+    }
+    if (specification.kind === 'trend') {
+        return buildTrendOptions(specification, buildChartOptions, formatChartValue);
     }
 
     const { xAxis, yAxes, series } = specification;

@@ -291,7 +291,14 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $responseData = $this->decodeJsonResponse($client);
 
-        $this->assertArrayHasKey('tickFormatter', $responseData);
+        $this->assertArrayHasKey('formatter', $responseData);
+        $this->assertArrayHasKey('kind', $responseData['formatter']);
+        $this->assertArrayHasKey('unit', $responseData['formatter']);
+        $this->assertArrayNotHasKey('tickFormatter', $responseData);
+        $this->assertSame([
+            'from' => strtotime('2020-01-01 00:00:00 UTC'),
+            'to' => strtotime('2026-12-31 23:59:00 UTC'),
+        ], $responseData['range']);
         $this->assertArrayHasKey('values', $responseData);
     }
 

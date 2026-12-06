@@ -29,7 +29,6 @@ use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Metrics\Common\JavaScriptFormatter;
 use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -262,7 +261,11 @@ class ToolsController extends AbstractController
             $query = new TrendAnalysisDataQuery($data);
 
             return new JsonResponse([
-                'tickFormatter' => JavaScriptFormatter::getFormatter($query->getValueUnit($unitSystem)),
+                'formatter' => ChartUnitFormatter::forConvertedValue($query->getValueUnit($unitSystem)),
+                'range' => [
+                    'from' => $data->getDateFromTimestamp(),
+                    'to' => $data->getDateToTimestamp(),
+                ],
                 'values' => $query->getResults(
                     $this->doctrine
                         ->getRepository(Training::class),
