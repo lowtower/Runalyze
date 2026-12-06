@@ -21,14 +21,44 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($legacy->correctElevation());
     }
 
-    public function testIgnoredActivityIds(): void
+    public function testAutomaticPauseDetectionIsEnabledByDefault(): void
     {
         $config = new ActivityForm();
 
-        $this->assertCount(0, $config->getIgnoredActivityIds());
+        $this->assertTrue($config->isAutomaticPauseDetectionActivated());
+    }
 
-        $config->set('GARMIN_IGNORE_IDS', '2013-02-28T08:29:54Z,2013-02-26T16:48:35Z,2013-03-30T10:20:16Z,2013-07-16T15:42:46Z,2013-07-16T15:25:43Z,2013-08-31T12:18:27Z,2014-01-09T19:08:46Z,2014-03-06T16:30:40Z,2014-03-18T17:56:55Z,2014-05-20T14:17:41Z,');
+    public function testAutomaticPauseDetectionCanBeDisabled(): void
+    {
+        $config = new ActivityForm([
+            'DETECT_PAUSES' => 'false',
+        ]);
 
-        $this->assertCount(10, $config->getIgnoredActivityIds());
+        $this->assertFalse($config->isAutomaticPauseDetectionActivated());
+    }
+
+    public function testFieldVisibilityCanBeUpdated(): void
+    {
+        $config = new ActivityForm();
+
+        $this->assertFalse($config->fieldSetIsCollapsed('SPORT'));
+        $this->assertTrue($config->fieldSetIsCollapsed('NOTES'));
+
+        $config->updateFieldVisibility('SPORT', 'false');
+        $config->updateFieldVisibility('NOTES', 'true');
+
+        $this->assertTrue($config->fieldSetIsCollapsed('SPORT'));
+        $this->assertFalse($config->fieldSetIsCollapsed('NOTES'));
+    }
+
+    public function testRetiredGarminPreferenceRemainsRegisteredForHistoricalValues(): void
+    {
+        $value = '2013-02-28T08:29:54Z';
+        $config = new ActivityForm([
+            'GARMIN_IGNORE_IDS' => $value,
+        ]);
+
+        $this->assertSame($value, $config->get('GARMIN_IGNORE_IDS'));
+        $this->assertContains('GARMIN_IGNORE_IDS', $config->getLegacyCategory()->keys());
     }
 }

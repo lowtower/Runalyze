@@ -132,7 +132,6 @@
 
         {{ form_end(form) }}
 
-        <script>$("#sport_distances").off('change').on('change', function(){$("#sport_speed").parent().toggleClass('hide', !$(this).is(':checked'))});</script>
     </div>
 
     {% if form.vars.data.id is not null %}
@@ -200,9 +199,4 @@
        {{ dangerZoneDelete(url('sport-delete', {'id': form.vars.data.id}), 'deleteSport') }}
     {% endif %}
 
-    <script type="text/javascript">
-    (function($){
-        Runalyze.Sport.init($('#SportForm'));
-    })(jQuery);
-    </script>
 {% endblock %}

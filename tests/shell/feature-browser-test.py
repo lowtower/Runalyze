@@ -1,0 +1,300 @@
+"""Exercise the Feature compatibility API and Vite load lifecycle in Chromium."""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+FIXTURE = """
+<!doctype html><meta charset="utf-8">
+<div id="container">
+    <div id="headline"><span id="menu-link" data-runalyze-toggle-target="#headline"
+        data-runalyze-toggle-class="menu-expanded">Menu</span></div>
+    <a class="toggle" rel="toggle-target" href="#">Toggle</a><div id="toggle-target">Content</div>
+    <div id="toolbar"><div><span class="toolbar-opener">Toolbar</span></div></div>
+    <div id="statistics-inner"></div>
+    <div id="data-browser-inner">
+        <span id="calendar-link">Calendar</span>
+        <div id="data-browser-calendar" style="display:none">
+            <div id="widget-calendar"></div>
+            <input id="calendar-start" type="hidden">
+            <input id="calendar-end" type="hidden">
+            <input id="calendar-locale" type="hidden">
+            <span id="calendar-submit">Show selection</span>
+        </div>
+    </div>
+    <a id="ajax-link" class="ajax" href="/statistics" target="statistics-inner" data-size="big" data-confirm="Continue?">Load</a>
+    <a id="noop" class="ajax" href="#" target="statistics-inner">No request</a>
+    <ul><li><a class="change" target="feature-tabs" href="#first-tab">First</a></li>
+    <li><a class="change" target="feature-tabs" href="#second-tab">Second</a></li></ul>
+    <div id="feature-tabs"><div id="first-tab" class="change">First content</div>
+    <div id="second-tab" class="change" style="display:none">Second content</div></div>
+    <input id="toggle-active-splits" type="checkbox" checked
+        data-runalyze-visibility-target="#rounds-info-window tr.unimportant">
+    <table id="rounds-info-window"><tbody><tr id="active-lap"><td>Active</td></tr>
+        <tr id="rest-lap" class="unimportant"><td>Rest</td></tr></tbody></table>
+    <input id="privacy-active" type="checkbox" data-runalyze-visibility-target="#privacy-link" data-runalyze-disabled-target="#privacy-details">
+    <div id="privacy-link">Public link</div><div id="privacy-details">Details</div>
+    <table id="row-order"><tbody>
+        <tr id="row-a"><td><input data-runalyze-row-position value="1"><span data-runalyze-row-move="up">Up</span><span data-runalyze-row-move="down">Down</span></td></tr>
+        <tr id="row-b"><td><input data-runalyze-row-position value="2"><span data-runalyze-row-move="up">Up</span><span data-runalyze-row-move="down">Down</span></td></tr>
+    </tbody></table>
+    <table id="other-order"><tbody><tr><td><input data-runalyze-row-position value="1"></td></tr></tbody></table>
+    <div id="analysis-controls"></div>
+    <select id="tags" class="chosen-select" multiple><option value="1">One</option><option value="2">Two</option></select>
+    <button class="chosen-select-all" data-target="tags">All</button>
+    <button class="chosen-select-none" data-target="tags">None</button>
+    <input id="date-input" class="pick-a-date" value="05.12.2026">
+    <span id="tooltip" rel="tooltip" title="Hint">Hint</span>
+    <div id="progress"><div class="inset"></div><div class="fill"></div><div class="fill fix"></div></div>
+</div>
+<pre id="result">pending</pre>
+"""
+
+CHECKS = """
+try {
+    const $ = window.jQuery;
+    $.fx.off = true;
+    const equal = (actual, expected) => {
+        if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+    };
+    const requests = [];
+    let reloads = 0;
+    let allow = false;
+    window.confirm = () => allow;
+    $.fn.loadDiv = function (url, data, settings) {
+        requests.push({target: this.attr('id'), url, data});
+        settings?.success?.();
+        return this;
+    };
+    const calendarStart = Date.UTC(2026, 11, 1);
+    const calendarEnd = Date.UTC(2026, 11, 3, 23, 59, 59);
+    $('#calendar-start').val(calendarStart);
+    $('#calendar-end').val(calendarEnd);
+    $('#calendar-locale').val(JSON.stringify({
+        days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+        daysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        daysMin: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+        months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+        monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        weekMin: 'wk'
+    }));
+    Runalyze.reloadContent = () => { reloads++; };
+    Runalyze.createFlot = () => {};
+    RunalyzePlot.resizeAll = () => {};
+    if (mode === 'vite') {
+        Runalyze.init();
+    } else {
+        $('<div id="ajax"></div>').appendTo('body');
+    }
+    $('#ajax').html('<form class="ajax" id="feature-form" action="/save"><input name="name" value="run"><input type="submit"></form>');
+    const initialize = () => mode === 'vite' ? Runalyze.reinit() : Runalyze.Feature.init();
+    initialize();
+    initialize();
+    const visible = selector => $(selector).is(':visible');
+    equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
+
+    equal(visible('#privacy-link'), false);
+    equal($('#privacy-details').hasClass('disabled'), true);
+    $('#privacy-active').prop('checked', true).trigger('change');
+    equal(visible('#privacy-link'), true);
+    equal($('#privacy-details').hasClass('disabled'), false);
+
+    const rowOrder = () => $('#row-order tr').map(function () { return this.id; }).get().join(',');
+    const rowPosition = id => $(id).find('[data-runalyze-row-position]').val();
+    $('#row-a [data-runalyze-row-move=up]').trigger('click');
+    equal(rowOrder(), 'row-a,row-b');
+    $('#row-a [data-runalyze-row-move=down]').trigger('click');
+    equal(rowOrder(), 'row-b,row-a');
+    equal(rowPosition('#row-a'), '2');
+    equal(rowPosition('#row-b'), '1');
+    initialize();
+    $('#row-a [data-runalyze-row-move=up]').trigger('click');
+    equal(rowOrder(), 'row-a,row-b');
+    equal(rowPosition('#row-a'), '1');
+    equal(rowPosition('#row-b'), '2');
+    equal($('#other-order input').val(), '1');
+
+    for (const prefix of ['anova', 'trend_analysis']) {
+        $('#analysis-controls').html(
+            '<input id="' + prefix + '_dateFrom"><input id="' + prefix + '_dateTo">' +
+            '<select id="' + prefix + '_range" data-runalyze-range-from="#' + prefix + '_dateFrom" data-runalyze-range-to="#' + prefix + '_dateTo"><option value="01.01.2026-31.12.2026">Year</option></select>' +
+            '<select multiple class="chosen-select" id="' + prefix + '_sport" data-runalyze-type-target="#' + prefix + '_type"><option data-id="10" value="a" selected>Run</option><option data-id="20" value="b">Bike</option></select>' +
+            '<select multiple class="chosen-select" id="' + prefix + '_type"><option data-sportid="10" value="r" selected>Race</option><option data-sportid="20" value="b" selected>Tour</option></select>' +
+            '<span class="chosen-select-all" data-target="' + prefix + '_type">All</span>'
+        );
+        initialize();
+        const sport = $('#' + prefix + '_sport');
+        const type = $('#' + prefix + '_type');
+        equal(type.find('[value=b]').prop('disabled'), true);
+        equal(type.val().join(','), 'r');
+        sport.val(['b']).trigger('change');
+        equal(type.find('[value=r]').prop('disabled'), true);
+        equal(type.find('[value=b]').prop('disabled'), false);
+        $('#analysis-controls .chosen-select-all').trigger('click');
+        equal(type.val().join(','), 'b');
+        $('#' + prefix + '_range').trigger('change');
+        equal($('#' + prefix + '_dateFrom').val(), '01.01.2026');
+        equal($('#' + prefix + '_dateTo').val(), '31.12.2026');
+    }
+
+    $('#menu-link').trigger('click');
+    equal($('#headline').hasClass('menu-expanded'), true);
+    $('#menu-link').trigger('click');
+    equal($('#headline').hasClass('menu-expanded'), false);
+    $('.toggle').trigger('click');
+    equal(visible('#toggle-target'), false);
+    Runalyze.Feature.initToggle();
+    $('.toggle').trigger('click');
+    equal(visible('#toggle-target'), true);
+    $('.toolbar-opener').trigger('click');
+    equal($('#toolbar').hasClass('open'), true);
+
+    $('#toggle-active-splits').prop('checked', false).trigger('change');
+    equal(visible('#rest-lap'), false);
+    equal(visible('#active-lap'), true);
+    initialize();
+    $('#toggle-active-splits').prop('checked', true).trigger('change');
+    equal(visible('#rest-lap'), true);
+    $('#toggle-active-splits').replaceWith('<input id="toggle-active-splits" type="checkbox" checked data-runalyze-visibility-target="#rounds-info-window tr.unimportant">');
+    initialize();
+    $('#toggle-active-splits').prop('checked', false).trigger('change');
+    equal(visible('#rest-lap'), false);
+
+    $('#ajax-link').trigger('click');
+    equal(requests.length, 0);
+    allow = true;
+    $('#ajax-link').trigger('click');
+    equal(requests.length, 1);
+    equal(requests[0].target, 'statistics-inner');
+    equal(requests[0].url, '/statistics');
+    equal(requests[0].data, 'big');
+    equal(Runalyze.Statistics.currentUrl(), '/statistics');
+    $('#noop').trigger('click');
+    equal(requests.length, 1);
+
+    equal($('a.change').first().hasClass('triggered'), true);
+    $('a.change').last().trigger('click');
+    equal($('a.change').last().hasClass('triggered'), true);
+    equal(visible('#first-tab'), false);
+    equal(visible('#second-tab'), true);
+
+    $('.chosen-select-all').trigger('click');
+    equal($('#tags').val().join(','), '1,2');
+    $('.chosen-select-none').trigger('click');
+    equal($('#tags').val().length, 0);
+    equal($('#date-input').hasClass('has-a-datepicker'), true);
+    Runalyze.Feature.radialProgress($('#progress'), 0.25, 12.34);
+    equal($('#progress .inset').text(), '12.3');
+
+    $('#feature-form').trigger('submit');
+    equal(requests.length, 2);
+    equal(requests[1].target, 'ajax');
+    equal(requests[1].url, '/save');
+    equal(JSON.stringify(requests[1].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'submit', value: 'submit'}]));
+    equal(reloads, 1);
+    $('#feature-form').addClass('no-automatic-reload').trigger('submit');
+    equal(reloads, 1);
+    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row"><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
+    let privacyChanges = 0;
+    let deletions = 0;
+    Runalyze.Training.changePrivacyOfActivity = (id, settings) => {
+        equal(id, 42);
+        privacyChanges++;
+        settings.success();
+    };
+    Runalyze.Training.deleteActivity = (id, confirmation, settings) => {
+        equal(id, 42);
+        equal(confirmation, 'Delete?');
+        deletions++;
+        settings.success();
+    };
+    initialize();
+    $('#search').trigger('submit');
+    equal(requests.at(-1).target, 'searchResult');
+    equal(requests.at(-1).url, '/search?pager=true');
+    const beforePrivacy = requests.length;
+    $('#privacy-action').trigger('click');
+    equal(privacyChanges, 1);
+    equal(requests.length, beforePrivacy + 1);
+    $('#delete-action').trigger('click');
+    equal(deletions, 1);
+    equal($('#search-row').length, 0);
+    $('#search input[type=checkbox]').prop('checked', true);
+    $('#search').trigger('submit');
+    equal(requests.at(-1).target, 'ajax');
+    equal(requests.at(-1).url, '/search');
+    equal(reloads, 1);
+
+    $('#ajax').html('<form class="ajax" id="tool" action="/tool"><input type="submit"></form><div id="pluginTool"></div>');
+    initialize();
+    $('#tool').trigger('submit');
+    equal(requests.at(-1).target, 'pluginTool');
+    equal(requests.at(-1).url, '/tool');
+    equal(reloads, 2);
+
+    $('#calendar-link').trigger('click');
+    equal(visible('#data-browser-calendar'), true);
+    const pickerId = $('#widget-calendar').data('datepickerId');
+    equal(typeof pickerId, 'string');
+    $('#calendar-link').trigger('click');
+    equal(visible('#data-browser-calendar'), false);
+    initialize();
+    $('#calendar-link').trigger('click');
+    equal($('#widget-calendar').data('datepickerId'), pickerId);
+    const beforeCalendar = requests.length;
+    $('#calendar-submit').trigger('click');
+    equal(requests.length, beforeCalendar + 1);
+    equal(requests.at(-1).target, 'data-browser-inner');
+    equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + calendarStart / 1000 + '&end=' + calendarEnd / 1000);
+    document.getElementById('result').textContent = 'passed';
+} catch (error) {
+    document.getElementById('result').textContent = error.stack || String(error);
+}
+"""
+
+
+def run(browser, mode):
+    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    tags = ""
+    if mode == "vite":
+        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        tags = "".join(
+            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+            for path in manifest["entryPoints"]["app"]["js"]
+        )
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        page = directory / "feature.html"
+        page.write_text(
+            FIXTURE + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
+            + """<script>
+window.featureHookRegistrations = 0;
+document.getElementById('legacy-bundle').addEventListener('load', () => {
+    const addLoadHook = Runalyze.addLoadHook;
+    Runalyze.addLoadHook = function (key, hook) {
+        if (key === 'init-feature') window.featureHookRegistrations++;
+        return addLoadHook.call(this, key, hook);
+    };
+});
+</script>""" + tags
+            + "<script>document.addEventListener('DOMContentLoaded', () => {"
+            + "const mode = " + json.dumps(mode) + ";" + CHECKS + "});</script>",
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+             "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        if '<pre id="result">passed</pre>' not in completed.stdout:
+            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+
+
+if __name__ == "__main__":
+    for mode in ("legacy", "vite"):
+        run(sys.argv[1], mode)
+    print("Feature passed in Chromium in both modes.")

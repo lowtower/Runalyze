@@ -111,7 +111,6 @@ final class RouteSmokeTest extends WebTestCase
         yield ['activity-new_post', '/activity/new', 'POST', 302, false];
         yield ['activity-edit', '/activity/{id}/edit', 'GET', 302, true];
         yield ['multi-editor', '/activity/multi-editor', 'GET', 302, true];
-        yield ['activity-delete', '/activity/{id}/delete', 'GET', 302, true];
         yield ['activity-elevation-correction', '/activity/{id}/elevation-correction', 'GET', 302, true];
         yield ['runalyze_core_activity_export_exporterexport', '/activity/{id}/export/social/{typeid}', 'GET', 302, true];
         yield ['runalyze_core_activity_export_fileexport', '/activity/{id}/export/file/{typeid}', 'GET', 302, true];
@@ -127,7 +126,6 @@ final class RouteSmokeTest extends WebTestCase
         yield ['databrowser', '/databrowser', 'GET', 302, false];
         yield ['runalyze_core_call_savepng', '/call/savePng.php', 'POST', 302, true];
         yield ['settings', '/settings', 'GET', 302, true];
-        yield ['runalyze_core_call_ajaxchanceconfig', '/call/ajax.change.Config.php', 'GET', 302, false];
         yield ['my-search', '/my/search', 'GET', 302, true];
         yield ['my-search_post', '/my/search', 'POST', 302, true];
         yield ['runalyze_core_call_windowsplotsumdata', '/call/window.plotSumData.php', 'GET', 302, false];
@@ -149,15 +147,10 @@ final class RouteSmokeTest extends WebTestCase
         yield ['install', '/install', 'GET', 404, false];
         yield ['install_start', '/install/start', 'GET', 302, false];
         yield ['install_finish', '/install/finish', 'GET', 302, false];
-        yield ['internal-activity-matcher', '/_internal/activity/matcher', 'GET', 302, true];
         yield ['internal-data-race-results-all', '/_internal/data/race-results/all', 'GET', 302, true];
-        yield ['internal-notifications-read-all', '/_internal/notifications/read/all', 'GET', 302, true];
-        yield ['internal-notifications-read', '/_internal/notifications/read/{id}', 'GET', 302, true];
+        // Notification write routes require CSRF tokens and are covered by NotificationsControllerTest.
         yield ['internal-notifications-list', '/_internal/notifications', 'GET', 302, true];
         yield ['internal-sport-panel', '/_internal/panel/sport', 'GET', 302, true];
-        yield ['internal-plugin-toggle', '/_internal/plugin/toggle/{id}', 'GET', 302, true];
-        yield ['internal-plugin-move-up', '/_internal/plugin/move/{id}/up', 'GET', 302, true];
-        yield ['internal-plugin-move-down', '/_internal/plugin/move/{id}/down', 'GET', 302, true];
         yield ['internal-plugin-all-panels', '/_internal/plugin/all-panels', 'GET', 302, true];
         yield ['internal-service-weather', '/_internal/service/weather', 'GET', 302, true];
         yield ['internal-activity-upload', '/_internal/upload', 'GET', 302, true];

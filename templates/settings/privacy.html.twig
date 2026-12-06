@@ -44,19 +44,4 @@
         {{ form_end(form) }}
     </div>
 </div>
-
-<script>
-(function($){
-    var $details = $("#athlete-page-details");
-    var $detailsBox = $("#privacy_AthletePageActive");
-    var $link = $("#athlete-page-link");
-    var updateView = function(){
-        $details.toggleClass('disabled', !$detailsBox.prop('checked'));
-        $link.toggle($detailsBox.prop('checked'));
-    };
-
-    $detailsBox.on('change', updateView);
-    updateView();
-})(jQuery);
-</script>
 {% endblock %}
