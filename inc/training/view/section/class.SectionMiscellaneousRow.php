@@ -10,6 +10,9 @@ use Runalyze\Activity\Duration;
 use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
+use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Factory;
 use Runalyze\Model\Trackdata;
@@ -17,6 +20,7 @@ use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\View;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
+use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 /**
  * Row: Miscellaneous
@@ -61,8 +65,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::TEMPERATURE)) {
-            $Plot = new Activity\Plot\Temperature($this->Context);
-            $this->addRightContent('temperature', __('Temperature plot'), $Plot);
+            $this->addRightContent('temperature', __('Temperature plot'), $this->temperatureChart());
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::PERFORMANCE_CONDITION)) {
@@ -82,6 +85,30 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             $Table = new TablePauses($this->Context);
             $this->addRightContent('pauses', __('Pausen'), $Table->templateData());
         }
+    }
+
+    private function temperatureChart(): ActivityChart
+    {
+        $trackdata = $this->Context->trackdata();
+        $routeDistance = null;
+
+        if ($this->Context->hasRoute()
+            && ! $this->Context->hideMap()
+            && $this->Context->route()->hasPositionData()
+            && $this->Context->route()->num() === $trackdata->num()
+            && $trackdata->has(Trackdata\Entity::TIME)
+            && $trackdata->has(Trackdata\Entity::DISTANCE)) {
+            $routeDistance = new DataCollector($trackdata, Trackdata\Entity::DISTANCE);
+        }
+
+        return new TemperatureChartFactory()->create(
+            $this->Context->activity()->id(),
+            new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE),
+            Configuration::General()->temperatureUnit(),
+            Configuration::General()->distanceUnitSystem(),
+            Configuration::ActivityView()->smoothCurves(),
+            $routeDistance
+        );
     }
 
     protected function setBoxedValues()

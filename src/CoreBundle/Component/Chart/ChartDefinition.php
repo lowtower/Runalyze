@@ -12,7 +12,7 @@ final readonly class ChartDefinition
     /**
      * @param array<string, mixed> $xAxis
      * @param list<array<string, mixed>> $yAxes
-     * @param list<array{name: string, data: list<array{int|float, int|float|null}>, type?: string, axis?: int, color?: string, visible?: bool, showPoints?: bool, symbolSize?: int|float, step?: bool, stack?: string, target?: int|float, fillOpacity?: float, annotations?: list<array{x: int|float, y: int|float, text: string, offsetX?: int|float, offsetY?: int|float}>, markings?: list<array{axis: string, from: int|float, to?: int|float, color?: string}>}> $series
+     * @param list<array{name: string, data: list<array{int|float, int|float|null}>, type?: string, axis?: int, color?: string, visible?: bool, showPoints?: bool, symbolSize?: int|float, smooth?: bool, step?: bool, stack?: string, target?: int|float, fillOpacity?: float, annotations?: list<array{x: int|float, y: int|float, text: string, offsetX?: int|float, offsetY?: int|float}>, markings?: list<array{axis: string, from: int|float, to?: int|float, color?: string}>}> $series
      * @param array{activityId: int, mode: 'time'|'distance', distanceByTime?: list<array{int|float, int|float|null}>}|null $route
      * @throws InvalidArgumentException
      */

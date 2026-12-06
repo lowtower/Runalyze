@@ -234,3 +234,17 @@ test('keeps duplicate Poincare x coordinates in scatter data with named axes', (
     assert.equal(options.series[0].symbolSize, 3);
     assert.equal(options.brush, undefined);
 });
+
+test('enables monotonic line smoothing only when requested', () => {
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{}],
+        series: [
+            { name: 'Temperature', smooth: true, data: [[0, 10], [1, null], [2, 12]] },
+            { name: 'Raw', data: [[0, 10], [1, 11], [2, 12]] }
+        ]
+    });
+    assert.equal(options.series[0].smooth, 0.3);
+    assert.equal(options.series[0].smoothMonotone, 'x');
+    assert.equal(options.series[0].connectNulls, false);
+    assert.equal(options.series[1].smooth, undefined);
+});
