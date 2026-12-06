@@ -47,6 +47,7 @@ final class ChartUnitFormatterTest extends TestCase
             'unit' => 'bpm',
         ], ChartUnitFormatter::forConvertedValue(new Simple('bpm')));
     }
+
     /**
      * @return iterable<string, array{UnitInterface, string, float}>
      */

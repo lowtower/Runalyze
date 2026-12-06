@@ -33,6 +33,7 @@ final class ChartUnitFormatter
             ] : []),
         ];
     }
+
     /**
      * @return array{kind: string, unit: string, decimals?: int, conversion: 'factor'|'dividend', multiplier: float}
      * @throws InvalidArgumentException
