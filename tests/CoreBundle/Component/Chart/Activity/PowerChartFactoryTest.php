@@ -15,6 +15,7 @@ use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
+use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 #[Group('default')]
 final class PowerChartFactoryTest extends TestCase
@@ -129,7 +130,7 @@ final class PowerChartFactoryTest extends TestCase
         $data = new TrackChartData();
         $collector = $data->elevation($this->context($this->trackdata(), $route), true);
 
-        $this->assertNotNull($collector);
+        $this->assertInstanceOf(DataCollector::class, $collector);
         $this->assertSame([[10000, 15.0], [20000, 30.0], [30000, 40.0]], $data->points($collector));
     }
 
