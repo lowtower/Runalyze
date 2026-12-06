@@ -316,3 +316,35 @@ test('explicit pace ticks are transformed into speed coordinates without changin
     assert.equal(summarizeChartRange(spec, 0, 1)[0].formatted, '7:30');
     assert.deepEqual(spec.series[0].data, [[0, 300000], [1, 600000]]);
 });
+
+test('lower-is-better and balance scatter thresholds preserve strict legacy boundaries', () => {
+    const cases = [
+        {
+            values: [306, 305, 273, 272, 241, 240, 209, 208, 207, null],
+            thresholds: [305, 272, 240, 208],
+            colors: ['#E74C3C', '#E67E22', '#27AE60', '#2980B9'],
+            fallback: '#8E44AD',
+            expected: ['#E74C3C', '#E67E22', '#E67E22', '#27AE60', '#27AE60', '#2980B9', '#2980B9', '#8E44AD', '#8E44AD', null]
+        },
+        {
+            values: [52.3, 52.2, 50.8, 50.7, 49.3, 49.2, 47.8, 47.7, null],
+            thresholds: [52.2, 50.7, 49.2, 47.7],
+            colors: ['#E74C3C', '#E67E22', '#27AE60', '#E67E22'],
+            fallback: '#E74C3C',
+            expected: ['#E74C3C', '#E67E22', '#E67E22', '#27AE60', '#27AE60', '#E67E22', '#E67E22', '#E74C3C', null]
+        }
+    ];
+    for (const { values, thresholds, colors, fallback, expected } of cases) {
+        const data = values.map((value, index) => [index, value]);
+        const series = buildChartOptions({
+            xAxis: {}, yAxes: [{}],
+            series: [{
+                name: 'Running dynamics', type: 'scatter', data,
+                pointColorThresholds: thresholds.map((above, index) => ({ above, color: colors[index] })),
+                pointColorFallback: fallback
+            }]
+        }).series[0];
+        assert.deepEqual(series.data.map(point => point.itemStyle?.color ?? null), expected);
+        assert.deepEqual(series.data.map(point => point.value ?? point), data);
+    }
+});
