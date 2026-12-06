@@ -62,7 +62,6 @@ const jsFiles = [
   'public/vendor/d3-tip/index.js',
   'npm:d3-scale-chromatic',
   'module:assets/legacy/d3-charts.js',
-  'npm:d3-svg-annotation',
   'public/vendor/fontIconPicker/jquery.fonticonpicker.js',
   'public/vendor/moment/moment.js',
   'public/vendor/moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js',
@@ -99,9 +98,6 @@ function resolveFile(file) {
   if (file.startsWith('npm:')) {
     const pkg = file.slice(4);
     const root = packageRoot(pkg);
-    if (pkg === 'd3-svg-annotation') {
-      return path.join(root, 'd3-annotation.js');
-    }
     // d3 packages (v3+) expose their entry point as ESM; the classic-script
     // bundle needs the UMD dist build instead (assigns to window.d3).
     // Use the full jQuery distribution, as in the original legacy bundle.

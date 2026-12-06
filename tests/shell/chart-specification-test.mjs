@@ -5,6 +5,7 @@ import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/ch
 import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
 import regression from '../../public/vendor/regression-js/build/regression.min.js';
+import { bestResultAnnotationLayout } from '../../assets/modules/charts/race-performance-annotation.mjs';
 import { createD3Plot } from '../../assets/modules/charts/d3-plot.mjs';
 import { calculateClimbScore } from '../../assets/modules/charts/climb-score.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
@@ -485,6 +486,17 @@ test('trend analysis handles empty, constant, undersampled and singular data wit
     const singular = createTrendSpecification(values, range, {}, trendLabels, () => ({ equation: [NaN, 0, 0, 0, 0] }));
     assert.equal(singular.series.length, 1);
     assert.throws(() => createTrendSpecification(values, { from: 60, to: 0 }, {}, trendLabels, regression), RangeError);
+});
+
+test('best result annotation places labels toward the plot center and away from the top edge', () => {
+    assert.deepEqual(bestResultAnnotationLayout(100, 40, 800), {
+        dx: 0.1, dy: 30, anchor: 'start', textX: 4.1, titleY: 42, labelY: 56
+    });
+    assert.deepEqual(bestResultAnnotationLayout(600, 160, 800), {
+        dx: -0.1, dy: -30, anchor: 'end', textX: -4.1, titleY: -46, labelY: -32
+    });
+    assert.equal(bestResultAnnotationLayout(400, 65, 800).anchor, 'end');
+    assert.equal(bestResultAnnotationLayout(400, 65, 800).dy, -30);
 });
 
 test('D3 plot configuration is independent for each plot', () => {

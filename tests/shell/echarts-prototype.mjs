@@ -1,3 +1,4 @@
+import { drawBestResultAnnotation } from '../../assets/modules/charts/race-performance-annotation.mjs';
 import { createChart } from '../../assets/modules/charts/renderer.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { connectChartControls, downloadChart } from '../../assets/modules/charts/controls.mjs';
@@ -619,6 +620,36 @@ function checkClimbProfile() {
 }
 
 
+function checkNativeAnnotation() {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '800');
+    svg.setAttribute('height', '400');
+    document.body.append(svg);
+    try {
+        for (const [x, y, dx, dy, title] of [
+            [100, 40, 0.1, 30, 'Best result: 85.0%'],
+            [600, 160, -0.1, -30, 'Best result: 55.2']
+        ]) {
+            const group = drawBestResultAnnotation(svg, { x, y, width: 800, title, label: '10 km: 40:00' });
+            equal(group.querySelector('.annotation').getAttribute('transform'), 'translate(' + x + ',' + y + ')');
+            equal(group.querySelector('.annotation-subject path').getAttribute('d'), 'M' + (-x) + ',0L' + (800 - x) + ',0');
+            equal(group.querySelector('.annotation-connector path').getAttribute('d'), 'M0,0L' + dx + ',' + dy);
+            equal(group.querySelector('.annotation-note-title').textContent, title);
+            equal(group.querySelector('.annotation-note-label').textContent, '10 km: 40:00');
+            assert(group.querySelector('.connector-dot'), 'Missing connector dot');
+            equal(group.getAttribute('pointer-events'), 'none');
+            const note = group.querySelector('.annotation-note');
+            equal(note.getAttribute('text-anchor'), dx > 0 ? 'start' : 'end');
+            const bounds = note.getBBox();
+            assert(x + bounds.x >= 0 && x + bounds.x + bounds.width <= 800, 'Annotation clipped horizontally');
+            assert(y + bounds.y >= 0 && y + bounds.y + bounds.height <= 400, 'Annotation clipped vertically');
+            group.remove();
+        }
+    } finally {
+        svg.remove();
+    }
+}
+
 function checkRacePerformance() {
     const element = document.createElement('div');
     element.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
@@ -638,6 +669,8 @@ function checkRacePerformance() {
         const plot = element.querySelector('[data-runalyze-race-plot]');
         assert(plot.querySelector('svg'), 'Missing race SVG');
         equal(plot.querySelectorAll('.race circle').length, 4);
+        equal(plot.querySelector('.annotation-note-title').textContent, 'Best result: 75.0%');
+        equal(plot.querySelectorAll('.annotation-group').length, 1);
         const first = plot.querySelector('.race.pb-main-distances circle');
         const last = plot.querySelector('.race.pb-main-distances circle:last-child');
         const middle = plot.querySelectorAll('.race.pb-main-distances circle')[1];
@@ -655,9 +688,12 @@ function checkRacePerformance() {
         switchMode();
         equal(plot.querySelectorAll('.race circle').length, 2);
         equal(plot.querySelectorAll('.age-standards circle').length, 2);
+        equal(plot.querySelector('.annotation-note-title').textContent, 'Best result: 42.0');
+        equal(plot.querySelectorAll('.annotation-group').length, 1);
         switchMode();
         equal(plot.querySelectorAll('.race circle').length, 3);
         equal(plot.querySelectorAll('.age-standards circle').length, 3);
+        equal(plot.querySelectorAll('.annotation-group').length, 0);
         const point = plot.querySelector('.race circle');
         point.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         assert(point.classList.contains('clicked'), 'Race result was not pinned');
@@ -674,6 +710,8 @@ try {
     equal(typeof window.jQuery.plot, 'undefined');
     equal(typeof window.Runalyze.createFlot, 'undefined');
     equal(typeof window.d3.runalyzeplot, 'undefined');
+    equal(typeof window.d3.annotation, 'undefined');
+    checkNativeAnnotation();
     checkRacePerformance();
     checkAnalysisCharts();
     checkCompositePaceChart();

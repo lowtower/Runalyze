@@ -1,4 +1,5 @@
 /*global Runalyze, d3, $*/
+import { drawBestResultAnnotation } from '../../modules/charts/race-performance-annotation.mjs';
 import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
 import { prepareRaceResults, bestRacePerDistance, prepareAgeStandards, filterRaceResults, closestRaceDistance } from '../../modules/charts/race-performance-data.mjs';
 
@@ -150,31 +151,13 @@ export function renderRacePerformance(root, raceData, options) {
                 var bestResult = d.filter(function(d) { return (isAgeGrade ? d.ageGrade : d.vo2maxByTime) == bestValue; })[0];
 
                 if (bestResult) {
-                    var makeAnnotations = d3.annotation()
-                        .type(d3.annotationXYThreshold)
-                        .accessors({
-                            x: plot.xMap,
-                            y: plot.yMap
-                        })
-                        .annotations([
-                            {
-                                connector: {lineType: "vertical", end: "dot"},
-                                data: bestResult,
-                                note: {
-                                    label: distanceToString(bestResult.distance) + ": " + secondsToString(bestResult.duration),
-                                    title: "Best result: " + (isAgeGrade ? (100 * bestValue).toFixed(1) + "%" : bestValue.toFixed(1))
-                                },
-                                dy: plot.yMap(bestResult) < 65 ? 30 : -30,
-                                dx: plot.xMap(bestResult) < plot.xScale.range()[1] / 2 ? 0.1 : -0.1,
-                                subject: {
-                                    x1: plot.xScale(0.9 * d3.min(d, plot.xValue)),
-                                    x2: plot.xScale(1.1 * d3.max(d, plot.xValue))
-                                },
-                                color: "#328593"
-                            }
-                        ]);
-
-                    plot.plotArea().append("g").attr("class", "annotation-group").call(makeAnnotations);
+                    drawBestResultAnnotation(plot.plotArea().node(), {
+                        x: plot.xMap(bestResult),
+                        y: plot.yMap(bestResult),
+                        width: plot.width(),
+                        title: "Best result: " + (isAgeGrade ? (100 * bestValue).toFixed(1) + "%" : bestValue.toFixed(1)),
+                        label: distanceToString(bestResult.distance) + ": " + secondsToString(bestResult.duration)
+                    });
 
                     // TODO: it'd be great to see the "potential" for each distance, i.e. what's the time at the 'best result'-line?
                 }
