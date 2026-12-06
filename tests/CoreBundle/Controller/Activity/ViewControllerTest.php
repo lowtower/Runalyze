@@ -11,7 +11,9 @@ use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -601,6 +603,38 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             (string) $this->Client->getResponse()
                 ->getContent()
         );
+    }
+
+    public function testElevationInfoRendersDeclarativeAlgorithmComparison(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account);
+        $route = new Route()
+            ->setAccount($this->Account)
+            ->setDistance(2.0)
+            ->setElevationsOriginal([10, 20, 30])
+            ->setElevationsCorrected([100, 120, 140]);
+        $trackdata = new Trackdata()
+            ->setTime([0, 900, 1800])
+            ->setDistance([0, 1, 2]);
+        $activity->setRoute($route)->setDistance(2.0);
+        $activity->setTrackdata($trackdata);
+        $manager = $this->getEntityManager();
+        $manager->persist($route);
+        $manager->persist($trackdata);
+        $manager->flush();
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->request('GET', '/activity/' . $activity->getId() . '/elevation-info');
+
+        $this->assertStatusCode(200, $this->Client);
+        $html = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('id="elevation-algorithms_' . $activity->getId() . '"', $html);
+        $this->assertStringContainsString('data-runalyze-chart=', $html);
+        $this->assertStringNotContainsString('RunalyzePlot.preparePlot', $html);
+        $this->assertSame(1, preg_match('/data-runalyze-chart="([^"]*)"/', $html, $matches));
+        $spec = json_decode(html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertCount(4, $spec['series']);
+        $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
     }
 
     public function testElevationInfoActionWithUseCalculatedValueReturns404ForAnUnknownId(): void

@@ -6,10 +6,12 @@ namespace Runalyze\View\Activity\Plot;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
 
 final class LapsTest extends TestCase
@@ -42,6 +44,93 @@ final class LapsTest extends TestCase
         $this->assertStringContainsString('"y":' . $computedAverage . ',"text":' . json_encode(__('avg:') . ' ' . $label), $computed);
         $this->assertStringContainsString($axisFormat, $manual);
         $this->assertStringContainsString($axisFormat, $computed);
+
+        $factory = new LapChartFactory();
+        $distanceUnit = new DistanceUnitSystem();
+        $manualChart = $factory->createManual($context, $distanceUnit, false)->templateData();
+        $computedChart = $factory->createComputed($context, $distanceUnit, false)->templateData();
+        $manualSpec = json_decode($manualChart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $computedSpec = json_decode($computedChart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame(['1.2 km'], $manualSpec['xAxis']['categories']);
+        $this->assertSame(['1', '2'], $computedSpec['xAxis']['categories']);
+        $this->assertSame('category', $manualSpec['xAxis']['type']);
+        $this->assertSame('bar', $computedSpec['series'][0]['type']);
+        $this->assertSame([[0, (float) $barValue]], $manualSpec['series'][0]['data']);
+        $this->assertSame([[0, (float) $barValue], [1, (float) $barValue]], $computedSpec['series'][0]['data']);
+        $this->assertEqualsWithDelta($target, $manualSpec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta($manualAverage, $manualSpec['series'][0]['markings'][1]['from'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta($computedAverage, $computedSpec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+        $this->assertSame(__('avg:') . ' ' . $label, $manualSpec['series'][0]['annotations'][0]['text']);
+        $this->assertSame(__('avg:') . ' ' . $label, $computedSpec['series'][0]['annotations'][0]['text']);
+        $this->assertArrayNotHasKey('selection', $computedSpec);
+        $this->assertGreaterThan($manualSpec['yAxes'][0]['min'], $manualSpec['yAxes'][0]['max']);
+
+        if ($unit === PaceEnum::SECONDS_PER_MILE) {
+            $this->assertSame('duration', $manualSpec['yAxes'][0]['formatter']['kind']);
+        } else {
+            $this->assertSame('km/h', $manualSpec['yAxes'][0]['formatter']['unit']);
+        }
+    }
+
+    public function testManualChartFiltersRestLapsAndKeepsUnweightedAverage(): void
+    {
+        $context = $this->createStub(Context::class);
+        $context->method('activity')->willReturn(new Activity([
+            Activity::SPLITS => '1|5:00-R0.2|2:00-2|12:00',
+            Activity::TITLE => 'Run in 5:00',
+        ]));
+        $context->method('sport')->willReturn(new Sport([
+            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+        ]));
+
+        $chart = new LapChartFactory()->createManual($context, new DistanceUnitSystem(), true)->templateData();
+        $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame(['1 km', '2 km'], $spec['xAxis']['categories']);
+        $this->assertSame([[0, 300000.0], [1, 360000.0]], $spec['series'][0]['data']);
+        $this->assertSame(0, $spec['yAxes'][0]['min']);
+        $this->assertEqualsWithDelta(330000, $spec['series'][0]['markings'][1]['from'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testComputedChartRetainsPartialFinalLap(): void
+    {
+        $context = $this->createStub(Context::class);
+        $context->method('activity')->willReturn(new Activity([
+            Activity::DISTANCE => 2.5,
+            Activity::TIME_IN_SECONDS => 750,
+        ]));
+        $context->method('sport')->willReturn(new Sport([
+            Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+        ]));
+        $context->method('trackdata')->willReturn(new Trackdata([
+            Trackdata::TIME => [0, 300, 600, 750],
+            Trackdata::DISTANCE => [0, 1, 2, 2.5],
+        ]));
+
+        $chart = new LapChartFactory()->createComputed($context, new DistanceUnitSystem(), false)->templateData();
+        $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame(['1', '2', '3'], $spec['xAxis']['categories']);
+        $this->assertSame([[0, 300000.0], [1, 300000.0], [2, 300000.0]], $spec['series'][0]['data']);
+        $this->assertGreaterThan($spec['yAxes'][0]['min'], $spec['yAxes'][0]['max']);
+    }
+
+    public function testMissingLapDataProducesSpecificErrors(): void
+    {
+        $context = $this->createStub(Context::class);
+        $context->method('activity')->willReturn(new Activity());
+        $context->method('trackdata')->willReturn(new Trackdata());
+        $factory = new LapChartFactory();
+        $unit = new DistanceUnitSystem();
+
+        $manual = $factory->createManual($context, $unit, false)->templateData();
+        $computed = $factory->createComputed($context, $unit, false)->templateData();
+
+        $this->assertNull($manual['chart']);
+        $this->assertNull($computed['chart']);
+        $this->assertSame('There are no manual laps.', $manual['error']);
+        $this->assertSame("No GPS-data available. Can't compute laps.", $computed['error']);
     }
 
     /**
