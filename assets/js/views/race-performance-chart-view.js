@@ -1,7 +1,8 @@
 /*global Runalyze, d3, $*/
+import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
 import { prepareRaceResults, bestRacePerDistance, prepareAgeStandards, filterRaceResults, closestRaceDistance } from '../../modules/charts/race-performance-data.mjs';
 
-Runalyze.RacePerformanceChartView = function (root, raceData, options) {
+export function renderRacePerformance(root, raceData, options) {
     const $root = $(root);
     const $plot = $root.find('[data-runalyze-race-plot]');
     const gui = {
@@ -44,7 +45,7 @@ Runalyze.RacePerformanceChartView = function (root, raceData, options) {
         let visibleRaces = [];
         let currentRaceFixed = false;
         let currentHoverRace = false;
-        var plot = d3.runalyzeplot(allRaces);
+        var plot = createD3Plot(d3, allRaces);
         plot.margin({left: 70});
         plot.size(800, 400);
         plot.xValue = function(d) { return d.distance; };
@@ -301,4 +302,4 @@ Runalyze.RacePerformanceChartView = function (root, raceData, options) {
     } finally {
         $plot.removeClass('loading');
     }
-};
+}

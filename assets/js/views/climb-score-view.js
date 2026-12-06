@@ -1,9 +1,10 @@
 import { radialProgress } from '../../modules/feature-widgets.mjs';
 import { secondsToString } from '../../modules/common.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../modules/charts/climb-profile.mjs';
+import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
 import { calculateClimbScore } from '../../modules/charts/climb-score.mjs';
 
-window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage, root = document) {
+export function renderClimbScore(stream, unitSystem, errorMessage, root = document) {
     const $root = $(root);
     var $plot = $root.find('[id="hill-score-elevation-plot"]');
     const showError = element => {
@@ -84,7 +85,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage, roo
                             const segments = climbProfileSegments(
                                 untransformedData.slice(climb.indexStart, climb.indexEnd + 1), climbData);
 
-                            var climbPlot = d3.runalyzeplot(climbData).size(690, 200);
+                            var climbPlot = createD3Plot(d3, climbData).size(690, 200);
                             climbPlot.yValue = function(d) { return d[1]; };
 
                             var yDomainClimb = [d3.min(climbData, climbPlot.yValue), d3.max(climbData, climbPlot.yValue)],
@@ -134,7 +135,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage, roo
     }
 
     try {
-        var plot = d3.runalyzeplot(data).size(690, 200);
+        var plot = createD3Plot(d3, data).size(690, 200);
         plot.yValue = function(d) { return d[1]; };
 
         var yDomain = [d3.min(data, plot.yValue), d3.max(data, plot.yValue)];
@@ -181,4 +182,4 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage, roo
     } finally {
         $plot.removeClass('loading');
     }
-};
+}

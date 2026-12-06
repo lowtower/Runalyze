@@ -5,6 +5,7 @@ import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/ch
 import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
 import regression from '../../public/vendor/regression-js/build/regression.min.js';
+import { createD3Plot } from '../../assets/modules/charts/d3-plot.mjs';
 import { calculateClimbScore } from '../../assets/modules/charts/climb-score.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
 import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
@@ -484,6 +485,20 @@ test('trend analysis handles empty, constant, undersampled and singular data wit
     const singular = createTrendSpecification(values, range, {}, trendLabels, () => ({ equation: [NaN, 0, 0, 0, 0] }));
     assert.equal(singular.series.length, 1);
     assert.throws(() => createTrendSpecification(values, { from: 60, to: 0 }, {}, trendLabels, regression), RangeError);
+});
+
+test('D3 plot configuration is independent for each plot', () => {
+    const first = createD3Plot({}, []);
+    const second = createD3Plot({}, []);
+    assert.deepEqual(first.size(), [690, 200]);
+    assert.equal(first.margin({ left: 70 }), first);
+    assert.equal(first.size(800, 400), first);
+    assert.deepEqual(first.size(), [720, 400]);
+    assert.equal(first.width(500), first);
+    assert.equal(first.height(300), first);
+    assert.deepEqual(first.size(), [420, 300]);
+    assert.deepEqual(second.size(), [690, 200]);
+    assert.equal(second.margin().left, 50);
 });
 
 test('climb scoring preserves rightmost indices for repeated distances and all score variants', () => {

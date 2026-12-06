@@ -603,6 +603,14 @@ function checkClimbProfile() {
         window.jQuery(row).trigger('click');
         assert(element.querySelector('tr.climb-profile svg'), 'Missing expanded climb profile');
         assert(element.querySelector('tr.climb-profile svg path.area'), 'Missing colored gradient segment');
+        const clips = [...document.querySelectorAll('svg clipPath[id^="clip-runalyze-d3-"]')];
+        assert(clips.length >= 3, 'Expected race, climb and detail plot clip paths');
+        const ids = clips.map(clip => clip.id);
+        equal(new Set(ids).size, ids.length);
+        for (const clip of clips) {
+            const svg = clip.closest('svg');
+            equal(svg.querySelectorAll('[clip-path="url(#' + clip.id + ')"]').length, 2);
+        }
         window.jQuery(row).trigger('click');
         assert(!element.querySelector('#hill-score-elevation-plot svg .climb.clicked'), 'Climb selection did not close');
     } finally {
@@ -655,6 +663,7 @@ function checkRacePerformance() {
         assert(point.classList.contains('clicked'), 'Race result was not pinned');
         plot.querySelector('svg').querySelector('g').dispatchEvent(new MouseEvent('click', { bubbles: true }));
         assert(!point.classList.contains('clicked'), 'Pinned result was not cleared');
+        checkClimbProfile();
     } finally {
         element.remove();
     }
@@ -664,8 +673,8 @@ try {
     equal(typeof window.RunalyzePlot, 'undefined');
     equal(typeof window.jQuery.plot, 'undefined');
     equal(typeof window.Runalyze.createFlot, 'undefined');
+    equal(typeof window.d3.runalyzeplot, 'undefined');
     checkRacePerformance();
-    checkClimbProfile();
     checkAnalysisCharts();
     checkCompositePaceChart();
     checkExplicitPaceTicks();
