@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Configuration;
 use Runalyze\Model\Activity\Entity as Activity;
@@ -132,6 +133,50 @@ final class PowerChartFactoryTest extends TestCase
 
         $this->assertInstanceOf(DataCollector::class, $collector);
         $this->assertSame([[10000, 15.0], [20000, 30.0], [30000, 40.0]], $data->points($collector));
+    }
+
+    public function testStandaloneTerrainChartSharesPowerElevationScalingAndShowsGradient(): void
+    {
+        $context = $this->context($this->trackdata(), new Route([
+            Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
+            Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
+        ]));
+        $unit = new DistanceUnitSystem();
+        $chart = new TerrainChartFactory()->create($context, $unit, true);
+        $terrain = $this->specification($chart);
+        $power = $this->specification(new PowerChartFactory()->create($context, $unit, true));
+
+        $this->assertSame('elevation_42', $chart->templateData()['css_id']);
+        $this->assertSame(['Elevation', 'Gradient'], array_column($terrain['series'], 'name'));
+        $this->assertSame($power['series'][0]['data'], $terrain['series'][0]['data']);
+        $this->assertSame($power['yAxes'][0], $terrain['yAxes'][0]);
+        $this->assertSame($power['series'][1]['data'], $terrain['series'][1]['data']);
+        $this->assertArrayNotHasKey('auxiliary', $terrain['series'][1]);
+        $this->assertSame('right', $terrain['yAxes'][1]['position']);
+        $this->assertTrue($terrain['series'][1]['smooth']);
+        $this->assertTrue($terrain['selection']);
+    }
+
+    public function testFlatElevationHasNonzeroAxisRangeAndNoGradientWithoutDistance(): void
+    {
+        $context = $this->context(new Trackdata([
+            Trackdata::TIME => [0, 10, 20],
+        ]), new Route([
+            Route::ELEVATIONS_ORIGINAL => [100, 100, 100],
+        ]));
+        $spec = $this->specification(new TerrainChartFactory()->create($context, new DistanceUnitSystem(), false));
+
+        $this->assertSame(['Elevation'], array_column($spec['series'], 'name'));
+        $this->assertLessThan(100.0, $spec['yAxes'][0]['min']);
+        $this->assertGreaterThan(100.0, $spec['yAxes'][0]['max']);
+        $this->assertSame([[10000, 100.0], [20000, 100.0]], $spec['series'][0]['data']);
+    }
+
+    public function testTerrainWithoutRouteDoesNotProduceAChart(): void
+    {
+        $chart = new TerrainChartFactory()->create($this->context($this->trackdata()), new DistanceUnitSystem(), false);
+
+        $this->assertNull($chart->templateData()['chart']);
     }
 
     public function testMissingPowerDoesNotProduceAChart(): void
