@@ -328,6 +328,67 @@ final class TrainingViewTest extends DatabaseTestCase
         }
     }
 
+    public function testTrainingViewUsesDeclarativeSwimmingChartsWithCalculatedSwolf(): void
+    {
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `s` = ?, `swolf` = ? WHERE `id` = ?')
+            ->execute([0.1, 92, 49, self::TRAINING_ID]);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`) VALUES (?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '20|42|66|92']);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'swimdata` (`activityid`, `accountid`, `stroke`, `stroketype`, `pool_length`) VALUES (?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '20|22|24|26', '2|2|2|2', 2500]);
+
+        $configuration = Configuration::ActivityView();
+        $precision = $configuration->plotPrecision();
+        $previousPrecision = $precision->valueAsString();
+        $mode = $configuration->plotMode();
+        $previousMode = $mode->valueAsString();
+        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+
+        try {
+            $precision->setFromString('200points');
+            $mode->setFromString(ActivityPlotMode::SEPERATED);
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => 'true',
+            ]);
+
+            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+            $expected = [
+                'stroke' => ['Stroke', [[42000, 21.0], [66000, 24.0], [92000, 26.0]], 24.0],
+                'swolf' => ['Swolf', [[42000, 42.0], [66000, 48.0], [92000, 52.0]], 49.0],
+                'swolfcycles' => ['Swolf', [[42000, 31.5], [66000, 36.0], [92000, 39.0]], 36.0],
+            ];
+            $charts = [];
+
+            foreach ($data['sections'] as $section) {
+                foreach ($section['rows'] as $row) {
+                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                        if (isset($expected[$tab['key']])) {
+                            $charts[$tab['key']] = $tab['plot'];
+                        }
+                    }
+                }
+            }
+
+            $this->assertCount(3, $charts);
+            foreach ($expected as $key => [$name, $points, $average]) {
+                $this->assertSame($key . '_' . self::TRAINING_ID, $charts[$key]['css_id']);
+                $this->assertArrayNotHasKey('js', $charts[$key]);
+                $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                $this->assertSame([$name], array_column($spec['series'], 'name'));
+                $this->assertSame($points, $spec['series'][0]['data']);
+                $this->assertEqualsWithDelta($average, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+                $this->assertSame('scatter', $spec['series'][0]['type']);
+                $this->assertTrue($spec['selection']);
+            }
+        } finally {
+            $precision->setFromString($previousPrecision);
+            $mode->setFromString($previousMode);
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
+            ]);
+        }
+    }
+
     public function testTrainingViewUsesDeclarativeHeartRateChartWithDatabaseMeasurements(): void
     {
         $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?')
