@@ -1,0 +1,139 @@
+import { createChart } from '../../assets/modules/charts/renderer.mjs';
+
+function equal(actual, expected) {
+    if (actual !== expected) {
+        throw new Error(JSON.stringify({ actual, expected }));
+    }
+}
+
+function assert(condition, message) {
+    if (!condition) {
+        throw new Error(message);
+    }
+}
+
+function container() {
+    const element = document.createElement('div');
+    element.style.cssText = 'width:800px;height:400px;position:relative';
+    document.body.append(element);
+    return element;
+}
+
+function measure(callback) {
+    const start = performance.now();
+    callback();
+    return Math.round((performance.now() - start) * 100) / 100;
+}
+
+function benchmark(count) {
+    const data = Array.from({ length: count }, (_, index) => [
+        index, 145 + 20 * Math.sin(index / 100) + 5 * Math.cos(index / 17)
+    ]);
+    const flotElement = container();
+    const echartsElement = container();
+    let flot;
+    let chart;
+
+    try {
+        const flotInitial = measure(() => {
+            flot = window.jQuery.plot(window.jQuery(flotElement), [{ data }], {
+                series: { lines: { show: true }, shadowSize: 0 },
+                legend: { show: false }
+            });
+        });
+        const echartsInitial = measure(() => {
+            chart = createChart(echartsElement, {
+                animation: false,
+                xAxis: { type: 'value', min: 0, max: count - 1 },
+                yAxis: { type: 'value', scale: true },
+                series: [{ type: 'line', data, showSymbol: false, sampling: 'none' }]
+            });
+            chart.getZr().flush();
+        });
+        const flotRedraw = measure(() => {
+            flot.setupGrid();
+            flot.draw();
+        });
+        const echartsResize = measure(() => {
+            chart.resize({ width: 780, height: 390 });
+            chart.getZr().flush();
+        });
+        equal(chart.getOption().series[0].data.length, count);
+        assert(echartsElement.querySelector('canvas'), 'Missing ECharts canvas');
+        return { count, flotInitial, echartsInitial, flotRedraw, echartsResize };
+    } finally {
+        flot?.shutdown();
+        chart?.dispose();
+        flotElement.remove();
+        echartsElement.remove();
+    }
+}
+
+function checkMixedChart() {
+    const element = container();
+    const pace = [300000, 400000, 600000];
+    const options = {
+        animation: false,
+        grid: { left: 60, right: 180, top: 45, bottom: 45 },
+        legend: { data: ['Pace', 'Heart rate', 'Load', 'Result'], selected: { Result: false } },
+        tooltip: { trigger: 'axis' },
+        xAxis: { type: 'value', min: 0, max: 180000 },
+        yAxis: [
+            { type: 'value', min: 1 / 720000, max: 1 / 240000,
+                axisLabel: { formatter: value => String(Math.round(1 / value / 1000)) } },
+            { type: 'value', min: 0, max: 200, position: 'right' },
+            { type: 'value', min: 0, max: 100, position: 'right', offset: 50 },
+            { type: 'value', min: 0, max: 100, position: 'right', offset: 100 }
+        ],
+        dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'none' }],
+        series: [
+            { name: 'Pace', type: 'line', data: pace.map((value, index) => [index * 60000, 1 / value]),
+                showSymbol: false, markLine: { data: [{ yAxis: 1 / 400000 }] },
+                markArea: { data: [[{ xAxis: 30000 }, { xAxis: 90000 }]] } },
+            { name: 'Heart rate', type: 'line', yAxisIndex: 1,
+                data: [[0, 120], [60000, null], [120000, 160]], connectNulls: false },
+            { name: 'Load', type: 'bar', yAxisIndex: 2, data: [[0, 0], [60000, 20], [120000, 30]] },
+            { name: 'Result', type: 'scatter', yAxisIndex: 3, data: [[60000, 80]] }
+        ]
+    };
+    try {
+        for (let iteration = 0; iteration < 3; iteration++) {
+            const chart = createChart(element, options);
+            try {
+                chart.getZr().flush();
+                equal(chart.getOption().yAxis.length, 4);
+                equal(chart.getOption().series[1].data[1][1], null);
+                equal(chart.getOption().series[2].data[0][1], 0);
+                equal(chart.getOption().legend[0].selected.Result, false);
+                const positions = pace.map(value => chart.convertToPixel({ yAxisIndex: 0 }, 1 / value));
+                assert(positions.every(Number.isFinite), 'Invalid pace coordinates');
+                assert(positions[0] < positions[2], 'Pace orientation changed');
+                assert(Math.abs(positions[1] - (positions[0] + positions[2]) / 2) < 0.01,
+                    'Reciprocal pace scale changed');
+                const roundTrip = chart.convertFromPixel({ yAxisIndex: 0 }, positions[1]);
+                equal(Math.round(1 / roundTrip), 400000);
+                chart.dispatchAction({ type: 'legendSelect', name: 'Result' });
+                equal(chart.getOption().legend[0].selected.Result, true);
+                chart.dispatchAction({ type: 'dataZoom', start: 20, end: 80 });
+                equal(chart.getOption().dataZoom[0].start, 20);
+                equal(chart.getOption().dataZoom[0].end, 80);
+                assert(chart.getDataURL({ type: 'png', backgroundColor: '#ffffff' })
+                    .startsWith('data:image/png;base64,'), 'Invalid PNG');
+            } finally {
+                chart.dispose();
+            }
+            equal(chart.isDisposed(), true);
+            equal(element.querySelectorAll('canvas').length, 0);
+        }
+    } finally {
+        element.remove();
+    }
+}
+
+try {
+    checkMixedChart();
+    const timings = [10000, 100000].map(benchmark);
+    document.getElementById('result').textContent = JSON.stringify({ timings });
+} catch (error) {
+    document.getElementById('result').textContent = JSON.stringify({ error: error.stack || String(error) });
+}
