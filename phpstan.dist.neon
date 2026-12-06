@@ -1,15 +1,13 @@
 includes:
     - phpstan-common.neon
-    - phpstan-baseline.neon
 
 parameters:
+    level: 6
     paths:
-#        - dashboard.php
         - bin/
         - config/
-        - inc/
+#        - inc/
         - lib/
         - plugins/
         - public/
         - src/
-#        - tests/

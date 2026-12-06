@@ -6,4 +6,5 @@ parameters:
         containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml
 
     paths:
+    level: 6
         - tests/
