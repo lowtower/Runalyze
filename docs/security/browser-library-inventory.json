@@ -157,16 +157,6 @@
       "npmPackage": null
     },
     {
-      "name": "flot",
-      "version": "0.8.3",
-      "path": "lib/flot-0.8.3",
-      "evidence": "lib/flot-0.8.3/jquery.flot.js",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "flot",
-      "advisoryNote": "Bundled plugins and local modifications require separate review."
-    },
-    {
       "name": "geohash",
       "version": null,
       "path": "lib/geohash.js",

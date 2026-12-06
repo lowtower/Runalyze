@@ -41,10 +41,6 @@ const jsFiles = [
   'lib/runalyze.lib.js',
   'module:assets/legacy/common.js',
   'module:assets/legacy/formatter.js',
-  'lib/runalyze.lib.plot.js',
-  'lib/runalyze.lib.plot.options.js',
-  'lib/runalyze.lib.plot.saver.js',
-  'lib/runalyze.lib.plot.events.js',
   'module:assets/legacy/tablesorter.js',
   'module:assets/legacy/options.js',
   'module:assets/legacy/config.js',
@@ -57,20 +53,6 @@ const jsFiles = [
   'module:assets/legacy/feature.js',
   'module:assets/legacy/notifications.js',
   'module:assets/legacy/sport.js',
-  'lib/flot-0.8.3/base64.js',
-  'lib/flot-0.8.3/jquery.flot.min.js',
-  'lib/flot-0.8.3/jquery.flot.resize.min.js',
-  'lib/flot-0.8.3/jquery.flot.selection.js',
-  'lib/flot-0.8.3/jquery.flot.crosshair.js',
-  'lib/flot-0.8.3/jquery.flot.navigate.min.js',
-  'lib/flot-0.8.3/jquery.flot.hiddengraphs.js',
-  'lib/flot-0.8.3/jquery.flot.stack.js',
-  'lib/flot-0.8.3/jquery.flot.textLegend.js',
-  'lib/flot-0.8.3/jquery.flot.orderBars.js',
-  'lib/flot-0.8.3/jquery.flot.canvas.js',
-  'lib/flot-0.8.3/jquery.flot.time.min.js',
-  'lib/flot-0.8.3/jquery.flot.curvedLines.js',
-  'lib/runalyze.lib.plot.flot.js',
   'lib/geohash.js',
   'public/vendor/leaflet/dist/leaflet.js',
   'lib/leaflet/runalyze.leaflet.js',
@@ -158,8 +140,8 @@ try {
     return '// ---- ' + file + ' ----\n' + fs.readFileSync(resolved, 'utf8');
   });
 
-  const SHIM_PRELUDE = "/* Reset the inline-script shim (templates/_include/js_queue_shim.html.twig):\n * the bundle defines its globals via top-level `var` in sloppy mode, so the\n * stubs have to go first - a `var` declaration must not see the shim as the\n * previous value of the global. jQuery overwrites its stubs itself below. */\ntry { delete window.Runalyze; } catch (e) { /* ignore */ }\ntry { delete window.RunalyzePlot; } catch (e) { /* ignore */ }";
-const SHIM_EPILOGUE = "/* Replay all Runalyze/RunalyzePlot calls and jQuery ready callbacks that\n * inline scripts recorded before this (deferred) bundle was loaded. */\nif (typeof window.__runalyzeQueueFlush === 'function') {\n    window.__runalyzeQueueFlush();\n}";
+  const SHIM_PRELUDE = "/* Reset the inline-script shim (templates/_include/js_queue_shim.html.twig):\n * the bundle defines its globals via top-level `var` in sloppy mode, so the\n * stubs have to go first - a `var` declaration must not see the shim as the\n * previous value of the global. jQuery overwrites its stubs itself below. */\ntry { delete window.Runalyze; } catch (e) { /* ignore */ }";
+const SHIM_EPILOGUE = "/* Replay all Runalyze calls and jQuery ready callbacks that\n * inline scripts recorded before this (deferred) bundle was loaded. */\nif (typeof window.__runalyzeQueueFlush === 'function') {\n    window.__runalyzeQueueFlush();\n}";
 
 const concatenated = SHIM_PRELUDE + '\n;\n' + chunks.join('\n;\n') + '\n;\n' + SHIM_EPILOGUE + '\n';
 

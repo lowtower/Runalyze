@@ -1,4 +1,4 @@
-"""Qualify the modular ECharts renderer against representative Flot datasets."""
+"""Validate the modular ECharts renderer and benchmark representative datasets."""
 import json
 import subprocess
 import sys

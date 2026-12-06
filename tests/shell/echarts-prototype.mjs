@@ -38,18 +38,10 @@ function benchmark(count) {
     const data = Array.from({ length: count }, (_, index) => [
         index, 145 + 20 * Math.sin(index / 100) + 5 * Math.cos(index / 17)
     ]);
-    const flotElement = container();
     const echartsElement = container();
-    let flot;
     let chart;
 
     try {
-        const flotInitial = measure(() => {
-            flot = window.jQuery.plot(window.jQuery(flotElement), [{ data }], {
-                series: { lines: { show: true }, shadowSize: 0 },
-                legend: { show: false }
-            });
-        });
         const echartsInitial = measure(() => {
             chart = createChart(echartsElement, {
                 animation: false,
@@ -59,21 +51,15 @@ function benchmark(count) {
             });
             chart.getZr().flush();
         });
-        const flotRedraw = measure(() => {
-            flot.setupGrid();
-            flot.draw();
-        });
         const echartsResize = measure(() => {
             chart.resize({ width: 780, height: 390 });
             chart.getZr().flush();
         });
         equal(chart.getOption().series[0].data.length, count);
         assert(echartsElement.querySelector('canvas'), 'Missing ECharts canvas');
-        return { count, flotInitial, echartsInitial, flotRedraw, echartsResize };
+        return { count, echartsInitial, echartsResize };
     } finally {
-        flot?.shutdown();
         chart?.dispose();
-        flotElement.remove();
         echartsElement.remove();
     }
 }
@@ -675,6 +661,9 @@ function checkRacePerformance() {
 }
 
 try {
+    equal(typeof window.RunalyzePlot, 'undefined');
+    equal(typeof window.jQuery.plot, 'undefined');
+    equal(typeof window.Runalyze.createFlot, 'undefined');
     checkRacePerformance();
     checkClimbProfile();
     checkAnalysisCharts();

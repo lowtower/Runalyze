@@ -27,8 +27,6 @@
     {% if not app.request.xmlHttpRequest %}
         {{ include('_include/js_init.html.twig') }}
 
-        <div id="flot-loader"></div>
-
         <div id="headline">
             {% block headline %}
                 <span id="menu-link" data-runalyze-toggle-target="#headline" data-runalyze-toggle-class="menu-expanded"><i class="fa fa-fw fa-bars"></i></span>
