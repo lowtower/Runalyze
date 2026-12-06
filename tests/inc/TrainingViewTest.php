@@ -203,7 +203,7 @@ final class TrainingViewTest extends DatabaseTestCase
 
                         if (isset($tab['plot'])) {
                             $this->assertArrayHasKey('css_id', $tab['plot']);
-                            $this->assertArrayHasKey('js', $tab['plot']);
+                            $this->assertTrue(array_key_exists('chart', $tab['plot']) || array_key_exists('js', $tab['plot']));
                         }
 
                         if (isset($tab['table']) && ! isset($tab['table']['template'])) {

@@ -9,7 +9,9 @@ use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Model\HRV\Entity;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
@@ -81,6 +83,41 @@ final class ChartTemplateTest extends TestCase
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertSame(1, preg_match('/data-runalyze-chart="([^"]*)"/', $html, $matches));
         $this->assertSame($data['specification'], html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
+    public function testRendersAllPoincarePairsWithoutLegacyScripts(): void
+    {
+        $activityChart = new PoincareChartFactory()->create(42, new Entity([
+            Entity::DATA => [500, 510, 500, 520, 800],
+        ]));
+        $data = $activityChart->templateData();
+        $this->assertSame('hrvpoincare', $data['key']);
+        $this->assertSame('hrvpoincare_42', $data['css_id']);
+        $this->assertNotNull($data['chart']);
+        $specification = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([[500, 510], [510, 500], [500, 520]], $specification['series'][0]['data']);
+        $this->assertSame('scatter', $specification['series'][0]['type']);
+        $this->assertSame('R-R interval n', $specification['xAxis']['name']);
+        $this->assertFalse($specification['showLegend']);
+        $this->assertArrayNotHasKey('selection', $specification);
+        $this->assertArrayNotHasKey('route', $specification);
+
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 3) . '/templates'), [
+            'autoescape' => 'html',
+            'strict_variables' => true,
+        ]);
+        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
+
+        $html = $twig->render('activity/training_view/plot.html.twig', $data);
+        $this->assertStringContainsString('id="hrvpoincare_42"', $html);
+        $this->assertStringContainsString('data-runalyze-chart=', $html);
+        $this->assertStringNotContainsString('RunalyzePlot.', $html);
+
+        $empty = new PoincareChartFactory()->create(42, new Entity([
+            Entity::DATA => [500, 700],
+        ]))->templateData();
+        $this->assertNull($empty['chart']);
+        $this->assertStringContainsString('No plot available.', $twig->render('activity/training_view/plot.html.twig', $empty));
     }
 
     /**

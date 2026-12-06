@@ -221,3 +221,16 @@ test('enables range brushing only for eligible numeric charts without zoom', () 
     assert.equal(buildChartOptions({ ...chart, xAxis: { type: 'category', categories: ['A'] } }).brush, undefined);
     assert.equal(buildChartOptions({ ...chart, series: [{ ...chart.series[0], type: 'bar' }] }).brush, undefined);
 });
+
+test('keeps duplicate Poincare x coordinates in scatter data with named axes', () => {
+    const options = buildChartOptions({
+        xAxis: { name: 'R-R interval n', formatter: { unit: 'ms' } },
+        yAxes: [{ formatter: { unit: 'ms' } }],
+        series: [{ name: 'R-R interval n+1', type: 'scatter', symbolSize: 3, data: [[500, 510], [510, 500], [500, 520]] }]
+    });
+    assert.equal(options.xAxis.name, 'R-R interval n');
+    assert.equal(options.grid.bottom, 35);
+    assert.deepEqual(options.series[0].data, [[500, 510], [510, 500], [500, 520]]);
+    assert.equal(options.series[0].symbolSize, 3);
+    assert.equal(options.brush, undefined);
+});
