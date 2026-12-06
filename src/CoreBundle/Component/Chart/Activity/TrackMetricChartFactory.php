@@ -12,7 +12,9 @@ use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 final readonly class TrackMetricChartFactory
 {
-    public function __construct(private TrackChartData $trackData = new TrackChartData()) {}
+    public function __construct(
+        private TrackChartData $trackData = new TrackChartData()
+    ) {}
 
     public function createCadence(
         ?int $activityId,
@@ -50,9 +52,20 @@ final readonly class TrackMetricChartFactory
         ] : [];
 
         return $this->create(
-            'cadence', $activityId, $collector, $distanceUnit, $routeDistance, $points,
-            $cadence->label(), $cadence->unitAsString(), 0, 10, 'rgb(41,128,185)',
-            $cadence->useFactor($average), scatter: true, thresholds: $thresholds
+            'cadence',
+            $activityId,
+            $collector,
+            $distanceUnit,
+            $routeDistance,
+            $points,
+            $cadence->label(),
+            $cadence->unitAsString(),
+            0,
+            10,
+            'rgb(41,128,185)',
+            $cadence->useFactor($average),
+            scatter: true,
+            thresholds: $thresholds
         );
     }
 
@@ -75,9 +88,19 @@ final readonly class TrackMetricChartFactory
         unset($point);
 
         return $this->create(
-            'stridelength', $activityId, $collector, $distanceUnit, $routeDistance, $points,
-            __('Stride length'), $distanceUnit->strideLengthUnit(), 2, 1, 'rgb(41,128,185)',
-            $averageCentimeters === null ? null : $averageCentimeters * $factor, scatter: true
+            'stridelength',
+            $activityId,
+            $collector,
+            $distanceUnit,
+            $routeDistance,
+            $points,
+            __('Stride length'),
+            $distanceUnit->strideLengthUnit(),
+            2,
+            1,
+            'rgb(41,128,185)',
+            $averageCentimeters === null ? null : $averageCentimeters * $factor,
+            scatter: true
         );
     }
 
@@ -89,9 +112,20 @@ final readonly class TrackMetricChartFactory
         ?DataCollector $routeDistance = null
     ): ActivityChart {
         return $this->create(
-            'respirationrate', $activityId, $collector, $distanceUnit, $routeDistance, $this->trackData->points($collector),
-            __('Atemfrequenz'), 'brpm', 1, 10, 'rgb(100,0,200)',
-            null, smooth: $smooth, extrema: true
+            'respirationrate',
+            $activityId,
+            $collector,
+            $distanceUnit,
+            $routeDistance,
+            $this->trackData->points($collector),
+            __('Atemfrequenz'),
+            'brpm',
+            1,
+            10,
+            'rgb(100,0,200)',
+            null,
+            smooth: $smooth,
+            extrema: true
         );
     }
 
@@ -164,7 +198,10 @@ final readonly class TrackMetricChartFactory
         $axisType = $collector->xAxis();
 
         return new ActivityChart($key, $id, new ChartDefinition(
-            $id, 600, 190, $this->trackData->xAxis($axisType, $distanceUnit),
+            $id,
+            600,
+            190,
+            $this->trackData->xAxis($axisType, $distanceUnit),
             [[
                 'minInterval' => $minInterval,
                 'formatter' => [

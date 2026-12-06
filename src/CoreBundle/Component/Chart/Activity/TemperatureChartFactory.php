@@ -11,7 +11,9 @@ use Runalyze\View\Activity\Plot\Series\DataCollector;
 
 final readonly class TemperatureChartFactory
 {
-    public function __construct(private TrackChartData $trackData = new TrackChartData()) {}
+    public function __construct(
+        private TrackChartData $trackData = new TrackChartData()
+    ) {}
 
     public function create(
         ?int $activityId,
