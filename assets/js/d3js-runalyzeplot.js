@@ -1,13 +1,3 @@
-String.prototype.hashCode = function () {
-    var text = "";
-    var possible = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
-    for (var i = 0; i < 15; i++)
-        text += possible.charAt(Math.floor(Math.random() * possible.length));
-
-    return text;
-};
-
 (function() {
     /* global d3 */
     let nextPlotId = 0;

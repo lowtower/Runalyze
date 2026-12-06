@@ -62,7 +62,6 @@ const jsFiles = [
   'public/vendor/d3-tip/index.js',
   'npm:d3-scale-chromatic',
   'assets/js/d3js-runalyzeplot.js',
-  'assets/js/d3js-boxplot.js',
   'assets/js/climb-score.js',
   'module:assets/js/views/climb-score-view.js',
   'module:assets/js/views/race-performance-chart-view.js',

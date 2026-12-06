@@ -19,8 +19,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Throwable;
@@ -59,37 +57,6 @@ class CallController extends AbstractController
         $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all())->templateData($sharedActivityUrls));
 
         return $this->legacyContentResponseFactory->create($dataBrowserContent, $request);
-    }
-
-    /**
-     * @throws BadRequestHttpException
-     */
-    #[Route(path: '/call/savePng.php', methods: ['POST'])]
-    public function savePngAction(Request $request): Response
-    {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $filename = $request->request->get('filename');
-        $image = $request->request->get('image');
-
-        if ($filename === null || $image === null) {
-            throw new BadRequestHttpException('Both "filename" and "image" must be provided.');
-        }
-
-        $encodedData = substr($image, strpos($image, ',') + 1);
-
-        $response = new Response(base64_decode($encodedData));
-
-        $response->headers->set('Content-Type', 'image/png');
-        $response->headers->set(
-            'Content-Disposition',
-            $response->headers->makeDisposition(
-                ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-                strtolower(str_replace(' ', '_', $filename))
-            )
-        );
-
-        return $response;
     }
 
     /**

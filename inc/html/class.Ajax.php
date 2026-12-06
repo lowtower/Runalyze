@@ -332,7 +332,7 @@ class Ajax
                 $ret = self::json_encode_jsfunc($value, $funcs, 1);
                 $input[$key] = $ret[0];
                 $funcs = $ret[1];
-            } elseif (str_starts_with($value, 'function') || str_starts_with($value, 'RunalyzePlot.')) {
+            } elseif (str_starts_with($value, 'function')) {
                 $func_key = '#' . uniqid((string) random_int(0, mt_getrandmax()), true) . '#';
                 $funcs[$func_key] = $value;
                 $input[$key] = $func_key;
