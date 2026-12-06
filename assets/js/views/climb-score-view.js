@@ -1,6 +1,7 @@
 import { radialProgress } from '../../modules/feature-widgets.mjs';
 import { secondsToString } from '../../modules/common.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../modules/charts/climb-profile.mjs';
+import { calculateClimbScore } from '../../modules/charts/climb-score.mjs';
 
 window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage, root = document) {
     const $root = $(root);
@@ -17,7 +18,7 @@ window.Runalyze.ClimbScoreView = function (stream, unitSystem, errorMessage, roo
         return;
     }
     const { raw: untransformedData, display: data, times } = profile;
-    var score = ClimbScore(untransformedData);
+    var score = calculateClimbScore(untransformedData);
     var hillScore = score.totalScore.weightedSumClimbs;
 
     var $circleScore = $root.find('[id="hill-score-progress"]');

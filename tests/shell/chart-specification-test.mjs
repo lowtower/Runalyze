@@ -5,6 +5,7 @@ import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/ch
 import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
 import regression from '../../public/vendor/regression-js/build/regression.min.js';
+import { calculateClimbScore } from '../../assets/modules/charts/climb-score.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
 import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
 import { prepareRaceResults, prepareAgeStandards, filterRaceResults, bestRacePerDistance, closestRaceDistance } from '../../assets/modules/charts/race-performance-data.mjs';
@@ -483,6 +484,43 @@ test('trend analysis handles empty, constant, undersampled and singular data wit
     const singular = createTrendSpecification(values, range, {}, trendLabels, () => ({ equation: [NaN, 0, 0, 0, 0] }));
     assert.equal(singular.series.length, 1);
     assert.throws(() => createTrendSpecification(values, { from: 60, to: 0 }, {}, trendLabels, regression), RangeError);
+});
+
+test('climb scoring preserves rightmost indices for repeated distances and all score variants', () => {
+    const profile = [[0, 100], [0, 100], [0.25, 125], [0.5, 150], [1, 200], [1, 200]];
+    const score = calculateClimbScore(profile);
+    assert.deepEqual(score.reducedProfile, [[0, 100], [1, 200]]);
+    assert.equal(score.percentageFlat, 0);
+    assert.equal(score.percentageHilly, 100);
+    assert.equal(score.gradientHistogram[10], 1);
+    assert.deepEqual(score.climbs, [{
+        indexStart: 1, indexEnd: 5, reducedStartIndex: 0, distanceStart: 0,
+        elevation: 100, altitudeTop: 200, distance: 1, gradient: 10, category: '4',
+        scoreFietsSum: 1, scoreFiets: 1, scoreCbb: 31, scoreSalite: 100, scoreCodifava: 5
+    }]);
+    assert.equal(score.totalScore.sum, 0);
+    assert.equal(score.totalScore.weightedSum, 2 * Math.log2(1.1));
+    assert.equal(score.totalScore.weightedSumClimbs, 2 * Math.log2(2.5));
+});
+
+test('climb scoring distinguishes flat, ascending and descending distances', () => {
+    const score = calculateClimbScore([[0, 100], [0.5, 150], [1, 100], [1.5, 100]]);
+    assert.equal(score.climbs.length, 1);
+    assert.equal(score.climbs[0].indexStart, 0);
+    assert.equal(score.climbs[0].indexEnd, 1);
+    assert.equal(score.climbs[0].scoreFietsSum, 0.5);
+    assert.equal(score.climbs[0].category, '4');
+    assert.equal(score.gradientHistogram[10], 0.5);
+    assert.equal(score.gradientHistogram[-10], 0.5);
+    assert.equal(score.gradientHistogram[0], 0.5);
+    assert.equal(score.percentageFlat, 100 / 3);
+    assert.equal(score.percentageHilly, 200 / 3);
+
+    const flat = calculateClimbScore([[0, 100], [0.5, 100], [1, 100]]);
+    assert.deepEqual(flat.climbs, []);
+    assert.equal(flat.percentageFlat, 100);
+    assert.equal(flat.percentageHilly, 0);
+    assert.deepEqual(flat.totalScore, { sum: 0, weightedSum: 0, weightedSumClimbs: 0 });
 });
 
 test('climb profile keeps trimmed samples and durations aligned with the scoring indices', () => {
