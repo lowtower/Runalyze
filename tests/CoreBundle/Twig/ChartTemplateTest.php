@@ -143,6 +143,42 @@ final class ChartTemplateTest extends TestCase
         new ChartDefinition($id, $width, $height, [], $axes, []);
     }
 
+    public function testSumPlotTemplateRendersChartAndEscapesMissingDataError(): void
+    {
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 3) . '/templates'), [
+            'autoescape' => 'html',
+            'strict_variables' => true,
+        ]);
+        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
+
+        $chart = new ChartDefinition('monthKM2025_42', 800, 500, [
+            'type' => 'category',
+            'categories' => ['Jan', 'Feb'],
+        ], [[]], [[
+            'name' => 'Training',
+            'type' => 'bar',
+            'stack' => 'activity-totals',
+            'data' => [[0, 12.0], [1, 0.0]],
+        ]]);
+        $template = 'shared/athlete/plot_sum_data.html.twig';
+        $data = [
+            'navigation_menu' => '<ul></ul>',
+            'title' => 'Monthly chart: 2025',
+            'info' => '',
+            'chart' => $chart->templateData(),
+        ];
+        $html = $twig->render($template, $data);
+
+        $this->assertStringContainsString('id="monthKM2025_42"', $html);
+        $this->assertStringContainsString('data-runalyze-chart=', $html);
+        $this->assertStringNotContainsString('RunalyzePlot.', $html);
+        $data['chart'] = null;
+        $data['error'] = 'No data <script>';
+        $html = $twig->render($template, $data);
+        $this->assertStringContainsString('No data &lt;script&gt;', $html);
+        $this->assertStringNotContainsString('data-runalyze-chart=', $html);
+    }
+
     public function testSpecificMissingPlotErrorIsEscaped(): void
     {
         $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 3) . '/templates'), [
