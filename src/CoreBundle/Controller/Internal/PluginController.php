@@ -25,12 +25,12 @@ class PluginController extends AbstractPluginsAwareController
     /**
      * @throws AccessDeniedException if no plugin with the given id exists for the current account
      */
-    private function getPluginOwnedByAccountOrFail(int $id, ?Account $account = null): Plugin
+    private function getPluginOwnedByAccountOrFail(int $id, Account $account): Plugin
     {
         $plugin = $this->getPluginRepository()
-            ->find($id);
+            ->findForAccountAndId($account, $id);
 
-        if ($plugin === null || $plugin->getAccount()->getId() != $account->getId()) {
+        if (! $plugin instanceof Plugin) {
             throw $this->createAccessDeniedException();
         }
 
@@ -40,12 +40,10 @@ class PluginController extends AbstractPluginsAwareController
     /**
      * @throws AccessDeniedException
      */
-    #[Route(path: '/toggle/{id}', name: 'internal-plugin-toggle', methods: ['GET'])]
-    public function togglePanelAction(int $id, ?Account $account = null): JsonResponse
+    #[Route(path: '/toggle/{id}', name: 'internal-plugin-toggle', methods: ['POST'])]
+    public function togglePanelAction(int $id, Request $request): JsonResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $plugin = $this->getPluginOwnedByAccountOrFail($id, $account);
+        $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
 
         $this->getPluginRepository()
             ->toggleHidden($plugin);
@@ -56,12 +54,10 @@ class PluginController extends AbstractPluginsAwareController
     /**
      * @throws AccessDeniedException
      */
-    #[Route(path: '/move/{id}/up', name: 'internal-plugin-move-up', methods: ['GET'])]
-    public function movePanelUpAction(int $id, ?Account $account = null): JsonResponse
+    #[Route(path: '/move/{id}/up', name: 'internal-plugin-move-up', methods: ['POST'])]
+    public function movePanelUpAction(int $id, Request $request): JsonResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $plugin = $this->getPluginOwnedByAccountOrFail($id, $account);
+        $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
 
         $this->getPluginRepository()
             ->movePanelUp($plugin);
@@ -72,17 +68,34 @@ class PluginController extends AbstractPluginsAwareController
     /**
      * @throws AccessDeniedException
      */
-    #[Route(path: '/move/{id}/down', name: 'internal-plugin-move-down', methods: ['GET'])]
-    public function movePanelDownAction(int $id, ?Account $account = null): JsonResponse
+    #[Route(path: '/move/{id}/down', name: 'internal-plugin-move-down', methods: ['POST'])]
+    public function movePanelDownAction(int $id, Request $request): JsonResponse
     {
-        $this->denyAccessUnlessGranted('ROLE_USER');
-
-        $plugin = $this->getPluginOwnedByAccountOrFail($id, $account);
+        $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
 
         $this->getPluginRepository()
             ->movePanelDown($plugin);
 
         return new JsonResponse();
+    }
+
+    /**
+     * @throws AccessDeniedException
+     */
+    private function getAccountForPanelWrite(Request $request): Account
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+        $account = $this->getUser();
+
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if (! $this->isCsrfTokenValid('panel-write', $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        return $account;
     }
 
     /**
