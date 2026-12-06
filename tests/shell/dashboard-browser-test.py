@@ -1,0 +1,283 @@
+"""Characterize dashboard compatibility APIs and the AJAX load lifecycle in Chromium."""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+FIXTURE = """
+<!doctype html><meta charset="utf-8">
+<meta name="runalyze-panel-toggle-url" content="/subdir/_internal/plugin/toggle/panel-id">
+<meta name="runalyze-panel-move-up-url" content="/subdir/_internal/plugin/move/panel-id/up">
+<meta name="runalyze-panel-move-down-url" content="/subdir/_internal/plugin/move/panel-id/down">
+<meta name="runalyze-panel-write-token" content="panel-token">
+<meta name="runalyze-activity-delete-url" content="/subdir/activity/0/delete">
+<meta name="runalyze-activity-delete-token" content="delete-token">
+<meta name="runalyze-activity-privacy-url" content="/subdir/activity/0/privacy">
+<meta name="runalyze-activity-privacy-token" content="privacy-token">
+<div id="container">
+    <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
+    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
+    <div id="data-browser"><div id="data-browser-inner">
+        <a id="refreshDataBrowser" href="call/call.DataBrowser.display.php?start=100&end=200">Refresh</a>
+        <table><tbody><tr class="training" id="training_42"><td><a class="training" rel="42" href="activity/42">Run</a>
+            <div class="submenu"><span id="delete" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span>
+            <span id="privacy" class="link" data-action="privacy" data-activityid="42">Privacy</span></div>
+        </td></tr></tbody></table>
+    </div></div>
+    <div id="panels">
+        <div class="panel" id="panel-1"><span class="clap" rel="1">Toggle</span><span class="down" rel="1">Down</span><div class="panel-content">Panel one</div></div>
+        <div class="panel skip" id="panel-2"><span class="up" rel="2">Up</span><div class="panel-content">Panel two</div></div>
+    </div>
+</div>
+<pre id="result">pending</pre>
+"""
+
+CHECKS = """
+try {
+    const $ = window.jQuery;
+    $.fx.off = true;
+    const equal = (actual, expected) => {
+        if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+    };
+    const loads = [];
+    const writes = [];
+    $.fn.loadDiv = function (url, data, settings) {
+        loads.push({target: this.attr('id'), url, data});
+        settings?.success?.();
+        return this;
+    };
+    Runalyze.createFlot = () => {};
+    RunalyzePlot.resizeTrainingCharts = () => {};
+    Runalyze.init();
+    Runalyze.reinit();
+    Runalyze.reinit();
+    const { DataBrowser, Panels, Statistics, Training } = Runalyze;
+    equal(Statistics.currentUrl(), 'my/plugin/1');
+    equal(Statistics.shows(1), true);
+    equal(Statistics.currentId(), '1');
+    $('#stat-two a').trigger('click');
+    equal(loads.length, 1);
+    equal(loads.at(-1).target, 'statistics-inner');
+    equal(loads.at(-1).url, 'my/plugin/2');
+    equal(Statistics.currentId(), '2');
+    equal($('#stat-two').hasClass('active'), true);
+    equal($('#stat-one').hasClass('active'), false);
+    $('a.training').trigger('click');
+    equal(loads.length, 2);
+    equal(Statistics.showsTraining(), true);
+    equal(Statistics.currentId(), '42');
+    equal($('#training_42').hasClass('highlight'), true);
+    equal($('#statistics-nav .active').length, 0);
+    $('#statistics-refresh').trigger('click');
+    equal(loads.at(-1).url, 'activity/42');
+    $('#training_42').replaceWith($('#training_42').clone().removeClass('highlight'));
+    Runalyze.reinit();
+    equal($('#training_42').hasClass('highlight'), true);
+    equal(DataBrowser.currentTimes().start, '100');
+    equal(DataBrowser.currentTimes().end, '200');
+    let refreshes = 0;
+    $('#refreshDataBrowser').on('click', event => { event.preventDefault(); refreshes++; });
+    DataBrowser.reload();
+    equal(refreshes, 1);
+    let allowed = false;
+    window.confirm = () => allowed;
+    Runalyze.Overlay.load = (url, settings, data) => writes.push({url, settings, data});
+    let activityWriteSucceeds = true;
+    $.ajax = (url, settings) => {
+        writes.push({url, settings});
+        settings.beforeSend?.();
+        if (activityWriteSucceeds) {
+            settings.success?.();
+        } else {
+            settings.error?.();
+        }
+    };
+    $('#delete').trigger('click');
+    equal(writes.length, 0);
+    allowed = true;
+    $('#delete').trigger('click');
+    equal(writes.length, 1);
+    equal(writes.at(-1).url, '/subdir/activity/42/delete');
+    equal(writes.at(-1).settings.useOverlay, true);
+    equal(writes.at(-1).data._token, 'delete-token');
+    $('#privacy').trigger('click');
+    equal(writes.length, 2);
+    equal(writes.at(-1).url, '/subdir/activity/42/privacy');
+    equal(writes.at(-1).settings.type, 'POST');
+    equal(writes.at(-1).settings.data._token, 'privacy-token');
+    equal(refreshes, 2);
+    $('#privacy').replaceWith('<span id="privacy" class="link" data-action="privacy" data-activityid="43">Privacy</span>');
+    Runalyze.reinit();
+    Runalyze.reinit();
+    $('#privacy').trigger('click');
+    equal(writes.length, 3);
+    equal(writes.at(-1).url, '/subdir/activity/43/privacy');
+    equal(refreshes, 3);
+    activityWriteSucceeds = false;
+    $('#privacy').trigger('click');
+    equal(refreshes, 3);
+    equal($('#data-browser-inner').hasClass('loading'), false);
+    activityWriteSucceeds = true;
+    const beforeToolbar = writes.length;
+    $('#toolbar-privacy').trigger('click');
+    equal(writes.length, beforeToolbar + 1);
+    equal(writes.at(-1).url, '/subdir/activity/42/privacy');
+    equal(refreshes, 4);
+    $('#toolbar-delete').trigger('click');
+    equal(writes.at(-1).url, '/subdir/activity/42/delete');
+    Training.deleteActivity(42, 'Delete?', { success: () => {} });
+    equal(writes.at(-1).settings.type, 'POST');
+    equal(writes.at(-1).settings.data._token, 'delete-token');
+    const beforeBlockedActivity = writes.length;
+    $('meta[name="runalyze-activity-privacy-token"]').removeAttr('content');
+    $('#privacy').trigger('click');
+    equal(writes.length, beforeBlockedActivity);
+    $('meta[name="runalyze-activity-privacy-token"]').attr('content', 'privacy-token');
+    Runalyze.Options.setSharedView(true);
+    $('#toolbar-delete, #toolbar-privacy').trigger('click');
+    equal(writes.length, beforeBlockedActivity);
+    Runalyze.Options.setSharedView(false);
+    const panelRequests = [];
+    $.ajax = settings => {
+        const response = $.Deferred();
+        panelRequests.push({settings, response});
+        return response.promise();
+    };
+    $('#panel-1 .clap').trigger('click');
+    equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/toggle/1');
+    equal(panelRequests.at(-1).settings.type, 'POST');
+    equal(panelRequests.at(-1).settings.data._token, 'panel-token');
+    equal($('#panel-1 .panel-content').is(':visible'), true);
+    $('#panel-1 .clap').trigger('click');
+    equal(panelRequests.length, 1);
+    panelRequests.at(-1).response.reject();
+    equal($('#panel-1 .panel-content').is(':visible'), true);
+    $('#panel-1 .clap').trigger('click');
+    panelRequests.at(-1).response.resolve();
+    equal($('#panel-1 .panel-content').is(':visible'), false);
+    $('#panel-1 .down').trigger('click');
+    equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/move/1/down');
+    equal($('#panels .panel').first().attr('id'), 'panel-1');
+    panelRequests.at(-1).response.reject();
+    equal($('#panels .panel').first().attr('id'), 'panel-1');
+    $('#panel-1 .down').trigger('click');
+    panelRequests.at(-1).response.resolve();
+    equal($('#panels .panel').first().attr('id'), 'panel-2');
+    const beforeBlocked = panelRequests.length;
+    $('meta[name="runalyze-panel-write-token"]').removeAttr('content');
+    $('#panel-2 .up').trigger('click');
+    equal(panelRequests.length, beforeBlocked);
+    $('meta[name="runalyze-panel-write-token"]').attr('content', 'panel-token');
+    Runalyze.Options.setSharedView(true);
+    $('#panel-2 .up').trigger('click');
+    equal(panelRequests.length, beforeBlocked);
+    Runalyze.Options.setSharedView(false);
+    Panels.load(1);
+    equal(loads.at(-1).target, 'panel-1');
+    equal(loads.at(-1).url, 'my/plugin/1');
+    const before = loads.length;
+    Panels.reloadAll('skip');
+    equal(loads.length, before + 1);
+    equal(loads.at(-1).target, 'panel-1');
+    Panels.reloadAll();
+    equal(loads.at(-1).target, 'panels');
+    equal(loads.at(-1).url, '_internal/plugin/all-panels');
+    Statistics.load('app_dev.php/my/plugin/2?period=week');
+    equal(Statistics.currentUrl(), 'my/plugin/2?period=week');
+    equal(Statistics.currentId(), '2');
+    equal(Statistics.shows(2), true);
+    equal($('#stat-two').hasClass('active'), true);
+    equal($('#training_42').hasClass('highlight'), false);
+    $('#statistics-nav').replaceWith('<ul id="statistics-nav"><li id="new-stat-two"><a href="my/plugin/2">Two</a></li></ul>');
+    $('#statistics-inner').replaceWith('<div id="statistics-inner"></div>');
+    Runalyze.reinit();
+    Runalyze.reinit();
+    equal(Runalyze.Statistics, Statistics);
+    equal($('#new-stat-two').hasClass('active'), true);
+    const beforeNewNav = loads.length;
+    $('#new-stat-two a').trigger('click');
+    equal(loads.length, beforeNewNav + 1);
+    Statistics.setUrl('my/plugin/2?period=week');
+    Statistics.reload();
+    equal(loads.at(-1).target, 'statistics-inner');
+    equal(loads.at(-1).url, 'my/plugin/2?period=week');
+    Statistics.load('activity/42?tab=details');
+    equal(Statistics.currentId(), '42');
+    equal($('#statistics-nav .active').length, 0);
+    let overlayCloses = 0;
+    Runalyze.Overlay.close = () => { overlayCloses++; };
+    let paceRestarts = 0;
+    window.Pace = { restart: () => { paceRestarts++; } };
+    $('#statistics-inner').append('<div id="shared-row" data-runalyze-training-id="43" data-runalyze-training-url="shared/43"><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
+    Runalyze.reinit();
+    Runalyze.reinit();
+    $('#shared-row').trigger('click');
+    equal(loads.at(-1).url, 'shared/43');
+    equal(paceRestarts, 1);
+    $('#close-overlay-training').trigger('click');
+    equal(loads.at(-1).url, 'activity/42');
+    equal(overlayCloses, 1);
+    equal(paceRestarts, 1);
+    let dashboardReloads = 0;
+    Runalyze.reloadContent = () => { dashboardReloads++; };
+    $('#statistics-inner').append('<div id="multi-edit-42"></div><div data-runalyze-activity-removed data-runalyze-multi-editor-id="42"></div>');
+    Runalyze.reinit();
+    Runalyze.reinit();
+    equal($('#multi-edit-42').length, 0);
+    equal(Statistics.currentUrl(), 'my/plugin/2');
+    equal(dashboardReloads, 1);
+    $('#statistics-nav, #statistics-inner, #refreshDataBrowser').remove();
+    Statistics.resetUrl();
+    Statistics.init();
+    const beforeMissing = loads.length;
+    Statistics.reload();
+    Statistics.load(undefined);
+    equal(loads.length, beforeMissing);
+    equal(Statistics.showsTraining(), false);
+    equal(Statistics.shows(2), false);
+    equal(Statistics.currentId(), '');
+    equal(Training.isUrl(undefined), false);
+    equal(DataBrowser.currentTimes().start, undefined);
+    equal(DataBrowser.currentTimes().end, undefined);
+    document.getElementById('result').textContent = 'passed';
+} catch (error) {
+    document.getElementById('result').textContent = error.stack || String(error);
+}
+"""
+
+def run(browser, mode):
+    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    tags = ""
+    if mode == "vite":
+        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        tags = "".join(
+            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+            for path in manifest["entryPoints"]["app"]["js"]
+        )
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        page = directory / "dashboard.html"
+        page.write_text(
+            FIXTURE + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
+            + tags
+            + "<script>document.addEventListener('DOMContentLoaded', () => {"
+            + "const mode = " + json.dumps(mode) + ";" + CHECKS + "});</script>",
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+             "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        if '<pre id="result">passed</pre>' not in completed.stdout:
+            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+
+
+if __name__ == "__main__":
+    for mode in ("legacy", "vite"):
+        run(sys.argv[1], mode)
+    print("Dashboard passed in Chromium in both modes.")

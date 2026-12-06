@@ -33,7 +33,7 @@
     {% endif %}
     <h1>{{ title|raw }}</h1>
     {% if not is_shared %}
-        <div class="hover-icons"><span class="link" onclick="Runalyze.Statistics.reload();">{{ refresh_icon|raw }}</span></div>
+        <div class="hover-icons"><span class="link" data-runalyze-statistics-reload>{{ refresh_icon|raw }}</span></div>
     {% endif %}
 </div>
 {% for section in sections %}

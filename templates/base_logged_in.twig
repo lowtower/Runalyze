@@ -12,6 +12,14 @@
         <meta name="runalyze-notifications-read-url" content="{{ path('internal-notifications-read', {'id': 'notification-id'}) }}">
         <meta name="runalyze-notifications-read-all-url" content="{{ path('internal-notifications-read-all') }}">
         <meta name="runalyze-notifications-read-token" content="{{ csrf_token('notifications-read') }}">
+        <meta name="runalyze-panel-toggle-url" content="{{ path('internal-plugin-toggle', {'id': 'panel-id'}) }}">
+        <meta name="runalyze-panel-move-up-url" content="{{ path('internal-plugin-move-up', {'id': 'panel-id'}) }}">
+        <meta name="runalyze-panel-move-down-url" content="{{ path('internal-plugin-move-down', {'id': 'panel-id'}) }}">
+        <meta name="runalyze-panel-write-token" content="{{ csrf_token('panel-write') }}">
+        <meta name="runalyze-activity-delete-url" content="{{ path('activity-delete', {'id': 0}) }}">
+        <meta name="runalyze-activity-delete-token" content="{{ csrf_token('activity-delete') }}">
+        <meta name="runalyze-activity-privacy-url" content="{{ path('activity-privacy', {'id': 0}) }}">
+        <meta name="runalyze-activity-privacy-token" content="{{ csrf_token('activity-privacy') }}">
     {% endif %}
 {% endblock %}
 

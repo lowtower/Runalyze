@@ -127,19 +127,17 @@ class Ajax
      */
     public static function trainingLink(int $id, string $name, bool $closeOverlay = false, $classes = '', $htmlID = ''): string
     {
-        return '<a ' . (! empty($htmlID) ? 'id="' . $htmlID . '" ' : '') . 'class="training ' . $classes . '" href="activity/' . $id . '" rel="' . $id . '"' . ($closeOverlay ? ' onclick="Runalyze.Overlay.close()"' : '') . '>' . $name . '</a>';
+        return '<a ' . (! empty($htmlID) ? 'id="' . $htmlID . '" ' : '') . 'class="training ' . $classes . '" href="activity/' . $id . '" rel="' . $id . '"' . ($closeOverlay ? ' data-runalyze-close-overlay' : '') . '>' . $name . '</a>';
     }
 
     /**
-     * Get onclick-string for loading training
+     * Return declarative activity navigation attributes for legacy callers.
      */
-    public static function trainingLinkAsOnclick(int $id, ?string $publicUrl = null): string
+    public static function trainingLinkAttributes(int $id, ?string $publicUrl = null): string
     {
-        $url = $publicUrl === null
-            ? 'false'
-            : htmlspecialchars(json_encode($publicUrl, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), ENT_QUOTES);
-
-        return 'onclick="Pace.restart();Runalyze.Training.load(' . $id . ', ' . $url . ', event)"';
+        return 'data-runalyze-training-id="' . $id . '"' . ($publicUrl === null
+            ? ''
+            : ' data-runalyze-training-url="' . htmlspecialchars($publicUrl, ENT_QUOTES) . '"');
     }
 
     /**
