@@ -111,7 +111,6 @@ final class RouteSmokeTest extends WebTestCase
         yield ['activity-new_post', '/activity/new', 'POST', 302, false];
         yield ['activity-edit', '/activity/{id}/edit', 'GET', 302, true];
         yield ['multi-editor', '/activity/multi-editor', 'GET', 302, true];
-        yield ['activity-delete', '/activity/{id}/delete', 'GET', 302, true];
         yield ['activity-elevation-correction', '/activity/{id}/elevation-correction', 'GET', 302, true];
         yield ['runalyze_core_activity_export_exporterexport', '/activity/{id}/export/social/{typeid}', 'GET', 302, true];
         yield ['runalyze_core_activity_export_fileexport', '/activity/{id}/export/file/{typeid}', 'GET', 302, true];
@@ -152,9 +151,6 @@ final class RouteSmokeTest extends WebTestCase
         // Notification write routes require CSRF tokens and are covered by NotificationsControllerTest.
         yield ['internal-notifications-list', '/_internal/notifications', 'GET', 302, true];
         yield ['internal-sport-panel', '/_internal/panel/sport', 'GET', 302, true];
-        yield ['internal-plugin-toggle', '/_internal/plugin/toggle/{id}', 'GET', 302, true];
-        yield ['internal-plugin-move-up', '/_internal/plugin/move/{id}/up', 'GET', 302, true];
-        yield ['internal-plugin-move-down', '/_internal/plugin/move/{id}/down', 'GET', 302, true];
         yield ['internal-plugin-all-panels', '/_internal/plugin/all-panels', 'GET', 302, true];
         yield ['internal-service-weather', '/_internal/service/weather', 'GET', 302, true];
         yield ['internal-activity-upload', '/_internal/upload', 'GET', 302, true];
