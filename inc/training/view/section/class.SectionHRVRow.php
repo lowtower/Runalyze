@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
 use Runalyze\Calculation\HRV\Calculator;
 use Runalyze\Model\HRV;
 use Runalyze\Model\Trackdata;
@@ -32,7 +33,7 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->hrv()->has(HRV\Entity::DATA)) {
             $this->addRightContent('hrv', __('R-R intervals'), new Activity\Plot\HRV($this->Context));
             $this->addRightContent('hrv-sd', __('Successive differences'), new Activity\Plot\HRVdifferences($this->Context));
-            $this->addRightContent('hrvpoincare', __('Poincaré plot'), new Activity\Plot\HRVPoincare($this->Context));
+            $this->addRightContent('hrvpoincare', __('Poincaré plot'), new PoincareChartFactory()->create($this->Context->activity()->id(), $this->Context->hrv()));
         }
 
         // #TSC show respiration-rate, if available; it's not part of the HVR table, but on Fenix its only

@@ -82,6 +82,7 @@ function axisOptions(axis) {
     return {
         type,
         scale: true,
+        ...(axis.name === undefined ? {} : { name: axis.name, nameLocation: 'middle', nameGap: 25 }),
         ...(lower === null ? {} : { min: lower }),
         ...(upper === null ? {} : { max: upper }),
         ...(axis.position === undefined ? {} : { position: axis.position }),
@@ -175,6 +176,7 @@ export function buildChartOptions(specification) {
                 return [point[0], transformChartValue(point[1], transform)];
             }),
             ...(item.color === undefined ? {} : { itemStyle: { color: item.color } }),
+            ...(item.symbolSize === undefined ? {} : { symbolSize: item.symbolSize }),
             ...(type === 'line' ? {
                 showSymbol: item.showPoints === true || data.length === 1,
                 connectNulls: false,
@@ -222,7 +224,7 @@ export function buildChartOptions(specification) {
     return {
         animation: false,
         grid: { left: 8, right: 8 + Math.max(0, rightAxisCount - 1) * 55, top: specification.showLegend === false || series.length <= 1 ? 8 : 26,
-            bottom: 8, containLabel: true },
+            bottom: xAxis.name === undefined ? 8 : 35, containLabel: true },
         xAxis: axisOptions(xAxis),
         yAxis: yAxes.map(axisOptions),
         series: result,
