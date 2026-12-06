@@ -9,6 +9,7 @@ use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
@@ -260,6 +261,73 @@ final class TrainingViewTest extends DatabaseTestCase
             $unit->setFromString($previousUnit);
             $precision->setFromString($previousPrecision);
             $mode->setFromString($previousMode);
+        }
+    }
+
+    public function testTrainingViewUsesDeclarativePaceChartWithDatabaseMeasurements(): void
+    {
+        $this->DB->prepare('UPDATE `' . PREFIX . 'sport` SET `speed` = ? WHERE `id` = ?')
+            ->execute([PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ? WHERE `id` = ?')
+            ->execute([6, self::TRAINING_ID]);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`) VALUES (?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6']);
+
+        $configuration = Configuration::ActivityView();
+        $precision = $configuration->plotPrecision();
+        $previousPrecision = $precision->valueAsString();
+        $mode = $configuration->plotMode();
+        $previousMode = $mode->valueAsString();
+        $axisType = $configuration->paceAxisType();
+        $previousAxisType = $axisType->valueAsString();
+        $minimum = $configuration->paceYaxisMinimum();
+        $previousMinimum = $minimum->valueAsString();
+        $maximum = $configuration->paceYaxisMaximum();
+        $previousMaximum = $maximum->valueAsString();
+        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+
+        try {
+            $precision->setFromString('200points');
+            $mode->setFromString(ActivityPlotMode::SEPERATED);
+            $axisType->setFromString(PaceAxisType::AS_SPEED);
+            $minimum->setFromString('240');
+            $maximum->setFromString('480');
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => 'true',
+            ]);
+
+            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
+            foreach ($data['sections'] as $section) {
+                foreach ($section['rows'] as $row) {
+                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                        if (($tab['plot']['css_id'] ?? null) === 'pace_' . self::TRAINING_ID) {
+                            $this->assertArrayNotHasKey('js', $tab['plot']);
+                            $spec = json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                            $this->assertSame([[600000, 300000.0], [1200000, 300000.0], [1800000, 300000.0]], $spec['series'][0]['data']);
+                            $this->assertSame('reciprocal', $spec['yAxes'][0]['transform']);
+                            $this->assertSame(240000, $spec['yAxes'][0]['min']);
+                            $this->assertSame(480000, $spec['yAxes'][0]['max']);
+                            $this->assertSame([240000, 300000, 360000, 480000], $spec['yAxes'][0]['ticks']);
+                            $this->assertSame('Moving average', $spec['series'][1]['name']);
+                            $this->assertFalse($spec['series'][1]['visible']);
+                            $this->assertTrue($spec['selection']);
+
+                            return;
+                        }
+                    }
+                }
+            }
+
+            $this->fail('The declarative pace chart is missing.');
+        } finally {
+            $precision->setFromString($previousPrecision);
+            $mode->setFromString($previousMode);
+            $axisType->setFromString($previousAxisType);
+            $minimum->setFromString($previousMinimum);
+            $maximum->setFromString($previousMaximum);
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
+            ]);
         }
     }
 
