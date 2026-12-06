@@ -1,6 +1,7 @@
 import { createChart } from '../../assets/modules/charts/renderer.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { createChartLifecycle } from '../../assets/modules/charts/lifecycle.mjs';
+import { selectChartTab } from '../../assets/modules/charts/register.mjs';
 
 function equal(actual, expected) {
     if (actual !== expected) {
@@ -155,12 +156,25 @@ function checkDeclarativeLifecycle() {
     };
 
     try {
+        const group = document.createElement('div');
+        group.setAttribute('data-runalyze-chart-group', '');
+        group.innerHTML = '<button data-runalyze-chart-tab="one"></button><button data-runalyze-chart-tab="two"></button>' +
+            '<div data-runalyze-chart-panel="one"></div><div data-runalyze-chart-panel="two" hidden></div>';
+        root.append(group);
         const first = make(spec);
-        root.append(first);
+        group.querySelector('[data-runalyze-chart-panel="one"]').append(first);
+        const hidden = make(spec);
+        hidden.id = 'hidden-body-values';
+        group.querySelector('[data-runalyze-chart-panel="two"]').append(hidden);
         lifecycle.start();
         const chart = registry.get(first);
         assert(chart, 'Missing declarative chart');
         equal(chart.getOption().series[0].showSymbol, true);
+        equal(registry.get(hidden), null);
+        selectChartTab(group.querySelector('[data-runalyze-chart-tab="two"]'));
+        registry.mount(hidden, spec);
+        assert(registry.get(hidden), 'Hidden chart did not initialize after tab selection');
+        selectChartTab(group.querySelector('[data-runalyze-chart-tab="one"]'));
         lifecycle.scan();
         equal(registry.get(first), chart);
 
