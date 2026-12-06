@@ -112,3 +112,18 @@ test('registry waits for visibility, reuses instances and disposes detached elem
     assert.equal(next.disposed, true);
     assert.equal(observed.size, 0);
 });
+
+test('maps categorical training-time bars without escaping series names or dropping zero values', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'category', categories: ['Mon', 'Tue'] },
+        yAxes: [{ min: 0, max: 3, formatter: { unit: 'h' } }],
+        series: [
+            { name: 'Run', type: 'bar', stack: 'hours', data: [[0, 2], [1, 0]] },
+            { name: 'Ride & <Hill>', type: 'bar', stack: 'hours', data: [[0, 1], [1, 2]] }
+        ]
+    });
+    assert.deepEqual(options.xAxis.data, ['Mon', 'Tue']);
+    assert.equal(options.series[0].stack, options.series[1].stack);
+    assert.deepEqual(options.series[0].data, [[0, 2], [1, 0]]);
+    assert.equal(options.series[1].name, 'Ride & <Hill>');
+});

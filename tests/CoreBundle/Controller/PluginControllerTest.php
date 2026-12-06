@@ -29,6 +29,7 @@ use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -763,15 +764,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Training times: 2025', $dashboard->filter('#statistics-inner .panel-heading h1')->text());
         $this->assertCount(2, $dashboard->filter('#daytime, #weekday'));
-        $html = (string) $this->Client->getResponse()->getContent();
-        $daytime = $this->plotData($html, 'daytime');
-        $weekday = $this->plotData($html, 'weekday');
+        $daytime = $this->chartData($dashboard, 'daytime');
+        $weekday = $this->chartData($dashboard, 'weekday');
         $runningHours = $daytime[$running->getName()];
         $this->assertSame([0, 0.5], $runningHours[0]);
         $this->assertSame([23, 0.5], $runningHours[23]);
         $this->assertEqualsWithDelta(1.5, array_sum(array_column($runningHours, 1)), PHP_FLOAT_EPSILON);
-        $this->assertSame([[0, 1], [1, 0.5], [2, 0.5]], array_slice($weekday[$running->getName()], 0, 3));
-        $this->assertSame([2, 0.25], $daytime['Ride &amp; &lt;Hill&gt;'][2]);
+        $this->assertSame([[0, 1.0], [1, 0.5], [2, 0.5]], array_slice($weekday[$running->getName()], 0, 3));
+        $this->assertSame([2, 0.25], $daytime['Ride & <Hill>'][2]);
         $this->assertSame(['23:30', '02:00'], $dashboard->filter('.statistics-container tbody td.b')->each(static fn ($node): string => $node->text()));
         $this->assertCount(1, $dashboard->filter('.statistics-container tbody tr'));
         $this->assertSame('data-browser-inner', $dashboard->filter('.statistics-container a[rel=week-link]')->first()->attr('target'));
@@ -780,7 +780,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $shortSport = $this->Client->xmlHttpRequest('GET', $display);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('02:10', $shortSport->filter('.statistics-container tbody td.b')->text());
-        $this->assertCount(1, $this->plotData((string) $this->Client->getResponse()->getContent(), 'daytime'));
+        $this->assertCount(1, $this->chartData($shortSport, 'daytime'));
 
         $config = '/call/call.Plugin.config.php?id=' . $id;
         $configuration = $this->Client->xmlHttpRequest('GET', $config);
@@ -797,7 +797,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $withoutNightList = $this->Client->xmlHttpRequest('GET', $display);
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $withoutNightList->filter('.statistics-container table'));
-        $this->assertStringContainsString('RunalyzePlot.addPlot("daytime"', (string) $this->Client->getResponse()->getContent());
+        $this->assertCount(1, $withoutNightList->filter('#daytime[data-runalyze-chart]'));
         $this->Client->xmlHttpRequest('POST', $config, [
             'edit' => 'true',
             'show_extreme_times' => '1',
@@ -1569,6 +1569,18 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $page->filter('#race-year-comparison'));
         $this->assertStringContainsString('No data available.', $page->filter('#statistics-years')->text());
+    }
+
+    /**
+     * @return array<int|string, list<array{int, int|float|null}>>
+     */
+    private function chartData(Crawler $crawler, string $plot): array
+    {
+        $chart = $crawler->filter('#' . $plot . '[data-runalyze-chart]');
+        $this->assertCount(1, $chart);
+        $specification = json_decode((string) $chart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
+
+        return array_column($specification['series'], 'data', 'name');
     }
 
     /**

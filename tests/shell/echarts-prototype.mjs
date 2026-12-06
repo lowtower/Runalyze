@@ -1,5 +1,6 @@
 import { createChart } from '../../assets/modules/charts/renderer.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
+import { buildChartOptions } from '../../assets/modules/charts/specification.mjs';
 import { createChartLifecycle } from '../../assets/modules/charts/lifecycle.mjs';
 import { selectChartTab } from '../../assets/modules/charts/register.mjs';
 
@@ -212,7 +213,31 @@ function checkDeclarativeLifecycle() {
     }
 }
 
+function checkStackedCategories() {
+    const element = container();
+    const chart = createChart(element, buildChartOptions({
+        xAxis: { type: 'category', categories: ['Mon', 'Tue'] },
+        yAxes: [{ min: 0, max: 3 }],
+        series: [
+            { name: 'Run', type: 'bar', stack: 'hours', data: [[0, 2], [1, 0]] },
+            { name: 'Ride & <Hill>', type: 'bar', stack: 'hours', data: [[0, 1], [1, 2]] }
+        ]
+    }));
+    try {
+        chart.getZr().flush();
+        const first = chart.convertToPixel({ xAxisIndex: 0 }, 0);
+        const second = chart.convertToPixel({ xAxisIndex: 0 }, 1);
+        assert(Number.isFinite(first) && second > first, 'Invalid category coordinates');
+        equal(chart.getOption().series[0].stack, chart.getOption().series[1].stack);
+        equal(chart.getOption().series[1].name, 'Ride & <Hill>');
+    } finally {
+        chart.dispose();
+        element.remove();
+    }
+}
+
 try {
+    checkStackedCategories();
     checkDeclarativeLifecycle();
     checkMixedChart();
     const timings = [10000, 100000].map(benchmark);

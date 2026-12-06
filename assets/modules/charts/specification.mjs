@@ -57,7 +57,7 @@ export function transformChartValue(value, transform = 'identity') {
 function axisOptions(axis) {
     const { type = 'value', transform = 'identity', formatter, min, max } = axis;
 
-    if (!['value', 'time'].includes(type)) {
+    if (!['value', 'time', 'category'].includes(type)) {
         throw new RangeError('Unsupported chart axis type: ' + type);
     }
 
@@ -67,6 +67,13 @@ function axisOptions(axis) {
 
     if (transform !== 'identity' && (type !== 'value' || axis.inverse)) {
         throw new RangeError('Transformed axes require a non-inverted value axis');
+    }
+
+    if (type === 'category') {
+        if (!Array.isArray(axis.categories) || !axis.categories.every(label => typeof label === 'string')) {
+            throw new TypeError('Category axes require a list of labels');
+        }
+        return { type, data: axis.categories.slice(), axisLabel: { fontSize: 10 }, show: axis.show !== false };
     }
 
     const lower = transformChartValue(transform === 'reciprocal' ? max ?? null : min ?? null, transform);
@@ -117,6 +124,9 @@ export function buildChartOptions(specification) {
             data: data.map(point => {
                 if (!Array.isArray(point) || point.length !== 2 || !Number.isFinite(point[0])) {
                     throw new TypeError('Chart points must contain a numeric x-coordinate and a value');
+                }
+                if (xAxis.type === 'category' && (!Number.isInteger(point[0]) || point[0] < 0 || point[0] >= xAxis.categories.length)) {
+                    throw new RangeError('Chart category index is out of range');
                 }
                 return [point[0], transformChartValue(point[1], transform)];
             }),
