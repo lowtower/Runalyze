@@ -221,10 +221,10 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTrainingViewUsesDeclarativeRunningDynamicsCharts(): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `cadence` = ?, `vertical_oscillation` = ?, `vertical_ratio` = ?, `groundcontact` = ?, `groundcontact_balance` = ? WHERE `id` = ?')
-            ->execute([85, 90, 80, 250, 5030, self::TRAINING_ID]);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `cadence`, `vertical_oscillation`, `vertical_ratio`, `groundcontact`, `groundcontact_balance`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6', '80|85|85|90', '70|80||90', '70|80|0|90', '200|240||300', '4900|5000|0|5100']);
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `cadence` = ?, `stride_length` = ?, `vertical_oscillation` = ?, `vertical_ratio` = ?, `groundcontact` = ?, `groundcontact_balance` = ? WHERE `id` = ?')
+            ->execute([5.1, 85, 100, 90, 80, 250, 5030, self::TRAINING_ID]);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `cadence`, `vertical_oscillation`, `groundcontact`, `groundcontact_balance`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1.7|3.4|5.1', '85|85|85|85', '70|80||90', '200|240||300', '4900|5000|0|5100']);
 
         $general = Configuration::General();
         $previousSport = $general->runningSport();
