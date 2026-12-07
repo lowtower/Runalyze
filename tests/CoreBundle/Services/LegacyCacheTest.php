@@ -132,7 +132,7 @@ final class LegacyCacheTest extends TestCase
 
     private function createTrainingWithId(int $id, Account $account): Training
     {
-        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $training = new Training();
         $training->setAccount($account);
         $this->setEntityId($training, $id);
 
@@ -141,7 +141,7 @@ final class LegacyCacheTest extends TestCase
 
     private function createRouteWithId(int $id): Route
     {
-        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
+        $route = new Route();
         $this->setEntityId($route, $id);
 
         return $route;
@@ -191,7 +191,7 @@ final class LegacyCacheTest extends TestCase
         $account = $this->createAccountWithId(5);
         $training = $this->createTrainingWithId(42, $account);
 
-        $trackdata = new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator());
+        $trackdata = new Trackdata();
         $trackdata->setActivity($training);
 
         $training->setTrackdata($trackdata);

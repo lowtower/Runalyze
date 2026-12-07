@@ -60,7 +60,6 @@ final class KeysTest extends \PHPUnit\Framework\TestCase
     public function testInvalidKeyForGet(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        // @phpstan-ignore argument.type (Intentionally invalid key to verify runtime validation.)
         Keys::get('key-ids-are-integers');
     }
 }

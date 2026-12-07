@@ -17,7 +17,7 @@ final class TrimpCalculatorTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->Activity = new Training();
         $this->Activity->setSport(new Sport());
 
         $this->Calculator = new TrimpCalculator(10000, 400);

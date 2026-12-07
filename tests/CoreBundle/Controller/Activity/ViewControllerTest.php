@@ -79,7 +79,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function createTrainingForAccount(Account $account, bool $isPublic = false): Training
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
+        $activity = new Training()
             ->setAccount($account)
             ->setSport($this->getRunningSportForAccount($account))
             ->setTime(time())
