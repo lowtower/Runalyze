@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Leaflet;
 
+use Runalyze\Bundle\CoreBundle\Component\Map\Route;
 use Runalyze\Configuration;
 
 /**
@@ -21,7 +22,7 @@ class Map
 {
     /**
      * Routes
-     * @var \Runalyze\View\Leaflet\Route[]
+     * @var Route[]
      */
     protected $Routes = [];
 
