@@ -45,7 +45,6 @@ class AutomaticReloadFlagSetter
         return $flag;
     }
 
-
     /**
      * @throws SessionNotFoundException if there is no active request with a session
      * @throws LogicException if the active session does not register a flash bag
