@@ -104,6 +104,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             'color' => '#008',
             'data' => $weights,
             'showPoints' => true,
+            'symbolSize' => 4,
         ];
         if ($data['configuration']['desiredWeight'] > 1) {
             $weightSeries['target'] = $data['configuration']['desiredWeight'];
@@ -114,9 +115,12 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                 [
                     'position' => 'left',
                     'minInterval' => 2,
-                    ...$this->constantAxisBounds($weights, 2),
+                    ...$this->constantAxisBounds($weights, 2, $weightSeries['target'] ?? null),
+                    'show' => $this->hasValues($weights),
                     'formatter' => [
                         'unit' => $unit->getAppendix(),
+                        'decimals' => 1,
+                        'trimTrailingZeros' => true,
                     ],
                 ],
                 [
@@ -124,6 +128,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                     'minInterval' => 1,
                     'splitNumber' => 2,
                     ...$this->constantAxisBounds($restingHeartRates, 1),
+                    'show' => $this->hasValues($restingHeartRates),
                     'formatter' => [
                         'unit' => 'bpm',
                         'decimals' => 0,
@@ -137,6 +142,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                     'axis' => 1,
                     'data' => $restingHeartRates,
                     'showPoints' => true,
+                    'symbolSize' => 4,
                 ],
             ])->templateData()
             : null;
@@ -151,6 +157,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                     'position' => 'left',
                     'minInterval' => 1,
                     ...$this->constantAxisBounds($fat, 1),
+                    'show' => $this->hasValues($fat),
                     'formatter' => $percentageFormatter,
                 ],
                 [
@@ -158,6 +165,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                     'min' => 0,
                     'max' => 100,
                     'minInterval' => 1,
+                    'show' => $this->hasValues($water, $muscles),
                     'formatter' => $percentageFormatter,
                 ],
             ], [
@@ -166,6 +174,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                     'color' => '#800',
                     'data' => $fat,
                     'showPoints' => true,
+                    'symbolSize' => 4,
                 ],
                 [
                     'name' => $this->translator->trans('Water'),
@@ -173,6 +182,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                     'axis' => 1,
                     'data' => $water,
                     'showPoints' => true,
+                    'symbolSize' => 4,
                 ],
                 [
                     'name' => $this->translator->trans('Muscles'),
@@ -180,6 +190,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                     'axis' => 1,
                     'data' => $muscles,
                     'showPoints' => true,
+                    'symbolSize' => 4,
                 ],
             ])->templateData()
             : null;
@@ -203,6 +214,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             'splitNumber' => 4,
             'formatter' => [
                 'kind' => $shortRange ? 'day-month' : 'month-year',
+                'locale' => str_replace('_', '-', $this->translator->getLocale()),
                 'timeZone' => 'UTC',
             ],
         ];
@@ -210,20 +222,26 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
 
     /**
      * @param list<array{int|float, int|float|null}> $points
-     * @return array{min?: int|float, max?: int|float}
+     * @return array{min?: int, max?: int}
      */
-    private function constantAxisBounds(array $points, int $step): array
+    private function constantAxisBounds(array $points, int $step, int|float|null $target = null): array
     {
         $values = array_filter(array_column($points, 1), static fn (int|float|null $value): bool => $value !== null);
         if ($values === [] || min($values) !== max($values)) {
             return [];
         }
 
-        $value = min($values);
+        $center = (int) round(min($values) / $step) * $step;
+        $minimum = max(0, $center - $step);
+        $maximum = $center + $step;
+        if ($target !== null) {
+            $minimum = min($minimum, (int) floor($target / $step) * $step);
+            $maximum = max($maximum, (int) ceil($target / $step) * $step);
+        }
 
         return [
-            'min' => max(0, $value - $step),
-            'max' => $value + $step,
+            'min' => $minimum,
+            'max' => $maximum,
         ];
     }
 

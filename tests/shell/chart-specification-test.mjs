@@ -133,6 +133,8 @@ test('uses readable calendar labels and independent body-value axes', () => {
     assert.equal(options.yAxis[1].min, 67);
     assert.equal(options.yAxis[1].max, 69);
     assert.equal(options.yAxis[1].alignTicks, undefined);
+    assert.equal(formatChartValue(70, { unit: 'kg', decimals: 1, trimTrailingZeros: true }), '70 kg');
+    assert.equal(formatChartValue(71.54, { unit: 'kg', decimals: 1, trimTrailingZeros: true }), '71.5 kg');
 });
 
 test('maps body-value target markings and calendar labels', () => {

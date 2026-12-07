@@ -14,6 +14,9 @@ export function formatChartValue(value, formatter = {}) {
         case 'number': {
             const converted = value * factor;
             text = decimals === undefined ? String(Math.round(converted * 100) / 100) : converted.toFixed(decimals);
+            if (formatter.trimTrailingZeros === true) {
+                text = String(Number(text));
+            }
             break;
         }
         case 'pace-seconds': {
