@@ -11,9 +11,8 @@
 # A package is skipped only if all of its build inputs are present; an
 # existing but incomplete package directory is deleted and fetched again.
 #
-# Repos and tags mirror the former bower.json / bower registry exactly
-# (d3 comes from the dedicated bower mirror repo, because the main d3 repo
-# does not ship built files). Every repo, tag and build-input path below
+# Repos and tags mirror the former bower.json / bower registry exactly.
+# Every repo, tag and build-input path below
 # has been verified via the bower registry and raw.githubusercontent.com.
 #
 # Usage: bash scripts/fetch-vendor.sh   (needs curl + tar, no npm/node)
@@ -27,8 +26,6 @@ packages=(
   "jquery                 jquery/jquery-dist                3.6.4"
   "tablesorter            Mottie/tablesorter                v2.31.3"
   "leaflet                Leaflet/Leaflet                  v0.7.7"
-  "d3                     mbostock-bower/d3-bower           v5.16.0"
-  "d3-tip                 caged/d3-tip                     v0.8.0-alpha.1"
   "fontIconPicker         micc83/fontIconPicker             v2.0.0"
   "font-awesome           FortAwesome/Font-Awesome         5.15.4"
   "moment                 moment/moment                    2.30.1"
@@ -47,8 +44,6 @@ requirement_for() {
     jquery)                 echo "dist/jquery.js" ;;
     tablesorter)            echo "js/jquery.tablesorter.js addons/pager/jquery.tablesorter.pager.js" ;;
     leaflet)               echo "dist/leaflet.js dist/leaflet.css" ;;
-    d3)                    echo "d3.js" ;;
-    d3-tip)                echo "index.js" ;;
     fontIconPicker)        echo "jquery.fonticonpicker.js css/jquery.fonticonpicker.css themes/grey-theme/jquery.fonticonpicker.grey.css" ;;
     font-awesome)          echo "css/all.css" ;;
     moment)                echo "moment.js" ;;
@@ -122,8 +117,6 @@ required=(
   tablesorter/addons/pager/jquery.tablesorter.pager.js
   leaflet/dist/leaflet.js
   leaflet/dist/leaflet.css
-  d3/d3.js
-  d3-tip/index.js
   fontIconPicker/jquery.fonticonpicker.js
   fontIconPicker/css/jquery.fonticonpicker.css
   fontIconPicker/themes/grey-theme/jquery.fonticonpicker.grey.css

@@ -9,13 +9,18 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
+use Runalyze\Parameter\Application\WeightUnit;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelDataProvider;
+use Runalyze\Plugins\Panels\Sportler\SportlerPanelPresenter;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('plugin')]
 final class SportlerPanelDataProviderTest extends TestCase
@@ -306,6 +311,105 @@ final class SportlerPanelDataProviderTest extends TestCase
                 'plot_points' => '30',
             ]
         );
+    }
+
+    public function testPresenterConvertsWeightAndPreservesMissingMeasurementsAndTarget(): void
+    {
+        $account = $this->createAccount(7);
+        $installation = $this->createInstallation($account, 17);
+        $repository = $this->createStub(UserRepository::class);
+        $repository->method('getLatestEntryFor')->willReturn(null);
+        $repository->method('findWeightHistoryFor')->willReturn([[
+            'time' => 100,
+            'weight' => 70.0,
+            'pulseRest' => 0,
+        ]]);
+        $repository->method('findBodyCompositionHistoryFor')->willReturn([[
+            'time' => 100,
+            'fat' => null,
+            'water' => 0.0,
+            'muscles' => null,
+        ]]);
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList([
+            'general.WEIGHT_UNIT' => WeightUnit::POUNDS,
+        ]));
+        $clock = $this->createStub(ClockInterface::class);
+        $clock->method('now')->willReturn(new DateTimeImmutable('@2000000'));
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('getLocale')->willReturn('de_DE');
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => match ($id) {
+            'Weight' => 'Gewicht',
+            'Resting HR' => 'Ruhepuls',
+            default => $id,
+        });
+        $presenter = new SportlerPanelPresenter($this->createProvider($repository, [
+            17 => [
+                'wunschgewicht' => '150',
+            ],
+        ]), $configuration, $clock, $translator);
+
+        $data = $presenter->present($account, $installation);
+        $this->assertNull($data['composition_chart']);
+        $specification = json_decode($data['weight_chart']['specification'], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('lbs', $specification['yAxes'][0]['formatter']['unit']);
+        $this->assertSame('Gewicht', $specification['series'][0]['name']);
+        $this->assertSame('Ruhepuls', $specification['series'][1]['name']);
+        $this->assertSame('day-month', $specification['xAxis']['formatter']['kind']);
+        $this->assertSame('de-DE', $specification['xAxis']['formatter']['locale']);
+        $this->assertSame(86400000, $specification['xAxis']['minInterval']);
+        $this->assertArrayNotHasKey('alignTicks', $specification['yAxes'][1]);
+        $this->assertArrayNotHasKey('min', $specification['yAxes'][1]);
+        $this->assertFalse($specification['yAxes'][1]['show']);
+        $this->assertSame(150, $specification['yAxes'][0]['min']);
+        $this->assertSame(156, $specification['yAxes'][0]['max']);
+        $this->assertSame(150, $specification['series'][0]['target']);
+        $this->assertCount(1, $specification['series'][0]['data']);
+        $this->assertEqualsWithDelta(154.32354, $specification['series'][0]['data'][0][1], 0.00001);
+        $this->assertSame([[100000, null]], $specification['series'][1]['data']);
+        $this->assertSame(2000000000, $specification['xAxis']['max']);
+    }
+
+    public function testPresenterKeepsConstantRestingHeartRateAtMeasurementScale(): void
+    {
+        $account = $this->createAccount(7);
+        $installation = $this->createInstallation($account, 17);
+        $repository = $this->createStub(UserRepository::class);
+        $repository->method('getLatestEntryFor')->willReturn(null);
+        $repository->method('findWeightHistoryFor')->willReturn([
+            [
+                'time' => 200,
+                'weight' => 71.5,
+                'pulseRest' => 68,
+            ],
+            [
+                'time' => 100,
+                'weight' => 70.0,
+                'pulseRest' => 68,
+            ],
+        ]);
+        $repository->method('findBodyCompositionHistoryFor')->willReturn([]);
+        $configuration = $this->createStub(ConfigurationManager::class);
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList([
+            'general.WEIGHT_UNIT' => WeightUnit::KG,
+        ]));
+        $clock = $this->createStub(ClockInterface::class);
+        $clock->method('now')->willReturn(new DateTimeImmutable('@10000000'));
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('getLocale')->willReturn('en');
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
+        $presenter = new SportlerPanelPresenter($this->createProvider($repository, []), $configuration, $clock, $translator);
+
+        $data = $presenter->present($account, $installation);
+        $specification = json_decode($data['weight_chart']['specification'], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('month-year', $specification['xAxis']['formatter']['kind']);
+        $this->assertSame(2678400000, $specification['xAxis']['minInterval']);
+        $this->assertArrayNotHasKey('min', $specification['yAxes'][0]);
+        $this->assertArrayNotHasKey('max', $specification['yAxes'][0]);
+        $this->assertSame(67, $specification['yAxes'][1]['min']);
+        $this->assertSame(69, $specification['yAxes'][1]['max']);
+        $this->assertTrue($specification['yAxes'][1]['show']);
+        $this->assertSame([[100000, 68], [200000, 68]], $specification['series'][1]['data']);
     }
 
     private function providerWithStorage(PluginConfigurationStorageInterface $storage): SportlerPanelDataProvider

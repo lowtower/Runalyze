@@ -3,12 +3,11 @@
 
     scripts.min.js is loaded with `defer`, so it runs only after the document
     has been parsed - but the many inline <script> blocks in the templates
-    run while parsing, long before `Runalyze`, `RunalyzePlot` or jQuery
+    run while parsing, long before `Runalyze` or jQuery
     exist. This shim installs minimal, queueing stand-ins:
 
-    * `Runalyze` / `RunalyzePlot`: recording proxies. Every function call on
-      them (at any nesting depth) is recorded and replayed against the real
-      objects once the bundle has loaded.
+    * `Runalyze`: recording proxy. Every function call (at any nesting depth)
+      is recorded and replayed against the real object once the bundle has loaded.
     * `$` / `jQuery`: callbacks passed to `$(fn)` or `$(document).ready(fn)`
       are recorded and handed to the real jQuery afterwards; all other jQuery
       usage is a chainable no-op.
@@ -148,9 +147,7 @@
     allStubs.add(jquery);
     window.$ = window.jQuery = jquery;
 
-    /* Recording stand-ins for the two top-level legacy globals. All other
-       namespaces (Runalyze.Common, RunalyzePlot.Events, ...) are properties
-       of these two and are covered by the nested proxies. */
+    /* Recording stand-in for Runalyze and its nested namespaces. */
     function makeStub(root, path) {
         var stub = new Proxy(function () {}, {
             get: function (target, prop) {
@@ -177,7 +174,6 @@
         return stub;
     }
     window.Runalyze = makeStub('Runalyze', []);
-    window.RunalyzePlot = makeStub('RunalyzePlot', []);
 
     /* Called at the very end of the legacy bundle. */
     window.__runalyzeQueueFlush = function () {

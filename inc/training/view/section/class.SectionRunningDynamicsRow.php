@@ -1,5 +1,10 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForStrideLength;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Configuration;
 use Runalyze\Data\Cadence;
 use Runalyze\Model\Trackdata;
 use Runalyze\View\Activity;
@@ -16,20 +21,32 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
     protected function setRightContent()
     {
-        if ($this->Context->trackdata()->has(Trackdata\Entity::CADENCE)) {
-            if ($this->Context->activity()->sportid() === Runalyze\Configuration::General()->runningSport()) {
+        $trackdata = $this->Context->trackdata();
+        $activity = $this->Context->activity();
+        $distanceUnit = Configuration::General()->distanceUnitSystem();
+        $routeDistance = new TrackChartData()->routeDistance($this->Context);
+        $factory = new TrackMetricChartFactory();
+
+        if ($trackdata->has(Trackdata\Entity::CADENCE)) {
+            if ($this->Context->activity()->sportid() === Configuration::General()->runningSport()) {
                 $Cadence = new Cadence\Running();
             } else {
                 $Cadence = new Cadence\General();
             }
 
-            $Plot = new Activity\Plot\Cadence($this->Context);
-            $this->addRightContent('cadence', $Cadence->label(), $Plot);
+            $this->addRightContent('cadence', $Cadence->label(), $factory->createCadence(
+                $activity->id(),
+                new DataCollector($trackdata, Trackdata\Entity::CADENCE),
+                $Cadence,
+                $activity->cadence(),
+                $distanceUnit,
+                $routeDistance
+            ));
         }
 
         if (
             $this->Context->activity()
-                ->sportid() === Runalyze\Configuration::General()->runningSport()
+                ->sportid() === Configuration::General()->runningSport()
             && $this->Context->trackdata()
                 ->has(Trackdata\Entity::TIME)
             && $this->Context->trackdata()
@@ -37,26 +54,53 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             && $this->Context->trackdata()
                 ->has(Trackdata\Entity::CADENCE)
         ) {
-            $this->addRightContent('stridelength', __('Stride length'), new Activity\Plot\StrideLength($this->Context));
+            $this->addRightContent('stridelength', __('Stride length'), $factory->createStrideLength(
+                $activity->id(),
+                new DataCollectorForStrideLength($trackdata),
+                $activity->strideLength(),
+                $distanceUnit,
+                $routeDistance
+            ));
 
             if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_RATIO)) {
-                $this->addRightContent('verticalratio', __('Vertical ratio'), new Activity\Plot\VerticalRatio($this->Context));
+                $this->addRightContent('verticalratio', __('Vertical ratio'), $factory->createVerticalRatio(
+                    $activity->id(),
+                    new DataCollector($trackdata, Trackdata\Entity::VERTICAL_RATIO),
+                    $activity->verticalRatio(),
+                    $distanceUnit,
+                    $routeDistance
+                ));
             }
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_OSCILLATION)) {
-            $Plot = new Activity\Plot\VerticalOscillation($this->Context);
-            $this->addRightContent('verticaloscillation', __('Oscillation'), $Plot);
+            $this->addRightContent('verticaloscillation', __('Oscillation'), $factory->createVerticalOscillation(
+                $activity->id(),
+                new DataCollector($trackdata, Trackdata\Entity::VERTICAL_OSCILLATION),
+                $activity->verticalOscillation(),
+                $distanceUnit,
+                $routeDistance
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT)) {
-            $Plot = new Activity\Plot\GroundContact($this->Context);
-            $this->addRightContent('groundcontact', __('Ground contact'), $Plot);
+            $this->addRightContent('groundcontact', __('Ground contact'), $factory->createGroundContact(
+                $activity->id(),
+                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT),
+                $activity->groundcontact(),
+                $distanceUnit,
+                $routeDistance
+            ));
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT_BALANCE)) {
-            $Plot = new Activity\Plot\GroundContactBalance($this->Context);
-            $this->addRightContent('groundcontact_balance', __('Ground contact balance'), $Plot);
+            $this->addRightContent('groundcontact_balance', __('Ground contact balance'), $factory->createGroundContactBalance(
+                $activity->id(),
+                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT_BALANCE),
+                $activity->groundContactBalance(),
+                $distanceUnit,
+                $routeDistance
+            ));
         }
     }
 

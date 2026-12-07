@@ -149,22 +149,7 @@ final class PoincareCollectorTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    /**
-     * Known limitation: the shared Plot class (Plot::convertData()) expects
-     * an associative array in the form [x => y], because it converts this
-     * generic format into Flot-compatible coordinate pairs for ~27 different
-     * activity plots (Pace, Heartrate, Elevation, etc.).
-     *
-     * Since PHP array keys must be unique, RR-interval pairs that share the
-     * same preceding value (x) overwrite each other here. This is most
-     * relevant for this collector specifically, because unlike time- or
-     * distance-indexed plots, RR intervals frequently repeat identical
-     * values.
-     *
-     * @see \Plot::convertData()
-     * @see \Runalyze\View\Activity\Plot\HRVPoincare
-     */
-    public function testDuplicatePrecedingValuesOverwriteEachOtherDueToPlotArchitecture(): void
+    public function testAssociativeDataOverwritesDuplicatePrecedingValues(): void
     {
         $collector = new PoincareCollector(
             new Entity([

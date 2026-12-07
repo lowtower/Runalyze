@@ -11,18 +11,34 @@ use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotRenderer;
 #[Group('plugin')]
 final class RechenspieleShapePlotRendererTest extends TestCase
 {
-    public function testTsbPlotRetainsTheSevenLegacySeriesAndAxes(): void
+    public function testTsbPlotRetainsTheSixLegacySeriesAndAxes(): void
     {
         $plot = $this->render('tsb');
 
         $this->assertSame('formlasthalftsb', $plot['plot_id']);
-        $this->assertStringContainsString('formlasthalftsb', $plot['html']);
-        $this->assertStringContainsString('formlasthalftsb', $plot['javascript']);
-        $this->assertStringContainsString('Fitness (CTL)', $plot['javascript']);
-        $this->assertStringContainsString('Fatigue (ATL)', $plot['javascript']);
-        $this->assertStringContainsString('TRIMP', $plot['javascript']);
-        $this->assertStringContainsString('Marathon shape', $plot['javascript']);
-        $this->assertStringContainsString('VO2max', $plot['javascript']);
+        $this->assertNotNull($plot['chart']);
+        $this->assertSame('formlasthalftsb', $plot['chart']['id']);
+        $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(['Fitness (CTL)', 'Fatigue (ATL)', 'avg. VO2max', 'TRIMP', 'VO2max', 'Marathon shape'], array_column($specification['series'], 'name'));
+        $this->assertCount(4, $specification['yAxes']);
+        $this->assertSame('month-short', $specification['xAxis']['formatter']['kind']);
+        $this->assertTrue($specification['xAxis']['splitLine']);
+        $this->assertSame([true, false, false, false], array_column($specification['yAxes'], 'splitLine'));
+        $this->assertSame(44, $specification['yAxes'][2]['offset']);
+        $this->assertSame(88, $specification['yAxes'][3]['offset']);
+        $this->assertSame('bar', $specification['series'][3]['type']);
+        $this->assertSame(2, $specification['series'][3]['axis']);
+        $this->assertSame(2, $specification['series'][3]['barWidth']);
+        $this->assertSame(4, $specification['series'][3]['z']);
+        $this->assertSame('scatter', $specification['series'][4]['type']);
+        $this->assertSame(1, $specification['series'][4]['axis']);
+        $this->assertSame(4, $specification['series'][4]['symbolSize']);
+        $this->assertSame(5, $specification['series'][4]['z']);
+        $this->assertSame(3, $specification['series'][5]['axis']);
+        $this->assertSame(100, $specification['yAxes'][0]['max']);
+        $this->assertEqualsWithDelta(100.0, $specification['yAxes'][2]['max'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.7, $specification['series'][0]['fillOpacity'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.4, $specification['series'][1]['fillOpacity'], PHP_FLOAT_EPSILON);
     }
 
     public function testBanisterPlotAddsTsbSeries(): void
@@ -30,8 +46,13 @@ final class RechenspieleShapePlotRendererTest extends TestCase
         $plot = $this->render('banister');
 
         $this->assertSame('formlasthalfbanister', $plot['plot_id']);
-        $this->assertStringContainsString('formlasthalfbanister', $plot['javascript']);
-        $this->assertStringContainsString('TSB', $plot['javascript']);
+        $this->assertNotNull($plot['chart']);
+        $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertCount(7, $specification['series']);
+        $this->assertSame('TSB', $specification['series'][1]['name']);
+        $this->assertSame([[1760000000000, -6.0]], $specification['series'][1]['data']);
+        $this->assertSame('bar', $specification['series'][4]['type']);
+        $this->assertEqualsWithDelta(0.3, $specification['series'][2]['fillOpacity'], PHP_FLOAT_EPSILON);
     }
 
     public function testMissingHistoryProducesPlotErrorWithoutThrowing(): void
@@ -52,12 +73,11 @@ final class RechenspieleShapePlotRendererTest extends TestCase
         );
 
         $this->assertSame('formlastyeartsb', $plot['plot_id']);
-        $this->assertNotSame('', $plot['javascript']);
-        $this->assertStringContainsString('formlastyeartsb', $plot['html']);
+        $this->assertNull($plot['chart']);
     }
 
     /**
-     * @return array{plot_id: string, html: string, javascript: string}
+     * @return array{plot_id: string, chart: array{id: string, width: int, height: int, specification: string}|null}
      */
     private function render(string $model): array
     {

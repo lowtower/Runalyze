@@ -49,13 +49,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             ->getRepository(Account::class)->find($registeredAccount->getId());
     }
 
-    private function tinyPngDataUri(): string
-    {
-        $rawPngBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
-
-        return 'data:image/png;base64,' . base64_encode($rawPngBytes);
-    }
-
     public function testDataBrowserActionRequiresAuthentication(): void
     {
         $this->Client->request('GET', '/call/call.DataBrowser.display.php');
@@ -194,54 +187,13 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'search results' => ['POST', '/my/search'];
     }
 
-    public function testSavePngActionRequiresAuthentication(): void
+    public function testRetiredPngExportRouteIsNotAvailable(): void
     {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
         $this->Client->request('POST', '/call/savePng.php');
 
-        $this->isSuccessful($this->Client->getResponse(), false);
-    }
-
-    public function testSavePngActionReturns400WhenFilenameIsMissing(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('POST', '/call/savePng.php', [
-            'image' => $this->tinyPngDataUri(),
-        ]);
-
-        $this->assertStatusCode(400, $this->Client);
-    }
-
-    public function testSavePngActionReturns400WhenImageIsMissing(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('POST', '/call/savePng.php', [
-            'filename' => 'my export.png',
-        ]);
-
-        $this->assertStatusCode(400, $this->Client);
-    }
-
-    public function testSavePngActionReturnsTheDecodedImageWithCorrectHeadersForAValidSubmission(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-
-        $this->Client->request('POST', '/call/savePng.php', [
-            'filename' => 'my export.png',
-            'image' => $this->tinyPngDataUri(),
-        ]);
-
-        $this->assertStatusCode(200, $this->Client);
-
-        $response = $this->Client->getResponse();
-        $this->assertSame('image/png', $response->headers->get('Content-Type'));
-        $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
-        $this->assertStringContainsString('my_export.png', (string) $response->headers->get('Content-Disposition'));
-        $this->assertSame(
-            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='),
-            $response->getContent()
-        );
+        $this->assertStatusCode(404, $this->Client);
     }
 
     public function testWindowConfigActionRequiresAuthentication(): void

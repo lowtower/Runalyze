@@ -1,0 +1,365 @@
+"""Validate the modular ECharts renderer and benchmark representative datasets."""
+import json
+import subprocess
+import sys
+import tempfile
+from functools import partial
+from html.parser import HTMLParser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Event, Thread
+from time import monotonic
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class ResultParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.active = False
+        self.result = ""
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "pre" and dict(attrs).get("id") == "result":
+            self.active = True
+
+    def handle_endtag(self, tag):
+        if tag == "pre":
+            self.active = False
+
+    def handle_data(self, data):
+        if self.active:
+            self.result += data
+
+
+PRODUCTION_SETUP = r"""
+const result = document.getElementById('result');
+const runtimeErrors = [];
+const describeError = error => error?.stack || String(error);
+window.addEventListener('error', event => runtimeErrors.push(describeError(event.error || event.message)));
+window.addEventListener('unhandledrejection', event => runtimeErrors.push(describeError(event.reason)));
+const logError = console.error.bind(console);
+console.error = (...args) => {
+    runtimeErrors.push(args.map(describeError).join(' '));
+    logError(...args);
+};
+const report = async value => {
+    result.textContent = JSON.stringify(value);
+    const response = await fetch('/result', { method: 'POST', body: result.textContent });
+    if (!response.ok) throw new Error('Failed to report fixture result');
+};
+const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+};
+const waitFor = async (condition, message) => {
+    const deadline = performance.now() + 10000;
+    while (performance.now() < deadline) {
+        if (condition()) return;
+        await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    throw new Error(message + '\n' + runtimeErrors.join('\n'));
+};
+
+"""
+
+ECHARTS_CHECKS = r"""
+try {
+    await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
+    const group = document.createElement('section');
+    group.setAttribute('data-runalyze-chart-group', '');
+    group.style.width = '900px';
+    group.innerHTML = '<button data-runalyze-chart-tab="visible">Visible</button>'
+        + '<button data-runalyze-chart-tab="chart">Chart</button>'
+        + '<div data-runalyze-chart-panel="visible"></div>'
+        + '<div data-runalyze-chart-panel="chart" hidden></div>';
+    document.body.append(group);
+    const panel = group.querySelector('[data-runalyze-chart-panel="chart"]');
+    const chartTab = group.querySelector('[data-runalyze-chart-tab="chart"]');
+    const makeChart = () => {
+        const element = document.createElement('div');
+        element.style.cssText = 'width:100%;max-width:100%;height:220px';
+        element.setAttribute('data-runalyze-chart', JSON.stringify({
+            xAxis: { type: 'value' },
+            yAxes: [{ formatter: { unit: 'bpm' } }],
+            series: [{ name: 'Heart rate', data: [[0, 120], [1, 150], [2, 140]] }]
+        }));
+        return element;
+    };
+    const response = await fetch('/before-chart.txt');
+    assert(response.ok, 'Fixture marker request failed');
+    const visible = makeChart();
+    let element = makeChart();
+    group.querySelector('[data-runalyze-chart-panel="visible"]').append(visible);
+    panel.append(element);
+    await waitFor(() => visible.querySelector('canvas'), 'Visible chart did not mount');
+    assert(performance.getEntriesByType('resource').some(
+        entry => /\/renderer-[^/]+\.js$/.test(entry.name)
+    ), 'Lazy renderer was not requested');
+    assert(!element.querySelector('canvas'), 'Hidden chart initialized before tab selection');
+    chartTab.click();
+    await waitFor(() => element.querySelector('canvas'), 'Chart did not mount after tab selection');
+    assert(chartTab.getAttribute('aria-pressed') === 'true', 'Tab selection state not updated');
+
+    visible.remove();
+    await waitFor(() => !visible.querySelector('canvas'), 'Removed control chart was not disposed');
+
+    assert(element.clientWidth === 900, 'Responsive activity chart did not fill its container');
+    await waitFor(() => element.querySelector('canvas')?.clientWidth === 900,
+        'Canvas did not fill the initial container');
+    group.style.width = '640px';
+    await waitFor(() => element.querySelector('canvas')?.clientWidth === 640,
+        'ResizeObserver did not shrink the canvas with its parent');
+    group.style.width = '900px';
+    await waitFor(() => element.querySelector('canvas')?.clientWidth === 900,
+        'ResizeObserver did not expand the canvas with its parent');
+
+    for (let iteration = 0; iteration < 3; iteration++) {
+        const previous = element;
+        element = makeChart();
+        previous.replaceWith(element);
+        await waitFor(() => !previous.querySelector('canvas') && element.querySelector('canvas'),
+            'MutationObserver did not dispose and replace the chart');
+    }
+    element.remove();
+    await waitFor(() => !element.querySelector('canvas'), 'Detached chart was not disposed');
+    await report({ passed: true });
+} catch (error) {
+    await report({ error: describeError(error), runtimeErrors });
+}
+"""
+
+
+D3_CHECKS = r"""
+try {
+    await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
+    Runalyze.init();
+    jQuery.fx.off = true;
+    const marker = await fetch('/before-chart.txt');
+    assert(marker.ok, 'Fixture marker request failed');
+
+    const climb = document.createElement('section');
+    climb.innerHTML = '<div id="hill-score-elevation-plot"></div>'
+        + '<div id="hill-score-progress"><span class="inset"></span></div>'
+        + '<div id="hill-score-hilly-or-not"></div><table><tbody id="climb-table"></tbody></table>';
+    climb.setAttribute('data-runalyze-climb-score', JSON.stringify({
+        distance: [0, 0.125, 0.25, 0.375, 0.5, 0.625],
+        elevation: [100, 100, 125, 150, 175, 200],
+        time: [0, 10, 25, 45, 70, 100],
+        units: {
+            distance: { kind: 'number', unit: 'mi', conversion: 'factor', multiplier: 0.621371192 },
+            elevation: { kind: 'number', unit: 'ft', conversion: 'factor', multiplier: 3280.84 },
+            pace: { kind: 'pace-seconds', unit: '/km', conversion: 'factor', multiplier: 1 }
+        },
+        error_message: 'Error'
+    }));
+    document.body.append(climb);
+    Runalyze.reinit();
+    Runalyze.reinit();
+    await waitFor(() => climb.querySelector('#hill-score-elevation-plot svg'), 'Climb Score did not mount');
+    const row = climb.querySelector('tr.climb-details');
+    assert(row?.cells[0].textContent === '0.08 mi', 'Climb distance changed');
+    assert(row.cells[1].textContent === '246.06 ft', 'Climb elevation changed');
+    row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    assert(climb.querySelector('svg .climb.hover'), 'Climb hover not synchronized');
+    row.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    row.click();
+    assert(climb.querySelector('tr.climb-profile svg path.area'), 'Missing expanded climb gradient');
+
+    const next = await fetch('/before-race.txt');
+    assert(next.ok, 'Race marker request failed');
+    const race = document.createElement('section');
+    race.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
+        + '<input type="checkbox" data-runalyze-race-standard checked>'
+        + '<select data-runalyze-race-year><option value="all">All</option><option value="2025">2025</option></select>'
+        + '<div data-runalyze-race-plot class="loading"></div>';
+    race.setAttribute('data-runalyze-race-performance', JSON.stringify({
+        url: '/races.json', sportId: 1,
+        mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
+        ageStandardTimes: [60, 1200, 2500], ageStandardVO2max: [null, 50, 48],
+        ageStandardLabel: 'Age standard', noDataMessage: 'No races', errorMessage: 'Error'
+    }));
+    document.body.append(race);
+    Runalyze.reinit();
+    Runalyze.reinit();
+    const plot = race.querySelector('[data-runalyze-race-plot]');
+    await waitFor(() => plot.querySelectorAll('.race circle').length === 4, 'Race Performance did not mount');
+    assert(!plot.classList.contains('loading'), 'Race loading state was not cleared');
+    assert(plot.querySelector('.annotation-note-title')?.textContent === 'Best result: 75.0%', 'Missing race annotation');
+    race.querySelector('[data-runalyze-race-pb]').click();
+    assert(plot.querySelectorAll('.race circle').length === 3, 'PB filter changed');
+    const point = plot.querySelector('.race circle');
+    const bounds = point.getBoundingClientRect();
+    point.dispatchEvent(new MouseEvent('click', {
+        bubbles: true, clientX: bounds.x + bounds.width / 2, clientY: bounds.y + bounds.height / 2
+    }));
+    assert(point.classList.contains('clicked'), 'Race result was not pinned');
+    assert(plot.querySelector('#crossbar-info .title')?.textContent === 'Race', 'Missing pinned race tooltip');
+
+    const clips = [...document.querySelectorAll('svg clipPath[id^="clip-runalyze-d3-"]')];
+    assert(clips.length === 3, 'Expected exactly three plot clip paths');
+    assert(new Set(clips.map(clip => clip.id)).size === clips.length, 'Duplicate shared D3 clip ID');
+    for (const clip of clips) {
+        assert(clip.closest('svg').querySelectorAll('[clip-path="url(#' + clip.id + ')"]').length === 2,
+            'Invalid local clip reference');
+    }
+
+    Runalyze.reinit();
+    assert(climb.querySelectorAll('#hill-score-elevation-plot svg').length === 1, 'Duplicate climb plot');
+    assert(plot.querySelectorAll('svg').length === 1, 'Duplicate race plot');
+    assert(typeof window.d3 === 'undefined', 'Global D3 reintroduced');
+    assert(typeof Runalyze.ClimbScoreView === 'undefined', 'Global Climb Score renderer reintroduced');
+    assert(typeof Runalyze.RacePerformanceChartView === 'undefined', 'Global Race Performance renderer reintroduced');
+    await report({ passed: true });
+} catch (error) {
+    await report({ error: describeError(error), runtimeErrors });
+}
+"""
+
+
+def check_production_lifecycle(browser, scenario):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    assert manifest["isProd"] is True
+    entry = manifest["entryPoints"]["app"]
+    scripts = entry["js"]
+    renderers = [path for path in entry["dynamic"] if Path(path).name.startswith("renderer-")]
+    assert len(renderers) == 1, entry
+    renderer = "/" + renderers[0].lstrip("/")
+    dynamic = ["/" + path.lstrip("/") for path in entry["dynamic"]]
+    climb_renderer = next(path for path in dynamic if Path(path).name.startswith("climb-score-view-"))
+    race_renderer = next(path for path in dynamic if Path(path).name.startswith("race-performance-chart-view-"))
+    requests = []
+    reports = []
+    finished = Event()
+
+    class Handler(SimpleHTTPRequestHandler):
+        def do_GET(self):
+            requests.append(self.path)
+            super().do_GET()
+
+        def do_POST(self):
+            if self.path != "/result":
+                self.send_error(404)
+                return
+            reports.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(204)
+            self.end_headers()
+            finished.set()
+
+        def log_message(self, format, *args):
+            pass
+
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        (directory / "assets").symlink_to(ROOT / "public/assets", target_is_directory=True)
+        (directory / "before-chart.txt").write_text("ready", encoding="utf-8")
+        (directory / "before-race.txt").write_text("ready", encoding="utf-8")
+        (directory / "races.json").write_text(json.dumps([
+            {"sport_id": 1, "distance": distance, "duration": duration, "date": date,
+             "name": "Race", "age_grade": 0.75, "vo2max_by_time": 42, "is_fun": False}
+            for distance, duration, date in [
+                (0.4, 60, "2025-01-01T12:00:00Z"), (5, 1200, "2025-01-01T12:00:00Z"),
+                (5, 1300, "2024-01-01T12:00:00Z"), (10, 2500, "2024-01-01T12:00:00Z"),
+            ]
+        ]), encoding="utf-8")
+        checks = ECHARTS_CHECKS if scenario == "echarts" else D3_CHECKS
+        entrypoints = "const APP_ENTRYPOINTS = " + json.dumps(["/" + path.lstrip("/") for path in scripts]) + ";\n"
+        (directory / "index.html").write_text(
+            '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
+            '<script defer src="/assets/js/scripts.min.js"></script>'
+            '<script type="module">'  + entrypoints + PRODUCTION_SETUP + checks + '</script>',
+            encoding="utf-8",
+        )
+        with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with (directory / "browser.log").open("w+", encoding="utf-8") as log:
+                    process = subprocess.Popen(
+                        [browser, "--headless", "--disable-gpu", "--no-sandbox",
+                         "--user-data-dir=" + str(directory / "profile"),
+                         f"http://127.0.0.1:{server.server_port}/index.html"],
+                        stdout=log, stderr=subprocess.STDOUT,
+                    )
+                    try:
+                        deadline = monotonic() + 60
+                        while not finished.wait(0.1):
+                            if process.poll() is not None or monotonic() >= deadline:
+                                break
+                    finally:
+                        if process.poll() is None:
+                            process.terminate()
+                            try:
+                                process.wait(timeout=5)
+                            except subprocess.TimeoutExpired:
+                                process.kill()
+                                process.wait()
+                    if reports != [{"passed": True}]:
+                        log.seek(0)
+                        raise AssertionError(
+                            f"Production lifecycle failed: {reports}, requests={requests}\n{log.read()}"
+                        )
+            finally:
+                server.shutdown()
+                thread.join()
+
+    if scenario == "echarts":
+        assert requests.count(renderer) == 1, requests
+        assert requests.index("/before-chart.txt") < requests.index(renderer), requests
+        assert not any(Path(path).name.startswith(("d3-plot-", "climb-score-view-", "race-performance-chart-view-"))
+                       for path in requests), requests
+        print("Production Vite lazy chart loading, tab selection, resize and replacement checks passed.")
+    else:
+        shared = [path for path in requests if Path(path).name.startswith("d3-plot-")]
+        assert len(shared) == 1, requests
+        assert requests.count(climb_renderer) == requests.count(race_renderer) == 1, requests
+        assert requests.count("/races.json") == 1, requests
+        assert requests.index("/before-chart.txt") < requests.index(climb_renderer), requests
+        assert requests.index("/before-chart.txt") < requests.index(shared[0]), requests
+        assert requests.index("/before-race.txt") < requests.index("/races.json") < requests.index(race_renderer), requests
+        assert renderer not in requests, requests
+        print("Production Vite D3 lazy loading, shared module identity and load-hook checks passed.")
+
+
+def main():
+    browser = sys.argv[1]
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        bundle = directory / "prototype.js"
+        subprocess.run(
+            [str(ROOT / "node_modules/.bin/esbuild"),
+             str(ROOT / "tests/shell/echarts-prototype.mjs"),
+             "--bundle", "--format=iife", "--platform=browser", "--minify",
+             "--outfile=" + str(bundle)],
+            cwd=ROOT, check=True,
+        )
+        page = directory / "prototype.html"
+        legacy = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+        page.write_text(
+            '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
+            + f'<script defer src="{legacy}"></script>'
+            + f'<script defer src="{bundle.as_uri()}"></script>',
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+             "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=120, check=True,
+        )
+        parser = ResultParser()
+        parser.feed(completed.stdout)
+        result = json.loads(parser.result)
+        if "error" in result:
+            raise AssertionError(result["error"])
+        if [row["count"] for row in result["timings"]] != [10000, 100000]:
+            raise AssertionError(result)
+        print("ECharts prototype (milliseconds; informational, not a performance gate):")
+        print(json.dumps(result["timings"], indent=2))
+        print(f"Test-only minified bundle: {bundle.stat().st_size} bytes")
+    check_production_lifecycle(browser, 'echarts')
+    check_production_lifecycle(browser, 'd3')
+
+
+if __name__ == "__main__":
+    main()
