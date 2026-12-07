@@ -191,9 +191,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAnovaActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/anova');
+        $crawler = $client->request('GET', '/my/tools/anova');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(2, $crawler->filter('#anova_dateSelect option[value]'));
     }
 
     public function testAnovaActionReturnsResultsForValidSubmission(): void
@@ -266,9 +267,42 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTrendAnalysisActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/trend-analysis');
+        $crawler = $client->request('GET', '/my/tools/trend-analysis');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(2, $crawler->filter('#trend_analysis_dateSelect option[value]'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function periodSelectors(): iterable
+    {
+        yield 'ANOVA' => ['anova', 'anova_dateSelect'];
+        yield 'trend analysis' => ['trend-analysis', 'trend_analysis_dateSelect'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('periodSelectors')]
+    public function testPeriodSelectorOffersYearsAndEntirePeriodForActivityHistory(string $route, string $selector): void
+    {
+        $year = (int) date('Y') - 2;
+        $activity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 15, $year));
+        $this->getEntityManager()->persist($activity);
+        $this->getEntityManager()->flush();
+        self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/tools/' . $route);
+
+        $this->assertStatusCode(200, $client);
+        $options = $crawler->filter('#' . $selector . ' option[value]')->extract(['value']);
+        $this->assertCount(6, $options);
+        $this->assertSame([
+            '01.01.' . ($year + 2) . '-31.12.' . ($year + 2),
+            '01.01.' . ($year + 1) . '-31.12.' . ($year + 1),
+            '01.01.' . $year . '-31.12.' . $year,
+            '15.06.' . $year . '-' . date('d.m.Y'),
+        ], array_slice($options, 2));
     }
 
     public function testTrendAnalysisActionReturnsResultsForValidSubmission(): void

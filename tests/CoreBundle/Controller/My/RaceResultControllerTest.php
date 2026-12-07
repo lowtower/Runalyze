@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 
@@ -263,6 +264,22 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-pb]'));
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-standard]'));
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-year]'));
+        $this->assertSame(['all'], $crawler->filter('#select-year option')->extract(['value']));
+    }
+
+    public function testPerformanceChartActionOffersYearsFromFirstActivity(): void
+    {
+        $year = (int) date('Y') - 2;
+        $activity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 15, $year));
+        $this->getEntityManager()->persist($activity);
+        $this->getEntityManager()->flush();
+        self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/raceresult/performance-chart');
+
+        $this->assertStatusCode(200, $client);
+        $this->assertSame(['all', (string) ($year + 2), (string) ($year + 1), (string) $year], $crawler->filter('#select-year option')->extract(['value']));
     }
 
     public function testPerformanceChartActionUsesAccountSpecificLookupWhenGenderAndBirthYearAreKnown(): void
