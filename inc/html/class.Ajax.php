@@ -1,7 +1,7 @@
 <?php
 
-use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
 /**
  * This file contains class::Ajax
@@ -29,42 +29,42 @@ class Ajax
     /**
      * Enum: Reload flag - no reload
      */
-    public static int $RELOAD_NONE = 0;
+    public static int $RELOAD_NONE = ReloadFlag::NONE;
 
     /**
      * Enum: Reload flag - reload databrowser
      */
-    public static int $RELOAD_DATABROWSER = 1;
+    public static int $RELOAD_DATABROWSER = ReloadFlag::DATA_BROWSER;
 
     /**
      * Enum: Reload flag - reload training
      */
-    public static int $RELOAD_TRAINING = 2;
+    public static int $RELOAD_TRAINING = ReloadFlag::TRAINING;
 
     /**
      * Enum: Reload flag - reload databrowser and training
      */
-    public static int $RELOAD_DATABROWSER_AND_TRAINING = 3;
+    public static int $RELOAD_DATABROWSER_AND_TRAINING = ReloadFlag::TRAINING_AND_DATA_BROWSER;
 
     /**
      * Enum: Reload flag - reload all plugins
      */
-    public static int $RELOAD_PLUGINS = 4;
+    public static int $RELOAD_PLUGINS = ReloadFlag::PLUGINS;
 
     /**
      * Enum: Reload flag - reload all elements with jQuery
      */
-    public static int $RELOAD_ALL = 5;
+    public static int $RELOAD_ALL = ReloadFlag::ALL;
 
     /**
      * Enum: Reload flag - reload complete page
      */
-    public static int $RELOAD_PAGE = 6;
+    public static int $RELOAD_PAGE = ReloadFlag::PAGE;
 
     /**
      * Current reload flag
      */
-    private static int $currentReloadFlag = 0;
+    private static int $currentReloadFlag = ReloadFlag::NONE;
 
     public static function setReloadFlag(int $Flag): void
     {
@@ -73,32 +73,7 @@ class Ajax
 
     public static function combineReloadFlags(int $current, int $new): int
     {
-        if ($current === self::$RELOAD_PAGE || $new === self::$RELOAD_PAGE) {
-            return self::$RELOAD_PAGE;
-        }
-
-        if ($current === self::$RELOAD_ALL || $new === self::$RELOAD_ALL) {
-            return self::$RELOAD_ALL;
-        }
-
-        $contentFlags = [self::$RELOAD_DATABROWSER, self::$RELOAD_TRAINING, self::$RELOAD_DATABROWSER_AND_TRAINING];
-
-        if (
-            ($current === self::$RELOAD_PLUGINS && in_array($new, $contentFlags, true))
-            || ($new === self::$RELOAD_PLUGINS && in_array($current, $contentFlags, true))
-        ) {
-            return self::$RELOAD_ALL;
-        }
-
-        if (
-            in_array($current, [self::$RELOAD_DATABROWSER, self::$RELOAD_TRAINING], true)
-            && in_array($new, [self::$RELOAD_DATABROWSER, self::$RELOAD_TRAINING], true)
-            && $current !== $new
-        ) {
-            return self::$RELOAD_DATABROWSER_AND_TRAINING;
-        }
-
-        return max($current, $new);
+        return ReloadFlag::combine($current, $new);
     }
 
     /**
@@ -112,13 +87,13 @@ class Ajax
     public static function getReloadCommand(): string
     {
         $flag = match (self::$currentReloadFlag) {
-            self::$RELOAD_DATABROWSER => AutomaticReloadFlagSetter::FLAG_DATA_BROWSER,
-            self::$RELOAD_TRAINING => AutomaticReloadFlagSetter::FLAG_TRAINING,
-            self::$RELOAD_DATABROWSER_AND_TRAINING => AutomaticReloadFlagSetter::FLAG_TRAINING_AND_DATA_BROWSER,
-            self::$RELOAD_PLUGINS => AutomaticReloadFlagSetter::FLAG_PLUGINS,
-            self::$RELOAD_ALL => AutomaticReloadFlagSetter::FLAG_ALL,
-            self::$RELOAD_PAGE => AutomaticReloadFlagSetter::FLAG_PAGE,
-            default => 0,
+            self::$RELOAD_DATABROWSER => ReloadFlag::DATA_BROWSER,
+            self::$RELOAD_TRAINING => ReloadFlag::TRAINING,
+            self::$RELOAD_DATABROWSER_AND_TRAINING => ReloadFlag::TRAINING_AND_DATA_BROWSER,
+            self::$RELOAD_PLUGINS => ReloadFlag::PLUGINS,
+            self::$RELOAD_ALL => ReloadFlag::ALL,
+            self::$RELOAD_PAGE => ReloadFlag::PAGE,
+            default => ReloadFlag::NONE,
         };
 
         return ReloadCommand::render($flag, self::$RELOAD_PLUGIN_ID);

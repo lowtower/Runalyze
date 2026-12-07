@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
 #[Group('default')]
 final class AjaxTest extends TestCase
@@ -66,6 +67,17 @@ final class AjaxTest extends TestCase
             $flag->setValue(null, $previousFlag);
             Ajax::$RELOAD_PLUGIN_ID = $previousPlugin;
         }
+    }
+
+    public function testLegacyReloadFlagValuesMatchSharedFlags(): void
+    {
+        $this->assertSame(ReloadFlag::NONE, Ajax::$RELOAD_NONE);
+        $this->assertSame(ReloadFlag::DATA_BROWSER, Ajax::$RELOAD_DATABROWSER);
+        $this->assertSame(ReloadFlag::TRAINING, Ajax::$RELOAD_TRAINING);
+        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, Ajax::$RELOAD_DATABROWSER_AND_TRAINING);
+        $this->assertSame(ReloadFlag::PLUGINS, Ajax::$RELOAD_PLUGINS);
+        $this->assertSame(ReloadFlag::ALL, Ajax::$RELOAD_ALL);
+        $this->assertSame(ReloadFlag::PAGE, Ajax::$RELOAD_PAGE);
     }
 
     #[DataProvider('combinationProvider')]

@@ -9,12 +9,12 @@ final class ReloadCommand
     public static function render(int $flag, ?int $pluginId = null): string
     {
         $command = match ($flag) {
-            AutomaticReloadFlagSetter::FLAG_DATA_BROWSER => 'reload-data-browser',
-            AutomaticReloadFlagSetter::FLAG_TRAINING => 'reload-training',
-            AutomaticReloadFlagSetter::FLAG_TRAINING_AND_DATA_BROWSER => 'reload-data-browser-and-training',
-            AutomaticReloadFlagSetter::FLAG_PLUGINS => 'reload-plugins',
-            AutomaticReloadFlagSetter::FLAG_ALL => 'reload-content',
-            AutomaticReloadFlagSetter::FLAG_PAGE => 'reload-page',
+            ReloadFlag::DATA_BROWSER => 'reload-data-browser',
+            ReloadFlag::TRAINING => 'reload-training',
+            ReloadFlag::TRAINING_AND_DATA_BROWSER => 'reload-data-browser-and-training',
+            ReloadFlag::PLUGINS => 'reload-plugins',
+            ReloadFlag::ALL => 'reload-content',
+            ReloadFlag::PAGE => 'reload-page',
             default => '',
         };
 
@@ -22,7 +22,7 @@ final class ReloadCommand
             return '';
         }
 
-        $pluginAttribute = $flag === AutomaticReloadFlagSetter::FLAG_PLUGINS && $pluginId !== null
+        $pluginAttribute = $flag === ReloadFlag::PLUGINS && $pluginId !== null
             ? ' data-runalyze-plugin-id="' . $pluginId . '"'
             : '';
 

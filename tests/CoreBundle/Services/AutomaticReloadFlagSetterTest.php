@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Twig\AutomaticReloadFlagExtension;
+use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Flash\FlashBag;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-final class AutomaticReloadFlagSetterTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class AutomaticReloadFlagSetterTest extends TestCase
 {
     protected FlashBag $FlashBag;
 
@@ -63,6 +68,53 @@ final class AutomaticReloadFlagSetterTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('', $extension->automaticReloadCommand($this->FlashBag));
         $this->assertSame([], $this->FlashBag->peek(AutomaticReloadFlagSetter::FLASH_BAG_KEY));
+    }
+
+    #[DataProvider('flagCombinations')]
+    public function testCombinesAllReloadFlags(int $first, int $second, int $expected): void
+    {
+        $this->assertSame($first, $this->FlagSetter->set($first));
+        $this->assertSame($expected, $this->FlagSetter->set($second));
+        $this->assertSame([(string) $expected], $this->FlashBag->get(AutomaticReloadFlagSetter::FLASH_BAG_KEY));
+        $this->assertSame($expected, ReloadFlag::combine($first, $second));
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int}>
+     */
+    public static function flagCombinations(): iterable
+    {
+        $expected = [
+            [0, 1, 2, 3, 4, 5, 6],
+            [1, 1, 3, 3, 5, 5, 6],
+            [2, 3, 2, 3, 5, 5, 6],
+            [3, 3, 3, 3, 5, 5, 6],
+            [4, 5, 5, 5, 4, 5, 6],
+            [5, 5, 5, 5, 5, 5, 6],
+            [6, 6, 6, 6, 6, 6, 6],
+        ];
+
+        foreach ($expected as $first => $row) {
+            foreach ($row as $second => $result) {
+                yield sprintf('%d + %d', $first, $second) => [$first, $second, $result];
+            }
+        }
+    }
+
+    public function testCombiningSuccessiveRequestsDoesNotLoseRequiredReloads(): void
+    {
+        $this->FlagSetter->set(ReloadFlag::TRAINING);
+        $this->FlagSetter->set(ReloadFlag::PLUGINS);
+        $this->assertSame(ReloadFlag::ALL, $this->FlagSetter->set(ReloadFlag::DATA_BROWSER));
+
+        $this->assertSame('<template data-runalyze-command="reload-content"></template>', new AutomaticReloadFlagExtension()->automaticReloadCommand($this->FlashBag));
+    }
+
+    public function testSettingFlagWithoutSessionThrows(): void
+    {
+        $this->expectException(SessionNotFoundException::class);
+
+        new AutomaticReloadFlagSetter(new RequestStack())->set(ReloadFlag::TRAINING);
     }
 
     public function testThatValueIsSetIntoFlashBag(): void
