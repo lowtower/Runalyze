@@ -560,6 +560,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $em = self::getContainer()->get('doctrine')->getManager();
         $em->clear();
+
         $repository = $em->getRepository(Conf::class);
         $this->assertSame('123456789', $repository->findForAccountAndKey($this->Account, 'START_TIME')?->getValue());
         $this->assertSame('111111111', $repository->findForAccountAndKey($otherAccount, 'START_TIME')?->getValue());
