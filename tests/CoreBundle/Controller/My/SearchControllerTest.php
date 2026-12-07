@@ -68,6 +68,19 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="searchResult"', $content);
     }
 
+    public function testSearchFormUsesFirstActivityOfAuthenticatedAccount(): void
+    {
+        $firstActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2020));
+        $this->getEntityManager()->persist($firstActivity);
+        $this->getEntityManager()->flush();
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $crawler = $this->Client->request('GET', '/my/search');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('15.06.2020', $crawler->filter('#date-from')->attr('value'));
+    }
+
     public function testSearchActionDisplaysOnlyResultsAfterSubmittingTheForm(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
