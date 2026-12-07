@@ -81,6 +81,8 @@ final readonly class RechenspieleShapePlotRenderer
             'color' => '#5555FF',
             'data' => $this->points($trimp),
             'axis' => 2,
+            'barWidth' => 2,
+            'z' => 4,
         ];
         $series[] = [
             'name' => 'VO2max',
@@ -88,6 +90,8 @@ final readonly class RechenspieleShapePlotRenderer
             'color' => '#444444',
             'data' => $this->points($dailyVo2max),
             'axis' => 1,
+            'symbolSize' => 4,
+            'z' => 5,
         ];
         $series[] = [
             'name' => __('Marathon shape'),
@@ -98,8 +102,11 @@ final readonly class RechenspieleShapePlotRenderer
 
         $xAxis = [
             'type' => 'time',
+            'axisLine' => true,
+            'splitLine' => true,
+            'minInterval' => 28 * 86400000,
             'formatter' => [
-                'kind' => 'date',
+                'kind' => $range === 'lasthalf' || $limitedYear !== null ? 'month-short' : 'month-year',
                 'timeZone' => 'UTC',
             ],
         ];
@@ -112,6 +119,8 @@ final readonly class RechenspieleShapePlotRenderer
         $primaryAxis = [
             'position' => 'left',
             'minInterval' => 1,
+            'axisLine' => true,
+            'splitLine' => true,
         ];
         if ($showInPercent) {
             $primaryAxis['min'] = 0;
@@ -139,16 +148,22 @@ final readonly class RechenspieleShapePlotRenderer
                 [
                     'position' => 'right',
                     'minInterval' => 1,
+                    'axisLine' => true,
+                    'splitLine' => false,
                 ],
                 [
                     'position' => 'right',
-                    'offset' => 55,
+                    'offset' => 44,
+                    'axisLine' => true,
+                    'splitLine' => false,
                     'min' => 0,
                     'max' => $maxTrimp * 2,
                 ],
                 [
                     'position' => 'right',
-                    'offset' => 110,
+                    'offset' => 88,
+                    'axisLine' => true,
+                    'splitLine' => false,
                     'min' => 0,
                     'max' => $maxShape,
                     'formatter' => [

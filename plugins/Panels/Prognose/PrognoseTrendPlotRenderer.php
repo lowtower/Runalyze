@@ -47,17 +47,9 @@ final readonly class PrognoseTrendPlotRenderer
 
         return [
             'plot_id' => $plotId,
-            'chart' => new ChartDefinition($plotId, 800, 450, [
-                'type' => 'time',
-                'formatter' => [
-                    'kind' => 'date',
-                    'timeZone' => 'UTC',
-                ],
-            ], [[
-                'formatter' => [
-                    'kind' => 'duration',
-                ],
-            ]], [
+            'chart' => new ChartDefinition($plotId, 800, 450, $this->timeAxis($prognosis, $prognosisWithEndurance, $results), [
+                $this->durationAxis($prognosis, $prognosisWithEndurance, $results),
+            ], [
                 [
                     'name' => __('Prognosis'),
                     'color' => '#880000',
@@ -73,8 +65,95 @@ final readonly class PrognoseTrendPlotRenderer
                     'type' => 'scatter',
                     'color' => '#000000',
                     'data' => $this->points($results),
+                    'symbolSize' => 4,
                 ],
             ])->templateData(),
+        ];
+    }
+
+    /**
+     * @param array<int, float> ...$series
+     * @return array<string, mixed>
+     */
+    private function timeAxis(array ...$series): array
+    {
+        $timestamps = [];
+        foreach ($series as $values) {
+            foreach ($values as $timestamp => $value) {
+                if ($value > 0 && is_finite($value)) {
+                    $timestamps[] = $timestamp;
+                }
+            }
+        }
+
+        $day = 86400000;
+        $span = $timestamps === [] ? 0 : max($timestamps) - min($timestamps);
+        $kind = match (true) {
+            $span < 60 * $day => 'day-month',
+            $span < 365 * $day => 'month-short',
+            default => 'month-year',
+        };
+
+        return [
+            'type' => 'time',
+            'axisLine' => true,
+            'splitLine' => true,
+            'minInterval' => ($span < 60 * $day ? 1 : 28) * $day,
+            'formatter' => [
+                'kind' => $kind,
+                'timeZone' => 'UTC',
+            ],
+        ];
+    }
+
+    /**
+     * @param array<int, float> ...$series
+     * @return array<string, mixed>
+     */
+    private function durationAxis(array ...$series): array
+    {
+        $axis = [
+            'axisLine' => true,
+            'formatter' => [
+                'kind' => 'duration',
+            ],
+        ];
+        $measurements = [];
+        foreach ($series as $values) {
+            foreach ($values as $value) {
+                if ($value > 0 && is_finite($value)) {
+                    $measurements[] = $value;
+                }
+            }
+        }
+
+        if ($measurements === []) {
+            return $axis;
+        }
+
+        $minimum = min($measurements);
+        $maximum = max($measurements);
+        $target = max(1000, ($maximum - $minimum) / 8);
+        $interval = 86400000;
+        foreach ([1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000, 600000, 900000, 1800000, 3600000, 7200000, 14400000, 43200000, 86400000] as $step) {
+            if ($step >= $target) {
+                $interval = $step;
+                break;
+            }
+        }
+
+        while ($interval < $target) {
+            $interval *= 2;
+        }
+
+        $lower = floor($minimum / $interval) * $interval;
+        $upper = max($lower + $interval, ceil($maximum / $interval) * $interval);
+
+        return [
+            ...$axis,
+            'min' => $lower,
+            'max' => $upper,
+            'interval' => $interval,
         ];
     }
 

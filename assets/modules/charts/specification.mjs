@@ -28,6 +28,11 @@ export function formatChartValue(value, formatter = {}) {
         case 'duration':
             text = secondsToString(value * factor / 1000, true);
             break;
+        case 'month-short':
+            text = new Intl.DateTimeFormat(formatter.locale, {
+                month: 'short', timeZone: formatter.timeZone
+            }).format(new Date(value));
+            break;
         case 'month-year':
             text = new Intl.DateTimeFormat(formatter.locale, {
                 year: '2-digit', month: '2-digit', timeZone: formatter.timeZone
@@ -109,10 +114,13 @@ function axisOptions(axis) {
         ...(axis.position === undefined ? {} : { position: axis.position }),
         ...(axis.offset === undefined ? {} : { offset: axis.offset }),
         ...(axis.minInterval === undefined ? {} : { minInterval: axis.minInterval }),
+        ...(axis.interval === undefined ? {} : { interval: axis.interval }),
         ...(axis.splitNumber === undefined ? {} : { splitNumber: axis.splitNumber }),
         ...(axis.alignTicks === true ? { alignTicks: true } : {}),
         inverse: axis.inverse === true,
         show: axis.show !== false,
+        ...(axis.axisLine === true ? { axisLine: { show: true, onZero: false } } : {}),
+        ...(axis.splitLine === undefined ? {} : { splitLine: { show: axis.splitLine } }),
         ...(ticks === undefined ? {} : { axisTick: { show: true, customValues: ticks }, splitLine: { show: false } }),
         axisLabel: {
             fontSize: 10,
@@ -191,7 +199,6 @@ export function buildChartOptions(specification) {
     const useActivityTooltip = typeof xAxis.tooltipLabel === 'string'
         && xAxis.show !== false && (xAxis.type === undefined || xAxis.type === 'value')
         && series.every(item => (item.type ?? 'line') === 'line');
-    const rightAxisCount = yAxes.filter(axis => axis.position === 'right' && axis.show !== false).length;
     const allowSelection = specification.selection === true && specification.zoom !== true
         && xAxis.type !== 'category' && series.some(item => item.type !== 'bar');
 
@@ -267,6 +274,8 @@ export function buildChartOptions(specification) {
             }),
             ...(item.color === undefined ? {} : { itemStyle: { color: item.color } }),
             ...(item.symbolSize === undefined ? {} : { symbolSize: item.symbolSize }),
+            ...(type !== 'bar' || item.barWidth === undefined ? {} : { barWidth: item.barWidth }),
+            ...(item.z === undefined ? {} : { z: item.z }),
             ...(type === 'line' ? {
                 showSymbol: item.showPoints === true || data.length === 1,
                 connectNulls: false,
@@ -328,8 +337,8 @@ export function buildChartOptions(specification) {
     return {
         animation: false,
         color: ['#C61D17', '#E68617', '#8A1196', '#E6BE17', '#38219F'],
-        grid: { left: 8, right: 8 + Math.max(0, rightAxisCount - 1) * 55, top: specification.showLegend === false || legendSeries.length <= 1 ? 8 : 26,
-            bottom: xAxis.name === undefined ? 8 : 35, containLabel: true },
+        grid: { left: 8, right: 8, top: specification.showLegend === false || legendSeries.length <= 1 ? 8 : 26,
+            bottom: xAxis.name === undefined ? 8 : 35, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
         xAxis: axisOptions(xAxis),
         yAxis: yAxes.map(axisOptions),
         series: result,

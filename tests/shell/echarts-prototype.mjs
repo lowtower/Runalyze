@@ -370,14 +370,14 @@ function checkShapeChart() {
     const element = container();
     const chart = createChart(element, buildChartOptions({
         xAxis: { type: 'time', min: 1760000000000, max: 1760172800000 },
-        yAxes: [{ min: 0, max: 100 }, { position: 'right' },
-            { position: 'right', offset: 55, min: 0, max: 100 },
-            { position: 'right', offset: 110, min: 0, max: 100 }],
+        yAxes: [{ min: 0, max: 100, splitLine: true }, { position: 'right', splitLine: false },
+            { position: 'right', offset: 44, min: 0, max: 100, splitLine: false },
+            { position: 'right', offset: 88, min: 0, max: 100, splitLine: false, formatter: { unit: '%' } }],
         series: [
             { name: 'CTL', fillOpacity: 0.7, data: [[1760000000000, 18], [1760086400000, 24]],
                 markings: [{ axis: 'x', from: 1760086400000, to: 1760172800000 }] },
-            { name: 'TRIMP', type: 'bar', axis: 2, data: [[1760000000000, 50]] },
-            { name: 'VO2max', type: 'scatter', axis: 1, data: [[1760000000000, 46]] },
+            { name: 'TRIMP', type: 'bar', axis: 2, barWidth: 2, z: 4, data: [[1760086400000, 50]] },
+            { name: 'VO2max', type: 'scatter', axis: 1, symbolSize: 4, z: 5, data: [[1760086400000, 46]] },
             { name: 'Shape', axis: 3, data: [[1760000000000, 70]] }
         ]
     }));
@@ -387,6 +387,12 @@ function checkShapeChart() {
         equal(chart.getOption().series[0].areaStyle.opacity, 0.7);
         equal(chart.getOption().series[0].markArea.data[0][1].xAxis, 1760172800000);
         assert(Number.isFinite(chart.convertToPixel({ yAxisIndex: 3 }, 70)), 'Invalid shape axis');
+        const plotLeft = chart.convertToPixel({ xAxisIndex: 0 }, 1760000000000);
+        const plotRight = chart.convertToPixel({ xAxisIndex: 0 }, 1760172800000);
+        assert(plotRight - plotLeft > element.clientWidth * 0.7, 'Shape axes leave too little plotting space');
+        equal(chart.getOption().yAxis.slice(1).every(axis => !axis.splitLine.show), true);
+        equal(chart.getOption().series[1].barWidth, 2);
+        equal(chart.getOption().series[2].symbolSize, 4);
     } finally {
         chart.dispose();
         element.remove();
