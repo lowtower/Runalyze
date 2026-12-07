@@ -53,6 +53,77 @@ try {
     Runalyze.init();
     Runalyze.reinit();
     Runalyze.reinit();
+
+    const overlay = Runalyze.Overlay;
+    equal(overlay.init(), overlay);
+    equal(overlay.init(), overlay);
+    equal($('#ajax-outer').length, 1);
+    equal($('#overlay').length, 1);
+    equal(overlay.container()[0], $('#ajax')[0]);
+    $('#ajax, #overlay').hide();
+
+    const originalClose = overlay.close;
+    let closeCalls = 0;
+    overlay.close = () => { closeCalls++; originalClose(); };
+    $(document).trigger($.Event('keyup', {key: 'Enter', keyCode: 13}));
+    equal(closeCalls, 0);
+    $(document).trigger($.Event('keyup', {key: 'Escape', keyCode: 27}));
+    equal(closeCalls, 1);
+
+    const windowLink = $('<a class="window" href="/fixture/window" data-size="big" data-confirm="Continue?">Open</a>').appendTo('#container');
+    let overlayConfirmed = false;
+    window.confirm = () => overlayConfirmed;
+    Runalyze.reinit();
+    Runalyze.reinit();
+    const beforeWindow = loads.length;
+    windowLink.trigger('click');
+    equal(loads.length, beforeWindow);
+    overlayConfirmed = true;
+    windowLink.trigger('click');
+    equal(loads.length, beforeWindow + 1);
+    equal(loads.at(-1).target, 'ajax');
+    equal(loads.at(-1).url, '/fixture/window');
+    equal(overlay.container().hasClass('big-window'), true);
+    equal($('body').hasClass('overlay'), true);
+
+    overlay.toggleFullscreen();
+    equal(overlay.container().hasClass('fullscreen'), true);
+    overlay.setSmallSize();
+    equal(overlay.container().hasClass('small-window'), true);
+    equal(overlay.container().hasClass('fullscreen'), false);
+    overlay.setBigSize();
+    equal(overlay.container().hasClass('small-window'), false);
+    equal(overlay.container().hasClass('big-window'), true);
+
+    overlay.container().html('<div class="glossary"><a href="/fixture/glossary">Glossary</a><a class="external" href="#external">External</a></div>');
+    Runalyze.reinit();
+    const beforeGlossary = loads.length;
+    $('#ajax .glossary a:not(.external)').trigger('click');
+    equal(loads.length, beforeGlossary + 1);
+    equal(loads.at(-1).url, '/fixture/glossary');
+    overlay.addCloseButton();
+    overlay.addCloseButton();
+    equal($('#ajax #close').length, 1);
+    equal($('#ajax #close').attr('onclick'), undefined);
+    $('<div id="ajax-navigation"></div>').appendTo('#ajax-outer');
+    $('#ajax').trigger('click');
+    equal(closeCalls, 1);
+    $('#close').trigger('click');
+    equal(closeCalls, 2);
+    equal($('#ajax-navigation').length, 0);
+    equal($('#ajax').is(':visible'), false);
+    equal($('body').hasClass('overlay'), false);
+    equal(overlay.container().hasClass('big-window'), false);
+
+    overlay.load('/fixture/reopen', {size: 'small'});
+    $('#ajax-outer').trigger('click');
+    equal(closeCalls, 3);
+    equal($('#ajax').is(':visible'), false);
+    overlay.close = originalClose;
+    overlay.container().empty();
+    windowLink.remove();
+    loads.length = 0;
+
     const { DataBrowser, Panels, Statistics, Training } = Runalyze;
     equal(Runalyze.Options.isSharedView(), false);
     equal(Statistics.currentUrl(), 'my/plugin/1');

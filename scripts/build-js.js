@@ -42,7 +42,7 @@ const jsFiles = [
   'module:assets/legacy/tablesorter.js',
   'module:assets/legacy/options.js',
   'module:assets/legacy/config.js',
-  'lib/runalyze.lib.overlay.js',
+  'module:assets/legacy/overlay.js',
   'module:assets/legacy/panels.js',
   'module:assets/legacy/databrowser.js',
   'module:assets/legacy/statistics.js',
