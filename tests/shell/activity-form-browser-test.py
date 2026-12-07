@@ -76,7 +76,10 @@ try {
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
     const activityFormTemplate = $('#activity').clone();
     const initialize = () => initializeActivityForm({ $, activityForm });
+    $('#activity_temperature').val('  ');
     initialize();
+    equal($('#activity_temperature').val(), '');
+    equal($('.weatherdata-none-text').hasClass('hide'), false);
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
@@ -400,7 +403,7 @@ try {
 
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
-    document.getElementById('result').textContent = String(error);
+    document.getElementById('result').textContent = error.stack || String(error);
 }
 """
 
