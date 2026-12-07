@@ -569,9 +569,9 @@ function checkAnalysisCharts() {
     let trendChart;
     try {
         boxChart = createChart(box, buildChartOptions(createBoxplotSpecification([
-            { label: 'First', data: [0, 0, 0, 1, 2, 2, 2, 10] },
+            { label: 'First', data: [5, 5, 5, 6, 7, 7, 7, 15] },
             { label: 'Empty', data: [] },
-            { label: 'Last', data: [3, 4, 5] }
+            { label: 'Last', data: [8, 9, 10] }
         ], { unit: 'W' }, { median: 'Median', quartiles: 'Quartiles', outliers: 'Outliers' })));
         boxChart.getZr().flush();
         equal(boxChart.getOption().series[0].type, 'boxplot');
@@ -581,6 +581,14 @@ function checkAnalysisCharts() {
         const boxData = boxChart.getModel().getSeriesByIndex(0).getData();
         assert(boxData.getItemGraphicEl(0), 'First box was not rendered');
         assert(boxData.getItemGraphicEl(1), 'Last box was not rendered');
+        equal(boxData.getVisual('style').fill, '#59B144');
+        equal(boxChart.getOption().series[0].emphasis.itemStyle.color, '#328593');
+        const [minimum, maximum] = boxChart.getModel().getComponent('xAxis', 0).axis.scale.getExtent();
+        assert(minimum > 0 && minimum < 5 && maximum > 15, 'Boxplot axis lost its measured extent or an outlier');
+        const plotLeft = boxChart.convertToPixel({ xAxisIndex: 0 }, minimum);
+        const plotRight = boxChart.convertToPixel({ xAxisIndex: 0 }, maximum);
+        const outlier = boxChart.convertToPixel({ xAxisIndex: 0 }, 15);
+        assert(outlier > plotLeft && outlier < plotRight, 'Boxplot outlier is clipped');
 
         const labels = { measurements: 'Activities', trend: 'Trend', median: 'Median' };
         const range = { from: 1767225600, to: 1767657600 };

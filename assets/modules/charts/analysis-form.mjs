@@ -71,7 +71,7 @@ export function registerAnalysisForms() {
                 chart.className = 'runalyze-chart';
                 chart.style.width = '810px';
                 chart.style.maxWidth = '100%';
-                chart.style.height = (anova ? 80 + 30 * specification.rows.length : 260) + 'px';
+                chart.style.height = (anova ? 60 + 30 * specification.rows.length : 260) + 'px';
                 chart.setAttribute('role', 'img');
                 chart.setAttribute('aria-label', title);
                 chart.setAttribute('data-runalyze-chart', JSON.stringify(specification));

@@ -512,17 +512,51 @@ test('native horizontal boxplots preserve group order, empty rows and duplicate 
     assert.equal(options.yAxis.type, 'category');
     assert.equal(options.yAxis.inverse, true);
     assert.equal(options.xAxis.position, 'top');
+    assert.equal(options.xAxis.axisLine.show, true);
+    assert.equal(options.xAxis.axisTick.show, true);
+    assert.equal(options.xAxis.axisLabel.hideOverlap, true);
+    assert.equal(options.yAxis.axisTick.alignWithLabel, true);
     assert.deepEqual(options.yAxis.data, ['0', '1', '2']);
     assert.equal(options.yAxis.axisLabel.formatter('1'), 'Empty');
     assert.equal(options.yAxis.axisLabel.formatter('2'), 'A');
     assert.deepEqual(options.series[0].data, [[0, 0, 0, 1, 2, 2], [2, 0, 0, 0, 0, 0]]);
     assert.deepEqual(options.series[1].data, [[-4, 0], [-4, 0], [6, 0], [6, 0]]);
+    assert.ok(options.xAxis.min < -4);
+    assert.ok(options.xAxis.max > 6);
+    assert.equal(options.series[0].itemStyle.color, '#59B144');
+    assert.equal(options.series[0].itemStyle.borderColor, '#333');
+    assert.equal(options.series[0].emphasis.itemStyle.color, '#328593');
+    assert.equal(options.series[0].emphasis.itemStyle.borderWidth, 1);
+    assert.equal(options.series[0].emphasis.itemStyle.shadowBlur, 0);
+    assert.equal(options.series[1].symbol, 'emptyCircle');
     assert.equal(options.series[0].tooltip.formatter({ value: options.series[0].data[0] }),
         'A\nMedian: 1 W\nQuartiles: 0 W – 2 W');
     assert.equal(options.tooltip.renderMode, 'richText');
     assert.equal(createBoxplotSpecification([{ label: 'Empty', data: [] }], {}, {}), null);
     assert.equal(createBoxplotSpecification([], {}, {}), null);
     assert.throws(() => createBoxplotSpecification({}, {}, {}), TypeError);
+});
+
+test('boxplot axes follow measured values, include outliers and keep constant groups visible', () => {
+    const labels = { median: 'Median', quartiles: 'Quartiles', outliers: 'Outliers' };
+    const options = buildChartOptions(createBoxplotSpecification([
+        { label: 'June', data: [6, 6, 7, 7, 8, 8, 24] },
+        { label: 'Empty', data: [] }
+    ], { unit: 'km/h' }, labels));
+    assert.ok(options.xAxis.min > 0);
+    assert.ok(options.xAxis.min < 6);
+    assert.ok(options.xAxis.max > 24);
+    assert.deepEqual(options.series[1].data, [[24, 0]]);
+    assert.equal(options.xAxis.axisLabel.formatter(8), '8 km/h');
+
+    for (const value of [0, 68, -5]) {
+        const constant = buildChartOptions(createBoxplotSpecification([
+            { label: 'Constant', data: [value, value] }
+        ], {}, labels));
+        assert.ok(Number.isFinite(constant.xAxis.min) && constant.xAxis.min < value);
+        assert.ok(Number.isFinite(constant.xAxis.max) && constant.xAxis.max > value);
+        assert.deepEqual(constant.series[0].data, [[0, value, value, value, value, value]]);
+    }
 });
 
 test('formats already converted statistical pace without changing units or wrapping at an hour', () => {
