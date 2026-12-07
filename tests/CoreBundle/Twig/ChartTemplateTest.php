@@ -79,6 +79,7 @@ final class ChartTemplateTest extends TestCase
         ]);
 
         $this->assertStringContainsString('id="weight"', $html);
+        $this->assertStringContainsString('style="width:320px;max-width:100%;"', $html);
         $this->assertStringContainsString('width:320px;max-width:100%;height:150px;', $html);
         $this->assertStringContainsString('data-runalyze-chart-toolbar hidden', $html);
         $this->assertStringContainsString('data-runalyze-chart-action="save"', $html);
@@ -112,6 +113,8 @@ final class ChartTemplateTest extends TestCase
 
         $html = $twig->render('activity/training_view/plot.html.twig', $data);
         $this->assertStringContainsString('id="hrvpoincare_42"', $html);
+        $this->assertStringContainsString('style="width:100%;max-width:100%;"', $html);
+        $this->assertStringContainsString('style="width:100%;max-width:100%;height:', $html);
         $this->assertStringContainsString('data-runalyze-chart=', $html);
         $this->assertStringNotContainsString('RunalyzePlot.', $html);
 

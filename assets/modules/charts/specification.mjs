@@ -260,6 +260,7 @@ export function buildChartOptions(specification) {
 
     return {
         animation: false,
+        color: ['#C61D17', '#E68617', '#8A1196', '#E6BE17', '#38219F'],
         grid: { left: 8, right: 8 + Math.max(0, rightAxisCount - 1) * 55, top: specification.showLegend === false || legendSeries.length <= 1 ? 8 : 26,
             bottom: xAxis.name === undefined ? 8 : 35, containLabel: true },
         xAxis: axisOptions(xAxis),
@@ -267,6 +268,16 @@ export function buildChartOptions(specification) {
         series: result,
         legend: {
             show: specification.showLegend !== false && legendSeries.length > 1,
+            type: 'scroll',
+            orient: 'horizontal',
+            top: 0,
+            left: 8,
+            right: 8,
+            padding: 2,
+            itemHeight: 10,
+            pageIconSize: 10,
+            pageTextStyle: { fontSize: 10 },
+            inactiveColor: '#777',
             textStyle: { fontSize: 10 },
             data: legendSeries.map(item => item.name),
             selected: Object.fromEntries(legendSeries.map(item => [item.name, item.visible !== false]))

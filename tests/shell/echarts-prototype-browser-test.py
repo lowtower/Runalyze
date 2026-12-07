@@ -67,6 +67,7 @@ try {
     await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
     const group = document.createElement('section');
     group.setAttribute('data-runalyze-chart-group', '');
+    group.style.width = '900px';
     group.innerHTML = '<button data-runalyze-chart-tab="visible">Visible</button>'
         + '<button data-runalyze-chart-tab="chart">Chart</button>'
         + '<div data-runalyze-chart-panel="visible"></div>'
@@ -76,7 +77,7 @@ try {
     const chartTab = group.querySelector('[data-runalyze-chart-tab="chart"]');
     const makeChart = () => {
         const element = document.createElement('div');
-        element.style.cssText = 'width:480px;height:220px';
+        element.style.cssText = 'width:100%;max-width:100%;height:220px';
         element.setAttribute('data-runalyze-chart', JSON.stringify({
             xAxis: { type: 'value' },
             yAxes: [{ formatter: { unit: 'bpm' } }],
@@ -102,10 +103,15 @@ try {
     visible.remove();
     await waitFor(() => !visible.querySelector('canvas'), 'Removed control chart was not disposed');
 
-    const width = element.querySelector('canvas').width;
-    element.style.width = '640px';
-    await waitFor(() => element.querySelector('canvas')?.width > width,
-        'ResizeObserver did not resize the canvas');
+    assert(element.clientWidth === 900, 'Responsive activity chart did not fill its container');
+    await waitFor(() => element.querySelector('canvas')?.clientWidth === 900,
+        'Canvas did not fill the initial container');
+    group.style.width = '640px';
+    await waitFor(() => element.querySelector('canvas')?.clientWidth === 640,
+        'ResizeObserver did not shrink the canvas with its parent');
+    group.style.width = '900px';
+    await waitFor(() => element.querySelector('canvas')?.clientWidth === 900,
+        'ResizeObserver did not expand the canvas with its parent');
 
     for (let iteration = 0; iteration < 3; iteration++) {
         const previous = element;

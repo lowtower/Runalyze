@@ -257,13 +257,29 @@ function checkChartControls() {
         const annotations = toolbar.querySelector('[data-runalyze-chart-action="annotations"]');
         const selection = toolbar.querySelector('[data-runalyze-chart-action="selection"]');
         const summary = frame.querySelector('[data-runalyze-chart-summary]');
+        const assertLegendAboveGrid = () => {
+            chart.getZr().flush();
+            const top = chart.getModel().getComponent('grid').coordinateSystem.getRect().y;
+            const labels = chart.getZr().storage.getDisplayList().filter(item =>
+                ['Visible', 'Hidden'].includes(item.style?.text));
+            equal(labels.length, 2);
+            for (const label of labels) {
+                const bounds = label.getBoundingRect().clone();
+                const transform = label.getComputedTransform();
+                if (transform) bounds.applyTransform(transform);
+                assert(bounds.y >= 0 && bounds.y + bounds.height <= top,
+                    'Legend label overlaps the plotting area or is clipped');
+            }
+        };
         equal(toolbar.hidden, false);
+        assertLegendAboveGrid();
         legend.click();
         equal(chart.getOption().legend[0].show, false);
         equal(legend.getAttribute('aria-pressed'), 'false');
         legend.click();
         equal(chart.getOption().legend[0].show, true);
         equal(chart.getOption().legend[0].selected.Hidden, false);
+        assertLegendAboveGrid();
         crosshair.click();
         equal(chart.getOption().tooltip[0].show, false);
         crosshair.click();
@@ -393,6 +409,7 @@ function checkStackedCategories() {
         const second = chart.convertToPixel({ xAxisIndex: 0 }, 1);
         assert(Number.isFinite(first) && second > first, 'Invalid category coordinates');
         equal(chart.getOption().series[0].stack, chart.getOption().series[1].stack);
+        equal(chart.getModel().getSeriesByIndex(0).getData().getVisual('style').fill, '#C61D17');
         equal(chart.getOption().series[1].name, 'Ride & <Hill>');
     } finally {
         chart.dispose();

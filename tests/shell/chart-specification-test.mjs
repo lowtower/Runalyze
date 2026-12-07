@@ -47,6 +47,26 @@ test('maps reciprocal axes and keeps original measurements untouched', () => {
     assert.equal(JSON.stringify(specification), original);
 });
 
+test('uses a single-row top legend and the Runalyze palette without overriding explicit colors', () => {
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{}],
+        series: [
+            { name: 'Laps', type: 'bar', data: [[0, 10]] },
+            { name: 'Pace', color: '#000088', visible: false, data: [[0, 20]] }
+        ]
+    });
+    assert.deepEqual(options.color, ['#C61D17', '#E68617', '#8A1196', '#E6BE17', '#38219F']);
+    assert.equal(options.series[0].itemStyle, undefined);
+    assert.equal(options.series[1].itemStyle.color, '#000088');
+    assert.equal(options.legend.type, 'scroll');
+    assert.equal(options.legend.orient, 'horizontal');
+    assert.equal(options.legend.top, 0);
+    assert.equal(options.legend.left, 8);
+    assert.equal(options.legend.inactiveColor, '#777');
+    assert.equal(options.legend.selected.Pace, false);
+    assert.equal(options.grid.top, 26);
+});
+
 test('formats units, dates and durations without executing server-provided functions', () => {
     assert.equal(formatChartValue(10, { factor: 0.621371192, decimals: 2, unit: 'mi' }), '6.21 mi');
     assert.equal(formatChartValue(0, { unit: '%' }), '0 %');

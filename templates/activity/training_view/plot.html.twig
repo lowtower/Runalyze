@@ -7,7 +7,7 @@
 -#}
 <div id="plot-{{ key }}" class="plot-container">
     {% if chart is not null %}
-        {{ include('_include/chart.html.twig', {chart: chart}, with_context=false) }}
+        {{ include('_include/chart.html.twig', {chart: chart, full_width: true}, with_context=false) }}
     {% else %}
         <p id="{{ css_id }}" class="text c">{{ error|default('No plot available.'|trans) }}</p>
     {% endif %}
