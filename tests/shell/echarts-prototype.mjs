@@ -387,9 +387,11 @@ function checkShapeChart() {
         equal(chart.getOption().series[0].areaStyle.opacity, 0.7);
         equal(chart.getOption().series[0].markArea.data[0][1].xAxis, 1760172800000);
         assert(Number.isFinite(chart.convertToPixel({ yAxisIndex: 3 }, 70)), 'Invalid shape axis');
-        const plotLeft = chart.convertToPixel({ xAxisIndex: 0 }, 1760000000000);
-        const plotRight = chart.convertToPixel({ xAxisIndex: 0 }, 1760172800000);
-        assert(plotRight - plotLeft > element.clientWidth * 0.7, 'Shape axes leave too little plotting space');
+        // Time-axis bars can extend the coordinate mapping beyond the configured time range.
+        // Measure the laid-out grid itself, not the distance between two data coordinates.
+        const gridRect = chart.getModel().getComponent('grid', 0).coordinateSystem.getRect();
+        assert(gridRect.width > element.clientWidth * 0.7,
+            `Shape axes leave too little plotting space: ${gridRect.width}/${element.clientWidth}px`);
         equal(chart.getOption().yAxis.slice(1).every(axis => !axis.splitLine.show), true);
         equal(chart.getOption().series[1].barWidth, 2);
         equal(chart.getOption().series[2].symbolSize, 4);
