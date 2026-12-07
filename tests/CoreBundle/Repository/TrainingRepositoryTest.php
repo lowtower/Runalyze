@@ -834,7 +834,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testThatStartTimeForSimpleExampleIsCalculated(): void
     {
-        $this->insertActivityForDefaultAccount(987654321);
+        $lastActivity = $this->insertActivityForDefaultAccount(987654321);
         $firstActivity = $this->insertActivityForDefaultAccount(123456789);
 
         $this->getContainer()
@@ -872,6 +872,18 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             ->getList($this->getDefaultAccount());
 
         $this->assertEquals(987654321, $configList->get('data.START_TIME'));
+
+        $this->TrainingRepository->remove($lastActivity);
+
+        $this->getContainer()
+            ->get(\Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager::class)
+            ->runScheduledTasks();
+
+        $configList = $this->getContainer()
+            ->get(\Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager::class)
+            ->getList($this->getDefaultAccount());
+
+        $this->assertSame(0, $configList->getData()->getStartTime());
     }
 
     public function testVO2maxShapeCalculationForEmptyAccount(): void
