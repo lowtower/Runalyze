@@ -37,9 +37,13 @@
                 <label for="select-year">{% trans %}Year{% endtrans %}:</label>
                 <select id="select-year" name="select-year" data-runalyze-race-year>
                     <option value="all">{% trans %}Show all years{% endtrans %}</option>
-                    {% for year in (date('now')|date('Y'))..(configVar('data.START_TIME')|date('Y')) %}
-                    <option value="{{ year }}">{{ year }}</option>
-                    {% endfor %}
+                    {% set start_time = config().getData().getStartTime() %}
+                    {% set current_year = date('now')|date('Y') %}
+                    {% if start_time != 0 and start_time|date('Y') <= current_year %}
+                        {% for year in current_year..(start_time|date('Y')) %}
+                            <option value="{{ year }}">{{ year }}</option>
+                        {% endfor %}
+                    {% endif %}
                 </select>
             </div>
         </fieldset>
