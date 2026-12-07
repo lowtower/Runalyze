@@ -63,7 +63,9 @@ final class PrognoseTrendPlotRendererTest extends TestCase
 
     public function testConstantDurationHasNonDegenerateAxis(): void
     {
-        $plot = new PrognoseTrendPlotRenderer()->render(10.0, [1760000000000 => 2700000.0], [], [], true);
+        $plot = new PrognoseTrendPlotRenderer()->render(10.0, [
+            1760000000000 => 2700000.0,
+        ], [], [], true);
 
         $this->assertNotNull($plot['chart']);
         $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
