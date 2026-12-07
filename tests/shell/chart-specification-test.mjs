@@ -114,6 +114,27 @@ test('formats units, dates and durations without executing server-provided funct
     assert.throws(() => transformChartValue(1, 'unknown'), RangeError);
 });
 
+test('uses readable calendar labels and independent body-value axes', () => {
+    const options = buildChartOptions({
+        xAxis: {
+            type: 'time', minInterval: 86400000, splitNumber: 4,
+            formatter: { kind: 'day-month', locale: 'de-DE', timeZone: 'UTC' }
+        },
+        yAxes: [{ minInterval: 2 }, { position: 'right', min: 67, max: 69, minInterval: 1, splitNumber: 2 }],
+        series: [
+            { name: 'Gewicht', data: [[0, 70], [86400000, 71.5]] },
+            { name: 'Ruhepuls', axis: 1, data: [[0, 68], [86400000, 68]] }
+        ]
+    });
+    assert.equal(options.xAxis.axisLabel.hideOverlap, true);
+    assert.equal(options.xAxis.minInterval, 86400000);
+    assert.equal(options.xAxis.splitNumber, 4);
+    assert.notEqual(options.xAxis.axisLabel.formatter(0), options.xAxis.axisLabel.formatter(86400000));
+    assert.equal(options.yAxis[1].min, 67);
+    assert.equal(options.yAxis[1].max, 69);
+    assert.equal(options.yAxis[1].alignTicks, undefined);
+});
+
 test('maps body-value target markings and calendar labels', () => {
     const options = buildChartOptions({
         xAxis: { type: 'time', formatter: { kind: 'month-year', locale: 'en-US', timeZone: 'UTC' } },

@@ -83,6 +83,13 @@ final class ChartTemplateTest extends TestCase
         $this->assertStringContainsString('width:320px;max-width:100%;height:150px;', $html);
         $this->assertStringContainsString('data-runalyze-chart-toolbar hidden', $html);
         $this->assertStringContainsString('data-runalyze-chart-action="save"', $html);
+        $compactHtml = $twig->render('_include/chart.html.twig', [
+            'chart' => $data,
+            'full_width' => true,
+            'show_toolbar' => false,
+        ]);
+        $this->assertStringNotContainsString('data-runalyze-chart-toolbar', $compactHtml);
+        $this->assertStringContainsString('width:100%;max-width:100%;height:150px;', $compactHtml);
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertSame(1, preg_match('/data-runalyze-chart="([^"]*)"/', $html, $matches));
         $this->assertSame($data['specification'], html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));

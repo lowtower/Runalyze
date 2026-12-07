@@ -156,6 +156,14 @@ try {
     $('#panel-1 .clap').trigger('click');
     panelRequests.at(-1).response.resolve();
     equal($('#panel-1 .panel-content').is(':visible'), false);
+    // Delegated handlers also work after a panel has been replaced without a load hook.
+    $('#panel-1').replaceWith($('#panel-1').clone());
+    $('#panel-1 .panel-content').append('<div class="panel-content">Nested content</div>');
+    $('#panel-1 .clap').trigger('click');
+    equal(panelRequests.length, 3);
+    panelRequests.at(-1).response.resolve();
+    equal($('#panel-1 > .panel-content').is(':visible'), true);
+    equal($('#panel-1 > .panel-content > .panel-content').is(':visible'), true);
     $('#panel-1 .down').trigger('click');
     equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/move/1/down');
     equal($('#panels .panel').first().attr('id'), 'panel-1');

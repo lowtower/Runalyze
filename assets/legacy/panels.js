@@ -6,4 +6,4 @@ runalyze.Panels = createPanels({
     runalyze
 });
 
-runalyze.addLoadHook('init-panels', runalyze.Panels.init);
+runalyze.Panels.init();

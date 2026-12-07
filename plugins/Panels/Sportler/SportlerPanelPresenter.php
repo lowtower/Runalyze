@@ -11,13 +11,15 @@ use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SportlerPanelPresenter implements PanelInterface, PanelConfigurationInterface
 {
     public function __construct(
         private SportlerPanelDataProvider $dataProvider,
         private ConfigurationManager $configurationManager,
-        private ClockInterface $clock
+        private ClockInterface $clock,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -95,17 +97,10 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             $muscles[] = [$timestamp, $entry['muscles'] > 0 ? $entry['muscles'] : null];
         }
 
-        $xAxis = [
-            'type' => 'time',
-            'max' => $this->clock->now()->getTimestamp() * 1000,
-            'formatter' => [
-                'kind' => 'month-year',
-                'timeZone' => 'UTC',
-            ],
-        ];
+        $now = $this->clock->now()->getTimestamp() * 1000;
 
         $weightSeries = [
-            'name' => __('Weight'),
+            'name' => $this->translator->trans('Weight'),
             'color' => '#008',
             'data' => $weights,
             'showPoints' => true,
@@ -115,19 +110,20 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
         }
 
         $data['weight_chart'] = $this->hasValues($weights, $restingHeartRates)
-            ? new ChartDefinition('sportler_weights-' . $data['pluginId'], 320, 150, $xAxis, [
+            ? new ChartDefinition('sportler_weights-' . $data['pluginId'], 320, 150, $this->timeAxis($weights, $now), [
                 [
                     'position' => 'left',
                     'minInterval' => 2,
+                    ...$this->constantAxisBounds($weights, 2),
                     'formatter' => [
                         'unit' => $unit->getAppendix(),
-                        'decimals' => 1,
                     ],
                 ],
                 [
                     'position' => 'right',
                     'minInterval' => 1,
-                    'alignTicks' => true,
+                    'splitNumber' => 2,
+                    ...$this->constantAxisBounds($restingHeartRates, 1),
                     'formatter' => [
                         'unit' => 'bpm',
                         'decimals' => 0,
@@ -136,7 +132,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             ], [
                 $weightSeries,
                 [
-                    'name' => __('Resting HR'),
+                    'name' => $this->translator->trans('Resting HR'),
                     'color' => '#800',
                     'axis' => 1,
                     'data' => $restingHeartRates,
@@ -150,10 +146,11 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             'decimals' => 0,
         ];
         $data['composition_chart'] = $this->hasValues($fat, $water, $muscles)
-            ? new ChartDefinition('sportler_analyse-' . $data['pluginId'], 320, 150, $xAxis, [
+            ? new ChartDefinition('sportler_analyse-' . $data['pluginId'], 320, 150, $this->timeAxis($fat, $now), [
                 [
                     'position' => 'left',
                     'minInterval' => 1,
+                    ...$this->constantAxisBounds($fat, 1),
                     'formatter' => $percentageFormatter,
                 ],
                 [
@@ -165,20 +162,20 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                 ],
             ], [
                 [
-                    'name' => __('Fat'),
+                    'name' => $this->translator->trans('Fat'),
                     'color' => '#800',
                     'data' => $fat,
                     'showPoints' => true,
                 ],
                 [
-                    'name' => __('Water'),
+                    'name' => $this->translator->trans('Water'),
                     'color' => '#008',
                     'axis' => 1,
                     'data' => $water,
                     'showPoints' => true,
                 ],
                 [
-                    'name' => __('Muscles'),
+                    'name' => $this->translator->trans('Muscles'),
                     'color' => '#080',
                     'axis' => 1,
                     'data' => $muscles,
@@ -188,6 +185,46 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             : null;
 
         return $data;
+    }
+
+    /**
+     * @param list<array{int|float, int|float|null}> $points
+     * @return array<string, mixed>
+     */
+    private function timeAxis(array $points, int $now): array
+    {
+        $day = 86400000;
+        $shortRange = $points !== [] && $now - min(array_column($points, 0)) <= 90 * $day;
+
+        return [
+            'type' => 'time',
+            'max' => $now,
+            'minInterval' => ($shortRange ? 1 : 31) * $day,
+            'splitNumber' => 4,
+            'formatter' => [
+                'kind' => $shortRange ? 'day-month' : 'month-year',
+                'timeZone' => 'UTC',
+            ],
+        ];
+    }
+
+    /**
+     * @param list<array{int|float, int|float|null}> $points
+     * @return array{min?: int|float, max?: int|float}
+     */
+    private function constantAxisBounds(array $points, int $step): array
+    {
+        $values = array_filter(array_column($points, 1), static fn (int|float|null $value): bool => $value !== null);
+        if ($values === [] || min($values) !== max($values)) {
+            return [];
+        }
+
+        $value = min($values);
+
+        return [
+            'min' => max(0, $value - $step),
+            'max' => $value + $step,
+        ];
     }
 
     /**

@@ -31,21 +31,21 @@
     </div>
 
     <div data-runalyze-chart-group>
-        <div class="right" style="padding:5px;">
+        <div class="runalyze-chart-tabs">
             <button type="button" class="link" data-runalyze-chart-tab="weight" aria-pressed="true">{{ 'Weight'|trans }}</button>
             <button type="button" class="link unimportant" data-runalyze-chart-tab="composition" aria-pressed="false">{{ 'Other values'|trans }}</button>
         </div>
         <div class="clear" style="width:320px;max-width:100%;margin:0 auto;">
             <div data-runalyze-chart-panel="weight">
                 {% if panel_data.weight_chart is not null %}
-                    {{ include('_include/chart.html.twig', {chart: panel_data.weight_chart}, with_context=false) }}
+                    {{ include('_include/chart.html.twig', {chart: panel_data.weight_chart, full_width: true, show_toolbar: false}, with_context=false) }}
                 {% else %}
                     <p class="text c">{{ 'No data available.'|trans }}</p>
                 {% endif %}
             </div>
             <div data-runalyze-chart-panel="composition" hidden>
                 {% if panel_data.composition_chart is not null %}
-                    {{ include('_include/chart.html.twig', {chart: panel_data.composition_chart}, with_context=false) }}
+                    {{ include('_include/chart.html.twig', {chart: panel_data.composition_chart, full_width: true, show_toolbar: false}, with_context=false) }}
                 {% else %}
                     <p class="text c">{{ 'No data available.'|trans }}</p>
                 {% endif %}

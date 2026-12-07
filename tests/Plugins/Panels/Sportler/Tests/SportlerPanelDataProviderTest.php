@@ -20,6 +20,7 @@ use Runalyze\Parameter\Application\WeightUnit;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelDataProvider;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelPresenter;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('plugin')]
 final class SportlerPanelDataProviderTest extends TestCase
@@ -335,16 +336,30 @@ final class SportlerPanelDataProviderTest extends TestCase
         ]));
         $clock = $this->createStub(ClockInterface::class);
         $clock->method('now')->willReturn(new DateTimeImmutable('@2000000'));
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => match ($id) {
+            'Weight' => 'Gewicht',
+            'Resting HR' => 'Ruhepuls',
+            default => $id,
+        });
         $presenter = new SportlerPanelPresenter($this->createProvider($repository, [
             17 => [
                 'wunschgewicht' => '150',
             ],
-        ]), $configuration, $clock);
+        ]), $configuration, $clock, $translator);
 
         $data = $presenter->present($account, $installation);
         $this->assertNull($data['composition_chart']);
         $specification = json_decode($data['weight_chart']['specification'], true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame('lbs', $specification['yAxes'][0]['formatter']['unit']);
+        $this->assertSame('Gewicht', $specification['series'][0]['name']);
+        $this->assertSame('Ruhepuls', $specification['series'][1]['name']);
+        $this->assertSame('day-month', $specification['xAxis']['formatter']['kind']);
+        $this->assertSame(86400000, $specification['xAxis']['minInterval']);
+        $this->assertArrayNotHasKey('alignTicks', $specification['yAxes'][1]);
+        $this->assertArrayNotHasKey('min', $specification['yAxes'][1]);
+        $this->assertEqualsWithDelta(152.32354, $specification['yAxes'][0]['min'], 0.00001);
+        $this->assertEqualsWithDelta(156.32354, $specification['yAxes'][0]['max'], 0.00001);
         $this->assertSame(150, $specification['series'][0]['target']);
         $this->assertCount(1, $specification['series'][0]['data']);
         $this->assertEqualsWithDelta(154.32354, $specification['series'][0]['data'][0][1], 0.00001);

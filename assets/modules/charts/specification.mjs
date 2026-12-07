@@ -30,6 +30,11 @@ export function formatChartValue(value, formatter = {}) {
                 year: '2-digit', month: '2-digit', timeZone: formatter.timeZone
             }).format(new Date(value));
             break;
+        case 'day-month':
+            text = new Intl.DateTimeFormat(formatter.locale, {
+                month: '2-digit', day: '2-digit', timeZone: formatter.timeZone
+            }).format(new Date(value));
+            break;
         case 'date':
             text = new Intl.DateTimeFormat(formatter.locale, {
                 year: 'numeric', month: '2-digit', day: '2-digit',
@@ -101,12 +106,14 @@ function axisOptions(axis) {
         ...(axis.position === undefined ? {} : { position: axis.position }),
         ...(axis.offset === undefined ? {} : { offset: axis.offset }),
         ...(axis.minInterval === undefined ? {} : { minInterval: axis.minInterval }),
+        ...(axis.splitNumber === undefined ? {} : { splitNumber: axis.splitNumber }),
         ...(axis.alignTicks === true ? { alignTicks: true } : {}),
         inverse: axis.inverse === true,
         show: axis.show !== false,
         ...(ticks === undefined ? {} : { axisTick: { show: true, customValues: ticks }, splitLine: { show: false } }),
         axisLabel: {
             fontSize: 10,
+            ...(type === 'time' ? { hideOverlap: true } : {}),
             ...(ticks === undefined ? {} : { customValues: ticks, hideOverlap: true }),
             formatter: value => formatChartValue(transformChartValue(value, transform), formatter)
         }

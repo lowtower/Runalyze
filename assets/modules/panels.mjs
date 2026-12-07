@@ -20,22 +20,25 @@ export function createPanels({ $, runalyze }) {
             url: url.replace('panel-id', encodeURIComponent(String(id))),
             type: 'POST',
             data: { _token: token }
-        }).done(onSuccess).always(function () {
+        }).done(onSuccess).fail(function (response) {
+            console.warn('Panel write failed:', response?.status);
+        }).always(function () {
             writePending = false;
         });
     }
 
     function bindConfigLinks() {
-        $('#panels .clap').off('click.panels').on('click.panels', function () {
+        $(document).off('click.panels', '#panels .clap').on('click.panels', '#panels .clap', function () {
             const $panel = $(this).closest('.panel');
             write('toggle', $(this).attr('rel'), function () {
-                $panel.find('.panel-content').toggle(runalyze.Options.fadeSpeed());
+                $panel.children('.panel-content').stop(true, true).toggle(runalyze.Options.fadeSpeed());
             });
         });
     }
 
     function bindMoveLinks() {
-        $('#panels .up, #panels .down').off('click.panels').on('click.panels', function () {
+        const selector = '#panels .up, #panels .down';
+        $(document).off('click.panels', selector).on('click.panels', selector, function () {
             const $panel = $(this).closest('.panel');
             const up = $(this).hasClass('up');
             write(up ? 'move-up' : 'move-down', $(this).attr('rel'), function () {
