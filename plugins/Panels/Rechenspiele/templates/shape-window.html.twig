@@ -28,6 +28,9 @@
     <h1>{{ 'Shape'|trans }}</h1>
 </div>
 <div class="panel-content">
-    {{ plot.html|raw }}
-    {{ plot.javascript|raw }}
+    {% if plot.chart is not null %}
+        {{ include('_include/chart.html.twig', {chart: plot.chart}, with_context=false) }}
+    {% else %}
+        <p id="{{ plot.plot_id }}" class="text c">{{ 'No data available.'|trans }}</p>
+    {% endif %}
 </div>

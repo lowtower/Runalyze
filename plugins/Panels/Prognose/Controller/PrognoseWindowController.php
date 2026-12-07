@@ -151,8 +151,8 @@ final class PrognoseWindowController extends AbstractController
         $content = $this->renderView('@Prognose/trend_window.html.twig', [
             'distances' => $distances,
             'selected_distance' => $distance,
-            'plot_html' => $plot['html'],
-            'plot_javascript' => $plot['javascript'],
+            'plot_id' => $plot['plot_id'],
+            'chart' => $plot['chart'],
         ]);
 
         return $this->legacyContentResponseFactory->create($content, $request);

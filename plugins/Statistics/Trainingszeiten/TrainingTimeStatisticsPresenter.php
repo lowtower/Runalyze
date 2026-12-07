@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Trainingszeiten;
 
 use DateTimeImmutable;
-use Plot;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
@@ -104,7 +104,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
         $decimals = (int) $configuration->get('activity-view.TRAINING_DECIMALS');
         $ticks = [];
         for ($day = 1; $day <= 7; ++$day) {
-            $ticks[] = [$day - 1, Time::weekday((string) $day, true)];
+            $ticks[] = Time::weekday((string) $day, true);
         }
 
         return [
@@ -112,7 +112,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
             'filter' => $filter,
             'yearLabel' => $yearLabel,
             'title' => $this->getName() . ': ' . ($sport === null ? '' : $sports[$sport] . ', ') . $yearLabel,
-            'daytime' => $this->plot('daytime', $data['daytime'], $sports),
+            'daytime' => $this->plot('daytime', $data['daytime'], $sports, range(0, 23)),
             'weekday' => $this->plot('weekday', $data['weekday'], $sports, $ticks),
             'nightTitle' => __('Nightly activities'),
             'nightDescription' => __('2 a.m. is considered as <em>most extreme</em> time for a training. ')
@@ -127,41 +127,43 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
     /**
      * @param array<int, non-empty-array<int, float>> $series
      * @param array<int, string> $sports
-     * @param list<array{int, string}> $ticks
-     * @return array{html: string, script: string}
+     * @param list<int|string> $labels
+     * @return array{id: string, width: int, height: int, specification: string}|null
      */
-    private function plot(string $id, array $series, array $sports, array $ticks = []): array
+    private function plot(string $id, array $series, array $sports, array $labels): ?array
     {
-        $plot = new Plot($id, 350, 190);
+        $chartSeries = [];
         $maximum = 0.0;
         foreach ($series as $sportId => $hours) {
-            $plot->Data[] = [
-                'label' => htmlspecialchars($sports[$sportId], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-                'data' => $hours,
+            $points = [];
+            foreach ($hours as $hour => $value) {
+                $points[] = [$hour, $value];
+            }
+
+            $chartSeries[] = [
+                'name' => $sports[$sportId],
+                'type' => 'bar',
+                'stack' => 'training-hours',
+                'data' => $points,
             ];
             $maximum += max($hours);
         }
 
-        $plot->setLegendAsTable();
-        $plot->setMarginForGrid(5);
-        if ($ticks !== []) {
-            $plot->setXLabels($ticks);
-        }
-
-        $plot->addYAxis(1, 'left');
-        $plot->addYUnit(1, 'h');
-        $plot->setYTicks(1, 1, false);
-        $plot->setYLimits(1, 0, $maximum);
-        $plot->showBars(true);
-        $plot->stacked();
         if ($maximum === 0.0) {
-            $plot->raiseError(__('No data available.'));
+            return null;
         }
 
-        return [
-            'html' => $plot->getDiv(),
-            'script' => $plot->getJavaScript(true),
-        ];
+        return new ChartDefinition($id, 350, 190, [
+            'type' => 'category',
+            'categories' => array_map(strval(...), $labels),
+        ], [[
+            'min' => 0,
+            'max' => $maximum,
+            'minInterval' => 1,
+            'formatter' => [
+                'unit' => 'h',
+            ],
+        ]], $chartSeries)->templateData();
     }
 
     /**

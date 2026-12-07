@@ -6,8 +6,6 @@
     {% if not app.request.xmlHttpRequest %}
         {{ include('_include/js_init.html.twig', {'sharedView': true}) }}
 
-        <div id="flot-loader"></div>
-
         <div id="headline">
             <a class="tab logo b" href="https://www.runalyze.com/" title="Runalyze" target="_blank">RUNALYZE</a>
             {% if username %}

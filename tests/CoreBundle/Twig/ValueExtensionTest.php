@@ -99,4 +99,15 @@ final class ValueExtensionTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertSame('87.3&nbsp;kg', $this->Extension->weight(87.332, new Metrics\Weight\Unit\Kilogram())->getWithUnit());
     }
+
+    public function testChartUnitReturnsDeclarativeConversion(): void
+    {
+        $this->assertSame([
+            'kind' => 'number',
+            'unit' => 'km/h',
+            'decimals' => 1,
+            'conversion' => 'dividend',
+            'multiplier' => 3600.0,
+        ], $this->Extension->chartUnit(new Metrics\Velocity\Unit\KilometerPerHour()));
+    }
 }

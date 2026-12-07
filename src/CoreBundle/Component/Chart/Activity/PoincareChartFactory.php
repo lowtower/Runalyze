@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
+
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Calculation\HRV\PoincareCollector;
+use Runalyze\Model\HRV\Entity;
+
+final readonly class PoincareChartFactory
+{
+    public function create(?int $activityId, Entity $hrv): ActivityChart
+    {
+        $key = 'hrvpoincare';
+        $id = $key . '_' . $activityId;
+        $pairs = array_map(
+            static fn (array $pair): array => [(float) $pair[0], (float) $pair[1]],
+            array_values(new PoincareCollector($hrv)->pairs())
+        );
+
+        if ($pairs === []) {
+            return new ActivityChart($key, $id, null);
+        }
+
+        return new ActivityChart($key, $id, new ChartDefinition($id, 600, 190, [
+            'name' => __('R-R interval') . ' n',
+            'formatter' => [
+                'unit' => 'ms',
+            ],
+        ], [[
+            'formatter' => [
+                'unit' => 'ms',
+            ],
+        ]], [[
+            'name' => __('R-R interval') . ' n+1',
+            'type' => 'scatter',
+            'color' => '#000000',
+            'symbolSize' => 3,
+            'data' => $pairs,
+        ]], showLegend: false));
+    }
+}

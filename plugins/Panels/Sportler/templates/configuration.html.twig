@@ -14,7 +14,7 @@
         <fieldset>
             <legend>{{ 'Configuration'|trans }}</legend>
             <div class="w100 block">
-                <label for="sportler-desired-weight">{{ 'Desired body weight'|trans }}</label>
+                <label for="sportler-desired-weight">{{ 'Desired body weight'|trans }} ({{ config_data.weight_unit }})</label>
                 <input type="number" min="0" step="1" name="wunschgewicht" id="sportler-desired-weight" value="{{ config_data.configuration.desiredWeight }}">
             </div>
             <div class="w100 block">

@@ -5,8 +5,8 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Configuration;
-use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
 use Runalyze\View\Activity\Linker;
 
@@ -20,7 +20,11 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
 {
     protected function setPlot()
     {
-        $this->Plot = new Activity\Plot\Elevation($this->Context);
+        $this->Plot = new TerrainChartFactory()->create(
+            $this->Context,
+            Configuration::General()->distanceUnitSystem(),
+            Configuration::ActivityView()->smoothCurves()
+        );
     }
 
     protected function setContent()

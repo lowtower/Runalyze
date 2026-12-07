@@ -10,12 +10,22 @@
 
 {% block panelContent %}
     <div style="max-width:750px;margin:0 auto;">
-        <span class="right">{{ weekday.html|raw }}</span>
-        <span class="left">{{ daytime.html|raw }}</span>
+        <div class="right" style="width:350px;max-width:100%;">
+            {% if weekday is not null %}
+                {{ include('_include/chart.html.twig', {chart: weekday}, with_context=false) }}
+            {% else %}
+                <p class="text c">{{ 'No data available.'|trans }}</p>
+            {% endif %}
+        </div>
+        <div class="left" style="width:350px;max-width:100%;">
+            {% if daytime is not null %}
+                {{ include('_include/chart.html.twig', {chart: daytime}, with_context=false) }}
+            {% else %}
+                <p class="text c">{{ 'No data available.'|trans }}</p>
+            {% endif %}
+        </div>
         <br class="clear">
     </div>
-    {{ daytime.script|raw }}
-    {{ weekday.script|raw }}
 
     {% if nights is not empty %}
         <table class="fullwidth zebra-style">

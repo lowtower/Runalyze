@@ -7,6 +7,7 @@ declare(strict_types=1);
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\View\Activity\Context;
 
 /**
@@ -17,11 +18,7 @@ use Runalyze\View\Activity\Context;
  */
 abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
 {
-    /**
-     * Plot
-     * @var \Runalyze\View\Activity\Plot\ActivityPlot
-     */
-    protected $Plot;
+    protected ?ActivityChart $Plot = null;
 
     /**
      * Boxed values
@@ -118,7 +115,7 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     protected function plotTemplateData(): array
     {
-        if ($this->Plot === null) {
+        if (! $this->Plot instanceof ActivityChart) {
             return [
                 'kind' => 'plot',
                 'plot' => null,

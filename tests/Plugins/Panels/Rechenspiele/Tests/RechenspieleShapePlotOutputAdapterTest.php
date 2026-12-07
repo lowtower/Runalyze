@@ -17,10 +17,14 @@ final class RechenspieleShapePlotOutputAdapterTest extends TestCase
         $plot = $this->adapter()->render('lasthalf', 'tsb', $this->plotData());
 
         $this->assertSame('formlasthalftsb', $plot['plot_id']);
-        $this->assertStringContainsString('formlasthalftsb', $plot['html']);
-        $this->assertStringContainsString('Fitness (CTL)', $plot['javascript']);
-        $this->assertStringContainsString('Marathon shape', $plot['javascript']);
-        $this->assertStringContainsString('1760000000000', $plot['javascript']);
+        $this->assertNotNull($plot['chart']);
+        $this->assertSame('formlasthalftsb', $plot['chart']['id']);
+        $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('Fitness (CTL)', $specification['series'][0]['name']);
+        $this->assertSame([[1760000000000, 18.0]], $specification['series'][0]['data']);
+        $this->assertSame('Marathon shape', $specification['series'][5]['name']);
+        $this->assertSame(1760000000000, $specification['series'][0]['markings'][0]['from']);
+        $this->assertSame(1760086400000, $specification['series'][0]['markings'][0]['to']);
     }
 
     public function testBanisterPlotIncludesTsbAndPreservesYearLimit(): void
@@ -32,8 +36,13 @@ final class RechenspieleShapePlotOutputAdapterTest extends TestCase
         $plot = $this->adapter()->render('2025', 'banister', $plotData);
 
         $this->assertSame('form2025banister', $plot['plot_id']);
-        $this->assertStringContainsString('TSB', $plot['javascript']);
-        $this->assertStringContainsString('form2025banister', $plot['html']);
+        $this->assertNotNull($plot['chart']);
+        $this->assertSame('form2025banister', $plot['chart']['id']);
+        $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('TSB', $specification['series'][1]['name']);
+        $this->assertSame(mktime(1, 0, 0, 1, 1, 2025) * 1000, $specification['xAxis']['min']);
+        $this->assertSame(mktime(1, 0, 0, 1, 0, 2026) * 1000, $specification['xAxis']['max']);
+        $this->assertArrayNotHasKey('markings', $specification['series'][0]);
     }
 
     public function testMissingHistoryUsesTheRendererNoDataState(): void
@@ -41,8 +50,7 @@ final class RechenspieleShapePlotOutputAdapterTest extends TestCase
         $plot = $this->adapter()->render('lastyear', 'tsb', null);
 
         $this->assertSame('formlastyeartsb', $plot['plot_id']);
-        $this->assertStringContainsString('formlastyeartsb', $plot['html']);
-        $this->assertNotSame('', $plot['javascript']);
+        $this->assertNull($plot['chart']);
     }
 
     /**

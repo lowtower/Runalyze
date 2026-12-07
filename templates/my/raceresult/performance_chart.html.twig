@@ -1,6 +1,19 @@
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
+    {% set race_performance_data = {
+        url: url('internal-data-race-results-all'),
+        errorMessage: ('There was a problem.'|trans) ~ ' (' ~ ('Plotting failed'|trans) ~ ')',
+        noDataMessage: 'There are no race results for running to plot.'|trans,
+        ageStandardLabel: 'Age standard'|trans,
+        sportId: runningSportId,
+        mainDistances: mainDistances,
+        mainDistanceTicks: mainDistanceTicks,
+        ageStandardTimes: ageStandardTimes,
+        ageStandardVO2max: ageStandardVO2max
+    } %}
+    <div data-runalyze-race-performance="{{ race_performance_data|json_encode|e('html_attr') }}"
+         data-runalyze-race-error="{{ race_performance_data.errorMessage|e('html_attr') }}">
     <div class="panel-heading">
         <h1>{% trans %}Race results{% endtrans %}: {% trans %}Performance chart{% endtrans %}</h1>
     </div>
@@ -9,12 +22,12 @@
         <fieldset class="without-legend" style="line-height: 21px;">
             <div class="w25 checkbox-first">
                 <label>
-                    <input id="checkbox-only-pb" type="checkbox"> {% trans %}Show only personal bests{% endtrans %}
+                    <input id="checkbox-only-pb" data-runalyze-race-pb type="checkbox"> {% trans %}Show only personal bests{% endtrans %}
                 </label>
             </div>
             <div class="w25 checkbox-first">
                 <label>
-                    <input id="checkbox-age-standards" type="checkbox" checked> {% trans %}Compare with age standards{% endtrans %}
+                    <input id="checkbox-age-standards" data-runalyze-race-standard type="checkbox" checked> {% trans %}Compare with age standards{% endtrans %}
                 </label>
             </div>
             <div class="w25">
@@ -22,7 +35,7 @@
             </div>
             <div class="w25">
                 <label for="select-year">{% trans %}Year{% endtrans %}:</label>
-                <select id="select-year" name="select-year">
+                <select id="select-year" name="select-year" data-runalyze-race-year>
                     <option value="all">{% trans %}Show all years{% endtrans %}</option>
                     {% for year in (date('now')|date('Y'))..(configVar('data.START_TIME')|date('Y')) %}
                     <option value="{{ year }}">{{ year }}</option>
@@ -33,7 +46,7 @@
     </div>
 
     <div class="panel-content race-performance-chart">
-        <div id="races-plot" class="scatterplot loading" style="min-height:440px;position:relative;"></div>
+        <div id="races-plot" data-runalyze-race-plot class="scatterplot loading" style="min-height:440px;position:relative;"></div>
     </div>
 
     <div class="panel-content margin-top">
@@ -48,27 +61,7 @@
         </p>
     </div>
 
-    <script>
-        Runalyze.RacePerformanceChartView(
-            "#races-plot",
-            "{{ url('internal-data-race-results-all') }}",
-            {
-                errorMessage: "{% trans %}There was a problem.{% endtrans %} ({% trans %}Plotting failed{% endtrans %})",
-                noDataMessage: "{% trans %}There are no race results for running to plot.{% endtrans %}",
-                ageStandardLabel: "{{ 'Age standard'|trans }}",
-                gui: {
-                    showOnlyPb: $("#checkbox-only-pb"),
-                    showAgeStandard: $("#checkbox-age-standards"),
-                    year: $("#select-year")
-                },
-                sportId: {{ runningSportId }},
-                mainDistances: {{ mainDistances|json_encode }},
-                mainDistanceTicks: {{ mainDistanceTicks|json_encode }},
-                ageStandardTimes: {{ ageStandardTimes|json_encode }},
-                ageStandardVO2max: {{ ageStandardVO2max|json_encode }}
-            }
-        );
-    </script>
+    </div>
 
     <style>
 #races-plot .no-data-message {

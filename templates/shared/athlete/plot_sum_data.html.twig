@@ -1,14 +1,10 @@
-{#-
-    A sum data plot (week/month), used by the shared athlete page and the
-    plot window route (CallController::windowsPlotSumDataAction). Replaces
-    the former PlotSumData::display().
-
-    Variables (see PlotSumData::templateData()):
-    - navigation_menu: raw html of the navigation menus
-    - title: plot title with appendix
-    - plot_div: raw html of the flot div (positioned wrapper)
-    - plot_js: script tag with the plot setup
-    - info: optional info message
--#}
+{# Weekly/monthly activity totals, shared by the authenticated window and public athlete page. #}
 <div class="panel-heading"><div class="panel-menu">{{ navigation_menu|raw }}</div><h1>{{ title }}</h1></div>
-<div class="panel-content">{{ plot_div|raw }}{{ plot_js|raw }}{{ info|raw }}</div>
+<div class="panel-content">
+    {% if chart is not null %}
+        {% include '_include/chart.html.twig' with {chart: chart} only %}
+    {% else %}
+        <p class="info">{{ error }}</p>
+    {% endif %}
+    {{ info|raw }}
+</div>

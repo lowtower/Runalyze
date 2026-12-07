@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wettkampf;
 
-use Plot;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
@@ -226,42 +226,44 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
     /**
      * @param list<RaceStatisticsRow> $races
      * @param array<int, true> $funIds
-     * @return array{km: float, name: string, id: string, javascript: string}
+     * @return array{km: float, name: string, id: string, chart: array{id: string, width: int, height: int, specification: string}}
      */
     private function trend(float $distance, array $races, array $funIds, DistanceUnitSystem $units): array
     {
         $results = [];
         foreach ($races as $race) {
             if (! isset($funIds[$race['id']])) {
-                $results[$race['time'] . '000'] = $race['officialTime'] * 1000;
+                $results[$race['time'] * 1000] = $race['officialTime'] * 1000;
             }
         }
 
         $name = new Distance($distance, $units)->stringAuto(true, 1);
         $id = 'bestzeit' . (int) round($distance * 1000);
-        $plot = new Plot($id, 480, 190);
-        $plot->Data[] = [
-            'label' => str_replace('&nbsp;', ' ', sprintf(__('Result over %s'), $name)),
-            'data' => $results,
-        ];
-
-        $plot->setMarginForGrid(5);
-        $plot->setXAxisAsTime();
-        if (count($results) === 1) {
-            $plot->setXAxisTimeFormat('%d.%m.%y');
+        ksort($results, SORT_NUMERIC);
+        $points = [];
+        foreach ($results as $timestamp => $duration) {
+            $points[] = [$timestamp, $duration];
         }
-
-        $plot->addYAxis(1, 'left');
-        $plot->setYAxisAsTime(1);
-        $plot->setYAxisTimeFormat($results !== [] && max($results) > 3600000 ? '%H:%M:%S' : '%M:%S', 1);
-        $plot->smoothing(false);
-        $plot->lineWithPoints();
 
         return [
             'km' => $distance,
             'name' => $name,
             'id' => $id,
-            'javascript' => $plot->getJavaScript(),
+            'chart' => new ChartDefinition($id, 480, 190, [
+                'type' => 'time',
+                'formatter' => [
+                    'kind' => 'date',
+                    'timeZone' => 'UTC',
+                ],
+            ], [[
+                'formatter' => [
+                    'kind' => 'duration',
+                ],
+            ]], [[
+                'name' => str_replace('&nbsp;', ' ', sprintf(__('Result over %s'), $name)),
+                'data' => $points,
+                'showPoints' => true,
+            ]])->templateData(),
         ];
     }
 }

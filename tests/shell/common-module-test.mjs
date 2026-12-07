@@ -13,12 +13,13 @@ function read(path) {
 
 function legacyCommonAndFormatter() {
     const source = JSON.parse(read('public/assets/js/scripts.min.js.map')).sourcesContent[0];
-    const start = '// ---- module:assets/legacy/common.js ----\n';
-    const formatterStart = '// ---- module:assets/legacy/formatter.js ----\n';
-    const end = '// ---- lib/runalyze.lib.plot.js ----\n';
-    assert.ok(source.includes(start) && source.includes(formatterStart) && source.includes(end));
-    const adapter = source.split(start)[1].split(formatterStart)[0];
-    const formatterAdapter = source.split(formatterStart)[1].split(end)[0];
+    const chunks = source.split(/^\/\/ ---- (.+) ----\n/gm);
+    const commonIndex = chunks.indexOf('module:assets/legacy/common.js');
+    const formatterIndex = chunks.indexOf('module:assets/legacy/formatter.js');
+    assert.ok(commonIndex > 0, 'Compiled Common adapter is missing');
+    assert.ok(formatterIndex > commonIndex, 'Compiled Formatter adapter must follow Common');
+    const adapter = chunks[commonIndex + 1];
+    const formatterAdapter = chunks[formatterIndex + 1];
     const context = vm.createContext({Runalyze: {}, jQuery: {}});
     context.window = context;
     vm.runInContext(adapter, context);

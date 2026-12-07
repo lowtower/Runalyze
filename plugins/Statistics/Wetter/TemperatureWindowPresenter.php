@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wetter;
 
-use Plot;
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
@@ -38,56 +38,45 @@ final readonly class TemperatureWindowPresenter
         assert($from !== null && $until !== null);
         $unit = $this->configurationManager->getList($account)->getUnitSystem()->getTemperatureUnit();
 
-        $average = $this->averagePlot($account, $unit, $years);
-        $daily = $this->createPlot('year' . $year, $unit, 0);
-        $daily->setXAxisAsTime();
-        $daily->Options['xaxis']['min'] = $from * 1000;
-        $daily->Options['xaxis']['max'] = $until * 1000 - 1;
-        $daily->showPoints(2);
-
         $points = [];
         foreach ($this->trainingRepository->findAverageTemperaturesByDayFor($account, $from, $until) as $row) {
-            $points[(int) $row['dayStart'] * 1000] = round($unit->fromBaseUnit((float) $row['temperature']), 1);
+            $points[] = [(int) $row['dayStart'] * 1000, round($unit->fromBaseUnit((float) $row['temperature']), 1)];
         }
 
-        if ($points === []) {
-            $daily->raiseError(__('No data available.'));
-        } else {
-            $daily->Data[] = [
-                'label' => __('Temperatures') . ' ' . $year,
-                'data' => $points,
-            ];
-        }
+        $daily = $this->chart('year' . $year, $unit, 0, [
+            'type' => 'time',
+            'min' => $from * 1000,
+            'max' => $until * 1000 - 1,
+            'formatter' => [
+                'kind' => 'date',
+                'timeZone' => 'UTC',
+            ],
+        ], $points === [] ? [] : [[
+            'name' => __('Temperatures') . ' ' . $year,
+            'data' => $points,
+            'showPoints' => true,
+        ]]);
 
         return [
             'year' => $year,
             'years' => $years,
             'plots' => [
-                [
-                    'div' => $average->getDiv(),
-                    'script' => $average->getJavaScript(true),
-                ],
-                [
-                    'div' => $daily->getDiv(),
-                    'script' => $daily->getJavaScript(true),
-                ],
+                $this->averagePlot($account, $unit, $years),
+                $daily,
             ],
         ];
     }
 
     /**
      * @param array<int, string> $years
+     * @return array{id: string, chart: array{id: string, width: int, height: int, specification: string}|null}
      */
-    private function averagePlot(Account $account, AbstractTemperatureUnit $unit, array $years): Plot
+    private function averagePlot(Account $account, AbstractTemperatureUnit $unit, array $years): array
     {
-        $plot = $this->createPlot('average', $unit, 1);
-        $ticks = [];
+        $labels = [];
         for ($i = 0; $i < 12; ++$i) {
-            $ticks[] = [$i, Time::month((string) ($i + 1), true)];
+            $labels[] = Time::month((string) ($i + 1), true);
         }
-
-        $plot->setXLabels($ticks);
-        $plot->lineWithPoints();
 
         $months = [];
         foreach ($this->trainingRepository->findAverageTemperaturesByMonthFor($account) as $row) {
@@ -98,33 +87,62 @@ final readonly class TemperatureWindowPresenter
             }
         }
 
+        $series = [];
         foreach ($months as $year => $temperatures) {
-            $plot->Data[] = [
-                'label' => $year,
-                'data' => $temperatures,
+            $points = [];
+            foreach ($temperatures as $month => $temperature) {
+                $points[] = [$month, $temperature];
+            }
+
+            $series[] = [
+                'name' => (string) $year,
+                'data' => $points,
+                'showPoints' => true,
             ];
         }
 
-        if ($months === []) {
-            $plot->raiseError(__('No data available.'));
-        }
-
-        return $plot;
+        return $this->chart('average', $unit, 1, [
+            'type' => 'category',
+            'categories' => $labels,
+        ], $series);
     }
 
-    private function createPlot(string $id, AbstractTemperatureUnit $unit, int $decimals): Plot
+    /**
+     * @param array<string, mixed> $xAxis
+     * @param list<array{name: string, data: list<array{int, float|null}>, showPoints: bool}> $series
+     * @return array{id: string, chart: array{id: string, width: int, height: int, specification: string}|null}
+     */
+    private function chart(string $id, AbstractTemperatureUnit $unit, int $decimals, array $xAxis, array $series): array
     {
-        $plot = new Plot($id, 780, 240);
-        $plot->setMarginForGrid(5);
-        $plot->addYAxis(1, 'left');
-        $plot->addYUnit(1, $unit->getAppendix(), $decimals);
-        $plot->setYTicks(1, 5, false);
+        if ($series === []) {
+            return [
+                'id' => $id,
+                'chart' => null,
+            ];
+        }
 
-        $freezing = $unit->fromBaseUnit(0);
-        $plot->addThreshold('y', $freezing);
-        $plot->addMarkingArea('y', $unit->fromBaseUnit(-99), $freezing);
-        $plot->smoothing(false);
+        $freezing = (float) $unit->fromBaseUnit(0);
+        $series[0]['markings'] = [
+            [
+                'axis' => 'y',
+                'from' => $freezing,
+            ],
+            [
+                'axis' => 'y',
+                'from' => (float) $unit->fromBaseUnit(-99),
+                'to' => $freezing,
+            ],
+        ];
 
-        return $plot;
+        return [
+            'id' => $id,
+            'chart' => new ChartDefinition($id, 780, 240, $xAxis, [[
+                'minInterval' => 5,
+                'formatter' => [
+                    'unit' => $unit->getAppendix(),
+                    'decimals' => $decimals,
+                ],
+            ]], $series)->templateData(),
+        ];
     }
 }

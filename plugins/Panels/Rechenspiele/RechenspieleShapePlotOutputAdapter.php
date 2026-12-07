@@ -7,7 +7,7 @@ namespace Runalyze\Plugins\Panels\Rechenspiele;
 use Throwable;
 
 /**
- * Adapts account-scoped shape plot data to the legacy-compatible Plot renderer.
+ * Adapts account-scoped shape plot data to the shared chart renderer.
  */
 final readonly class RechenspieleShapePlotOutputAdapter
 {
@@ -34,7 +34,7 @@ final readonly class RechenspieleShapePlotOutputAdapter
      *     today_timestamp: int,
      *     last_timestamp: string
      * }|null $plotData
-     * @return array{plot_id: string, html: string, javascript: string}
+     * @return array{plot_id: string, chart: array{id: string, width: int, height: int, specification: string}|null}
      *
      * @throws Throwable if the plot renderer fails
      */
