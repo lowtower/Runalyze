@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\Symfony\Component\Messenger\Attribute\AsMessageHandler]
 class BackupGenerationMessageHandler
@@ -25,6 +26,7 @@ class BackupGenerationMessageHandler
         private readonly NotificationRepository $notificationRepository,
         private readonly ParameterBagInterface $parameterBag,
         private readonly AccountMailer $accountMailer,
+        private readonly TranslatorInterface $translator,
         string $dataDirectory,
         private readonly string $databasePrefix,
         private readonly string $runalyzeVersion
@@ -41,7 +43,7 @@ class BackupGenerationMessageHandler
         }
 
         if (! defined('RUNALYZE')) {
-            new \Frontend(null, $this->parameterBag);
+            new \Frontend(null, $this->parameterBag, translator: $this->translator);
         }
 
         $fileHandler = new FilenameHandler($message->getAccountId());
