@@ -33,7 +33,10 @@ final class FakeTranslatorTest extends TestCase
 
         $this->assertSame('1 day of running since 01.12.2026', $translator->trans(
             '%count% day of running since %date%|%count% days of running since %date%',
-            ['%count%' => 1, '%date%' => '01.12.2026']
+            [
+                '%count%' => 1,
+                '%date%' => '01.12.2026',
+            ]
         ));
     }
 
@@ -43,7 +46,10 @@ final class FakeTranslatorTest extends TestCase
 
         $this->assertSame('2 days of running since 01.12.2026', $translator->trans(
             '%count% day of running since %date%|%count% days of running since %date%',
-            ['%count%' => 2, '%date%' => '01.12.2026']
+            [
+                '%count%' => 2,
+                '%date%' => '01.12.2026',
+            ]
         ));
     }
 }
