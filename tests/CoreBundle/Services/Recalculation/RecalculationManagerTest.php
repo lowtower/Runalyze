@@ -106,6 +106,16 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('100000000', $this->ConfigurationManager->getList($this->Account)->get('data.START_TIME'));
     }
 
+    public function testZeroTimestampDoesNotReplaceKnownStartTime(): void
+    {
+        $this->ConfigurationUpdater->updateStartTime($this->Account, 100000000);
+
+        $this->Manager->addStartTimeCheck($this->Account, 0, false);
+        $this->Manager->runScheduledTasks();
+
+        $this->assertSame(100000000, $this->ConfigurationManager->getList($this->Account)->getData()->getStartTime());
+    }
+
     public function testThatNewStartTimeAboveCurrentValueDoesNotChangeAnything(): void
     {
         $this->ConfigurationUpdater->updateStartTime($this->Account, 100000000);

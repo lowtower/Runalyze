@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormFields;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Translation\TranslatorRegistry;
@@ -38,6 +39,7 @@ class SearchController extends AbstractController
         Request $request,
         SharedActivityUrlGenerator $sharedActivityUrls,
         SearchFormOptions $searchFormOptions,
+        TrainingRepository $trainingRepository,
         ?Account $account = null
     ): RedirectResponse|Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
@@ -70,7 +72,7 @@ class SearchController extends AbstractController
 
         $showForm = ! $showResults || $legacyLink;
         if ($showForm) {
-            $filters['date-from'] ??= date('d.m.Y', START_TIME);
+            $filters['date-from'] ??= date('d.m.Y', $trainingRepository->getStartTime($account) ?? time());
             $filters['date-to'] ??= date('d.m.Y');
         }
 
