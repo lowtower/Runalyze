@@ -80,10 +80,10 @@ class Route
         if (isset($data['segmentsInfo'], $data['segmentsInfoLabels'], $data['segmentsInfoFormatters'])) {
             $options .= ', segmentsInfoLabels: ' . json_encode($data['segmentsInfoLabels']);
             $options .= ', segmentsInfo: ' . json_encode($data['segmentsInfo']);
-            $options .= ', segmentsInfoFunctions: [' . implode(',', array_map(self::formatterJavaScript(...), $data['segmentsInfoFormatters'])) . ']';
+            $options .= ', segmentsInfoFunctions: [' . implode(',', array_map($this->formatterJavaScript(...), $data['segmentsInfoFormatters'])) . ']';
         }
 
-        $options .= ', markertopush: [' . implode(',', array_map(self::markerJavaScript(...), $data['markers'])) . ']';
+        $options .= ', markertopush: [' . implode(',', array_map($this->markerJavaScript(...), $data['markers'])) . ']';
 
         foreach ($data['routeOptions'] as $property => $value) {
             $options .= ', ' . $property . ': ' . json_encode($value);
@@ -93,7 +93,7 @@ class Route
     }
 
     /** @param InfoFormatter $formatter */
-    private static function formatterJavaScript(array $formatter): string
+    private function formatterJavaScript(array $formatter): string
     {
         return match ($formatter['kind']) {
             'distance' => 'function(v){return (v*' . $formatter['multiplier'] . ').toFixed(2)+' . json_encode('&nbsp;' . $formatter['unit']) . ';}',
@@ -102,7 +102,7 @@ class Route
     }
 
     /** @param MarkerData $marker */
-    private static function markerJavaScript(array $marker): string
+    private function markerJavaScript(array $marker): string
     {
         $icon = $marker['icon'];
         $iconCode = match ($icon['type']) {
