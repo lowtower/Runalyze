@@ -397,9 +397,11 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/dashboard');
+        $crawler = $this->Client->request('GET', '/dashboard');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('[data-runalyze-options]'));
+        $this->assertSame('false', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
 
         $content = (string) $this->Client->getResponse()->getContent();
 

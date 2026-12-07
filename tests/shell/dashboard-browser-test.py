@@ -17,6 +17,7 @@ FIXTURE = """
 <meta name="runalyze-activity-delete-token" content="delete-token">
 <meta name="runalyze-activity-privacy-url" content="/subdir/activity/0/privacy">
 <meta name="runalyze-activity-privacy-token" content="privacy-token">
+<div hidden data-runalyze-options data-shared-view="false"></div>
 <div id="container">
     <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
     <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
@@ -53,6 +54,7 @@ try {
     Runalyze.reinit();
     Runalyze.reinit();
     const { DataBrowser, Panels, Statistics, Training } = Runalyze;
+    equal(Runalyze.Options.isSharedView(), false);
     equal(Statistics.currentUrl(), 'my/plugin/1');
     equal(Statistics.shows(1), true);
     equal(Statistics.currentId(), '1');
@@ -178,7 +180,7 @@ try {
     equal(panelRequests.length, beforeBlocked);
     $('meta[name="runalyze-panel-write-token"]').attr('content', 'panel-token');
     Runalyze.Options.setSharedView(true);
-    $('#panel-2 .up').trigger('click');
+    $('#panel-2 .up, #panel-1 .clap').trigger('click');
     equal(panelRequests.length, beforeBlocked);
     Runalyze.Options.setSharedView(false);
     Panels.load(1);

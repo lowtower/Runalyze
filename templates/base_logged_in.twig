@@ -25,7 +25,7 @@
 
 {% block body %}
     {% if not app.request.xmlHttpRequest %}
-        {{ include('_include/js_init.html.twig') }}
+        {{ include('_include/js_init.html.twig', {'sharedView': false}) }}
 
         <div id="headline">
             {% block headline %}
