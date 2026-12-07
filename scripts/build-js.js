@@ -28,6 +28,7 @@ const OUT_FILE = path.resolve('public/assets/js/scripts.min.js');
 const jsFiles = [
   'assets/js/polyfill.js',
   'npm:jquery',
+  'assets/js/jquery-legacy-compat.js',
   'lib/jquery.metadata.js',
   'public/vendor/tablesorter/js/jquery.tablesorter.js',
   'public/vendor/tablesorter/addons/pager/jquery.tablesorter.pager.js',
@@ -64,33 +65,12 @@ const jsFiles = [
   'public/vendor/regression-js/build/regression.min.js'
 ];
 
-function packageRoot(pkg) {
-  // Prefer the package.json subpath (fast, exact), but note that modern
-  // packages with a restrictive "exports" map (e.g. d3-scale-chromatic v3)
-  // block every subpath except the main entry, so this can throw
-  // ERR_PACKAGE_PATH_NOT_EXPORTED.
-  try {
-    return path.dirname(require.resolve(pkg + '/package.json'));
-  } catch (e) {
-    // The main entry always resolves; from the resolved file, walk up
-    // to the nearest directory containing a package.json.
-    const entry = require.resolve(pkg);
-    let dir = path.dirname(entry);
-    while (!fs.existsSync(path.join(dir, 'package.json'))) {
-      const parent = path.dirname(dir);
-      if (parent === dir) {
-        throw new Error('Could not locate package root of ' + pkg + ' (resolved entry: ' + entry + ')');
-      }
-      dir = parent;
-    }
-    return dir;
-  }
-}
-
 function resolveFile(file) {
   if (file.startsWith('npm:')) {
     const pkg = file.slice(4);
-    const root = packageRoot(pkg);
+    // npm ci installs direct dependencies in the project node_modules directory.
+    // Resolve the classic distribution without package exports or nested manifests.
+    const root = path.resolve(__dirname, '..', 'node_modules', pkg);
     // Use the full jQuery distribution, as in the original legacy bundle.
     const umd = path.join(root, 'dist', pkg + (pkg === 'jquery' ? '.js' : '.min.js'));
     if (!fs.existsSync(umd)) {
