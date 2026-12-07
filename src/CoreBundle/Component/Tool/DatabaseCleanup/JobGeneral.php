@@ -4,26 +4,38 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use InvalidArgumentException;
+use PDO;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Configuration;
 use Runalyze\Model\Equipment;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JobGeneral extends Job
 {
-    private readonly TranslatorInterface $translator;
-
+    /**
+     * @param array<string, bool|string|null> $RequestData
+     * @throws InvalidArgumentException if the account has no ID
+     */
     public function __construct(
         array $RequestData,
-        \PDO $PDO,
-        int $AccountId,
+        PDO $PDO,
+        private readonly Account $account,
         string $DatabasePrefix,
         int $RunningSportId,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator,
+        private readonly RecalculationManager $recalculationManager,
+        private readonly ConfigurationManager $configurationManager
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($RequestData, $PDO, $AccountId, $DatabasePrefix, $RunningSportId, $translator);
+        $accountId = $account->getId();
+        if ($accountId === null) {
+            throw new InvalidArgumentException('Cannot run database cleanup for an account without an ID.');
+        }
+
+        parent::__construct($RequestData, $PDO, $accountId, $DatabasePrefix, $RunningSportId, $translator);
     }
 
     public const string INTERNALS = 'internals';
@@ -73,7 +85,12 @@ class JobGeneral extends Job
 
     protected function recalculateInternalConstants(): void
     {
-        \Helper::recalculateStartTime($this->translator);
+        $this->recalculationManager->scheduleStartTimeCalculation($this->account);
+        $this->recalculationManager->runScheduledTasks();
+
+        Configuration::Data($this->translator)->setValues([
+            'START_TIME' => (string) $this->configurationManager->getList($this->account)->getData()->getStartTime(),
+        ]);
         \Helper::recalculateHFmaxAndHFrest($this->translator);
 
         $this->addMessage($this->translator->trans('Internal constants have been refreshed.'));

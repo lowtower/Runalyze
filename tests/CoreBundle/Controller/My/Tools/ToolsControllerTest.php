@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
+use InvalidArgumentException;
+use PDO;
+use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Configuration;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
@@ -517,6 +526,60 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('GET', '/my/tools/cleanup');
 
         $this->assertStatusCode(200, $client);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+    public function testCleanupRecalculatesStartTimeForAuthenticatedAccount(): void
+    {
+        $otherAccount = $this->getEmptyAccount();
+        $updater = self::getContainer()->get(ConfigurationUpdater::class);
+        $updater->updateStartTime($this->Account, 987654321);
+        $updater->updateStartTime($otherAccount, 111111111);
+
+        $em = $this->getEntityManager();
+        $em->persist($this->getActivityForDefaultAccount(123456789));
+        $em->persist($this->getActivityForDefaultAccount(234567890));
+        $em->persist($this->getActivityForDefaultAccount()->setTime(0));
+        $em->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/tools/cleanup');
+        $token = $crawler->filter('input[name="database_cleanup[_token]"]')->attr('value');
+
+        $crawler = $client->request('POST', '/my/tools/cleanup', [
+            'database_cleanup' => [
+                '_token' => $token,
+                'mode' => 'general',
+                'internals' => '1',
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $crawler->filter('#cleanup-job-result p.okay'));
+        $this->assertSame(123456789, Configuration::Data(new FakeTranslator())->startTime());
+
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+        $repository = $em->getRepository(Conf::class);
+        $this->assertSame('123456789', $repository->findForAccountAndKey($this->Account, 'START_TIME')?->getValue());
+        $this->assertSame('111111111', $repository->findForAccountAndKey($otherAccount, 'START_TIME')?->getValue());
+    }
+
+    public function testCleanupJobRejectsAccountWithoutId(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Cannot run database cleanup for an account without an ID.');
+
+        new JobGeneral(
+            [],
+            $this->createStub(PDO::class),
+            new Account(),
+            'runalyze_',
+            1,
+            new FakeTranslator(),
+            $this->createStub(RecalculationManager::class),
+            $this->createStub(ConfigurationManager::class)
+        );
     }
 
     /**
