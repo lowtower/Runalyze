@@ -832,6 +832,18 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(123456789, $this->TrainingRepository->getStartTime($this->getDefaultAccount()));
     }
 
+    public function testStartTimeIgnoresZeroTimestamps(): void
+    {
+        $activity = $this->getActivityForDefaultAccount()->setTime(0);
+        $this->TrainingRepository->save($activity);
+
+        $this->assertNull($this->TrainingRepository->getStartTime($this->getDefaultAccount()));
+
+        $this->insertActivityForDefaultAccount(123456789);
+
+        $this->assertSame(123456789, $this->TrainingRepository->getStartTime($this->getDefaultAccount()));
+    }
+
     public function testThatStartTimeForSimpleExampleIsCalculated(): void
     {
         $lastActivity = $this->insertActivityForDefaultAccount(987654321);
