@@ -462,7 +462,9 @@ jobs:
               }
               const name = path.slice('node_modules/'.length);
               const version = metadata.version;
-              const entries = [...licenses, ...notices];
+              const entries = ['d3-time', 'd3-time-format', 'internmap'].includes(name)
+                  ? [...licenses, ...notices.filter(entry => entry.path === 'LICENSE')]
+                  : licenses;
               assert.ok(entries.some(entry => entry.name === name && entry.version === version && entry.text?.trim()),
                   'Missing license for ' + name + '@' + version);
           }
