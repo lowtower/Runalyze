@@ -484,7 +484,8 @@ function checkPowerWithAuxiliarySeries() {
 function checkExplicitPaceTicks() {
     const element = container();
     const chart = createChart(element, buildChartOptions({
-        xAxis: {}, yAxes: [{ transform: 'reciprocal', min: 240000, max: 600000,
+        xAxis: { tooltipLabel: 'bei', formatter: { unit: 'km' } },
+        yAxes: [{ transform: 'reciprocal', min: 240000, max: 600000,
             ticks: [240000, 300000, 360000, 480000, 600000], formatter: { kind: 'duration' } }],
         series: [{ name: 'Pace', data: [[0, 300000], [1, 600000]] },
             { name: 'Moving average', visible: false, data: [[0, 300000], [1, 450000]] }]
@@ -502,6 +503,13 @@ function checkExplicitPaceTicks() {
         assert(fast < middle && middle < slow, 'Invalid reciprocal pace order');
         assert(Math.abs((middle - fast) / (slow - fast) - (1 / 240000 - 1 / 300000) / (1 / 240000 - 1 / 600000)) < 0.001, 'Invalid reciprocal pace spacing');
         equal(chart.getOption().legend[0].selected['Moving average'], false);
+        const tooltip = chart.getOption().tooltip[0].formatter;
+        equal(tooltip([{ axisValue: 1 }]), 'bei: 1 km\nPace: 10:00\nMoving average: 07:30');
+        chart.dispatchAction({ type: 'showTip', seriesIndex: 0, dataIndex: 1 });
+        chart.getZr().flush();
+        assert(chart.getZr().storage.getDisplayList().some(item => item.style?.text?.includes?.('Moving average: 07:30')),
+            'Hidden pace average is missing from the rendered tooltip');
+        chart.dispatchAction({ type: 'hideTip' });
         chart.dispatchAction({ type: 'legendSelect', name: 'Moving average' });
         equal(chart.getOption().legend[0].selected['Moving average'], true);
     } finally {

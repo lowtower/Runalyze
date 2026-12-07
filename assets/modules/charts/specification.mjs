@@ -113,6 +113,54 @@ function axisOptions(axis) {
     };
 }
 
+function nearestChartValue(points, coordinate) {
+    // Activity series are sorted by their original time or distance coordinate.
+    let low = 0;
+    let high = points.length;
+    while (low < high) {
+        const middle = Math.floor((low + high) / 2);
+        if (points[middle][0] <= coordinate) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+
+    const before = points[low - 1];
+    const after = points[low];
+    if (!before) {
+        return after?.[1] ?? null;
+    }
+    return after && after[0] - coordinate <= coordinate - before[0] ? after[1] : before[1];
+}
+
+function activityLineTooltip({ xAxis, yAxes, series }) {
+    return params => {
+        const coordinate = params[0]?.axisValue;
+        if (!Number.isFinite(coordinate)) {
+            return '';
+        }
+
+        const lines = [xAxis.tooltipLabel + ': ' + formatChartValue(coordinate, xAxis.formatter)];
+        for (const item of series) {
+            if (item.data.length === 0) {
+                continue;
+            }
+
+            const axis = yAxes[item.axis ?? 0];
+            const value = nearestChartValue(item.data, coordinate);
+            const formatted = formatChartValue(
+                axis.transform === 'reciprocal' && value <= 0 ? null : value,
+                axis.formatter
+            );
+            const text = axis.formatter?.kind === 'duration' && /^\d:\d{2}$/.test(formatted)
+                ? '0' + formatted : formatted;
+            lines.push(item.name + ': ' + text);
+        }
+        return lines.join('\n');
+    };
+}
+
 export function buildChartOptions(specification) {
     if (specification.kind === 'boxplot') {
         return buildBoxplotOptions(specification, formatChartValue);
@@ -130,6 +178,9 @@ export function buildChartOptions(specification) {
 
     const names = new Set();
     const legendSeries = series.filter(item => item.auxiliary !== true);
+    const useActivityTooltip = typeof xAxis.tooltipLabel === 'string'
+        && xAxis.show !== false && (xAxis.type === undefined || xAxis.type === 'value')
+        && series.every(item => (item.type ?? 'line') === 'line');
     const rightAxisCount = yAxes.filter(axis => axis.position === 'right' && axis.show !== false).length;
     const allowSelection = specification.selection === true && specification.zoom !== true
         && xAxis.type !== 'category' && series.some(item => item.type !== 'bar');
@@ -288,8 +339,11 @@ export function buildChartOptions(specification) {
             data: legendSeries.map(item => item.name),
             selected: Object.fromEntries(legendSeries.map(item => [item.name, item.visible !== false]))
         },
-        tooltip: { trigger: 'axis', renderMode: 'richText', show: specification.crosshair !== false,
-            axisPointer: { type: specification.crosshair === false ? 'none' : 'line' } },
+        tooltip: {
+            trigger: 'axis', renderMode: 'richText', show: specification.crosshair !== false,
+            axisPointer: { type: specification.crosshair === false ? 'none' : 'line' },
+            ...(useActivityTooltip ? { formatter: activityLineTooltip(specification), textStyle: { fontSize: 11 } } : {})
+        },
         ...(allowSelection ? {
             brush: { toolbox: [], xAxisIndex: 0, brushMode: 'single', brushType: false,
                 removeOnClick: true, outOfBrush: { opacity: 1 }, inBrush: { opacity: 1 } }

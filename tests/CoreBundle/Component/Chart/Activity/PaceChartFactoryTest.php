@@ -68,6 +68,7 @@ final class PaceChartFactoryTest extends TestCase
         $this->assertSame('pace_42', $chart->templateData()['css_id']);
         $this->assertSame([[10000, $first], [20000, $second]], $spec['series'][0]['data']);
         $this->assertSame(['Pace', 'Moving average'], array_column($spec['series'], 'name'));
+        $this->assertSame(__('at'), $spec['xAxis']['tooltipLabel']);
         $this->assertFalse($spec['series'][1]['visible']);
         $this->assertTrue($spec['selection']);
         $this->assertSame([0, 300, 600], $trackdata->pace());
@@ -171,6 +172,31 @@ final class PaceChartFactoryTest extends TestCase
         );
 
         $this->assertNull($chart->templateData()['chart']);
+    }
+
+    public function testDistanceTooltipUsesTheLocalizedPositionLabelAndPreferredUnit(): void
+    {
+        Configuration::ActivityView()->setValues([
+            'TRAINING_PLOT_XAXIS_TIME' => 'false',
+        ]);
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [0, 10, 20],
+            Trackdata::DISTANCE => [0, 0.1, 0.2],
+        ]);
+        $trackdata->setTheoreticalPace([0, 300, 600]);
+        $distanceUnit = new DistanceUnitSystem();
+        $distanceUnit->set(DistanceUnitSystem::IMPERIAL);
+
+        $spec = $this->specification(new PaceChartFactory()->create(
+            $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER),
+            $distanceUnit,
+            false,
+            PaceAxisType::AS_SPEED,
+            false
+        ));
+
+        $this->assertSame(__('at'), $spec['xAxis']['tooltipLabel']);
+        $this->assertSame('mi', $spec['xAxis']['formatter']['unit']);
     }
 
     private function context(Trackdata $trackdata, ?int $unit, ?Route $route = null, int $profile = SportProfile::GENERIC): Context

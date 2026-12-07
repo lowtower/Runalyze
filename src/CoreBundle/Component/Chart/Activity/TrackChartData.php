@@ -40,11 +40,13 @@ final readonly class TrackChartData
     {
         return match ($axisType) {
             DataCollector::X_AXIS_TIME => [
+                'tooltipLabel' => __('at'),
                 'formatter' => [
                     'kind' => 'duration',
                 ],
             ],
             DataCollector::X_AXIS_DISTANCE => [
+                'tooltipLabel' => __('at'),
                 'formatter' => [
                     'factor' => $distanceUnit->distanceToPreferredUnitFactor(),
                     'unit' => $distanceUnit->distanceUnit(),

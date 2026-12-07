@@ -67,6 +67,43 @@ test('uses a single-row top legend and the Runalyze palette without overriding e
     assert.equal(options.grid.top, 26);
 });
 
+test('formats localized activity tooltips from raw samples including hidden pace series', () => {
+    const options = buildChartOptions({
+        xAxis: { tooltipLabel: 'bei', formatter: { unit: 'km' } },
+        yAxes: [{ transform: 'reciprocal', formatter: { kind: 'duration' } }],
+        series: [
+            { name: 'Pace', data: [[1.8, 400000], [1.88, 419000], [2, 500000]] },
+            { name: 'Gleitender Mittelwert', visible: false, data: [[1.8, 460000], [1.88, 462000]] },
+            { name: 'Grade adjusted pace (beta)', visible: false, data: [[1.87, 383000], [2, null]] }
+        ]
+    });
+    assert.equal(options.tooltip.formatter([{ axisValue: 1.88 }]),
+        'bei: 1.88 km\nPace: 06:59\nGleitender Mittelwert: 07:42\nGrade adjusted pace (beta): 06:23');
+    assert.equal(options.tooltip.formatter([]), '');
+    assert.equal(options.tooltip.formatter([{ axisValue: 2 }]),
+        'bei: 2 km\nPace: 08:20\nGleitender Mittelwert: 07:42\nGrade adjusted pace (beta): -');
+    assert.equal(options.legend.selected['Gleitender Mittelwert'], false);
+});
+
+test('formats time and mixed-axis activity tooltips without inventing missing measurements', () => {
+    const options = buildChartOptions({
+        xAxis: { tooltipLabel: 'at', formatter: { kind: 'duration' } },
+        yAxes: [{ formatter: { unit: 'bpm' } }, { transform: 'reciprocal', formatter: { kind: 'duration' } }],
+        series: [
+            { name: 'Heart rate', data: [[1000, 0], [3000, 150]] },
+            { name: 'Pace', axis: 1, data: [[1000, 0], [3000, 600000]] },
+            { name: 'Empty', data: [] }
+        ]
+    });
+    assert.equal(options.tooltip.formatter([{ axisValue: 1000 }]), 'at: 0:01\nHeart rate: 0 bpm\nPace: -');
+    assert.equal(options.tooltip.formatter([{ axisValue: 2000 }]), 'at: 0:02\nHeart rate: 150 bpm\nPace: 10:00');
+    const scatter = buildChartOptions({
+        xAxis: { tooltipLabel: 'at' }, yAxes: [{}],
+        series: [{ name: 'HRV', type: 'scatter', data: [[1, 1], [1, 2]] }]
+    });
+    assert.equal(scatter.tooltip.formatter, undefined);
+});
+
 test('formats units, dates and durations without executing server-provided functions', () => {
     assert.equal(formatChartValue(10, { factor: 0.621371192, decimals: 2, unit: 'mi' }), '6.21 mi');
     assert.equal(formatChartValue(0, { unit: '%' }), '0 %');
