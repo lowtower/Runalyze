@@ -398,7 +398,7 @@ final class SportlerPanelDataProviderTest extends TestCase
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('getLocale')->willReturn('en');
         $translator->method('trans')->willReturnCallback(static fn (string $id): string => $id);
-        $presenter = new SportlerPanelPresenter($this->createProvider($repository), $configuration, $clock, $translator);
+        $presenter = new SportlerPanelPresenter($this->createProvider($repository, []), $configuration, $clock, $translator);
 
         $data = $presenter->present($account, $installation);
         $specification = json_decode($data['weight_chart']['specification'], true, 512, JSON_THROW_ON_ERROR);
