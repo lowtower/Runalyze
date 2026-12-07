@@ -51,8 +51,6 @@ class Calculator
      */
     protected int $Down = 0;
 
-    private readonly TranslatorInterface $translator;
-
     /**
      * If no options are set, the current configuration settings are used.
      */
@@ -62,9 +60,8 @@ class Calculator
         ?int $Threshold = null,
         ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->Method = $Method instanceof ElevationMethod ? $Method : Configuration::ActivityView($this->translator)->elevationMethod();
-        $this->Threshold = $Threshold ?? Configuration::ActivityView($this->translator)->elevationMinDiff();
+        $this->Method = $Method ?? Configuration::ActivityView($translator ?? TranslatorRegistry::translator())->elevationMethod();
+        $this->Threshold = $Threshold ?? Configuration::ActivityView($translator ?? TranslatorRegistry::translator())->elevationMinDiff();
     }
 
     public function setThreshold(int $threshold): void
