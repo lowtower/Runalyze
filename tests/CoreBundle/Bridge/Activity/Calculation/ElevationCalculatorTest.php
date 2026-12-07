@@ -6,9 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ElevationCalculator;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Translation\TranslatorRegistry;
 
 final class ElevationCalculatorTest extends TestCase
 {
@@ -16,7 +18,7 @@ final class ElevationCalculatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->calculator = new ElevationCalculator(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->calculator = new ElevationCalculator();
     }
 
     /**
@@ -80,7 +82,17 @@ final class ElevationCalculatorTest extends TestCase
         $route->expects($this->once())->method('setElevationUp')->with(13)->willReturn($route);
         $route->expects($this->once())->method('setElevationDown')->with(5)->willReturn($route);
 
-        $this->calculator->calculateFor($route, $this->createNoSmoothingMethod(), 0);
+        $method = $this->createNoSmoothingMethod();
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            new ElevationCalculator()->calculateFor($route, $method, 0);
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testCalculateForReturnsZeroValuesWhenElevationsArrayIsEmptyEvenThoughHasElevationsIsTrue(): void
