@@ -60,6 +60,14 @@ try {
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
+    equal($.trim(null), '');
+    equal($.trim(undefined), '');
+    equal($.trim('  text  '), 'text');
+    equal($.trim(0), '0');
+    equal($.isArray([]), true);
+    equal($.isArray({}), false);
+    equal($.isFunction(() => {}), true);
+    equal($.isFunction({}), false);
     const requests = [];
     let reloads = 0;
     let allow = false;

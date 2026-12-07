@@ -47,7 +47,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
     function isWeatherEmpty() {
         var isConditionUnknown = '1' === findId('weatherid', weather).val();
-        var inputsAreEmpty = weather.find('input').length === weather.find('input').filter(function(){return $.trim($(this).val()).length === 0;}).length;
+        var inputsAreEmpty = weather.find('input').length === weather.find('input').filter(function(){return String($(this).val() ?? '').trim().length === 0;}).length;
 
         return isConditionUnknown && inputsAreEmpty;
     }
