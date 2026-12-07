@@ -32,7 +32,7 @@ class ResultParser(HTMLParser):
             self.result += data
 
 
-PRODUCTION_CHECKS = r"""
+PRODUCTION_SETUP = r"""
 const result = document.getElementById('result');
 const runtimeErrors = [];
 const describeError = error => error?.stack || String(error);
@@ -60,6 +60,9 @@ const waitFor = async (condition, message) => {
     throw new Error(message + '\n' + runtimeErrors.join('\n'));
 };
 
+"""
+
+ECHARTS_CHECKS = r"""
 try {
     await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
     const group = document.createElement('section');
@@ -120,7 +123,94 @@ try {
 """
 
 
-def check_production_lifecycle(browser):
+D3_CHECKS = r"""
+try {
+    await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
+    Runalyze.init();
+    jQuery.fx.off = true;
+    const marker = await fetch('/before-chart.txt');
+    assert(marker.ok, 'Fixture marker request failed');
+
+    const climb = document.createElement('section');
+    climb.innerHTML = '<div id="hill-score-elevation-plot"></div>'
+        + '<div id="hill-score-progress"><span class="inset"></span></div>'
+        + '<div id="hill-score-hilly-or-not"></div><table><tbody id="climb-table"></tbody></table>';
+    climb.setAttribute('data-runalyze-climb-score', JSON.stringify({
+        distance: [0, 0.125, 0.25, 0.375, 0.5, 0.625],
+        elevation: [100, 100, 125, 150, 175, 200],
+        time: [0, 10, 25, 45, 70, 100],
+        units: {
+            distance: { kind: 'number', unit: 'mi', conversion: 'factor', multiplier: 0.621371192 },
+            elevation: { kind: 'number', unit: 'ft', conversion: 'factor', multiplier: 3280.84 },
+            pace: { kind: 'pace-seconds', unit: '/km', conversion: 'factor', multiplier: 1 }
+        },
+        error_message: 'Error'
+    }));
+    document.body.append(climb);
+    Runalyze.reinit();
+    Runalyze.reinit();
+    await waitFor(() => climb.querySelector('#hill-score-elevation-plot svg'), 'Climb Score did not mount');
+    const row = climb.querySelector('tr.climb-details');
+    assert(row?.cells[0].textContent === '0.08 mi', 'Climb distance changed');
+    assert(row.cells[1].textContent === '246.06 ft', 'Climb elevation changed');
+    row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    assert(climb.querySelector('svg .climb.hover'), 'Climb hover not synchronized');
+    row.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+    row.click();
+    assert(climb.querySelector('tr.climb-profile svg path.area'), 'Missing expanded climb gradient');
+
+    const next = await fetch('/before-race.txt');
+    assert(next.ok, 'Race marker request failed');
+    const race = document.createElement('section');
+    race.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
+        + '<input type="checkbox" data-runalyze-race-standard checked>'
+        + '<select data-runalyze-race-year><option value="all">All</option><option value="2025">2025</option></select>'
+        + '<div data-runalyze-race-plot class="loading"></div>';
+    race.setAttribute('data-runalyze-race-performance', JSON.stringify({
+        url: '/races.json', sportId: 1,
+        mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
+        ageStandardTimes: [60, 1200, 2500], ageStandardVO2max: [null, 50, 48],
+        ageStandardLabel: 'Age standard', noDataMessage: 'No races', errorMessage: 'Error'
+    }));
+    document.body.append(race);
+    Runalyze.reinit();
+    Runalyze.reinit();
+    const plot = race.querySelector('[data-runalyze-race-plot]');
+    await waitFor(() => plot.querySelectorAll('.race circle').length === 4, 'Race Performance did not mount');
+    assert(!plot.classList.contains('loading'), 'Race loading state was not cleared');
+    assert(plot.querySelector('.annotation-note-title')?.textContent === 'Best result: 75.0%', 'Missing race annotation');
+    race.querySelector('[data-runalyze-race-pb]').click();
+    assert(plot.querySelectorAll('.race circle').length === 3, 'PB filter changed');
+    const point = plot.querySelector('.race circle');
+    const bounds = point.getBoundingClientRect();
+    point.dispatchEvent(new MouseEvent('click', {
+        bubbles: true, clientX: bounds.x + bounds.width / 2, clientY: bounds.y + bounds.height / 2
+    }));
+    assert(point.classList.contains('clicked'), 'Race result was not pinned');
+    assert(plot.querySelector('#crossbar-info .title')?.textContent === 'Race', 'Missing pinned race tooltip');
+
+    const clips = [...document.querySelectorAll('svg clipPath[id^="clip-runalyze-d3-"]')];
+    assert(clips.length === 3, 'Expected exactly three plot clip paths');
+    assert(new Set(clips.map(clip => clip.id)).size === clips.length, 'Duplicate shared D3 clip ID');
+    for (const clip of clips) {
+        assert(clip.closest('svg').querySelectorAll('[clip-path="url(#' + clip.id + ')"]').length === 2,
+            'Invalid local clip reference');
+    }
+
+    Runalyze.reinit();
+    assert(climb.querySelectorAll('#hill-score-elevation-plot svg').length === 1, 'Duplicate climb plot');
+    assert(plot.querySelectorAll('svg').length === 1, 'Duplicate race plot');
+    assert(typeof window.d3 === 'undefined', 'Global D3 reintroduced');
+    assert(typeof Runalyze.ClimbScoreView === 'undefined', 'Global Climb Score renderer reintroduced');
+    assert(typeof Runalyze.RacePerformanceChartView === 'undefined', 'Global Race Performance renderer reintroduced');
+    await report({ passed: true });
+} catch (error) {
+    await report({ error: describeError(error), runtimeErrors });
+}
+"""
+
+
+def check_production_lifecycle(browser, scenario):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
     entry = manifest["entryPoints"]["app"]
@@ -128,6 +218,9 @@ def check_production_lifecycle(browser):
     renderers = [path for path in entry["dynamic"] if Path(path).name.startswith("renderer-")]
     assert len(renderers) == 1, entry
     renderer = "/" + renderers[0].lstrip("/")
+    dynamic = ["/" + path.lstrip("/") for path in entry["dynamic"]]
+    climb_renderer = next(path for path in dynamic if Path(path).name.startswith("climb-score-view-"))
+    race_renderer = next(path for path in dynamic if Path(path).name.startswith("race-performance-chart-view-"))
     requests = []
     reports = []
     finished = Event()
@@ -154,11 +247,21 @@ def check_production_lifecycle(browser):
         (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
         (directory / "assets").symlink_to(ROOT / "public/assets", target_is_directory=True)
         (directory / "before-chart.txt").write_text("ready", encoding="utf-8")
+        (directory / "before-race.txt").write_text("ready", encoding="utf-8")
+        (directory / "races.json").write_text(json.dumps([
+            {"sport_id": 1, "distance": distance, "duration": duration, "date": date,
+             "name": "Race", "age_grade": 0.75, "vo2max_by_time": 42, "is_fun": False}
+            for distance, duration, date in [
+                (0.4, 60, "2025-01-01T12:00:00Z"), (5, 1200, "2025-01-01T12:00:00Z"),
+                (5, 1300, "2024-01-01T12:00:00Z"), (10, 2500, "2024-01-01T12:00:00Z"),
+            ]
+        ]), encoding="utf-8")
+        checks = ECHARTS_CHECKS if scenario == "echarts" else D3_CHECKS
         entrypoints = "const APP_ENTRYPOINTS = " + json.dumps(["/" + path.lstrip("/") for path in scripts]) + ";\n"
         (directory / "index.html").write_text(
             '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
             '<script defer src="/assets/js/scripts.min.js"></script>'
-            '<script type="module">' + entrypoints + PRODUCTION_CHECKS + '</script>',
+            '<script type="module">'  + entrypoints + PRODUCTION_SETUP + checks + '</script>',
             encoding="utf-8",
         )
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
@@ -194,11 +297,22 @@ def check_production_lifecycle(browser):
                 server.shutdown()
                 thread.join()
 
-    assert requests.count(renderer) == 1, requests
-    assert requests.index("/before-chart.txt") < requests.index(renderer), requests
-    assert not any(Path(path).name.startswith(("d3-plot-", "climb-score-view-", "race-performance-chart-view-"))
-                   for path in requests), requests
-    print("Production Vite lazy chart loading, tab selection, resize and replacement checks passed.")
+    if scenario == "echarts":
+        assert requests.count(renderer) == 1, requests
+        assert requests.index("/before-chart.txt") < requests.index(renderer), requests
+        assert not any(Path(path).name.startswith(("d3-plot-", "climb-score-view-", "race-performance-chart-view-"))
+                       for path in requests), requests
+        print("Production Vite lazy chart loading, tab selection, resize and replacement checks passed.")
+    else:
+        shared = [path for path in requests if Path(path).name.startswith("d3-plot-")]
+        assert len(shared) == 1, requests
+        assert requests.count(climb_renderer) == requests.count(race_renderer) == 1, requests
+        assert requests.count("/races.json") == 1, requests
+        assert requests.index("/before-chart.txt") < requests.index(climb_renderer), requests
+        assert requests.index("/before-chart.txt") < requests.index(shared[0]), requests
+        assert requests.index("/before-race.txt") < requests.index("/races.json") < requests.index(race_renderer), requests
+        assert renderer not in requests, requests
+        print("Production Vite D3 lazy loading, shared module identity and load-hook checks passed.")
 
 
 def main():
@@ -237,7 +351,8 @@ def main():
         print("ECharts prototype (milliseconds; informational, not a performance gate):")
         print(json.dumps(result["timings"], indent=2))
         print(f"Test-only minified bundle: {bundle.stat().st_size} bytes")
-    check_production_lifecycle(browser)
+    check_production_lifecycle(browser, 'echarts')
+    check_production_lifecycle(browser, 'd3')
 
 
 if __name__ == "__main__":
