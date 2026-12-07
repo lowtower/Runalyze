@@ -104,7 +104,7 @@ final class RaceresultTest extends TestCase
 
     public function testSetActivityGetActivity(): void
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activity = new Training();
         $this->raceresult->setActivity($activity);
 
         $this->assertSame($activity, $this->raceresult->getActivity());
@@ -113,7 +113,7 @@ final class RaceresultTest extends TestCase
     public function testFillFromActivityCopiesActivityAndAccount(): void
     {
         $account = new Account();
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activity = new Training();
         $activity->setAccount($account);
 
         $this->raceresult->fillFromActivity($activity);
@@ -124,7 +124,7 @@ final class RaceresultTest extends TestCase
 
     public function testFillFromActivityUsesActivityDistanceAsOfficialDistance(): void
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activity = new Training();
         $activity->setAccount(new Account());
         $activity->setDistance(21.1);
 
@@ -135,7 +135,7 @@ final class RaceresultTest extends TestCase
 
     public function testFillFromActivityFallsBackToZeroDistanceWhenActivityHasNoDistance(): void
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activity = new Training();
         $activity->setAccount(new Account());
 
         $this->raceresult->fillFromActivity($activity);
@@ -145,7 +145,7 @@ final class RaceresultTest extends TestCase
 
     public function testFillFromActivityUsesActivityDurationAsOfficialTime(): void
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activity = new Training();
         $activity->setAccount(new Account());
         $activity->setS(9045.0);
 
@@ -156,7 +156,7 @@ final class RaceresultTest extends TestCase
 
     public function testFillFromActivityUsesActivityTitleAsName(): void
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activity = new Training();
         $activity->setAccount(new Account());
         $activity->setTitle('Berlin Marathon');
 
@@ -167,7 +167,7 @@ final class RaceresultTest extends TestCase
 
     public function testFillFromActivityFallsBackToEmptyNameWhenActivityHasNoTitle(): void
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activity = new Training();
         $activity->setAccount(new Account());
 
         $this->raceresult->fillFromActivity($activity);

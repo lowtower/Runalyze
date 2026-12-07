@@ -34,14 +34,14 @@ final class ActivityCacheTest extends TestCase
 
     public function testGetWithNullHashReturnsTheGivenMergeTargetUnchanged(): void
     {
-        $activityToMerge = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setDistance(5.0);
+        $activityToMerge = new Training()->setDistance(5.0);
 
         $this->assertSame($activityToMerge, $this->Cache->get(null, $activityToMerge));
     }
 
     public function testGetWithEmptyStringHashReturnsTheGivenMergeTargetUnchanged(): void
     {
-        $activityToMerge = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setDistance(5.0);
+        $activityToMerge = new Training()->setDistance(5.0);
 
         $this->assertSame($activityToMerge, $this->Cache->get('', $activityToMerge));
     }
@@ -53,14 +53,14 @@ final class ActivityCacheTest extends TestCase
 
     public function testGetWithUnknownHashFallsBackToTheGivenMergeTarget(): void
     {
-        $activityToMerge = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setDistance(5.0);
+        $activityToMerge = new Training()->setDistance(5.0);
 
         $this->assertSame($activityToMerge, $this->Cache->get('unknown-hash', $activityToMerge));
     }
 
     public function testCachingSimpleActivity(): void
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activity = new Training();
         $activity->setDistance(10.0);
         $activity->setS(3476);
 
@@ -71,15 +71,15 @@ final class ActivityCacheTest extends TestCase
 
     public function testSaveProducesDifferentHashesForDifferentActivities(): void
     {
-        $hashA = $this->Cache->save(new Training(new \Runalyze\Tests\Fake\FakeTranslator()));
-        $hashB = $this->Cache->save(new Training(new \Runalyze\Tests\Fake\FakeTranslator()));
+        $hashA = $this->Cache->save(new Training());
+        $hashB = $this->Cache->save(new Training());
 
         $this->assertNotSame($hashA, $hashB);
     }
 
     public function testRemoveDeletesTheCachedActivity(): void
     {
-        $hash = $this->Cache->save(new Training(new \Runalyze\Tests\Fake\FakeTranslator()));
+        $hash = $this->Cache->save(new Training());
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $this->Cache->get($hash));
 
         $this->Cache->remove($hash);
@@ -89,7 +89,7 @@ final class ActivityCacheTest extends TestCase
 
     public function testGetWithRemoveAfterwardsDeletesTheCachedActivityOnFirstRetrieval(): void
     {
-        $hash = $this->Cache->save(new Training(new \Runalyze\Tests\Fake\FakeTranslator()));
+        $hash = $this->Cache->save(new Training());
 
         $firstRetrieval = $this->Cache->get($hash, null, true);
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $firstRetrieval);
@@ -99,18 +99,18 @@ final class ActivityCacheTest extends TestCase
 
     public function testSimpleMerge(): void
     {
-        $activityToCache = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activityToCache = new Training();
         $activityToCache->setDistance(10.0);
         $activityToCache->setElapsedTime(3625);
         $activityToCache->setAccount(new Account()->setName('tester'));
-        $activityToCache->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator())->setDistance(10.0));
-        $activityToCache->setTrackdata(new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator())->setDistance([0.0, 5.0, 10.0]));
+        $activityToCache->setRoute(new Route()->setDistance(10.0));
+        $activityToCache->setTrackdata(new Trackdata()->setDistance([0.0, 5.0, 10.0]));
         $activityToCache->setSwimdata(new Swimdata()->setPoolLength(5000));
         $activityToCache->setHrv(new Hrv()->setData([820, 800, 850]));
         $activityToCache->setRaceresult(new Raceresult()->setName('Foobar event'));
 
         $mergerAccount = new Account()->setName('merger');
-        $activityToMerge = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
+        $activityToMerge = new Training();
         $activityToMerge->setAccount($mergerAccount);
         $activityToMerge->setDistance(12.3);
 
@@ -135,11 +135,11 @@ final class ActivityCacheTest extends TestCase
 
     public function testMergeTransfersPowerWhenCachedActivityHasPowerCalculatedFlagSet(): void
     {
-        $activityToCache = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
+        $activityToCache = new Training()
             ->setPower(250)
             ->setPowerCalculated(true);
 
-        $activityToMerge = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setPower(999);
+        $activityToMerge = new Training()->setPower(999);
 
         $result = $this->Cache->get($this->Cache->save($activityToCache), $activityToMerge);
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $result);
@@ -149,10 +149,10 @@ final class ActivityCacheTest extends TestCase
 
     public function testMergeDoesNotOverwritePowerWhenCachedActivityHasNoPowerCalculatedFlag(): void
     {
-        $activityToCache = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setPower(250);
+        $activityToCache = new Training()->setPower(250);
         $this->assertNull($activityToCache->isPowerCalculated());
 
-        $activityToMerge = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setPower(999);
+        $activityToMerge = new Training()->setPower(999);
 
         $result = $this->Cache->get($this->Cache->save($activityToCache), $activityToMerge);
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Training::class, $result);

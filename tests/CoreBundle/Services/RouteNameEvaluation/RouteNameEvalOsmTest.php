@@ -100,7 +100,7 @@ final class RouteNameEvalOsmTest extends TestCase
             $lons[] = $lonStart + $i * $step;
         }
 
-        $route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
+        $route = new Route();
         $route->setLatitudesAndLongitudes($lats, $lons);
         $route->synchronizeMinMaxGeohashIfRequired();
 

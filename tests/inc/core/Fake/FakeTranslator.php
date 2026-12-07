@@ -8,6 +8,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class FakeTranslator implements TranslatorInterface
 {
+    /**
+     * @param array<string, mixed> $parameters
+     */
     public function trans(string $id, array $parameters = [], ?string $domain = null, ?string $locale = null): string
     {
         return strtr($id, array_combine(

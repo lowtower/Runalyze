@@ -13,7 +13,7 @@ final class RouteTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Route = new Route(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->Route = new Route();
     }
 
     public function testEmptyEntity(): void
