@@ -5,6 +5,14 @@ export default defineConfig({
     input: {
         app: './assets/app.js',
     },
+    build: {
+        license: { fileName: 'third-party-licenses.json' },
+        rolldownOptions: {
+            output: {
+                postBanner: '/* Third-party licenses: ./third-party-licenses.json */',
+            },
+        },
+    },
     plugins: [
         Symfony({
             // Defaults match config/packages/reprise.yaml: assets are

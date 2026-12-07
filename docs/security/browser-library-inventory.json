@@ -2,43 +2,6 @@
   "scope": "Committed public/vendor directories and legacy third-party JavaScript in lib; version evidence is not upstream integrity or advisory coverage.",
   "components": [
     {
-      "name": "d3-collection",
-      "version": "1.0.7",
-      "path": "public/vendor/d3-collection",
-      "evidence": "public/vendor/d3-collection/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "d3-collection"
-    },
-    {
-      "name": "d3-selection",
-      "version": "1.4.1",
-      "path": "public/vendor/d3-selection",
-      "evidence": "public/vendor/d3-selection/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "d3-selection"
-    },
-    {
-      "name": "d3-tip",
-      "version": "0.8.0-alpha.1",
-      "path": "public/vendor/d3-tip",
-      "evidence": "public/vendor/d3-tip/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "d3-tip"
-    },
-    {
-      "name": "d3",
-      "version": "5.16.0",
-      "path": "public/vendor/d3",
-      "evidence": "public/vendor/d3/d3.js",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "d3",
-      "advisoryNote": "Bundled submodule versions require separate identification."
-    },
-    {
       "name": "font-awesome",
       "version": "5.15.4",
       "path": "public/vendor/font-awesome",
