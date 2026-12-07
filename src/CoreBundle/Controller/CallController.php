@@ -105,7 +105,7 @@ class CallController extends AbstractController
         ?Account $account = null
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
-        if ($account === null || $account->getId() === null) {
+        if (! $account instanceof Account || $account->getId() === null) {
             throw $this->createAccessDeniedException();
         }
 

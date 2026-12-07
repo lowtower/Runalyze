@@ -90,8 +90,8 @@ final class PlotSumDataTest extends DatabaseTestCase
             $this->assertSame(1, $spec['yAxes'][0]['minInterval']);
             $this->assertSame([5, 2.0], $spec['series'][0]['data'][5]);
 
-            $this->assertStringContainsString('y=' . $year . '&amp;', $data['navigation_menu']);
-            $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', $data['navigation_menu']);
+            $this->assertStringContainsString('y=' . $year . '&amp;', (string) $data['navigation_menu']);
+            $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', (string) $data['navigation_menu']);
 
             $query->set('y', (string) ($year - 1));
             $invalid = $factory->create($account, $query, '/plot');
@@ -132,8 +132,8 @@ final class PlotSumDataTest extends DatabaseTestCase
 
                 $this->assertNull($data['chart']);
                 $this->assertSame('There are no data for this timerange.', $data['error']);
-                $this->assertStringContainsString('y=' . $year . '&amp;', $data['navigation_menu']);
-                $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', $data['navigation_menu']);
+                $this->assertStringContainsString('y=' . $year . '&amp;', (string) $data['navigation_menu']);
+                $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', (string) $data['navigation_menu']);
             }
         }
     }
@@ -145,7 +145,7 @@ final class PlotSumDataTest extends DatabaseTestCase
         $factory = new SumPlotFactory(new FakeTranslator(), $repository);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Cannot create a sum chart for an account without an ID.');
+        $this->expectExceptionMessageIsOrContains('Cannot create a sum chart for an account without an ID.');
         $factory->create(new Account(), new InputBag(), '/plot');
     }
 
