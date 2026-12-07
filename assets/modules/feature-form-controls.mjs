@@ -1,4 +1,33 @@
+const initializedImportTables = new WeakSet();
+
+function initializeMultiImportTables($) {
+    $('table[data-runalyze-multi-import]').each(function () {
+        const table = $(this);
+        if (!initializedImportTables.has(this)) {
+            initializedImportTables.add(this);
+            table.children('tbody').children('tr:not(.possible-duplicate)')
+                .find('input[type="checkbox"]:not(:disabled)').prop('checked', true);
+        }
+
+        table.off('click.runalyzeMultiImport', 'td').on('click.runalyzeMultiImport', 'td', function (event) {
+            if ($(event.target).closest('input, label, button, a, select, textarea').length) {
+                return;
+            }
+
+            const row = $(this).parent('tr');
+            if (row.closest('table')[0] !== table[0] || !row.parent().is('tbody')) {
+                return;
+            }
+
+            const checkbox = row.find('input[type="checkbox"]:not(:disabled)').first();
+            checkbox.prop('checked', !checkbox.prop('checked'));
+        });
+    });
+}
+
 export function initializeFeatureFormControls($) {
+    initializeMultiImportTables($);
+
     $('[data-runalyze-row-move]').off('click.runalyzeFeature').on('click.runalyzeFeature', function (event) {
         event.preventDefault();
         const row = $(this).closest('tr');

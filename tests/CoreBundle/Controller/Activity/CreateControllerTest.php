@@ -77,9 +77,9 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         return self::getContainer()->getParameter('app.data_directory') . '/import/';
     }
 
-    private function copyFixtureIntoImportDirectory(string $clientFileName): string
+    private function copyFixtureIntoImportDirectory(string $clientFileName, string $fixture = self::FIXTURE_FIT_FILE): string
     {
-        $fixtureFitFile = TESTS_ROOT . '/testfiles/' . self::FIXTURE_FIT_FILE;
+        $fixtureFitFile = TESTS_ROOT . '/testfiles/' . $fixture;
         $targetPath = $this->importDirectory() . $clientFileName;
 
         new Filesystem()->copy($fixtureFitFile, $targetPath, true);
@@ -188,6 +188,19 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
         $this->assertStringContainsString('data-activity-form-is-new="true"', $this->responseContent());
+    }
+
+    public function testUploadActionRendersDeclarativeMultiImportSelection(): void
+    {
+        $firstFile = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.fit');
+        $secondFile = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.fit', 'fit/FR630-with-lth.fit');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('GET', '/activity/upload?files=' . $firstFile . ';' . $secondFile);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('id="multi-import-table" data-runalyze-multi-import', $this->responseContent());
+        $this->assertStringNotContainsString('var $table =', $this->responseContent());
     }
 
     public function testUploadActionRejectsFileNamesWithPathTraversal(): void

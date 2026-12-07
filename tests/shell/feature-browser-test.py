@@ -43,6 +43,14 @@ FIXTURE = """
     </tbody></table>
     <table id="other-order"><tbody><tr><td><input data-runalyze-row-position value="1"></td></tr></tbody></table>
     <div id="analysis-controls"></div>
+    <div id="multi-import-fixture">
+        <table data-runalyze-multi-import><tbody>
+            <tr id="import-new"><td><input type="checkbox" name="activity[]" value="1"></td><td>New</td></tr>
+            <tr id="import-duplicate" class="possible-duplicate"><td><input type="checkbox" name="activity[]" value="2"></td><td>Duplicate</td></tr>
+            <tr id="import-disabled"><td><input type="checkbox" disabled></td><td>Disabled</td></tr>
+        </tbody></table>
+        <table><tbody><tr id="import-unrelated"><td><input type="checkbox"></td><td>Unrelated</td></tr></tbody></table>
+    </div>
     <select id="tags" class="chosen-select" multiple><option value="1">One</option><option value="2">Two</option></select>
     <button class="chosen-select-all" data-target="tags">All</button>
     <button class="chosen-select-none" data-target="tags">None</button>
@@ -101,6 +109,31 @@ try {
     initialize();
     const visible = selector => $(selector).is(':visible');
     equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
+
+    const selected = id => $(id + ' input').prop('checked');
+    equal(selected('#import-new'), true);
+    equal(selected('#import-duplicate'), false);
+    equal(selected('#import-disabled'), false);
+    equal(selected('#import-unrelated'), false);
+    $('#import-new td').last().trigger('click');
+    equal(selected('#import-new'), false);
+    $('#import-duplicate input')[0].click();
+    equal(selected('#import-duplicate'), true);
+    $('#import-disabled td').last().trigger('click');
+    equal(selected('#import-disabled'), false);
+    $('#import-unrelated td').last().trigger('click');
+    equal(selected('#import-unrelated'), false);
+    initialize();
+    initialize();
+    equal(selected('#import-new'), false);
+    equal(selected('#import-duplicate'), true);
+    $('#import-new td').last().trigger('click');
+    equal(selected('#import-new'), true);
+    $('#multi-import-fixture table[data-runalyze-multi-import]').replaceWith(
+        '<table data-runalyze-multi-import><tbody><tr id="import-replacement"><td><input type="checkbox"></td><td>New</td></tr></tbody></table>'
+    );
+    initialize();
+    equal(selected('#import-replacement'), true);
 
     equal(visible('#privacy-link'), false);
     equal($('#privacy-details').hasClass('disabled'), true);
