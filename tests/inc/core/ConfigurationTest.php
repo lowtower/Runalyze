@@ -37,14 +37,14 @@ final class ConfigurationTest extends TestCase
         Configuration::loadAll($this->translator, null);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Configuration does not know any accountid.');
+        $this->expectExceptionMessageIsOrContains('Configuration does not know any accountid.');
         Configuration::resetConfiguration($this->translator);
     }
 
     public function testInvalidAccountId(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid accountid: foo');
+        $this->expectExceptionMessageIsOrContains('Invalid accountid: foo');
         Configuration::resetConfiguration($this->translator, 'foo');
     }
 
@@ -101,13 +101,13 @@ final class ConfigurationTest extends TestCase
         Configuration::loadAll($this->translator, 0);
 
         $this->assertSame('12345', Configuration::ActivityForm($this->translator)->weatherLocation());
-        $this->assertSame(42.0, Configuration::Data($this->translator)->vo2maxShape());
+        $this->assertEqualsWithDelta(42.0, Configuration::Data($this->translator)->vo2maxShape(), PHP_FLOAT_EPSILON);
 
         Configuration::resetConfiguration($this->translator, 0);
         Configuration::loadAll($this->translator, 0);
 
         $this->assertSame('', Configuration::ActivityForm($this->translator)->weatherLocation());
-        $this->assertSame(42.0, Configuration::Data($this->translator)->vo2maxShape());
+        $this->assertEqualsWithDelta(42.0, Configuration::Data($this->translator)->vo2maxShape(), PHP_FLOAT_EPSILON);
 
         Configuration::loadAll($this->translator, 1);
 
