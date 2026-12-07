@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import Symfony from '@symfony/reprise/vite';
 
@@ -9,11 +10,39 @@ export default defineConfig({
         license: { fileName: 'third-party-licenses.json' },
         rolldownOptions: {
             output: {
-                postBanner: '/* Third-party licenses: ./third-party-licenses.json */',
+                postBanner: '/* Third-party licenses: ./third-party-licenses.json; additional notices: ./third-party-notices.json */',
             },
         },
     },
     plugins: [
+        {
+            name: 'runalyze:chart-dependency-notices',
+            apply: 'build',
+            generateBundle() {
+                const files = [
+                    ['echarts', 'NOTICE'],
+                    ['echarts', 'licenses/LICENSE-d3'],
+                    ['d3-time', 'LICENSE'],
+                    ['d3-time-format', 'LICENSE'],
+                    ['internmap', 'LICENSE'],
+                ];
+                const notices = files.map(([name, path]) => {
+                    const root = 'node_modules/' + name + '/';
+                    const { version } = JSON.parse(readFileSync(root + 'package.json', 'utf8'));
+                    const text = readFileSync(root + path, 'utf8');
+                    if (!text.trim()) {
+                        throw new Error('Empty dependency notice: ' + root + path);
+                    }
+
+                    return { name, version, path, text };
+                });
+                this.emitFile({
+                    type: 'asset',
+                    fileName: 'third-party-notices.json',
+                    source: JSON.stringify(notices, null, 2) + '\n',
+                });
+            },
+        },
         Symfony({
             // Defaults match config/packages/reprise.yaml: assets are
             // emitted to public/build, entrypoints.json and manifest.json
