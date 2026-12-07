@@ -37,6 +37,7 @@ final class WindDegreeTest extends \PHPUnit\Framework\TestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
+        // @phpstan-ignore argument.type (Intentionally invalid wind direction to verify runtime validation.)
         $Degrees->set('foobar');
     }
 

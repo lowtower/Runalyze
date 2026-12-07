@@ -43,7 +43,7 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
 
     private function createTransientActivity(): Training
     {
-        return new Training(new \Runalyze\Tests\Fake\FakeTranslator())
+        return new Training()
             ->setAccount($this->Account)
             ->setSport($this->getDefaultAccountsRunningSport())
             ->setTime(1700000000);

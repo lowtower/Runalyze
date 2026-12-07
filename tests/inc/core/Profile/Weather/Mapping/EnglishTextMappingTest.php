@@ -19,7 +19,7 @@ final class EnglishTextMappingTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @return \Iterator<int, array{0: string, 1: int}>
+     * @return \Iterator<string, array{0: string, 1: int}>
      */
     public static function conditionProvider(): \Iterator
     {

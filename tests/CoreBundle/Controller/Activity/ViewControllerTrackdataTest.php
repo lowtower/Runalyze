@@ -71,7 +71,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
 
     private function createTrainingForAccount(Account $account): Training
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
+        $activity = new Training()
             ->setAccount($account)
             ->setSport($this->getRunningSportForAccount($account))
             ->setTime(time())
@@ -85,7 +85,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
 
     private function createTrackdataForActivity(Training $activity): Trackdata
     {
-        $trackdata = new Trackdata(new \Runalyze\Tests\Fake\FakeTranslator())
+        $trackdata = new Trackdata()
             ->setActivity($activity)
             ->setAccount($activity->getAccount())
             ->setTime([100, 200, 300, 400, 500, 600])

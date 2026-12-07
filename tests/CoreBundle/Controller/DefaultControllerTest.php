@@ -455,7 +455,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertInstanceOf(Sport::class, $sport);
 
-        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
+        $training = new Training()
             ->setTime(mktime(12, 0, 0, 6, 1, 2025))
             ->setS(3600)
             ->setDistance(10.0)
@@ -674,7 +674,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Sport::class, $sport);
 
         $timestamp = new DateTimeImmutable('2025-06-01 12:00:00 UTC')->getTimestamp();
-        $training = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
+        $training = new Training()
             ->setTime($timestamp)
             ->setS(3600)
             ->setDistance(10.0)
@@ -945,7 +945,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager = $this->getEntityManager();
         $running = $entityManager->getRepository(Sport::class)->findInternalIdFor(SportProfile::RUNNING, $this->Account);
         $plugin = $entityManager->getRepository(PluginEntity::class)->findForAccountAndKey($this->Account, 'RunalyzePluginStat_Wettkampf');
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())->setAccount($this->Account)->setSport($running)->setTime(strtotime('yesterday UTC'))
+        $activity = new Training()->setAccount($this->Account)->setSport($running)->setTime(strtotime('yesterday UTC'))
             ->setS(2500.25)->setDistance(10.0);
         $entityManager->persist($activity);
         $entityManager->persist(new Raceresult()->fillFromActivity($activity));

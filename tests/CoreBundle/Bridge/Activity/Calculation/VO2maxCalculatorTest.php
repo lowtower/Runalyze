@@ -17,8 +17,8 @@ final class VO2maxCalculatorTest extends \PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $this->Calculator = new VO2maxCalculator();
-        $this->Activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator());
-        $this->Activity->setRoute(new Route(new \Runalyze\Tests\Fake\FakeTranslator()));
+        $this->Activity = new Training();
+        $this->Activity->setRoute(new Route());
     }
 
     protected function setDataToActivity(float $duration, ?float $distance, ?int $heartRate): void

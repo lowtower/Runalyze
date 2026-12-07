@@ -64,7 +64,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
 
     private function createTrainingForAccount(Account $account): Training
     {
-        $activity = new Training(new \Runalyze\Tests\Fake\FakeTranslator())
+        $activity = new Training()
             ->setAccount($account)
             ->setSport($this->getRunningSportForAccount($account))
             ->setTime(time())
