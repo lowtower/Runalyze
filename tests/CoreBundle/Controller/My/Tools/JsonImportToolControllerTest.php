@@ -458,7 +458,10 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client->request('POST', '/my/tools/backup-import/import/do');
 
             $this->assertStatusCode(200, $client);
-            $this->assertStringContainsString('Nothing changed.', (string) $client->getResponse()->getContent());
+            $content = (string) $client->getResponse()->getContent();
+            $this->assertStringContainsString('Nothing changed.', $content);
+            $this->assertStringContainsString('data-runalyze-command="reload-content"', $content);
+            $this->assertStringNotContainsString('Runalyze.reloadContent();', $content);
         } finally {
             $filesystem->remove($importPath . $originalFilename);
             $this->removeGeneratedImportFiles($importPath, $accountId);

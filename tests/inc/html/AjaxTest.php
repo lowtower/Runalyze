@@ -42,6 +42,32 @@ final class AjaxTest extends TestCase
         );
     }
 
+    public function testReloadAndOverlayCommandsAreDeclarative(): void
+    {
+        $flag = new ReflectionProperty(Ajax::class, 'currentReloadFlag');
+        $previousFlag = $flag->getValue();
+        $previousPlugin = Ajax::$RELOAD_PLUGIN_ID;
+
+        try {
+            $flag->setValue(null, Ajax::$RELOAD_NONE);
+            $this->assertSame('', Ajax::getReloadCommand());
+
+            Ajax::setReloadFlag(Ajax::$RELOAD_PLUGINS);
+            Ajax::$RELOAD_PLUGIN_ID = null;
+            $this->assertSame('<template data-runalyze-command="reload-plugins"></template>', Ajax::getReloadCommand());
+
+            Ajax::setPluginIDtoReload(42);
+            $this->assertSame('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="42"></template>', Ajax::getReloadCommand());
+
+            Ajax::setReloadFlag(Ajax::$RELOAD_TRAINING);
+            $this->assertSame('<template data-runalyze-command="reload-content"></template>', Ajax::getReloadCommand());
+            $this->assertSame('<template data-runalyze-command="close-overlay"></template>', Ajax::closeOverlay());
+        } finally {
+            $flag->setValue(null, $previousFlag);
+            Ajax::$RELOAD_PLUGIN_ID = $previousPlugin;
+        }
+    }
+
     #[DataProvider('combinationProvider')]
     public function testCombineReloadFlagsProducesExpectedResult(int $first, int $second, int $expected): void
     {

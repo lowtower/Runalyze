@@ -1,5 +1,8 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
+use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
+
 /**
  * This file contains class::Ajax
  * @package Runalyze\HTML
@@ -108,15 +111,17 @@ class Ajax
 
     public static function getReloadCommand(): string
     {
-        return match (self::$currentReloadFlag) {
-            self::$RELOAD_PAGE => self::wrapJS('Runalyze.reloadPage();'),
-            self::$RELOAD_ALL => self::wrapJS('Runalyze.reloadContent();'),
-            self::$RELOAD_PLUGINS => self::wrapJS('Runalyze.reloadAllPlugins(' . self::$RELOAD_PLUGIN_ID . ');'),
-            self::$RELOAD_DATABROWSER_AND_TRAINING => self::wrapJS('Runalyze.reloadDataBrowserAndTraining();'),
-            self::$RELOAD_TRAINING => self::wrapJS('Runalyze.Training.reload();'),
-            self::$RELOAD_DATABROWSER => self::wrapJS('Runalyze.DataBrowser.reload();'),
-            default => '',
+        $flag = match (self::$currentReloadFlag) {
+            self::$RELOAD_DATABROWSER => AutomaticReloadFlagSetter::FLAG_DATA_BROWSER,
+            self::$RELOAD_TRAINING => AutomaticReloadFlagSetter::FLAG_TRAINING,
+            self::$RELOAD_DATABROWSER_AND_TRAINING => AutomaticReloadFlagSetter::FLAG_TRAINING_AND_DATA_BROWSER,
+            self::$RELOAD_PLUGINS => AutomaticReloadFlagSetter::FLAG_PLUGINS,
+            self::$RELOAD_ALL => AutomaticReloadFlagSetter::FLAG_ALL,
+            self::$RELOAD_PAGE => AutomaticReloadFlagSetter::FLAG_PAGE,
+            default => 0,
         };
+
+        return ReloadCommand::render($flag, self::$RELOAD_PLUGIN_ID);
     }
 
     /**
@@ -356,7 +361,7 @@ class Ajax
      */
     public static function closeOverlay(): string
     {
-        return self::wrapJS('Runalyze.Overlay.close();');
+        return '<template data-runalyze-command="close-overlay"></template>';
     }
 
     /**

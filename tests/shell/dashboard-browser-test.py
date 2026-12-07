@@ -75,6 +75,54 @@ try {
         'before-load', 'first', 'second', 'event-hook',
     ]));
 
+    const commands = [];
+    const originals = [
+        [Runalyze.DataBrowser, 'reload', 'data-browser'],
+        [Runalyze.Training, 'reload', 'training'],
+        [Runalyze, 'reloadDataBrowserAndTraining', 'combined'],
+        [Runalyze, 'reloadAllPlugins', 'plugins'],
+        [Runalyze, 'reloadContent', 'content'],
+        [Runalyze, 'reloadPage', 'page'],
+        [Runalyze.Overlay, 'close', 'close']
+    ].map(([owner, method, label]) => {
+        const original = owner[method];
+        owner[method] = (...args) => commands.push([label, ...args]);
+        return [owner, method, original];
+    });
+    try {
+        $('#ajax').append(
+            '<template data-runalyze-command="reload-data-browser"></template>' +
+            '<template data-runalyze-command="reload-training"></template>' +
+            '<template data-runalyze-command="reload-data-browser-and-training"></template>' +
+            '<template data-runalyze-command="reload-plugins"></template>' +
+            '<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="42"></template>' +
+            '<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="invalid"></template>' +
+            '<template data-runalyze-command="close-overlay"></template>' +
+            '<template data-runalyze-command="reload-content"></template>' +
+            '<template data-runalyze-command="reload-page"></template>' +
+            '<template data-runalyze-command="unknown"></template>'
+        );
+        Runalyze.reinit();
+        Runalyze.reinit();
+        equal(JSON.stringify(commands), JSON.stringify([
+            ['data-browser'], ['training'], ['combined'], ['plugins'], ['plugins', 42],
+            ['close'], ['content'], ['page']
+        ]));
+        equal($('template[data-runalyze-command]').length, 0);
+        const record = Runalyze.reloadContent;
+        Runalyze.reloadContent = () => {
+            record();
+            Runalyze.reinit();
+        };
+        $('#ajax').append('<template data-runalyze-command="reload-content"></template>');
+        Runalyze.reinit();
+        equal(commands.filter(entry => entry[0] === 'content').length, 2);
+    } finally {
+        for (const [owner, method, original] of originals) {
+            owner[method] = original;
+        }
+    }
+
     const overlay = Runalyze.Overlay;
     equal(overlay.init(), overlay);
     equal(overlay.init(), overlay);

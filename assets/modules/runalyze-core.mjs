@@ -5,6 +5,7 @@
  */
 import { createHookRegistry } from './hook-registry.mjs';
 import { createReloadOrchestrator } from './reload-orchestrator.mjs';
+import { executeResponseCommands } from './response-commands.mjs';
 
 export function createRunalyze({ $, browser }) {
     const self = {};
@@ -27,6 +28,7 @@ export function createRunalyze({ $, browser }) {
     function runLoadHooks() {
         browser.document.dispatchEvent(new browser.Event('runalyze:before-load-hooks'));
         loadHooks.run();
+        executeResponseCommands({ runalyze: self, document: browser.document });
     }
 
     self.addInitHook = function (key, hook) {
