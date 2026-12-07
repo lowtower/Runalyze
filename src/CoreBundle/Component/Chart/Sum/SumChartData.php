@@ -13,7 +13,6 @@ use Runalyze\Configuration;
 use Runalyze\Model\Factory;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -90,7 +89,7 @@ abstract class SumChartData
      */
     private array $chartLines = [];
 
-    protected readonly TranslatorInterface $translator;
+    private readonly int $startYear;
 
     /**
      * @param InputBag<covariant string|int|float|bool|null> $query
@@ -100,9 +99,10 @@ abstract class SumChartData
         InputBag $query,
         private readonly string $navigationUrl,
         private readonly string $type,
-        ?TranslatorInterface $translator = null
+        private readonly ?int $startTime,
+        protected readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->startYear = (int) date('Y', $startTime ?? time());
         $this->ParamSportId = $query->getString('sportid');
         $this->ParamYear = $query->getString('y', self::LAST_12_MONTHS);
         $this->ParamGroup = $query->getString('group');
@@ -305,7 +305,7 @@ abstract class SumChartData
             $this->link($this->translator->trans('Last 12 months'), self::LAST_12_MONTHS, (int) $this->ParamSportId, $this->ParamGroup, $this->Year === self::LAST_12_MONTHS),
         ];
 
-        for ($Y = date('Y'); $Y >= START_YEAR; $Y--) {
+        for ($Y = (int) date('Y'); $Y >= $this->startYear; $Y--) {
             $Links[] = $this->link((string) $Y, (string) $Y, (int) $this->ParamSportId, $this->ParamGroup, $Y == $this->Year);
         }
 
@@ -380,8 +380,8 @@ abstract class SumChartData
 
     private function initData(): void
     {
-        if (time() != START_TIME && (
-            ($this->Year >= START_YEAR && $this->Year <= date('Y') && time() != START_TIME)
+        if ($this->startTime !== null && (
+            ($this->Year >= $this->startYear && $this->Year <= date('Y'))
             || $this->Year === self::LAST_6_MONTHS
             || $this->Year === self::LAST_12_MONTHS
         )) {
