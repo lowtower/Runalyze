@@ -61,6 +61,7 @@ try {
     Runalyze.addLoadHook('fixture-first', () => lifecycle.push('obsolete'));
     Runalyze.addLoadHook('fixture-second', () => lifecycle.push('second'));
     Runalyze.addLoadHook('fixture-first', () => lifecycle.push('first'));
+    equal(Runalyze.isReady(), false);
     Runalyze.init();
     equal(Runalyze.isReady(), true);
     equal(Runalyze.body()[0], document.body);
@@ -480,7 +481,68 @@ def run(browser, mode):
             raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
+def run_bootstrap(browser, mode, standalone):
+    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text()
+    shim = shim[shim.index("<script>"):shim.rindex("</script>") + len("</script>")]
+    tags = ""
+    if mode == "vite":
+        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        tags = "".join(
+            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+            for path in manifest["entryPoints"]["app"]["js"]
+        )
+    markup = '<div id="standalone-content">Content</div>' if standalone else '<div id="container">Dashboard</div>'
+    shared = "true" if standalone else "false"
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        page = directory / "bootstrap.html"
+        page.write_text(
+            '<!doctype html><meta charset="utf-8">' + shim
+            + f'<script defer src="{bundle}"></script>' + tags
+            + f'<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="{shared}"></div>'
+            + markup + '<pre id="result">pending</pre>'
+            + "<script>const standalone = " + json.dumps(standalone) + ";"
+            + """
+let inits = 0;
+let loads = 0;
+Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
+Runalyze.addLoadHook('fixture-bootstrap', () => { loads++; });
+$(function () {
+    try {
+        if (!Runalyze.isReady() || inits !== 1 || loads !== 1 ||
+            Runalyze.body()[0] !== document.body ||
+            Runalyze.Options.isSharedView() !== standalone ||
+            document.querySelectorAll('#ajax-outer').length !== 1 ||
+            document.querySelectorAll('#overlay').length !== 1 ||
+            (standalone && !document.querySelector('#ajax #standalone-content'))) {
+            throw new Error('Declarative bootstrap did not initialize before queued ready callbacks');
+        }
+        Runalyze.reinit();
+        if (inits !== 1 || loads !== 2) {
+            throw new Error('Reinitialization repeated the bootstrap');
+        }
+        document.getElementById('result').textContent = 'passed';
+    } catch (error) {
+        document.getElementById('result').textContent = error.stack || String(error);
+    }
+});
+</script>""",
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--virtual-time-budget=1000",
+             "--user-data-dir=" + str(directory / "profile"), "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        if '<pre id="result">passed</pre>' not in completed.stdout:
+            raise AssertionError(mode + " bootstrap\n" + completed.stdout + "\n" + completed.stderr)
+
+
 if __name__ == "__main__":
     for mode in ("legacy", "vite"):
         run(sys.argv[1], mode)
+        run_bootstrap(sys.argv[1], mode, standalone=False)
+        run_bootstrap(sys.argv[1], mode, standalone=True)
     print("Dashboard passed in Chromium in both modes.")

@@ -172,7 +172,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
 
             $this->assertStatusCode(200, $client);
-            $this->assertCount(1, $crawler->filter('[data-runalyze-options]'));
+            $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
             $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
             $this->assertCount(0, $crawler->filter('meta[name="runalyze-panel-write-token"]'));
             $this->assertCount(0, $crawler->filter('meta[name="runalyze-map-layer-url"]'));
@@ -220,7 +220,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-options]'));
+        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
         $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
         $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
         $this->assertSame(

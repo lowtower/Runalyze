@@ -135,9 +135,11 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testLoginActionRendersTheLoginFormWhenNotAuthenticated(): void
     {
-        $this->Client->request('GET', '/en/login');
+        $crawler = $this->Client->request('GET', '/en/login');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('[data-runalyze-bootstrap]'));
+        $this->assertStringNotContainsString('Runalyze.init(', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testLoginActionRedirectsToDashboardWhenAlreadyAuthenticated(): void
@@ -400,13 +402,14 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/dashboard');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-options]'));
+        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
         $this->assertSame('false', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
 
         $content = (string) $this->Client->getResponse()->getContent();
 
         $this->assertStringContainsString('id="data-browser"', $content);
         $this->assertStringContainsString('id="statistics"', $content);
+        $this->assertStringNotContainsString('Runalyze.init(', $content);
         $this->assertStringContainsString('<!DOCTYPE html>', $content);
         $this->assertStringContainsString('id="headline"', $content);
     }
@@ -994,6 +997,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="data-browser"', $content);
         $this->assertStringContainsString('id="statistics"', $content);
         $this->assertStringNotContainsString('<!DOCTYPE html>', $content);
+        $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
         $this->assertStringNotContainsString('id="headline"', $content);
     }
 
@@ -1031,6 +1035,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="data-browser"', $content);
         $this->assertStringContainsString('id="statistics"', $content);
         $this->assertStringNotContainsString('<!DOCTYPE html>', $content);
+        $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
         $this->assertStringNotContainsString('id="headline"', $content);
     }
 
