@@ -1,0 +1,54 @@
+import { registerAnalysisForms } from './analysis-form.mjs';
+import { registerRacePerformanceLifecycle } from './race-performance-lifecycle.mjs';
+import { registerClimbScoreLifecycle } from './climb-score-lifecycle.mjs';
+import { createChartLifecycle } from './lifecycle.mjs';
+import { createChartRegistry } from './registry.mjs';
+import { connectChartControls } from './controls.mjs';
+
+export function selectChartTab(button) {
+    const group = button.closest('[data-runalyze-chart-group]');
+    if (!group) {
+        return;
+    }
+
+    const selected = button.dataset.runalyzeChartTab;
+    const label = group.querySelector('[data-runalyze-chart-selection]');
+    if (label) {
+        label.textContent = button.textContent;
+    }
+    for (const tab of group.querySelectorAll('[data-runalyze-chart-tab]')) {
+        const active = tab.dataset.runalyzeChartTab === selected;
+        tab.setAttribute('aria-pressed', String(active));
+        tab.classList.toggle('unimportant', !active);
+    }
+    for (const panel of group.querySelectorAll('[data-runalyze-chart-panel]')) {
+        panel.hidden = panel.dataset.runalyzeChartPanel !== selected;
+    }
+}
+
+export function registerChartLifecycle() {
+    registerAnalysisForms();
+    registerClimbScoreLifecycle();
+    registerRacePerformanceLifecycle();
+    document.addEventListener('click', event => {
+        const button = event.target.closest?.('[data-runalyze-chart-tab]');
+        if (button) {
+            selectChartTab(button);
+        }
+    });
+
+    const observer = new MutationObserver(loadWhenNeeded);
+    function loadWhenNeeded() {
+        if (!document.querySelector('[data-runalyze-chart]')) {
+            return;
+        }
+
+        observer.disconnect();
+        import('./renderer.mjs').then(({ createChart }) => {
+            createChartLifecycle({ registry: createChartRegistry({ createChart, connectControls: connectChartControls }) }).start();
+        }).catch(error => console.error(error));
+    }
+
+    observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-runalyze-chart'] });
+    loadWhenNeeded();
+}

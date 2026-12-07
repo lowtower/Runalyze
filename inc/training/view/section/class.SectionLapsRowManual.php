@@ -5,7 +5,8 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
-use Runalyze\View\Activity;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
+use Runalyze\Configuration;
 use Runalyze\View\Activity\Linker;
 
 /**
@@ -16,9 +17,13 @@ use Runalyze\View\Activity\Linker;
  */
 class SectionLapsRowManual extends TrainingViewSectionRow
 {
-    protected function setPlot()
+    protected function setPlot(): void
     {
-        $this->Plot = new Activity\Plot\LapsManual($this->Context);
+        $this->Plot = new LapChartFactory()->createManual(
+            $this->Context,
+            Configuration::General()->distanceUnitSystem(),
+            Configuration::ActivityView()->startSplitsAtZero()
+        );
     }
 
     protected function setContent()

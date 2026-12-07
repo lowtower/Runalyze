@@ -229,7 +229,6 @@ class TrainingView
             'navigation_next' => $isShared ? '' : $this->navigationLink($this->nextActivityId, 'right'),
             'refresh_icon' => Icon::$REFRESH_SMALL,
             'sections' => $this->sectionsTemplateData(),
-            'plots_js' => Ajax::wrapJSforDocumentReady('RunalyzePlot.resizeTrainingCharts();'),
         ];
     }
 

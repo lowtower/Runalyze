@@ -92,7 +92,7 @@ command=(bash -euc '
         auth.json Dockerfile docker-compose.yml docker-compose.prod.yaml \
         docker-compose.override.yaml tests phpunit.xml.dist phpunit-baseline.xml \
         phpstan.dist.neon rector.php ecs.php assets scripts docs node_modules \
-        package.json package-lock.json vite.config.ts .npmrc bin/deploy_rsa.enc bin/travis_build.sh \
+        package.json package-lock.json vite.config.ts vite.config.mts .npmrc bin/deploy_rsa.enc bin/travis_build.sh \
         bin/download-tif-testfiles.sh docker/setup-test-db.sh docker/mysql \
         config/services_test.php config/services_test_empty.php \
         config/packages/debug.php config/packages/liip_test_fixtures.php \
@@ -105,19 +105,24 @@ command=(bash -euc '
     done
     for path in public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
         public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css \
-        public/build/entrypoints.json public/build/manifest.json; do
+        public/build/entrypoints.json public/build/manifest.json \
+        public/build/third-party-licenses.json public/build/third-party-notices.json; do
         [[ -s "$path" && -r "$path" && ! -w "$path" ]]
     done
     php -r '\''
         $entries = json_decode(file_get_contents("public/build/entrypoints.json"), true, flags: JSON_THROW_ON_ERROR);
         $manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR);
-        $scripts = $entries["entryPoints"]["app"]["js"] ?? [];
-        if (($entries["isProd"] ?? false) !== true || ($entries["devServer"] ?? null) !== null || !$scripts || !$manifest) {
+        $app = $entries["entryPoints"]["app"] ?? [];
+        $scripts = $app["js"] ?? [];
+        $dynamic = $app["dynamic"] ?? [];
+        $preload = $app["preload"] ?? [];
+        $styles = $app["css"] ?? [];
+        if (($entries["isProd"] ?? false) !== true || ($entries["devServer"] ?? null) !== null || !$scripts || !$dynamic || !$manifest) {
             throw new RuntimeException("Invalid production frontend manifests");
         }
-        foreach (array_merge($scripts, array_values($manifest)) as $path) {
+        foreach (array_merge($scripts, $dynamic, $preload, $styles, array_values($manifest)) as $path) {
             $file = "public/".ltrim($path, "/");
-            if (!str_starts_with($file, "public/build/") || !is_file($file) || !is_readable($file) || is_writable($file)) {
+            if (!str_starts_with($file, "public/build/") || !is_file($file) || filesize($file) === 0 || !is_readable($file) || is_writable($file)) {
                 throw new RuntimeException("Invalid production frontend asset: ".$path);
             }
         }

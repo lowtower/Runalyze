@@ -5,7 +5,8 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
-use Runalyze\View\Activity;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
+use Runalyze\Configuration;
 use Runalyze\View\Activity\Box;
 
 /**
@@ -21,7 +22,14 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function setRightContent()
     {
-        $this->addRightContent('plot', __('Heartrate plot'), new Activity\Plot\Heartrate($this->Context));
+        $this->addRightContent('plot', __('Heartrate plot'), new HeartRateChartFactory()->create(
+            $this->Context,
+            Configuration::General()->heartRateUnit(),
+            Configuration::Data()->HRmax(),
+            Configuration::Data()->HRrest(),
+            Configuration::General()->distanceUnitSystem(),
+            Configuration::ActivityView()->smoothCurves()
+        ));
 
         if (
             $this->Context->trackdata()

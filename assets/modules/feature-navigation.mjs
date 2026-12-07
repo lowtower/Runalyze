@@ -1,5 +1,5 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
-export function createFeatureNavigation({ $, runalyze, browser, getPlot }) {
+export function createFeatureNavigation({ $, runalyze, browser }) {
     function initAjaxLinks() {
         $('a.ajax').off('click').on('click', function (e) {
             e.preventDefault();
@@ -66,8 +66,6 @@ export function createFeatureNavigation({ $, runalyze, browser, getPlot }) {
             const fadeInNewDiv = function() {
                 $newDiv.fadeTo( runalyze.Options.fadeSpeed(), 1, function () {
                     $target.hide().removeClass( runalyze.Options.loadingClass() ).fadeIn();
-                    runalyze.createFlot();
-                    getPlot().resizeAll();
                 });
             };
 

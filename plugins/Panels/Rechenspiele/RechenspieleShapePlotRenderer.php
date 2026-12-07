@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
-use Plot;
-use Throwable;
+use JsonException;
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 
-/**
- * Renders previously calculated shape series with the existing Plot API.
- */
 final readonly class RechenspieleShapePlotRenderer
 {
     /**
@@ -20,9 +17,9 @@ final readonly class RechenspieleShapePlotRenderer
      * @param array<int, float> $vo2max
      * @param array<int, float> $dailyVo2max
      * @param array<int, int> $marathonShape
-     * @return array{plot_id: string, html: string, javascript: string}
+     * @return array{plot_id: string, chart: array{id: string, width: int, height: int, specification: string}|null}
      *
-     * @throws Throwable if plot output fails
+     * @throws JsonException if chart serialization fails
      */
     public function render(
         string $range,
@@ -42,126 +39,153 @@ final readonly class RechenspieleShapePlotRenderer
         ?int $futureEndTimestamp = null
     ): array {
         $plotId = 'form' . $range . $model;
-        $plot = new Plot($plotId, 800, 450);
 
-        $plot->Data[] = [
-            'label' => __('Fitness (CTL)'),
-            'color' => '#008800',
-            'data' => $ctl,
-        ];
-
-        if ($model === 'banister') {
-            $plot->Data[] = [
-                'label' => 'TSB',
-                'color' => '#BBBB00',
-                'data' => $tsb,
+        if (! $hasData) {
+            return [
+                'plot_id' => $plotId,
+                'chart' => null,
             ];
         }
 
-        $plot->Data[] = [
-            'label' => __('Fatigue (ATL)'),
-            'color' => '#CC2222',
-            'data' => $atl,
-        ];
-        $plot->Data[] = [
-            'label' => __('avg.') . ' VO2max',
-            'color' => '#000000',
-            'data' => $vo2max,
-            'yaxis' => 2,
-        ];
-        $plot->Data[] = [
-            'label' => 'TRIMP',
-            'color' => '#5555FF',
-            'data' => $trimp,
-            'yaxis' => 3,
-        ];
-        $plot->Data[] = [
-            'label' => 'VO2max',
-            'color' => '#444444',
-            'data' => $dailyVo2max,
-            'yaxis' => 2,
-        ];
-        $plot->Data[] = [
-            'label' => __('Marathon shape'),
-            'color' => '#CC9322',
-            'data' => $marathonShape,
-            'yaxis' => 4,
-        ];
-
-        $plot->setMarginForGrid(5);
-        $plot->setLinesFilled([0]);
+        $series = [[
+            'name' => __('Fitness (CTL)'),
+            'color' => '#008800',
+            'data' => $this->points($ctl),
+            'fillOpacity' => 0.7,
+        ]];
 
         if ($model === 'banister') {
-            $plot->setLinesFilled([2], 0.3);
+            $series[] = [
+                'name' => 'TSB',
+                'color' => '#BBBB00',
+                'data' => $this->points($tsb),
+                'fillOpacity' => 0.4,
+            ];
         }
 
-        $plot->setLinesFilled([1], 0.4);
-        $plot->setXAxisAsTime();
+        $series[] = [
+            'name' => __('Fatigue (ATL)'),
+            'color' => '#CC2222',
+            'data' => $this->points($atl),
+            'fillOpacity' => $model === 'banister' ? 0.3 : 0.4,
+        ];
+        $series[] = [
+            'name' => __('avg.') . ' VO2max',
+            'color' => '#000000',
+            'data' => $this->points($vo2max),
+            'axis' => 1,
+        ];
+        $series[] = [
+            'name' => 'TRIMP',
+            'type' => 'bar',
+            'color' => '#5555FF',
+            'data' => $this->points($trimp),
+            'axis' => 2,
+            'barWidth' => 2,
+            'z' => 4,
+        ];
+        $series[] = [
+            'name' => 'VO2max',
+            'type' => 'scatter',
+            'color' => '#444444',
+            'data' => $this->points($dailyVo2max),
+            'axis' => 1,
+            'symbolSize' => 4,
+            'z' => 5,
+        ];
+        $series[] = [
+            'name' => __('Marathon shape'),
+            'color' => '#CC9322',
+            'data' => $this->points($marathonShape),
+            'axis' => 3,
+        ];
+
+        $xAxis = [
+            'type' => 'time',
+            'axisLine' => true,
+            'splitLine' => true,
+            'minInterval' => 28 * 86400000,
+            'formatter' => [
+                'kind' => $range === 'lasthalf' || $limitedYear !== null ? 'month-short' : 'month-year',
+                'timeZone' => 'UTC',
+            ],
+        ];
 
         if ($limitedYear !== null) {
-            $plot->setXAxisLimitedTo($limitedYear);
+            $xAxis['min'] = mktime(1, 0, 0, 1, 1, $limitedYear) * 1000;
+            $xAxis['max'] = mktime(1, 0, 0, 1, 0, $limitedYear + 1) * 1000;
         }
 
-        $plot->addYAxis(1, 'left');
-        $plot->setYTicks(1, 1);
-
+        $primaryAxis = [
+            'position' => 'left',
+            'minInterval' => 1,
+            'axisLine' => true,
+            'splitLine' => true,
+        ];
         if ($showInPercent) {
-            $plot->addYUnit(1, '%');
-            $plot->setYLimits(1, 0, 100);
+            $primaryAxis['min'] = 0;
+            $primaryAxis['max'] = 100;
+            $primaryAxis['formatter'] = [
+                'unit' => '%',
+            ];
         }
-
-        $plot->addYAxis(2, 'right');
-        $plot->setYTicks(2, 1, true);
-        $plot->addYAxis(3, 'right');
-        $plot->setYLimits(3, 0, $maxTrimp * 2);
-        $plot->addYAxis(4, 'right');
-        $plot->addYUnit(4, '%');
 
         $maxShape = $marathonShape === [] ? 100 : ceil(max($marathonShape) / 100) * 100;
-        $plot->setYLimits(4, 0, $maxShape);
 
-        if ($model === 'banister') {
-            $plot->showAsBars(4, 1, 2);
-            $plot->showAsPoints(5);
-        } else {
-            $plot->showAsBars(3, 1, 2);
-            $plot->showAsPoints(4);
-        }
-
-        $plot->smoothing(false);
-
-        if ($futureStartTimestamp !== null && $futureEndTimestamp !== null && $hasData) {
-            $plot->addMarkingArea(
-                'x',
-                $futureStartTimestamp * 1000,
-                $futureEndTimestamp * 1000,
-                'rgba(255,255,255,0.3)'
-            );
-        }
-
-        $plot->setGridAboveData();
-
-        if (! $hasData) {
-            $plot->raiseError(__('No data available.'));
-        }
-
-        $html = Plot::getDivFor($plotId, 800, 450);
-
-        ob_start();
-
-        try {
-            $plot->outputJavaScript();
-            $javascript = ob_get_clean();
-        } catch (Throwable $throwable) {
-            ob_end_clean();
-
-            throw $throwable;
+        if ($futureStartTimestamp !== null && $futureEndTimestamp !== null) {
+            $series[0]['markings'] = [[
+                'axis' => 'x',
+                'from' => $futureStartTimestamp * 1000,
+                'to' => $futureEndTimestamp * 1000,
+                'color' => 'rgba(255,255,255,0.3)',
+            ]];
         }
 
         return [
             'plot_id' => $plotId,
-            'html' => $html,
-            'javascript' => $javascript === false ? '' : $javascript,
+            'chart' => new ChartDefinition($plotId, 800, 450, $xAxis, [
+                $primaryAxis,
+                [
+                    'position' => 'right',
+                    'minInterval' => 1,
+                    'axisLine' => true,
+                    'splitLine' => false,
+                ],
+                [
+                    'position' => 'right',
+                    'offset' => 44,
+                    'axisLine' => true,
+                    'splitLine' => false,
+                    'min' => 0,
+                    'max' => $maxTrimp * 2,
+                ],
+                [
+                    'position' => 'right',
+                    'offset' => 88,
+                    'axisLine' => true,
+                    'splitLine' => false,
+                    'min' => 0,
+                    'max' => $maxShape,
+                    'formatter' => [
+                        'unit' => '%',
+                    ],
+                ],
+            ], $series)->templateData(),
         ];
+    }
+
+    /**
+     * @param array<int, int|float> $values
+     * @return list<array{int, int|float}>
+     */
+    private function points(array $values): array
+    {
+        ksort($values, SORT_NUMERIC);
+        $points = [];
+        foreach ($values as $timestamp => $value) {
+            $points[] = [$timestamp, $value];
+        }
+
+        return $points;
     }
 }

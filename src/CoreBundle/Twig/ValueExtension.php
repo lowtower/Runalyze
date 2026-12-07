@@ -3,11 +3,11 @@
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
+use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Metrics\Common\JavaScriptFormatter;
 use Runalyze\Metrics\Common\UnitInterface;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
@@ -181,15 +181,13 @@ class ValueExtension
         );
     }
 
-    #[\Twig\Attribute\AsTwigFunction(name: 'jsFormatter', isSafe: ['html'])]
-    public function jsFormatter(UnitInterface $unit): string
+    /**
+     * @return array{kind: string, unit: string, decimals?: int, conversion: 'factor'|'dividend', multiplier: float}
+     * @throws \InvalidArgumentException
+     */
+    #[\Twig\Attribute\AsTwigFunction(name: 'chart_unit')]
+    public function chartUnit(UnitInterface $unit): array
     {
-        return JavaScriptFormatter::getFormatter($unit);
-    }
-
-    #[\Twig\Attribute\AsTwigFunction(name: 'jsTransformer', isSafe: ['html'])]
-    public function jsTransformer(UnitInterface $unit): string
-    {
-        return JavaScriptFormatter::getTransformer($unit);
+        return ChartUnitFormatter::forBaseValue($unit);
     }
 }

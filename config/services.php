@@ -10,6 +10,8 @@ use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
@@ -302,6 +304,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(AccountMailer::class);
 
     $services->set(Registration::class);
+
+    $services->set(TrackChartData::class);
+
+    $services->set(TerrainChartFactory::class);
 
     $services->set(SearchFormOptions::class);
 

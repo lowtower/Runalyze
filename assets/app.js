@@ -8,6 +8,7 @@ import { registerNotificationsLifecycle } from './modules/notifications-lifecycl
 import { registerSettingsUiLifecycle } from './modules/settings-ui-lifecycle.mjs';
 import { registerFeatureLifecycle } from './modules/feature-lifecycle.mjs';
 import { registerDashboardLifecycle } from './modules/dashboard-lifecycle.mjs';
+import { registerChartLifecycle } from './modules/charts/register.mjs';
 
 initializePasswordReveal();
 initializeRegistrationTimezone();
@@ -18,3 +19,4 @@ registerNotificationsLifecycle();
 registerSettingsUiLifecycle();
 registerFeatureLifecycle();
 registerDashboardLifecycle();
+registerChartLifecycle();

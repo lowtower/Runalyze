@@ -124,7 +124,6 @@ final class RouteSmokeTest extends WebTestCase
         yield ['activity-tool-climb-score', '/activity/{id}/climb-score', 'GET', 404, true];
         yield ['runalyze_core_call_databrowser', '/call/call.DataBrowser.display.php', 'GET', 302, false];
         yield ['databrowser', '/databrowser', 'GET', 302, false];
-        yield ['runalyze_core_call_savepng', '/call/savePng.php', 'POST', 302, true];
         yield ['settings', '/settings', 'GET', 302, true];
         yield ['my-search', '/my/search', 'GET', 302, true];
         yield ['my-search_post', '/my/search', 'POST', 302, true];

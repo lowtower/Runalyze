@@ -5,7 +5,9 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
-use Runalyze\View\Activity;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Configuration;
+use Runalyze\Model\Swimdata\Entity as Swimdata;
 
 /**
  * Row: Swim lanes
@@ -15,17 +17,13 @@ use Runalyze\View\Activity;
  */
 class SectionSwimLaneRow extends TrainingViewSectionRowTabbedPlot
 {
-    /**
-     * Set content right
-     */
-    protected function setRightContent()
+    protected function setRightContent(): void
     {
-        $Plot = new Activity\Plot\Stroke($this->Context);
-        $this->addRightContent('stroke', __('Stroke'), $Plot);
-        $Plot = new Activity\Plot\Swolf($this->Context);
-        $this->addRightContent('swolf', __('SWOLF'), $Plot);
-        $Plot = new Activity\Plot\Swolfcycles($this->Context);
-        $this->addRightContent('swolfcycles', __('SWOLFcycles'), $Plot);
+        $factory = new TrackMetricChartFactory();
+        $distanceUnit = Configuration::General()->distanceUnitSystem();
+        $this->addRightContent('stroke', __('Stroke'), $factory->createSwimming($this->Context, Swimdata::STROKE, $distanceUnit));
+        $this->addRightContent('swolf', __('SWOLF'), $factory->createSwimming($this->Context, Swimdata::SWOLF, $distanceUnit));
+        $this->addRightContent('swolfcycles', __('SWOLFcycles'), $factory->createSwimming($this->Context, Swimdata::SWOLFCYCLES, $distanceUnit));
 
         // #TSC only show tab, if pool-lengh is a "part" of 100 meter
         $poollength = $this->Context->swimdata()

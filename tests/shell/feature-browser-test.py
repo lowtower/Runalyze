@@ -82,8 +82,6 @@ try {
         weekMin: 'wk'
     }));
     Runalyze.reloadContent = () => { reloads++; };
-    Runalyze.createFlot = () => {};
-    RunalyzePlot.resizeAll = () => {};
     if (mode === 'vite') {
         Runalyze.init();
     } else {
