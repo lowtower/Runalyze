@@ -62,7 +62,8 @@ class DefaultController extends AbstractPluginsAwareController
         RequestStack $requestStack,
         private readonly ActivityShareMenu $shareMenu,
         private readonly SharedActivityUrlGenerator $sharedActivityUrls,
-        private readonly AgeGradeLookup $ageGradeLookup
+        private readonly AgeGradeLookup $ageGradeLookup,
+        TranslatorInterface $translator
     ) {
         parent::__construct(
             $doctrine,
@@ -74,7 +75,8 @@ class DefaultController extends AbstractPluginsAwareController
             $statisticsRegistry,
             $tokenStorage,
             $parameterBag,
-            $requestStack
+            $requestStack,
+            $translator
         );
     }
 
@@ -248,7 +250,7 @@ class DefaultController extends AbstractPluginsAwareController
 
         return [
             'user' => (int) $numUser,
-            'distance' => Distance::format($numDistance),
+            'distance' => new Distance($numDistance, $this->configurationManager->getList()->getGeneral()->getDistanceUnitSystem(), $this->translator)->string(),
         ];
     }
 
