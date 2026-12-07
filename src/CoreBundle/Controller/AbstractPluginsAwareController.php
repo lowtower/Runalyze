@@ -16,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,8 +29,6 @@ abstract class AbstractPluginsAwareController extends AbstractController
 {
     use AppServiceSubscriberTrait;
 
-    protected readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
         protected PluginInstallationManager $pluginInstallationManager,
@@ -43,10 +40,8 @@ abstract class AbstractPluginsAwareController extends AbstractController
         protected TokenStorageInterface $tokenStorage,
         protected ParameterBagInterface $parameterBag,
         protected RequestStack $requestStack,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        protected readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @throws Throwable if a plugin throws

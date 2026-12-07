@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use DateTimeImmutable;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -23,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Account\UserRole;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -121,6 +123,29 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('Location'));
+    }
+
+    public function testAnonymousIndexAndLoginWorkWithoutRegisteredTranslator(): void
+    {
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $client = $this->makeClient();
+            $client->request('GET', '/');
+
+            $this->assertStatusCode(302, $client);
+            $this->assertSame('/en/login', $client->getResponse()->headers->get('Location'));
+
+            $crawler = $client->followRedirect();
+
+            $this->assertStatusCode(200, $client);
+            $this->assertCount(1, $crawler->filter('form input[name="_username"]'));
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testIndexActionRedirectsToDashboardWhenAuthenticated(): void
