@@ -4,7 +4,8 @@ export function executeResponseCommands({ runalyze, document }) {
             continue;
         }
 
-        const { runalyzeCommand, runalyzePluginId } = element.dataset;
+        const { runalyzeCommand, runalyzePluginId, runalyzeEditUrl, runalyzeElevationUrl } = element.dataset;
+        const source = element.parentElement;
         // Consume before executing: a synchronous reload/reinit must not repeat it.
         element.remove();
 
@@ -30,6 +31,9 @@ export function executeResponseCommands({ runalyze, document }) {
                 break;
             case 'reload-page':
                 runalyze.reloadPage();
+                break;
+            case 'refresh-activity-overlay':
+                runalyze.Overlay.refreshActivity(source, runalyzeEditUrl, runalyzeElevationUrl);
                 break;
             case 'close-overlay':
                 runalyze.Overlay.close();

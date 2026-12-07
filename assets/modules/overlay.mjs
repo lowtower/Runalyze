@@ -21,6 +21,7 @@ export function createOverlay({ $, runalyze, browser }) {
     let $background;
     let $outer;
     let transition = 0;
+    let closing = false;
 
     function wrapEverything() {
         if (!$(selectors.outer).length) {
@@ -101,6 +102,7 @@ export function createOverlay({ $, runalyze, browser }) {
 
         load(url, settings, data) {
             transition++;
+            closing = false;
             $(selectors.all).stop(true, false);
             runalyze.body().addClass(classes.body);
 
@@ -122,6 +124,18 @@ export function createOverlay({ $, runalyze, browser }) {
             $container.loadDiv(url, data, settings);
         },
 
+        refreshActivity(source, editUrl, elevationUrl) {
+            if (closing || !$container?.is(':visible') || $container.hasClass(runalyze.Options.loadingClass())
+                || !source?.isConnected || !source.closest('#gps-results') || !$.contains($container[0], source)) {
+                return;
+            }
+
+            const url = $container.find('#activity').length ? editUrl : elevationUrl;
+            if (url) {
+                self.load(url, {latestOnly: true});
+            }
+        },
+
         addCloseButton() {
             if (!$container.find('#close').length) {
                 $('<div id="close" class="black-rounded-icon"><i class="fa fa-fw fa-times"></i></div>')
@@ -135,6 +149,7 @@ export function createOverlay({ $, runalyze, browser }) {
                 return;
             }
 
+            closing = true;
             const current = ++transition;
             $container.invalidateLoadDiv();
             const elements = $(selectors.all);

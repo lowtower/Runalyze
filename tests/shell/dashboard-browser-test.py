@@ -190,6 +190,81 @@ try {
     equal($('#ajax').is(':visible'), false);
     overlay.close = originalClose;
     overlay.container().empty();
+
+    const refreshMarker = '<template data-runalyze-command="refresh-activity-overlay" ' +
+        'data-runalyze-edit-url="/fixture/edit/42" data-runalyze-elevation-url="/fixture/elevation/42"></template>';
+    const editContent = '<form id="activity"><div id="gps-results">Elevation</div></form>';
+    const elevationContent = '<div id="gps-results">Elevation</div>';
+    const savedAjax = $.ajax;
+    const savedLoadDiv = $.fn.loadDiv;
+    const refreshRequests = [];
+    $.ajax = settings => {
+        const response = $.Deferred();
+        refreshRequests.push({settings, response});
+        return response.promise();
+    };
+    $.fn.loadDiv = originalLoadDiv;
+    try {
+        overlay.load('/fixture/edit/42', {latestOnly: true});
+        refreshRequests.at(-1).response.resolve(editContent, 'success', {});
+        $('#gps-results').loadDiv('/fixture/correction');
+        refreshRequests.at(-1).response.resolve(refreshMarker, 'success', {});
+        equal(refreshRequests.at(-1).settings.url, '/fixture/edit/42');
+        const refreshEdit = refreshRequests.at(-1);
+        const afterEdit = refreshRequests.length;
+        Runalyze.reinit();
+        equal(refreshRequests.length, afterEdit);
+        refreshEdit.response.resolve(editContent, 'success', {});
+
+        overlay.load('/fixture/elevation/42', {latestOnly: true});
+        refreshRequests.at(-1).response.resolve(elevationContent, 'success', {});
+        $('#gps-results').loadDiv('/fixture/correction');
+        refreshRequests.at(-1).response.resolve(refreshMarker, 'success', {});
+        equal(refreshRequests.at(-1).settings.url, '/fixture/elevation/42');
+        refreshRequests.at(-1).response.resolve(elevationContent, 'success', {});
+
+        $('#gps-results').loadDiv('/fixture/correction');
+        const closedCorrection = refreshRequests.at(-1);
+        overlay.close();
+        const afterClose = refreshRequests.length;
+        closedCorrection.response.resolve(refreshMarker, 'success', {});
+        equal(refreshRequests.length, afterClose);
+        equal($('#ajax').is(':visible'), false);
+
+        overlay.load('/fixture/edit/42', {latestOnly: true});
+        refreshRequests.at(-1).response.resolve(editContent, 'success', {});
+        $('#gps-results').loadDiv('/fixture/correction');
+        const switchedCorrection = refreshRequests.at(-1);
+        overlay.load('/fixture/other', {latestOnly: true});
+        const other = refreshRequests.at(-1);
+        const afterSwitch = refreshRequests.length;
+        switchedCorrection.response.resolve(refreshMarker, 'success', {});
+        equal(refreshRequests.length, afterSwitch);
+        other.response.resolve('<p>Other window</p>', 'success', {});
+        equal($('#ajax').text(), 'Other window');
+
+        overlay.load('/fixture/edit/42', {latestOnly: true});
+        refreshRequests.at(-1).response.resolve(editContent, 'success', {});
+        $('#gps-results').loadDiv('/fixture/correction');
+        const detachedCorrection = refreshRequests.at(-1);
+        overlay.load('/fixture/other', {latestOnly: true});
+        refreshRequests.at(-1).response.resolve('<p>Replacement window</p>', 'success', {});
+        const afterReplacement = refreshRequests.length;
+        detachedCorrection.response.resolve(refreshMarker, 'success', {});
+        equal(refreshRequests.length, afterReplacement);
+        equal($('#ajax').text(), 'Replacement window');
+
+        const outside = $('<div id="gps-results">').appendTo('#container').append(refreshMarker);
+        Runalyze.reinit();
+        equal(refreshRequests.length, afterReplacement);
+        equal(outside.find('template').length, 0);
+        outside.remove();
+    } finally {
+        overlay.close();
+        $.ajax = savedAjax;
+        $.fn.loadDiv = savedLoadDiv;
+        overlay.container().empty();
+    }
     windowLink.remove();
     loads.length = 0;
 
