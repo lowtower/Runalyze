@@ -448,7 +448,7 @@ function checkPowerWithAuxiliarySeries() {
         yAxes: [{ min: 50, max: 150 }, { show: false }, { position: 'right' },
             { show: false, formatter: { kind: 'duration', factor: 1000 } }, { show: false }],
         series: [
-            { name: 'Elevation', fillOpacity: 0.7, data: [[1000, 90], [2000, 110]] },
+            { name: 'Elevation', color: 'rgb(227,217,187)', fillOpacity: 0.7, data: [[1000, 90], [2000, 110]] },
             { name: 'Gradient', auxiliary: true, axis: 1, data: [[1000, 1], [2000, 2]] },
             { name: 'Power', axis: 2, data: [[1000, 180], [2000, 250]] },
             { name: 'Time', auxiliary: true, axis: 3, data: [[1000, 1], [2000, 2]] },
@@ -461,6 +461,13 @@ function checkPowerWithAuxiliarySeries() {
         const option = chart.getOption();
         equal(option.series.length, 5);
         equal(option.legend[0].data.join(','), 'Elevation,Power');
+        const display = chart.getZr().storage.getDisplayList();
+        const polygon = display.find(item => item.type === 'ec-polygon');
+        const elevationLine = display.find(item => item.type === 'ec-polyline'
+            && item.style.stroke === polygon?.style.fill);
+        assert(polygon && elevationLine, 'Missing elevation area or outline');
+        equal(polygon.stateProxy('emphasis', ['emphasis']).style.fill, polygon.style.fill);
+        equal(elevationLine.stateProxy('emphasis', ['emphasis']).style.stroke, elevationLine.style.stroke);
         equal(option.series[1].lineStyle.opacity, 0);
         equal(option.series[3].data[1][1], 2);
         equal(option.yAxis[4].show, false);

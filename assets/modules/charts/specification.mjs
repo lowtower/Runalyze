@@ -211,7 +211,13 @@ export function buildChartOptions(specification) {
                 connectNulls: false,
                 ...(item.smooth === true ? { smooth: 0.3, smoothMonotone: 'x' } : {}),
                 step: item.step === true ? 'end' : false,
-                ...(item.fillOpacity === undefined ? {} : { areaStyle: { opacity: item.fillOpacity } })
+                ...(item.fillOpacity === undefined ? {} : {
+                    areaStyle: { opacity: item.fillOpacity },
+                    emphasis: {
+                        areaStyle: { color: 'inherit' },
+                        ...(item.color === undefined ? {} : { lineStyle: { color: item.color } })
+                    }
+                })
             } : {}),
             ...(item.auxiliary === true ? {
                 showSymbol: false,

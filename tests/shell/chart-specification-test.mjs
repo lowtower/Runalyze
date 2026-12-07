@@ -190,9 +190,28 @@ test('maps filled lines and reserves space for multiple right axes', () => {
         ]
     });
     assert.equal(options.series[0].areaStyle.opacity, 0.7);
+    assert.equal(options.series[0].emphasis.areaStyle.color, 'inherit');
+    assert.equal(options.series[1].emphasis, undefined);
     assert.equal(options.series[1].yAxisIndex, 2);
     assert.equal(options.series[2].yAxisIndex, 1);
     assert.equal(options.grid.right, 118);
+});
+
+test('keeps the explicit elevation color during emphasis without disabling the tooltip', () => {
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{}],
+        series: [
+            { name: 'Elevation', color: 'rgb(227,217,187)', fillOpacity: 0.7, data: [[0, 100], [1, 120]] },
+            { name: 'Gradient', color: '#777', data: [[0, 1], [1, 2]] }
+        ]
+    });
+    assert.deepEqual(options.series[0].emphasis, {
+        areaStyle: { color: 'inherit' },
+        lineStyle: { color: 'rgb(227,217,187)' }
+    });
+    assert.equal(options.series[1].emphasis, undefined);
+    assert.equal(options.tooltip.show, true);
+    assert.equal(options.tooltip.trigger, 'axis');
 });
 
 test('maps text annotations to the transformed axis without changing raw values', () => {
