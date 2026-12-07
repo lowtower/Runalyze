@@ -91,33 +91,6 @@ class HTML
     }
 
     /**
-     * Get a tr-tag for a bold header-line containing all years
-     * @param int $fixedWidth Fixed width for every year-td in percent [set '0' for no fixed width]
-     * @param int $emptyTDs Number of empty td before the year-td
-     * @param bool $withTotal add last column for 'total'
-     */
-    public static function yearTR(TranslatorInterface $translator, int $fixedWidth = 0, int $emptyTDs = 1, string $tag = 'td', bool $withTotal = false): string
-    {
-        $year = date('Y');
-        $width = ($fixedWidth > 0) ? ' width="' . $fixedWidth . '%"' : '';
-        $html = '<tr class="b">';
-
-        for ($i = 1; $i <= $emptyTDs; $i++) {
-            $html .= '<' . $tag . ' />';
-        }
-
-        for ($y = START_YEAR; $y <= $year; $y++) {
-            $html .= '<' . $tag . $width . '>' . $y . '</' . $tag . '>';
-        }
-
-        if ($withTotal) {
-            $html .= '<' . $tag . $width . '>' . $translator->trans('Total') . '</' . $tag . '>';
-        }
-
-        return $html . '</tr>';
-    }
-
-    /**
      * Get a tr-tag for a space-line
      */
     public static function spaceTR(int $colspan): string
