@@ -3,18 +3,7 @@
 declare(strict_types=1);
 
 use Runalyze\Configuration;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
-
-/**
- * Timestamp of the first training
- */
-define('START_TIME', TranslatorRegistry::has() ? Helper::getStartTime(TranslatorRegistry::translator()) : time());
-
-/**
- * Year of the first training
- */
-define('START_YEAR', date('Y', START_TIME));
 
 /**
  * Class for all helper-functions previously done by functions.php
@@ -96,50 +85,6 @@ class Helper
     public static function CommaToPoint(string $string): string
     {
         return str_replace(',', '.', $string);
-    }
-
-    public static function getStartTime(TranslatorInterface $translator): int
-    {
-        if (defined('START_TIME')) {
-            return START_TIME;
-        }
-
-        if (Configuration::Data($translator)->startTime() === 0 && SessionAccountHandler::isLoggedIn()) {
-            return self::recalculateStartTime($translator);
-        }
-
-        return Configuration::Data($translator)->startTime();
-    }
-
-    public static function recalculateStartTime(TranslatorInterface $translator): int
-    {
-        $START_TIME = self::calculateStartTime();
-
-        Configuration::Data($translator)->updateStartTime($START_TIME);
-
-        if ($START_TIME === 0) {
-            return time();
-        }
-
-        return $START_TIME;
-    }
-
-    /**
-     * Get timestamp of first training
-     */
-    private static function calculateStartTime(): int
-    {
-        $data = DB::getInstance()->query('SELECT MIN(`time`) as `time` FROM `' . PREFIX . 'training` WHERE accountid = ' . SessionAccountHandler::getId())->fetch();
-
-        if (isset($data['time']) && $data['time'] == 0) {
-            $data = DB::getInstance()->query('SELECT MIN(`time`) as `time` FROM `' . PREFIX . 'training` WHERE `time` != 0 AND accountid = ' . SessionAccountHandler::getId())->fetch();
-        }
-
-        if ($data === false || $data['time'] === null) {
-            return 0;
-        }
-
-        return (int) $data['time'];
     }
 
     public static function recalculateHFmaxAndHFrest(TranslatorInterface $translator): void
