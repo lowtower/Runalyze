@@ -11,6 +11,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
@@ -35,7 +37,7 @@ final class ConfigurationManagerTest extends TestCase
     {
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMock([]);
-        $manager = new ConfigurationManager($repository, new TokenStorage(), new \Runalyze\Tests\Fake\FakeTranslator());
+        $manager = new ConfigurationManager($repository, new TokenStorage(), new FakeTranslator());
         $list = $manager->getList(new Account());
 
         $this->assertEquals('metric', $list->get('general.DISTANCE_UNIT_SYSTEM'));
@@ -50,7 +52,7 @@ final class ConfigurationManagerTest extends TestCase
 
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMock([$existingConf]);
-        $manager = new ConfigurationManager($repository, new TokenStorage(), new \Runalyze\Tests\Fake\FakeTranslator());
+        $manager = new ConfigurationManager($repository, new TokenStorage(), new FakeTranslator());
         $list = $manager->getList(new Account());
 
         $this->assertEquals('imperial', $list->get('general.DISTANCE_UNIT_SYSTEM'));
@@ -60,7 +62,7 @@ final class ConfigurationManagerTest extends TestCase
     {
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMockExpectingCalls([], 0);
-        $manager = new ConfigurationManager($repository, new TokenStorage(), new \Runalyze\Tests\Fake\FakeTranslator());
+        $manager = new ConfigurationManager($repository, new TokenStorage(), new FakeTranslator());
 
         $list = $manager->getList();
 
@@ -74,7 +76,7 @@ final class ConfigurationManagerTest extends TestCase
 
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMockExpectingCalls([], 1);
-        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($user), new \Runalyze\Tests\Fake\FakeTranslator());
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($user), new FakeTranslator());
 
         $firstCall = $manager->getList($user);
         $secondCall = $manager->getList();
@@ -103,7 +105,7 @@ final class ConfigurationManagerTest extends TestCase
             ]);
 
         $tokenStorage = $this->createLoggedInTokenStorage($firstAccount);
-        $manager = new ConfigurationManager($repository, $tokenStorage, new \Runalyze\Tests\Fake\FakeTranslator());
+        $manager = new ConfigurationManager($repository, $tokenStorage, new FakeTranslator());
         $first = $manager->getList();
 
         $tokenStorage->setToken(new UsernamePasswordToken($secondAccount, 'main'));
@@ -123,7 +125,7 @@ final class ConfigurationManagerTest extends TestCase
         $otherAccount = new Account();
 
         $repository = $this->getConfRepositoryMockExpectingCalls([], 2);
-        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($currentAccount), new \Runalyze\Tests\Fake\FakeTranslator());
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($currentAccount), new FakeTranslator());
 
         $currentList = $manager->getList($currentAccount);
         $otherList = $manager->getList($otherAccount);
@@ -142,12 +144,47 @@ final class ConfigurationManagerTest extends TestCase
 
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMockExpectingCalls([], 2);
-        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($loggedInUser), new \Runalyze\Tests\Fake\FakeTranslator());
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($loggedInUser), new FakeTranslator());
 
         $firstCall = $manager->getList($otherAccount);
         $secondCall = $manager->getList($otherAccount);
 
         $this->assertNotSame($firstCall, $secondCall, 'each call for a non-current-user account must construct a fresh instance');
+    }
+
+    public function testResetToDefaultsReloadsCurrentConfiguration(): void
+    {
+        $user = new Account();
+        $this->setAccountId($user, 5);
+
+        $location = new Conf();
+        $location->setCategory('activity-form');
+        $location->setKey('PLZ');
+        $location->setValue('12345');
+
+        $repository = $this->createMock(ConfRepository::class);
+        $repository->expects($this->exactly(2))
+            ->method('findForAccount')
+            ->with($user)
+            ->willReturnOnConsecutiveCalls([$location], []);
+        $repository->expects($this->once())
+            ->method('deleteAllForAccountExceptGeneralAndData')
+            ->with($user)
+            ->willReturn(1);
+
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($user), new FakeTranslator());
+        $updater = new ConfigurationUpdater($repository, $manager);
+        $beforeReset = $manager->getList();
+
+        $this->assertSame('12345', $beforeReset->getActivityForm()->getDefaultLocationForWeatherForecast());
+
+        $updater->resetToDefaults($user);
+
+        $afterReset = $manager->getList();
+
+        $this->assertNotSame($beforeReset, $afterReset);
+        $this->assertSame('', $afterReset->getActivityForm()->getDefaultLocationForWeatherForecast());
+        $this->assertSame($afterReset, $manager->getList());
     }
 
     /**
