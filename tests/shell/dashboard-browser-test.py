@@ -45,6 +45,7 @@ try {
     };
     const loads = [];
     const writes = [];
+    const originalLoadDiv = $.fn.loadDiv;
     $.fn.loadDiv = function (url, data, settings) {
         loads.push({target: this.attr('id'), url, data});
         settings?.success?.();
@@ -366,17 +367,83 @@ try {
     equal($('#outside-fragment').length, 0);
     equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);
 
+    Runalyze.reloadContent();
+    const staleDashboard = dashboardRequests.at(-1);
     Statistics.setUrl('my/plugin/2');
     Runalyze.reloadContent();
     equal(dashboardRequests.at(-1).settings.url, 'index.php?pluginid=2&start=100&end=200#container > *');
-    dashboardRequests.at(-1).response.reject({status: 503, statusText: 'Unavailable'});
-    equal($('#container .error').text(), 'There was an error: 503 Unavailable');
+    dashboardRequests.at(-1).response.reject({status: 503, statusText: '<b>Unavailable</b>'});
+    equal($('#container .error').text(), 'There was an error: 503 <b>Unavailable</b>');
+    equal($('#container .error b').length, 0);
+    equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);
+    staleDashboard.response.resolve('<div id="container"><p>Stale dashboard</p></div>');
+    equal($('#container .error').length, 1);
     equal(dashboardInits, 1);
+
+    Runalyze.reloadContent();
+    const detachedDashboard = dashboardRequests.at(-1);
     $('#container').remove();
+    detachedDashboard.response.resolve('<div id="container"><p>Detached dashboard</p></div>');
+    equal(dashboardInits, 1);
     const beforeMissingDashboard = dashboardRequests.length;
     Runalyze.reloadContent();
     equal(dashboardRequests.length, beforeMissingDashboard);
     Runalyze.init = originalInit;
+
+    $.fn.loadDiv = originalLoadDiv;
+    const target = $('<div id="transport-fixture">').appendTo('body');
+    const transportCalls = [];
+    const originalReinit = Runalyze.reinit;
+    Runalyze.reinit = () => transportCalls.push('reinit:' + target.text());
+    const success = () => transportCalls.push('complete:' + target.text());
+    const requestCount = dashboardRequests.length;
+    equal(target.loadDiv('#'), target);
+    equal(dashboardRequests.length, requestCount);
+
+    equal(target.loadDiv('/fixture/post', {value: '1'}, {success}), target);
+    equal(dashboardRequests.at(-1).settings.type, 'POST');
+    equal(dashboardRequests.at(-1).settings.data.value, '1');
+    dashboardRequests.at(-1).response.resolve('<p>POST</p>', 'success', {});
+    equal(transportCalls.join(','), 'reinit:POST,complete:POST');
+    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+
+    target.loadDiv('/fixture/get .selected', 'value=2', {success});
+    equal(dashboardRequests.at(-1).settings.type, 'GET');
+    equal(dashboardRequests.at(-1).settings.url, '/fixture/get');
+    equal(dashboardRequests.at(-1).settings.data, 'value=2');
+    window.transportScriptExecuted = false;
+    const fragment = '<p class="selected">Fragment</p><p>Ignore</p><script>window.transportScriptExecuted = true;<'+ '/script>';
+    dashboardRequests.at(-1).response.resolve(fragment, 'success', {});
+    equal(target.text(), 'Fragment');
+    equal(window.transportScriptExecuted, false);
+
+    target.loadDiv('/fixture/old', null, {latestOnly: true, success});
+    const oldRequest = dashboardRequests.at(-1);
+    target.loadDiv('/fixture/new .selected', null, {latestOnly: true, success});
+    equal(dashboardRequests.at(-1).settings.url, '/fixture/new');
+    equal(dashboardRequests.at(-1).settings.type, 'GET');
+    dashboardRequests.at(-1).response.resolve(fragment, 'success', {});
+    const afterLatest = transportCalls.length;
+    oldRequest.response.resolve('<p>Stale response</p>', 'success', {});
+    equal(transportCalls.length, afterLatest);
+    equal(target.text(), 'Fragment');
+    equal(window.transportScriptExecuted, false);
+
+    target.loadDiv('/fixture/error', null, {latestOnly: true, success});
+    dashboardRequests.at(-1).response.reject({status: 500, statusText: '<b>Failure</b>'}, 'error');
+    equal(target.find('.error').text(), 'There was an error: 500 <b>Failure</b>');
+    equal(target.find('b').length, 0);
+    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+    equal(transportCalls.at(-1), 'complete:There was an error: 500 <b>Failure</b>');
+
+    target.loadDiv('/fixture/invalidated', null, {latestOnly: true, success});
+    equal(target.invalidateLoadDiv(), target);
+    const afterInvalidation = transportCalls.length;
+    dashboardRequests.at(-1).response.resolve('<p>Invalidated</p>', 'success', {});
+    equal(transportCalls.length, afterInvalidation);
+    equal(target.find('.error').length, 1);
+    target.remove();
+    Runalyze.reinit = originalReinit;
     $.ajax = originalAjax;
     document.getElementById('result').textContent = 'passed';
 } catch (error) {

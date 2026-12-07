@@ -37,7 +37,7 @@ const jsFiles = [
   'lib/jquery.datepicker.js',
   'lib/jquery.chosen.min.js',
   'module:assets/legacy/runalyze-core.js',
-  'lib/runalyze.lib.js',
+  'module:assets/legacy/load-div.js',
   'module:assets/legacy/common.js',
   'module:assets/legacy/formatter.js',
   'module:assets/legacy/tablesorter.js',

@@ -1,4 +1,8 @@
+import { renderLoadError } from './load-div.mjs';
+
 export function createReloadOrchestrator({ $, runalyze, browser }) {
+    let dashboardToken;
+
     function reloadPage() {
         browser.location.reload();
     }
@@ -10,6 +14,9 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
             return;
         }
 
+        const token = {};
+        dashboardToken = token;
+        const isCurrent = () => dashboardToken === token && container[0] === $('#container')[0];
         const e = container.addClass(runalyze.Options.loadingClass());
         let url = 'index.php?';
         const db = runalyze.DataBrowser.currentTimes();
@@ -25,13 +32,28 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
         $.ajax({
             url: url
         }).done(function (data) {
+            if (!isCurrent()) {
+                return;
+            }
+
             const content = $('<div></div>').html(data).find('#container > *');
+            if (!isCurrent()) {
+                return;
+            }
             container.html(content);
+            if (!isCurrent()) {
+                return;
+            }
 
             runalyze.init();
-            e.hide().removeClass(runalyze.Options.loadingClass()).fadeIn();
+            if (isCurrent()) {
+                e.hide().removeClass(runalyze.Options.loadingClass()).fadeIn();
+            }
         }).fail(function (xhr) {
-            container.html('<p class="error">There was an error: '+ xhr.status +' '+ xhr.statusText +'</p>');
+            if (isCurrent()) {
+                renderLoadError($, container, xhr);
+                container.removeClass(runalyze.Options.loadingClass());
+            }
         });
     }
 
