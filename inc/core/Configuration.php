@@ -72,7 +72,10 @@ class Configuration
 
         \DB::getInstance()->exec('DELETE FROM `' . PREFIX . 'conf` WHERE `accountid`="' . $accountid . '" AND `category` != "general" AND `category` != "data"');
 
-        self::initAllCategories($translator);
+        if (self::$AccountID !== null && $accountid == self::$AccountID) {
+            self::fetchAllValues();
+            self::initAllCategories($translator);
+        }
     }
 
     private static function fetchAllValues(): void

@@ -104,6 +104,10 @@ final class ConfigurationTest extends TestCase
         $this->assertEqualsWithDelta(42.0, Configuration::Data($this->translator)->vo2maxShape(), PHP_FLOAT_EPSILON);
 
         Configuration::resetConfiguration($this->translator, 0);
+
+        $this->assertSame('', Configuration::ActivityForm($this->translator)->weatherLocation());
+        $this->assertEqualsWithDelta(42.0, Configuration::Data($this->translator)->vo2maxShape(), PHP_FLOAT_EPSILON);
+
         Configuration::loadAll($this->translator, 0);
 
         $this->assertSame('', Configuration::ActivityForm($this->translator)->weatherLocation());
@@ -128,11 +132,52 @@ final class ConfigurationTest extends TestCase
 
         Configuration::resetConfiguration($this->translator);
 
-        $this->assertContains($this->readSettings($settings)['PLZ'] ?? null, [null, '']);
+        $this->assertSame('', Configuration::ActivityForm($this->translator)->weatherLocation());
+        $this->assertSame('', $this->readSettings($settings)['PLZ']);
 
         Configuration::loadAll($this->translator, 0);
 
         $this->assertSame('', Configuration::ActivityForm($this->translator)->weatherLocation());
         $this->assertSame('', $this->readSettings($settings)['PLZ']);
+    }
+
+    public function testResetConfigurationForDifferentAccountPreservesCurrentAccount(): void
+    {
+        Configuration::loadAll($this->translator, 0);
+        Configuration::loadAll($this->translator, 1);
+
+        $this->pdo->exec('UPDATE `' . PREFIX . 'conf` SET `value`="12345" WHERE `key`="PLZ" AND `accountid`=0');
+        $this->pdo->exec('UPDATE `' . PREFIX . 'conf` SET `value`="56789" WHERE `key`="PLZ" AND `accountid`=1');
+
+        Configuration::loadAll($this->translator, 1);
+        $currentConfiguration = Configuration::ActivityForm($this->translator);
+
+        Configuration::resetConfiguration($this->translator, 0);
+
+        $this->assertSame($currentConfiguration, Configuration::ActivityForm($this->translator));
+        $this->assertSame('56789', Configuration::ActivityForm($this->translator)->weatherLocation());
+
+        Configuration::loadAll($this->translator, 0);
+
+        $this->assertSame('', Configuration::ActivityForm($this->translator)->weatherLocation());
+    }
+
+    public function testResetConfigurationPreservesReadOnlyLoading(): void
+    {
+        Configuration::loadAll($this->translator, 0);
+        $this->pdo->exec('UPDATE `' . PREFIX . 'conf` SET `value`="12345" WHERE `key`="PLZ" AND `accountid`=0');
+        $this->pdo->exec('UPDATE `' . PREFIX . 'conf` SET `value`="182" WHERE `key`="HF_MAX" AND `accountid`=0');
+
+        Configuration::loadAll($this->translator, 0, true);
+
+        Configuration::resetConfiguration($this->translator, '0');
+
+        $this->assertSame('', Configuration::ActivityForm($this->translator)->weatherLocation());
+        $this->assertSame(182, Configuration::Data($this->translator)->HRmax());
+
+        Configuration::Data($this->translator)->updateHRmax(190);
+
+        $settings = $this->pdo->prepare('SELECT `key`, `value` FROM `' . PREFIX . 'conf` WHERE `accountid` = 0 AND `key` IN ("PLZ", "HF_MAX")');
+        $this->assertSame(['HF_MAX' => '182'], $this->readSettings($settings));
     }
 }
