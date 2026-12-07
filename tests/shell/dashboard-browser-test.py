@@ -1,5 +1,6 @@
 """Characterize dashboard compatibility APIs and the AJAX load lifecycle in Chromium."""
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -484,7 +485,9 @@ def run(browser, mode):
 def run_bootstrap(browser, mode, standalone):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
     shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text()
-    shim = shim[shim.index("<script>"):shim.rindex("</script>") + len("</script>")]
+    shim = re.sub(r"\{#.*?#\}", "", shim, flags=re.DOTALL).strip()
+    if not shim.startswith("<script>") or not shim.endswith("</script>"):
+        raise AssertionError("Expected a single queue shim script after removing Twig comments")
     tags = ""
     if mode == "vite":
         manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
@@ -504,6 +507,9 @@ def run_bootstrap(browser, mode, standalone):
             + markup + '<pre id="result">pending</pre>'
             + "<script>const standalone = " + json.dumps(standalone) + ";"
             + """
+window.addEventListener("error", event => {
+    document.getElementById("result").textContent = event.message;
+});
 let inits = 0;
 let loads = 0;
 Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
