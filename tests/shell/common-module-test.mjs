@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
+import { createReloadOrchestrator } from '../../assets/modules/reload-orchestrator.mjs';
 
 const root = new URL('../../', import.meta.url);
 
@@ -206,4 +207,48 @@ test('hook failures propagate and stop the current pass', () => {
     registry.add('first', () => { throw failure; });
     registry.add('second', () => assert.fail('Subsequent hook must not execute'));
     assert.throws(() => registry.run(), error => error === failure);
+});
+
+test('reload orchestration delegates to the selected plugin or all plugins in order', () => {
+    const calls = [];
+    const runalyze = {
+        Statistics: {
+            shows: id => id === 2,
+            reload: () => calls.push('statistics')
+        },
+        Panels: {
+            reloadAll: () => calls.push('panels'),
+            load: id => calls.push(['panel', id])
+        }
+    };
+    Object.assign(runalyze, createReloadOrchestrator({ runalyze }));
+    runalyze.reloadAllPlugins();
+    runalyze.reloadAllPlugins('');
+    runalyze.reloadAllPlugins(2);
+    runalyze.reloadPlugin(3);
+    assert.deepEqual(calls, ['statistics', 'panels', 'statistics', 'panels', 'statistics', ['panel', 3]]);
+});
+
+test('reload orchestration resolves the current runtime dependencies and public overrides', () => {
+    const calls = [];
+    const runalyze = {};
+    const browser = { location: { reload: () => calls.push('page') } };
+    Object.assign(runalyze, createReloadOrchestrator({ runalyze, browser }));
+    runalyze.DataBrowser = { reload: () => calls.push('data-browser') };
+    runalyze.Training = { reload: () => calls.push('training') };
+    runalyze.reloadPlugin = id => calls.push(['override', id]);
+    runalyze.reloadDataBrowserAndTraining();
+    runalyze.reloadPage();
+    runalyze.reloadAllPlugins(4);
+    assert.deepEqual(calls, ['data-browser', 'training', 'page', ['override', 4]]);
+});
+
+test('dashboard reload does not send requests without a dashboard container', () => {
+    const $ = selector => {
+        assert.equal(selector, '#container');
+        return { length: 0 };
+    };
+    $.ajax = () => assert.fail('Unexpected dashboard request');
+    const orchestrator = createReloadOrchestrator({ $, runalyze: {} });
+    orchestrator.reloadContent();
 });

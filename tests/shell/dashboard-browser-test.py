@@ -318,6 +318,7 @@ try {
     equal(loads.at(-1).url, 'activity/42');
     equal(overlayCloses, 1);
     equal(paceRestarts, 1);
+    const reloadDashboard = Runalyze.reloadContent;
     let dashboardReloads = 0;
     Runalyze.reloadContent = () => { dashboardReloads++; };
     $('#statistics-inner').append('<div id="multi-edit-42"></div><div data-runalyze-activity-removed data-runalyze-multi-editor-id="42"></div>');
@@ -339,6 +340,44 @@ try {
     equal(Training.isUrl(undefined), false);
     equal(DataBrowser.currentTimes().start, undefined);
     equal(DataBrowser.currentTimes().end, undefined);
+
+    Runalyze.reloadContent = reloadDashboard;
+    const originalInit = Runalyze.init;
+    const originalAjax = $.ajax;
+    const dashboardRequests = [];
+    let dashboardInits = 0;
+    Runalyze.init = () => {
+        dashboardInits++;
+        equal($('#reloaded-fragment').length, 1);
+    };
+    $.ajax = settings => {
+        const response = $.Deferred();
+        dashboardRequests.push({settings, response});
+        return response.promise();
+    };
+    $('#container').append('<a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a>');
+    Statistics.setUrl('activity/42');
+    Runalyze.reloadContent();
+    equal(dashboardRequests.at(-1).settings.url, 'index.php?id=42&start=100&end=200#container > *');
+    equal($('#container').hasClass(Runalyze.Options.loadingClass()), true);
+    dashboardRequests.at(-1).response.resolve('<div id="container"><p id="reloaded-fragment">Loaded</p><a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a></div><p id="outside-fragment">Ignore</p>');
+    equal(dashboardInits, 1);
+    equal($('#reloaded-fragment').text(), 'Loaded');
+    equal($('#outside-fragment').length, 0);
+    equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);
+
+    Statistics.setUrl('my/plugin/2');
+    Runalyze.reloadContent();
+    equal(dashboardRequests.at(-1).settings.url, 'index.php?pluginid=2&start=100&end=200#container > *');
+    dashboardRequests.at(-1).response.reject({status: 503, statusText: 'Unavailable'});
+    equal($('#container .error').text(), 'There was an error: 503 Unavailable');
+    equal(dashboardInits, 1);
+    $('#container').remove();
+    const beforeMissingDashboard = dashboardRequests.length;
+    Runalyze.reloadContent();
+    equal(dashboardRequests.length, beforeMissingDashboard);
+    Runalyze.init = originalInit;
+    $.ajax = originalAjax;
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);

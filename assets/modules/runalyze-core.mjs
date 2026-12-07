@@ -4,14 +4,10 @@
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
 import { createHookRegistry } from './hook-registry.mjs';
+import { createReloadOrchestrator } from './reload-orchestrator.mjs';
 
 export function createRunalyze({ $, browser }) {
     const self = {};
-
-    let options = {
-        dontReloadForConfigFlag: 'dont-reload-for-config',
-        dontReloadForTrainingFlag: 'dont-reload-for-training'
-    };
 
     let $body;
 
@@ -19,10 +15,6 @@ export function createRunalyze({ $, browser }) {
     const loadHooks = createHookRegistry();
 
     let isReady = false;
-
-    function mergeOptions(newOptions) {
-        options = $.extend({}, options, newOptions);
-    }
 
     function initObjects() {
         $body = $("body");
@@ -37,18 +29,6 @@ export function createRunalyze({ $, browser }) {
         loadHooks.run();
     }
 
-    function reloadContentForConfig() {
-        self.DataBrowser.reload();
-        self.Statistics.reload();
-        self.Panels.reloadAll(options.dontReloadForConfigFlag);
-    }
-
-    function reloadContentForTraining() {
-        self.DataBrowser.reload();
-        self.Statistics.reload();
-        self.Panels.reloadAll(options.dontReloadForTrainingFlag);
-    }
-
     self.addInitHook = function (key, hook) {
         initHooks.add(key, hook);
     };
@@ -57,8 +37,7 @@ export function createRunalyze({ $, browser }) {
         loadHooks.add(key, hook);
     };
 
-    self.init = function (newOptions) {
-        mergeOptions(newOptions);
+    self.init = function () {
         initObjects();
 
         runInitHooks();
@@ -117,63 +96,7 @@ export function createRunalyze({ $, browser }) {
         }
     };
 
-    self.reloadPage = function () {
-        browser.location.reload();
-    };
-
-    self.reloadContent = function () {
-        const container = $("#container");
-
-        if (!container.length) {
-            return;
-        }
-
-        const e = container.addClass(self.Options.loadingClass());
-        let url = 'index.php?';
-        const db = self.DataBrowser.currentTimes();
-
-        if (self.Statistics.showsTraining()) {
-            url = url + 'id=' + self.Statistics.currentId();
-        } else {
-            url = url + 'pluginid=' + self.Statistics.currentId();
-        }
-
-        url = url + '&start=' + db.start + '&end=' + db.end + '#container > *';
-
-        $.ajax({
-            url: url
-        }).done(function (data) {
-            const content = $('<div></div>').html(data).find('#container > *');
-            container.html(content);
-
-            self.init();
-            e.hide().removeClass(self.Options.loadingClass()).fadeIn();
-        }).fail(function (xhr) {
-            container.html('<p class="error">There was an error: '+ xhr.status +' '+ xhr.statusText +'</p>');
-        });
-    };
-
-    self.reloadAllPlugins = function (id) {
-        if (typeof id == "undefined" || id == "") {
-            self.Statistics.reload();
-            self.Panels.reloadAll();
-        } else {
-            self.reloadPlugin(id);
-        }
-    };
-
-    self.reloadDataBrowserAndTraining = function () {
-        self.DataBrowser.reload();
-        self.Training.reload();
-    };
-
-    self.reloadPlugin = function (id) {
-        if (self.Statistics.shows(id)) {
-            self.Statistics.reload();
-        } else {
-            self.Panels.load(id);
-        }
-    };
+    Object.assign(self, createReloadOrchestrator({ $, runalyze: self, browser }));
 
     self.try = function (callback, nodeOrCallback, msg) {
         try {
