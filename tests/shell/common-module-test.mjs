@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
+import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
 
 const root = new URL('../../', import.meta.url);
 
@@ -157,4 +158,52 @@ test('standalone Formatter imports Common and resolves Moment lazily', () => {
     formatter.formatValue = () => 'custom';
     assert.equal(formatter.formatKilometer(2), 'custom');
     assert.equal(independent.formatKilometer(2), '2.00 km');
+});
+
+test('hook registry preserves keyed ordering, replacement and independent instances', () => {
+    const registry = createHookRegistry();
+    const other = createHookRegistry();
+    const calls = [];
+    registry.add('first', () => calls.push('obsolete'));
+    registry.add('second', () => calls.push('second'));
+    registry.add('first', () => calls.push('first'));
+    registry.add('10', () => calls.push('10'));
+    registry.add('2', () => calls.push('2'));
+    other.add('first', () => calls.push('other'));
+    registry.run();
+    other.run();
+    assert.deepEqual(calls, ['2', '10', 'first', 'second', 'other']);
+});
+
+test('hook registry defers new keys but runs replacements in the current pass', () => {
+    const registry = createHookRegistry();
+    const calls = [];
+    registry.add('first', () => {
+        calls.push('first');
+        registry.add('second', () => calls.push('replacement'));
+        registry.add('third', () => calls.push('third'));
+    });
+    registry.add('second', () => calls.push('obsolete'));
+    registry.run();
+    assert.deepEqual(calls, ['first', 'replacement']);
+    registry.run();
+    assert.deepEqual(calls, ['first', 'replacement', 'first', 'replacement', 'third']);
+});
+
+test('hook registry treats reserved property names as ordinary keys', () => {
+    const registry = createHookRegistry();
+    const calls = [];
+    for (const key of ['__proto__', 'constructor', 'length']) {
+        registry.add(key, () => calls.push(key));
+    }
+    registry.run();
+    assert.deepEqual(calls, ['__proto__', 'constructor', 'length']);
+});
+
+test('hook failures propagate and stop the current pass', () => {
+    const registry = createHookRegistry();
+    const failure = new Error('hook failure');
+    registry.add('first', () => { throw failure; });
+    registry.add('second', () => assert.fail('Subsequent hook must not execute'));
+    assert.throws(() => registry.run(), error => error === failure);
 });

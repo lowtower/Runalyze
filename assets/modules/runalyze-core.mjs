@@ -3,6 +3,8 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
+import { createHookRegistry } from './hook-registry.mjs';
+
 export function createRunalyze({ $, browser }) {
     const self = {};
 
@@ -13,9 +15,8 @@ export function createRunalyze({ $, browser }) {
 
     let $body;
 
-    // Preserve legacy keyed hook ordering and replacement semantics.
-    const initHooks = [];
-    const loadHooks = [];
+    const initHooks = createHookRegistry();
+    const loadHooks = createHookRegistry();
 
     let isReady = false;
 
@@ -28,16 +29,12 @@ export function createRunalyze({ $, browser }) {
     }
 
     function runInitHooks() {
-        for (const key in initHooks) {
-            initHooks[key]();
-        }
+        initHooks.run();
     }
 
     function runLoadHooks() {
         browser.document.dispatchEvent(new browser.Event('runalyze:before-load-hooks'));
-        for (const key in loadHooks) {
-            loadHooks[key]();
-        }
+        loadHooks.run();
     }
 
     function reloadContentForConfig() {
@@ -53,11 +50,11 @@ export function createRunalyze({ $, browser }) {
     }
 
     self.addInitHook = function (key, hook) {
-        initHooks[key] = hook;
+        initHooks.add(key, hook);
     };
 
     self.addLoadHook = function (key, hook) {
-        loadHooks[key] = hook;
+        loadHooks.add(key, hook);
     };
 
     self.init = function (newOptions) {

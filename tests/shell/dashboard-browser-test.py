@@ -51,7 +51,10 @@ try {
         return this;
     };
     const lifecycle = [];
-    const beforeLoad = () => lifecycle.push('before-load');
+    const beforeLoad = () => {
+        lifecycle.push('before-load');
+        Runalyze.addLoadHook('fixture-event-hook', () => lifecycle.push('event-hook'));
+    };
     document.addEventListener('runalyze:before-load-hooks', beforeLoad);
     Runalyze.addInitHook('fixture-init', () => lifecycle.push('init'));
     Runalyze.addLoadHook('fixture-first', () => lifecycle.push('obsolete'));
@@ -64,9 +67,9 @@ try {
     Runalyze.reinit();
     document.removeEventListener('runalyze:before-load-hooks', beforeLoad);
     equal(JSON.stringify(lifecycle), JSON.stringify([
-        'init', 'before-load', 'first', 'second',
-        'before-load', 'first', 'second',
-        'before-load', 'first', 'second',
+        'init', 'before-load', 'first', 'second', 'event-hook',
+        'before-load', 'first', 'second', 'event-hook',
+        'before-load', 'first', 'second', 'event-hook',
     ]));
 
     const overlay = Runalyze.Overlay;
