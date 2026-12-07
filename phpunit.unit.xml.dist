@@ -12,6 +12,7 @@
         <testsuite name="Unit">
             <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
             <file>tests/inc/core/Data/RPETest.php</file>
+            <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
