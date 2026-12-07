@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 final class BackupGenerationMessageHandlerTest extends TestCase
@@ -43,6 +44,7 @@ final class BackupGenerationMessageHandlerTest extends TestCase
             $notificationRepository ?? $this->notificationRepositoryMock,
             $this->parameterBagMock,
             $accountMailer ?? $this->accountMailerMock,
+            new FakeTranslator(),
             sys_get_temp_dir(),
             'runalyze_',
             '3.x-test'
