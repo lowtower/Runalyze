@@ -28,6 +28,7 @@ const OUT_FILE = path.resolve('public/assets/js/scripts.min.js');
 const jsFiles = [
   'assets/js/polyfill.js',
   'npm:jquery',
+  'assets/js/jquery-legacy-compat.js',
   'lib/jquery.metadata.js',
   'public/vendor/tablesorter/js/jquery.tablesorter.js',
   'public/vendor/tablesorter/addons/pager/jquery.tablesorter.pager.js',
