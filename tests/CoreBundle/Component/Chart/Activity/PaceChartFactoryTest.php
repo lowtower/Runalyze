@@ -184,6 +184,7 @@ final class PaceChartFactoryTest extends TestCase
             Trackdata::DISTANCE => [0, 0.1, 0.2],
         ]);
         $trackdata->setTheoreticalPace([0, 300, 600]);
+
         $distanceUnit = new DistanceUnitSystem();
         $distanceUnit->set(DistanceUnitSystem::IMPERIAL);
 
