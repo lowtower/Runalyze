@@ -7,7 +7,8 @@ from functools import partial
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
+from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -33,23 +34,39 @@ class ResultParser(HTMLParser):
 
 PRODUCTION_CHECKS = r"""
 const result = document.getElementById('result');
+const runtimeErrors = [];
+const describeError = error => error?.stack || String(error);
+window.addEventListener('error', event => runtimeErrors.push(describeError(event.error || event.message)));
+window.addEventListener('unhandledrejection', event => runtimeErrors.push(describeError(event.reason)));
+const logError = console.error.bind(console);
+console.error = (...args) => {
+    runtimeErrors.push(args.map(describeError).join(' '));
+    logError(...args);
+};
+const report = async value => {
+    result.textContent = JSON.stringify(value);
+    const response = await fetch('/result', { method: 'POST', body: result.textContent });
+    if (!response.ok) throw new Error('Failed to report fixture result');
+};
 const assert = (condition, message) => {
     if (!condition) throw new Error(message);
 };
 const waitFor = async (condition, message) => {
-    for (let attempt = 0; attempt < 200; attempt++) {
+    const deadline = performance.now() + 10000;
+    while (performance.now() < deadline) {
         if (condition()) return;
         await new Promise(resolve => setTimeout(resolve, 25));
     }
-    throw new Error(message);
+    throw new Error(message + '\n' + runtimeErrors.join('\n'));
 };
 
 try {
+    await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
     const group = document.createElement('section');
     group.setAttribute('data-runalyze-chart-group', '');
-    group.innerHTML = '<button data-runalyze-chart-tab="empty">Empty</button>'
+    group.innerHTML = '<button data-runalyze-chart-tab="visible">Visible</button>'
         + '<button data-runalyze-chart-tab="chart">Chart</button>'
-        + '<div data-runalyze-chart-panel="empty"></div>'
+        + '<div data-runalyze-chart-panel="visible"></div>'
         + '<div data-runalyze-chart-panel="chart" hidden></div>';
     document.body.append(group);
     const panel = group.querySelector('[data-runalyze-chart-panel="chart"]');
@@ -66,15 +83,21 @@ try {
     };
     const response = await fetch('/before-chart.txt');
     assert(response.ok, 'Fixture marker request failed');
+    const visible = makeChart();
     let element = makeChart();
+    group.querySelector('[data-runalyze-chart-panel="visible"]').append(visible);
     panel.append(element);
-    await waitFor(() => performance.getEntriesByType('resource').some(
+    await waitFor(() => visible.querySelector('canvas'), 'Visible chart did not mount');
+    assert(performance.getEntriesByType('resource').some(
         entry => /\/renderer-[^/]+\.js$/.test(entry.name)
     ), 'Lazy renderer was not requested');
     assert(!element.querySelector('canvas'), 'Hidden chart initialized before tab selection');
     chartTab.click();
     await waitFor(() => element.querySelector('canvas'), 'Chart did not mount after tab selection');
     assert(chartTab.getAttribute('aria-pressed') === 'true', 'Tab selection state not updated');
+
+    visible.remove();
+    await waitFor(() => !visible.querySelector('canvas'), 'Removed control chart was not disposed');
 
     const width = element.querySelector('canvas').width;
     element.style.width = '640px';
@@ -90,9 +113,9 @@ try {
     }
     element.remove();
     await waitFor(() => !element.querySelector('canvas'), 'Detached chart was not disposed');
-    result.textContent = JSON.stringify({ passed: true });
+    await report({ passed: true });
 } catch (error) {
-    result.textContent = JSON.stringify({ error: error.stack || String(error) });
+    await report({ error: describeError(error), runtimeErrors });
 }
 """
 
@@ -106,11 +129,22 @@ def check_production_lifecycle(browser):
     assert len(renderers) == 1, entry
     renderer = "/" + renderers[0].lstrip("/")
     requests = []
+    reports = []
+    finished = Event()
 
     class Handler(SimpleHTTPRequestHandler):
         def do_GET(self):
             requests.append(self.path)
             super().do_GET()
+
+        def do_POST(self):
+            if self.path != "/result":
+                self.send_error(404)
+                return
+            reports.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(204)
+            self.end_headers()
+            finished.set()
 
         def log_message(self, format, *args):
             pass
@@ -120,32 +154,45 @@ def check_production_lifecycle(browser):
         (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
         (directory / "assets").symlink_to(ROOT / "public/assets", target_is_directory=True)
         (directory / "before-chart.txt").write_text("ready", encoding="utf-8")
-        imports = "".join(f'import "/{path.lstrip("/")}";\n' for path in scripts)
+        entrypoints = "const APP_ENTRYPOINTS = " + json.dumps(["/" + path.lstrip("/") for path in scripts]) + ";\n"
         (directory / "index.html").write_text(
             '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
             '<script defer src="/assets/js/scripts.min.js"></script>'
-            '<script type="module">' + imports + PRODUCTION_CHECKS + '</script>',
+            '<script type="module">' + entrypoints + PRODUCTION_CHECKS + '</script>',
             encoding="utf-8",
         )
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
-                completed = subprocess.run(
-                    [browser, "--headless", "--disable-gpu", "--no-sandbox",
-                     "--user-data-dir=" + str(directory / "profile"),
-                     "--run-all-compositor-stages-before-draw", "--virtual-time-budget=15000",
-                     "--dump-dom", f"http://127.0.0.1:{server.server_port}/index.html"],
-                    capture_output=True, text=True, timeout=90, check=True,
-                )
+                with (directory / "browser.log").open("w+", encoding="utf-8") as log:
+                    process = subprocess.Popen(
+                        [browser, "--headless", "--disable-gpu", "--no-sandbox",
+                         "--user-data-dir=" + str(directory / "profile"),
+                         f"http://127.0.0.1:{server.server_port}/index.html"],
+                        stdout=log, stderr=subprocess.STDOUT,
+                    )
+                    try:
+                        deadline = monotonic() + 60
+                        while not finished.wait(0.1):
+                            if process.poll() is not None or monotonic() >= deadline:
+                                break
+                    finally:
+                        if process.poll() is None:
+                            process.terminate()
+                            try:
+                                process.wait(timeout=5)
+                            except subprocess.TimeoutExpired:
+                                process.kill()
+                                process.wait()
+                    if reports != [{"passed": True}]:
+                        log.seek(0)
+                        raise AssertionError(
+                            f"Production lifecycle failed: {reports}, requests={requests}\n{log.read()}"
+                        )
             finally:
                 server.shutdown()
                 thread.join()
-
-        parser = ResultParser()
-        parser.feed(completed.stdout)
-        if parser.result != '{"passed":true}':
-            raise AssertionError(parser.result + "\n" + completed.stdout + "\n" + completed.stderr)
 
     assert requests.count(renderer) == 1, requests
     assert requests.index("/before-chart.txt") < requests.index(renderer), requests
