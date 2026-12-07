@@ -12,8 +12,8 @@
       are recorded and handed to the real jQuery afterwards; all other jQuery
       usage is a chainable no-op.
 
-    The bundle starts with a chunk that deletes these stubs (so the sloppy
-    `var Runalyze = ...` sees the same undefined as before) and ends with a
+    The bundle starts by removing the Runalyze stub before registering the
+    real runtime; jQuery replaces its own stub. The bundle ends with a
     call to window.__runalyzeQueueFlush() - see scripts/build-js.js.
 
     Known limitations:
