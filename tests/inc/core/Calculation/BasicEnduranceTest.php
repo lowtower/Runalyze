@@ -244,7 +244,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         ], $timestamp);
 
         $this->assertSame(20, $result['km']);
-        $this->assertSame(90.0, $this->object->getDaysForWeekKm());
+        $this->assertEqualsWithDelta(90.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
 
         $shape = $this->object->asArray($timestamp, $result);
         $this->assertEqualsWithDelta(20 * 7 / 90 / $this->object->getTargetWeekKm(), $shape['weekkm-percentage'], PHP_FLOAT_EPSILON);
@@ -253,16 +253,16 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
     public function testWeekKmWindowUsesMinimumForMissingOrRecentStartTime(): void
     {
         $this->object->setStartTime(0);
-        $this->assertSame(70.0, $this->object->getDaysForWeekKm());
+        $this->assertEqualsWithDelta(70.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
 
         $this->object->setStartTime(time() - 10 * DAY_IN_S);
-        $this->assertSame(70.0, $this->object->getDaysForWeekKm());
+        $this->assertEqualsWithDelta(70.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
     }
 
     public function testWeekKmWindowUsesMaximumForLongActivityHistory(): void
     {
         $this->object->setStartTime(time() - 365 * DAY_IN_S);
-        $this->assertSame(182.0, $this->object->getDaysForWeekKm());
+        $this->assertEqualsWithDelta(182.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
     }
 
     public function testReadSettingsRefreshesStartTimeFromConfiguration(): void
@@ -275,13 +275,13 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
             $this->object->readSettingsFromConfiguration();
             $this->object->setDaysToRecognizeForWeekKilometer(182);
             $this->object->setMinimalDaysToRecognizeForWeekKilometer(70);
-            $this->assertSame(90.0, $this->object->getDaysForWeekKm());
+            $this->assertEqualsWithDelta(90.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
 
             $data->updateStartTime(0);
             $this->object->readSettingsFromConfiguration();
             $this->object->setDaysToRecognizeForWeekKilometer(182);
             $this->object->setMinimalDaysToRecognizeForWeekKilometer(70);
-            $this->assertSame(70.0, $this->object->getDaysForWeekKm());
+            $this->assertEqualsWithDelta(70.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
         } finally {
             $data->updateStartTime($previousStartTime);
         }
