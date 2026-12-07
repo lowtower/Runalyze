@@ -21,31 +21,6 @@ final class HelperDatabaseTest extends DatabaseTestCase
         return $reflectionMethod->invoke(null);
     }
 
-    public function testCalculateStartTimeReturnsZeroWhenAccountHasNoTrainings(): void
-    {
-        $this->assertSame(0, $this->invokePrivateCalculationMethod('calculateStartTime'));
-    }
-
-    public function testCalculateStartTimeReturnsEarliestTrainingTimeForAccount(): void
-    {
-        $accountId = SessionAccountHandler::getId();
-
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'training` (`sportid`, `time`, `s`, `accountid`) VALUES (1, 2000000000, 3600, ' . $accountId . ')');
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'training` (`sportid`, `time`, `s`, `accountid`) VALUES (1, 1000000000, 3600, ' . $accountId . ')');
-
-        $this->assertSame(1000000000, $this->invokePrivateCalculationMethod('calculateStartTime'));
-    }
-
-    public function testCalculateStartTimeIgnoresATrainingWithTimeZeroWhenALaterTrainingExists(): void
-    {
-        $accountId = SessionAccountHandler::getId();
-
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'training` (`sportid`, `time`, `s`, `accountid`) VALUES (1, 0, 3600, ' . $accountId . ')');
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'training` (`sportid`, `time`, `s`, `accountid`) VALUES (1, 1500000000, 3600, ' . $accountId . ')');
-
-        $this->assertSame(1500000000, $this->invokePrivateCalculationMethod('calculateStartTime'));
-    }
-
     public function testCalculateHFmaxReturnsTwoHundredWhenAccountHasNoUserData(): void
     {
         $this->assertSame(200, $this->invokePrivateCalculationMethod('calculateHFmax'));

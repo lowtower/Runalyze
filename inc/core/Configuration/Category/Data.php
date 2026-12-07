@@ -3,8 +3,6 @@
 namespace Runalyze\Configuration\Category;
 
 use DB;
-use Helper;
-use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Calculation\JD;
 use Runalyze\Calculation\Performance;
 use Runalyze\Configuration;
@@ -51,13 +49,6 @@ class Data extends \Runalyze\Configuration\Category
         $this->object('START_TIME')
             ->set($starttime);
         $this->updateValue($this->handle('START_TIME'));
-    }
-
-    public function recalculateStartTime(): void
-    {
-        $this->updateStartTime(
-            (int) DB::getInstance()->query('SELECT MIN(`time`) FROM `' . PREFIX . 'training` WHERE accountid = ' . SessionAccountHandler::getId())->fetchColumn()
-        );
     }
 
     /**
@@ -241,22 +232,5 @@ class Data extends \Runalyze\Configuration\Category
         $this->updateVO2maxShape($Shape->value());
 
         return $Shape->value();
-    }
-
-    /**
-     * Recalculate required values
-     *
-     * Variables in this category store cached values.
-     * They can be recalculated all together.
-     */
-    public function recalculateEverything(): void
-    {
-        $this->recalculateStartTime();
-        $this->recalculateMaxValues();
-        $this->recalculateVO2maxCorrector();
-        $this->recalculateVO2maxShape();
-
-        Helper::recalculateHFmaxAndHFrest($this->translator);
-        BasicEndurance::recalculateValue($this->translator);
     }
 }
