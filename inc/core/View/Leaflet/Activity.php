@@ -198,7 +198,9 @@ class Activity extends LeafletRoute
                     'multiplier' => $distanceUnit->distanceToPreferredUnitFactor(),
                     'unit' => $distanceUnit->distanceUnit(),
                 ],
-                ['kind' => 'elapsed-time'],
+                [
+                    'kind' => 'elapsed-time',
+                ],
             ];
         }
     }

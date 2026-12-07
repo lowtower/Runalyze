@@ -17,22 +17,34 @@ class Route
 {
     protected int $id;
 
-    /** @var list<MarkerData> */
+    /**
+     * @var list<MarkerData>
+     */
     protected array $Marker = [];
 
-    /** @var list<array<array{float, float}>> */
+    /**
+     * @var list<array<array{float, float}>>
+     */
     protected array $Paths = [];
 
-    /** @var list<array<array{float, int}>> */
+    /**
+     * @var list<array<array{float, int}>>
+     */
     protected array $Infos = [];
 
-    /** @var list<string|false> */
+    /**
+     * @var list<string|false>
+     */
     protected array $InfoLabels = [];
 
-    /** @var list<InfoFormatter> */
+    /**
+     * @var list<InfoFormatter>
+     */
     protected array $InfoFormatters = [];
 
-    /** @var array<string, mixed> */
+    /**
+     * @var array<string, mixed>
+     */
     protected array $Options = [];
 
     public function __construct(string $id)
@@ -50,7 +62,9 @@ class Route
         return $this->Paths === [];
     }
 
-    /** @return RouteData */
+    /**
+     * @return RouteData
+     */
     final public function data(): array
     {
         $data = [
@@ -92,7 +106,9 @@ class Route
         return "RunalyzeLeaflet.Routes.addRoute('" . $data['id'] . "', {" . $options . '});';
     }
 
-    /** @param InfoFormatter $formatter */
+    /**
+     * @param InfoFormatter $formatter
+     */
     private function formatterJavaScript(array $formatter): string
     {
         return match ($formatter['kind']) {
@@ -101,7 +117,9 @@ class Route
         };
     }
 
-    /** @param MarkerData $marker */
+    /**
+     * @param MarkerData $marker
+     */
     private function markerJavaScript(array $marker): string
     {
         $icon = $marker['icon'];
@@ -137,7 +155,9 @@ class Route
         }
     }
 
-    /** @param MarkerIcon $icon */
+    /**
+     * @param MarkerIcon $icon
+     */
     final public function addMarker(float $lat, float $lng, array $icon, string $tooltip = ''): void
     {
         $this->Marker[] = [
@@ -147,7 +167,9 @@ class Route
         ];
     }
 
-    /** @param MarkerIcon $icon */
+    /**
+     * @param MarkerIcon $icon
+     */
     final public function addMarkerGeohash(string $geohash, array $icon, string $tooltip = ''): void
     {
         if ($geohash === '7zzzzzzzzzzz') {
@@ -162,27 +184,44 @@ class Route
         $this->addMarker((float) $coordinate->getLatitude(), (float) $coordinate->getLongitude(), $icon, $tooltip);
     }
 
-    /** @return array{type: 'distance', distance: int} */
+    /**
+     * @return array{type: 'distance', distance: int}
+     */
     final public function distIcon(int $km): array
     {
-        return ['type' => 'distance', 'distance' => $km];
+        return [
+            'type' => 'distance',
+            'distance' => $km,
+        ];
     }
 
-    /** @return array{type: 'start'} */
+    /**
+     * @return array{type: 'start'}
+     */
     final public function startIcon(): array
     {
-        return ['type' => 'start'];
+        return [
+            'type' => 'start',
+        ];
     }
 
-    /** @return array{type: 'end'} */
+    /**
+     * @return array{type: 'end'}
+     */
     final public function endIcon(): array
     {
-        return ['type' => 'end'];
+        return [
+            'type' => 'end',
+        ];
     }
 
-    /** @return array{type: 'pause'} */
+    /**
+     * @return array{type: 'pause'}
+     */
     final public function pauseIcon(): array
     {
-        return ['type' => 'pause'];
+        return [
+            'type' => 'pause',
+        ];
     }
 }

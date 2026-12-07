@@ -27,9 +27,17 @@ final class RouteTest extends TestCase
             'id' => 42,
             'segments' => [[[50.0, 8.0], [50.1, 8.1]]],
             'markers' => [
-                ['position' => [50.0, 8.0], 'icon' => ['type' => 'start'], 'tooltip' => '<strong>Start</strong>'],
+                [
+                    'position' => [50.0, 8.0],
+                    'icon' => [
+                        'type' => 'start',
+                    ],
+                    'tooltip' => '<strong>Start</strong>',
+                ],
             ],
-            'routeOptions' => ['autofit' => false],
+            'routeOptions' => [
+                'autofit' => false,
+            ],
             'segmentsInfoLabels' => [],
             'segmentsInfo' => [[[0.0, 0], [1.0, 300]]],
             'segmentsInfoFormatters' => [],

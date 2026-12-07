@@ -44,16 +44,32 @@ final class ActivityDistanceMarkerTest extends TestCase
 
         $this->assertSame(0, $data['id']);
         $this->assertSame(['distance', 'distance', 'start', 'end'], array_column(array_column($data['markers'], 'icon'), 'type'));
-        $this->assertSame(['type' => 'distance', 'distance' => 1], $data['markers'][0]['icon']);
-        $this->assertSame(['type' => 'distance', 'distance' => 2], $data['markers'][1]['icon']);
+        $this->assertSame([
+            'type' => 'distance',
+            'distance' => 1,
+        ], $data['markers'][0]['icon']);
+        $this->assertSame([
+            'type' => 'distance',
+            'distance' => 2,
+        ], $data['markers'][1]['icon']);
         $this->assertSame('<strong>1. ' . $unit . '</strong> in 5:00<br><strong>Time:</strong> 5:00', $data['markers'][0]['tooltip']);
         $this->assertSame('<strong>2. ' . $unit . '</strong> in -:--<br><strong>Time:</strong> 5:00', $data['markers'][1]['tooltip']);
         $this->assertSame($data['segments'][0][0], $data['markers'][2]['position']);
         $this->assertSame([
-            ['kind' => 'distance', 'multiplier' => $factor, 'unit' => $unit],
-            ['kind' => 'elapsed-time'],
+            [
+                'kind' => 'distance',
+                'multiplier' => $factor,
+                'unit' => $unit,
+            ],
+            [
+                'kind' => 'elapsed-time',
+            ],
         ], $data['segmentsInfoFormatters']);
-        $this->assertSame(['options' => ['color' => '#FF5500']], $data['routeOptions']);
+        $this->assertSame([
+            'options' => [
+                'color' => '#FF5500',
+            ],
+        ], $data['routeOptions']);
         $this->assertStringContainsString((string) json_encode('<strong>1. ' . $unit . '</strong> in 5:00<br><strong>Time:</strong> 5:00'), $js);
         $this->assertStringContainsString((string) json_encode('<strong>2. ' . $unit . '</strong> in -:--<br><strong>Time:</strong> 5:00'), $js);
     }
