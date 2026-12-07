@@ -105,14 +105,13 @@ class CallController extends AbstractController
         ?Account $account = null
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
-        $accountId = $account?->getId();
-        if ($accountId === null) {
+        if ($account === null || $account->getId() === null) {
             throw $this->createAccessDeniedException();
         }
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $plot = $plotFactory->create($accountId, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
+        $plot = $plotFactory->create($account, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 
         return $this->legacyContentResponseFactory->create(
             $this->renderView('shared/athlete/plot_sum_data.html.twig', $plot),
