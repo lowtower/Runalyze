@@ -9,9 +9,9 @@ import { bestResultAnnotationLayout } from '../../assets/modules/charts/race-per
 import { createD3Plot } from '../../assets/modules/charts/d3-plot.mjs';
 import { calculateClimbScore } from '../../assets/modules/charts/climb-score.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
-import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
+import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer, registerClimbScoreLifecycle } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
 import { prepareRaceResults, prepareAgeStandards, filterRaceResults, bestRacePerDistance, closestRaceDistance } from '../../assets/modules/charts/race-performance-data.mjs';
-import { createRacePerformanceInitializer } from '../../assets/modules/charts/race-performance-lifecycle.mjs';
+import { createRacePerformanceInitializer, registerRacePerformanceLifecycle } from '../../assets/modules/charts/race-performance-lifecycle.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -675,4 +675,183 @@ test('race initialization ignores a pending request after removal and mounts eac
     }
     await Promise.all([original, replacement]);
     assert.deepEqual(rendered, [second]);
+});
+
+function deferredRenderer() {
+    let resolve;
+    let reject;
+    const promise = new Promise((ok, fail) => {
+        resolve = ok;
+        reject = fail;
+    });
+    return { promise, resolve, reject };
+}
+
+function lifecycleFixture(t) {
+    const hooks = new Map();
+    const elements = [];
+    const errors = [];
+    const listeners = new Map();
+    const globals = {
+        document: {
+            querySelectorAll: () => elements,
+            addEventListener: (name, listener) => listeners.set(name, listener)
+        },
+        Runalyze: { addLoadHook: (name, hook) => hooks.set(name, hook) },
+        jQuery: { fn: { jquery: '3.7.1' } }
+    };
+    for (const [key, value] of Object.entries(globals)) {
+        const original = Object.getOwnPropertyDescriptor(globalThis, key);
+        Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+        t.after(() => {
+            if (original) {
+                Object.defineProperty(globalThis, key, original);
+            } else {
+                delete globalThis[key];
+            }
+        });
+    }
+    t.mock.method(console, 'error', error => errors.push(error));
+    return { hooks, elements, errors, listeners };
+}
+
+function lifecycleElement(attribute, data, errorMessage) {
+    const children = [];
+    const removedClasses = [];
+    const plot = {
+        ownerDocument: { createElement: tagName => ({ tagName }) },
+        classList: { remove: name => removedClasses.push(name) },
+        replaceChildren: (...nodes) => children.splice(0, children.length, ...nodes)
+    };
+    return {
+        isConnected: true,
+        getAttribute: name => name === attribute ? JSON.stringify(data) : errorMessage,
+        querySelector: () => plot,
+        children,
+        removedClasses
+    };
+}
+
+test('climb lifecycle defers its renderer, ignores removed elements and reports rejected imports', async t => {
+    const { hooks, elements, errors, listeners } = lifecycleFixture(t);
+    const imports = [];
+    const rendered = [];
+    registerClimbScoreLifecycle({
+        loadRenderer: () => {
+            const pending = deferredRenderer();
+            imports.push(pending);
+            return pending.promise;
+        }
+    });
+    const initialize = hooks.get('init-climb-score');
+    assert.equal(typeof initialize, 'function');
+    listeners.get('runalyze:before-load-hooks')();
+    assert.equal(hooks.get('init-climb-score'), initialize);
+    assert.equal(imports.length, 0);
+
+    const data = {
+        distance: [0, 1], time: [0, 60], elevation: [100, 200],
+        units: {
+            distance: { conversion: 'factor', multiplier: 1 },
+            elevation: { conversion: 'factor', multiplier: 1000 },
+            pace: { conversion: 'factor', multiplier: 1 }
+        },
+        error_message: 'Insufficient data'
+    };
+    const element = () => lifecycleElement('data-runalyze-climb-score', data, 'Climb chart unavailable');
+    const first = element();
+    const second = element();
+    elements.push(first, second);
+    const pending = initialize();
+    await initialize();
+    assert.equal(imports.length, 2);
+    first.isConnected = false;
+    elements.shift();
+    const renderer = { renderClimbScore: (...args) => rendered.push(args) };
+    imports[0].resolve(renderer);
+    imports[1].resolve(renderer);
+    await pending;
+    assert.equal(rendered.length, 1);
+    assert.equal(rendered[0][3], second);
+    assert.deepEqual(rendered[0][0].elevation, [0.1, 0.2]);
+
+    const failing = element();
+    elements.push(failing);
+    const failure = initialize();
+    const error = new Error('Climb renderer import failed');
+    imports[2].reject(error);
+    await failure;
+    assert.deepEqual(failing.children, [{ tagName: 'p', className: 'text', textContent: 'Climb chart unavailable' }]);
+    assert.deepEqual(failing.removedClasses, ['loading']);
+    assert.deepEqual(errors, [error]);
+    await initialize();
+    assert.equal(imports.length, 3);
+});
+
+test('race lifecycle aborts a pending renderer after removal and handles import failures', async t => {
+    const { hooks, elements, errors, listeners } = lifecycleFixture(t);
+    const requests = [];
+    const imports = [];
+    const rendered = [];
+    let importStarted = deferredRenderer();
+    t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
+        requests.push({ url, signal });
+        return { ok: true, json: async () => [{ distance: 5 }] };
+    });
+    registerRacePerformanceLifecycle({
+        loadRenderer: () => {
+            const pending = deferredRenderer();
+            imports.push(pending);
+            importStarted.resolve();
+            return pending.promise;
+        }
+    });
+    const initialize = hooks.get('init-race-performance');
+    assert.equal(typeof initialize, 'function');
+    listeners.get('runalyze:before-load-hooks')();
+    assert.equal(hooks.get('init-race-performance'), initialize);
+    assert.equal(imports.length, 0);
+    assert.equal(requests.length, 0);
+
+    const element = () => lifecycleElement('data-runalyze-race-performance', { url: '/races' }, 'Race chart unavailable');
+    const first = element();
+    elements.push(first);
+    const original = initialize();
+    await importStarted.promise;
+    await initialize();
+    assert.equal(imports.length, 1);
+    assert.equal(requests.length, 1);
+    first.isConnected = false;
+    elements.pop();
+    await initialize();
+    assert.equal(requests[0].signal.aborted, true);
+    imports[0].resolve({ renderRacePerformance: (...args) => rendered.push(args) });
+    await original;
+    assert.deepEqual(rendered, []);
+    assert.deepEqual(errors, []);
+
+    const second = element();
+    elements.push(second);
+    importStarted = deferredRenderer();
+    const replacement = initialize();
+    await importStarted.promise;
+    imports[1].resolve({ renderRacePerformance: (...args) => rendered.push(args) });
+    await replacement;
+    assert.deepEqual(rendered, [[second, [{ distance: 5 }], { url: '/races' }]]);
+    assert.equal(requests[1].signal.aborted, false);
+
+    const failing = element();
+    elements.push(failing);
+    importStarted = deferredRenderer();
+    const failure = initialize();
+    await importStarted.promise;
+    const error = new Error('Race renderer import failed');
+    imports[2].reject(error);
+    await failure;
+    assert.deepEqual(failing.children, [{ tagName: 'p', className: 'text', textContent: 'Race chart unavailable' }]);
+    assert.deepEqual(failing.removedClasses, ['loading']);
+    assert.deepEqual(errors, [error]);
+    await initialize();
+    assert.equal(imports.length, 3);
+    assert.equal(requests.length, 3);
 });
