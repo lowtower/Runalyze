@@ -378,13 +378,13 @@ final class SportlerPanelDataProviderTest extends TestCase
         $repository->method('getLatestEntryFor')->willReturn(null);
         $repository->method('findWeightHistoryFor')->willReturn([
             [
-                'time' => 100,
-                'weight' => 70.0,
+                'time' => 200,
+                'weight' => 71.5,
                 'pulseRest' => 68,
             ],
             [
-                'time' => 200,
-                'weight' => 71.5,
+                'time' => 100,
+                'weight' => 70.0,
                 'pulseRest' => 68,
             ],
         ]);
