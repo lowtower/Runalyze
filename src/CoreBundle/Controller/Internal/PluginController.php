@@ -38,7 +38,7 @@ class PluginController extends AbstractPluginsAwareController
         TokenStorageInterface $tokenStorage,
         ParameterBagInterface $parameterBag,
         RequestStack $requestStack,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator
     ) {
         parent::__construct($doctrine, $pluginInstallationManager, $legacyContentResponseFactory, $pluginSettingsProvider, $panelRegistry, $configurationManager, $statisticsRegistry, $tokenStorage, $parameterBag, $requestStack, $translator);
     }
