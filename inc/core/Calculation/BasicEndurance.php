@@ -44,6 +44,8 @@ class BasicEndurance
      */
     protected float $EffectiveVO2max = 0.0;
 
+    private int $startTime = 0;
+
     protected float $MIN_KM_FOR_LONGJOG = 13;
 
     protected int $DAYS_FOR_WEEK_KM = 182;
@@ -58,7 +60,9 @@ class BasicEndurance
 
     public function readSettingsFromConfiguration(): void
     {
-        $this->EffectiveVO2max = Configuration::Data($this->translator)->vo2max();
+        $data = Configuration::Data($this->translator);
+        $this->EffectiveVO2max = $data->vo2max();
+        $this->startTime = $data->startTime();
 
         $BasicEndurance = Configuration::BasicEndurance($this->translator);
         $this->MIN_KM_FOR_LONGJOG = $BasicEndurance->minKmForLongjog();
@@ -283,9 +287,14 @@ class BasicEndurance
         ];
     }
 
+    public function setStartTime(int $startTime): void
+    {
+        $this->startTime = $startTime;
+    }
+
     public function getDaysForWeekKm(): float
     {
-        $diff = Time::diffInDays(START_TIME);
+        $diff = $this->startTime === 0 ? 0.0 : Time::diffInDays($this->startTime);
 
         if ($diff > $this->DAYS_FOR_WEEK_KM) {
             return $this->DAYS_FOR_WEEK_KM;
