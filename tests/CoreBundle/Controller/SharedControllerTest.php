@@ -296,9 +296,17 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->flush();
 
         $url = '/runalyze/athlete/' . $this->Account->getUsername();
-        $sport = $this->getRunningSportForAccount($this->Account)->getId();
+        $ownerSport = $this->getRunningSportForAccount($this->Account);
+        $sport = $ownerSport->getId();
         $accountId = $this->Account->getId();
-        $year = (int) date('Y');
+        $year = (int) date('Y') - 2;
+        $ownerTime = gmmktime(12, 0, 0, 6, 15, $year);
+        $viewer = $this->getDefaultAccount();
+        $viewerTime = gmmktime(12, 0, 0, 6, 15, $year + 1);
+        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setPublic(true));
+        $em->persist($this->getActivityForDefaultAccount($viewerTime));
+        $em->flush();
+        $this->loginClient($this->Client, $viewer, 'default');
         $query = '?type=week&y=' . $year . '&sportid=' . $sport . '&group=types&analysis=trimp';
         $db = DB::getInstance();
         $db->beginTransaction();
@@ -306,7 +314,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
                 ->execute([$sport, $accountId, 'Owner running']);
             $db->prepare('INSERT INTO ' . PREFIX . 'training (accountid, sportid, time, s, distance, trimp) VALUES (?, ?, ?, 1800, 5, 42)')
-                ->execute([$accountId, $sport, gmmktime(12, 0, 0, 6, 15, $year)]);
+                ->execute([$accountId, $sport, $ownerTime]);
             unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
 
             $crawler = $this->Client->request('GET', $url . $query, server: [
@@ -317,6 +325,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString('Weekly chart:', $crawler->filter('.panel-heading h1')->text());
             $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
+            $this->assertCount(0, $crawler->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
             $chart = $crawler->filter('[data-runalyze-chart]');
             $this->assertCount(1, $chart);
             $this->assertSame('weekKM' . $year . '_' . $sport, $chart->attr('id'));
