@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Factory;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -338,6 +339,46 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->rollBack();
             unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
         }
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function sharedStartTimes(): iterable
+    {
+        yield 'empty account' => [0, '—'];
+        yield 'account with history' => [1276603200, '15.06.2010'];
+    }
+
+    #[DataProvider('sharedStartTimes')]
+    public function testPublicAthleteShowsOnlyTheOwnersFirstActivityDate(int $startTime, string $expectedDate): void
+    {
+        $updater = self::getContainer()->get(ConfigurationUpdater::class);
+        $updater->updatePrivacyDetails($this->Account, [
+            'TRAINING_LIST_PUBLIC' => 'true',
+            'TRAINING_LIST_STATISTICS' => 'true',
+        ]);
+        $updater->updateStartTime($this->Account, $startTime);
+
+        $viewer = $this->getDefaultAccount();
+        $updater->updateStartTime($viewer, 946728000);
+
+        if ($startTime !== 0) {
+            $activity = new Training()
+                ->setAccount($this->Account)
+                ->setSport($this->getRunningSportForAccount($this->Account))
+                ->setTime($startTime)
+                ->setS(1800.0)
+                ->setPublic(true);
+            $this->getEntityManager()->persist($activity);
+            $this->getEntityManager()->flush();
+        }
+
+        $this->loginClient($this->Client, $viewer, 'default');
+        $crawler = $this->Client->request('GET', '/athlete/' . $this->Account->getUsername());
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($expectedDate, $crawler->filter('#statistics-general tr')->eq(1)->filter('td')->last()->text());
     }
 
     public function testPublicAthleteRowsOpenTheSharedActivityInTheDeploymentPath(): void
