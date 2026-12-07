@@ -70,9 +70,18 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testSearchFormUsesFirstActivityOfAuthenticatedAccount(): void
     {
-        $firstActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2020));
-        $this->getEntityManager()->persist($firstActivity);
-        $this->getEntityManager()->flush();
+        $entityManager = $this->getEntityManager();
+        $sport = $entityManager->getRepository(Sport::class)->findRunningFor($this->Account, returnNull: true);
+        $this->assertInstanceOf(Sport::class, $sport);
+
+        $otherActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2019));
+        $firstActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2020))
+            ->setAccount($this->Account)
+            ->setSport($sport);
+
+        $entityManager->persist($otherActivity);
+        $entityManager->persist($firstActivity);
+        $entityManager->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $crawler = $this->Client->request('GET', '/my/search');
