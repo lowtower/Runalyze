@@ -54,7 +54,7 @@ const jsFiles = [
   'module:assets/legacy/sport.js',
   'lib/geohash.js',
   'public/vendor/leaflet/dist/leaflet.js',
-  'lib/leaflet/runalyze.leaflet.js',
+  'module:assets/legacy/leaflet.js',
   'lib/leaflet/runalyze.leaflet.layers.js',
   'lib/leaflet/runalyze.leaflet.routes.js',
   'public/vendor/fontIconPicker/jquery.fonticonpicker.js',

@@ -123,6 +123,71 @@ try {
         }
     }
 
+    const leaflet = window.RunalyzeLeaflet;
+    const originalLayers = leaflet.getNewLayers;
+    const originalSetLeafletLayer = Runalyze.Config.setLeafletLayer;
+    const layerWrites = [];
+    let layers;
+    leaflet.getNewLayers = () => {
+        layers = {OpenStreetMap: L.layerGroup(), Alternative: L.layerGroup()};
+        return layers;
+    };
+    Runalyze.Config.setLeafletLayer = layer => layerWrites.push(layer);
+    const firstMap = $('<div id="fixture-map-first" style="width:300px;height:180px"></div>').appendTo('#container');
+    const secondMap = $('<div id="fixture-map-second" style="width:300px;height:180px"></div>').appendTo('#container');
+    try {
+        equal(leaflet.setDefaultLayer('Alternative'), leaflet);
+        equal(leaflet.init('fixture-map-first', {scrollWheelZoom: true}), leaflet);
+        const first = leaflet.map();
+        first.setView([50, 8], 13);
+        equal(leaflet.id(), 'fixture-map-first');
+        equal(first.hasLayer(layers.Alternative), true);
+        equal(first.scrollWheelZoom.enabled(), true);
+        equal(firstMap.find('.leaflet-control-zoom-full').length, 1);
+        equal(firstMap.find('.leaflet-control-zoom-full').attr('href'), '#');
+        firstMap.find('.leaflet-control-zoom-full').trigger('click');
+        equal(firstMap.hasClass('fullscreen'), true);
+        equal(secondMap.hasClass('fullscreen'), false);
+        firstMap.find('.leaflet-control-zoom-full').trigger('click');
+        equal(firstMap.hasClass('fullscreen'), false);
+        equal(first.scrollWheelZoom.enabled(), true);
+        first.fire('baselayerchange', {name: 'Alternative'});
+        equal(layerWrites.length, 0);
+        first.fire('baselayerchange', {name: 'OpenStreetMap'});
+        equal(layerWrites.join(','), 'OpenStreetMap');
+        first.fire('mouseover');
+        first.fire('mouseover');
+        equal(firstMap.find('#polyline-info').length, 1);
+        first.fire('mouseout');
+        equal(firstMap.find('#polyline-info').length, 0);
+
+        leaflet.Routes.addRoute('fixture', {segments: [[[50, 8], [50.01, 8.01]]], autofit: false});
+        equal(first.hasLayer(layers.Alternative), true);
+        equal(leaflet.init('fixture-map-second'), leaflet);
+        const second = leaflet.map();
+        second.setView([50, 8], 13);
+        equal(second === first, false);
+        equal(second.hasLayer(layers.OpenStreetMap), true);
+        equal(firstMap.find('.leaflet-control-zoom-full').length, 0);
+        equal(secondMap.find('.leaflet-control-zoom-full').length, 1);
+        equal(second.scrollWheelZoom.enabled(), false);
+        leaflet.enterFullscreen();
+        equal(second.scrollWheelZoom.enabled(), true);
+        leaflet.exitFullscreen();
+        equal(second.scrollWheelZoom.enabled(), false);
+        leaflet.setDefaultLayer('unknown-layer');
+        leaflet.init('fixture-map-second', {scrollWheelZoom: false});
+        leaflet.map().setView([50, 8], 13);
+        equal(leaflet.map().hasLayer(layers.OpenStreetMap), true);
+        equal(secondMap.find('.leaflet-control-zoom-full').length, 1);
+    } finally {
+        leaflet.getNewLayers = originalLayers;
+        Runalyze.Config.setLeafletLayer = originalSetLeafletLayer;
+        leaflet.setDefaultLayer('OpenStreetMap');
+        firstMap.remove();
+        secondMap.remove();
+    }
+
     const overlay = Runalyze.Overlay;
     equal(overlay.init(), overlay);
     equal(overlay.init(), overlay);
