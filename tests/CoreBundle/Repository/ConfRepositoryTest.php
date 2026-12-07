@@ -42,4 +42,22 @@ final class ConfRepositoryTest extends AbstractRepositoryTestCase
         $this->assertCount(1, $this->ConfRepository->findForAccount($account));
         $this->assertSame('bar', $this->ConfRepository->findForAccountAndKey($account, 'SOME_KEY')->getValue());
     }
+
+    public function testResetDeletesOnlyUnprotectedConfigurationForGivenAccount(): void
+    {
+        $account = $this->getEmptyAccount();
+        $otherAccount = $this->getDefaultAccount();
+
+        $this->ConfRepository->updateOrInsert($account, 'activity-form', 'PLZ', '12345');
+        $this->ConfRepository->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'imperial');
+        $this->ConfRepository->updateOrInsert($account, 'data', 'VO2MAX_FORM', '42');
+        $this->ConfRepository->updateOrInsert($otherAccount, 'activity-form', 'PLZ', '56789');
+
+        $this->assertSame(1, $this->ConfRepository->deleteAllForAccountExceptGeneralAndData($account));
+
+        $this->assertNull($this->ConfRepository->findForAccountAndKey($account, 'PLZ'));
+        $this->assertSame('imperial', $this->ConfRepository->findForAccountAndKey($account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+        $this->assertSame('42', $this->ConfRepository->findForAccountAndKey($account, 'VO2MAX_FORM')?->getValue());
+        $this->assertSame('56789', $this->ConfRepository->findForAccountAndKey($otherAccount, 'PLZ')?->getValue());
+    }
 }

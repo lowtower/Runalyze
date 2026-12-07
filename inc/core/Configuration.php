@@ -53,31 +53,6 @@ class Configuration
         self::BasicEndurance($translator);
     }
 
-    /**
-     * @throws \InvalidArgumentException
-     */
-    public static function resetConfiguration(?TranslatorInterface $translator, mixed $accountid = 'auto'): void
-    {
-        if ($accountid !== 'auto' && ! is_numeric($accountid)) {
-            throw new \InvalidArgumentException('Invalid accountid: ' . $accountid);
-        }
-
-        if ($accountid === 'auto') {
-            if (self::$AccountID === null) {
-                throw new \InvalidArgumentException('Configuration does not know any accountid.');
-            }
-
-            $accountid = self::$AccountID;
-        }
-
-        \DB::getInstance()->exec('DELETE FROM `' . PREFIX . 'conf` WHERE `accountid`="' . $accountid . '" AND `category` != "general" AND `category` != "data"');
-
-        if (self::$AccountID !== null && $accountid == self::$AccountID) {
-            self::fetchAllValues();
-            self::initAllCategories($translator);
-        }
-    }
-
     private static function fetchAllValues(): void
     {
         self::$Categories = [];
