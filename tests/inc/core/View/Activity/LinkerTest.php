@@ -27,7 +27,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
             $weekStart->set(WeekStart::MONDAY);
             $linker = new Linker(new Activity\Entity([
                 'time' => mktime(12, 0, 0, 9, 17, 2015),
-            ]), $translator);
+            ], $translator), $translator);
             $start = gmmktime(0, 0, 0, 9, 14, 2015);
             $end = gmmktime(23, 59, 50, 9, 20, 2015);
 
