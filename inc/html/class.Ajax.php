@@ -1,8 +1,5 @@
 <?php
 
-use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
-use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-
 /**
  * This file contains class::Ajax
  * @package Runalyze\HTML
@@ -20,34 +17,6 @@ class Ajax
      * CSS-class for waiter-image
      */
     public static string $IMG_WAIT = 'wait-img';
-
-    /**
-     * ID for plugin to reload, can be empty to reload all plugins
-     */
-    public static ?int $RELOAD_PLUGIN_ID = null;
-
-    /**
-     * Current reload flag
-     */
-    private static int $currentReloadFlag = ReloadFlag::NONE;
-
-    public static function setReloadFlag(int $Flag): void
-    {
-        self::$currentReloadFlag = ReloadFlag::combine(self::$currentReloadFlag, $Flag);
-    }
-
-    /**
-     * Set ID of plugin to reload
-     */
-    public static function setPluginIDtoReload(int $ID): void
-    {
-        self::$RELOAD_PLUGIN_ID = $ID;
-    }
-
-    public static function getReloadCommand(): string
-    {
-        return ReloadCommand::render(self::$currentReloadFlag, self::$RELOAD_PLUGIN_ID);
-    }
 
     /**
      * Gives a HTML-link for using jTraining

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
 #[Group('default')]
 final class AjaxTest extends TestCase
@@ -42,29 +41,8 @@ final class AjaxTest extends TestCase
         );
     }
 
-    public function testReloadAndOverlayCommandsAreDeclarative(): void
+    public function testOverlayCloseCommandIsDeclarative(): void
     {
-        $flag = new ReflectionProperty(Ajax::class, 'currentReloadFlag');
-        $previousFlag = $flag->getValue();
-        $previousPlugin = Ajax::$RELOAD_PLUGIN_ID;
-
-        try {
-            $flag->setValue(null, ReloadFlag::NONE);
-            $this->assertSame('', Ajax::getReloadCommand());
-
-            Ajax::setReloadFlag(ReloadFlag::PLUGINS);
-            Ajax::$RELOAD_PLUGIN_ID = null;
-            $this->assertSame('<template data-runalyze-command="reload-plugins"></template>', Ajax::getReloadCommand());
-
-            Ajax::setPluginIDtoReload(42);
-            $this->assertSame('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="42"></template>', Ajax::getReloadCommand());
-
-            Ajax::setReloadFlag(ReloadFlag::TRAINING);
-            $this->assertSame('<template data-runalyze-command="reload-content"></template>', Ajax::getReloadCommand());
-            $this->assertSame('<template data-runalyze-command="close-overlay"></template>', Ajax::closeOverlay());
-        } finally {
-            $flag->setValue(null, $previousFlag);
-            Ajax::$RELOAD_PLUGIN_ID = $previousPlugin;
-        }
+        $this->assertSame('<template data-runalyze-command="close-overlay"></template>', Ajax::closeOverlay());
     }
 }

@@ -151,7 +151,7 @@ class ConfigTabPlugins extends ConfigTab
     /**
      * Parse all post values
      */
-    public function parsePostData(): void
+    public function parsePostData(): int
     {
         $settings = [];
 
@@ -166,8 +166,6 @@ class ConfigTabPlugins extends ConfigTab
             }
         }
 
-        if ($this->pluginInstallationManager->updateInstalledPluginSettings($settings)) {
-            Ajax::setReloadFlag(ReloadFlag::ALL);
-        }
+        return $this->pluginInstallationManager->updateInstalledPluginSettings($settings) ? ReloadFlag::ALL : ReloadFlag::NONE;
     }
 }

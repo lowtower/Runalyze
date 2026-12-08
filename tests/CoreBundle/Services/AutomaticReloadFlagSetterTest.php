@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
+use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Twig\AutomaticReloadFlagExtension;
 use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
@@ -59,6 +60,14 @@ final class AutomaticReloadFlagSetterTest extends TestCase
         yield 'plugins' => [AutomaticReloadFlagSetter::FLAG_PLUGINS, 'reload-plugins'];
         yield 'all' => [AutomaticReloadFlagSetter::FLAG_ALL, 'reload-content'];
         yield 'page' => [AutomaticReloadFlagSetter::FLAG_PAGE, 'reload-page'];
+    }
+
+    public function testImmediateReloadCommandsDoNotRetainPluginTargets(): void
+    {
+        $this->assertSame('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="42"></template>', ReloadCommand::render(ReloadFlag::PLUGINS, 42));
+        $this->assertSame('<template data-runalyze-command="reload-content"></template>', ReloadCommand::render(ReloadFlag::ALL, 42));
+        $this->assertSame('<template data-runalyze-command="reload-plugins"></template>', ReloadCommand::render(ReloadFlag::PLUGINS));
+        $this->assertSame('', ReloadCommand::render(ReloadFlag::NONE));
     }
 
     public function testInvalidReloadCommandIsConsumedWithoutMarkup(): void

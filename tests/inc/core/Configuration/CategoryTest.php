@@ -6,6 +6,7 @@ namespace Runalyze\Configuration;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration as LegacyConfiguration;
 use Runalyze\Parameter;
 use Runalyze\Parameter\Boolean;
@@ -159,6 +160,25 @@ final class CategoryTest extends TestCase
         $this->object->updateFromPost();
 
         $this->assertSame('from post', $this->object->Second()->value());
+    }
+
+    public function testUpdateFromPostCombinesOnlyChangedFlags(): void
+    {
+        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+        $this->object->rawHandle('SECOND')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $_POST = [
+            'TEST' => '43',
+            'SECOND' => 'changed',
+        ];
+
+        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, $this->object->updateFromPost());
+        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromPost());
+
+        $_POST = [
+            'TEST' => '44',
+        ];
+
+        $this->assertSame(ReloadFlag::DATA_BROWSER, $this->object->updateFromPost());
     }
 
     public function testUpdateFromPostLeavesValuesUnchangedWhenKeyIsMissing(): void

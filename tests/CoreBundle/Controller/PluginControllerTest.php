@@ -396,6 +396,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Activate plugin', $options->filter('.panel-content')->text());
         $this->assertSame(['Intervals', 'Trail & <Hill>'], $options->filter('select[name=tag] option')->each(static fn ($option): string => $option->text()));
         $this->assertSame((string) $intervals->getId(), $options->filter('select[name=tag] option[selected]')->attr('value'));
+        $this->assertCount(1, $options->filter('template[data-runalyze-command="reload-content"]'));
 
         $this->Client->xmlHttpRequest('POST', $config, [
             'edit' => 'true',
@@ -410,8 +411,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame((string) $trail->getId(), $savedTag());
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
+
+        $options = $this->Client->xmlHttpRequest('GET', $config);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $options->filter('template[data-runalyze-command^="reload-"]'));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -792,7 +798,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             'edit' => 'true',
         ]);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
         $settings = $entityManager->getRepository(PluginConf::class);
         $this->assertSame('0', $settings->findValuesForPlugins([$id])[$id]['show_extreme_times']);
@@ -1773,7 +1780,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $plugin = $this->getEntityManager()->getRepository(Plugin::class)->find($plugin->getId());
         $this->assertInstanceOf(Plugin::class, $plugin);
         $this->assertSame(Plugin::STATE_INACTIVE, $plugin->getActive());
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
     }
 
@@ -1821,7 +1829,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         );
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
         $configuration = $this->getEntityManager()
@@ -1861,7 +1870,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
         $configuration = $this->getEntityManager()
@@ -2013,7 +2023,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $pluginId . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
         $saved = $this->getEntityManager()->getRepository(PluginConf::class)
@@ -2066,7 +2077,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $pluginId . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
         foreach ([
@@ -2134,7 +2146,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             'show_vo2max' => '1',
         ]);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
         $configuration = $entityManager->getRepository(PluginConf::class);
@@ -2182,7 +2195,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
         foreach ([
