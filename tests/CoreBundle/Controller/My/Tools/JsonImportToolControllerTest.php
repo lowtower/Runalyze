@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
+#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected function setUp(): void
@@ -433,7 +436,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         );
     }
 
-    public function testBackupImportDoActionImportsEmptyBackupSuccessfully(): void
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+    public function testBackupImportDoActionImportsEmptyBackupWithoutRegisteredTranslator(): void
     {
         $importPath = $this->getImportFilePath();
         $filesystem = new Filesystem();
@@ -448,6 +452,9 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
         $originalFilename = 'full-round-trip.json.gz';
 
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+
         try {
             $client = $this->makeAuthenticatedClient();
             $this->uploadBackupFile($client, $localPath, $originalFilename);
@@ -455,11 +462,16 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client->request('GET', '/my/tools/backup-import/import');
             $this->assertStatusCode(200, $client);
 
+            $property->setValue(null, null);
+            $this->assertFalse(TranslatorRegistry::has());
+
             $client->request('POST', '/my/tools/backup-import/import/do');
 
             $this->assertStatusCode(200, $client);
             $this->assertStringContainsString('Nothing changed.', (string) $client->getResponse()->getContent());
+            $this->assertSame(self::getContainer()->get('translator'), TranslatorRegistry::translator());
         } finally {
+            $property->setValue(null, $originalTranslator);
             $filesystem->remove($importPath . $originalFilename);
             $this->removeGeneratedImportFiles($importPath, $accountId);
         }
