@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContextAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -15,7 +16,11 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult;
+use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityContextAdapterTest extends TestCase
 {
     private function createAdapter(
@@ -42,7 +47,7 @@ final class ActivityContextAdapterTest extends TestCase
         $activity->expects($this->never())
             ->method('getElapsedTime');
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         $weatherForecast = $this->createMock(WeatherForecast::class);
         $weatherForecast->expects($this->never())
@@ -55,6 +60,43 @@ final class ActivityContextAdapterTest extends TestCase
         $adapter->guessWeatherConditions('Wolfsburg', $account);
     }
 
+    public function testGuessWeatherConditionsUsesActivityMidpointWithoutRegisteredTranslator(): void
+    {
+        $sport = $this->createStub(Sport::class);
+        $sport->method('getOutside')
+            ->willReturn(true);
+
+        $activity = $this->createStub(Training::class);
+        $activity->method('getSport')
+            ->willReturn($sport);
+        $activity->method('getTime')
+            ->willReturn(1700000000);
+        $activity->method('getElapsedTime')
+            ->willReturn(1800);
+        $activity->method('hasRoute')
+            ->willReturn(false);
+
+        $weatherForecast = $this->createMock(WeatherForecast::class);
+        $weatherForecast->expects($this->once())
+            ->method('loadForecast')
+            ->with($this->callback(static fn (Location $location): bool => $location->getTimestamp() === 1700000900 && $location->getLocationName() === 'Wolfsburg'))
+            ->willReturn(null);
+
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $context = new ActivityContext($activity, translator: new FakeTranslator());
+            $this->createAdapter($context, $weatherForecast)
+                ->guessWeatherConditions('Wolfsburg', new Account());
+
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
     public function testGuessRouteDetailsReturnsFalseWhenActivityHasNoRoute(): void
     {
         $activity = $this->createMock(Training::class);
@@ -65,7 +107,7 @@ final class ActivityContextAdapterTest extends TestCase
         $activity->expects($this->never())
             ->method('setNotes');
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         $routeNameEval = $this->createMock(RouteNameEval::class);
         $routeNameEval->expects($this->never())
@@ -90,7 +132,7 @@ final class ActivityContextAdapterTest extends TestCase
         $activity->expects($this->never())
             ->method('setRouteName');
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         $routeNameEval = $this->createMock(RouteNameEval::class);
         $routeNameEval->expects($this->never())
@@ -123,7 +165,7 @@ final class ActivityContextAdapterTest extends TestCase
         $activity->expects($this->never())
             ->method('setNotes');
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         // Was method()->with() only. expects(once()) makes it a real expectation.
         $routeNameEval = $this->createMock(RouteNameEval::class);
@@ -165,7 +207,7 @@ final class ActivityContextAdapterTest extends TestCase
             ->method('setNotes')
             ->with('existing note + auto notes');
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         // Was method()->with() only. expects(once()) makes it a real expectation.
         $result = $this->createMock(RouteNameEvalResult::class);
@@ -190,7 +232,7 @@ final class ActivityContextAdapterTest extends TestCase
     public function testIsPossibleDuplicateQueriesTrainingRepository(): void
     {
         $activity = new Training()->setTime(1700000000);
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         $trainingRepository = $this->createMock(TrainingRepository::class);
         $trainingRepository->expects($this->once())
@@ -206,7 +248,7 @@ final class ActivityContextAdapterTest extends TestCase
     public function testIsPossibleDuplicateReturnsFalseWhenRepositoryReportsNoMatch(): void
     {
         $activity = new Training()->setTime(1700000000);
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         // Was method()->with() only. expects(once()) makes it a real expectation.
         $trainingRepository = $this->createMock(TrainingRepository::class);
@@ -225,7 +267,7 @@ final class ActivityContextAdapterTest extends TestCase
         $activity = new Training()->setTime(1700000123);
         $this->assertNull($activity->getActivityId());
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         $trainingRepository = $this->createMock(TrainingRepository::class);
         $trainingRepository->expects($this->once())
@@ -245,7 +287,7 @@ final class ActivityContextAdapterTest extends TestCase
             ->setTime(1700000123)
             ->setActivityId(42);
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, translator: new FakeTranslator());
 
         $trainingRepository = $this->createStub(TrainingRepository::class);
         $trainingRepository->method('isPossibleDuplicate')
