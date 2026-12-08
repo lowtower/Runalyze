@@ -23,13 +23,13 @@ class Loop extends \Runalyze\Model\Loop
     #[\Override]
     protected ?Loopable $Object = null;
 
-    private readonly TranslatorInterface $translator;
+    private readonly ?TranslatorInterface $translator;
 
     public function __construct(
         ?Entity $object,
         ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->translator = $translator;
         parent::__construct($object);
     }
 
@@ -54,7 +54,7 @@ class Loop extends \Runalyze\Model\Loop
      */
     public function nextDistance(): bool
     {
-        if (Configuration::General($this->translator)->distanceUnitSystem()->isImperial()) {
+        if (Configuration::General($this->translator ?? TranslatorRegistry::translator())->distanceUnitSystem()->isImperial()) {
             return $this->nextMile();
         }
 
