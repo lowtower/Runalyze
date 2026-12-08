@@ -179,12 +179,18 @@ final class CategoryTest extends TestCase
         try {
             $this->expectOutputString('<template data-runalyze-command="change-data-browser-range" data-runalyze-range="month"></template><template data-runalyze-command="change-data-browser-range" data-runalyze-range="week"></template>');
 
-            $category->setValues(['DB_DISPLAY_MODE' => 'month']);
+            $category->setValues([
+                'DB_DISPLAY_MODE' => 'month',
+            ]);
             $category->showNewTimerangeInDB();
-            $category->setValues(['DB_DISPLAY_MODE' => 'week']);
+            $category->setValues([
+                'DB_DISPLAY_MODE' => 'week',
+            ]);
             $category->showNewTimerangeInDB();
         } finally {
-            $category->setValues(['DB_DISPLAY_MODE' => $previous]);
+            $category->setValues([
+                'DB_DISPLAY_MODE' => $previous,
+            ]);
         }
     }
 
@@ -194,12 +200,16 @@ final class CategoryTest extends TestCase
         $previous = basename($category->backgroundImage());
 
         try {
-            $category->setValues(['DESIGN_BG_FILE' => 'A & "B".png']);
+            $category->setValues([
+                'DESIGN_BG_FILE' => 'A & "B".png',
+            ]);
             $this->expectOutputString('<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/A &amp; &quot;B&quot;.png"></template>');
 
             $category->setBackgroundImageToBody();
         } finally {
-            $category->setValues(['DESIGN_BG_FILE' => $previous]);
+            $category->setValues([
+                'DESIGN_BG_FILE' => $previous,
+            ]);
         }
     }
 
