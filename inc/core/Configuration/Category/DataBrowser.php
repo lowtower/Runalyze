@@ -133,8 +133,8 @@ class DataBrowser extends \Runalyze\Configuration\Category
     {
         $mode = \Runalyze\Configuration::DataBrowser()->mode();
 
-        $rel = $mode->showMonth() ? 'month-link' : 'week-link';
+        $range = $mode->showMonth() ? 'month' : 'week';
 
-        echo Ajax::wrapJSasFunction('$("#data-browser .panel-heading a[rel=\'' . $rel . '\']").click();');
+        echo '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="' . $range . '"></template>';
     }
 }

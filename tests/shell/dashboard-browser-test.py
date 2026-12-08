@@ -894,6 +894,39 @@ try {
         equal(target.text(), 'Current');
 
         calls.length = 0;
+        const rangeLinks = $('<div class="panel-heading"><a class="ajax" rel="week-link" href="/fixture/week" target="data-browser-inner">Week</a><a class="ajax" rel="month-link" href="/fixture/month" target="data-browser-inner">Month</a></div>').prependTo('#data-browser');
+        const rangeMarker = range => '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="' + range + '"></template>';
+        const backgroundMarker = '<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/A &amp; &quot;B&quot;.png"></template>';
+        const beforeRange = requests.length;
+        target.loadDiv('/fixture/preferences', {mode: 'month'}, {success: complete});
+        resolve(requests.at(-1), rangeMarker('month') + marker + backgroundMarker);
+        equal(requests.length, beforeRange + 2);
+        equal(requests.at(-1).settings.url, '/fixture/month');
+        equal(calls.join(','), 'load,command,complete');
+        equal(document.body.style.backgroundImage.includes('assets/v2.x/img/backgrounds/A%20%26%20%22B%22.png'), true);
+        resolve(requests.at(-1), '<p>Month</p>');
+        equal($('#data-browser-inner').text(), 'Month');
+
+        calls.length = 0;
+        target.loadDiv('/fixture/preferences', {mode: 'week'}, {success: complete});
+        resolve(requests.at(-1), rangeMarker('week'));
+        equal(requests.at(-1).settings.url, '/fixture/week');
+        resolve(requests.at(-1), '<p>Week</p>');
+        equal($('#data-browser-inner').text(), 'Week');
+
+        const currentBackground = document.body.style.backgroundImage;
+        const beforeInvalid = requests.length;
+        target.html(rangeMarker('invalid') + '<template data-runalyze-command="set-background-image" data-runalyze-background="https://example.invalid/image.png"></template>' +
+            '<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/../image.png"></template>');
+        Runalyze.reinit();
+        Runalyze.reinit();
+        equal(requests.length, beforeInvalid);
+        equal(document.body.style.backgroundImage, currentBackground);
+        equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
+        rangeLinks.remove();
+        document.body.style.backgroundImage = '';
+
+        calls.length = 0;
         const overlay = Runalyze.Overlay;
         overlay.load('/fixture/settings', {size: 'big', success: complete});
         overlay.toggleFullscreen();

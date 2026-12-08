@@ -6,6 +6,7 @@ namespace Runalyze\Configuration;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Configuration as LegacyConfiguration;
 use Runalyze\Parameter;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
@@ -168,6 +169,38 @@ final class CategoryTest extends TestCase
 
         $this->assertSame(42, $this->object->test());
         $this->assertSame('foobar', $this->object->Second()->value());
+    }
+
+    public function testDataBrowserRangeChangeEmitsDeclarativeCommands(): void
+    {
+        $category = LegacyConfiguration::DataBrowser();
+        $previous = $category->mode()->value();
+
+        try {
+            $this->expectOutputString('<template data-runalyze-command="change-data-browser-range" data-runalyze-range="month"></template><template data-runalyze-command="change-data-browser-range" data-runalyze-range="week"></template>');
+
+            $category->setValues(['DB_DISPLAY_MODE' => 'month']);
+            $category->showNewTimerangeInDB();
+            $category->setValues(['DB_DISPLAY_MODE' => 'week']);
+            $category->showNewTimerangeInDB();
+        } finally {
+            $category->setValues(['DB_DISPLAY_MODE' => $previous]);
+        }
+    }
+
+    public function testBackgroundImageChangeEscapesTheDeclarativePath(): void
+    {
+        $category = LegacyConfiguration::Design();
+        $previous = basename($category->backgroundImage());
+
+        try {
+            $category->setValues(['DESIGN_BG_FILE' => 'A & "B".png']);
+            $this->expectOutputString('<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/A &amp; &quot;B&quot;.png"></template>');
+
+            $category->setBackgroundImageToBody();
+        } finally {
+            $category->setValues(['DESIGN_BG_FILE' => $previous]);
+        }
     }
 
     public function testUpdateFromPostFallsBackToEmptyStringWhenOnlySentMarkerIsPresent(): void
