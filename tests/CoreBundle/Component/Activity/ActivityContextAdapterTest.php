@@ -79,8 +79,11 @@ final class ActivityContextAdapterTest extends TestCase
         $weatherForecast = $this->createMock(WeatherForecast::class);
         $weatherForecast->expects($this->once())
             ->method('loadForecast')
-            ->with($this->callback(static fn (Location $location): bool => $location->getTimestamp() === 1700000900 && $location->getLocationName() === 'Wolfsburg'))
-            ->willReturn(null);
+            ->willReturnCallback(function (Location $location): null {
+                $this->assertSame(1700000900, $location->getTimestamp());
+                $this->assertSame('Wolfsburg', $location->getLocationName());
+                return null;
+            });
 
         $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
         $originalTranslator = $property->getValue();
