@@ -14,7 +14,7 @@ final class Map
     private array $routes = [];
 
     /**
-     * @var array{lat.min: float, lng.min: float, lat.max: float, lng.max: float}|array{}
+     * @var array{'lat.min': float, 'lng.min': float, 'lat.max': float, 'lng.max': float}|array{}
      */
     private array $bounds = [];
 
@@ -35,7 +35,7 @@ final class Map
     }
 
     /**
-     * @param array{lat.min: float, lng.min: float, lat.max: float, lng.max: float}|array{} $bounds
+     * @param array{'lat.min': float, 'lng.min': float, 'lat.max': float, 'lng.max': float}|array{} $bounds
      */
     public function setBounds(array $bounds): void
     {
