@@ -30,8 +30,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class LocalTime extends DateTime
 {
-    private readonly ?TranslatorInterface $translator;
-
     /**
      * Construct local time
      *
@@ -42,9 +40,8 @@ class LocalTime extends DateTime
      */
     public function __construct(
         ?int $timestampInNoTimezone = null,
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator;
         if ($timestampInNoTimezone === null) {
             parent::__construct('', new DateTimeZone('UTC'));
         } else {

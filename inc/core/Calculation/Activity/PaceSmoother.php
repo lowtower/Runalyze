@@ -37,17 +37,14 @@ class PaceSmoother
 
     protected int|float $StepSize = 1;
 
-    private readonly ?TranslatorInterface $translator;
-
     /**
      * Smoother
      */
     public function __construct(
         protected Trackdata\Entity $Trackdata,
         protected bool $KeepArraySize = false,
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator;
         $this->Loop = new Trackdata\Loop($this->Trackdata, $this->translator);
     }
 
