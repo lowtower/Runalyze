@@ -1105,10 +1105,22 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Limit 500.', $window->filter('.panel-content .info')->text());
         $this->assertSame(['2', $running->getName(), '2025'], $window->filter('.panel-menu li.active')->each(static fn ($item): string => $item->text()));
         $html = (string) $this->Client->getResponse()->getContent();
-        preg_match_all('/RunalyzeLeaflet\.Routes\.addRoute\((\d+),/', $html, $ids);
-        $this->assertSame([(string) $activities[1]->getId(), (string) $activities[0]->getId()], $ids[1]);
-        $this->assertSame(1, preg_match('/\.fitBounds\((\[.*?\])\);/', $html, $bounds));
-        [[, $west], [, $east]] = json_decode($bounds[1], true, flags: JSON_THROW_ON_ERROR);
+        $map = json_decode((string) $window->filter('#map-routenet')->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([$activities[1]->getId(), $activities[0]->getId()], array_column($map['routes'], 'id'));
+        $this->assertSame($activities[1]->getId(), $map['activeRoute']);
+        $this->assertTrue($map['boundsBeforeRoutes']);
+        $this->assertFalse($map['resizeIframe']);
+        [[, $west], [, $east]] = $map['bounds'];
+        foreach ($map['routes'] as $mapRoute) {
+            $this->assertFalse($mapRoute['routeOptions']['autofit']);
+            $this->assertSame('#FF5500', $mapRoute['routeOptions']['options']['color']);
+            $this->assertStringContainsString('Hill &lt;trail&gt;', $mapRoute['routeOptions']['tooltip']);
+            $this->assertStringNotContainsString('<trail>', $mapRoute['routeOptions']['tooltip']);
+            $this->assertSame(4, array_sum(array_map(count(...), $mapRoute['segments'])));
+        }
+
+        $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', $html);
+        $this->assertStringNotContainsString('RunalyzeLeaflet.map().fitBounds(', $html);
         $this->assertGreaterThan($west, $east);
         $this->assertStringContainsString('Hill', $html);
         $this->assertStringNotContainsString('<trail>', $html);
@@ -1117,6 +1129,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $direct = $this->Client->request('GET', $url . '?y=-1&posint=999');
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $direct->filter('html #map-routenet'));
+        $directMap = json_decode((string) $direct->filter('#map-routenet')->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([$activities[3]->getId(), $activities[1]->getId(), $activities[0]->getId(), $activities[2]->getId()], array_column($directMap['routes'], 'id'));
         $this->assertStringContainsString('Limit 1250.', $direct->filter('.panel-content .info')->text());
         $this->assertStringContainsString('Last year', (string) $this->Client->getResponse()->getContent());
         $this->assertStringContainsString('Bike course', (string) $this->Client->getResponse()->getContent());

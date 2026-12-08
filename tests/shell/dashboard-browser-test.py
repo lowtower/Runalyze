@@ -213,6 +213,37 @@ try {
         } finally {
             replacement.remove();
         }
+
+        const networkConfiguration = {
+            layer: 'OpenStreetMap', scroll: false,
+            bounds: [[49.9, 7.9], [50.2, 8.2]], boundsBeforeRoutes: true,
+            routes: [42, 41].map(id => ({
+                id, segments: [[[50, 8], [50.01, 8.01]]],
+                routeOptions: {autofit: false, options: {color: '#FF5500'}, tooltip: '<strong>Course</strong>'}
+            })),
+            activeRoute: 42
+        };
+        secondMap.attr('data-runalyze-map', JSON.stringify(networkConfiguration));
+        const originalFitTo = leaflet.Routes.fitTo;
+        let routeFits = 0;
+        leaflet.Routes.fitTo = function (...args) {
+            routeFits++;
+            return originalFitTo.apply(this, args);
+        };
+        try {
+            Runalyze.reinit();
+            const network = leaflet.map();
+            equal(network.getContainer(), secondMap[0]);
+            equal(network.getBounds().contains(L.latLng(49.9, 7.9)), true);
+            equal(network.getBounds().contains(L.latLng(50.2, 8.2)), true);
+            equal(network.scrollWheelZoom.enabled(), false);
+            equal(leaflet.Routes.routeid, 42);
+            equal(routeFits, 0);
+            Runalyze.reinit();
+            equal(leaflet.map(), network);
+        } finally {
+            leaflet.Routes.fitTo = originalFitTo;
+        }
     } finally {
         leaflet.getNewLayers = originalLayers;
         Runalyze.Config.setLeafletLayer = originalSetLeafletLayer;
