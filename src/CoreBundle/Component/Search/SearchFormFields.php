@@ -9,7 +9,6 @@ use Runalyze\Data\Weather\Humidity;
 use Runalyze\Data\Weather\Pressure;
 use Runalyze\Data\Weather\WindSpeed;
 use Runalyze\Dataset\Keys;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -20,8 +19,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SearchFormFields
 {
-    private readonly TranslatorInterface $translator;
-
     /**
      * @param array<string, array<int, string>> $options
      * @param array<string, mixed> $filters
@@ -30,10 +27,8 @@ class SearchFormFields
         private readonly RunalyzeConfigurationList $configuration,
         private readonly array $options,
         private readonly array $filters,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @return array<int, array<string, mixed>>
