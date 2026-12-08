@@ -39,11 +39,11 @@
                 {{ boxedValue(context.activity.elapsedTime > 0 ? context.activity.elapsedTime|duration : '-', '', "Elapsed time"|trans, '20%') }}
                 {{ boxedValueFor(pace(context.activity.distance > 0 ? context.activity.s / context.activity.distance : 0, units.paceUnit(context.sport)), "Pace"|trans, '20%') }}
                 {{ boxedValueFor(vo2max_object, "VO<sub>2</sub>max", '20%', vo2max_object.zero ? '' : vo2max_object.iconClass) }}
-                {{ boxedValueFor(elevation(context.activity.elevation, units.elevationUnit), "Elevation"|trans, '20%') }}
-                {{ boxedValueFor(heartRate(context.activity.pulseAvg, units.heartRateUnit), "avg."|trans ~ " " ~ "Heart rate"|trans, '20%') }}
-                {{ boxedValueFor(heartRate(context.activity.pulseMax, units.heartRateUnit), "max."|trans ~ " " ~ "Heart rate"|trans, '20%') }}
-                {{ boxedValueFor(energy(context.activity.kcal, units.energyUnit), "Energy"|trans, '20%') }}
-                {{ boxedValue(context.activity.trimp, '', "TRIMP"|trans, '20%') }}
+                {{ boxedValueFor(elevation(context.activity.elevation ?? 0, units.elevationUnit), "Elevation"|trans, '20%') }}
+                {{ boxedValueFor(heartRate(context.activity.pulseAvg ?? 0, units.heartRateUnit), "avg."|trans ~ " " ~ "Heart rate"|trans, '20%') }}
+                {{ boxedValueFor(heartRate(context.activity.pulseMax ?? 0, units.heartRateUnit), "max."|trans ~ " " ~ "Heart rate"|trans, '20%') }}
+                {{ boxedValueFor(energy(context.activity.kcal ?? 0, units.energyUnit), "Energy"|trans, '20%') }}
+                {{ boxedValue(context.activity.trimp ?? '-', '', "TRIMP"|trans, '20%') }}
             </div>
         </div>
 

@@ -261,6 +261,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
             $this->assertStatusCode(200, $this->Client);
+            $overview = $crawler->filter('#training-overview .boxed-value-outer');
+            $this->assertCount(10, $overview);
+            foreach ([5, 6, 7, 9] as $index) {
+                $this->assertStringStartsWith('-', $overview->eq($index)->filter('.boxed-value')->text());
+            }
+
             $map = $crawler->filter('[data-runalyze-map]');
             $this->assertCount($visible ? 1 : 0, $map);
             $this->assertCount($visible ? 1 : 0, $crawler->filter('#training-map'));
