@@ -34,16 +34,13 @@ class PaceCalculator
      */
     protected $Pace = [];
 
-    private readonly ?TranslatorInterface $translator;
-
     /**
      * Calculate pace array
      */
     public function __construct(
         Trackdata\Entity $trackdata,
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator;
         if ($trackdata->has(Trackdata\Entity::TIME) && $trackdata->has(Trackdata\Entity::DISTANCE)) {
             $this->Smoother = new PaceSmoother($trackdata, true, $this->translator);
         }

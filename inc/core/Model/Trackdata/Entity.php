@@ -191,16 +191,13 @@ class Entity extends Model\Entity implements Model\Loopable, Model\Common\WithNu
         $this->cloneInternalObjects();
     }
 
-    private readonly ?TranslatorInterface $translator;
-
     /**
      * Construct
      */
     public function __construct(
         array $data = [],
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator;
         parent::__construct($data);
 
         $this->calculatePaceArray();
