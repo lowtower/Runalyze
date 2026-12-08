@@ -715,6 +715,7 @@ ANIMATION_CHECKS = """
     };
     const requests = [];
     const originalAjax = $.ajax;
+    const originalRequestAnimationFrame = window.requestAnimationFrame;
     const marker = '<template data-runalyze-command="refresh-activity-overlay" ' +
         'data-runalyze-edit-url="/fixture/edit/42" data-runalyze-elevation-url="/fixture/elevation/42"></template>';
     const edit = '<form id="activity"><div id="gps-results">Elevation</div></form>';
@@ -738,6 +739,9 @@ ANIMATION_CHECKS = """
         Runalyze.init();
         equal($.fx.off === true, false);
         if (Runalyze.Options.fadeSpeed() <= 0) throw new Error('Expected nonzero production fade speed');
+        // Headless virtual time advances timers but may not deliver compositor frames.
+        // Use jQuery's built-in timer scheduler without disabling animations.
+        window.requestAnimationFrame = undefined;
         const overlay = Runalyze.Overlay;
         $.ajax = settings => {
             const response = $.Deferred();
@@ -745,11 +749,17 @@ ANIMATION_CHECKS = """
             return response.promise();
         };
 
+        result.textContent = 'waiting for initial opening animation';
+        const openingStarted = performance.now();
         overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
         resolve(requests.at(-1), edit);
         equal($('#ajax').is(':animated'), true);
         await settle();
+        if (performance.now() - openingStarted < Runalyze.Options.fadeSpeed() - 20) {
+            throw new Error('Opening animation finished before its configured duration');
+        }
         visible();
+        result.textContent = 'checking close during correction';
 
         $('#gps-results').loadDiv('/fixture/correction');
         const closingCorrection = requests.at(-1);
@@ -763,6 +773,7 @@ ANIMATION_CHECKS = """
         equal($('#gps-results template').length, 0);
         await settle();
         closed();
+        result.textContent = 'checking reopen during close animation';
 
         overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
         resolve(requests.at(-1), edit);
@@ -786,6 +797,7 @@ ANIMATION_CHECKS = """
         equal($('#ajax-navigation').length, 1);
         equal($('#replacement').text(), 'Other window');
         equal($('#ajax').hasClass(Runalyze.Options.loadingClass()), false);
+        result.textContent = 'checking detached correction response';
 
         overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
         resolve(requests.at(-1), edit);
@@ -811,6 +823,7 @@ ANIMATION_CHECKS = """
         result.textContent = error.stack || String(error);
     } finally {
         $.ajax = originalAjax;
+        window.requestAnimationFrame = originalRequestAnimationFrame;
     }
 })();
 """
@@ -840,7 +853,7 @@ def run(browser, mode, *, animation=False):
         completed = subprocess.run(
             [browser, "--headless", "--disable-gpu", "--no-sandbox",
              "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
-             *(["--virtual-time-budget=5000", "--run-all-compositor-stages-before-draw"] if animation else []),
+             *(["--virtual-time-budget=5000"] if animation else []),
              "--dump-dom", page.as_uri()],
             capture_output=True, text=True, timeout=60, check=True,
         )
