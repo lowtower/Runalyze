@@ -16,13 +16,14 @@ use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer500y;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
 use Runalyze\Metrics\Weight\Unit\Kilogram;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class UnitSystemTest extends \PHPUnit\Framework\TestCase
 {
     public function testDefaultUnits(): void
     {
-        $unitSystem = new UnitSystem(new RunalyzeConfigurationList());
+        $unitSystem = new UnitSystem(new RunalyzeConfigurationList(new FakeTranslator()));
 
         $this->assertInstanceOf(Kilometer::class, $unitSystem->getDistanceUnit());
         $this->assertInstanceOf(Kilocalories::class, $unitSystem->getEnergyUnit());
@@ -34,7 +35,7 @@ final class UnitSystemTest extends \PHPUnit\Framework\TestCase
 
     public function testThatPaceUnitCanBeSet(): void
     {
-        $unitSystem = new UnitSystem(new RunalyzeConfigurationList());
+        $unitSystem = new UnitSystem(new RunalyzeConfigurationList(new FakeTranslator()));
         $unitSystem->setPaceUnit(new SecondsPer500y());
 
         $this->assertInstanceOf(SecondsPer500y::class, $unitSystem->getPaceUnit());
@@ -45,7 +46,7 @@ final class UnitSystemTest extends \PHPUnit\Framework\TestCase
         $sport = new Sport();
         $sport->setSpeed(PaceEnum::SECONDS_PER_MILE);
 
-        $unitSystem = new UnitSystem(new RunalyzeConfigurationList());
+        $unitSystem = new UnitSystem(new RunalyzeConfigurationList(new FakeTranslator()));
         $unitSystem->setPaceUnitFromSport($sport);
 
         $this->assertInstanceOf(SecondsPerMile::class, $unitSystem->getPaceUnit());

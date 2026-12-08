@@ -19,6 +19,7 @@ use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePanelPresenter;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrainingLoadCalculator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrimpDataProvider;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 
 #[Group('plugin')]
@@ -256,14 +257,14 @@ final class RechenspielePanelPresenterTest extends TestCase
         $clock->method('now')->willReturn(new DateTimeImmutable('2026-11-19 12:00:00 UTC'));
 
         $manager = $this->createStub(ConfigurationManager::class);
-        $manager->method('getList')->willReturn(new RunalyzeConfigurationList($configurationOptions));
+        $manager->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), $configurationOptions));
 
         $storage ??= $this->createStub(PluginConfigurationStorageInterface::class);
         $storage->method('loadForPlugins')->willReturn([
             5 => $pluginOptions,
         ]);
 
-        return new RechenspielePanelPresenter(new RechenspieleTrimpDataProvider($repository, $clock), new RechenspieleTrainingLoadCalculator(), $manager, $storage, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
+        return new RechenspielePanelPresenter(new RechenspieleTrimpDataProvider($repository, $clock), new RechenspieleTrainingLoadCalculator(), $manager, $storage, $clock, new FakeTranslator());
     }
 
     private function account(int $id): Account

@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
@@ -67,6 +68,34 @@ final class ConfigurationManagerTest extends TestCase
         $list = $manager->getList();
 
         $this->assertEquals('metric', $list->get('general.DISTANCE_UNIT_SYSTEM'));
+    }
+
+    public function testConfigurationAccessWithoutRegisteredTranslator(): void
+    {
+        $account = new Account();
+        $this->setAccountId($account, 5);
+
+        $repository = $this->getConfRepositoryMockExpectingCalls([], 1);
+        $tokenStorage = $this->createLoggedInTokenStorage($account);
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $manager = new ConfigurationManager($repository, $tokenStorage, new FakeTranslator());
+            $list = $manager->getList();
+
+            $this->assertSame('metric', $list->get('general.DISTANCE_UNIT_SYSTEM'));
+            $this->assertSame($list, $manager->getList($account));
+
+            $tokenStorage->setToken(null);
+            $guestList = $manager->getList();
+            $this->assertNotSame($list, $guestList);
+            $this->assertSame('metric', $guestList->get('general.DISTANCE_UNIT_SYSTEM'));
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testGetListForOwnAccountCachesResultAcrossCallsIncludingNullAccount(): void

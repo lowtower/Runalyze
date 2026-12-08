@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\VariablesContainerTrait;
 use Runalyze\Configuration\Category as LegacyCategory;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -16,16 +15,13 @@ abstract class AbstractCategory
 {
     use VariablesContainerTrait;
 
-    private readonly TranslatorInterface $translator;
-
     /**
      * @param array<string, mixed> $variables
      */
     public function __construct(
-        array $variables = [],
-        ?TranslatorInterface $translator = null
+        protected readonly TranslatorInterface $translator,
+        array $variables = []
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->Variables = array_merge(
             $this->getDefaultVariables(),
             $variables
