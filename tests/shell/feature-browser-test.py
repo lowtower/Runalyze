@@ -168,6 +168,50 @@ try {
     lapsFixture.remove();
     unrelatedLaps.remove();
 
+    const prognosisMarkup = model => '<form data-runalyze-prognosis-form>' +
+        '<select name="model">' + ['vo2max', 'robert-bock', 'herbert-steffny', 'david-cameron'].map(option =>
+            '<option value="' + option + '"' + (option === model ? ' selected' : '') + '>' + option + '</option>'
+        ).join('') + '</select>' +
+        '<div class="hide-on-model-change only-vo2max"><input name="vo2max" value="50"></div>' +
+        '<div class="hide-on-model-change only-robert-bock only-herbert-steffny only-david-cameron"><input name="best-result-km" value="5"></div>' +
+        '<div class="hide-on-model-change only-robert-bock"><input name="second-best-result-km" value="10"></div>' +
+        '<div><input name="distances" value="5, 10"></div></form>';
+    const prognosisFixture = $('<div>').appendTo('#container').html(prognosisMarkup('vo2max'));
+    const otherPrognosis = $('<div>').appendTo('#container').html(prognosisMarkup('robert-bock'));
+    const unrelatedModel = $('<div class="hide-on-model-change only-vo2max">Unrelated</div>').appendTo('#container');
+    const assertPrognosis = (fixture, expected) => {
+        const fields = ['vo2max', 'best-result-km', 'second-best-result-km', 'distances'];
+        equal(fields.map(name => fixture.find('[name="' + name + '"]').is(':visible')).join(','), expected.join(','));
+    };
+    initialize();
+    assertPrognosis(prognosisFixture, [true, false, false, true]);
+    assertPrognosis(otherPrognosis, [false, true, true, true]);
+    const originalValues = JSON.stringify(prognosisFixture.find('input').serializeArray());
+    for (const [model, expected] of [
+        ['robert-bock', [false, true, true, true]],
+        ['herbert-steffny', [false, true, false, true]],
+        ['david-cameron', [false, true, false, true]],
+        ['vo2max', [true, false, false, true]]
+    ]) {
+        prognosisFixture.find('select').val(model).trigger('change');
+        assertPrognosis(prognosisFixture, expected);
+        equal(JSON.stringify(prognosisFixture.find('input').serializeArray()), originalValues);
+        assertPrognosis(otherPrognosis, [false, true, true, true]);
+    }
+    initialize();
+    initialize();
+    prognosisFixture.find('select').val('robert-bock').trigger('change');
+    assertPrognosis(prognosisFixture, [false, true, true, true]);
+    prognosisFixture.html(prognosisMarkup('david-cameron'));
+    initialize();
+    assertPrognosis(prognosisFixture, [false, true, false, true]);
+    prognosisFixture.find('select').val('vo2max').trigger('change');
+    assertPrognosis(prognosisFixture, [true, false, false, true]);
+    equal(unrelatedModel.is(':visible'), true);
+    prognosisFixture.remove();
+    otherPrognosis.remove();
+    unrelatedModel.remove();
+
     equal(visible('#privacy-link'), false);
     equal($('#privacy-details').hasClass('disabled'), true);
     $('#privacy-active').prop('checked', true).trigger('change');
