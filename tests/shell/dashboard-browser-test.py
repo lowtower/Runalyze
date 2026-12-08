@@ -828,7 +828,96 @@ ANIMATION_CHECKS = """
 })();
 """
 
-def run(browser, mode, *, animation=False):
+
+RESPONSE_CHECKS = """
+try {
+    const $ = window.jQuery;
+    $.fx.off = true;
+    const equal = (actual, expected) => {
+        if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+    };
+    const requests = [];
+    const calls = [];
+    const originalAjax = $.ajax;
+    const originalReload = Runalyze.DataBrowser.reload;
+    const originalTrainingReload = Runalyze.Training.reload;
+    const marker = '<template data-runalyze-command="reload-data-browser"></template>';
+    const excluded = '<template data-runalyze-command="reload-training"></template>';
+    const complete = () => calls.push('complete');
+    const resolve = (request, html) => request.response.resolve(html, 'success', {});
+    Runalyze.init();
+    Runalyze.addInitHook('fixture-response-init', () => calls.push('init'));
+    Runalyze.addLoadHook('fixture-response-load', () => calls.push('load'));
+    $.ajax = settings => {
+        const response = $.Deferred();
+        requests.push({settings, response});
+        return response.promise();
+    };
+    Runalyze.DataBrowser.reload = () => {
+        equal(document.querySelectorAll('template[data-runalyze-command="reload-data-browser"]').length, 0);
+        calls.push('command');
+    };
+    Runalyze.Training.reload = () => calls.push('excluded');
+    try {
+        const target = $('<div id="response-fixture">').appendTo('#container');
+
+        target.loadDiv('/fixture/post', {value: '1'}, {success: complete});
+        equal(requests.at(-1).settings.type, 'POST');
+        resolve(requests.at(-1), '<p>Saved</p>' + marker);
+        equal(target.text(), 'Saved');
+        equal(calls.join(','), 'load,command,complete');
+        Runalyze.reinit();
+        equal(calls.join(','), 'load,command,complete,load');
+
+        calls.length = 0;
+        target.loadDiv('/fixture/get .selected', null, {success: complete});
+        equal(requests.at(-1).settings.type, 'GET');
+        resolve(requests.at(-1), '<section class="selected">Selected' + marker + '</section>' + excluded);
+        equal(target.text(), 'Selected');
+        equal(calls.join(','), 'load,command,complete');
+
+        calls.length = 0;
+        target.loadDiv('/fixture/stale', null, {latestOnly: true, success: complete});
+        const stale = requests.at(-1);
+        target.loadDiv('/fixture/current .selected', null, {latestOnly: true, success: complete});
+        resolve(stale, marker + excluded);
+        equal(calls.length, 0);
+        resolve(requests.at(-1), '<section class="selected">Current' + marker + '</section>' + excluded);
+        equal(target.text(), 'Current');
+        equal(calls.join(','), 'load,command,complete');
+
+        calls.length = 0;
+        target.loadDiv('/fixture/invalidated', null, {latestOnly: true, success: complete});
+        target.invalidateLoadDiv();
+        resolve(requests.at(-1), marker + excluded);
+        equal(calls.length, 0);
+        equal(target.text(), 'Current');
+
+        calls.length = 0;
+        Runalyze.reloadContent();
+        const oldDashboard = requests.at(-1);
+        Runalyze.reloadContent();
+        resolve(oldDashboard, '<div id="container">' + marker + excluded + '</div>');
+        equal(calls.length, 0);
+        resolve(requests.at(-1), '<div id="container"><p id="reloaded-dashboard">Reloaded</p>' + marker + '</div>' + excluded);
+        equal($('#reloaded-dashboard').text(), 'Reloaded');
+        equal(calls.join(','), 'init,load,command');
+        equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);
+        Runalyze.reinit();
+        equal(calls.join(','), 'init,load,command,load');
+        equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
+    } finally {
+        $.ajax = originalAjax;
+        Runalyze.DataBrowser.reload = originalReload;
+        Runalyze.Training.reload = originalTrainingReload;
+    }
+    document.getElementById('result').textContent = 'passed';
+} catch (error) {
+    document.getElementById('result').textContent = error.stack || String(error);
+}
+"""
+
+def run(browser, mode, *, animation=False, response_commands=False):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
     tags = ""
     if mode == "vite":
@@ -842,7 +931,7 @@ def run(browser, mode, *, animation=False):
         page = directory / "dashboard.html"
         stylesheet = (ROOT / "public/assets/css/runalyze-style.css").as_uri()
         styles = f'<link rel="stylesheet" href="{stylesheet}">' if animation else ""
-        checks = ANIMATION_CHECKS if animation else CHECKS
+        checks = ANIMATION_CHECKS if animation else RESPONSE_CHECKS if response_commands else CHECKS
         page.write_text(
             FIXTURE + styles + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
             + tags
@@ -858,7 +947,8 @@ def run(browser, mode, *, animation=False):
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + (" overlay animation" if animation else "") + "\n" + completed.stdout + "\n" + completed.stderr)
+            scenario = " overlay animation" if animation else " response commands" if response_commands else ""
+            raise AssertionError(mode + scenario + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
 def run_bootstrap(browser, mode, standalone):
@@ -1073,7 +1163,8 @@ if __name__ == "__main__":
     for mode in ("legacy", "vite"):
         run(sys.argv[1], mode)
         run(sys.argv[1], mode, animation=True)
+        run(sys.argv[1], mode, response_commands=True)
         run_bootstrap(sys.argv[1], mode, standalone=False)
         run_bootstrap(sys.argv[1], mode, standalone=True)
         run_iframe_resize(sys.argv[1], mode)
-    print("Dashboard, overlay animations and shared iframe resize passed in Chromium in both modes.")
+    print("Dashboard, response commands, overlay animations and shared iframe resize passed in Chromium in both modes.")
