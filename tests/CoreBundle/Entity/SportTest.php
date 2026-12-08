@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Profile\Sport\Generic;
+use Runalyze\Profile\Sport\Running;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class SportTest extends \PHPUnit\Framework\TestCase
@@ -39,6 +43,35 @@ final class SportTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($this->Sport->hasInternalSportId());
         $this->assertTrue($this->Sport->getInternalSport()->isCycling());
+    }
+
+    public function testAllSportProfilesCanBeConstructedWithoutRegisteredTranslator(): void
+    {
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            foreach (SportProfile::getEnum() as $id) {
+                $this->Sport->setInternalSportId($id);
+                $profile = $this->Sport->getInternalSport();
+
+                $this->assertSame($id, $profile->getInternalProfileEnum());
+                $this->assertSame($id === SportProfile::RUNNING, $profile->isRunning());
+                $this->assertSame(in_array($id, [SportProfile::CYCLING, SportProfile::E_MTB_MOUNTAIN], true), $profile->isCycling());
+                $this->assertSame($id === SportProfile::SWIMMING, $profile->isSwimming());
+            }
+
+            $this->assertSame('Running', new Running(new FakeTranslator())->getName());
+            $this->assertFalse(TranslatorRegistry::has());
+
+            $profile = new Running();
+            TranslatorRegistry::set(new FakeTranslator());
+
+            $this->assertSame('Running', $profile->getName());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testHeartRateZoneBoundsAreSortedAndCanBeCleared(): void

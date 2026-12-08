@@ -15,12 +15,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Generic extends AbstractSport
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(SportProfile::GENERIC);
     }
 
@@ -31,7 +28,7 @@ class Generic extends AbstractSport
 
     public function getName(): string
     {
-        return $this->translator->trans('Generic');
+        return ($this->translator ?? TranslatorRegistry::translator())->trans('Generic');
     }
 
     public function getCaloriesPerHour(): int
