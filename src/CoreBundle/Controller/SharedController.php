@@ -19,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Export\Share\Facebook;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Feed;
 use Runalyze\View\Leaflet\Activity;
@@ -37,8 +36,6 @@ class SharedController extends AbstractController
 {
     use AppServiceSubscriberTrait;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
         private TokenStorageInterface $tokenStorage,
@@ -50,10 +47,8 @@ class SharedController extends AbstractController
         private SharedAthleteRequest $sharedAthleteRequest,
         private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
         private AgeGradeLookup $ageGradeLookup,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     protected function getTrainingRepository(): TrainingRepository
     {
