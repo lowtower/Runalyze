@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\EventListener;
 
+use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Language;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,19 +15,23 @@ class LocaleListener implements EventSubscriberInterface
 {
     private const string SESSION_KEY = '_locale';
 
+    public function __construct(
+        private readonly SupportedLocales $supportedLocales
+    ) {}
+
     public function onKernelRequest(RequestEvent $event): void
     {
         $request = $event->getRequest();
 
-        $supportedLocales = array_keys(Language::availableLanguages());
-        $routeLocale = $this->supportedLocale($request->attributes->get(self::SESSION_KEY), $supportedLocales);
-        $sessionLocale = $this->supportedLocale($this->readLocaleOfPreviousSession($request), $supportedLocales);
-        $defaultLocale = $this->supportedLocale($request->getDefaultLocale(), $supportedLocales) ?? 'en';
+        $supportedLocales = $this->supportedLocales->getCodes();
+        $routeLocale = $this->supportedLocales->resolve($request->attributes->get(self::SESSION_KEY));
+        $sessionLocale = $this->supportedLocales->resolve($this->readLocaleOfPreviousSession($request));
+        $defaultLocale = $this->supportedLocales->resolve($request->getDefaultLocale()) ?? 'en';
 
         $locale = $routeLocale
             ?? $sessionLocale
-            ?? $this->supportedLocale($request->query->all()[Language::GET_KEY] ?? null, $supportedLocales)
-            ?? $this->supportedLocale($request->cookies->all()[Language::COOKIE_KEY] ?? null, $supportedLocales)
+            ?? $this->supportedLocales->resolve($request->query->all()[Language::GET_KEY] ?? null)
+            ?? $this->supportedLocales->resolve($request->cookies->all()[Language::COOKIE_KEY] ?? null)
             ?? $request->getPreferredLanguage(array_values(array_unique([$defaultLocale, ...$supportedLocales])))
             ?? $defaultLocale;
 
@@ -44,14 +49,6 @@ class LocaleListener implements EventSubscriberInterface
     private function mayWriteToSession(Request $request, ?string $routeLocale): bool
     {
         return $request->hasSession() && ($routeLocale !== null || $request->hasPreviousSession());
-    }
-
-    /**
-     * @param list<string> $supportedLocales
-     */
-    private function supportedLocale(mixed $locale, array $supportedLocales): ?string
-    {
-        return is_string($locale) && in_array($locale, $supportedLocales, true) ? $locale : null;
     }
 
     private function readLocaleOfPreviousSession(Request $request): ?string
