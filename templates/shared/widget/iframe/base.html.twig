@@ -52,23 +52,11 @@
             <h2>{% trans %}Course{% endtrans %}</h2>
         </div>
         <div class="training-row fullwidth" id="training-map">
-            {{ leaflet.mapForAthlete("map-" ~ activity.id, activity.account) }}
-
-            <script>
-                {{ route.js|raw }}
-                RunalyzeLeaflet.Routes.routeid="{{ route.id }}";
-
-                function resizeMap() {
-                    var $m = $(".map"), w = $(window).innerHeight(), d = $("body").outerHeight();
-                    $m.height(w - d + $m.height() - 20);
-                    RunalyzeLeaflet.Routes.fitTo("{{ route.id }}");
-                }
-
-                $(document).ready(function(){
-                    $(window).resize(function() { resizeMap(); });
-                    resizeMap();
-                });
-            </script>
+            {{ leaflet.mapForAthlete("map-" ~ activity.id, activity.account, {
+                routes: [route.data],
+                active_route: route.id,
+                resize_iframe: true
+            }) }}
         </div>
         {% endif %}
     </div>

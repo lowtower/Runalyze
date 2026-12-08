@@ -223,6 +223,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
         $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
         $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+        $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
         $this->assertSame(
             'http://localhost/athlete/' . $this->Account->getUsername(),
             $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
