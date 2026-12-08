@@ -22,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -102,8 +101,6 @@ class ActivityBulkImportCommand extends Command
      */
     private array $sportEquipment = [];
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         private readonly ParameterBagInterface $parameterBag,
         private readonly ManagerRegistry $doctrine,
@@ -114,11 +111,9 @@ class ActivityBulkImportCommand extends Command
         private readonly ActivityDataContainerToActivityContextConverter $activityDataContainerConverter,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
         private readonly ConfigurationManager $configurationManager,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
         parent::__construct();
-
-        $this->translator = $translator ?? TranslatorRegistry::translator();
     }
 
     protected function configure(): void

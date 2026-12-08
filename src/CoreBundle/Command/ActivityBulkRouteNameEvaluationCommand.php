@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -26,17 +25,14 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 {
     private bool $override = false;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         private readonly ManagerRegistry $doctrine,
         #[Autowire(param: 'app.osm_overpass_url')]
         private readonly string $osmOverpassUrl,
         private readonly TrainingRepository $trainingRepository,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct();
     }
 
