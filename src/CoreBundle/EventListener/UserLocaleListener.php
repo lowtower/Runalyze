@@ -53,6 +53,7 @@ class UserLocaleListener
         $request->getSession()->set(self::SESSION_KEY, $locale);
         $request->setLocale($locale);
         $request->attributes->set(self::SESSION_KEY, $locale);
+
         $this->localeSwitcher->setLocale($locale);
         Language::setLanguage($locale);
     }
