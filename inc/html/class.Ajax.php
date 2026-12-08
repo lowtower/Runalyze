@@ -27,53 +27,13 @@ class Ajax
     public static ?int $RELOAD_PLUGIN_ID = null;
 
     /**
-     * Enum: Reload flag - no reload
-     */
-    public static int $RELOAD_NONE = ReloadFlag::NONE;
-
-    /**
-     * Enum: Reload flag - reload databrowser
-     */
-    public static int $RELOAD_DATABROWSER = ReloadFlag::DATA_BROWSER;
-
-    /**
-     * Enum: Reload flag - reload training
-     */
-    public static int $RELOAD_TRAINING = ReloadFlag::TRAINING;
-
-    /**
-     * Enum: Reload flag - reload databrowser and training
-     */
-    public static int $RELOAD_DATABROWSER_AND_TRAINING = ReloadFlag::TRAINING_AND_DATA_BROWSER;
-
-    /**
-     * Enum: Reload flag - reload all plugins
-     */
-    public static int $RELOAD_PLUGINS = ReloadFlag::PLUGINS;
-
-    /**
-     * Enum: Reload flag - reload all elements with jQuery
-     */
-    public static int $RELOAD_ALL = ReloadFlag::ALL;
-
-    /**
-     * Enum: Reload flag - reload complete page
-     */
-    public static int $RELOAD_PAGE = ReloadFlag::PAGE;
-
-    /**
      * Current reload flag
      */
     private static int $currentReloadFlag = ReloadFlag::NONE;
 
     public static function setReloadFlag(int $Flag): void
     {
-        self::$currentReloadFlag = self::combineReloadFlags(self::$currentReloadFlag, $Flag);
-    }
-
-    public static function combineReloadFlags(int $current, int $new): int
-    {
-        return ReloadFlag::combine($current, $new);
+        self::$currentReloadFlag = ReloadFlag::combine(self::$currentReloadFlag, $Flag);
     }
 
     /**
@@ -86,17 +46,7 @@ class Ajax
 
     public static function getReloadCommand(): string
     {
-        $flag = match (self::$currentReloadFlag) {
-            self::$RELOAD_DATABROWSER => ReloadFlag::DATA_BROWSER,
-            self::$RELOAD_TRAINING => ReloadFlag::TRAINING,
-            self::$RELOAD_DATABROWSER_AND_TRAINING => ReloadFlag::TRAINING_AND_DATA_BROWSER,
-            self::$RELOAD_PLUGINS => ReloadFlag::PLUGINS,
-            self::$RELOAD_ALL => ReloadFlag::ALL,
-            self::$RELOAD_PAGE => ReloadFlag::PAGE,
-            default => ReloadFlag::NONE,
-        };
-
-        return ReloadCommand::render($flag, self::$RELOAD_PLUGIN_ID);
+        return ReloadCommand::render(self::$currentReloadFlag, self::$RELOAD_PLUGIN_ID);
     }
 
     /**

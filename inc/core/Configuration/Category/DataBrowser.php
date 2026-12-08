@@ -7,7 +7,7 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Ajax;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\Application\DataBrowserMode;
 use Runalyze\Parameter\Boolean;
@@ -84,13 +84,13 @@ class DataBrowser extends \Runalyze\Configuration\Category
     protected function registerOnchangeEvents()
     {
         $this->handle('DB_SHOW_DATASET_LABELS')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_DATABROWSER);
+            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
         $this->handle('DB_SHOW_CREATELINK_FOR_DAYS')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_DATABROWSER);
+            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
         $this->handle('DB_SHOW_ACTIVE_DAYS_ONLY')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_DATABROWSER);
+            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
         $this->handle('DB_REVERSE_MODE')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_DATABROWSER);
+            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
 
         $this->handle('DB_DISPLAY_MODE')
             ->registerOnchangeEvent(self::class . '::showNewTimerangeInDB');

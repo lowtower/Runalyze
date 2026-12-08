@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterfac
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -68,7 +69,7 @@ class PluginController extends AbstractPluginsAwareController
                     }
                 }
 
-                Ajax::setReloadFlag(Ajax::$RELOAD_ALL);
+                Ajax::setReloadFlag(ReloadFlag::ALL);
                 echo Ajax::getReloadCommand();
             } else {
                 echo HTML::error(__('There was a problem, the plugin could not be installed.'));
@@ -160,7 +161,7 @@ class PluginController extends AbstractPluginsAwareController
 
                     if ($reloadRequired) {
                         Ajax::setPluginIDtoReload((int) $id);
-                        Ajax::setReloadFlag(Ajax::$RELOAD_PLUGINS);
+                        Ajax::setReloadFlag(ReloadFlag::PLUGINS);
                         $content .= Ajax::getReloadCommand();
                     }
 
@@ -202,7 +203,7 @@ class PluginController extends AbstractPluginsAwareController
                 throw new BadRequestHttpException('Invalid plugin activation state.', $exception);
             }
 
-            Ajax::setReloadFlag(Ajax::$RELOAD_ALL);
+            Ajax::setReloadFlag(ReloadFlag::ALL);
         }
 
         $template = 'my/statistics/configuration.html.twig';
@@ -219,7 +220,7 @@ class PluginController extends AbstractPluginsAwareController
                 $statistic->updateConfiguration($account, $installation, $request->request->all());
                 if (! $reloadRequired) {
                     Ajax::setPluginIDtoReload($id);
-                    Ajax::setReloadFlag(Ajax::$RELOAD_PLUGINS);
+                    Ajax::setReloadFlag(ReloadFlag::PLUGINS);
                     $reloadRequired = true;
                 }
             }

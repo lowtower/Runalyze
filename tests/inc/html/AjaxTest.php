@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
@@ -50,56 +49,22 @@ final class AjaxTest extends TestCase
         $previousPlugin = Ajax::$RELOAD_PLUGIN_ID;
 
         try {
-            $flag->setValue(null, Ajax::$RELOAD_NONE);
+            $flag->setValue(null, ReloadFlag::NONE);
             $this->assertSame('', Ajax::getReloadCommand());
 
-            Ajax::setReloadFlag(Ajax::$RELOAD_PLUGINS);
+            Ajax::setReloadFlag(ReloadFlag::PLUGINS);
             Ajax::$RELOAD_PLUGIN_ID = null;
             $this->assertSame('<template data-runalyze-command="reload-plugins"></template>', Ajax::getReloadCommand());
 
             Ajax::setPluginIDtoReload(42);
             $this->assertSame('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="42"></template>', Ajax::getReloadCommand());
 
-            Ajax::setReloadFlag(Ajax::$RELOAD_TRAINING);
+            Ajax::setReloadFlag(ReloadFlag::TRAINING);
             $this->assertSame('<template data-runalyze-command="reload-content"></template>', Ajax::getReloadCommand());
             $this->assertSame('<template data-runalyze-command="close-overlay"></template>', Ajax::closeOverlay());
         } finally {
             $flag->setValue(null, $previousFlag);
             Ajax::$RELOAD_PLUGIN_ID = $previousPlugin;
         }
-    }
-
-    public function testLegacyReloadFlagValuesMatchSharedFlags(): void
-    {
-        $this->assertSame(ReloadFlag::NONE, Ajax::$RELOAD_NONE);
-        $this->assertSame(ReloadFlag::DATA_BROWSER, Ajax::$RELOAD_DATABROWSER);
-        $this->assertSame(ReloadFlag::TRAINING, Ajax::$RELOAD_TRAINING);
-        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, Ajax::$RELOAD_DATABROWSER_AND_TRAINING);
-        $this->assertSame(ReloadFlag::PLUGINS, Ajax::$RELOAD_PLUGINS);
-        $this->assertSame(ReloadFlag::ALL, Ajax::$RELOAD_ALL);
-        $this->assertSame(ReloadFlag::PAGE, Ajax::$RELOAD_PAGE);
-    }
-
-    #[DataProvider('combinationProvider')]
-    public function testCombineReloadFlagsProducesExpectedResult(int $first, int $second, int $expected): void
-    {
-        $this->assertSame($expected, Ajax::combineReloadFlags($first, $second));
-        $this->assertSame($expected, Ajax::combineReloadFlags($second, $first), 'combination must be order-independent');
-    }
-
-    /**
-     * @return \Iterator<string, array<int, int>>
-     */
-    public static function combinationProvider(): \Iterator
-    {
-        yield 'none + databrowser stays databrowser' => [Ajax::$RELOAD_NONE, Ajax::$RELOAD_DATABROWSER, Ajax::$RELOAD_DATABROWSER];
-        yield 'databrowser + training merges' => [Ajax::$RELOAD_DATABROWSER, Ajax::$RELOAD_TRAINING, Ajax::$RELOAD_DATABROWSER_AND_TRAINING];
-        yield 'databrowser + plugins escalates to all' => [Ajax::$RELOAD_DATABROWSER, Ajax::$RELOAD_PLUGINS, Ajax::$RELOAD_ALL];
-        yield 'training + plugins escalates to all' => [Ajax::$RELOAD_TRAINING, Ajax::$RELOAD_PLUGINS, Ajax::$RELOAD_ALL];
-        yield 'databrowser and training + plugins escalates to all' => [Ajax::$RELOAD_DATABROWSER_AND_TRAINING, Ajax::$RELOAD_PLUGINS, Ajax::$RELOAD_ALL];
-        yield 'databrowser + databrowser and training stays combined' => [Ajax::$RELOAD_DATABROWSER, Ajax::$RELOAD_DATABROWSER_AND_TRAINING, Ajax::$RELOAD_DATABROWSER_AND_TRAINING];
-        yield 'all trumps plugins' => [Ajax::$RELOAD_ALL, Ajax::$RELOAD_PLUGINS, Ajax::$RELOAD_ALL];
-        yield 'page trumps all' => [Ajax::$RELOAD_PAGE, Ajax::$RELOAD_ALL, Ajax::$RELOAD_PAGE];
-        yield 'identical flags are idempotent' => [Ajax::$RELOAD_TRAINING, Ajax::$RELOAD_TRAINING, Ajax::$RELOAD_TRAINING];
     }
 }

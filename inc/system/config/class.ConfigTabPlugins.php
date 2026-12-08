@@ -3,6 +3,7 @@
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 
 /**
  * This file contains class::ConfigTabPlugins
@@ -166,7 +167,7 @@ class ConfigTabPlugins extends ConfigTab
         }
 
         if ($this->pluginInstallationManager->updateInstalledPluginSettings($settings)) {
-            Ajax::setReloadFlag(Ajax::$RELOAD_ALL);
+            Ajax::setReloadFlag(ReloadFlag::ALL);
         }
     }
 }

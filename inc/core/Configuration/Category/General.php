@@ -7,7 +7,7 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Ajax;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
@@ -172,21 +172,21 @@ class General extends \Runalyze\Configuration\Category
     protected function registerOnchangeEvents()
     {
         $this->handle('DISTANCE_UNIT_SYSTEM')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_ALL);
+            ->registerOnchangeFlag((string) ReloadFlag::ALL);
         $this->handle('ENERGY_UNIT')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_ALL);
+            ->registerOnchangeFlag((string) ReloadFlag::ALL);
         $this->handle('DISTANCE_UNIT_SYSTEM')
             ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::adjustPacesInSportsConfiguration');
         $this->handle('WEIGHT_UNIT')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_PLUGINS);
+            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
         $this->handle('TEMPERATURE_UNIT')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_DATABROWSER);
+            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
         $this->handle('HEART_RATE_UNIT')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_DATABROWSER);
+            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
         $this->handle('WEEK_START')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_PAGE);
+            ->registerOnchangeFlag((string) ReloadFlag::PAGE);
         $this->handle('MAINSPORT')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_PAGE);
+            ->registerOnchangeFlag((string) ReloadFlag::PAGE);
     }
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset

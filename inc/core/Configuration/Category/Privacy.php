@@ -7,7 +7,7 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Ajax;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Boolean;
@@ -60,7 +60,7 @@ class Privacy extends \Runalyze\Configuration\Category
     protected function registerOnchangeEvents()
     {
         $this->handle('TRAINING_LIST_PUBLIC')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_DATABROWSER);
+            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
     }
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset
