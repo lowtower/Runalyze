@@ -28,7 +28,6 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Window\Laps\Window;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,8 +48,6 @@ class ViewController extends AbstractController
 {
     use AppServiceSubscriberTrait;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
         private TokenStorageInterface $tokenStorage,
@@ -61,10 +58,8 @@ class ViewController extends AbstractController
         private RequestStack $requestStack,
         private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
         private LegacyContentResponseFactory $legacyContentResponseFactory,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     protected function getTrainingRepository(): TrainingRepository
     {

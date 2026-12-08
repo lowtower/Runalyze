@@ -15,7 +15,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -25,17 +24,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[AsEntityListener(event: 'postRemove', lazy: true, entity: Training::class)]
 class ActivityListener
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected RecalculationManager $RecalculationManager,
         protected ConfigurationManager $ConfigurationManager,
         protected SportRepository $SportRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected TimezoneLookup $TimezoneLookup,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->TimezoneLookup->silentExceptions();
     }
 
