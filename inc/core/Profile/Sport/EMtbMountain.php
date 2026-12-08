@@ -16,12 +16,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class EMtbMountain extends AbstractSport
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(SportProfile::E_MTB_MOUNTAIN);
     }
 
@@ -32,7 +29,7 @@ class EMtbMountain extends AbstractSport
 
     public function getName(): string
     {
-        return $this->translator->trans('E-MTB Berg');
+        return ($this->translator ?? TranslatorRegistry::translator())->trans('E-MTB Berg');
     }
 
     public function getCaloriesPerHour(): int
