@@ -798,9 +798,154 @@ $(function () {
             raise AssertionError(mode + " bootstrap\n" + completed.stdout + "\n" + completed.stderr)
 
 
+def run_iframe_resize(browser, mode):
+    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    stylesheet = (ROOT / "public/assets/css/runalyze-style.css").as_uri()
+    shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text()
+    shim = re.sub(r"\{#.*?#\}", "", shim, flags=re.DOTALL).strip()
+    tags = ""
+    if mode == "vite":
+        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        tags = "".join(
+            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+            for path in manifest["entryPoints"]["app"]["js"]
+        )
+    configuration = json.dumps({
+        "layer": "OpenStreetMap",
+        "scroll": False,
+        "bounds": [],
+        "boundsBeforeRoutes": True,
+        "routes": [{"id": 0, "segments": [[[50, 8], [50.01, 8.01]]]}],
+        "activeRoute": 0,
+        "resizeIframe": True,
+    })
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        child = directory / "shared-iframe.html"
+        child.write_text(
+            '<!doctype html><meta charset="utf-8">'
+            + f'<link rel="stylesheet" href="{stylesheet}">' + shim
+            + f'<script defer src="{bundle}"></script>' + tags
+            + '<body id="shared-iframe">'
+            + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="true"></div>'
+            + '<div id="statistics-inner" class="panel" style="width:97%;margin:0 auto;">'
+            + '<div id="training-overview" class="training-row fullwidth" style="height:100px">Activity overview</div>'
+            + '<div class="panel-heading panel-inner-heading"><h2>Course</h2></div>'
+            + '<div class="training-row fullwidth" id="training-map">'
+            + f"<div id=\"map-42\" class=\"map\" data-runalyze-map='{configuration}'></div>"
+            + '</div></div><br class="clear">'
+            + """
+<script>
+const report = message => parent.postMessage(message, '*');
+const equal = (actual, expected) => {
+    if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+};
+window.addEventListener('error', event => report({error: event.message}));
+let fits = [];
+Runalyze.addInitHook('fixture-iframe-layers', () => {
+    const runtime = window.RunalyzeLeaflet;
+    runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
+    const fitTo = runtime.Routes.fitTo;
+    runtime.Routes.fitTo = function (id) {
+        fits.push(id);
+        return fitTo.call(this, id);
+    };
+});
+$(function () {
+    try {
+        const runtime = window.RunalyzeLeaflet;
+        const map = runtime.map();
+        const container = document.getElementById('map-42');
+        const height = () => $(container).height();
+        const checkMap = () => {
+            equal(runtime.map(), map);
+            equal(map.getContainer(), container);
+            equal(runtime.Routes.routeid, 0);
+            equal(map.getSize().y, container.clientHeight);
+            equal(map.getBounds().contains(L.latLng(50, 8)), true);
+            equal(map.getBounds().contains(L.latLng(50.01, 8.01)), true);
+            equal(map.scrollWheelZoom.enabled(), false);
+            equal(container.querySelectorAll('.leaflet-control-zoom-full').length, 1);
+            if (Math.abs($(window).innerHeight() - $('body').outerHeight() - 20) > 2) {
+                throw new Error('Map does not fill the available iframe height');
+            }
+        };
+        equal(Runalyze.isReady(), true);
+        equal(Runalyze.Options.isSharedView(), true);
+        equal(window.innerHeight, 400);
+        checkMap();
+        const initialHeight = height();
+        if (initialHeight <= 0) throw new Error('Map has no height');
+        const initialFits = fits.length;
+        if (initialFits < 2) throw new Error('Initial iframe resize did not fit the active route');
+
+        Runalyze.reinit();
+        equal(fits.length, initialFits);
+        map.setView([0, 0], map.getZoom(), {animate: false});
+        equal(map.getBounds().contains(L.latLng(50, 8)), false);
+
+        window.addEventListener('resize', event => {
+            if (window.innerHeight !== 600) return;
+            try {
+                equal(event.isTrusted, true);
+                checkMap();
+                if (Math.abs(height() - initialHeight - 200) > 2) {
+                    throw new Error('Map height did not follow the iframe height change');
+                }
+                equal(fits.length, initialFits + 1);
+                equal(fits.at(-1), 0);
+                Runalyze.reinit();
+                equal(fits.length, initialFits + 1);
+                report({passed: true});
+            } catch (error) {
+                report({error: error.stack || String(error)});
+            }
+        });
+        report({ready: true});
+    } catch (error) {
+        report({error: error.stack || String(error)});
+    }
+});
+</script>""",
+            encoding="utf-8",
+        )
+        page = directory / "iframe-host.html"
+        page.write_text(
+            """<!doctype html><meta charset="utf-8">
+<iframe id="activity" style="display:block;width:600px;height:400px;border:0"></iframe>
+<pre id="result">pending</pre>
+<script>
+const frame = document.getElementById('activity');
+const result = document.getElementById('result');
+window.addEventListener('message', event => {
+    if (event.source !== frame.contentWindow) return;
+    if (event.data.error) {
+        result.textContent = event.data.error;
+    } else if (event.data.ready) {
+        result.textContent = 'waiting for native iframe resize';
+        frame.style.height = '600px';
+    } else if (event.data.passed && result.textContent === 'waiting for native iframe resize') {
+        result.textContent = 'passed';
+    }
+});
+frame.src = 'shared-iframe.html';
+</script>""",
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--virtual-time-budget=3000",
+             "--user-data-dir=" + str(directory / "profile"), "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        if '<pre id="result">passed</pre>' not in completed.stdout:
+            raise AssertionError(mode + " iframe resize\n" + completed.stdout + "\n" + completed.stderr)
+
+
 if __name__ == "__main__":
     for mode in ("legacy", "vite"):
         run(sys.argv[1], mode)
         run_bootstrap(sys.argv[1], mode, standalone=False)
         run_bootstrap(sys.argv[1], mode, standalone=True)
-    print("Dashboard passed in Chromium in both modes.")
+        run_iframe_resize(sys.argv[1], mode)
+    print("Dashboard and shared iframe resize passed in Chromium in both modes.")
