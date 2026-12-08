@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Profile\Sport\AbstractSport;
 use Runalyze\Profile\Sport\Generic;
 use Runalyze\Profile\Sport\Running;
 use Runalyze\Profile\Sport\SportProfile;
@@ -55,6 +56,7 @@ final class SportTest extends \PHPUnit\Framework\TestCase
             foreach (SportProfile::getEnum() as $id) {
                 $this->Sport->setInternalSportId($id);
                 $profile = $this->Sport->getInternalSport();
+                $this->assertInstanceOf(AbstractSport::class, $profile);
 
                 $this->assertSame($id, $profile->getInternalProfileEnum());
                 $this->assertSame($id === SportProfile::RUNNING, $profile->isRunning());
