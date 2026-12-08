@@ -70,13 +70,13 @@ export function registerActivityFieldsetControls(root = document) {
         }
 
         const runalyze = globalThis.Runalyze;
-        if (typeof runalyze?.toggleFieldset !== 'function') {
+        if (typeof runalyze?.Options?.isSharedView !== 'function') {
             return;
         }
 
         event.preventDefault();
-        runalyze.toggleFieldset(legend, fieldset.id, false, '');
-        const expanded = String(!fieldset.classList.contains('collapsed'));
+        legend.blur();
+        const expanded = String(!fieldset.classList.toggle('collapsed'));
         legend.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', expanded);
 
         const key = legend.dataset.activityFieldsetToggle;

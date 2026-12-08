@@ -474,6 +474,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const configRequests = [];
         const originalConfigAjax = $.ajax;
+        const originalToggleFieldset = Runalyze.toggleFieldset;
+        Runalyze.toggleFieldset = undefined;
         $.ajax = function(settings) {
             if (typeof settings === 'string' && settings.startsWith('call/ajax.change.Config.php?')) {
                 throw new Error('Legacy configuration GET used');
@@ -553,6 +555,7 @@ document.addEventListener('DOMContentLoaded', () => {
             $('#unrelated-fieldset').remove();
         } finally {
             $.ajax = originalConfigAjax;
+            Runalyze.toggleFieldset = originalToggleFieldset;
         }
 
         $('#activity_kcal').val('123');
