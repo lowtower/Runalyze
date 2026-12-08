@@ -5,20 +5,15 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\VO2maxAnalysis;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class VO2maxAnalysis
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected TrainingRepository $trainingRepository,
         protected VO2max $vo2maxConfiguration,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @return RaceAnalysis[]

@@ -6,25 +6,9 @@ use Runalyze\Calculation\Activity\Calculator;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JobLoop extends Job
 {
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        array $RequestData,
-        \PDO $PDO,
-        int $AccountId,
-        string $DatabasePrefix,
-        int $RunningSportId,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($RequestData, $PDO, $AccountId, $DatabasePrefix, $RunningSportId, $translator);
-    }
-
     public const string ELEVATION = 'activityElevation';
 
     public const string ELEVATION_OVERWRITE = 'activityElevationOverwrite';

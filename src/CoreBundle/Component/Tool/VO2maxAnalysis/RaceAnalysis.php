@@ -6,22 +6,17 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Sports\Running\Prognosis\VO2max;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RaceAnalysis
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected Training $Activity,
         protected float $VO2maxFactor,
         protected float $VO2maxShape,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @TODO use Twig extension for LocalTime
