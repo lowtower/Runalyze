@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity\Adapter;
 
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Adapter\ActivityAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -13,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -220,15 +222,24 @@ final class ActivityAdapterTest extends \PHPUnit\Framework\TestCase
         $this->Activity->setCadence(60);
         $this->Activity->setVerticalOscillation(8);
 
-        $this->Adapter->updateSimpleCalculatedValues();
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
 
-        $this->assertSame(100, $this->Activity->getStrideLength());
-        $this->assertSame(8, $this->Activity->getVerticalRatio());
+        try {
+            $this->Adapter->updateSimpleCalculatedValues();
 
-        $this->Activity->setCadence(0);
-        $this->Adapter->updateSimpleCalculatedValues();
+            $this->assertSame(100, $this->Activity->getStrideLength());
+            $this->assertSame(8, $this->Activity->getVerticalRatio());
 
-        $this->assertNull($this->Activity->getStrideLength());
-        $this->assertNull($this->Activity->getVerticalRatio());
+            $this->Activity->setCadence(0);
+            $this->Adapter->updateSimpleCalculatedValues();
+
+            $this->assertNull($this->Activity->getStrideLength());
+            $this->assertNull($this->Activity->getVerticalRatio());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 }

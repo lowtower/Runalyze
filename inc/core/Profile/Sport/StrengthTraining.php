@@ -14,12 +14,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class StrengthTraining extends AbstractSport
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(SportProfile::STRENGTH_TRAINING);
     }
 
@@ -31,7 +28,7 @@ class StrengthTraining extends AbstractSport
     public function getName(): string
     {
         // #TSC: translation is available
-        return $this->translator->trans('Krafttraining');
+        return ($this->translator ?? TranslatorRegistry::translator())->trans('Krafttraining');
     }
 
     public function getCaloriesPerHour(): int
