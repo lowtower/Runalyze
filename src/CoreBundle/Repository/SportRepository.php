@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
 use Runalyze\Profile\Sport\Running;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -18,13 +17,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SportRepository extends ServiceEntityRepository
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ManagerRegistry $registry,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($registry, Sport::class);
     }
 

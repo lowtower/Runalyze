@@ -19,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -37,15 +36,11 @@ class Registration
 
     private ?EquipmentType $equipmentTypeBikes = null;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ObjectManager $em,
         protected UserPasswordHasherInterface $passwordHasher,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     public function setAccount(Account $Account): void
     {

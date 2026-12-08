@@ -19,7 +19,6 @@ use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePlotSelection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotDataProvider;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotMaximaUpdater;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotOutputAdapter;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -33,18 +32,14 @@ use Twig\Environment;
 
 final class RechenspieleWindowController extends AbstractController
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         private readonly ManagerRegistry $doctrine,
         private readonly ConfigurationManager $configurationManager,
         private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException if the Rechenspiele panel is not installed
