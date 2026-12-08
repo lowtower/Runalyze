@@ -6,7 +6,6 @@ use League\Geotools\Coordinate\CoordinateInterface;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -19,14 +18,14 @@ class NightDetector
      */
     protected ?int $Value = null;
 
-    private readonly TranslatorInterface $translator;
+    private readonly ?TranslatorInterface $translator;
 
     public function __construct(
         bool|int $timestamp = false,
         ?CoordinateInterface $coordinate = null,
         ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->translator = $translator;
         if ($timestamp !== false && $coordinate instanceof CoordinateInterface) {
             $this->setFrom($timestamp, $coordinate);
         }

@@ -7,18 +7,13 @@ namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Calculation\Activity\PaceSmoother;
 use Runalyze\Model\Trackdata\Entity;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PaceCalculator
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly ?TranslatorInterface $translator = null
+    ) {}
 
     public function calculateFor(Trackdata $trackData): void
     {

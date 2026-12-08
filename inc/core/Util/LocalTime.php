@@ -30,7 +30,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class LocalTime extends DateTime
 {
-    private readonly TranslatorInterface $translator;
+    private readonly ?TranslatorInterface $translator;
 
     /**
      * Construct local time
@@ -44,7 +44,7 @@ class LocalTime extends DateTime
         ?int $timestampInNoTimezone = null,
         ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->translator = $translator;
         if ($timestampInNoTimezone === null) {
             parent::__construct('', new DateTimeZone('UTC'));
         } else {
@@ -101,7 +101,7 @@ class LocalTime extends DateTime
         $date = clone $this;
         $w = $date->format('w');
 
-        if (Configuration::General($this->translator)->weekStart()->isMonday()) {
+        if (Configuration::General($this->translator ?? TranslatorRegistry::translator())->weekStart()->isMonday()) {
             if ($w == 0) {
                 $w = 6;
             } else {
@@ -130,7 +130,7 @@ class LocalTime extends DateTime
 
     public function week(): int
     {
-        return Configuration::General($this->translator)->weekStart()->phpWeek($this->toServerTimestamp());
+        return Configuration::General($this->translator ?? TranslatorRegistry::translator())->weekStart()->phpWeek($this->toServerTimestamp());
     }
 
     /**

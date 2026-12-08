@@ -4,19 +4,14 @@ namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class NightDetector
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly ?TranslatorInterface $translator = null
+    ) {}
 
     public function isActivityAtNight(Training $activity): ?bool
     {
