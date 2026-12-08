@@ -18,14 +18,11 @@ class NightDetector
      */
     protected ?int $Value = null;
 
-    private readonly ?TranslatorInterface $translator;
-
     public function __construct(
         bool|int $timestamp = false,
         ?CoordinateInterface $coordinate = null,
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator;
         if ($timestamp !== false && $coordinate instanceof CoordinateInterface) {
             $this->setFrom($timestamp, $coordinate);
         }

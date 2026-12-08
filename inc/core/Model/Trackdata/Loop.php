@@ -23,13 +23,10 @@ class Loop extends \Runalyze\Model\Loop
     #[\Override]
     protected ?Loopable $Object = null;
 
-    private readonly ?TranslatorInterface $translator;
-
     public function __construct(
         ?Entity $object,
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator;
         parent::__construct($object);
     }
 
