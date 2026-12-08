@@ -31,8 +31,6 @@ final class UserLocaleListenerTest extends TestCase
 
     private Translator $translator;
 
-    private LocaleSwitcher $localeSwitcher;
-
     private Session $session;
 
     private Request $request;
@@ -49,6 +47,7 @@ final class UserLocaleListenerTest extends TestCase
         $this->request->setSession($this->session);
 
         $this->request->setLocale('en');
+
         $this->translator = new Translator('en');
         $this->translator->addLoader('array', new ArrayLoader());
         $this->translator->addResource('array', [
@@ -57,9 +56,9 @@ final class UserLocaleListenerTest extends TestCase
         $this->translator->addResource('array', [
             'Greeting' => 'Hallo',
         ], 'de');
-        $this->localeSwitcher = new LocaleSwitcher('en', [$this->translator]);
+        $localeSwitcher = new LocaleSwitcher('en', [$this->translator]);
 
-        $this->listener = new UserLocaleListener($this->localeSwitcher);
+        $this->listener = new UserLocaleListener($localeSwitcher);
     }
 
     protected function tearDown(): void
