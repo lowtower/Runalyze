@@ -8,7 +8,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Type\HeartRateType;
 use Runalyze\Profile\View\DataBrowserRowProfile;
-use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -25,14 +24,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SportTypeType extends AbstractType
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected TokenStorageInterface $TokenStorageInterface,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @throws RuntimeException if no account is associated with the current security token
