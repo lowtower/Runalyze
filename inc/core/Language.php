@@ -22,6 +22,9 @@ class Language implements InterfaceChoosable
 
     private static string $CURRENT_LANG = 'en';
 
+    /**
+     * @var array<string, array{string, string}>|null
+     */
     private static ?array $AVAILABLE_LANGUAGES = null;
 
     public function __construct(string $language = '')
@@ -90,6 +93,9 @@ class Language implements InterfaceChoosable
         self::$AVAILABLE_LANGUAGES = $languages;
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
     public static function availableLanguages(): array
     {
         if (self::$AVAILABLE_LANGUAGES === null) {
