@@ -278,30 +278,6 @@ class Ajax
     }
 
     /**
-     * Wrap JavaScript into code block
-     */
-    public static function wrapJS(string $code): string
-    {
-        return '<script>' . $code . '</script>';
-    }
-
-    /**
-     * Wrap JavaScript into code block for beeing executed on document ready
-     */
-    public static function wrapJSforDocumentReady(string $code): string
-    {
-        return self::wrapJS('(function($){$(document).ready(function(){ ' . $code . ' });})(jQuery);');
-    }
-
-    /**
-     * Wrap JavaScript into code block for beeing an unnamed function
-     */
-    public static function wrapJSasFunction(string $code): string
-    {
-        return self::wrapJS('$(function(){ ' . $code . ' });');
-    }
-
-    /**
      * Get code for closing overlay
      */
     public static function closeOverlay(): string
