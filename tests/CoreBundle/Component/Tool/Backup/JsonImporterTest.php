@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Configuration;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -61,6 +64,27 @@ final class JsonImporterTest extends DatabaseTestCase
 
         $this->assertEquals(0, $this->DB->query('SELECT COUNT(*) FROM `runalyze_training` WHERE `accountid`=' . $this->AccountID)->fetchColumn());
         $this->assertEquals($numUser, $this->DB->query('SELECT COUNT(*) FROM `runalyze_user` WHERE `accountid`=' . $this->AccountID)->fetchColumn());
+    }
+
+    public function testImportResultsUseExplicitTranslatorWithoutRegistry(): void
+    {
+        $this->fillDummyTrainings();
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')
+            ->willReturnCallback(static fn (string $id): string => 'translated-' . $id);
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, $translator);
+            $importer->deleteOldActivities();
+
+            $this->assertStringContainsString('<strong>translated-Activities</strong>: 2 deleted, 0 updated, 0 inserted', $importer->resultsAsString());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testDeleteBody(): void
