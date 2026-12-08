@@ -5,6 +5,7 @@
  * @package Runalyze\DataBrowser
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Util\LocalTime;
 
 /**
@@ -90,7 +91,7 @@ class DataBrowserShared extends DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return Ajax::window('<a href="' . $this->athleteUrl . '?type=month">' . Ajax::tooltip(Icon::$BARS_BIG, __('Activity per month')) . '</a>');
+        return Ajax::window('<a href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::$BARS_BIG, __('Activity per month')) . '</a>');
     }
 
     /**
@@ -98,7 +99,7 @@ class DataBrowserShared extends DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return Ajax::window('<a href="' . $this->athleteUrl . '?type=week">' . Ajax::tooltip(Icon::$BARS_SMALL, __('Activity per week')) . '</a>');
+        return Ajax::window('<a href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::$BARS_SMALL, __('Activity per week')) . '</a>');
     }
 
     /**

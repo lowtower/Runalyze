@@ -6,6 +6,7 @@
  */
 
 use Runalyze\Activity\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Calculation;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\ElevationMethod;
@@ -92,7 +93,7 @@ class ElevationInfo
         $Fieldset = new FormularFieldset(__('General data'));
         $html = '
             <div class="w50">
-                <label>' . Ajax::tooltip(__('manual value'), __('If you did not insert a value by hand, this value has been calculated.')) . '</label>
+                <label>' . TooltipRenderer::wrap(__('manual value'), __('If you did not insert a value by hand, this value has been calculated.')) . '</label>
                 <span class="as-input">' . Elevation::format($this->manualElevation) . '</span>
             </div>
             <div class="w50">
@@ -100,7 +101,7 @@ class ElevationInfo
                 <span class="as-input">' . Elevation::format($this->lowestPoint) . '</span>
             </div>
             <div class="w50">
-                <label>' . Ajax::tooltip(__('calculated value'), __('This value is calculated with your current configuration. The saved value may be outdated.')) . '</label>
+                <label>' . TooltipRenderer::wrap(__('calculated value'), __('This value is calculated with your current configuration. The saved value may be outdated.')) . '</label>
                 <span class="as-input">' . Elevation::format($this->calculatedElevation) . '</span> ' . $useCalculatedValueLink . '
             </div>
             <div class="w50">

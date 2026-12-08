@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Runalyze\Export;
 use Runalyze\Model;
@@ -48,7 +49,7 @@ class TrainingView
         $this->initToolsLinks();
         $this->initEditLinks($Linker);
 
-        $this->ToolbarLinks[] = Ajax::tooltip($Linker->weekLink(), '<em>' . __('Show week') . '</em><br>' . $this->Context->dataview()->weekday() . ', ' . $this->Context->dataview()->dateAndDaytime());
+        $this->ToolbarLinks[] = TooltipRenderer::wrap($Linker->weekLink(), '<em>' . __('Show week') . '</em><br>' . $this->Context->dataview()->weekday() . ', ' . $this->Context->dataview()->dateAndDaytime());
     }
 
     /**

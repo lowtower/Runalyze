@@ -6,6 +6,7 @@
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Dataset;
@@ -590,7 +591,7 @@ class DataBrowser
     {
         $Link = $this->navigationLinker->link(Icon::$REFRESH, $this->TimestampStart, $this->TimestampEnd, '', '', $this->SportId);
 
-        return str_replace('<a ', '<a id="' . self::REFRESH_BUTTON_ID . '" ' . Ajax::tooltip('', __('Reload current datasheet'), false, true) . ' ', $Link);
+        return str_replace('<a ', '<a id="' . self::REFRESH_BUTTON_ID . '" ' . TooltipRenderer::attributes(__('Reload current datasheet')) . ' ', $Link);
     }
 
     /**
@@ -662,7 +663,7 @@ class DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return Ajax::window('<a href="call/window.plotSumData.php?type=month" ' . Ajax::tooltip('', __('Activity per month'), false, true) . '>' . Icon::$BARS_BIG . '</a>');
+        return Ajax::window('<a href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes(__('Activity per month')) . '>' . Icon::$BARS_BIG . '</a>');
     }
 
     /**
@@ -670,7 +671,7 @@ class DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return Ajax::window('<a href="call/window.plotSumData.php?type=week" ' . Ajax::tooltip('', __('Activity per week'), false, true) . '>' . Icon::$BARS_SMALL . '</a>');
+        return Ajax::window('<a href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes(__('Activity per week')) . '>' . Icon::$BARS_SMALL . '</a>');
     }
 
     /**
@@ -678,7 +679,7 @@ class DataBrowser
      */
     protected function getNaviSearchLink(): string
     {
-        return Ajax::window('<a href="' . SearchLink::$WINDOW_URL . '" ' . Ajax::tooltip('', __('Search for an activity'), false, true) . '>' . Icon::$SEARCH . '</a>', 'big');
+        return Ajax::window('<a href="' . SearchLink::$WINDOW_URL . '" ' . TooltipRenderer::attributes(__('Search for an activity')) . '>' . Icon::$SEARCH . '</a>', 'big');
     }
 
     /**

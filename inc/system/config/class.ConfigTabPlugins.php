@@ -1,5 +1,6 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
@@ -137,7 +138,7 @@ class ConfigTabPlugins extends ConfigTab
             $Code .= '
 				<tr>
 					<td>' . Icon::$ADD . '</td>
-					<td class="b">' . Ajax::window('<a href="call/call.Plugin.install.php?key=' . $Plugin['key'] . '">' . Ajax::tooltip($Plugin['name'], __('Install plugin')) . '</a>') . '</td>
+					<td class="b">' . Ajax::window('<a href="call/call.Plugin.install.php?key=' . $Plugin['key'] . '">' . TooltipRenderer::wrap($Plugin['name'], __('Install plugin')) . '</a>') . '</td>
 					<td>' . $Plugin['description'] . '</td>
 					<td colspan="2">' . ($Plugin['type'] === PluginInstallation::TYPE_PANEL ? __('Panel') : __('Statistics')) . '</td>
 				</tr>';

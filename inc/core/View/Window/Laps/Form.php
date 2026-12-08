@@ -7,12 +7,12 @@
 
 namespace Runalyze\View\Window\Laps;
 
-use Ajax;
 use Formular;
 use FormularCheckbox;
 use FormularFieldset;
 use FormularInput;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 
@@ -62,7 +62,7 @@ class Form
         $distance = $this->options->distance ?? ($this->hasHandmadeSplits ? '' : '1');
         $Field = new FormularInput(
             'distance',
-            Ajax::tooltip(__('Lap every ...'), __('Distance, after which a new lap should start')),
+            TooltipRenderer::wrap(__('Lap every ...'), __('Distance, after which a new lap should start')),
             $distance,
             readPost: false
         );
@@ -78,7 +78,7 @@ class Form
     {
         $Field = new FormularInput(
             'time',
-            Ajax::tooltip('<small>' . __('or') . ':</small> ' . __('Lap every ...'), __('Time, after which a new lap should start')),
+            TooltipRenderer::wrap('<small>' . __('or') . ':</small> ' . __('Lap every ...'), __('Time, after which a new lap should start')),
             $this->options->time,
             readPost: false
         );
@@ -93,7 +93,7 @@ class Form
      */
     protected function distancesField(): \FormularInput
     {
-        $Field = new FormularInput('manual-distances', Ajax::tooltip(
+        $Field = new FormularInput('manual-distances', TooltipRenderer::wrap(
             '<small>' . __('or') . ':</small> ' . __('Manual distances'),
             __('List with all distances, comma seperated. Put "+" at the beginning to treat distances as intervals.')
         ), $this->options->manualDistances, readPost: false);
@@ -109,7 +109,7 @@ class Form
      */
     protected function timesField(): \FormularInput
     {
-        $Field = new FormularInput('manual-times', Ajax::tooltip(
+        $Field = new FormularInput('manual-times', TooltipRenderer::wrap(
             '<small>' . __('or') . ':</small> ' . __('Manual times'),
             __('List with all times, comma seperated. Put "+" at the beginning to treat times as intervals.')
         ), $this->options->manualTimes, readPost: false);

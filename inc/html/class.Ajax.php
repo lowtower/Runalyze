@@ -40,25 +40,6 @@ class Ajax
     }
 
     /**
-     * Get html-code for jquery-tooltip
-     * @param bool|string $atLeft can be 'atRight'
-     */
-    public static function tooltip(string $html, string $tooltip, bool|string $atLeft = false, bool $onlyAttributes = false): string
-    {
-        if ($tooltip === '') {
-            return $html;
-        }
-
-        $class = $atLeft ? is_string($atLeft) ? 'class="' . $atLeft . '"' : 'class="atLeft" ' : '';
-
-        if ($onlyAttributes) {
-            return $class . 'rel="tooltip" title="' . htmlspecialchars($tooltip) . '"';
-        }
-
-        return '<span ' . $class . 'rel="tooltip" title="' . htmlspecialchars($tooltip) . '">' . $html . '</span>';
-    }
-
-    /**
      * Get code for toolbar navigation for links as array (tag => ..., subs => array(..., ...))
      */
     public static function toolbarNavigation(array $Links, string $AdditionalClasses = ''): string
