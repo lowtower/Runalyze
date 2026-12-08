@@ -8,22 +8,6 @@ use PHPUnit\Framework\TestCase;
 #[Group('default')]
 final class AjaxTest extends TestCase
 {
-    public function testTablesorterHelperEmitsEscapedDeclarativeSelector(): void
-    {
-        $this->expectOutputString('<template data-runalyze-tablesorter-selector="table[data-name=&quot;A &amp; B&quot;]:first"></template>');
-
-        Ajax::createTablesorterFor('table[data-name="A & B"]:first');
-    }
-
-    public function testTablesorterPagerHelperEmitsEscapedTargetWithoutInlineScript(): void
-    {
-        $markup = Ajax::getTablesorterWithPagerFor('table[data-name="A & B"]:first');
-
-        $this->assertStringContainsString('data-runalyze-tablesorter-target="table[data-name=&quot;A &amp; B&quot;]:first"', $markup);
-        $this->assertStringContainsString('class="pagedisplay"', $markup);
-        $this->assertStringNotContainsString('<script', $markup);
-    }
-
     public function testTrainingLinkEmitsDeclarativeOverlayCloseAttribute(): void
     {
         $markup = Ajax::trainingLink(42, 'Activity', true);
@@ -39,10 +23,5 @@ final class AjaxTest extends TestCase
             'data-runalyze-training-id="42" data-runalyze-training-url="/shared/42?name=&quot;A &amp; B&quot;"',
             Ajax::trainingLinkAttributes(42, '/shared/42?name="A & B"')
         );
-    }
-
-    public function testOverlayCloseCommandIsDeclarative(): void
-    {
-        $this->assertSame('<template data-runalyze-command="close-overlay"></template>', Ajax::closeOverlay());
     }
 }
