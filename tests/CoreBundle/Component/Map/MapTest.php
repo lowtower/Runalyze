@@ -31,8 +31,10 @@ final class MapTest extends TestCase
         $first = new Route('route-42');
         $first->addSegment([[50.0, 8.0], [50.5, 8.5]]);
         $first->addMarker(50.0, 8.0, $first->startIcon(), '<strong>Start & finish</strong>');
+
         $second = new Route('43');
         $second->addSegment([[51.0, 9.0]]);
+
         $map->addRoute($first);
         $map->addRoute(new Route('99'));
         $map->addRoute($second);
@@ -68,6 +70,7 @@ final class MapTest extends TestCase
         $map = new Map('map-42', 'OpenStreetMap', false, 'Map unavailable');
         $route = new Route('42');
         $route->addSegment([[50.0, 8.0]]);
+
         $map->addRoute($route);
 
         $element = new Crawler($map->code())->filter('div.map');
@@ -83,6 +86,7 @@ final class MapTest extends TestCase
         $map = new Map('map-42', 'OpenStreetMap', false, '<Map unavailable>');
         $route = new Route('42');
         $route->addSegment([[NAN, 8.0]]);
+
         $map->addRoute($route);
 
         $this->assertSame('<p><em>&lt;Map unavailable&gt;</em></p>', $map->code());
