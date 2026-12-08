@@ -894,6 +894,25 @@ try {
         equal(target.text(), 'Current');
 
         calls.length = 0;
+        const overlay = Runalyze.Overlay;
+        overlay.load('/fixture/settings', {size: 'big', success: complete});
+        overlay.toggleFullscreen();
+        equal(overlay.container().hasClass('big-window'), true);
+        equal(overlay.container().hasClass('fullscreen'), true);
+        resolve(requests.at(-1), '<p>Settings</p>' + '<template data-runalyze-command="reset-overlay-classes"></template>');
+        equal(overlay.container().hasClass('big-window'), false);
+        equal(overlay.container().hasClass('small-window'), false);
+        equal(overlay.container().hasClass('fullscreen'), false);
+        equal(overlay.container().is(':visible'), true);
+        equal($('body').hasClass('overlay'), true);
+        equal(calls.join(','), 'load,complete');
+        equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
+        overlay.setSmallSize();
+        Runalyze.reinit();
+        equal(overlay.container().hasClass('small-window'), true);
+        overlay.close();
+
+        calls.length = 0;
         Runalyze.reloadContent();
         const oldDashboard = requests.at(-1);
         Runalyze.reloadContent();

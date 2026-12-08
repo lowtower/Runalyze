@@ -35,6 +35,9 @@ export function executeResponseCommands({ runalyze, document }) {
             case 'refresh-activity-overlay':
                 runalyze.Overlay.refreshActivity(source, runalyzeEditUrl, runalyzeElevationUrl);
                 break;
+            case 'reset-overlay-classes':
+                runalyze.Overlay.removeClasses();
+                break;
             case 'close-overlay':
                 runalyze.Overlay.close();
                 break;

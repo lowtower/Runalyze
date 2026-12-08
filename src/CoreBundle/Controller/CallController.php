@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Ajax;
 use ConfigTabGeneral;
 use ConfigTabPlugins;
 use ConfigTabs;
@@ -84,7 +83,7 @@ class CallController extends AbstractController
             ));
             $ConfigTabs->display($key, $submitted, $showContainer);
 
-            echo Ajax::wrapJSforDocumentReady('Runalyze.Overlay.removeClasses();');
+            echo '<template data-runalyze-command="reset-overlay-classes"></template>';
         })->getContent();
 
         return $this->legacyContentResponseFactory->create($legacyContent, $request);

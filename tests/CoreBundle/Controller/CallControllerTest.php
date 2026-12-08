@@ -213,7 +213,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $content = (string) $this->Client->getResponse()->getContent();
 
-        $this->assertStringContainsString('Runalyze.Overlay.removeClasses();', $content);
+        $this->assertStringContainsString('<template data-runalyze-command="reset-overlay-classes"></template>', $content);
+        $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', $content);
         $this->assertStringContainsString('id="headline"', $content);
     }
 
@@ -232,6 +233,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount((int) $showContainer, $page->filter('#config-tabs'));
         $this->assertCount((int) $showPlugins, $page->filter('#config_tab_plugins'));
         $this->assertCount((int) $showSaved, $page->filter('#submit-info'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reset-overlay-classes"]'));
+        $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', (string) $this->Client->getResponse()->getContent());
     }
 
     /**
