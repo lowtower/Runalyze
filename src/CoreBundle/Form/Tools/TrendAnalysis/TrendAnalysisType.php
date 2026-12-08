@@ -11,7 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Translation\TranslatorRegistry;
+use RuntimeException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -27,25 +27,24 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class TrendAnalysisType extends AbstractType
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected SportRepository $SportRepository,
         protected TypeRepository $TypeRepository,
         protected TokenStorageInterface $TokenStorageInterface,
         protected ConfigurationManager $ConfigurationManager,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
+    /**
+     * @throws RuntimeException if no account is associated with the current security token
+     */
     protected function getAccount(): Account
     {
         $account = $this->TokenStorageInterface->getToken() instanceof TokenInterface ? $this->TokenStorageInterface->getToken()
             ->getUser() : null;
 
         if (! ($account instanceof Account)) {
-            throw new \RuntimeException('Trend analysis type must have a valid account token.');
+            throw new RuntimeException('Trend analysis type must have a valid account token.');
         }
 
         return $account;

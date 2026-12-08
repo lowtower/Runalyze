@@ -40,6 +40,7 @@ use Runalyze\Bundle\CoreBundle\Form\EquipmentCategoryType;
 use Runalyze\Bundle\CoreBundle\Form\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Form\MultiImporterType;
 use Runalyze\Bundle\CoreBundle\Form\RaceResultType;
+use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\SportType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\SportTypeType;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaType;
@@ -346,6 +347,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(MultiImporterType::class);
 
     $services->set(RaceResultType::class);
+
+    $services->set(AccountType::class);
 
     $services->set(SportType::class);
 
