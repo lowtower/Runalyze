@@ -18,18 +18,19 @@ class LocaleListener implements EventSubscriberInterface
     {
         $request = $event->getRequest();
 
-        $routeLocale = $this->readRouteLocale($request);
-        $sessionLocale = $this->readLocaleOfPreviousSession($request);
+        $supportedLocales = array_keys(Language::availableLanguages());
+        $routeLocale = $this->supportedLocale($request->attributes->get(self::SESSION_KEY), $supportedLocales);
+        $sessionLocale = $this->supportedLocale($this->readLocaleOfPreviousSession($request), $supportedLocales);
+        $defaultLocale = $this->supportedLocale($request->getDefaultLocale(), $supportedLocales) ?? 'en';
 
-        if ($routeLocale !== null) {
-            new Language($routeLocale);
-        } elseif ($sessionLocale !== null) {
-            new Language($sessionLocale);
-        } else {
-            new Language();
-        }
+        $locale = $routeLocale
+            ?? $sessionLocale
+            ?? $this->supportedLocale($request->query->all()[Language::GET_KEY] ?? null, $supportedLocales)
+            ?? $this->supportedLocale($request->cookies->all()[Language::COOKIE_KEY] ?? null, $supportedLocales)
+            ?? $request->getPreferredLanguage(array_values(array_unique([$defaultLocale, ...$supportedLocales])))
+            ?? $defaultLocale;
 
-        $locale = Language::getCurrentLanguage();
+        Language::setLanguage($locale);
 
         if ($this->mayWriteToSession($request, $routeLocale)) {
             $request->getSession()
@@ -45,11 +46,12 @@ class LocaleListener implements EventSubscriberInterface
         return $request->hasSession() && ($routeLocale !== null || $request->hasPreviousSession());
     }
 
-    private function readRouteLocale(Request $request): ?string
+    /**
+     * @param list<string> $supportedLocales
+     */
+    private function supportedLocale(mixed $locale, array $supportedLocales): ?string
     {
-        $locale = $request->attributes->get(self::SESSION_KEY);
-
-        return is_string($locale) && $locale !== '' ? $locale : null;
+        return is_string($locale) && in_array($locale, $supportedLocales, true) ? $locale : null;
     }
 
     private function readLocaleOfPreviousSession(Request $request): ?string
