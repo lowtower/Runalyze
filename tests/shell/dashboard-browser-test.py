@@ -705,7 +705,117 @@ try {
 }
 """
 
-def run(browser, mode):
+
+ANIMATION_CHECKS = """
+(async () => {
+    const $ = window.jQuery;
+    const result = document.getElementById('result');
+    const equal = (actual, expected) => {
+        if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+    };
+    const requests = [];
+    const originalAjax = $.ajax;
+    const marker = '<template data-runalyze-command="refresh-activity-overlay" ' +
+        'data-runalyze-edit-url="/fixture/edit/42" data-runalyze-elevation-url="/fixture/elevation/42"></template>';
+    const edit = '<form id="activity"><div id="gps-results">Elevation</div></form>';
+    const settle = () => new Promise(resolve => $('#ajax, #overlay, #ajax-navigation, #gps-results').promise().done(resolve));
+    const visible = () => {
+        equal($('#ajax').is(':visible'), true);
+        equal($('#overlay').is(':visible'), true);
+        equal($('body').hasClass('overlay'), true);
+        equal(Number($('#ajax').css('opacity')), 1);
+    };
+    const closed = () => {
+        equal($('#ajax').is(':visible'), false);
+        equal($('#overlay').is(':visible'), false);
+        equal($('body').hasClass('overlay'), false);
+        equal($('#ajax').hasClass('big-window'), false);
+        equal($('#ajax').hasClass('small-window'), false);
+        equal($('#ajax-navigation').length, 0);
+    };
+    const resolve = (request, html) => request.response.resolve(html, 'success', {});
+    try {
+        Runalyze.init();
+        equal($.fx.off === true, false);
+        if (Runalyze.Options.fadeSpeed() <= 0) throw new Error('Expected nonzero production fade speed');
+        const overlay = Runalyze.Overlay;
+        $.ajax = settings => {
+            const response = $.Deferred();
+            requests.push({settings, response});
+            return response.promise();
+        };
+
+        overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
+        resolve(requests.at(-1), edit);
+        equal($('#ajax').is(':animated'), true);
+        await settle();
+        visible();
+
+        $('#gps-results').loadDiv('/fixture/correction');
+        const closingCorrection = requests.at(-1);
+        $('<div id="ajax-navigation">Navigation</div>').appendTo('#ajax-outer');
+        overlay.close();
+        equal($('#ajax').is(':animated'), true);
+        equal($('#ajax').is(':visible'), true);
+        const afterClose = requests.length;
+        resolve(closingCorrection, marker);
+        equal(requests.length, afterClose);
+        equal($('#gps-results template').length, 0);
+        await settle();
+        closed();
+
+        overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
+        resolve(requests.at(-1), edit);
+        await settle();
+        $('#gps-results').loadDiv('/fixture/correction');
+        const reopeningCorrection = requests.at(-1);
+        $('<div id="ajax-navigation">Navigation</div>').appendTo('#ajax-outer');
+        overlay.close();
+        equal($('#ajax').is(':animated'), true);
+        overlay.load('/fixture/other', {size: 'small', latestOnly: true});
+        const other = requests.at(-1);
+        equal($('#ajax').is(':animated'), true);
+        const afterReopen = requests.length;
+        resolve(reopeningCorrection, marker);
+        equal(requests.length, afterReopen);
+        resolve(other, '<p id="replacement">Other window</p>');
+        await settle();
+        visible();
+        equal($('#ajax').hasClass('small-window'), true);
+        equal($('#ajax').hasClass('big-window'), false);
+        equal($('#ajax-navigation').length, 1);
+        equal($('#replacement').text(), 'Other window');
+        equal($('#ajax').hasClass(Runalyze.Options.loadingClass()), false);
+
+        overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
+        resolve(requests.at(-1), edit);
+        await settle();
+        $('#gps-results').loadDiv('/fixture/correction');
+        const detachedCorrection = requests.at(-1);
+        overlay.load('/fixture/other', {size: 'small', latestOnly: true});
+        resolve(requests.at(-1), '<p id="replacement">Replacement window</p>');
+        const afterReplacement = requests.length;
+        resolve(detachedCorrection, marker);
+        equal(requests.length, afterReplacement);
+        await settle();
+        visible();
+        equal($('#replacement').text(), 'Replacement window');
+        equal($('#ajax').hasClass('small-window'), true);
+
+        overlay.close();
+        equal($('#ajax').is(':animated'), true);
+        await settle();
+        closed();
+        result.textContent = 'passed';
+    } catch (error) {
+        result.textContent = error.stack || String(error);
+    } finally {
+        $.ajax = originalAjax;
+    }
+})();
+"""
+
+def run(browser, mode, *, animation=False):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
     tags = ""
     if mode == "vite":
@@ -717,21 +827,25 @@ def run(browser, mode):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "dashboard.html"
+        stylesheet = (ROOT / "public/assets/css/runalyze-style.css").as_uri()
+        styles = f'<link rel="stylesheet" href="{stylesheet}">' if animation else ""
+        checks = ANIMATION_CHECKS if animation else CHECKS
         page.write_text(
-            FIXTURE + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
+            FIXTURE + styles + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
             + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
-            + "const mode = " + json.dumps(mode) + ";" + CHECKS + "});</script>",
+            + "const mode = " + json.dumps(mode) + ";" + checks + "});</script>",
             encoding="utf-8",
         )
         completed = subprocess.run(
             [browser, "--headless", "--disable-gpu", "--no-sandbox",
              "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+             *(["--virtual-time-budget=5000", "--run-all-compositor-stages-before-draw"] if animation else []),
              "--dump-dom", page.as_uri()],
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError(mode + (" overlay animation" if animation else "") + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
 def run_bootstrap(browser, mode, standalone):
@@ -945,7 +1059,8 @@ frame.src = 'shared-iframe.html';
 if __name__ == "__main__":
     for mode in ("legacy", "vite"):
         run(sys.argv[1], mode)
+        run(sys.argv[1], mode, animation=True)
         run_bootstrap(sys.argv[1], mode, standalone=False)
         run_bootstrap(sys.argv[1], mode, standalone=True)
         run_iframe_resize(sys.argv[1], mode)
-    print("Dashboard and shared iframe resize passed in Chromium in both modes.")
+    print("Dashboard, overlay animations and shared iframe resize passed in Chromium in both modes.")
