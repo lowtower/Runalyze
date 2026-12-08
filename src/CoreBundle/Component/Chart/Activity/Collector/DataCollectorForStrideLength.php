@@ -18,7 +18,7 @@ class DataCollectorForStrideLength extends DataCollector
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(Trackdata $trackdata, ?TranslatorInterface $translator = null)
+    public function __construct(Trackdata $trackdata, TranslatorInterface $translator)
     {
         parent::__construct($trackdata, Trackdata::CADENCE, $translator);
     }

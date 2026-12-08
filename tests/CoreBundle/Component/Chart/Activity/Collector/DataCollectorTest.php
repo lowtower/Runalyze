@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForArray;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForStrideLength;
@@ -18,6 +19,8 @@ use Runalyze\Configuration;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class DataCollectorTest extends TestCase
@@ -27,7 +30,7 @@ final class DataCollectorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Trackdata has no data for "temperature".');
 
-        new DataCollector(new Trackdata(), Trackdata::TEMPERATURE);
+        new DataCollector(new Trackdata([], new FakeTranslator()), Trackdata::TEMPERATURE, new FakeTranslator());
     }
 
     public function testRejectsUnavailableCadenceForStrideLength(): void
@@ -35,21 +38,22 @@ final class DataCollectorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Trackdata has no data for "cadence".');
 
-        new DataCollectorForStrideLength(new Trackdata());
+        new DataCollectorForStrideLength(new Trackdata([], new FakeTranslator()), new FakeTranslator());
     }
 
     public function testRejectsUnavailableRouteMeasurement(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new DataCollectorWithRoute(new Trackdata(), Route::ELEVATIONS_ORIGINAL, new Route());
+        new DataCollectorWithRoute(new Trackdata([], new FakeTranslator()), Route::ELEVATIONS_ORIGINAL, new Route(), new FakeTranslator());
     }
 
     public function testRejectsUnavailableSwimmingMeasurement(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new DataCollectorWithSwimdata(new Trackdata(), Swimdata::STROKE, new Swimdata());
+        $translator = new FakeTranslator();
+        new DataCollectorWithSwimdata(new Trackdata([], $translator), Swimdata::STROKE, new Swimdata([], $translator), $translator);
     }
 
     public function testRejectsMismatchedArraySize(): void
@@ -62,7 +66,7 @@ final class DataCollectorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Provided data must be of same size as trackdata.');
 
-        new DataCollectorForArray($trackdata, [10.0]);
+        new DataCollectorForArray($trackdata, [10.0], new FakeTranslator());
     }
 
     /**
@@ -87,11 +91,67 @@ final class DataCollectorTest extends TestCase
                 'TRAINING_PLOT_XAXIS_TIME' => 'true',
             ]);
 
-            $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $interpolate);
+            $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], new FakeTranslator(), $interpolate);
 
             $this->assertSame(DataCollector::X_AXIS_TIME, $collector->xAxis());
-            $this->assertSame($expected, new TrackChartData(new \Runalyze\Tests\Fake\FakeTranslator())->points($collector));
+            $this->assertSame($expected, new TrackChartData(new FakeTranslator())->points($collector));
         } finally {
+            $precision->setFromString($previousPrecision);
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
+            ]);
+        }
+    }
+
+    public function testCollectorsPreserveMeasurementsWithoutRegistry(): void
+    {
+        $translator = new FakeTranslator();
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [0, 10, 20],
+            Trackdata::DISTANCE => [0.0, 0.025, 0.05],
+            Trackdata::CADENCE => [75, 75, 75],
+            Trackdata::TEMPERATURE => [12, 12, 12],
+        ], $translator);
+        $route = new Route([
+            Route::ELEVATIONS_ORIGINAL => [100, 120, 140],
+        ]);
+        $swimdata = new Swimdata([
+            Swimdata::STROKE => [20, 22, 24],
+        ], $translator);
+        $configuration = Configuration::ActivityView($translator);
+        $precision = $configuration->plotPrecision();
+        $previousPrecision = $precision->valueAsString();
+        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $precision->setFromString('200points');
+            $configuration->setValues([
+                'TRAINING_PLOT_XAXIS_TIME' => 'true',
+            ]);
+            $chartData = new TrackChartData($translator);
+
+            $collector = new DataCollector($trackdata, Trackdata::TEMPERATURE, $translator);
+            $this->assertSame(DataCollector::X_AXIS_TIME, $collector->xAxis());
+            $this->assertSame([[10000, 12.0], [20000, 12.0]], $chartData->points($collector));
+
+            $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $translator);
+            $this->assertSame([[10000, 10.0], [20000, 20.0]], $chartData->points($collector));
+
+            $collector = new DataCollectorForStrideLength($trackdata, $translator);
+            $this->assertSame([[10000, 100.0], [20000, 100.0]], $chartData->points($collector));
+
+            $collector = new DataCollectorWithRoute($trackdata, Route::ELEVATIONS_ORIGINAL, $route, $translator);
+            $this->assertSame([[10000, 110.0], [20000, 140.0]], $chartData->points($collector));
+
+            $collector = new DataCollectorWithSwimdata($trackdata, Swimdata::STROKE, $swimdata, $translator);
+            $this->assertSame([[10000, 21.0], [20000, 24.0]], $chartData->points($collector));
+
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
             $precision->setFromString($previousPrecision);
             $configuration->setValues([
                 'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',

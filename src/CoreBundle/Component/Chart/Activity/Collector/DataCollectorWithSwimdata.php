@@ -9,7 +9,6 @@ use Runalyze\Configuration;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Swimdata\Loop;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -28,9 +27,9 @@ class DataCollectorWithSwimdata extends DataCollector
         Trackdata $trackdata,
         string $key,
         Swimdata $swimdata,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->translator = $translator;
         if (! $swimdata->has($key)) {
             throw new InvalidArgumentException('Swimdata has no data for "' . $key . '".');
         }

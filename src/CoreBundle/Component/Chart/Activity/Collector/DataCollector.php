@@ -9,7 +9,6 @@ use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Model\Trackdata\Loop;
 use Runalyze\Parameter\Application\ActivityPlotPrecision;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -53,9 +52,9 @@ class DataCollector
     public function __construct(
         Trackdata $trackdata,
         string $key,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->translator = $translator;
         if (! $trackdata->has($key)) {
             throw new InvalidArgumentException('Trackdata has no data for "' . $key . '".');
         }

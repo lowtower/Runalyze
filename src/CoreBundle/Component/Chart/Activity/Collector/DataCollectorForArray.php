@@ -22,8 +22,8 @@ class DataCollectorForArray extends DataCollector
     public function __construct(
         Trackdata $trackdata,
         array $data,
-        protected bool $InterpolateData = true,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator,
+        protected bool $InterpolateData = true
     ) {
         if (count($data) !== $trackdata->num()) {
             throw new InvalidArgumentException('Provided data must be of same size as trackdata.');
