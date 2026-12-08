@@ -46,7 +46,7 @@ final class SearchFormFieldsTest extends TestCase
             $this->assertSame('Date', $fields[2]['byOptions']['time']);
             $this->assertSame('time', $fields[2]['bySelected']);
             $this->assertSame('ASC', $fields[2]['orderSelected']);
-            $this->assertSame('Search', $fields[array_key_last($fields)]['value']);
+            $this->assertSame('Search', array_last($fields)['value']);
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
             $property->setValue(null, $originalTranslator);
