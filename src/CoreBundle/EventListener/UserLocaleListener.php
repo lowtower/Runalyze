@@ -5,20 +5,17 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\EventListener;
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Language;
+use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Http\Event\InteractiveLoginEvent;
 use Symfony\Component\Security\Http\Event\SwitchUserEvent;
-use Symfony\Component\Translation\LocaleSwitcher;
 
 class UserLocaleListener
 {
-    private const string SESSION_KEY = '_locale';
-
     public function __construct(
-        private readonly LocaleSwitcher $localeSwitcher
+        private readonly UserLocaleSynchronizer $localeSynchronizer
     ) {}
 
     /**
@@ -44,17 +41,8 @@ class UserLocaleListener
      */
     private function applyLocaleFor(Request $request, mixed $user): void
     {
-        if (! $user instanceof Account || ! isset(Language::availableLanguages()[$user->getLanguage()])) {
-            return;
+        if ($user instanceof Account) {
+            $this->localeSynchronizer->apply($request, $user->getLanguage());
         }
-
-        $locale = $user->getLanguage();
-
-        $request->getSession()->set(self::SESSION_KEY, $locale);
-        $request->setLocale($locale);
-        $request->attributes->set(self::SESSION_KEY, $locale);
-
-        $this->localeSwitcher->setLocale($locale);
-        Language::setLanguage($locale);
     }
 }

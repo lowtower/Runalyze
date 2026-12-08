@@ -105,6 +105,7 @@ use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
+use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
@@ -291,6 +292,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(RecalculationTasksPerformerListener::class);
 
     $services->set(UserLocaleListener::class);
+
+    $services->set(UserLocaleSynchronizer::class);
 
     $services->set(UserTimezoneListener::class);
 

@@ -8,6 +8,7 @@ use Locale;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
+use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Runalyze\Language;
 use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\Request;
@@ -58,7 +59,7 @@ final class UserLocaleListenerTest extends TestCase
         ], 'de');
         $localeSwitcher = new LocaleSwitcher('en', [$this->translator]);
 
-        $this->listener = new UserLocaleListener($localeSwitcher);
+        $this->listener = new UserLocaleListener(new UserLocaleSynchronizer($localeSwitcher));
     }
 
     protected function tearDown(): void
