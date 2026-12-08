@@ -88,7 +88,7 @@ class SharedController extends AbstractController
             ->isListPublic();
 
         return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($activity, $activityId, $account, $publicList, $request, $sharedActivityUrls): Response {
-            new Frontend($this->tokenStorage, $this->parameterBag, isSharedPage: true, translator: $this->translator);
+            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator, isSharedPage: true);
 
             $activityContext = $this->activityContextFactory
                 ->getContext($activity);
@@ -154,7 +154,7 @@ class SharedController extends AbstractController
         ]);
 
         return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls): Response {
-            new Frontend($this->tokenStorage, $this->parameterBag, isSharedPage: true, translator: $this->translator);
+            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator, isSharedPage: true);
 
             if ($request->query->has('type')) {
                 return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
