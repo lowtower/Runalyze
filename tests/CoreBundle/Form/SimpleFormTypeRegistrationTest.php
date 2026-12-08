@@ -127,7 +127,7 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
 
         try {
             $this->expectException(RuntimeException::class);
-            $this->expectExceptionMessage($message);
+            $this->expectExceptionMessageIsOrContains($message);
 
             $formFactory->create($type, $type === SportType::class ? new Sport() : null);
         } finally {
