@@ -25,8 +25,26 @@ function initializeMultiImportTables($) {
     });
 }
 
+function initializeLapsForms($) {
+    $('form[data-runalyze-laps-form]').each(function () {
+        const form = $(this);
+        const updateButtonVisibility = () => {
+            const hasValues = form.find('input:text').filter(function () {
+                return this.value !== '';
+            }).length > 0;
+            form.find('input[name="submit-calculated-laps"]').toggleClass('hide', !hasValues);
+            form.find('input[name="submit-manual-laps"]').toggleClass('hide', hasValues);
+        };
+
+        form.off('change.runalyzeLaps', 'input[type="text"]')
+            .on('change.runalyzeLaps', 'input[type="text"]', updateButtonVisibility);
+        updateButtonVisibility();
+    });
+}
+
 export function initializeFeatureFormControls($) {
     initializeMultiImportTables($);
+    initializeLapsForms($);
 
     $('[data-runalyze-row-move]').off('click.runalyzeFeature').on('click.runalyzeFeature', function (event) {
         event.preventDefault();

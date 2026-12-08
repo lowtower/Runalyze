@@ -135,6 +135,39 @@ try {
     initialize();
     equal(selected('#import-replacement'), true);
 
+    const lapsMarkup = distance => '<form id="rounds-configurator" data-runalyze-laps-form>' +
+        '<input type="text" name="distance" value="' + distance + '"><input type="text" name="demanded-pace">' +
+        '<input type="checkbox" name="calculate-for-splits" checked><input type="hidden" name="id" value="42">' +
+        '<input type="submit" name="submit-calculated-laps"><input type="submit" name="submit-manual-laps"></form>';
+    const lapsFixture = $('<div id="laps-fixture">').appendTo('#container').html(lapsMarkup(''));
+    const unrelatedLaps = $('<form><input type="text" value="2"><input type="submit" name="submit-calculated-laps"><input type="submit" name="submit-manual-laps"></form>').appendTo('#container');
+    const assertLaps = calculated => {
+        equal(lapsFixture.find('[name="submit-calculated-laps"]').hasClass('hide'), !calculated);
+        equal(lapsFixture.find('[name="submit-manual-laps"]').hasClass('hide'), calculated);
+        equal(unrelatedLaps.find(':submit.hide').length, 0);
+    };
+    initialize();
+    assertLaps(false);
+    lapsFixture.find('[name="distance"]').val('1').trigger('change');
+    assertLaps(true);
+    lapsFixture.find('[name="demanded-pace"]').val('5:00').trigger('change');
+    lapsFixture.find('[name="distance"]').val('').trigger('change');
+    assertLaps(true);
+    initialize();
+    initialize();
+    assertLaps(true);
+    lapsFixture.find('[name="demanded-pace"]').val('').trigger('change');
+    assertLaps(false);
+    lapsFixture.find('[name="distance"]').val('0').trigger('change');
+    assertLaps(true);
+    lapsFixture.html(lapsMarkup('1'));
+    initialize();
+    assertLaps(true);
+    lapsFixture.find('[name="distance"]').val('').trigger('change');
+    assertLaps(false);
+    lapsFixture.remove();
+    unrelatedLaps.remove();
+
     equal(visible('#privacy-link'), false);
     equal($('#privacy-details').hasClass('disabled'), true);
     $('#privacy-active').prop('checked', true).trigger('change');

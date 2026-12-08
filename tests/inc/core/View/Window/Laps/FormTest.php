@@ -36,6 +36,11 @@ final class FormTest extends TestCase
         $this->assertSame('checkbox', $checkbox->attr('type'));
         $this->assertSame($checked, $checkbox->attr('checked') !== null);
         $this->assertSame('', $page->filter('input[name="distance"]')->attr('value'));
+        $this->assertCount(1, $page->filter('form#rounds-configurator[data-runalyze-laps-form]'));
+        $this->assertCount(1, $page->filter('input[type="submit"][name="submit-calculated-laps"]'));
+        $this->assertCount(1, $page->filter('input[type="submit"][name="submit-manual-laps"]'));
+        $this->assertCount(0, $page->filter('script'));
+        $this->assertStringNotContainsString('updateButtonVisibility', $html);
     }
 
     /**
