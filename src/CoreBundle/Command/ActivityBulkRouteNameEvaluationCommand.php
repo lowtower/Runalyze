@@ -110,7 +110,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 
         if ($activity->hasRoute()) {
             if (empty($activity->getRouteName()) || $this->override) {
-                $context = new ActivityContext($activity, null, null, $activity->getRoute(), translator: $this->translator);
+                $context = new ActivityContext($activity, $this->translator, Route: $activity->getRoute());
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
 
                 $updated = $contextAdapter->guessRouteDetails();

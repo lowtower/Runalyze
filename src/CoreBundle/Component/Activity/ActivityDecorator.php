@@ -4,20 +4,15 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDecorator
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ActivityContext $Context,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     public function getTitle(bool $typeWithSport = false): string
     {

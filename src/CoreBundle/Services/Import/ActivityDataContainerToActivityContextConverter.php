@@ -78,12 +78,12 @@ class ActivityDataContainerToActivityContextConverter
 
         return new ActivityContext(
             $activity,
+            $this->translator,
             $activity->getTrackdata(),
             $activity->getSwimdata(),
             $activity->getRoute(),
             $activity->getHrv(),
-            $activity->getRaceresult(),
-            $this->translator
+            $activity->getRaceresult()
         );
     }
 

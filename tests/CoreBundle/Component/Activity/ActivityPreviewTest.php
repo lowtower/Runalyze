@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityPreviewTest extends TestCase
 {
     private function createRoundCollection(bool $isEmpty): RoundCollection
@@ -93,7 +97,7 @@ final class ActivityPreviewTest extends TestCase
             'getDistance' => 5.0,
         ]);
 
-        $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $this->assertSame(7, $preview->getActivityId());
         $this->assertEqualsWithDelta(1800.0, $preview->getDuration(), PHP_FLOAT_EPSILON);
@@ -107,7 +111,7 @@ final class ActivityPreviewTest extends TestCase
             'getId' => null,
         ]);
 
-        $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $this->assertNull($preview->getActivityId());
     }
@@ -118,7 +122,7 @@ final class ActivityPreviewTest extends TestCase
             'getDistance' => null,
         ]);
 
-        $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $this->assertNull($preview->getDistance());
         $this->assertFalse($preview->hasDistance());
@@ -130,7 +134,7 @@ final class ActivityPreviewTest extends TestCase
             'getPulseAvg' => 145,
         ]);
 
-        $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $this->assertTrue($preview->hasHeartRate());
     }
@@ -141,7 +145,7 @@ final class ActivityPreviewTest extends TestCase
             'getPulseAvg' => null,
         ]);
 
-        $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $this->assertFalse($preview->hasHeartRate());
     }
@@ -152,10 +156,10 @@ final class ActivityPreviewTest extends TestCase
 
         $withRoute = new ActivityPreview($this->createTraining([
             'hasRoute' => true,
-        ]), false, $decorator);
+        ]), new FakeTranslator(), false, $decorator);
         $withoutRoute = new ActivityPreview($this->createTraining([
             'hasRoute' => false,
-        ]), false, $decorator);
+        ]), new FakeTranslator(), false, $decorator);
 
         $this->assertTrue($withRoute->hasRoute());
         $this->assertFalse($withoutRoute->hasRoute());
@@ -167,7 +171,7 @@ final class ActivityPreviewTest extends TestCase
             'getSplits' => $this->createRoundCollection(true),
         ]);
 
-        $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $this->assertFalse($preview->hasRounds());
     }
@@ -178,7 +182,7 @@ final class ActivityPreviewTest extends TestCase
             'getSplits' => $this->createRoundCollection(false),
         ]);
 
-        $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $this->assertTrue($preview->hasRounds());
     }
@@ -190,7 +194,7 @@ final class ActivityPreviewTest extends TestCase
             'getSport' => $sport,
         ]);
 
-        $preview = new ActivityPreview($activity, false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $this->assertSame('Cycling', $preview->getSportName());
         $this->assertSame('cycling.png', $preview->getSportIcon());
@@ -212,7 +216,7 @@ final class ActivityPreviewTest extends TestCase
         $timestamp = new \DateTime('2026-03-10 06:15:00')->getTimestamp();
         $decorator = $this->createDecoratorMock('Running: Long Run', $timestamp);
 
-        $preview = new ActivityPreview($this->createTraining(), false, $decorator);
+        $preview = new ActivityPreview($this->createTraining(), new FakeTranslator(), false, $decorator);
 
         $this->assertSame('Running: Long Run', $preview->getTitle());
         $this->assertSame($timestamp, $preview->getDateTime()->getTimestamp());
@@ -228,10 +232,19 @@ final class ActivityPreviewTest extends TestCase
             'getSport' => $this->createSport('Running'),
         ]);
 
-        $preview = new ActivityPreview($activity);
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
 
-        $this->assertSame('Running: Long Run', $preview->getTitle());
-        $this->assertSame($timestamp, $preview->getDateTime()->getTimestamp());
+        try {
+            $preview = new ActivityPreview($activity, new FakeTranslator());
+
+            $this->assertSame('Running: Long Run', $preview->getTitle());
+            $this->assertSame($timestamp, $preview->getDateTime()->getTimestamp());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testIsPossibleDuplicateDefaultsToFalseAndCanBeChanged(): void
@@ -239,16 +252,16 @@ final class ActivityPreviewTest extends TestCase
         $activity = $this->createTraining();
         $decorator = $this->createDecoratorMock('x', 0);
 
-        $preview = new ActivityPreview($activity, false, $decorator);
+        $preview = new ActivityPreview($activity, new FakeTranslator(), false, $decorator);
         $this->assertFalse($preview->isPossibleDuplicate());
 
-        $preview = new ActivityPreview($activity, true, $decorator);
+        $preview = new ActivityPreview($activity, new FakeTranslator(), true, $decorator);
         $this->assertTrue($preview->isPossibleDuplicate());
     }
 
     public function testSetPossibleDuplicateOverridesTheFlag(): void
     {
-        $preview = new ActivityPreview($this->createTraining(), false, $this->createDecoratorMock('x', 0));
+        $preview = new ActivityPreview($this->createTraining(), new FakeTranslator(), false, $this->createDecoratorMock('x', 0));
 
         $preview->setPossibleDuplicate(true);
         $this->assertTrue($preview->isPossibleDuplicate());

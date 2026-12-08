@@ -55,7 +55,7 @@ class LocalTime extends DateTime
      * @param int $timestampInServerTimezone timestamp (created by time(), mktime(), ...) that will be corrected
      * @throws InvalidArgumentException
      */
-    public static function fromServerTime($timestampInServerTimezone): self
+    public static function fromServerTime($timestampInServerTimezone, ?TranslatorInterface $translator = null): self
     {
         if (! is_numeric($timestampInServerTimezone)) {
             throw new InvalidArgumentException('Given timestamp must be numeric.');
@@ -64,7 +64,7 @@ class LocalTime extends DateTime
         $correctedTimestamp = $timestampInServerTimezone + new DateTime()->setTimestamp($timestampInServerTimezone)
             ->getOffset();
 
-        return new self($correctedTimestamp);
+        return new self($correctedTimestamp, $translator);
     }
 
     /**

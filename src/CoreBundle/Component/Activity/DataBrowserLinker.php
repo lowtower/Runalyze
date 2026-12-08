@@ -3,20 +3,15 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Ajax;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DataBrowserLinker
 {
-    private TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null,
+        private TranslatorInterface $translator,
         private ?string $athleteUrl = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+    ) {}
 
     /**
      * Get a ajax-link to a specified DataBrowser
@@ -51,7 +46,7 @@ final readonly class DataBrowserLinker
      */
     public function weekLink(string $name, $time, $transformToLocalTime = true, ?int $sportid = null): string
     {
-        $localTime = $transformToLocalTime ? LocalTime::fromServerTime($time) : new LocalTime($time, $this->translator);
+        $localTime = $transformToLocalTime ? LocalTime::fromServerTime($time, $this->translator) : new LocalTime($time, $this->translator);
 
         return $this->link($name, $localTime->weekstart(), $localTime->weekend(), '', 'week-link', $sportid);
     }
