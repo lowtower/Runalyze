@@ -51,7 +51,9 @@ final class JobLoopTest extends DatabaseTestCase
         $property->setValue(null, null);
 
         try {
-            $job = new JobLoop([JobLoop::ELEVATION => true], $this->PDO, 0, 'runalyze_', 1, $translator);
+            $job = new JobLoop([
+                JobLoop::ELEVATION => true,
+            ], $this->PDO, 0, 'runalyze_', 1, $translator);
             $job->run();
 
             $this->assertSame(['translated-Elevations have been recalculated for 0 routes.'], $job->messages());
