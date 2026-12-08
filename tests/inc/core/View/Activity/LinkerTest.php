@@ -4,11 +4,41 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity;
 
+use ReflectionProperty;
+use Runalyze\Configuration;
 use Runalyze\Model\Activity;
+use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LinkerTest extends \PHPUnit\Framework\TestCase
 {
+    public function testWeekLinkUsesExplicitTranslatorWithoutRegistry(): void
+    {
+        $translator = new FakeTranslator();
+        $weekStart = Configuration::General($translator)->weekStart();
+        $originalWeekStart = $weekStart->value();
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $weekStart->set(WeekStart::MONDAY);
+            $linker = new Linker(new Activity\Entity([
+                'time' => mktime(12, 0, 0, 9, 17, 2015),
+            ]), $translator);
+            $start = gmmktime(0, 0, 0, 9, 14, 2015);
+            $end = gmmktime(23, 59, 50, 9, 20, 2015);
+
+            $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=' . $start . '&end=' . $end . '"', $linker->weekLink('Week 38'));
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $weekStart->set($originalWeekStart);
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
     public function testEditUrlBuildsPathFromActivityId(): void
     {
         $Linker = new Linker(new Activity\Entity([

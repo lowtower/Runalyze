@@ -229,7 +229,7 @@ class ActivityBulkImportCommand extends Command
                 // #TSC set the equipments for this training
                 $this->setEquipmentIfPossible($activity, $output);
 
-                $context = new ActivityContext($activity, null, null, $activity->getRoute(), translator: $this->translator);
+                $context = new ActivityContext($activity, $this->translator, Route: $activity->getRoute());
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
                 $output->writeln('<info>' . $result->getOriginalFileName() . '</info>');
 
