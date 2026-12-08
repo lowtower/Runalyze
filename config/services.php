@@ -54,8 +54,10 @@ use Runalyze\Bundle\CoreBundle\Form\Type\EnergyKcalType;
 use Runalyze\Bundle\CoreBundle\Form\Type\EnergyType;
 use Runalyze\Bundle\CoreBundle\Form\Type\HrZoneBoundType;
 use Runalyze\Bundle\CoreBundle\Form\Type\PowerType;
+use Runalyze\Bundle\CoreBundle\Form\Type\RpeType;
 use Runalyze\Bundle\CoreBundle\Form\Type\SportChoiceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\TemperatureType;
+use Runalyze\Bundle\CoreBundle\Form\Type\WeatherConditionType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeightType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WindSpeedType;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
@@ -373,9 +375,13 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(PowerType::class);
 
+    $services->set(RpeType::class);
+
     $services->set(SportChoiceType::class);
 
     $services->set(TemperatureType::class);
+
+    $services->set(WeatherConditionType::class);
 
     $services->set(WeightType::class);
 
