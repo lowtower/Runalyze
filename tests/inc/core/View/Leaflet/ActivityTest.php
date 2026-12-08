@@ -36,7 +36,7 @@ final class ActivityTest extends TestCase
     public function testRouteWithoutPositionDataIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Route needs position data.');
+        $this->expectExceptionMessageIsOrContains('Route needs position data.');
 
         new Activity('test', new RouteEntity());
     }
