@@ -44,17 +44,14 @@ class DataCollector
 
     protected bool $KnowsDistance;
 
-    protected readonly TranslatorInterface $translator;
-
     /**
      * @throws InvalidArgumentException
      */
     public function __construct(
         Trackdata $trackdata,
         string $key,
-        TranslatorInterface $translator
+        protected readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator;
         if (! $trackdata->has($key)) {
             throw new InvalidArgumentException('Trackdata has no data for "' . $key . '".');
         }
