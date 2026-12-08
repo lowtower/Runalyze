@@ -302,36 +302,6 @@ class Ajax
     }
 
     /**
-     * JSON encode with function
-     * @param array<string, mixed> $funcs
-     */
-    public static function json_encode_jsfunc(array $input, array $funcs = [], int $level = 0): string|array
-    {
-        foreach ($input as $key => $value) {
-            if (is_array($value)) {
-                $ret = self::json_encode_jsfunc($value, $funcs, 1);
-                $input[$key] = $ret[0];
-                $funcs = $ret[1];
-            } elseif (str_starts_with($value, 'function')) {
-                $func_key = '#' . uniqid((string) random_int(0, mt_getrandmax()), true) . '#';
-                $funcs[$func_key] = $value;
-                $input[$key] = $func_key;
-            }
-        }
-
-        if ($level === 1) {
-            return [$input, $funcs];
-        }
-
-        $input_json = json_encode($input);
-        foreach ($funcs as $key => $value) {
-            $input_json = str_replace('"' . $key . '"', $value, $input_json);
-        }
-
-        return $input_json;
-    }
-
-    /**
      * Get code for closing overlay
      */
     public static function closeOverlay(): string

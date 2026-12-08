@@ -82,22 +82,6 @@ export function createRunalyze({ $, browser }) {
         return false;
     };
 
-    self.goToNextMultiEditor = function () {
-        const $current = $("#ajax-navigation tr.highlight");
-
-        if ($current.next().length) {
-            $current.next().click();
-        } else {
-            const $next = $current.siblings(':not(.edited):first');
-
-            if ($next.length) {
-                $next.click();
-            } else {
-                $current.click();
-            }
-        }
-    };
-
     Object.assign(self, createReloadOrchestrator({ $, runalyze: self, browser }));
 
     self.try = function (callback, nodeOrCallback, msg) {
