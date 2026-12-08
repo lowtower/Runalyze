@@ -25,7 +25,10 @@ final class SearchFormFieldsTest extends TestCase
 
         try {
             $fields = new SearchFormFields($configuration, [
-                'sport' => [1 => 'Running', 2 => 'Cycling'],
+                'sport' => [
+                    1 => 'Running',
+                    2 => 'Cycling',
+                ],
                 'type' => [],
                 'equipment' => [],
                 'tag' => [],
@@ -38,7 +41,10 @@ final class SearchFormFieldsTest extends TestCase
             ], $translator)->fields();
 
             $this->assertSame('sportid', $fields[0]['name']);
-            $this->assertSame([1 => 'Running', 2 => 'Cycling'], $fields[0]['options']);
+            $this->assertSame([
+                1 => 'Running',
+                2 => 'Cycling',
+            ], $fields[0]['options']);
             $this->assertSame(['2'], $fields[0]['selected']);
             $this->assertSame('Choose sport(s)', $fields[0]['placeholder']);
             $this->assertSame('01.06.2025', $fields[1]['from']);
