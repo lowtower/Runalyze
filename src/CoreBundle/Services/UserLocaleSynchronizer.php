@@ -14,7 +14,8 @@ final readonly class UserLocaleSynchronizer
     private const string SESSION_KEY = '_locale';
 
     public function __construct(
-        private LocaleSwitcher $localeSwitcher
+        private LocaleSwitcher $localeSwitcher,
+        private SupportedLocales $supportedLocales
     ) {}
 
     /**
@@ -22,7 +23,7 @@ final readonly class UserLocaleSynchronizer
      */
     public function apply(Request $request, string $locale): void
     {
-        if (! isset(Language::availableLanguages()[$locale])) {
+        if ($this->supportedLocales->resolve($locale) === null) {
             return;
         }
 

@@ -103,6 +103,7 @@ use Runalyze\Bundle\CoreBundle\Services\SessionRequestProcessor;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
+use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
@@ -294,6 +295,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(UserLocaleListener::class);
 
     $services->set(UserLocaleSynchronizer::class);
+
+    $services->set(SupportedLocales::class)
+        ->arg('$locales', '%locales%');
 
     $services->set(UserTimezoneListener::class);
 

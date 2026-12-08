@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\EventListener;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
+use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Language;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -25,7 +26,7 @@ final class LocaleListenerTest extends TestCase
     protected function setUp(): void
     {
         $this->previousLanguage = Language::getCurrentLanguage();
-        $this->listener = new LocaleListener();
+        $this->listener = new LocaleListener(new SupportedLocales(require dirname(__DIR__, 3) . '/config/locales.php'));
     }
 
     protected function tearDown(): void
@@ -269,6 +270,26 @@ final class LocaleListenerTest extends TestCase
             $_COOKIE = $previousCookie;
             $_SERVER = $previousServer;
         }
+    }
+
+    public function testLocaleSelectionRespectsInjectedSupportedLanguages(): void
+    {
+        $listener = new LocaleListener(new SupportedLocales([
+            'en' => [
+                'name' => 'English',
+                'locale' => 'en_US.utf-8',
+            ],
+        ]));
+        $request = new Request();
+        $request->query->set('lang', 'de');
+        $request->headers->set('Accept-Language', 'fr');
+
+        $listener->onKernelRequest(
+            new RequestEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST)
+        );
+
+        $this->assertSame('en', $request->getLocale());
+        $this->assertSame('en', $request->attributes->get('_locale'));
     }
 
     public function testListenerRunsAfterTheDefaultLocaleListenerOfSymfony(): void

@@ -102,6 +102,16 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
             $accountForm = $formFactory->create(AccountType::class);
             $typeForm = $formFactory->create(SportTypeType::class);
 
+            $this->assertSame([
+                'Deutsch' => 'de',
+                'English' => 'en',
+                'Polski' => 'pl',
+                'Català' => 'ca',
+                'Nederlandse' => 'nl',
+                'Italiano' => 'it',
+                'Español' => 'es',
+                'Français' => 'fr',
+            ], $accountForm->get('language')->getConfig()->getOption('choices'));
             $this->assertSame(Gender::getChoices($translator), $accountForm->get('gender')->getConfig()->getOption('choices'));
             $this->assertSame(DataBrowserRowProfile::getChoices($translator), $typeForm->get('displayMode')->getConfig()->getOption('choices'));
             $this->assertFalse(TranslatorRegistry::has());
