@@ -17,8 +17,6 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
-use Symfony\Contracts\Translation\LocaleAwareInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -319,21 +317,19 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             $crawler = $this->Client->submit($form);
 
             $this->assertStatusCode(200, $this->Client);
-            $translator = self::getContainer()->get('translator');
-            $this->assertInstanceOf(TranslatorInterface::class, $translator);
-            $this->assertInstanceOf(LocaleAwareInterface::class, $translator);
-            $this->assertSame('de', $translator->getLocale());
-            $this->assertStringContainsString(
-                $translator->trans('Your changes have been saved!', locale: 'de'),
-                $crawler->filter('body')->text()
-            );
+            $this->assertSame('de', $this->Client->getRequest()->getLocale());
+            $this->assertSame('de', $this->Client->getRequest()->attributes->get('_locale'));
+            $this->assertStringContainsString('Deine Änderungen wurden gespeichert!', $crawler->filter('body')->text());
+            $this->assertSame('Kontoeinstellungen', $crawler->filter('h1')->text());
 
             $nextCrawler = $this->Client->request('GET', '/settings/account');
             $nextForm = $this->getSingleForm($nextCrawler);
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('de', $nextForm[$languageField]->getValue());
-            $this->assertSame('de', $translator->getLocale());
+            $this->assertSame('de', $this->Client->getRequest()->getLocale());
+            $this->assertSame('de', $this->Client->getRequest()->attributes->get('_locale'));
+            $this->assertSame('Kontoeinstellungen', $nextCrawler->filter('h1')->text());
         } finally {
             Language::setLanguage($previousLanguage);
             Locale::setDefault($previousDefaultLocale);
