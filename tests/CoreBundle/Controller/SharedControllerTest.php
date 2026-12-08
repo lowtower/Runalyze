@@ -246,6 +246,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $db = DB::getInstance();
         $db->beginTransaction();
         try {
+            $db->prepare('INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)')
+                ->execute([$this->Account->getId(), $this->Account->getUsername(), $this->Account->getMail()]);
             $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)')
                 ->execute([$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']);
             $db->prepare('INSERT INTO `' . PREFIX . 'route` (`id`, `accountid`, `geohashes`) VALUES (?, ?, ?)')
