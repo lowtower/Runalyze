@@ -83,56 +83,6 @@ class Route
         return $data;
     }
 
-    /**
-     * Temporary compatibility renderer for the existing map and iframe.
-     */
-    final public function js(): string
-    {
-        $data = $this->data();
-        $options = 'segments: ' . json_encode($data['segments']);
-
-        if (isset($data['segmentsInfo'], $data['segmentsInfoLabels'], $data['segmentsInfoFormatters'])) {
-            $options .= ', segmentsInfoLabels: ' . json_encode($data['segmentsInfoLabels']);
-            $options .= ', segmentsInfo: ' . json_encode($data['segmentsInfo']);
-            $options .= ', segmentsInfoFunctions: [' . implode(',', array_map($this->formatterJavaScript(...), $data['segmentsInfoFormatters'])) . ']';
-        }
-
-        $options .= ', markertopush: [' . implode(',', array_map($this->markerJavaScript(...), $data['markers'])) . ']';
-
-        foreach ($data['routeOptions'] as $property => $value) {
-            $options .= ', ' . $property . ': ' . json_encode($value);
-        }
-
-        return "RunalyzeLeaflet.Routes.addRoute('" . $data['id'] . "', {" . $options . '});';
-    }
-
-    /**
-     * @param InfoFormatter $formatter
-     */
-    private function formatterJavaScript(array $formatter): string
-    {
-        return match ($formatter['kind']) {
-            'distance' => 'function(v){return (v*' . $formatter['multiplier'] . ').toFixed(2)+' . json_encode('&nbsp;' . $formatter['unit']) . ';}',
-            'elapsed-time' => 'function(v){return (new Date(v * 1000)).toUTCString().match(/(\d\d:\d\d:\d\d)/)[0];}',
-        };
-    }
-
-    /**
-     * @param MarkerData $marker
-     */
-    private function markerJavaScript(array $marker): string
-    {
-        $icon = $marker['icon'];
-        $iconCode = match ($icon['type']) {
-            'distance' => 'RunalyzeLeaflet.Routes.distIcon(' . $icon['distance'] . ')',
-            'start' => 'RunalyzeLeaflet.Routes.startIcon()',
-            'end' => 'RunalyzeLeaflet.Routes.endIcon()',
-            'pause' => 'RunalyzeLeaflet.Routes.pauseIcon()',
-        };
-
-        return 'L.marker(' . json_encode($marker['position']) . ', {icon: ' . $iconCode . ', tooltip: ' . json_encode($marker['tooltip']) . '})';
-    }
-
     final public function addOption(string $property, mixed $value): void
     {
         $this->Options[$property] = $value;

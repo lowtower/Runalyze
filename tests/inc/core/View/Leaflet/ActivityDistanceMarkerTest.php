@@ -34,7 +34,6 @@ final class ActivityDistanceMarkerTest extends TestCase
             $distanceUnitSystem->set($system);
             $precision->set('1');
             $activity = new Activity('test', $route, $trackdata);
-            $js = $activity->js();
             $data = $activity->data();
             $factor = $distanceUnitSystem->distanceToPreferredUnitFactor();
         } finally {
@@ -70,8 +69,6 @@ final class ActivityDistanceMarkerTest extends TestCase
                 'color' => '#FF5500',
             ],
         ], $data['routeOptions']);
-        $this->assertStringContainsString((string) json_encode('<strong>1. ' . $unit . '</strong> in 5:00<br><strong>Time:</strong> 5:00'), $js);
-        $this->assertStringContainsString((string) json_encode('<strong>2. ' . $unit . '</strong> in -:--<br><strong>Time:</strong> 5:00'), $js);
     }
 
     /**
