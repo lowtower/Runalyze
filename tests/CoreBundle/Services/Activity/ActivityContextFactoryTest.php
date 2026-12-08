@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Activity;
 
 use InvalidArgumentException;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -12,6 +13,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -36,7 +39,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordHasher, new \Runalyze\Tests\Fake\FakeTranslator());
+        $registration = new Registration($this->getEntityManager(), $passwordHasher, new FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordHasher->hashPassword($account, 'irrelevant-for-this-test'));
@@ -78,17 +81,27 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
 
     private function createFactory(): ActivityContextFactory
     {
-        return new ActivityContextFactory($this->getEntityManager(), new \Runalyze\Tests\Fake\FakeTranslator());
+        return new ActivityContextFactory($this->getEntityManager(), new FakeTranslator());
     }
 
     public function testGetContextWiresTheActivityIntoTheActivityContext(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
 
-        $context = $this->createFactory()
-            ->getContext($activity);
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
 
-        $this->assertSame($activity, $context->getActivity());
+        try {
+            $context = $this->createFactory()
+                ->getContext($activity);
+
+            $this->assertSame($activity, $context->getActivity());
+            $this->assertSame($activity->getTime(), $context->getDecorator()->getDateTime()->getTimestamp());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testGetContextLeavesAllOptionalRelatedEntitiesNullForAFreshActivity(): void
