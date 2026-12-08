@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType as EquipmentTypeEntity;
 use Runalyze\Common\Enum\AbstractEnum;
 use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class QueryGroups extends AbstractEnum
@@ -47,10 +46,8 @@ final class QueryGroups extends AbstractEnum
      * @throws \ArgumentCountError when the bare equipment enum is used without an equipment type id
      * @throws \InvalidArgumentException when the enum is unknown
      */
-    public static function getGroup(string $enum, ?TranslatorInterface $translator = null): QueryGroupInterface
+    public static function getGroup(string $enum, TranslatorInterface $translator): QueryGroupInterface
     {
-        $translator ??= TranslatorRegistry::translator();
-
         if ($enum === self::EQUIPMENT_TYPE) {
             throw new \ArgumentCountError('Query group "' . self::EQUIPMENT_TYPE . '" requires an equipment type id suffix, e.g. "' . self::EQUIPMENT_TYPE . '_1".');
         }
