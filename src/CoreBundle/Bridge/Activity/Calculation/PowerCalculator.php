@@ -7,18 +7,13 @@ use Runalyze\Calculation\Power\Calculator;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Sport\AbstractSport;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PowerCalculator
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly ?TranslatorInterface $translator = null
+    ) {}
 
     /**
      * @var float [kg]
