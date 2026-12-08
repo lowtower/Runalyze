@@ -6,10 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Search;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('dependsOn')]
 #[Group('dependsOnOldDatabase')]
@@ -46,7 +48,7 @@ final class SearchResultsTest extends DatabaseTestCase
         $previousTimezone = date_default_timezone_get();
         try {
             date_default_timezone_set('Europe/Berlin');
-            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $filters);
+            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $filters, new FakeTranslator());
 
             $this->assertSame($valid ? [$ids[2], $ids[1]] : [], $results->getIdsForMultiEditor());
         } finally {
@@ -83,12 +85,23 @@ final class SearchResultsTest extends DatabaseTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, [
-            'send-to-multi-editor' => '1',
-            'sportid' => $sportFilter,
-        ]);
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator);
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
 
-        $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
+        try {
+            $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, [
+                'send-to-multi-editor' => '1',
+                'sportid' => $sportFilter,
+            ], $translator);
+
+            $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     /**
@@ -126,10 +139,10 @@ final class SearchResultsTest extends DatabaseTestCase
             ],
         ];
 
-        $this->assertSame([$slower, $faster], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
+        $this->assertSame([$slower, $faster], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters, new FakeTranslator())->getIdsForMultiEditor());
 
         $filters['opt']['pace'] = 'gt';
-        $this->assertSame([$slower], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters)->getIdsForMultiEditor());
+        $this->assertSame([$slower], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters, new FakeTranslator())->getIdsForMultiEditor());
     }
 
     public function testGradientFilterAcceptsDecimalCommaAndRequiresDistanceAndElevation(): void
@@ -153,11 +166,11 @@ final class SearchResultsTest extends DatabaseTestCase
             ],
         ];
 
-        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters);
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters, new FakeTranslator());
         $this->assertSame([$ids[0]], $results->getIdsForMultiEditor());
 
         $filters['gradient'] = '0';
-        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters);
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters, new FakeTranslator());
         $this->assertSame([$ids[1], $ids[0]], $results->getIdsForMultiEditor());
     }
 
@@ -180,7 +193,7 @@ final class SearchResultsTest extends DatabaseTestCase
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'search-sort-order' => $order,
-        ]);
+        ], new FakeTranslator());
 
         $this->assertSame($ascending ? $ids : array_reverse($ids), $results->getIdsForMultiEditor());
     }
@@ -218,7 +231,7 @@ final class SearchResultsTest extends DatabaseTestCase
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'search-sort-by' => $sortBy,
-        ]);
+        ], new FakeTranslator());
 
         $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
     }
@@ -261,7 +274,7 @@ final class SearchResultsTest extends DatabaseTestCase
                 'vo2max' => 'ge',
             ],
             'search-sort-by' => 'vo2max',
-        ]);
+        ], new FakeTranslator());
 
         $this->assertSame([$ids[0], $ids[1]], $results->getIdsForMultiEditor());
     }

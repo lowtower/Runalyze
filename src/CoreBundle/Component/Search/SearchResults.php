@@ -20,7 +20,6 @@ use Runalyze\Dataset\Configuration as DatasetConfiguration;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Query as DatasetQuery;
 use Runalyze\Model\Activity\Entity;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\View\Dataset\Table;
 use Runalyze\View\Icon as DatasetIcon;
@@ -37,8 +36,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class SearchResults
 {
     public const int MAX_LIMIT_FOR_MULTI_EDITOR = 100;
-
-    private readonly TranslatorInterface $translator;
 
     /**
      * Keys that are valid for 'sort by' and for any condition.
@@ -177,12 +174,10 @@ class SearchResults
         private readonly RunalyzeConfigurationList $configuration,
         private readonly int $accountId,
         private readonly array $filters,
+        private readonly TranslatorInterface $translator,
         private int $page = 0,
-        private readonly bool $withResults = true,
-        ?TranslatorInterface $translator = null
+        private readonly bool $withResults = true
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-
         $this->resultsPerPage = (isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage'])) ? $this->filters['resultsPerPage'] : 20;
 
         if ($this->withResults) {
