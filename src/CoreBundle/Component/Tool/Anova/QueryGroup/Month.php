@@ -6,18 +6,13 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Month implements QueryGroupInterface
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     public function addSelectionToQuery(QueryBuilder $queryBuilder, string $alias, string $as, string $sportAlias): void
     {
