@@ -7,11 +7,12 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
-use Runalyze\View\Leaflet;
+use Runalyze\View\Leaflet\Activity as LeafletActivity;
 
 /**
  * Row: Heartrate
@@ -21,19 +22,25 @@ use Runalyze\View\Leaflet;
  */
 class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
 {
-    protected function addMap()
+    protected function addMap(): void
     {
         if ($this->Context->hasRoute() && $this->Context->route()->hasPositionData() && ! $this->Context->hideMap()) {
-            $Map = new Leaflet\Map('map-' . $this->Context->activity()->id());
-            $Map->addRoute(
-                new Leaflet\Activity(
+            $configuration = Configuration::ActivityView();
+            $map = new Map(
+                'map-' . $this->Context->activity()->id(),
+                $configuration->mapLayer(),
+                $configuration->mapZoomOnScroll(),
+                __('There was a problem trying to show the map.')
+            );
+            $map->addRoute(
+                new LeafletActivity(
                     'route-' . $this->Context->activity()->id(),
                     $this->Context->route(),
                     $this->Context->trackdata()
                 )
             );
 
-            $this->TopContent = '<div id="training-map"">' . $Map->code() . '</div>';
+            $this->TopContent = '<div id="training-map">' . $map->code() . '</div>';
             $this->big = true;
         }
     }

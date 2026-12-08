@@ -180,6 +180,39 @@ try {
         leaflet.map().setView([50, 8], 13);
         equal(leaflet.map().hasLayer(layers.OpenStreetMap), true);
         equal(secondMap.find('.leaflet-control-zoom-full').length, 1);
+
+        const configuration = {
+            layer: 'Alternative', scroll: true, bounds: [],
+            routes: [{
+                id: 0, segments: [[[50, 8], [50.01, 8.01]]],
+                markers: [{position: [50, 8], icon: {type: 'start'}, tooltip: '<strong>Start</strong>'}],
+                segmentsInfo: [[[0, 0], [1, 300]]],
+                segmentsInfoLabels: ['Distance', 'Time'],
+                segmentsInfoFormatters: [{kind: 'distance', multiplier: 1, unit: 'km'}, {kind: 'elapsed-time'}]
+            }],
+            activeRoute: 0
+        };
+        firstMap.attr('data-runalyze-map', JSON.stringify(configuration));
+        Runalyze.reinit();
+        const declarative = leaflet.map();
+        equal(declarative.getContainer(), firstMap[0]);
+        equal(declarative.hasLayer(layers.Alternative), true);
+        equal(declarative.scrollWheelZoom.enabled(), true);
+        equal(leaflet.Routes.routeid, 0);
+        leaflet.Routes.movePosMarker(0.5);
+        Runalyze.reinit();
+        equal(leaflet.map(), declarative);
+        const replacement = firstMap.clone().empty().removeAttr('tabindex');
+        firstMap.replaceWith(replacement);
+        try {
+            Runalyze.reinit();
+            equal(leaflet.map().getContainer(), replacement[0]);
+            equal(leaflet.map() === declarative, false);
+            equal(leaflet.Routes.routeid, 0);
+            equal(replacement.find('.leaflet-control-zoom-full').length, 1);
+        } finally {
+            replacement.remove();
+        }
     } finally {
         leaflet.getNewLayers = originalLayers;
         Runalyze.Config.setLeafletLayer = originalSetLeafletLayer;
