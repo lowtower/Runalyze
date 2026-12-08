@@ -8,27 +8,12 @@ use Runalyze\Configuration\Category\General as LegacyGeneral;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractCategory<LegacyGeneral>
  */
 class General extends AbstractCategory
 {
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * @param array<string, mixed> $variables
-     */
-    public function __construct(
-        array $variables = [],
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($variables, $translator);
-    }
-
     /**
      * @return array<string, string>
      */

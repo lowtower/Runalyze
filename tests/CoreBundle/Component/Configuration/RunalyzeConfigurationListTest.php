@@ -4,22 +4,48 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 {
     public function testConstructorLoadsDefaultConfiguration(): void
     {
-        $config = new RunalyzeConfigurationList();
+        $config = new RunalyzeConfigurationList(new FakeTranslator());
 
         $this->assertSame('metric', $config->get('general.DISTANCE_UNIT_SYSTEM'));
         $this->assertSame('kg', $config->get('general.WEIGHT_UNIT'));
     }
 
+    public function testConfigurationAndLegacyCategoryAccessWithoutRegisteredTranslator(): void
+    {
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $config = new RunalyzeConfigurationList(new FakeTranslator(), [
+                'activity-form.TRAINING_LOAD_WEATHER' => 'false',
+                'activity-view.ELEVATION_TRESHOLD' => '7',
+                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            ]);
+
+            $this->assertFalse($config->getActivityForm()->isAutomaticWeatherForecastActivated());
+            $this->assertFalse($config->getActivityForm()->getLegacyCategory()->loadWeather());
+            $this->assertSame(7, $config->getActivityView()->getElevationCalculationThreshold());
+            $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
     public function testThatAllCategoriesAreAccessible(): void
     {
-        $config = new RunalyzeConfigurationList();
+        $config = new RunalyzeConfigurationList(new FakeTranslator());
 
         $this->assertIsObject($config->getActivityForm());
         $this->assertIsObject($config->getActivityView());
@@ -35,14 +61,14 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 
     public function testThatUnitSystemIsPersistent(): void
     {
-        $config = new RunalyzeConfigurationList();
+        $config = new RunalyzeConfigurationList(new FakeTranslator());
 
         $this->assertSame($config->getUnitSystem(), $config->getUnitSystem());
     }
 
     public function testSetPropagatesUpdateIntoAlreadyCachedCategoryObject(): void
     {
-        $config = new RunalyzeConfigurationList();
+        $config = new RunalyzeConfigurationList(new FakeTranslator());
 
         $privacy = $config->getPrivacy();
         $this->assertFalse($privacy->isListPublic(), 'default value must be false before the update');
@@ -55,7 +81,7 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 
     public function testSetDoesNotAffectDifferentCachedCategory(): void
     {
-        $config = new RunalyzeConfigurationList();
+        $config = new RunalyzeConfigurationList(new FakeTranslator());
 
         $privacy = $config->getPrivacy();
         $this->assertFalse($privacy->isListPublic());

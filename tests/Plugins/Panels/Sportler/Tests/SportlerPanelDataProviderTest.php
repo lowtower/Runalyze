@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Parameter\Application\WeightUnit;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelDataProvider;
 use Runalyze\Plugins\Panels\Sportler\SportlerPanelPresenter;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -331,7 +332,7 @@ final class SportlerPanelDataProviderTest extends TestCase
             'muscles' => null,
         ]]);
         $configuration = $this->createStub(ConfigurationManager::class);
-        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList([
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), [
             'general.WEIGHT_UNIT' => WeightUnit::POUNDS,
         ]));
         $clock = $this->createStub(ClockInterface::class);
@@ -390,7 +391,7 @@ final class SportlerPanelDataProviderTest extends TestCase
         ]);
         $repository->method('findBodyCompositionHistoryFor')->willReturn([]);
         $configuration = $this->createStub(ConfigurationManager::class);
-        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList([
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), [
             'general.WEIGHT_UNIT' => WeightUnit::KG,
         ]));
         $clock = $this->createStub(ClockInterface::class);

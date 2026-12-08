@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Type\ActivityTypeChoiceType;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\Form\PreloadedExtension;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
@@ -28,7 +29,7 @@ final class ActivityTypeChoiceTypeTest extends TestCase
 
         $tokenStorage = new TokenStorage();
         $configurationManager = $this->createStub(ConfigurationManager::class);
-        $configurationManager->method('getList')->willReturn(new RunalyzeConfigurationList());
+        $configurationManager->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator()));
         $formFactory = Forms::createFormFactoryBuilder()
             ->addExtension(new PreloadedExtension([
                 new ActivityTypeChoiceType($tokenStorage, $configurationManager),

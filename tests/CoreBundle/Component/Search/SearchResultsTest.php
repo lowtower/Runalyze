@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('dependsOn')]
 #[Group('dependsOnOldDatabase')]
@@ -45,7 +46,7 @@ final class SearchResultsTest extends DatabaseTestCase
         $previousTimezone = date_default_timezone_get();
         try {
             date_default_timezone_set('Europe/Berlin');
-            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, $filters);
+            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $filters);
 
             $this->assertSame($valid ? [$ids[2], $ids[1]] : [], $results->getIdsForMultiEditor());
         } finally {
@@ -82,7 +83,7 @@ final class SearchResultsTest extends DatabaseTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, [
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportFilter,
         ]);
@@ -115,7 +116,7 @@ final class SearchResultsTest extends DatabaseTestCase
         $slower = (int) $this->DB->lastInsertId();
         $insert->execute([self::ACCOUNT_ID, $sportId, 1700000002, 1506, 0]);
 
-        $configuration = new RunalyzeConfigurationList();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
         $filters = [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
@@ -142,7 +143,7 @@ final class SearchResultsTest extends DatabaseTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $configuration = new RunalyzeConfigurationList();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
         $filters = [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
@@ -175,7 +176,7 @@ final class SearchResultsTest extends DatabaseTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, [
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'search-sort-order' => $order,
@@ -213,7 +214,7 @@ final class SearchResultsTest extends DatabaseTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(), self::ACCOUNT_ID, [
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'search-sort-by' => $sortBy,
@@ -246,7 +247,7 @@ final class SearchResultsTest extends DatabaseTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $configuration = new RunalyzeConfigurationList();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
         $configuration->mergeWith([
             'vo2max.VO2MAX_MANUAL_CORRECTOR' => '1.25',
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',

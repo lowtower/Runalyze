@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Type\SportChoiceType;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\Form\PreloadedExtension;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
@@ -39,7 +40,7 @@ final class SportChoiceTypeTest extends TestCase
 
         $tokenStorage = new TokenStorage();
         $configurationManager = $this->createStub(ConfigurationManager::class);
-        $configurationManager->method('getList')->willReturn(new RunalyzeConfigurationList());
+        $configurationManager->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator()));
 
         $sportRepository = $this->createStub(SportRepository::class);
         $sportRepository->method('findEquipmentCategoryIdsFor')->willReturnMap([

@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
 {
     public function testDaysToConsiderForWeeklyMileageAdaptedForFirstActivityDate(): void
     {
-        $config = new BasicEndurance();
+        $config = new BasicEndurance(new FakeTranslator());
 
         $this->assertSame(182, $config->getDaysToConsiderForWeeklyMileage());
         $this->assertSame(182, $config->getDaysToConsiderForWeeklyMileage(365));
