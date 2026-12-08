@@ -4,27 +4,12 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
 use Runalyze\Parameter\Application\ElevationMethod;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractCategory<LegacyActivityView>
  */
 class ActivityView extends AbstractCategory
 {
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * @param array<string, mixed> $variables
-     */
-    public function __construct(
-        array $variables = [],
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($variables, $translator);
-    }
-
     /**
      * @return array<string, string>
      */
@@ -52,7 +37,7 @@ class ActivityView extends AbstractCategory
         ];
     }
 
-    public function getElevationCalculationMethod(): \Runalyze\Parameter\Application\ElevationMethod
+    public function getElevationCalculationMethod(): ElevationMethod
     {
         $method = new ElevationMethod($this->translator);
         $method->setFromString($this->Variables['ELEVATION_METHOD']);

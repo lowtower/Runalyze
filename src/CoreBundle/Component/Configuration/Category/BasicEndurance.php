@@ -5,23 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\BasicEndurance as LegacyBasicEndurance;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractCategory<LegacyBasicEndurance>
  */
 class BasicEndurance extends AbstractCategory
 {
-    /**
-     * @param array<string, mixed> $variables
-     */
-    public function __construct(
-        array $variables = [],
-        ?TranslatorInterface $translator = null
-    ) {
-        parent::__construct($variables, $translator);
-    }
-
     /**
      * @var float [ml/kg/min]
      */

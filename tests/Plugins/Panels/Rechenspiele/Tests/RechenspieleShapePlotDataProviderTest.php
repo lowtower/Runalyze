@@ -23,6 +23,7 @@ use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotDateRange;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotSeriesAssembler;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotTimestampMapper;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeSeriesCalculator;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 
 #[Group('plugin')]
@@ -161,7 +162,7 @@ final class RechenspieleShapePlotDataProviderTest extends TestCase
     {
         $repository ??= $this->createStub(TrainingRepository::class);
         $configuration = $this->createStub(ConfigurationManager::class);
-        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList($options));
+        $configuration->method('getList')->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), $options));
 
         $clock = $this->createStub(ClockInterface::class);
         $clock->method('now')->willReturn(new DateTimeImmutable('2026-11-24 12:00:00 UTC'));

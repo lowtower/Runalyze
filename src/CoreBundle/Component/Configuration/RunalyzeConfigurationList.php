@@ -6,7 +6,6 @@ use InvalidArgumentException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\AbstractCategory;
 use Runalyze\Configuration\Category as LegacyCategory;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RunalyzeConfigurationList extends ConfigurationList
@@ -23,16 +22,13 @@ class RunalyzeConfigurationList extends ConfigurationList
 
     protected ?UnitSystem $UnitSystem = null;
 
-    private readonly TranslatorInterface $translator;
-
     /**
      * @param array<string, mixed> $variables
      */
     public function __construct(
-        array $variables = [],
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator,
+        array $variables = []
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct([]);
 
         $this->setCategoryMap();
@@ -84,7 +80,7 @@ class RunalyzeConfigurationList extends ConfigurationList
     {
         foreach ($this->CategoryMap as $categoryKey => $className) {
             /** @var AbstractCategory<LegacyCategory> $category */
-            $category = new $className([], $this->translator);
+            $category = new $className($this->translator);
 
             foreach ($category->getDefaultVariables() as $key => $defaultValue) {
                 $this->Variables[$categoryKey . '.' . $key] = $defaultValue;
@@ -109,7 +105,7 @@ class RunalyzeConfigurationList extends ConfigurationList
                 throw new LogicException('Category must be mapped to an class extending AbstractCategory.');
             }
 
-            $this->CategoryPool[$categoryName] = new $this->CategoryMap[$categoryName]($this->getDataForPrefix($categoryName), $this->translator);
+            $this->CategoryPool[$categoryName] = new $this->CategoryMap[$categoryName]($this->translator, $this->getDataForPrefix($categoryName));
         }
 
         return $this->CategoryPool[$categoryName];

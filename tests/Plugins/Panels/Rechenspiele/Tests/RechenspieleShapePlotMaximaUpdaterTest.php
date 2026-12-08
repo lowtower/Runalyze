@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotMaximaUpdater;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
 final class RechenspieleShapePlotMaximaUpdaterTest extends TestCase
@@ -22,7 +23,7 @@ final class RechenspieleShapePlotMaximaUpdaterTest extends TestCase
         $configuration->expects($this->once())
             ->method('getList')
             ->with($account)
-            ->willReturn(new RunalyzeConfigurationList([
+            ->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), [
                 'data.MAX_ATL' => '70',
                 'data.MAX_CTL' => '40',
             ]));

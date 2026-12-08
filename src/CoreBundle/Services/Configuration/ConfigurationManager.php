@@ -6,7 +6,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\TokenStorageAwareServiceTrait;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -20,14 +19,11 @@ class ConfigurationManager
 
     private ?Account $currentConfigurationAccount = null;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ConfRepository $Repository,
         TokenStorageInterface $tokenStorage,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->TokenStorageInterface = $tokenStorage;
     }
 

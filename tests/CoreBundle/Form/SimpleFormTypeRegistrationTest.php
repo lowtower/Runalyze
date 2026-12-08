@@ -29,6 +29,7 @@ use Runalyze\Bundle\CoreBundle\Form\Type\SportChoiceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\TemperatureType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeightType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WindSpeedType;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormRegistryInterface;
@@ -52,7 +53,7 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
 
         /** @var FormFactoryInterface $formFactory */
         $formFactory = self::getContainer()->get('form.factory');
-        $units = new RunalyzeConfigurationList()->getUnitSystem();
+        $units = new RunalyzeConfigurationList(new FakeTranslator())->getUnitSystem();
 
         foreach ([
             DistanceType::class => $units->getDistanceUnit(),

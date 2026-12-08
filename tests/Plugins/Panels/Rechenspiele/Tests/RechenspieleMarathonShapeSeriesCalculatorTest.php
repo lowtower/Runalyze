@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleMarathonShapeSeriesCalculator;
 use Runalyze\Sports\Running\MarathonShape;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
 final class RechenspieleMarathonShapeSeriesCalculatorTest extends TestCase
@@ -169,7 +170,7 @@ final class RechenspieleMarathonShapeSeriesCalculatorTest extends TestCase
 
     private function configuration(): BasicEndurance
     {
-        $configuration = new BasicEndurance();
+        $configuration = new BasicEndurance(new FakeTranslator());
         $configuration->set('BE_DAYS_FOR_LONGJOGS', '3');
         $configuration->set('BE_DAYS_FOR_WEEK_KM', '3');
         $configuration->set('BE_DAYS_FOR_WEEK_KM_MIN', '3');

@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendSeriesCalculator;
 use Runalyze\Sports\Running\Prognosis\VO2max;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
 final class PrognoseTrendDataProviderTest extends TestCase
@@ -26,11 +27,11 @@ final class PrognoseTrendDataProviderTest extends TestCase
             ->with($account, 4, true)
             ->willReturn([]);
 
-        $configuration = new RunalyzeConfigurationList([
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
         ]);
 
-        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator(), new \Runalyze\Tests\Fake\FakeTranslator());
+        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator(), new FakeTranslator());
 
         $this->assertSame([
             'has_history' => false,
@@ -55,7 +56,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
                 'vo2max_sum_time' => 3600.0,
             ]]);
 
-        $configuration = new RunalyzeConfigurationList([
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'vo2max.VO2MAX_DAYS' => '30',
             'vo2max.VO2MAX_MANUAL_CORRECTOR' => '1.1111111111111112',
             'basic-endurance.BE_DAYS_FOR_WEEK_KM' => '60',
@@ -65,7 +66,7 @@ final class PrognoseTrendDataProviderTest extends TestCase
             'basic-endurance.BE_PERCENTAGE_WEEK_KM' => '0.5',
         ]);
 
-        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator(), new \Runalyze\Tests\Fake\FakeTranslator());
+        $provider = new PrognoseTrendDataProvider($repository, $this->configurationManager($account, $configuration), new PrognoseTrendSeriesCalculator(), new FakeTranslator());
 
         $series = $provider->getSeries($account, 4, 10.0);
         $plotKey = strtotime($today . ' 12:00') . '000';
