@@ -121,18 +121,6 @@ class Ajax
     }
 
     /**
-     * Gives a HTML-link for using jLinks()
-     * @param string $name    Displayed name for this link
-     * @param string $target  ID of target div-container
-     * @param string $href    URL to be loaded
-     * @param string $data    data to be passed
-     */
-    public static function link(string $name, string $target, string $href, string $data = '', string $title = '', ?string $onclick = null): string
-    {
-        return '<a class="ajax" href="' . $href . '" target="' . $target . '" rel="' . $data . '"' . (! empty($title) ? ' title="' . $title . '"' : '') . ' ' . (($onclick) ? ' onclick="' . $onclick . '"' : '') . '>' . $name . '</a>';
-    }
-
-    /**
      * Adds a new class-value or creates a class-attribute
      * @param string $link    The full HTML-link
      * @param string $class   The new css-class

@@ -160,7 +160,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
         $this->assertCount(1, $data['sport_links']);
         $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]);
-        $this->assertStringContainsString('&sport=' . self::SPORT_ID, (string) $data['sport_links'][0]);
+        $this->assertStringContainsString('&amp;sport=' . self::SPORT_ID, (string) $data['sport_links'][0]);
         $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?type=month"', (string) $data['icon_links'][0]);
         $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?type=week"', (string) $data['icon_links'][1]);
     }
@@ -176,7 +176,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
         $nextUrl = self::ATHLETE_URL . '?start=' . LocalTime::fromString($nextStart)->getTimestamp()
             . '&end=' . LocalTime::fromString($nextEnd)->getTimestamp() . '&sport=' . self::SPORT_ID;
-        $this->assertStringContainsString('href="' . $nextUrl . '" target="publicList"', $browser->navigationLinks());
+        $this->assertStringContainsString('href="' . htmlspecialchars($nextUrl, ENT_QUOTES) . '" target="publicList"', $browser->navigationLinks());
     }
 
     /**

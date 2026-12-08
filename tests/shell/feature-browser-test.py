@@ -26,7 +26,10 @@ FIXTURE = """
         </div>
     </div>
     <a id="ajax-link" class="ajax" href="/statistics" target="statistics-inner" data-size="big" data-confirm="Continue?">Load</a>
-    <a id="noop" class="ajax" href="#" target="statistics-inner">No request</a>
+    <a id="noop" class="ajax" href="#" target="statistics-inner" data-runalyze-restart-pace>No request</a>
+    <a id="calendar-navigation" class="ajax" href="/fixture/calendar" target="data-browser-inner" data-confirm="Continue?" data-runalyze-restart-pace>Calendar</a>
+    <a id="public-navigation" class="ajax" href="/fixture/public" target="publicList">Public calendar</a>
+    <div id="publicList"></div>
     <ul><li><a class="change" target="feature-tabs" href="#first-tab">First</a></li>
     <li><a class="change" target="feature-tabs" href="#second-tab">Second</a></li></ul>
     <div id="feature-tabs"><div id="first-tab" class="change">First content</div>
@@ -310,6 +313,27 @@ try {
     equal(requests[1].target, 'ajax');
     equal(requests[1].url, '/save');
     equal(JSON.stringify(requests[1].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'submit', value: 'submit'}]));
+
+    let paceRestarts = 0;
+    window.Pace = {restart: () => { paceRestarts++; }};
+    const beforeNavigation = requests.length;
+    allow = false;
+    $('#calendar-navigation').trigger('click');
+    equal(paceRestarts, 0);
+    equal(requests.length, beforeNavigation);
+    allow = true;
+    initialize();
+    initialize();
+    $('#calendar-navigation').trigger('click');
+    equal(paceRestarts, 1);
+    equal(requests.at(-1).target, 'data-browser-inner');
+    equal(requests.at(-1).url, '/fixture/calendar');
+    $('#public-navigation').trigger('click');
+    equal(paceRestarts, 1);
+    equal(requests.at(-1).target, 'publicList');
+    $('#noop').trigger('click');
+    equal(paceRestarts, 1);
+    equal(requests.length, beforeNavigation + 2);
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload').trigger('submit');
     equal(reloads, 1);
