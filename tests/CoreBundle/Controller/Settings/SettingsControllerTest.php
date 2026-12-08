@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
+use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
+use Runalyze\Language;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\Translation\LocaleAwareInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -297,6 +301,43 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $secondForm = $this->getSingleForm($secondCrawler);
 
         $this->assertSame('Updated Test Name', $secondForm[$nameField]->getValue());
+    }
+
+    public function testSubmittingAccountLanguageChangesTranslationInCurrentResponseAndNextRequest(): void
+    {
+        $previousLanguage = Language::getCurrentLanguage();
+        $previousDefaultLocale = Locale::getDefault();
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+
+            $crawler = $this->Client->request('GET', '/settings/account?lang=en');
+            $form = $this->getSingleForm($crawler);
+            $languageField = $this->findFieldName($form, '[language]');
+            $form[$languageField] = 'de';
+
+            $crawler = $this->Client->submit($form);
+
+            $this->assertStatusCode(200, $this->Client);
+            $translator = self::getContainer()->get('translator');
+            $this->assertInstanceOf(TranslatorInterface::class, $translator);
+            $this->assertInstanceOf(LocaleAwareInterface::class, $translator);
+            $this->assertSame('de', $translator->getLocale());
+            $this->assertStringContainsString(
+                $translator->trans('Your changes have been saved!', locale: 'de'),
+                $crawler->filter('body')->text()
+            );
+
+            $nextCrawler = $this->Client->request('GET', '/settings/account');
+            $nextForm = $this->getSingleForm($nextCrawler);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame('de', $nextForm[$languageField]->getValue());
+            $this->assertSame('de', $translator->getLocale());
+        } finally {
+            Language::setLanguage($previousLanguage);
+            Locale::setDefault($previousDefaultLocale);
+        }
     }
 
     public function testSubmittingAccountFormWithResetConfigurationFlagShowsSuccessMessage(): void
