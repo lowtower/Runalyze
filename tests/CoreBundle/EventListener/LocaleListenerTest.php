@@ -189,6 +189,88 @@ final class LocaleListenerTest extends TestCase
         $this->assertSame('de', $request->getLocale());
     }
 
+    /**
+     * @param list<string>|string|null $queryLocale
+     */
+    #[DataProvider('requestLocaleScenarios')]
+    public function testLocaleIsResolvedFromRequest(
+        ?string $routeLocale,
+        ?string $sessionLocale,
+        string|array|null $queryLocale,
+        ?string $cookieLocale,
+        string $acceptLanguage,
+        string $expectedLocale
+    ): void {
+        $request = $this->createRequest($this->createSession($sessionLocale), true);
+        $request->setDefaultLocale('en');
+
+        if ($routeLocale !== null) {
+            $request->attributes->set('_locale', $routeLocale);
+        }
+
+        if ($queryLocale !== null) {
+            $request->query->set('lang', $queryLocale);
+        }
+
+        if ($cookieLocale !== null) {
+            $request->cookies->set('lang', $cookieLocale);
+        }
+
+        $request->headers->set('Accept-Language', $acceptLanguage);
+
+        $this->handle($request);
+
+        $this->assertSame($expectedLocale, $request->getLocale());
+        $this->assertSame($expectedLocale, $request->attributes->get('_locale'));
+        $this->assertSame($expectedLocale, $request->getSession()->get('_locale'));
+        $this->assertSame($expectedLocale, Language::getCurrentLanguage());
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?string, list<string>|string|null, ?string, string, string}>
+     */
+    public static function requestLocaleScenarios(): iterable
+    {
+        yield 'route wins' => ['fr', 'pl', 'de', 'it', 'es', 'fr'];
+        yield 'session wins' => [null, 'pl', 'de', 'it', 'es', 'pl'];
+        yield 'query wins' => [null, null, 'de', 'it', 'es', 'de'];
+        yield 'cookie wins' => [null, null, null, 'it', 'es', 'it'];
+        yield 'regional browser language' => [null, null, null, null, 'fr-FR,es;q=0.8', 'fr'];
+        yield 'weighted browser language' => [null, null, null, null, 'de;q=0.5,es;q=0.9', 'es'];
+        yield 'invalid values fall back' => ['xx', 'xx', 'xx', 'xx', 'ja', 'en'];
+        yield 'array query ignored' => [null, null, ['fr'], 'it', 'de', 'it'];
+        yield 'invalid route falls back to session' => ['xx', 'pl', 'de', null, 'en', 'pl'];
+    }
+
+    public function testAnonymousRequestsDoNotReusePreviousLocaleOrRequestGlobals(): void
+    {
+        $previousGet = $_GET;
+        $previousCookie = $_COOKIE;
+        $previousServer = $_SERVER;
+
+        try {
+            $_GET['lang'] = 'it';
+            $_COOKIE['lang'] = 'es';
+            $_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'pl';
+
+            $firstRequest = new Request();
+            $firstRequest->headers->set('Accept-Language', 'de');
+            $this->handle($firstRequest);
+            $this->assertSame('de', $firstRequest->getLocale());
+
+            $nextRequest = new Request();
+            $nextRequest->setDefaultLocale('fr');
+            $this->handle($nextRequest);
+
+            $this->assertSame('fr', $nextRequest->getLocale());
+            $this->assertSame('fr', Language::getCurrentLanguage());
+        } finally {
+            $_GET = $previousGet;
+            $_COOKIE = $previousCookie;
+            $_SERVER = $previousServer;
+        }
+    }
+
     public function testListenerRunsAfterTheDefaultLocaleListenerOfSymfony(): void
     {
         $this->assertSame(
