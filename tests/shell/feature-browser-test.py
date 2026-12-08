@@ -313,7 +313,7 @@ try {
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload').trigger('submit');
     equal(reloads, 1);
-    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row"><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
+    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="hidden" name="page" value="1"><input name="distance" value="5"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row"><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
     let privacyChanges = 0;
     let deletions = 0;
     Runalyze.Training.changePrivacyOfActivity = (id, settings) => {
@@ -338,6 +338,38 @@ try {
     $('#delete-action').trigger('click');
     equal(deletions, 1);
     equal($('#search-row').length, 0);
+    const renderSearchPage = (back, next) => {
+        $('#searchResult').html('<div id="searchResult">' +
+            (back === null ? '' : '<span id="search-back" data-runalyze-search-page="' + back + '"><i>Back</i></span>') +
+            (next === null ? '' : '<span id="search-next" data-runalyze-search-page="' + next + '"><i>Next</i></span>') +
+            '</div>');
+        initialize();
+    };
+    const assertSearchPage = (selector, page) => {
+        const before = requests.length;
+        $(selector).trigger('click');
+        equal(requests.length, before + 1);
+        equal(requests.at(-1).target, 'searchResult');
+        equal(requests.at(-1).url, '/search?pager=true');
+        equal(requests.at(-1).data.find(field => field.name === 'page').value, String(page));
+        equal(requests.at(-1).data.find(field => field.name === 'distance').value, '5');
+    };
+    renderSearchPage(null, 2);
+    initialize();
+    initialize();
+    assertSearchPage('#search-next i', 2);
+    assertSearchPage('#search-next i', 2);
+    renderSearchPage(1, 3);
+    $('#search input[name="page"]').val('1');
+    assertSearchPage('#search-next', 3);
+    renderSearchPage(2, null);
+    assertSearchPage('#search-back', 2);
+    renderSearchPage(0, 'invalid');
+    const beforeInvalidPage = requests.length;
+    $('#search-back, #search-next').trigger('click');
+    equal(requests.length, beforeInvalidPage);
+    equal($('#search input[name="page"]').val(), '2');
+
     $('#search input[type=checkbox]').prop('checked', true);
     $('#search').trigger('submit');
     equal(requests.at(-1).target, 'ajax');

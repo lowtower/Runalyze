@@ -59,8 +59,24 @@ function initializePrognosisForms($) {
     });
 }
 
+function initializeSearchPagination($) {
+    $('#ajax #searchResult [data-runalyze-search-page]').off('click.runalyzeSearch')
+        .on('click.runalyzeSearch', function () {
+            const page = Number(this.dataset.runalyzeSearchPage);
+            const form = $(this).closest('#ajax').find('form#search');
+            const input = form.find('input[name="page"]');
+            if (!Number.isSafeInteger(page) || page < 1 || input.length !== 1) {
+                return;
+            }
+
+            input.val(page);
+            form.trigger('submit');
+        });
+}
+
 export function initializeFeatureFormControls($) {
     initializeMultiImportTables($);
+    initializeSearchPagination($);
     initializeLapsForms($);
     initializePrognosisForms($);
 

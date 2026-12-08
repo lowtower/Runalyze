@@ -141,7 +141,9 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('25:00', $crawler->filter('#search input[name="s"]')->attr('value'));
             $this->assertStringContainsString('Found 2 activities', $crawler->filter('#searchResult')->text());
             $this->assertCount(1, $crawler->filter('#search-back'));
+            $this->assertSame('1', $crawler->filter('#search-back')->attr('data-runalyze-search-page'));
             $this->assertCount(0, $crawler->filter('#search-next'));
+            $this->assertStringNotContainsString('$("#search-back").click(', (string) $this->Client->getResponse()->getContent());
         } finally {
             $db->rollBack();
         }

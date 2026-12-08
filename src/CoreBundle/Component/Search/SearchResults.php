@@ -690,7 +690,6 @@ class SearchResults
             'foundText' => sprintf(__('Found %s activities'), $this->totalNumberOfTrainings),
             'columnLabels' => $table->codeForColumnLabels(new DatasetIcon(DatasetIcon::INFO)->code()),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
-            'paginationJs' => $this->paginationJs(),
         ];
     }
 
@@ -712,21 +711,5 @@ class SearchResults
         }
 
         return $rows;
-    }
-
-    private function paginationJs(): string
-    {
-        return Ajax::wrapJSforDocumentReady(
-            '$("#search-back").click(function(){'
-                . 'var $i = $("#search input[name=\'page\']");'
-                . '$i.val( parseInt($i.val()) - 1 );'
-                . '$("#search").submit();'
-            . '});'
-            . '$("#search-next").click(function(){'
-                . 'var $i = $("#search input[name=\'page\']");'
-                . '$i.val( parseInt($i.val()) + 1 );'
-                . '$("#search").submit();'
-            . '});'
-        );
     }
 }
