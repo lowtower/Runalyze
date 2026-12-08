@@ -237,11 +237,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true);
         $route = new Route()->setGeohashes(['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg']);
-        $activity->setRoute($route)->setDistance(2.0)->setKcal(200);
+        $activity->setRoute($route)->setDistance(2.0)->setKcal(200)->setTrimp(null);
         $em = $this->getEntityManager();
         $em->persist($route);
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_MAP_PUBLIC_MODE')->setValue($privacy));
         $em->flush();
+        $this->assertNull($activity->getTrimp());
 
         $db = DB::getInstance();
         $db->beginTransaction();
