@@ -9,12 +9,12 @@ use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Translation\LocaleSwitcher;
 
-final class UserLocaleSynchronizer
+final readonly class UserLocaleSynchronizer
 {
     private const string SESSION_KEY = '_locale';
 
     public function __construct(
-        private readonly LocaleSwitcher $localeSwitcher
+        private LocaleSwitcher $localeSwitcher
     ) {}
 
     /**
