@@ -3,8 +3,7 @@ export function registerPageBootstrap({ $, runalyze, document }) {
         return;
     }
 
-    // Register before the legacy queue flush hands its remaining ready callbacks
-    // to jQuery. Deferred scripts finish before the ready callback runs.
+    // Deferred scripts finish before the ready callback runs.
     $(() => {
         if (!runalyze.isReady()) {
             runalyze.init();

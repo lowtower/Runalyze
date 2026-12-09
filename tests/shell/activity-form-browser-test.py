@@ -459,8 +459,6 @@ def run(browser, bundle, module, initializer, mode, timezone):
 
 
 def run_deferred(browser, bundle, timezone):
-    shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text(encoding="utf-8")
-    shim = shim.split("\n<script>\n", 1)[1].rsplit("</script>", 1)[0]
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
     scripts = manifest["entryPoints"]["app"]["js"]
@@ -476,8 +474,7 @@ def run_deferred(browser, bundle, timezone):
         directory = Path(temp)
         page = directory / "activity-deferred.html"
         page.write_text(
-            fixture + f"<script>{shim}</script>"
-            + f'<script defer src="{bundle}"></script>'
+            fixture + f'<script defer src="{bundle}"></script>'
             + tags
             + """<script>
 const originalForm = document.getElementById('activity').outerHTML;
@@ -487,7 +484,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const equal = (actual, expected) => {
             if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
         };
-        equal(window.__runalyzeShimFlushed, true);
+        equal(typeof window.__runalyzeQueueFlush, 'undefined');
+        equal(typeof window.__runalyzeShimFlushed, 'undefined');
         equal(typeof Runalyze.initializeActivityForm, 'undefined');
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');

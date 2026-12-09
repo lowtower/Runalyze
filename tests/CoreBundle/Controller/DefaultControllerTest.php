@@ -141,6 +141,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $crawler->filter('[data-runalyze-bootstrap]'));
         $this->assertStringNotContainsString('Runalyze.init(', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('document.addEventListener("touchstart"', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('__runalyzeQueueFlush', (string) $this->Client->getResponse()->getContent());
         $this->assertFalse($this->Client->getResponse()->headers->has('X-Runalyze-Login-Url'));
     }
 
@@ -438,6 +439,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="statistics"', $content);
         $this->assertStringNotContainsString('Runalyze.init(', $content);
         $this->assertStringNotContainsString('document.addEventListener("touchstart"', $content);
+        $this->assertStringNotContainsString('__runalyzeQueueFlush', $content);
         $this->assertStringContainsString('<!DOCTYPE html>', $content);
         $this->assertStringContainsString('id="headline"', $content);
     }

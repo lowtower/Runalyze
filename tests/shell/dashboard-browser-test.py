@@ -1,6 +1,5 @@
 """Characterize dashboard compatibility APIs and the AJAX load lifecycle in Chromium."""
 import json
-import re
 import subprocess
 import sys
 import tempfile
@@ -1064,10 +1063,6 @@ def run(browser, mode, *, animation=False, response_commands=False):
 
 def run_bootstrap(browser, mode, standalone):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text()
-    shim = re.sub(r"\{#.*?#\}", "", shim, flags=re.DOTALL).strip()
-    if not shim.startswith("<script>") or not shim.endswith("</script>"):
-        raise AssertionError("Expected a single queue shim script after removing Twig comments")
     tags = ""
     if mode == "vite":
         manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
@@ -1081,7 +1076,7 @@ def run_bootstrap(browser, mode, standalone):
         directory = Path(temp)
         page = directory / "bootstrap.html"
         page.write_text(
-            '<!doctype html><meta charset="utf-8">' + shim
+            '<!doctype html><meta charset="utf-8">'
             + f'<script defer src="{bundle}"></script>' + tags
             + f'<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="{shared}"></div>'
             + markup + '<pre id="result">pending</pre>'
@@ -1098,40 +1093,47 @@ document.addEventListener = function (type, listener, options) {
     }
     return originalAddEventListener.call(this, type, listener, options);
 };
-let inits = 0;
-let loads = 0;
-Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
-Runalyze.addLoadHook('fixture-bootstrap', () => { loads++; });
-$(function () {
-    try {
-        if (!Runalyze.isReady() || inits !== 1 || loads !== 1 ||
-            document.body.classList.contains('overlay') !== standalone ||
-            Runalyze.Options.isSharedView() !== standalone ||
-            document.querySelectorAll('#ajax-outer').length !== 1 ||
-            document.querySelectorAll('#overlay').length !== 1 ||
-            (standalone && !document.querySelector('#ajax #standalone-content'))) {
-            throw new Error('Declarative bootstrap did not initialize before queued ready callbacks');
-        }
-        if (touchFeedbackRegistrations !== 1) {
-            throw new Error('Expected one capturing touch-feedback listener');
-        }
-        const touch = new Event('touchstart', {bubbles: true, cancelable: true});
-        if (!document.body.dispatchEvent(touch) || touch.defaultPrevented) {
-            throw new Error('Touch-feedback listener cancelled the event');
-        }
-        if (standalone) {
-            Runalyze.Overlay.close();
-            if (!document.body.classList.contains('overlay') || !document.querySelector('#ajax #standalone-content')) {
-                throw new Error('Standalone overlay must remain open');
+if (typeof window.Runalyze !== 'undefined' || typeof window.jQuery !== 'undefined' ||
+    typeof window.$ !== 'undefined') {
+    throw new Error('Runtime globals must not exist before the deferred bundle');
+}
+document.addEventListener('DOMContentLoaded', () => {
+    let inits = 0;
+    let loads = 0;
+    Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
+    Runalyze.addLoadHook('fixture-bootstrap', () => { loads++; });
+    jQuery(checkBootstrap);
+    function checkBootstrap() {
+        try {
+            if (!Runalyze.isReady() || inits !== 1 || loads !== 1 ||
+                document.body.classList.contains('overlay') !== standalone ||
+                Runalyze.Options.isSharedView() !== standalone ||
+                document.querySelectorAll('#ajax-outer').length !== 1 ||
+                document.querySelectorAll('#overlay').length !== 1 ||
+                (standalone && !document.querySelector('#ajax #standalone-content'))) {
+                throw new Error('Declarative bootstrap did not initialize before the ready callback');
             }
+            if (touchFeedbackRegistrations !== 1) {
+                throw new Error('Expected one capturing touch-feedback listener');
+            }
+            const touch = new Event('touchstart', {bubbles: true, cancelable: true});
+            if (!document.body.dispatchEvent(touch) || touch.defaultPrevented) {
+                throw new Error('Touch-feedback listener cancelled the event');
+            }
+            if (standalone) {
+                Runalyze.Overlay.close();
+                if (!document.body.classList.contains('overlay') || !document.querySelector('#ajax #standalone-content')) {
+                    throw new Error('Standalone overlay must remain open');
+                }
+            }
+            Runalyze.reinit();
+            if (inits !== 1 || loads !== 2 || touchFeedbackRegistrations !== 1) {
+                throw new Error('Reinitialization repeated the bootstrap');
+            }
+            document.getElementById('result').textContent = 'passed';
+        } catch (error) {
+            document.getElementById('result').textContent = error.stack || String(error);
         }
-        Runalyze.reinit();
-        if (inits !== 1 || loads !== 2 || touchFeedbackRegistrations !== 1) {
-            throw new Error('Reinitialization repeated the bootstrap');
-        }
-        document.getElementById('result').textContent = 'passed';
-    } catch (error) {
-        document.getElementById('result').textContent = error.stack || String(error);
     }
 });
 </script>""",
@@ -1150,8 +1152,6 @@ $(function () {
 def run_iframe_resize(browser, mode):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
     stylesheet = (ROOT / "public/assets/css/runalyze-style.css").as_uri()
-    shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text()
-    shim = re.sub(r"\{#.*?#\}", "", shim, flags=re.DOTALL).strip()
     tags = ""
     if mode == "vite":
         manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
@@ -1173,7 +1173,7 @@ def run_iframe_resize(browser, mode):
         child = directory / "shared-iframe.html"
         child.write_text(
             '<!doctype html><meta charset="utf-8">'
-            + f'<link rel="stylesheet" href="{stylesheet}">' + shim
+            + f'<link rel="stylesheet" href="{stylesheet}">'
             + f'<script defer src="{bundle}"></script>' + tags
             + '<body id="shared-iframe">'
             + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="true"></div>'

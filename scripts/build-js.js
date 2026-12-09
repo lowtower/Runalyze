@@ -11,12 +11,7 @@
  * The npm: prefix resolves a classic-script package from node_modules.
  * Chart renderers and D3 ES modules are loaded through Vite.
  *
- * Since templates load this bundle with `defer`, it is wrapped in a
- * prelude and an epilogue for the inline-script shim (see
- * templates/_include/js_queue_shim.html.twig): the prelude removes the
- * shim's Runalyze stub before the synchronous core adapter registers the
- * real runtime, the epilogue flushes the
- * inline calls that were recorded while the document was parsed.
+ * Templates load this bundle with `defer`; page initialization is declarative.
  */
 
 const fs = require('fs');
@@ -104,10 +99,7 @@ try {
     return '// ---- ' + file + ' ----\n' + fs.readFileSync(resolved, 'utf8');
   });
 
-  const SHIM_PRELUDE = "/* Reset the inline-script shim (templates/_include/js_queue_shim.html.twig):\n * Remove the Runalyze stub before the core adapter registers the real runtime.\n * jQuery overwrites its stubs itself below. */\ntry { delete window.Runalyze; } catch (e) { /* ignore */ }";
-const SHIM_EPILOGUE = "/* Replay all Runalyze calls and jQuery ready callbacks that\n * inline scripts recorded before this (deferred) bundle was loaded. */\nif (typeof window.__runalyzeQueueFlush === 'function') {\n    window.__runalyzeQueueFlush();\n}";
-
-const concatenated = SHIM_PRELUDE + '\n;\n' + chunks.join('\n;\n') + '\n;\n' + SHIM_EPILOGUE + '\n';
+  const concatenated = chunks.join('\n;\n') + '\n';
 
   const result = esbuild.transformSync(concatenated, {
     loader: 'js',

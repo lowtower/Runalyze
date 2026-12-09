@@ -177,6 +177,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
             $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
             $this->assertStringNotContainsString('document.addEventListener("touchstart"', (string) $client->getResponse()->getContent());
+            $this->assertStringNotContainsString('__runalyzeQueueFlush', (string) $client->getResponse()->getContent());
             $this->assertCount(0, $crawler->filter('meta[name="runalyze-panel-write-token"]'));
             $this->assertCount(0, $crawler->filter('meta[name="runalyze-map-layer-url"]'));
             $this->assertCount(0, $crawler->filter('meta[name="runalyze-map-layer-token"]'));
