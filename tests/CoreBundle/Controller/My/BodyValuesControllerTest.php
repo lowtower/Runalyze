@@ -211,8 +211,17 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/table');
+        $page = $client->request('GET', '/my/body-values/table');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertStringNotContainsString('Runalyze.reloadContent();', (string) $client->getResponse()->getContent());
+
+        $fragment = $client->xmlHttpRequest('GET', '/my/body-values/table');
+
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $fragment->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertCount(0, $fragment->filter('[data-runalyze-bootstrap]'));
+        $this->assertStringNotContainsString('Runalyze.reloadContent();', (string) $client->getResponse()->getContent());
     }
 }

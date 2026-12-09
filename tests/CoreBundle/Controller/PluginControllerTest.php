@@ -532,6 +532,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $weekLink = $steepestRow->filter('a[rel=week-link]');
         $this->assertSame('05.01.2025', $weekLink->text());
         $this->assertSame('data-browser-inner', $weekLink->attr('target'));
+        $this->assertCount(1, $steepestRow->filter('a[rel=week-link][data-runalyze-restart-pace]'));
+        $this->assertNull($weekLink->attr('onclick'));
         parse_str((string) parse_url((string) $weekLink->attr('href'), PHP_URL_QUERY), $week);
         $this->assertSame((string) strtotime('2024-12-30 UTC'), $week['start']);
         $this->assertSame((string) strtotime('2025-01-05 23:59:50 UTC'), $week['end']);
@@ -718,6 +720,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame("21,000\u{00a0}km", $week->text());
         $this->assertSame('Week 1 2025', $week->closest('span')->attr('title'));
         $this->assertSame('data-browser-inner', $week->attr('target'));
+        $this->assertCount(1, $week->filter('a[data-runalyze-restart-pace]'));
+        $this->assertNull($week->attr('onclick'));
         parse_str((string) parse_url((string) $week->attr('href'), PHP_URL_QUERY), $weekBounds);
         $this->assertSame((string) strtotime('2024-12-29 UTC'), $weekBounds['start']);
         $this->assertSame((string) strtotime('2025-01-04 23:59:50 UTC'), $weekBounds['end']);
@@ -782,7 +786,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([2, 0.25], $daytime['Ride & <Hill>'][2]);
         $this->assertSame(['23:30', '02:00'], $dashboard->filter('.statistics-container tbody td.b')->each(static fn ($node): string => $node->text()));
         $this->assertCount(1, $dashboard->filter('.statistics-container tbody tr'));
-        $this->assertSame('data-browser-inner', $dashboard->filter('.statistics-container a[rel=week-link]')->first()->attr('target'));
+        $weekLink = $dashboard->filter('.statistics-container a[rel=week-link]')->first();
+        $this->assertSame('data-browser-inner', $weekLink->attr('target'));
+        $this->assertCount(1, $weekLink->filter('a[data-runalyze-restart-pace]'));
+        $this->assertNull($weekLink->attr('onclick'));
 
         $display = '/my/plugin/' . $id . '?jahr=2025&sport=' . $cycling->getId();
         $shortSport = $this->Client->xmlHttpRequest('GET', $display);
@@ -1331,6 +1338,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $dashboard->filter('#statistics-inner .summary-week'));
         $january = $monthly->filter('tbody tr')->last();
         $this->assertSame('January', $january->filter('a')->text());
+        $this->assertCount(1, $january->filter('a[data-runalyze-restart-pace]'));
+        $this->assertNull($january->filter('a')->attr('onclick'));
         $this->assertSame('2x', $january->filter('td')->eq(1)->text());
         $this->assertStringContainsString('30,0', $january->filter('td[style="font-weight:bold;"]')->text());
         $this->assertSame("67\u{00a0}%", $january->filter('td')->eq(3)->text());
