@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
+use PDO;
+use PDOStatement;
+
 class BulkInserter
 {
-    protected \PDOStatement $Statement;
-
-    protected \PDOforRunalyze $DB;
+    protected PDOStatement $Statement;
 
     /**
      * @param list<string> $columns
      */
-    public function __construct(string $tableName, array $columns, int $accountID, string $databasePrefix)
+    public function __construct(private readonly PDO $DB, string $tableName, array $columns, int $accountID, string $databasePrefix)
     {
-        $this->DB = \DB::getInstance();
-
         $this->prepareStatement($tableName, $columns, $accountID, $databasePrefix);
     }
 
