@@ -6,6 +6,7 @@ namespace Runalyze\Translation;
 
 use Closure;
 use Runalyze\Configuration;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Isolates the legacy translation and configuration state during scoped rendering.
@@ -26,7 +27,7 @@ final class LegacyTranslationScope
         try {
             return Configuration::withIsolatedState($callback);
         } finally {
-            if ($previousTranslator === null) {
+            if (! $previousTranslator instanceof TranslatorInterface) {
                 TranslatorRegistry::reset();
             } else {
                 TranslatorRegistry::set($previousTranslator);
