@@ -9,6 +9,8 @@ use PDO;
 use PDOStatement;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
+use RuntimeException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -59,6 +61,65 @@ final class ConfigurationTest extends TestCase
         } finally {
             Configuration::loadAll($this->translator, null);
         }
+    }
+
+    public function testResetDiscardsCachedAccountValuesAndRebuildsTranslatedCategories(): void
+    {
+        $insert = $this->pdo->prepare('INSERT INTO `' . PREFIX . 'conf` (`accountid`, `category`, `key`, `value`) VALUES (1, "data", ?, ?)');
+        $insert->execute(['HF_MAX', '182']);
+
+        $firstTranslator = $this->createStub(TranslatorInterface::class);
+        $firstTranslator->method('trans')->willReturnCallback(static fn (string $id): string => 'first-' . $id);
+
+        $secondTranslator = $this->createStub(TranslatorInterface::class);
+        $secondTranslator->method('trans')->willReturnCallback(static fn (string $id): string => 'second-' . $id);
+
+        Configuration::loadAll($firstTranslator, 1, true);
+        $firstData = Configuration::Data($firstTranslator);
+        $firstGeneral = Configuration::General($firstTranslator);
+        $this->assertSame(182, $firstData->HRmax());
+        $this->assertSame('first-Monday', $firstGeneral->weekStart()->valueAsLongString());
+
+        $firstData->updateHRmax(190);
+        $this->assertSame($firstData, Configuration::Data($firstTranslator));
+        $this->assertSame(190, Configuration::Data($firstTranslator)->HRmax());
+
+        Configuration::reset();
+        $secondData = Configuration::Data($secondTranslator);
+        $secondGeneral = Configuration::General($secondTranslator);
+        $this->assertNotSame($firstData, $secondData);
+        $this->assertNotSame($firstGeneral, $secondGeneral);
+        $this->assertSame(200, $secondData->HRmax());
+        $this->assertSame('second-Monday', $secondGeneral->weekStart()->valueAsLongString());
+
+        $secondData->updateHRmax(195);
+        Configuration::loadAll($secondTranslator, 1, true);
+        $this->assertSame(182, Configuration::Data($secondTranslator)->HRmax());
+        $this->assertSame('second-Monday', Configuration::General($secondTranslator)->weekStart()->valueAsLongString());
+    }
+
+    public function testFailedInitializationDiscardsPreviousAndPartiallyLoadedConfiguration(): void
+    {
+        $insert = $this->pdo->prepare('INSERT INTO `' . PREFIX . 'conf` (`accountid`, `category`, `key`, `value`) VALUES (1, "data", ?, ?)');
+        $insert->execute(['HF_MAX', '182']);
+
+        Configuration::loadAll($this->translator, 1, true);
+        $previousData = Configuration::Data($this->translator);
+        $this->assertSame(182, $previousData->HRmax());
+
+        $failingTranslator = $this->createStub(TranslatorInterface::class);
+        $failingTranslator->method('trans')->willThrowException(new RuntimeException('Translation failed'));
+
+        try {
+            Configuration::loadAll($failingTranslator, 1, true);
+            $this->fail('Configuration initialization should have failed.');
+        } catch (RuntimeException $runtimeException) {
+            $this->assertSame('Translation failed', $runtimeException->getMessage());
+        }
+
+        $currentData = Configuration::Data($this->translator);
+        $this->assertNotSame($previousData, $currentData);
+        $this->assertSame(200, $currentData->HRmax());
     }
 
     /**
