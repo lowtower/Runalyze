@@ -14,8 +14,13 @@ class BulkInserter
     /**
      * @param list<string> $columns
      */
-    public function __construct(private readonly PDO $DB, string $tableName, array $columns, int $accountID, string $databasePrefix)
-    {
+    public function __construct(
+        private readonly PDO $DB,
+        string $tableName,
+        array $columns,
+        int $accountID,
+        string $databasePrefix
+    ) {
         $this->prepareStatement($tableName, $columns, $accountID, $databasePrefix);
     }
 
