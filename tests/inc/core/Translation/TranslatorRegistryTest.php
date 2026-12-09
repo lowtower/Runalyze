@@ -42,22 +42,33 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
     public function testHasReturnsFalseWithoutRegistration(): void
     {
-        $registry = new \ReflectionClass(TranslatorRegistry::class);
-        $property = $registry->getProperty('translator');
-        $property->setValue(null, null);
+        TranslatorRegistry::reset();
 
         $this->assertFalse(TranslatorRegistry::has());
     }
 
     public function testTranslatorThrowsWithoutRegistration(): void
     {
-        $registry = new \ReflectionClass(TranslatorRegistry::class);
-        $property = $registry->getProperty('translator');
-        $property->setValue(null, null);
+        TranslatorRegistry::reset();
 
         $this->expectException(\LogicException::class);
 
         TranslatorRegistry::translator();
+    }
+
+    public function testResetReleasesRegisteredTranslatorAndAllowsNewRegistration(): void
+    {
+        $firstTranslator = new FakeTranslator();
+        TranslatorRegistry::set($firstTranslator);
+
+        TranslatorRegistry::reset();
+        $this->assertFalse(TranslatorRegistry::has());
+
+        $secondTranslator = new FakeTranslator();
+        TranslatorRegistry::set($secondTranslator);
+
+        $this->assertSame($secondTranslator, TranslatorRegistry::translator());
+        $this->assertNotSame($firstTranslator, TranslatorRegistry::translator());
     }
 
     public function testSetRegistersTranslator(): void

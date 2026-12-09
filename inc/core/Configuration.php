@@ -5,6 +5,7 @@ namespace Runalyze;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Throwable;
 
 /**
  * @deprecated since v3.1
@@ -22,24 +23,42 @@ class Configuration
 
     private static bool $readOnly = false;
 
+    public static function reset(): void
+    {
+        self::$Categories = [];
+        self::$ValuesFromDB = null;
+        self::$AccountID = null;
+        self::$readOnly = false;
+    }
+
     /**
      * @param mixed $accountid
+     * @throws Throwable if the configuration cannot be initialized
      */
     public static function loadAll(?TranslatorInterface $translator = null, $accountid = 'auto', bool $readOnly = false): void
     {
-        self::$readOnly = $readOnly;
+        self::reset();
 
-        if ($accountid === 'auto') {
-            self::$AccountID = self::loadAccountID();
-        } else {
-            self::$AccountID = $accountid;
+        try {
+            $translator ??= TranslatorRegistry::translator();
+            self::$readOnly = $readOnly;
+
+            if ($accountid === 'auto') {
+                self::$AccountID = self::loadAccountID();
+            } else {
+                self::$AccountID = $accountid;
+            }
+
+            self::fetchAllValues();
+            self::initAllCategories($translator);
+        } catch (Throwable $throwable) {
+            self::reset();
+
+            throw $throwable;
         }
-
-        self::fetchAllValues();
-        self::initAllCategories($translator);
     }
 
-    private static function initAllCategories(?TranslatorInterface $translator): void
+    private static function initAllCategories(TranslatorInterface $translator): void
     {
         self::ActivityForm($translator);
         self::ActivityView($translator);
@@ -55,8 +74,6 @@ class Configuration
 
     private static function fetchAllValues(): void
     {
-        self::$Categories = [];
-
         if (self::$AccountID !== null) {
             self::$ValuesFromDB = \DB::getInstance()->query('SELECT `key`,`value`,`category` FROM ' . PREFIX . 'conf WHERE `accountid`="' . self::$AccountID . '"')->fetchAll();
         } else {
