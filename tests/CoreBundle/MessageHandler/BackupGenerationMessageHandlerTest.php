@@ -9,6 +9,7 @@ use LogicException;
 use PDO;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
+use ReflectionObject;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
@@ -89,7 +90,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $this->connectionMock->method('getNativeConnection')->willReturn(new stdClass());
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('Backup generation requires a PDO database connection.');
+        $this->expectExceptionMessageIsOrContains('Backup generation requires a PDO database connection.');
 
         ($this->createHandler())(new BackupGenerationMessage(42, 'json'));
     }
@@ -130,9 +131,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
                 'value' => $secondMarker,
             ]);
 
-            $firstAccount = new Account();
-            $secondAccount = new Account();
-            $this->accountRepositoryMock->method('find')->willReturn($firstAccount, $secondAccount);
+            $this->accountRepositoryMock->method('find')->willReturn(new Account(), new Account());
 
             $notificationRepository = $this->createMock(NotificationRepository::class);
             $notificationRepository->expects($this->exactly(2))->method('save');
@@ -173,8 +172,11 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             $this->assertArrayNotHasKey('accountid', $row);
         } finally {
             $property->setValue(null, $originalTranslator);
-            $connection->rollBack();
-            $filesystem->remove($directory);
+            try {
+                $connection->rollBack();
+            } finally {
+                $filesystem->remove($directory);
+            }
         }
     }
 
@@ -198,7 +200,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $dataDirectory = sys_get_temp_dir();
         $handler = $this->createHandler();
 
-        $reflection = new \ReflectionObject($handler);
+        $reflection = new ReflectionObject($handler);
         $method = $reflection->getMethod('getPathToBackupFiles');
 
         $result = $method->invoke($handler);
