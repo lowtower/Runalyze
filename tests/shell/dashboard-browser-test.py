@@ -21,7 +21,7 @@ FIXTURE = """
 <div hidden data-runalyze-options data-shared-view="false"></div>
 <div id="container">
     <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
-    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
+    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><span id="statistics-plugin-refresh" data-runalyze-plugin-reload="2"><i>Reload plugin</i></span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
     <div id="data-browser"><div id="data-browser-inner">
         <a id="refreshDataBrowser" href="call/call.DataBrowser.display.php?start=100&end=200">Refresh</a>
         <table><tbody><tr class="training" id="training_42"><td><a class="training" rel="42" href="activity/42">Run</a>
@@ -30,7 +30,7 @@ FIXTURE = """
         </td></tr></tbody></table>
     </div></div>
     <div id="panels">
-        <div class="panel" id="panel-1"><span class="clap" rel="1">Toggle</span><span class="down" rel="1">Down</span><div class="panel-content">Panel one</div></div>
+        <div class="panel" id="panel-1"><span class="clap" rel="1">Toggle</span><span class="down" rel="1">Down</span><span data-runalyze-plugin-reload="1"><i>Reload panel</i></span><div class="panel-content">Panel one</div></div>
         <div class="panel skip" id="panel-2"><span class="up" rel="2">Up</span><div class="panel-content">Panel two</div></div>
     </div>
 </div>
@@ -545,6 +545,26 @@ try {
     equal(Statistics.shows(2), true);
     equal($('#stat-two').hasClass('active'), true);
     equal($('#training_42').hasClass('highlight'), false);
+    Runalyze.reinit();
+    Runalyze.reinit();
+    const beforePluginReload = loads.length;
+    $('#statistics-plugin-refresh i').trigger('click');
+    equal(loads.length, beforePluginReload + 1);
+    equal(loads.at(-1).target, 'statistics-inner');
+    equal(loads.at(-1).url, 'my/plugin/2?period=week');
+    $('#panel-1 [data-runalyze-plugin-reload] i').trigger('click');
+    equal(loads.length, beforePluginReload + 2);
+    equal(loads.at(-1).target, 'panel-1');
+    equal(loads.at(-1).url, 'my/plugin/1');
+    const replacementReload = $('<span data-runalyze-plugin-reload="2">Reload</span>');
+    $('#statistics-plugin-refresh').replaceWith(replacementReload);
+    replacementReload.trigger('click');
+    equal(loads.length, beforePluginReload + 3);
+    equal(loads.at(-1).url, 'my/plugin/2?period=week');
+    for (const id of ['', '0', '-1', '1.5', 'invalid', '9007199254740992']) {
+        replacementReload.attr('data-runalyze-plugin-reload', id).trigger('click');
+    }
+    equal(loads.length, beforePluginReload + 3);
     $('#statistics-nav').replaceWith('<ul id="statistics-nav"><li id="new-stat-two"><a href="my/plugin/2">Two</a></li></ul>');
     $('#statistics-inner').replaceWith('<div id="statistics-inner"></div>');
     Runalyze.reinit();

@@ -440,6 +440,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('monthly-statistics-table', $content);
             $this->assertStringContainsString('colspan="13"', $content);
             $this->assertSame(1, substr_count($content, 'id="headline"'));
+            $reload = $this->Client->getCrawler()->filter('#statistics-inner [data-runalyze-plugin-reload="' . $pluginId . '"]');
+            $this->assertCount(1, $reload);
+            $this->assertNull($reload->attr('onclick'));
         } finally {
             $this->getEntityManager()->remove($plugin);
             $this->getEntityManager()->flush();
@@ -1178,6 +1181,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStringContainsString('class="panel dont-reload-for-training" id="panel-' . $plugin->getId() . '"', $content);
             $this->assertStringContainsString('Body values', $content);
+            $reload = $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . ' [data-runalyze-plugin-reload="' . $plugin->getId() . '"]');
+            $this->assertCount(1, $reload);
+            $this->assertNull($reload->attr('onclick'));
             $chart = $this->Client->getCrawler()->filter('#sportler_weights-' . $plugin->getId());
             $this->assertCount(1, $chart);
             $specification = json_decode((string) $chart->attr('data-runalyze-chart'), true, 512, JSON_THROW_ON_ERROR);
