@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
-use Runalyze\Language;
 use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -32,6 +31,6 @@ final readonly class UserLocaleSynchronizer
         $request->attributes->set(self::SESSION_KEY, $locale);
 
         $this->localeSwitcher->setLocale($locale);
-        Language::setLanguage($locale, writeCookie: false);
+        setlocale(LC_NUMERIC, 'C');
     }
 }

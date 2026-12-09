@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\EventListener;
 
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
-use Runalyze\Language;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,6 +15,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
 class LocaleListener implements EventSubscriberInterface
 {
     private const string SESSION_KEY = '_locale';
+
+    private const string LANGUAGE_KEY = 'lang';
 
     private const string LOCALE_RESOLVED_ATTRIBUTE = '_runalyze_locale_resolved';
 
@@ -34,12 +35,12 @@ class LocaleListener implements EventSubscriberInterface
 
         $locale = $routeLocale
             ?? $sessionLocale
-            ?? $this->supportedLocales->resolve($request->query->all()[Language::GET_KEY] ?? null)
-            ?? $this->supportedLocales->resolve($request->cookies->all()[Language::COOKIE_KEY] ?? null)
+            ?? $this->supportedLocales->resolve($request->query->all()[self::LANGUAGE_KEY] ?? null)
+            ?? $this->supportedLocales->resolve($request->cookies->all()[self::LANGUAGE_KEY] ?? null)
             ?? $request->getPreferredLanguage(array_values(array_unique([$defaultLocale, ...$supportedLocales])))
             ?? $defaultLocale;
 
-        Language::setLanguage($locale, writeCookie: false);
+        setlocale(LC_NUMERIC, 'C');
 
         if ($this->mayWriteToSession($request, $routeLocale)) {
             $request->getSession()
@@ -63,13 +64,13 @@ class LocaleListener implements EventSubscriberInterface
         }
 
         $locale = $this->supportedLocales->resolve($request->getLocale());
-        if ($locale === null || ($request->cookies->all()[Language::COOKIE_KEY] ?? null) === $locale) {
+        if ($locale === null || ($request->cookies->all()[self::LANGUAGE_KEY] ?? null) === $locale) {
             return;
         }
 
         $response = $event->getResponse();
         $response->headers->setCookie(Cookie::create(
-            Language::COOKIE_KEY,
+            self::LANGUAGE_KEY,
             $locale,
             path: $request->getBasePath() . '/',
             secure: $request->isSecure(),
