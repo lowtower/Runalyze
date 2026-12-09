@@ -1,5 +1,6 @@
 """Verify local resources referenced by generated application and installer CSS."""
 
+import json
 import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -46,11 +47,30 @@ def check_stylesheet(stylesheet):
         raise AssertionError(f"{stylesheet.relative_to(ROOT)}: no local CSS resource references found")
 
     print(f"{stylesheet.relative_to(ROOT)}: {len(resources)} local CSS resources verified")
+    return resources
+
+
+def check_vite_installer():
+    manifest = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
+    assert manifest["isProd"] is True, "Expected production entrypoints"
+    entry = manifest["entryPoints"]["installer"]
+    assert entry["js"] == [], f"Unexpected installer JavaScript: {entry}"
+    assert len(entry["css"]) == 1, f"Expected a single installer stylesheet: {entry}"
+
+    stylesheet = (PUBLIC / entry["css"][0].lstrip("/")).resolve()
+    assert stylesheet.is_relative_to(PUBLIC / "build"), f"Unexpected installer stylesheet path: {stylesheet}"
+    resources = check_stylesheet(stylesheet)
+    expected_logo = (PUBLIC / "assets/images/runalyze.png").read_bytes()
+    assert {resource.read_bytes() for resource in resources} == {expected_logo}, (
+        "Vite installer stylesheet does not reference the original logo bytes"
+    )
+    print("Vite installer CSS-only entry and logo verified")
 
 
 def main():
     for path in STYLESHEETS:
         check_stylesheet(PUBLIC / path)
+    check_vite_installer()
 
 
 if __name__ == "__main__":

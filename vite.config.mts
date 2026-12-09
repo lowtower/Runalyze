@@ -5,6 +5,15 @@ import Symfony from '@symfony/reprise/vite';
 export default defineConfig({
     input: {
         app: './assets/app.js',
+        installer: './assets/css/runalyze-installer.less',
+    },
+    experimental: {
+        // CSS assets must also resolve when the application is served below the web root.
+        renderBuiltUrl(_filename, { hostType }) {
+            if (hostType === 'css') {
+                return { relative: true };
+            }
+        },
     },
     build: {
         license: { fileName: 'third-party-licenses.json' },
