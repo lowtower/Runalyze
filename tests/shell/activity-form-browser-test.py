@@ -90,7 +90,27 @@ try {
     equal($('.only-race').css('display'), 'block');
     $('#activity_is_race').prop('checked', false).trigger('change');
     equal($('.only-race').css('display'), 'none');
+    equal($('.split-prototype').length, 0);
     $('.add-split').trigger('click');
+    const firstSplit = $('.splits li:first');
+    firstSplit.find('.split-distance input').val('2.50');
+    firstSplit.find('.split-duration input').val('12:34');
+    firstSplit.find('.split-intensity select').val('R');
+    $('.add-split').trigger('click');
+    const secondSplit = $('.splits li:last');
+    equal($('.splits li').length, 2);
+    equal(firstSplit[0] === secondSplit[0], false);
+    equal(firstSplit.find('.split-distance input').val(), '2.50');
+    equal(firstSplit.find('.split-duration input').val(), '12:34');
+    equal(firstSplit.find('.split-intensity select').val(), 'R');
+    equal(secondSplit.find('.split-distance input').val(), '1.00');
+    equal(secondSplit.find('.split-duration input').val(), '6:00');
+    equal(secondSplit.find('.split-intensity select').val(), '');
+    equal(secondSplit.find('.split-distance label').attr('for'), secondSplit.find('.split-distance input').attr('id'));
+    firstSplit.find('.split-remove').trigger('click');
+    equal($('.splits li').length, 1);
+    equal($('.splits li:first')[0] === secondSplit[0], true);
+    equal(secondSplit.find('.split-distance input').attr('name'), 'activity[splits][0][distance]');
     $('.split-copy').trigger('click');
     equal($('.splits li').length, 2);
     equal($('.splits li:last .split-distance input').attr('name'), 'activity[splits][1][distance]');
@@ -439,8 +459,6 @@ def run(browser, bundle, module, initializer, mode, timezone):
 
 
 def run_deferred(browser, bundle, timezone):
-    shim = (ROOT / "templates/_include/js_queue_shim.html.twig").read_text(encoding="utf-8")
-    shim = shim.split("\n<script>\n", 1)[1].rsplit("</script>", 1)[0]
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
     scripts = manifest["entryPoints"]["app"]["js"]
@@ -456,8 +474,7 @@ def run_deferred(browser, bundle, timezone):
         directory = Path(temp)
         page = directory / "activity-deferred.html"
         page.write_text(
-            fixture + f"<script>{shim}</script>"
-            + f'<script defer src="{bundle}"></script>'
+            fixture + f'<script defer src="{bundle}"></script>'
             + tags
             + """<script>
 const originalForm = document.getElementById('activity').outerHTML;
@@ -467,13 +484,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const equal = (actual, expected) => {
             if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
         };
-        equal(window.__runalyzeShimFlushed, true);
+        equal(typeof window.__runalyzeQueueFlush, 'undefined');
+        equal(typeof window.__runalyzeShimFlushed, 'undefined');
         equal(typeof Runalyze.initializeActivityForm, 'undefined');
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
 
         const configRequests = [];
         const originalConfigAjax = $.ajax;
+        equal(typeof Runalyze.toggleFieldset, 'undefined');
         $.ajax = function(settings) {
             if (typeof settings === 'string' && settings.startsWith('call/ajax.change.Config.php?')) {
                 throw new Error('Legacy configuration GET used');
@@ -572,17 +591,18 @@ document.addEventListener('DOMContentLoaded', () => {
             'data-activity-form-multi-id': '20',
             'data-activity-form-continue-label': 'Save & continue'
         });
-        nextForm.find('#activity_s').val('1:00:00');
+        nextForm.find('#activity_s').attr('value', '1:00:00');
         let observedByHook = false;
         Runalyze.addLoadHook('activity-fixture-check', () => {
             observedByHook = $('#activity_pace').val() === '6:00';
         });
 
-        const originalLoad = $.fn.load;
-        $.fn.load = function(url, data, callback) {
-            this.html(nextForm);
-            callback.call(this[0], '', 'success');
-            return this;
+        const originalFixtureAjax = $.ajax;
+        $.ajax = function(settings) {
+            equal(settings.url, 'fixture');
+            equal(settings.type, 'GET');
+            equal(settings.dataType, 'html');
+            return $.Deferred().resolve(nextForm[0].outerHTML, 'success', {}).promise();
         };
         let observedBySuccess = false;
         try {
@@ -596,7 +616,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 observedBySuccess = true;
             }});
         } finally {
-            $.fn.load = originalLoad;
+            $.ajax = originalFixtureAjax;
         }
         equal(observedBySuccess, true);
 
@@ -741,7 +761,8 @@ document.addEventListener('DOMContentLoaded', () => {
             equal($('#activity_next-multi-editor').val(), '30');
             first.resolve();
             equal($('#activity')[0] === currentForm, true);
-            equal(window.executedActivityResponses.join(','), second.url);
+            equal(window.executedActivityResponses.length, 0);
+            equal(overlay.find('script').length, 0);
             equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
 
             $('#ajax-navigation tr[data-activity="10"]').trigger('click');
@@ -751,6 +772,8 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), true);
             pending.shift().resolve();
             equal($('#activity').attr('data-fixture-url'), '/activity/30/edit');
+            equal(overlay.find('script').length, 0);
+            equal(window.executedActivityResponses.length, 0);
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), false);
 
             $('#ajax-navigation tr[data-activity="10"]').trigger('click');
@@ -763,14 +786,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             $('#ajax-navigation tr[data-activity="30"]').trigger('click');
             const closingRequest = pending.shift();
-            const beforeClose = window.executedActivityResponses.length;
             Runalyze.Overlay.close();
             closingRequest.resolve();
-            equal(window.executedActivityResponses.length, beforeClose);
+            equal(window.executedActivityResponses.length, 0);
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
         } finally {
             $.ajax = originalAjax;
-            $.fn.load = originalLoad;
         }
 
         const mapLayerRequests = [];
@@ -794,16 +815,21 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(mapLayerRequests[0].data.value, 'OpenStreetMap (de)');
             equal(mapLayerRequests[0].data._token, 'fixture-map-token');
 
-            const legacyFieldset = $('<fieldset id="legacy-fieldset"><legend>Legacy</legend></fieldset>').appendTo('body');
-            const legacyLegend = legacyFieldset.find('legend')[0];
-            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
-            equal(legacyFieldset.hasClass('collapsed'), true);
+            const generalFieldset = $('<fieldset id="general-fieldset"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true" aria-controls="general-fieldset">General</button></legend></fieldset>').appendTo('body');
+            const generalLegend = generalFieldset.find('legend')[0];
+            const generalButton = generalLegend.querySelector('button');
+            generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
+            generalButton.click();
+            equal(generalFieldset.hasClass('collapsed'), true);
+            equal(generalButton.getAttribute('aria-expanded'), 'false');
             equal(mapLayerRequests.length, 1);
 
             $('head').append('<meta name="runalyze-field-visibility-url" content="/subdir/settings/activity-form/field-visibility">');
             $('head').append('<meta name="runalyze-field-visibility-token" content="fixture-field-token">');
-            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
-            equal(legacyFieldset.hasClass('collapsed'), false);
+            generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
+            generalButton.click();
+            equal(generalFieldset.hasClass('collapsed'), false);
+            equal(generalButton.getAttribute('aria-expanded'), 'true');
             equal(mapLayerRequests.length, 2);
             equal(mapLayerRequests[1].url, '/subdir/settings/activity-form/field-visibility');
             equal(mapLayerRequests[1].type, 'POST');
@@ -811,17 +837,21 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(mapLayerRequests[1].data.value, 'true');
             equal(mapLayerRequests[1].data._token, 'fixture-field-token');
 
-            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, '');
-            equal(legacyFieldset.hasClass('collapsed'), true);
+            generalLegend.dataset.runalyzeFieldsetToggle = '';
+            generalButton.click();
+            equal(generalFieldset.hasClass('collapsed'), true);
+            equal(generalButton.getAttribute('aria-expanded'), 'false');
             equal(mapLayerRequests.length, 2);
             equal(typeof Runalyze.Config.ignoreActivityID, 'undefined');
 
             Runalyze.Options.setSharedView();
             Runalyze.Config.setLeafletLayer('MapboxOutdoor');
-            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
-            equal(legacyFieldset.hasClass('collapsed'), false);
+            generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
+            generalButton.click();
+            equal(generalFieldset.hasClass('collapsed'), false);
+            equal(generalButton.getAttribute('aria-expanded'), 'true');
             equal(mapLayerRequests.length, 2);
-            legacyFieldset.remove();
+            generalFieldset.remove();
         } finally {
             $.ajax = originalAjax;
         }

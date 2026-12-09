@@ -5,7 +5,9 @@
  * @package Runalyze\DataBrowser
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Dataset;
@@ -410,12 +412,12 @@ class DataBrowser
         }
 
         if (! $this->isShared) {
-            return Ajax::trainingLinkAttributes($id);
+            return ActivityLinkRenderer::attributes($id);
         }
 
         $url = $context->publicActivityUrl();
 
-        return $url === null ? '' : Ajax::trainingLinkAttributes($id, $url);
+        return $url === null ? '' : ActivityLinkRenderer::attributes($id, $url);
     }
 
     private function calendarLocaleJson(): string
@@ -558,7 +560,7 @@ class DataBrowser
      */
     protected function getConfigLink(): string
     {
-        return Ajax::window('<a class="tab" href="settings/dataset">' . Icon::$CONF . '</a>');
+        return '<a class="window tab" href="settings/dataset">' . Icon::$CONF . '</a>';
     }
 
     /**
@@ -596,7 +598,7 @@ class DataBrowser
     {
         $Link = $this->navigationLinker->link(Icon::$REFRESH, $this->TimestampStart, $this->TimestampEnd, '', '', $this->SportId);
 
-        return str_replace('<a ', '<a id="' . self::REFRESH_BUTTON_ID . '" ' . Ajax::tooltip('', $this->translator->trans('Reload current datasheet'), false, true) . ' ', $Link);
+        return str_replace('<a ', '<a id="' . self::REFRESH_BUTTON_ID . '" ' . TooltipRenderer::attributes($this->translator->trans('Reload current datasheet')) . ' ', $Link);
     }
 
     /**
@@ -668,7 +670,7 @@ class DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return Ajax::window('<a href="call/window.plotSumData.php?type=month" ' . Ajax::tooltip('', $this->translator->trans('Activity per month'), false, true) . '>' . Icon::$BARS_BIG . '</a>');
+        return '<a class="window" href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes($this->translator->trans('Activity per month')) . '>' . Icon::$BARS_BIG . '</a>';
     }
 
     /**
@@ -676,7 +678,7 @@ class DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return Ajax::window('<a href="call/window.plotSumData.php?type=week" ' . Ajax::tooltip('', $this->translator->trans('Activity per week'), false, true) . '>' . Icon::$BARS_SMALL . '</a>');
+        return '<a class="window" href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes($this->translator->trans('Activity per week')) . '>' . Icon::$BARS_SMALL . '</a>';
     }
 
     /**
@@ -684,7 +686,7 @@ class DataBrowser
      */
     protected function getNaviSearchLink(): string
     {
-        return Ajax::window('<a href="' . SearchLink::$WINDOW_URL . '" ' . Ajax::tooltip('', $this->translator->trans('Search for an activity'), false, true) . '>' . Icon::$SEARCH . '</a>', 'big');
+        return '<a data-size="big" class="window" href="' . SearchLink::$WINDOW_URL . '" ' . TooltipRenderer::attributes($this->translator->trans('Search for an activity')) . '>' . Icon::$SEARCH . '</a>';
     }
 
     /**
@@ -692,7 +694,7 @@ class DataBrowser
      */
     protected function getAddLink(): string
     {
-        return Ajax::window('<a href="' . self::ADD_URL . '">' . Icon::$ADD . ' ' . $this->translator->trans('Add workout') . '</a>', 'small');
+        return '<a data-size="small" class="window" href="' . self::ADD_URL . '">' . Icon::$ADD . ' ' . $this->translator->trans('Add workout') . '</a>';
     }
 
     /**
@@ -706,7 +708,7 @@ class DataBrowser
 
         $date = date('d.m.Y', $timestampInServerTime);
 
-        return Ajax::window('<a href="' . self::ADD_URL_FORM . '?date=' . $date . '">' . Icon::$ADD_SMALL . '</a>', 'small');
+        return '<a data-size="small" class="window" href="' . self::ADD_URL_FORM . '?date=' . $date . '">' . Icon::$ADD_SMALL . '</a>';
     }
 
     /**

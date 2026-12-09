@@ -27,7 +27,7 @@ use Twig\TwigFunction;
 #[Group('plugin')]
 final class PrognoseCalculatorWindowRendererTest extends TestCase
 {
-    public function testGetRendersDefaultValuesAndInitialVisibilityScript(): void
+    public function testGetRendersDefaultValuesAndDeclarativeModelControls(): void
     {
         $html = $this->renderer()->render(
             $this->account(),
@@ -49,7 +49,10 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $this->assertStringContainsString('Your two best results:', $html);
         $this->assertStringContainsString('none', $html);
         $this->assertStringContainsString('only-vo2max', $html);
-        $this->assertStringContainsString("$('#prognosis-model').on('change'", $html);
+        $this->assertStringContainsString('data-runalyze-prognosis-form', $html);
+        $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringContainsString('value="vo2max" selected', $html);
+        $this->assertStringContainsString('hide-on-model-change only-robert-bock only-herbert-steffny only-david-cameron', $html);
     }
 
     public function testSubmittedBockModelPreservesFieldsAndDisplaysReferenceResults(): void
@@ -91,6 +94,8 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $this->assertStringContainsString(' and ', $html);
         $this->assertStringContainsString('K =', $html);
         $this->assertStringContainsString('only-robert-bock', $html);
+        $this->assertStringContainsString('data-runalyze-prognosis-form', $html);
+        $this->assertStringNotContainsString('<script', $html);
     }
 
     public function testSingleTopResultDoesNotRenderSecondResultInfo(): void

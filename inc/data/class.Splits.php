@@ -6,6 +6,7 @@
  */
 
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -175,7 +176,7 @@ class Splits
     public function asIconWithTooltip(): string
     {
         if (! $this->areEmpty()) {
-            return Ajax::tooltip(Icon::$CLOCK, $this->asReadableString());
+            return TooltipRenderer::wrap(Icon::$CLOCK, $this->asReadableString());
         }
 
         return '';

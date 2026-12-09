@@ -7,7 +7,7 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Ajax;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Configuration\Messages;
 use Runalyze\Parameter\Boolean;
@@ -61,17 +61,17 @@ class Trimp extends \Runalyze\Configuration\Category
         $this->handle('ATL_DAYS')
             ->registerOnchangeEvent(self::class . '::triggerRecalculation');
         $this->handle('ATL_DAYS')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_PLUGINS);
+            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
 
         $this->handle('CTL_DAYS')
             ->registerOnchangeEvent(self::class . '::triggerRecalculation');
         $this->handle('CTL_DAYS')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_PLUGINS);
+            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
 
         $this->handle('TRIMP_MODEL_IN_PERCENT')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_PLUGINS);
+            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
         $this->handle('TSB_IN_PERCENT')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_PLUGINS);
+            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
     }
 
     public function Fieldset(): Fieldset

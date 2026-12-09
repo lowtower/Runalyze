@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Twig;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
-final class LeafletMacroTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class LeafletMacroTest extends TestCase
 {
-    private function renderMapWithLayer(string $layer): string
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function renderMap(array $options): Crawler
     {
         $twig = new Environment(
             new FilesystemLoader(dirname(__DIR__, 3) . '/templates'),
@@ -19,25 +27,67 @@ final class LeafletMacroTest extends \PHPUnit\Framework\TestCase
             ]
         );
         $twig->addFunction(new TwigFunction('config', fn (): null => null));
+        $twig->addFilter(new TwigFilter('trans', static fn (string $message): string => $message));
 
-        return $twig->createTemplate(
-            '{% import "_macro/leaflet.html.twig" as leaflet %}{{ leaflet.map("map", {"layer": layer}) }}'
+        return new Crawler($twig->createTemplate(
+            '{% import "_macro/leaflet.html.twig" as leaflet %}{{ leaflet.map("map", options) }}'
         )->render([
-            'layer' => $layer,
-        ]);
+            'options' => $options,
+        ]));
     }
 
-    public function testMapLayerIsEncodedForJavaScript(): void
+    public function testMapLayerIsEncodedAsDataInsteadOfJavaScript(): void
     {
-        $html = $this->renderMapWithLayer('x");alert(1);//</script>');
+        $layer = 'x");alert(1);//</script><script>alert(2)</script>';
+        $crawler = $this->renderMap([
+            'layer' => $layer,
+        ]);
+        $this->assertCount(0, $crawler->filter('script'));
+        $map = $crawler->filter('#map');
+        $this->assertCount(1, $map);
+        $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($layer, $data['layer']);
+        $this->assertFalse($data['scroll']);
+        $this->assertSame([], $data['routes']);
+        $this->assertSame([], $data['bounds']);
+        $this->assertNull($data['activeRoute']);
+        $this->assertFalse($data['resizeIframe']);
+    }
 
-        $this->assertStringContainsString(
-            'setDefaultLayer("x\u0022);alert(1);\/\/\u003C\/script\u003E")',
-            $html
-        );
-        $this->assertStringNotContainsString(
-            'setDefaultLayer("x");alert(1);//</script>")',
-            $html
-        );
+    public function testMapSupportsOrderedRoutesBoundsAndIframeResize(): void
+    {
+        $routes = [
+            [
+                'id' => 0,
+                'segments' => [[[50, 8], [51, 9]]],
+            ],
+        ];
+        $crawler = $this->renderMap([
+            'scroll' => 'true',
+            'width' => '100%',
+            'height' => '200px',
+            'bounds' => [50, 8, 51, 9],
+            'routes' => $routes,
+            'active_route' => 0,
+            'resize_iframe' => true,
+        ]);
+        $map = $crawler->filter('#map');
+        $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertTrue($data['scroll']);
+        $this->assertSame([[50, 8], [51, 9]], $data['bounds']);
+        $this->assertTrue($data['boundsBeforeRoutes']);
+        $this->assertSame($routes, $data['routes']);
+        $this->assertSame(0, $data['activeRoute']);
+        $this->assertTrue($data['resizeIframe']);
+        $this->assertSame('width: 100%;height: 200px;', $map->attr('style'));
+    }
+
+    public function testStringFalseDoesNotEnableScrollZoom(): void
+    {
+        $map = $this->renderMap([
+            'scroll' => 'false',
+        ])->filter('#map');
+        $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertFalse($data['scroll']);
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -71,12 +73,15 @@ abstract class TrainingViewSectionTabbedPlot extends TrainingViewSection
         }
 
         $links = [];
+        $target = 'training-view-tabbed-' . $this->cssId();
 
         foreach ($this->Links as $key => $Title) {
-            $links[] = Ajax::change($Title, 'training-view-tabbed-' . $this->cssId(), 'training-view-tabbed-' . $this->cssId() . '-' . $key);
+            $links[] = '<a class="change" target="' . htmlspecialchars($target, ENT_QUOTES)
+                . '" href="#' . htmlspecialchars($target . '-' . $key, ENT_QUOTES) . '">' . $Title . '</a>';
         }
 
-        $links[] = Ajax::change('<i class="fa fa-fw fa-bars"></i> ' . $this->translator->trans('All'), 'training-view-tabbed-' . $this->cssId(), 'training-view-tabbed-' . $this->cssId());
+        $links[] = '<a class="change" target="' . htmlspecialchars($target, ENT_QUOTES)
+            . '" href="#' . htmlspecialchars($target, ENT_QUOTES) . '"><i class="fa fa-fw fa-bars"></i> ' . $this->translator->trans('All') . '</a>';
 
         return $links;
     }

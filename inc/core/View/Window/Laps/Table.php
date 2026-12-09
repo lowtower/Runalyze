@@ -7,7 +7,6 @@
 
 namespace Runalyze\View\Window\Laps;
 
-use Ajax;
 use FormularFieldset;
 use Helper;
 use Runalyze\Activity\Duration;
@@ -113,14 +112,12 @@ class Table
         $Fieldset->setId('rounds');
         $Fieldset->setHtmlCode($this->tableHeader() . $this->tableBody() . $this->tableFooter());
         $Fieldset->display();
-
-        Ajax::createTablesorterFor('#' . self::CSS_ID);
     }
 
     protected function tableHeader(): string
     {
         // #TSC make width as possible with 100%
-        return '<table class="fullwidth zebra-style zebra-blue" id="' . self::CSS_ID . '" style="width: 100%">'
+        return '<table class="fullwidth zebra-style zebra-blue" id="' . self::CSS_ID . '" data-runalyze-tablesorter style="width: 100%">'
                 . '<thead>'
                     . '<tr>'
                         . '<th class="{sorter: \'order\'}">#</th>'

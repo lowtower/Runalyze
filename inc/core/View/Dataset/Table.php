@@ -7,12 +7,12 @@
 
 namespace Runalyze\View\Dataset;
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Dataset\Configuration;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Tooltip;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -66,14 +66,12 @@ class Table
      */
     public function codeForColumnLabels($icon = false): string
     {
-        $Tooltip = new Tooltip('');
         $Code = '';
         foreach ($this->ActiveKeys as $keyid) {
             $Key = Keys::get($keyid, $this->translator);
             $Header = $icon ?: $Key->shortLabel();
 
-            $Tooltip->setText($Key->label());
-            $Tooltip->wrapAround($Header);
+            $Header = TooltipRenderer::wrap($Header, $Key->label(), doubleEncode: false, renderEmpty: true);
 
             $Code .= '<td>' . $Header . '</td>';
         }
@@ -132,6 +130,6 @@ class Table
         $sport = $context->hasSport() ? $context->sport() : new Sport\Entity([]);
 
         return $context->linker()
-            ->codeWithSportIcon($sport, Tooltip::POSITION_RIGHT);
+            ->codeWithSportIcon($sport, TooltipRenderer::POSITION_RIGHT);
     }
 }

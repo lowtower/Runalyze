@@ -7,6 +7,8 @@
 
 namespace Runalyze\View;
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+
 /**
  * Example usage:
  * <pre>
@@ -72,8 +74,7 @@ class Icon
     protected function tooltipAttributes(): string
     {
         if (! empty($this->Tooltip)) {
-            $Tooltip = new Tooltip($this->Tooltip);
-            return ' ' . $Tooltip->attributes();
+            return ' ' . TooltipRenderer::attributes($this->Tooltip, doubleEncode: false);
         }
 
         return '';
@@ -85,8 +86,7 @@ class Icon
     protected function addTooltipToCode(&$code)
     {
         if (! empty($this->Tooltip)) {
-            $Tooltip = new Tooltip($this->Tooltip);
-            $Tooltip->wrapAround($code);
+            $code = TooltipRenderer::wrap($code, $this->Tooltip, doubleEncode: false);
         }
     }
 }

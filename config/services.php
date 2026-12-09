@@ -74,6 +74,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
+use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
@@ -228,6 +229,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(DoctrinePluginConfigurationStorage::class);
 
     $services->set(LegacyContentResponseFactory::class);
+    $services->set(AjaxLoginResponseFactory::class);
 
     $services->set(LegacyPluginOutputRenderer::class);
 

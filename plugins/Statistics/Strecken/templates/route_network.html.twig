@@ -1,5 +1,7 @@
 {% extends 'base_logged_in.twig' %}
 
+{% import '_macro/leaflet.html.twig' as leaflet %}
+
 {% macro tooltip(route) %}
     <strong><i class="{{ route.sportIcon }}"></i> {{ 'Date'|trans }}:</strong> {{ route.date }}
     {% if route.name is not empty %}
@@ -39,24 +41,23 @@
     </div>
     <div class="panel-content">
         {% if routes is not empty %}
-            <div id="map-routenet" class="map" style="height:600px"></div>
-            {% set json_flags = constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT') b-or constant('JSON_INVALID_UTF8_SUBSTITUTE') %}
-            <script>
-                $(function () {
-                    RunalyzeLeaflet.setDefaultLayer({{ layer|json_encode(json_flags)|raw }});
-                    RunalyzeLeaflet.init('map-routenet', {scrollWheelZoom: {{ scroll|json_encode|raw }}});
-                    RunalyzeLeaflet.map().fitBounds({{ bounds|json_encode|raw }});
-                    {% for route in routes %}
-                        RunalyzeLeaflet.Routes.addRoute({{ route.id }}, {
-                            segments: {{ route.segments|json_encode|raw }},
-                            autofit: false,
-                            options: {color: '#FF5500'},
-                            tooltip: {{ _self.tooltip(route)|trim|json_encode(json_flags)|raw }}
-                        });
-                    {% endfor %}
-                    RunalyzeLeaflet.Routes.routeid = {{ routes[0].id }};
-                });
-            </script>
+            {% set map_routes = routes|map(route => {
+                id: route.id,
+                segments: route.segments,
+                routeOptions: {
+                    autofit: false,
+                    options: {color: '#FF5500'},
+                    tooltip: _self.tooltip(route)|trim
+                }
+            }) %}
+            {{ leaflet.map('map-routenet', {
+                height: '600px',
+                layer: layer,
+                scroll: scroll,
+                bounds: [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]],
+                routes: map_routes,
+                active_route: routes[0].id
+            }) }}
         {% else %}
             <p class="error">{{ 'There are no routes matching the criterias.'|trans }}</p>
         {% endif %}

@@ -39,6 +39,10 @@ export function createTraining({ $, runalyze, browser }) {
             return false;
         });
 
+        $('[data-runalyze-stop-propagation]').off('click.training').on('click.training', function (event) {
+            event.stopPropagation();
+        });
+
         $('[data-runalyze-training-id]').off('click.training').on('click.training', function (event) {
             browser.Pace?.restart();
             self.load(this.dataset.runalyzeTrainingId, this.dataset.runalyzeTrainingUrl, event);

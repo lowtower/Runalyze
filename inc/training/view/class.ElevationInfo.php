@@ -6,6 +6,7 @@
  */
 
 use Runalyze\Activity\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Calculation;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\ElevationMethod;
@@ -91,7 +92,7 @@ class ElevationInfo
     {
         if ($this->manualElevation !== $this->calculatedElevation) {
             $Linker = new Runalyze\View\Activity\Linker($this->Context->activity(), $this->translator);
-            $useCalculatedValueLink = Ajax::window('<a class="small as-input" href="' . $Linker->urlToElevationInfo('use-calculated-value=true') . '">&raquo; ' . $this->translator->trans('apply data') . '</a>', 'normal');
+            $useCalculatedValueLink = '<a class="window small as-input" href="' . $Linker->urlToElevationInfo('use-calculated-value=true') . '">&raquo; ' . $this->translator->trans('apply data') . '</a>';
         } else {
             $useCalculatedValueLink = '';
         }
@@ -99,7 +100,7 @@ class ElevationInfo
         $Fieldset = new FormularFieldset($this->translator->trans('General data'));
         $html = '
             <div class="w50">
-                <label>' . Ajax::tooltip($this->translator->trans('manual value'), $this->translator->trans('If you did not insert a value by hand, this value has been calculated.')) . '</label>
+                <label>' . TooltipRenderer::wrap($this->translator->trans('manual value'), $this->translator->trans('If you did not insert a value by hand, this value has been calculated.')) . '</label>
                 <span class="as-input">' . Elevation::format($this->manualElevation) . '</span>
             </div>
             <div class="w50">
@@ -107,7 +108,7 @@ class ElevationInfo
                 <span class="as-input">' . Elevation::format($this->lowestPoint) . '</span>
             </div>
             <div class="w50">
-                <label>' . Ajax::tooltip($this->translator->trans('calculated value'), $this->translator->trans('This value is calculated with your current configuration. The saved value may be outdated.')) . '</label>
+                <label>' . TooltipRenderer::wrap($this->translator->trans('calculated value'), $this->translator->trans('This value is calculated with your current configuration. The saved value may be outdated.')) . '</label>
                 <span class="as-input">' . Elevation::format($this->calculatedElevation) . '</span> ' . $useCalculatedValueLink . '
             </div>
             <div class="w50">

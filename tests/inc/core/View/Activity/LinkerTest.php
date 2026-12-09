@@ -39,6 +39,31 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testLinkRendersActivityNavigation(): void
+    {
+        $linker = new Linker(new Activity\Entity([
+            'id' => 42,
+        ]));
+
+        $this->assertSame('<a class="training " href="activity/42" rel="42">Activity</a>', $linker->link('Activity'));
+    }
+
+    public function testEditLinkOpensSmallOverlayWithExistingHtmlLabel(): void
+    {
+        $this->assertSame(
+            '<a data-size="small" class="window" href="activity/42/edit"><i></i></a>',
+            Linker::editLink(42, '<i></i>')
+        );
+    }
+
+    public function testEditLinkEscapesCustomAttributes(): void
+    {
+        $this->assertSame(
+            '<a data-size="small" class="window custom &quot;class&quot;" id="edit &quot;id&quot;" href="activity/42/edit">Edit</a>',
+            Linker::editLink(42, 'Edit', 'edit "id"', 'custom "class"')
+        );
+    }
+
     public function testEditUrlBuildsPathFromActivityId(): void
     {
         $Linker = new Linker(new Activity\Entity([

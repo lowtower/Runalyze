@@ -59,7 +59,7 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
     {
         if (! $this->Context->isShared()) {
             $Linker = new Linker($this->Context->activity(), $this->translator);
-            $InfoLink = Ajax::window('<a href="' . $Linker->urlToRoundsInfo() . '">' . $this->translator->trans('More details about your laps') . '</a>', 'big');
+            $InfoLink = '<a data-size="big" class="window" href="' . $Linker->urlToRoundsInfo() . '">' . $this->translator->trans('More details about your laps') . '</a>';
 
             $this->Header = HTML::info($InfoLink);
         }
