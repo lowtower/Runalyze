@@ -32,6 +32,6 @@ final readonly class UserLocaleSynchronizer
         $request->attributes->set(self::SESSION_KEY, $locale);
 
         $this->localeSwitcher->setLocale($locale);
-        Language::setLanguage($locale);
+        Language::setLanguage($locale, writeCookie: false);
     }
 }

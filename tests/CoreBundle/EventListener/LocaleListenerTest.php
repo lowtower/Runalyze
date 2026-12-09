@@ -9,10 +9,13 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Language;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -292,11 +295,95 @@ final class LocaleListenerTest extends TestCase
         $this->assertSame('en', $request->attributes->get('_locale'));
     }
 
+    #[DataProvider('changedLanguageCookieScenarios')]
+    public function testResponseSetsLanguageCookieWhenChanged(?string $previousCookie, bool $secure): void
+    {
+        $request = Request::create($secure ? 'https://localhost/' : 'http://localhost/');
+        $request->query->set('lang', 'de');
+
+        if ($previousCookie !== null) {
+            $request->cookies->set('lang', $previousCookie);
+        }
+
+        $this->handle($request);
+
+        $response = new Response('', headers: [
+            'Cache-Control' => 'public, max-age=60',
+        ]);
+        $this->handleResponse($request, $response);
+
+        $cookies = $response->headers->getCookies();
+        $this->assertCount(1, $cookies);
+        $cookie = $cookies[0];
+        $this->assertSame('lang', $cookie->getName());
+        $this->assertSame('de', $cookie->getValue());
+        $this->assertSame('/', $cookie->getPath());
+        $this->assertSame(0, $cookie->getExpiresTime());
+        $this->assertSame($secure, $cookie->isSecure());
+        $this->assertFalse($cookie->isHttpOnly());
+        $this->assertSame(Cookie::SAMESITE_LAX, $cookie->getSameSite());
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+        $this->assertFalse($response->headers->hasCacheControlDirective('public'));
+    }
+
+    /**
+     * @return iterable<string, array{?string, bool}>
+     */
+    public static function changedLanguageCookieScenarios(): iterable
+    {
+        yield 'new cookie over HTTP' => [null, false];
+        yield 'new cookie over HTTPS' => [null, true];
+        yield 'changed cookie' => ['en', true];
+        yield 'invalid cookie' => ['xx', false];
+    }
+
+    public function testResponseDoesNotRewriteUnchangedLanguageCookie(): void
+    {
+        $request = new Request();
+        $request->cookies->set('lang', 'de');
+        $this->handle($request);
+
+        $response = new Response('', headers: [
+            'Cache-Control' => 'public, max-age=60',
+        ]);
+        $this->handleResponse($request, $response);
+
+        $this->assertSame([], $response->headers->getCookies());
+        $this->assertTrue($response->headers->hasCacheControlDirective('public'));
+    }
+
+    public function testSubrequestResponseDoesNotSetLanguageCookie(): void
+    {
+        $request = new Request();
+        $this->handle($request);
+
+        $response = new Response();
+        $this->handleResponse($request, $response, HttpKernelInterface::SUB_REQUEST);
+
+        $this->assertSame([], $response->headers->getCookies());
+    }
+
+    public function testResponseBeforeLocaleResolutionDoesNotSetLanguageCookie(): void
+    {
+        $response = new Response();
+        $this->handleResponse(new Request(), $response);
+
+        $this->assertSame([], $response->headers->getCookies());
+    }
+
+    private function handleResponse(Request $request, Response $response, int $requestType = HttpKernelInterface::MAIN_REQUEST): void
+    {
+        $this->listener->onKernelResponse(
+            new ResponseEvent($this->createStub(HttpKernelInterface::class), $request, $requestType, $response)
+        );
+    }
+
     public function testListenerRunsAfterTheDefaultLocaleListenerOfSymfony(): void
     {
         $this->assertSame(
             [
                 KernelEvents::REQUEST => [['onKernelRequest', 15]],
+                KernelEvents::RESPONSE => [['onKernelResponse', -10]],
             ],
             LocaleListener::getSubscribedEvents()
         );

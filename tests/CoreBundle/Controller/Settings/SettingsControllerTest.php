@@ -319,6 +319,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('de', $this->Client->getRequest()->getLocale());
             $this->assertSame('de', $this->Client->getRequest()->attributes->get('_locale'));
+            $this->assertSame('de', $this->Client->getCookieJar()->get('lang')?->getValue());
             $this->assertStringContainsString('Deine Änderungen wurden gespeichert!', $crawler->filter('body')->text());
             $this->assertSame('Kontoeinstellungen', $crawler->filter('h1')->text());
 
