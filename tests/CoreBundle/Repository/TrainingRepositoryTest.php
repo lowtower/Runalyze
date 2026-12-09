@@ -833,6 +833,26 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(123456789, $this->TrainingRepository->getStartTime($this->getDefaultAccount()));
     }
 
+    public function testStartTimeIsScopedToAccount(): void
+    {
+        $otherAccount = $this->getEmptyAccount();
+        $otherSport = new Sport()->setAccount($otherAccount)->setName('Other sport');
+        $em = $this->getEntityManager();
+        $em->persist($otherSport);
+        $em->persist(new Training()->setAccount($otherAccount)->setSport($otherSport)->setTime(100000000)->setS(1800.0)->setDistance(5.0));
+        $em->flush();
+
+        $this->assertNull($this->TrainingRepository->getStartTime($this->Account));
+        $this->assertSame(100000000, $this->TrainingRepository->getStartTime($otherAccount));
+
+        $this->insertActivityForDefaultAccount(987654321);
+        $this->insertActivityForDefaultAccount(123456789);
+        $this->insertActivityForDefaultAccount(123456789);
+
+        $this->assertSame(123456789, $this->TrainingRepository->getStartTime($this->Account));
+        $this->assertSame(100000000, $this->TrainingRepository->getStartTime($otherAccount));
+    }
+
     public function testStartTimeIgnoresZeroTimestamps(): void
     {
         $activity = $this->getActivityForDefaultAccount()->setTime(0);
