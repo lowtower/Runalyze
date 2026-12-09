@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
-use Runalyze\Language;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
@@ -303,7 +302,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testSubmittingAccountLanguageChangesTranslationInCurrentResponseAndNextRequest(): void
     {
-        $previousLanguage = Language::getCurrentLanguage();
+        $previousNumericLocale = setlocale(LC_NUMERIC, '0');
         $previousDefaultLocale = Locale::getDefault();
 
         try {
@@ -332,7 +331,10 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('de', $this->Client->getRequest()->attributes->get('_locale'));
             $this->assertSame('Kontoeinstellungen', $nextCrawler->filter('h1')->text());
         } finally {
-            Language::setLanguage($previousLanguage);
+            if ($previousNumericLocale !== false) {
+                setlocale(LC_NUMERIC, $previousNumericLocale);
+            }
+
             Locale::setDefault($previousDefaultLocale);
         }
     }

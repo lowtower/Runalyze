@@ -10,7 +10,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
-use Runalyze\Language;
 use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -27,7 +26,7 @@ use Symfony\Component\Translation\Translator;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class UserLocaleListenerTest extends TestCase
 {
-    private string $previousLanguage;
+    private string|false $previousNumericLocale;
 
     private string $previousDefaultLocale;
 
@@ -41,7 +40,7 @@ final class UserLocaleListenerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->previousLanguage = Language::getCurrentLanguage();
+        $this->previousNumericLocale = setlocale(LC_NUMERIC, '0');
         $this->previousDefaultLocale = Locale::getDefault();
 
         $this->session = new Session(new MockArraySessionStorage());
@@ -67,7 +66,10 @@ final class UserLocaleListenerTest extends TestCase
 
     protected function tearDown(): void
     {
-        new Language($this->previousLanguage);
+        if ($this->previousNumericLocale !== false) {
+            setlocale(LC_NUMERIC, $this->previousNumericLocale);
+        }
+
         Locale::setDefault($this->previousDefaultLocale);
     }
 
@@ -85,26 +87,24 @@ final class UserLocaleListenerTest extends TestCase
 
     public function testLoginStoresLanguageOfAccountInSessionAndAppliesIt(): void
     {
-        new Language('en');
+        setlocale(LC_NUMERIC, 'C.UTF-8', 'C.utf8', 'C');
 
         $this->login($this->createAccount('de'));
 
         $this->assertSame('de', $this->session->get('_locale'));
-        $this->assertSame('de', Language::getCurrentLanguage());
         $this->assertSame('de', $this->request->getLocale());
         $this->assertSame('de', $this->request->attributes->get('_locale'));
         $this->assertSame('de', $this->translator->getLocale());
         $this->assertSame('Hallo', $this->translator->trans('Greeting'));
+        $this->assertSame('C', setlocale(LC_NUMERIC, '0'));
+        $this->assertSame('1.50', sprintf('%.2f', 1.5));
     }
 
     public function testSwitchingUserStoresLanguageOfTargetAccountInSessionAndAppliesIt(): void
     {
-        new Language('en');
-
         $this->listener->onSwitchUser(new SwitchUserEvent($this->request, $this->createAccount('de')));
 
         $this->assertSame('de', $this->session->get('_locale'));
-        $this->assertSame('de', Language::getCurrentLanguage());
         $this->assertSame('de', $this->request->getLocale());
         $this->assertSame('de', $this->request->attributes->get('_locale'));
         $this->assertSame('de', $this->translator->getLocale());
@@ -141,7 +141,7 @@ final class UserLocaleListenerTest extends TestCase
         $this->assertSame('en', $this->session->get('_locale'));
         $this->assertSame('en', $this->request->getLocale());
         $this->assertSame('en', $this->request->attributes->get('_locale'));
-        $this->assertSame('en', Language::getCurrentLanguage());
+        $this->assertSame('en', $this->translator->getLocale());
         $this->assertSame('Hello', $this->translator->trans('Greeting'));
     }
 
