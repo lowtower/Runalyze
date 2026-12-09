@@ -3,7 +3,11 @@ import json
 import subprocess
 import sys
 import tempfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Event, Thread
+from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -1177,13 +1181,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 def run_iframe_resize(browser, mode):
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    stylesheet = (ROOT / "public/assets/css/runalyze-style.css").as_uri()
+    bundle = "/assets/js/scripts.min.js"
+    stylesheet = "/assets/css/runalyze-style.css"
     tags = ""
     if mode == "vite":
         manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+            f'<script type="module" src="/{path.lstrip("/")}"></script>'
             for path in manifest["entryPoints"]["app"]["js"]
         )
     configuration = json.dumps({
@@ -1195,8 +1199,28 @@ def run_iframe_resize(browser, mode):
         "activeRoute": 0,
         "resizeIframe": True,
     })
+    reports = []
+    finished = Event()
+
+    class Handler(SimpleHTTPRequestHandler):
+        def do_POST(self):
+            if self.path != "/result":
+                self.send_error(404)
+                return
+            reports.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(204)
+            self.end_headers()
+            if "passed" in reports[-1] or "error" in reports[-1]:
+                finished.set()
+
+        def log_message(self, format, *args):
+            pass
+
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
+        (directory / "assets").symlink_to(ROOT / "public/assets", target_is_directory=True)
+        (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        (directory / "vendor").symlink_to(ROOT / "public/vendor", target_is_directory=True)
         child = directory / "shared-iframe.html"
         child.write_text(
             '<!doctype html><meta charset="utf-8">'
@@ -1261,8 +1285,9 @@ document.addEventListener('DOMContentLoaded', () => {
             map.setView([0, 0], map.getZoom(), {animate: false});
             equal(map.getBounds().contains(L.latLng(50, 8)), false);
 
-            window.addEventListener('resize', event => {
+            const onResize = event => {
                 if (window.innerHeight !== 600) return;
+                window.removeEventListener('resize', onResize);
                 try {
                     equal(event.isTrusted, true);
                     checkMap();
@@ -1277,7 +1302,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 } catch (error) {
                     report({error: error.stack || String(error)});
                 }
-            });
+            };
+            window.addEventListener('resize', onResize);
             report({ready: true});
         } catch (error) {
             report({error: error.stack || String(error)});
@@ -1295,29 +1321,59 @@ document.addEventListener('DOMContentLoaded', () => {
 <script>
 const frame = document.getElementById('activity');
 const result = document.getElementById('result');
-window.addEventListener('message', event => {
+const report = value => fetch('/result', {method: 'POST', body: JSON.stringify(value)});
+window.addEventListener('error', event => report({error: event.message}));
+window.addEventListener('unhandledrejection', event => report({error: String(event.reason)}));
+window.addEventListener('message', async event => {
     if (event.source !== frame.contentWindow) return;
     if (event.data.error) {
         result.textContent = event.data.error;
+        await report({error: event.data.error});
     } else if (event.data.ready) {
         result.textContent = 'waiting for native iframe resize';
+        await report({stage: result.textContent});
         frame.style.height = '600px';
     } else if (event.data.passed && result.textContent === 'waiting for native iframe resize') {
         result.textContent = 'passed';
+        await report({passed: true});
     }
 });
 frame.src = 'shared-iframe.html';
 </script>""",
             encoding="utf-8",
         )
-        completed = subprocess.run(
-            [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--virtual-time-budget=3000",
-             "--user-data-dir=" + str(directory / "profile"), "--dump-dom", page.as_uri()],
-            capture_output=True, text=True, timeout=60, check=True,
-        )
-        if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + " iframe resize\n" + completed.stdout + "\n" + completed.stderr)
+        # Native resize events depend on rendering frames, not virtual timers.
+        # Use the same real-time HTTP result handshake as the chart browser tests.
+        with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with (directory / "browser.log").open("w+", encoding="utf-8") as log:
+                    process = subprocess.Popen(
+                        [browser, "--headless", "--disable-gpu", "--no-sandbox",
+                         "--user-data-dir=" + str(directory / "profile"),
+                         f"http://127.0.0.1:{server.server_port}/{page.name}"],
+                        stdout=log, stderr=subprocess.STDOUT,
+                    )
+                    try:
+                        deadline = monotonic() + 60
+                        while not finished.wait(0.1):
+                            if process.poll() is not None or monotonic() >= deadline:
+                                break
+                    finally:
+                        if process.poll() is None:
+                            process.terminate()
+                            try:
+                                process.wait(timeout=5)
+                            except subprocess.TimeoutExpired:
+                                process.kill()
+                                process.wait()
+                    if reports != [{"stage": "waiting for native iframe resize"}, {"passed": True}]:
+                        log.seek(0)
+                        raise AssertionError(f"{mode} iframe resize: {reports}\n{log.read()}")
+            finally:
+                server.shutdown()
+                thread.join()
 
 
 if __name__ == "__main__":
