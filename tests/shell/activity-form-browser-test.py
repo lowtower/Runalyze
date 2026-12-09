@@ -474,8 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const configRequests = [];
         const originalConfigAjax = $.ajax;
-        const originalToggleFieldset = Runalyze.toggleFieldset;
-        Runalyze.toggleFieldset = undefined;
+        equal(typeof Runalyze.toggleFieldset, 'undefined');
         $.ajax = function(settings) {
             if (typeof settings === 'string' && settings.startsWith('call/ajax.change.Config.php?')) {
                 throw new Error('Legacy configuration GET used');
@@ -555,7 +554,6 @@ document.addEventListener('DOMContentLoaded', () => {
             $('#unrelated-fieldset').remove();
         } finally {
             $.ajax = originalConfigAjax;
-            Runalyze.toggleFieldset = originalToggleFieldset;
         }
 
         $('#activity_kcal').val('123');
@@ -797,16 +795,21 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(mapLayerRequests[0].data.value, 'OpenStreetMap (de)');
             equal(mapLayerRequests[0].data._token, 'fixture-map-token');
 
-            const legacyFieldset = $('<fieldset id="legacy-fieldset"><legend>Legacy</legend></fieldset>').appendTo('body');
-            const legacyLegend = legacyFieldset.find('legend')[0];
-            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
-            equal(legacyFieldset.hasClass('collapsed'), true);
+            const generalFieldset = $('<fieldset id="general-fieldset"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true" aria-controls="general-fieldset">General</button></legend></fieldset>').appendTo('body');
+            const generalLegend = generalFieldset.find('legend')[0];
+            const generalButton = generalLegend.querySelector('button');
+            generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
+            generalButton.click();
+            equal(generalFieldset.hasClass('collapsed'), true);
+            equal(generalButton.getAttribute('aria-expanded'), 'false');
             equal(mapLayerRequests.length, 1);
 
             $('head').append('<meta name="runalyze-field-visibility-url" content="/subdir/settings/activity-form/field-visibility">');
             $('head').append('<meta name="runalyze-field-visibility-token" content="fixture-field-token">');
-            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
-            equal(legacyFieldset.hasClass('collapsed'), false);
+            generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
+            generalButton.click();
+            equal(generalFieldset.hasClass('collapsed'), false);
+            equal(generalButton.getAttribute('aria-expanded'), 'true');
             equal(mapLayerRequests.length, 2);
             equal(mapLayerRequests[1].url, '/subdir/settings/activity-form/field-visibility');
             equal(mapLayerRequests[1].type, 'POST');
@@ -814,17 +817,21 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(mapLayerRequests[1].data.value, 'true');
             equal(mapLayerRequests[1].data._token, 'fixture-field-token');
 
-            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, '');
-            equal(legacyFieldset.hasClass('collapsed'), true);
+            generalLegend.dataset.runalyzeFieldsetToggle = '';
+            generalButton.click();
+            equal(generalFieldset.hasClass('collapsed'), true);
+            equal(generalButton.getAttribute('aria-expanded'), 'false');
             equal(mapLayerRequests.length, 2);
             equal(typeof Runalyze.Config.ignoreActivityID, 'undefined');
 
             Runalyze.Options.setSharedView();
             Runalyze.Config.setLeafletLayer('MapboxOutdoor');
-            Runalyze.toggleFieldset(legacyLegend, 'legacy-fieldset', false, 'SPORT');
-            equal(legacyFieldset.hasClass('collapsed'), false);
+            generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
+            generalButton.click();
+            equal(generalFieldset.hasClass('collapsed'), false);
+            equal(generalButton.getAttribute('aria-expanded'), 'true');
             equal(mapLayerRequests.length, 2);
-            legacyFieldset.remove();
+            generalFieldset.remove();
         } finally {
             $.ajax = originalAjax;
         }

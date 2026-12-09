@@ -64,24 +64,6 @@ export function createRunalyze({ $, browser }) {
         return ($("#container, #data-browser, #statistics-inner").length > 0);
     };
 
-    self.toggleFieldset = function (b, c, d, e) {
-        b.blur();
-        const $c = $("#" + c);
-
-        if (d === true) {
-            $c.siblings().addClass("collapsed");
-            $c.removeClass("collapsed");
-        } else {
-            $c.toggleClass("collapsed");
-        }
-
-        if (e.length > 0) {
-            self.Config.setActivityFormLegend(e, !$c.hasClass("collapsed"));
-        }
-
-        return false;
-    };
-
     Object.assign(self, createReloadOrchestrator({ $, runalyze: self, browser }));
 
     self.try = function (callback, nodeOrCallback, msg) {

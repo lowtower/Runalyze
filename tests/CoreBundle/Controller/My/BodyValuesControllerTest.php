@@ -47,9 +47,16 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAddAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/add');
+        $crawler = $client->request('GET', '/my/body-values/add');
 
         $this->assertStatusCode(200, $client);
+
+        foreach (['body_general', 'body_analysis', 'body_heartrate', 'body_sleep', 'body_notes'] as $id) {
+            $legend = $crawler->filter('#' . $id . ' > legend[data-runalyze-fieldset-toggle=""]');
+            $this->assertCount(1, $legend);
+            $this->assertNull($legend->attr('onclick'));
+            $this->assertCount(1, $legend->filter('button[type="button"][aria-expanded="true"][aria-controls="' . $id . '"]'));
+        }
     }
 
     public function testAddActionSavesValidSubmissionAndLeavesWeightEmptyWhenNotProvided(): void

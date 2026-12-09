@@ -66,6 +66,8 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Search for activities', $content);
         $this->assertStringContainsString('id="search"', $content);
         $this->assertStringContainsString('id="searchResult"', $content);
+        $this->assertStringContainsString('<legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="search_legend_0">', $content);
+        $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $content);
     }
 
     public function testSearchActionDisplaysOnlyResultsAfterSubmittingTheForm(): void
