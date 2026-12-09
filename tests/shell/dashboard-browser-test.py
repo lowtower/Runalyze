@@ -656,8 +656,17 @@ try {
     Runalyze.reloadContent();
     equal(dashboardRequests.at(-1).settings.url, 'index.php?id=42&start=100&end=200#container > *');
     equal($('#container').hasClass(Runalyze.Options.loadingClass()), true);
-    dashboardRequests.at(-1).response.resolve('<div id="container"><p id="reloaded-fragment">Loaded</p><a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a></div><p id="outside-fragment">Ignore</p>');
+    window.dashboardScriptExecuted = false;
+    const dashboardScript = '<script>window.dashboardScriptExecuted = true;<' + '/script>';
+    dashboardRequests.at(-1).response.resolve(
+        '<div id="container">' + dashboardScript +
+        '<p id="reloaded-fragment">Loaded' + dashboardScript + '</p>' +
+        '<a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a></div>' +
+        '<p id="outside-fragment">Ignore</p>' + dashboardScript
+    );
     equal(dashboardInits, 1);
+    equal(window.dashboardScriptExecuted, false);
+    equal($('#container script').length, 0);
     equal($('#reloaded-fragment').text(), 'Loaded');
     equal($('#outside-fragment').length, 0);
     equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);
@@ -1009,7 +1018,8 @@ try {
         Runalyze.reloadContent();
         resolve(oldDashboard, '<div id="container">' + marker + excluded + '</div>');
         equal(calls.length, 0);
-        resolve(requests.at(-1), '<div id="container"><p id="reloaded-dashboard">Reloaded</p>' + marker + '</div>' + excluded);
+        resolve(requests.at(-1), '<div id="container"><p id="reloaded-dashboard">Reloaded</p>' + marker +
+            '<script>throw new Error("Dashboard response script executed");<' + '/script></div>' + excluded);
         equal($('#reloaded-dashboard').text(), 'Reloaded');
         equal(calls.join(','), 'init,load,command');
         equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);

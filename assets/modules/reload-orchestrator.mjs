@@ -68,7 +68,8 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
                 return;
             }
 
-            const content = $('<div></div>').html(data).find('#container > *');
+            // Match loadDiv's fragment selection: do not execute response scripts.
+            const content = $('<div>').append($.parseHTML(data)).find('#container > *');
             if (!isCurrent()) {
                 return;
             }
