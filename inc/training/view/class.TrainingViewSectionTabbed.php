@@ -63,9 +63,11 @@ abstract class TrainingViewSectionTabbed extends TrainingViewSection
         }
 
         $links = [];
+        $target = 'training-view-tabbed-' . $this->cssId();
 
         foreach ($this->RowsTabbedTitle as $i => $Title) {
-            $links[] = Ajax::change($Title, 'training-view-tabbed-' . $this->cssId(), 'training-view-tabbed-' . $this->cssId() . '-' . $i);
+            $links[] = '<a class="change" target="' . htmlspecialchars($target, ENT_QUOTES)
+                . '" href="#' . htmlspecialchars($target . '-' . $i, ENT_QUOTES) . '">' . $Title . '</a>';
         }
 
         return $links;

@@ -7,7 +7,6 @@
 
 namespace Runalyze\Configuration;
 
-use Ajax;
 use ConfigTabs;
 use HTML;
 
@@ -35,7 +34,7 @@ class Messages
      */
     public static function adjustPacesInSportsConfiguration(): void
     {
-        $link = Ajax::window('<a href="' . ConfigTabs::$CONFIG_URL . '?key=config_tab_sports">' . __('sports configuration') . '</a>');
+        $link = '<a class="window" href="' . ConfigTabs::$CONFIG_URL . '?key=config_tab_sports">' . __('sports configuration') . '</a>';
 
         self::addWarning(
             sprintf(__('You may want to adjust pace units in %s. They are not changed automatically.'), $link)

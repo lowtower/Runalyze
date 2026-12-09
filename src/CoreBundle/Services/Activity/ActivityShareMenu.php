@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
-use Ajax;
 use Icon;
 use Runalyze\Export\Share\Types;
 use Runalyze\View\Activity\Context;
@@ -41,8 +40,9 @@ final readonly class ActivityShareMenu
                 continue;
             }
 
-            $link = '<li><a href="' . htmlspecialchars($exporter->url()) . '"' . ($exporter->isExternalLink() ? ' target="_blank"' : '') . '><i class="fa fa-fw ' . $exporter->iconClass() . '"></i> ' . $exporter->name() . '</a></li>';
-            $links[] = $exporter->isExternalLink() ? $link : Ajax::window($link);
+            $isExternal = $exporter->isExternalLink();
+            $links[] = '<li><a' . ($isExternal ? '' : ' class="window"') . ' href="' . htmlspecialchars($exporter->url()) . '"'
+                . ($isExternal ? ' target="_blank"' : '') . '><i class="fa fa-fw ' . $exporter->iconClass() . '"></i> ' . $exporter->name() . '</a></li>';
         }
 
         $links[] = '</ul></li>';

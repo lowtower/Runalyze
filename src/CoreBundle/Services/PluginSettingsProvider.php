@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
-use Ajax;
 use Icon;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
@@ -135,6 +134,6 @@ final readonly class PluginSettingsProvider
 
     private function configurationLink(int $id): string
     {
-        return Ajax::window('<a href="call/call.Plugin.config.php?id=' . $id . '">' . Icon::$CONF . '</a>', 'small');
+        return '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $id . '">' . Icon::$CONF . '</a>';
     }
 }

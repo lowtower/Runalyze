@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Ajax;
 use ConfigTabPlugins;
 use Frontend;
 use HTML;
@@ -61,8 +60,8 @@ class PluginController extends AbstractPluginsAwareController
                     foreach ($installations as $installationData) {
                         if ($installationData['key'] === $pluginKey) {
                             echo '<ul class="blocklist"><li>';
-                            echo Ajax::window('<a href="call/call.Plugin.config.php?id=' . $installationData['id'] . '">'
-                                . Icon::$CONF . ' ' . __('Configuration') . '</a>', 'small');
+                            echo '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $installationData['id'] . '">'
+                                . Icon::$CONF . ' ' . __('Configuration') . '</a>';
                             echo '</li></ul>';
 
                             break;
@@ -76,7 +75,7 @@ class PluginController extends AbstractPluginsAwareController
             }
 
             echo '<ul class="blocklist"><li>';
-            echo Ajax::window('<a href="' . ConfigTabPlugins::getExternalUrl() . '">' . Icon::$TABLE . ' ' . __('back to list') . '</a>');
+            echo '<a class="window" href="' . ConfigTabPlugins::getExternalUrl() . '">' . Icon::$TABLE . ' ' . __('back to list') . '</a>';
             echo '</li></ul>';
         })->getContent();
 
