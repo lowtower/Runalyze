@@ -11,10 +11,10 @@
 {% set sport_list = monthlyData.sportSelection %}
 <ul>
     <li class="with-submenu">
-        <span class="link">{{ metric_selection.currentLabel|trans }}</span>
+        <span class="link">{{ metric_selection.currentLabel }}</span>
         <ul class="submenu">
             {% for key, label in metric_selection.list %}
-            <li{% if key == metric_selection.currentKey %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ url('plugin-display', {'id': pluginId, 'sport': sport_list.currentKey, 'dat': key}) }}">{{ label|trans }}</a></li>
+            <li{% if key == metric_selection.currentKey %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ url('plugin-display', {'id': pluginId, 'sport': sport_list.currentKey, 'dat': key}) }}">{{ label }}</a></li>
             {% endfor %}
         </ul>
     </li><li class="with-submenu">
