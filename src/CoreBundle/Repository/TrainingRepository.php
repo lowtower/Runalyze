@@ -1151,6 +1151,10 @@ class TrainingRepository extends ServiceEntityRepository
             ->getResult();
     }
 
+    /**
+     * @throws NoResultException
+     * @throws NonUniqueResultException
+     */
     public function getStartTime(Account $account): ?int
     {
         $result = $this->createQueryBuilder('t')
@@ -1158,11 +1162,10 @@ class TrainingRepository extends ServiceEntityRepository
             ->where('t.account = :account')
             ->andWhere('t.time != 0')
             ->setParameter('account', $account->getId())
-            ->groupBy('t.account')
             ->getQuery()
-            ->getOneOrNullResult(AbstractQuery::HYDRATE_SINGLE_SCALAR);
+            ->getSingleScalarResult();
 
-        return $result === null ? $result : (int) $result;
+        return $result === null ? null : (int) $result;
     }
 
     public function calculateVO2maxShape(Account $account, VO2max $configuration, int $sportId, int $timestamp): float
