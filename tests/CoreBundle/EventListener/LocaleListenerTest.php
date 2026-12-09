@@ -443,11 +443,12 @@ final class LocaleListenerTest extends TestCase
                 ] as [$routeLocale, $expectedLocale, $expectedTranslation]) {
                     $subrequest = $this->createRequest($session, true);
                     $subrequest->query->set('lang', 'en');
+
                     if ($routeLocale !== null) {
                         $subrequest->attributes->set('_locale', $routeLocale);
                     }
 
-                    $subrequest->attributes->set('_controller', function () use ($subrequest, $translator, $context, $expectedLocale, $expectedTranslation): Response {
+                    $subrequest->attributes->set('_controller', function () use ($subrequest, $translator, $context, $expectedLocale): Response {
                         $this->assertSame($expectedLocale, $subrequest->getLocale());
                         $this->assertSame($expectedLocale, $context->getParameter('_locale'));
 
