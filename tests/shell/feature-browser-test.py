@@ -113,6 +113,45 @@ try {
     const visible = selector => $(selector).is(':visible');
     equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
 
+    const fieldsetFixture = $('<form id="general-fieldsets">').appendTo('#container').html(
+        '<fieldset id="general-a"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true"><span>Sport</span></button></legend><div>Fields</div></fieldset>' +
+        '<fieldset id="general-b" class="collapsed"><legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="false">Other</button></legend></fieldset>' +
+        '<div id="general-unrelated">Unrelated</div>'
+    );
+    const originalFieldsetPreference = Runalyze.Config.setActivityFormLegend;
+    const fieldsetPreferences = [];
+    let fieldsetSubmissions = 0;
+    fieldsetFixture.on('submit', event => { event.preventDefault(); fieldsetSubmissions++; });
+    Runalyze.Config.setActivityFormLegend = (key, value) => fieldsetPreferences.push([key, value]);
+    try {
+        const assertExpanded = (id, expanded) => {
+            equal($(id).hasClass('collapsed'), !expanded);
+            equal($(id + ' button').attr('aria-expanded'), String(expanded));
+        };
+        initialize();
+        initialize();
+        $('#general-a button span')[0].click();
+        assertExpanded('#general-a', false);
+        equal(JSON.stringify(fieldsetPreferences), '[["SPORT",false]]');
+        $('#general-a button')[0].click();
+        assertExpanded('#general-a', true);
+        $('#general-b button')[0].click();
+        assertExpanded('#general-a', false);
+        assertExpanded('#general-b', true);
+        $('#general-b button')[0].click();
+        assertExpanded('#general-b', true);
+        equal($('#general-unrelated').hasClass('collapsed'), false);
+        equal(fieldsetPreferences.length, 2);
+        equal(fieldsetSubmissions, 0);
+        fieldsetFixture.html('<fieldset id="general-replaced"><legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true">Replacement</button></legend></fieldset>');
+        $('#general-replaced button')[0].click();
+        assertExpanded('#general-replaced', false);
+        equal(fieldsetPreferences.length, 2);
+    } finally {
+        Runalyze.Config.setActivityFormLegend = originalFieldsetPreference;
+        fieldsetFixture.remove();
+    }
+
     const selected = id => $(id + ' input').prop('checked');
     equal(selected('#import-new'), true);
     equal(selected('#import-duplicate'), false);

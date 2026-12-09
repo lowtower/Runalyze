@@ -37,6 +37,12 @@ final class FormTest extends TestCase
         $this->assertSame($checked, $checkbox->attr('checked') !== null);
         $this->assertSame('', $page->filter('input[name="distance"]')->attr('value'));
         $this->assertCount(1, $page->filter('form#rounds-configurator[data-runalyze-laps-form]'));
+        $legend = $page->filter('fieldset > legend[data-runalyze-fieldset-toggle]');
+        $this->assertCount(1, $legend);
+        $this->assertNull($legend->attr('onclick'));
+        $this->assertSame('', $legend->attr('data-runalyze-fieldset-toggle'));
+        $this->assertCount(1, $legend->filter('button[type="button"][aria-expanded="true"]'));
+        $this->assertSame('rounds-configurator_legend_0', $legend->filter('button')->attr('aria-controls'));
         $this->assertCount(1, $page->filter('input[type="submit"][name="submit-calculated-laps"]'));
         $this->assertCount(1, $page->filter('input[type="submit"][name="submit-manual-laps"]'));
         $this->assertCount(0, $page->filter('script'));
