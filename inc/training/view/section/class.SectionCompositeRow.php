@@ -14,8 +14,8 @@ use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
 use Runalyze\View\Activity\Context;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Runalyze\View\Leaflet\Activity as LeafletActivity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row: Heartrate

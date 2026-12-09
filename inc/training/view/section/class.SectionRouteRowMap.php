@@ -5,11 +5,11 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Leaflet\Activity as LeafletActivity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row: Map
