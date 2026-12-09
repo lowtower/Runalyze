@@ -72,5 +72,4 @@ final class StatisticsFilterFactoryTest extends TestCase
         $this->assertSame(strtotime('2026-05-01 00:00:01 UTC'), $period['from']);
         $this->assertNull($period['until']);
     }
-
 }
