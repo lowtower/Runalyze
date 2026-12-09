@@ -6,6 +6,7 @@ namespace Runalyze\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LapIntensityTest extends TestCase
@@ -151,6 +152,27 @@ final class LapIntensityTest extends TestCase
         yield 'recovery' => ['Y', 'Recovery'];
         yield 'interval' => ['I', 'Interval'];
         yield 'other' => ['O', 'Other'];
+    }
+
+    #[DataProvider('provideTranslatableLabelValues')]
+    public function testGetTranslatedLabelUsesExplicitTranslator(string $value, string $expectedLabel): void
+    {
+        $translator = $this->createMock(TranslatorInterface::class);
+        $translator->expects($this->once())
+            ->method('trans')
+            ->with($expectedLabel)
+            ->willReturn('Translated ' . $expectedLabel);
+
+        $this->assertSame('Translated ' . $expectedLabel, new LapIntensity($value)->getTranslatedLabel($translator));
+    }
+
+    /**
+     * @return \Iterator<string, array<string>>
+     */
+    public static function provideTranslatableLabelValues(): \Iterator
+    {
+        yield from self::provideValidValueStrings();
+        yield 'unknown' => ['not-a-valid-value', 'Unknown'];
     }
 
     public function testFromValueReturnsNullForInvalidValue(): void
