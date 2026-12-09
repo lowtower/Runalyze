@@ -292,7 +292,7 @@ class JsonImporter
         $row = array_shift($completeRow);
         $columns = array_keys($row);
 
-        $bulkInserter = new BulkInserter($tableName, $columns, $this->AccountID, $this->DatabasePrefix);
+        $bulkInserter = new BulkInserter($this->DB, $tableName, $columns, $this->AccountID, $this->DatabasePrefix);
 
         while (is_string($line) && $line !== '' && $line[0] === '{') {
             $completeRow = json_decode($line, true);
