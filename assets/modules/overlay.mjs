@@ -23,23 +23,27 @@ export function createOverlay({ $, runalyze, browser }) {
     let transition = 0;
     let closing = false;
 
+    function hasDashboardContainer() {
+        return browser.document.querySelector('#container, #data-browser, #statistics-inner') !== null;
+    }
+
     function wrapEverything() {
         if (!$(selectors.outer).length) {
             $('body > :not(#copy, #error-toolbar, script)').wrapAll(
                 '<div id="ajax-outer"><div id="ajax" class="panel"></div></div>'
             );
-            runalyze.body().prepend('<div id="overlay"></div>');
+            $(browser.document.body).prepend('<div id="overlay"></div>');
 
             $(selectors.container).css('margin-top', '50px');
             $('#ajax, #overlay').show().fadeTo(runalyze.Options.fadeSpeed(), 1);
         }
 
-        runalyze.body().addClass(classes.body);
+        $(browser.document.body).addClass(classes.body);
     }
 
     function addObjects() {
         if (!$(selectors.outer).length) {
-            runalyze.body().prepend(
+            $(browser.document.body).prepend(
                 '<div id="overlay"></div><div id="ajax-outer"><div id="ajax" class="panel"></div></div>'
             );
         }
@@ -51,7 +55,7 @@ export function createOverlay({ $, runalyze, browser }) {
 
     const self = {
         init() {
-            if (!runalyze.hasContainer()) {
+            if (!hasDashboardContainer()) {
                 wrapEverything();
             } else {
                 addObjects();
@@ -104,7 +108,7 @@ export function createOverlay({ $, runalyze, browser }) {
             transition++;
             closing = false;
             $(selectors.all).stop(true, false);
-            runalyze.body().addClass(classes.body);
+            $(browser.document.body).addClass(classes.body);
 
             if (!$background.is(':visible')) {
                 removeSizeClasses();
@@ -145,7 +149,7 @@ export function createOverlay({ $, runalyze, browser }) {
         },
 
         close() {
-            if (!runalyze.hasContainer()) {
+            if (!hasDashboardContainer()) {
                 return;
             }
 
@@ -160,7 +164,7 @@ export function createOverlay({ $, runalyze, browser }) {
 
                 elements.hide();
                 self.removeClasses();
-                runalyze.body().removeClass(classes.body);
+                $(browser.document.body).removeClass(classes.body);
                 $(selectors.navigation).remove();
             });
         },

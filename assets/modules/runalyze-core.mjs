@@ -10,16 +10,10 @@ import { executeResponseCommands } from './response-commands.mjs';
 export function createRunalyze({ $, browser }) {
     const self = {};
 
-    let $body;
-
     const initHooks = createHookRegistry();
     const loadHooks = createHookRegistry();
 
     let isReady = false;
-
-    function initObjects() {
-        $body = $("body");
-    }
 
     function runInitHooks() {
         initHooks.run();
@@ -40,8 +34,6 @@ export function createRunalyze({ $, browser }) {
     };
 
     self.init = function () {
-        initObjects();
-
         runInitHooks();
         runLoadHooks();
 
@@ -52,33 +44,11 @@ export function createRunalyze({ $, browser }) {
         runLoadHooks();
     };
 
-    self.body = function () {
-        return $body;
-    };
-
     self.isReady = function () {
         return isReady;
     };
 
-    self.hasContainer = function () {
-        return ($("#container, #data-browser, #statistics-inner").length > 0);
-    };
-
     Object.assign(self, createReloadOrchestrator({ $, runalyze: self, browser }));
-
-    self.try = function (callback, nodeOrCallback, msg) {
-        try {
-            callback();
-        } catch (e) {
-            if (typeof nodeOrCallback == "function") {
-                nodeOrCallback();
-            } else if (nodeOrCallback) {
-                nodeOrCallback.html('<p class="text"><em>' + (msg || 'There was a problem.') + '</em></p>');
-            }
-
-            (browser.console.error || browser.console.log).call(browser.console, e.stack || e);
-        }
-    };
 
     return self;
 }

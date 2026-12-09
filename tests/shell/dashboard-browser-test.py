@@ -65,7 +65,9 @@ try {
     equal(Runalyze.isReady(), false);
     Runalyze.init();
     equal(Runalyze.isReady(), true);
-    equal(Runalyze.body()[0], document.body);
+    equal(typeof Runalyze.body, 'undefined');
+    equal(typeof Runalyze.hasContainer, 'undefined');
+    equal(typeof Runalyze.try, 'undefined');
     Runalyze.reinit();
     Runalyze.reinit();
     document.removeEventListener('runalyze:before-load-hooks', beforeLoad);
@@ -1038,12 +1040,18 @@ Runalyze.addLoadHook('fixture-bootstrap', () => { loads++; });
 $(function () {
     try {
         if (!Runalyze.isReady() || inits !== 1 || loads !== 1 ||
-            Runalyze.body()[0] !== document.body ||
+            document.body.classList.contains('overlay') !== standalone ||
             Runalyze.Options.isSharedView() !== standalone ||
             document.querySelectorAll('#ajax-outer').length !== 1 ||
             document.querySelectorAll('#overlay').length !== 1 ||
             (standalone && !document.querySelector('#ajax #standalone-content'))) {
             throw new Error('Declarative bootstrap did not initialize before queued ready callbacks');
+        }
+        if (standalone) {
+            Runalyze.Overlay.close();
+            if (!document.body.classList.contains('overlay') || !document.querySelector('#ajax #standalone-content')) {
+                throw new Error('Standalone overlay must remain open');
+            }
         }
         Runalyze.reinit();
         if (inits !== 1 || loads !== 2) {
