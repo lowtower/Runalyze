@@ -33,5 +33,22 @@ final class TranslationExtractionTest extends TestCase
         $this->assertStringContainsString('%count% day of running since %date%|%count% days of running since %date%', $output);
         $this->assertStringContainsString('Minimum number of days to show a streak (0 for always)', $output);
         $this->assertStringContainsString('Unsubscribe failure', $output);
+
+        foreach ([
+            'Active',
+            'Rest',
+            'Warmup',
+            'Cooldown',
+            'Recovery',
+            'Interval',
+            'Other',
+            'Unknown',
+            'month',
+            'months',
+            'Single choice',
+            'Multiple choice',
+        ] as $message) {
+            $this->assertStringContainsString(' * ' . $message . "\n", $output);
+        }
     }
 }

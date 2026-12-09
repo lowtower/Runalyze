@@ -189,7 +189,7 @@ class Table
 
         return '<tr class="c ' . ($Lap->isActive() ? '' : 'unimportant') . '">'
                 . '<td class="small">' . ($Lap->isActive() ? ($this->IndexActive++) . '.' : '(' . ($this->IndexResting++) . '.)') . '</td>'
-                . ($this->showIntensity ? '<td>' . $this->translator->trans($Lap->getMode()->getLabel()) . '</td>' : '')
+                . ($this->showIntensity ? '<td>' . $Lap->getMode()->getTranslatedLabel($this->translator) . '</td>' : '')
                 . '<td>' . ($Lap->hasTrackValues() ? $Lap->trackDistance()->string() : '-') . '</td>'
                 . '<td>' . ($Lap->hasTrackValues() ? $Lap->trackDuration()->string() : '-') . '</td>'
                 . '<td>' . $Lap->distance()->string() . '</td>'

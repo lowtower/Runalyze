@@ -8,6 +8,8 @@
 namespace Runalyze\Activity;
 
 use Runalyze\Common\Enum\AbstractEnum;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Enum for LapIntensity which represents the intensitiy of one lap.
@@ -120,20 +122,27 @@ class LapIntensity extends AbstractEnum
         return null;
     }
 
-    /**
-     * @return string a label text
-     */
     public function getLabel(): string
     {
+        return $this->getLabelMessage()->getMessage();
+    }
+
+    public function getTranslatedLabel(TranslatorInterface $translator): string
+    {
+        return $this->getLabelMessage()->trans($translator);
+    }
+
+    private function getLabelMessage(): TranslatableMessage
+    {
         return match ($this->Value) {
-            '' => 'Active',
-            'R' => 'Rest',
-            'W' => 'Warmup',
-            'C' => 'Cooldown',
-            'Y' => 'Recovery',
-            'I' => 'Interval',
-            'O' => 'Other',
-            default => 'Unknown',
+            '' => new TranslatableMessage('Active'),
+            'R' => new TranslatableMessage('Rest'),
+            'W' => new TranslatableMessage('Warmup'),
+            'C' => new TranslatableMessage('Cooldown'),
+            'Y' => new TranslatableMessage('Recovery'),
+            'I' => new TranslatableMessage('Interval'),
+            'O' => new TranslatableMessage('Other'),
+            default => new TranslatableMessage('Unknown'),
         };
     }
 
