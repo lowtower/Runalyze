@@ -1,5 +1,7 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
+
 /**
  * This file contains class::ConfigTabs
  * @package Runalyze\System\Config
@@ -66,7 +68,7 @@ class ConfigTabs
         $tab = $this->Tabs[$key === '' ? $this->defaultKey : $key] ?? null;
 
         if ($submitted && $tab !== null) {
-            $tab->parsePostData();
+            $flag = $tab->parsePostData();
 
             $SubmitInfo = '<p class="okay"><em>' . __('The settings have been saved.') . '</em></p>';
 
@@ -75,7 +77,7 @@ class ConfigTabs
             }
 
             echo '<div class="panel-heading" id="submit-info">' . $SubmitInfo . '</div>';
-            echo Ajax::getReloadCommand();
+            echo ReloadCommand::render($flag);
         }
 
         if ($showContainer) {

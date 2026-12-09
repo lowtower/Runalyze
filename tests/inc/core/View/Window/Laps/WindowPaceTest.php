@@ -60,6 +60,9 @@ final class WindowPaceTest extends TestCase
             ob_end_clean();
         }
 
+        $this->assertStringContainsString('id="rounds-info-window" data-runalyze-tablesorter', $html);
+        $this->assertStringNotContainsString('data-runalyze-tablesorter-selector', $html);
+        $this->assertStringNotContainsString('<script', $html);
         $this->assertStringContainsString('<td>' . $lap . '</td>', $html);
         $this->assertStringContainsString('<td><span class="plus">+' . $difference . '</span></td>', $html);
         $this->assertStringContainsString('<td>' . $target . '</td>', $html);

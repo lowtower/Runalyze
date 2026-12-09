@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
 
-use Ajax;
 use DB;
 use HTML;
 use Runalyze\Activity\Distance;
@@ -325,7 +324,7 @@ abstract class SumChartData
         ]);
         $href = htmlspecialchars($this->navigationUrl . '?' . $query, ENT_QUOTES, 'UTF-8');
 
-        return Ajax::window('<li' . ($current ? ' class="active"' : '') . '><a href="' . $href . '">' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</a></li>');
+        return '<li' . ($current ? ' class="active"' : '') . '><a class="window" href="' . $href . '">' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</a></li>';
     }
 
     abstract protected function initTimer(): void;

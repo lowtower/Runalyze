@@ -1,27 +1,35 @@
 {% macro map(id, options) %}
     {% set options = {
-        'width': '',
-        'height': '',
-        'layer': 'OpenStreetMap',
-        'scroll': 'false',
-        'bounds': []
-    }|merge(options) %}
+        width: '',
+        height: '',
+        layer: 'OpenStreetMap',
+        scroll: false,
+        bounds: [],
+        routes: [],
+        active_route: null,
+        resize_iframe: false
+    }|merge(options|default([])) %}
 
-    <div id="{{ id }}" class="map"{% if options.width or options.height %} style="{% if options.width %}width: {{ options.width }};{% endif %}{% if options.height %}height: {{ options.height }};{% endif %}"{% endif %}></div>
+    {% set bounds = options.bounds|length == 4 ? [[options.bounds[0], options.bounds[1]], [options.bounds[2], options.bounds[3]]] : [] %}
+    {% set configuration = {
+        layer: options.layer,
+        scroll: options.scroll is same as(true) or options.scroll is same as('true'),
+        bounds: bounds,
+        boundsBeforeRoutes: true,
+        routes: options.routes,
+        activeRoute: options.active_route,
+        resizeIframe: options.resize_iframe
+    } %}
 
-    <script>
-        RunalyzeLeaflet.setDefaultLayer({{ options.layer|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }});
-        RunalyzeLeaflet.init('{{ id }}', { scrollWheelZoom: {{ options.scroll }} } );
-        {% if options.bounds.count() == 4 %}
-        RunalyzeLeaflet.map().fitBounds([[{{ options.bounds[0] }},{{ options.bounds[1] }}],[{{ options.bounds[2] }},{{ options.bounds[3] }}]]);
-        {% endif %}
-    </script>
+    <div id="{{ id }}" class="map"{% if options.width or options.height %} style="{% if options.width %}width: {{ options.width }};{% endif %}{% if options.height %}height: {{ options.height }};{% endif %}"{% endif %}
+         data-runalyze-map="{{ configuration|json_encode(constant('JSON_INVALID_UTF8_SUBSTITUTE')) }}"
+         data-map-error="{{ 'There was a problem trying to show the map.'|trans }}"></div>
 {% endmacro %}
 
 {% macro mapForAthlete(id, account, options) %}
     {% set options = {
-        'layer': config(account).get('activity-view.TRAINING_LEAFLET_LAYER'),
-        'scroll': config(account).get('activity-view.TRAINING_MAP_ZOOM_ON_SCROLL')
+        layer: config(account).get('activity-view.TRAINING_LEAFLET_LAYER'),
+        scroll: config(account).get('activity-view.TRAINING_MAP_ZOOM_ON_SCROLL')
     }|merge(options|default([])) %}
 
     {{ _self.map(id, options) }}

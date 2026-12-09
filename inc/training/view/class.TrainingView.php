@@ -5,6 +5,8 @@
  * @package Runalyze\DataObjects\Training\View
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Runalyze\Export;
 use Runalyze\Model;
@@ -48,7 +50,7 @@ class TrainingView
         $this->initToolsLinks();
         $this->initEditLinks($Linker);
 
-        $this->ToolbarLinks[] = Ajax::tooltip($Linker->weekLink(), '<em>' . __('Show week') . '</em><br>' . $this->Context->dataview()->weekday() . ', ' . $this->Context->dataview()->dateAndDaytime());
+        $this->ToolbarLinks[] = TooltipRenderer::wrap($Linker->weekLink(), '<em>' . __('Show week') . '</em><br>' . $this->Context->dataview()->weekday() . ', ' . $this->Context->dataview()->dateAndDaytime());
     }
 
     /**
@@ -130,8 +132,8 @@ class TrainingView
         }
 
         $this->ToolbarLinks[] = '<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-wrench"></i></span><ul class="submenu">';
-        $this->ToolbarLinks[] = '<li>' . Ajax::window('<a class="link" href="' . $linker->editUrl() . '">' . Icon::$EDIT . ' ' . __('Edit activity') . '</a> ', 'small') . '</li>';
-        $this->ToolbarLinks[] = '<li>' . Ajax::window('<a class="link" href="my/raceresult/' . $this->Context->activity()->id() . '"><i class="fa fa-fw fa-trophy"></i> ' . $raceResultLabel . '</a></li></a> ', 'normal') . '</li>';
+        $this->ToolbarLinks[] = '<li><a data-size="small" class="window link" href="' . $linker->editUrl() . '">' . Icon::$EDIT . ' ' . __('Edit activity') . '</a></li>';
+        $this->ToolbarLinks[] = '<li><a class="window link" href="my/raceresult/' . $this->Context->activity()->id() . '"><i class="fa fa-fw fa-trophy"></i> ' . $raceResultLabel . '</a></li>';
         $this->ToolbarLinks[] = '<li><button type="button" class="link" data-runalyze-activity-action="privacy" data-activityid="' . $this->Context->activity()->id() . '"><i class="fa fa-fw ' . $privacyIcon . '"></i> ' . $privacyLabel . '</button></li>';
         $this->ToolbarLinks[] = '<li><button type="button" class="link" data-runalyze-activity-action="delete" data-activityid="' . $this->Context->activity()->id() . '" data-confirm="' . htmlspecialchars(__('Do you really want to delete this activity?'), ENT_QUOTES) . '"><i class="fa fa-fw fa-trash"></i> ' . __('Delete activity') . '</button></li>';
         $this->ToolbarLinks[] = '</ul></li>';
@@ -238,7 +240,7 @@ class TrainingView
     private function navigationLink(?int $id, string $direction): string
     {
         if ($id !== null) {
-            return Ajax::trainingLink($id, '<i class="fa fa-fw fa-chevron-' . $direction . '"></i>');
+            return ActivityLinkRenderer::link($id, '<i class="fa fa-fw fa-chevron-' . $direction . '"></i>');
         }
 
         return '<i class="transparent-70 fa-grey fa fa-fw fa-chevron-' . $direction . '"></i>';

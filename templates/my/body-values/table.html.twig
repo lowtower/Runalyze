@@ -58,6 +58,6 @@
     </div>
 
     {% if reloadRequested is defined %}
-        <script>Runalyze.reloadContent();</script>
+        <template data-runalyze-command="reload-content"></template>
     {% endif %}
 {% endblock %}

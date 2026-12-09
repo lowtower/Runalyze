@@ -1,5 +1,3 @@
 <p class="error">
-    {% trans %}You are not logged in anymore.{% endtrans %}
+    <a href="{{ login_url }}">{% trans %}You are not logged in anymore.{% endtrans %}</a>
 </p>
-
-<script>window.location = "{{ path('login', {'_locale': app.request.locale}) }}"</script>

@@ -7,6 +7,7 @@
 
 namespace Runalyze\Configuration;
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Select;
 use Runalyze\Parameter\SelectRow;
@@ -31,7 +32,7 @@ class FieldFactory
             'layout' => '',
         ], $options);
 
-        $label = ! empty($options['tooltip']) ? \Ajax::tooltip($options['label'], $options['tooltip']) : $options['label'];
+        $label = ! empty($options['tooltip']) ? TooltipRenderer::wrap($options['label'], $options['tooltip']) : $options['label'];
 
         $Field = $this->createFieldFor($Handle, $label);
         $this->setAttributesToField($Field, $options);

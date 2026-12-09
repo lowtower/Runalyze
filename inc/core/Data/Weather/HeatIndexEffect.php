@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Weather;
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Common\Enum\AbstractEnum;
 
 /**
@@ -103,9 +104,9 @@ class HeatIndexEffect extends AbstractEnum
      */
     public static function icon(int $enum): string
     {
-        $Tooltip = new \Runalyze\View\Tooltip(self::label($enum) . '<br>' . self::description($enum));
+        $attributes = TooltipRenderer::attributes(self::label($enum) . '<br>' . self::description($enum), doubleEncode: false, renderEmpty: true);
 
-        return '<i ' . $Tooltip->attributes() . ' class="fa fa-fw ' . self::fontIconName($enum) . ' atRight" style="color:' . self::colorFor($enum) . '"></i>';
+        return '<i ' . $attributes . ' class="fa fa-fw ' . self::fontIconName($enum) . ' atRight" style="color:' . self::colorFor($enum) . '"></i>';
     }
 
     /**
