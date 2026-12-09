@@ -251,6 +251,50 @@ try {
     assertPrognosis(prognosisFixture, [true, false, false, true]);
     equal(unrelatedModel.is(':visible'), true);
     prognosisFixture.remove();
+
+    const cleanupMarkup = (mode = 'general', selected = false) => '<form data-runalyze-database-cleanup>' +
+        '<input type="radio" name="database_cleanup[mode]" value="general"' + (mode === 'general' ? ' checked' : '') + '>' +
+        '<div class="radio-content" data-radio="general"><input type="checkbox" name="database_cleanup[cacheclean]" value="1"' + (selected ? ' checked' : '') + '></div>' +
+        '<input type="radio" name="database_cleanup[mode]" value="loop"' + (mode === 'loop' ? ' checked' : '') + '>' +
+        '<div class="radio-content transparent-70" data-radio="loop"><input type="checkbox" name="database_cleanup[activityTrimp]" value="1"></div>' +
+        '<input type="hidden" name="database_cleanup[_token]" value="token"><input type="submit"></form>';
+    const cleanup = $('<div>').appendTo('#container').html(cleanupMarkup());
+    const otherCleanup = $('<div>').appendTo('#container').html(cleanupMarkup('general', true));
+    const assertCleanup = (fixture, mode, canSubmit) => {
+        for (const name of ['general', 'loop']) {
+            const group = fixture.find('[data-radio="' + name + '"]');
+            equal(group.hasClass('transparent-70'), name !== mode);
+            equal(group.find('input').prop('disabled'), name !== mode);
+        }
+        equal(fixture.find(':submit').prop('disabled'), !canSubmit);
+        equal(fixture.find(':submit').hasClass('transparent-70'), !canSubmit);
+    };
+    initialize();
+    assertCleanup(cleanup, 'general', false);
+    assertCleanup(otherCleanup, 'general', true);
+    cleanup.find('[data-radio="general"] input')[0].click();
+    assertCleanup(cleanup, 'general', true);
+    cleanup.find('input[value="loop"]')[0].click();
+    assertCleanup(cleanup, 'loop', false);
+    equal(cleanup.find('[data-radio="general"] input').prop('checked'), true);
+    cleanup.find('[data-radio="loop"] input')[0].click();
+    assertCleanup(cleanup, 'loop', true);
+    equal(cleanup.find('form').serialize(), 'database_cleanup%5Bmode%5D=loop&database_cleanup%5BactivityTrimp%5D=1&database_cleanup%5B_token%5D=token');
+    initialize();
+    initialize();
+    assertCleanup(cleanup, 'loop', true);
+    cleanup.find('input[value="general"]')[0].click();
+    assertCleanup(cleanup, 'general', true);
+    cleanup.find('[data-radio="general"] input')[0].click();
+    assertCleanup(cleanup, 'general', false);
+    assertCleanup(otherCleanup, 'general', true);
+    cleanup.html(cleanupMarkup('loop'));
+    initialize();
+    assertCleanup(cleanup, 'loop', false);
+    cleanup.find('[data-radio="loop"] input')[0].click();
+    assertCleanup(cleanup, 'loop', true);
+    cleanup.remove();
+    otherCleanup.remove();
     otherPrognosis.remove();
     unrelatedModel.remove();
 

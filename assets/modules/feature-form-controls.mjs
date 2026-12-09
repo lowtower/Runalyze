@@ -59,6 +59,29 @@ function initializePrognosisForms($) {
     });
 }
 
+function initializeDatabaseCleanupForms($) {
+    $('form[data-runalyze-database-cleanup]').each(function () {
+        const form = $(this);
+        const modeSelector = 'input[type="radio"][name="database_cleanup[mode]"]';
+        const updateControls = () => {
+            const mode = form.find(modeSelector + ':checked').val();
+            form.find('.radio-content[data-radio]').each(function () {
+                const active = this.dataset.radio === mode;
+                $(this).toggleClass('transparent-70', !active)
+                    .find('input[type="checkbox"]').prop('disabled', !active);
+            });
+
+            const hasSelection = form.find('.radio-content[data-radio] input[type="checkbox"]:enabled:checked').length > 0;
+            form.find('input[type="submit"]').prop('disabled', !hasSelection)
+                .toggleClass('transparent-70', !hasSelection);
+        };
+
+        form.off('change.runalyzeDatabaseCleanup')
+            .on('change.runalyzeDatabaseCleanup', modeSelector + ', .radio-content[data-radio] input[type="checkbox"]', updateControls);
+        updateControls();
+    });
+}
+
 function initializeSearchPagination($) {
     $('#ajax #searchResult [data-runalyze-search-page]').off('click.runalyzeSearch')
         .on('click.runalyzeSearch', function () {
@@ -79,6 +102,7 @@ export function initializeFeatureFormControls($) {
     initializeSearchPagination($);
     initializeLapsForms($);
     initializePrognosisForms($);
+    initializeDatabaseCleanupForms($);
 
     $('[data-runalyze-row-move]').off('click.runalyzeFeature').on('click.runalyzeFeature', function (event) {
         event.preventDefault();

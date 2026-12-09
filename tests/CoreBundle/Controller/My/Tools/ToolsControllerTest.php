@@ -520,9 +520,21 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testCleanupActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/cleanup');
+        $page = $client->request('GET', '/my/tools/cleanup');
 
         $this->assertStatusCode(200, $client);
+        $form = $page->filter('form[data-runalyze-database-cleanup]');
+        $this->assertCount(1, $form);
+        $this->assertCount(1, $form->filter('input[name="database_cleanup[mode]"][value="general"][checked]'));
+        $this->assertCount(7, $form->filter('[data-radio="general"] input[type="checkbox"]'));
+        $this->assertCount(4, $form->filter('[data-radio="loop"] input[type="checkbox"]'));
+        $this->assertCount(1, $form->filter('input[type="submit"]'));
+        $this->assertStringNotContainsString('function updateCheckboxes()', (string) $client->getResponse()->getContent());
+
+        $fragment = $client->xmlHttpRequest('GET', '/my/tools/cleanup');
+
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $fragment->filter('form[data-runalyze-database-cleanup]'));
     }
 
     /**
