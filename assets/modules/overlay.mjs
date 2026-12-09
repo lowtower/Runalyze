@@ -128,9 +128,13 @@ export function createOverlay({ $, runalyze, browser }) {
             $container.loadDiv(url, data, settings);
         },
 
+        isCurrentContent(source) {
+            return !closing && Boolean($container?.is(':visible')) && !$container.hasClass(runalyze.Options.loadingClass())
+                && Boolean(source?.isConnected) && $.contains($container[0], source);
+        },
+
         refreshActivity(source, editUrl, elevationUrl) {
-            if (closing || !$container?.is(':visible') || $container.hasClass(runalyze.Options.loadingClass())
-                || !source?.isConnected || !source.closest('#gps-results') || !$.contains($container[0], source)) {
+            if (!self.isCurrentContent(source) || !source.closest('#gps-results')) {
                 return;
             }
 

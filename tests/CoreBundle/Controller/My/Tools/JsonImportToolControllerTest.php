@@ -127,9 +127,20 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testUploadFormActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/backup-import');
+        $page = $client->request('GET', '/my/tools/backup-import');
 
         $this->assertStatusCode(200, $client);
+        $upload = $page->filter('[data-runalyze-backup-upload]');
+        $this->assertCount(1, $upload);
+        $this->assertStringEndsWith('/my/tools/backup-import/upload', (string) $upload->attr('data-upload-endpoint'));
+        $this->assertStringEndsWith('/my/tools/backup-import/import', (string) $upload->attr('data-import-url'));
+        $this->assertCount(1, $upload->filter('#file-upload'));
+        $this->assertStringNotContainsString('new qq.FineUploaderBasic', (string) $client->getResponse()->getContent());
+
+        $fragment = $client->xmlHttpRequest('GET', '/my/tools/backup-import');
+
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $fragment->filter('[data-runalyze-backup-upload]'));
     }
 
     public function testBackupUploadActionRequiresAuthentication(): void
