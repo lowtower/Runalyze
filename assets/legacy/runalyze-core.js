@@ -8,6 +8,9 @@ window.Runalyze = createRunalyze({
     browser: window
 });
 
+// Preserve the legacy touch-feedback workaround without an inline script.
+window.document.addEventListener('touchstart', () => {}, true);
+
 registerLoginRedirect({ $: window.jQuery, browser: window });
 
 registerPageBootstrap({

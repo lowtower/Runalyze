@@ -44,7 +44,6 @@
         {% include '_include/js_queue_shim.html.twig' %}
 
         {% block html_head_scripts %}
-            <script>document.addEventListener("touchstart", function(){}, true);</script>
             <script defer src="{{ asset('assets/js/scripts.min.js') }}?v={{ RUNALYZE_VERSION }}"></script>
             {% include '_include/reprise_entry_tags.html.twig' %}
         {% endblock %}

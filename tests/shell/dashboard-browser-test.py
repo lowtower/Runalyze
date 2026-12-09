@@ -1090,6 +1090,14 @@ def run_bootstrap(browser, mode, standalone):
 window.addEventListener("error", event => {
     document.getElementById("result").textContent = event.message;
 });
+let touchFeedbackRegistrations = 0;
+const originalAddEventListener = document.addEventListener;
+document.addEventListener = function (type, listener, options) {
+    if (type === 'touchstart' && options === true) {
+        touchFeedbackRegistrations++;
+    }
+    return originalAddEventListener.call(this, type, listener, options);
+};
 let inits = 0;
 let loads = 0;
 Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
@@ -1104,6 +1112,13 @@ $(function () {
             (standalone && !document.querySelector('#ajax #standalone-content'))) {
             throw new Error('Declarative bootstrap did not initialize before queued ready callbacks');
         }
+        if (touchFeedbackRegistrations !== 1) {
+            throw new Error('Expected one capturing touch-feedback listener');
+        }
+        const touch = new Event('touchstart', {bubbles: true, cancelable: true});
+        if (!document.body.dispatchEvent(touch) || touch.defaultPrevented) {
+            throw new Error('Touch-feedback listener cancelled the event');
+        }
         if (standalone) {
             Runalyze.Overlay.close();
             if (!document.body.classList.contains('overlay') || !document.querySelector('#ajax #standalone-content')) {
@@ -1111,7 +1126,7 @@ $(function () {
             }
         }
         Runalyze.reinit();
-        if (inits !== 1 || loads !== 2) {
+        if (inits !== 1 || loads !== 2 || touchFeedbackRegistrations !== 1) {
             throw new Error('Reinitialization repeated the bootstrap');
         }
         document.getElementById('result').textContent = 'passed';
