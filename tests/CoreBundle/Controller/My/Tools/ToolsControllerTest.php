@@ -498,9 +498,15 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testVo2maxAnalysisActionRendersEmptyResultsForAccountWithoutRaceResults(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/vo2max-analysis');
+        $page = $client->request('GET', '/my/tools/vo2max-analysis');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="set-overlay-big-size"]'));
+
+        $fragment = $client->xmlHttpRequest('GET', '/my/tools/vo2max-analysis');
+
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $fragment->filter('template[data-runalyze-command="set-overlay-big-size"]'));
     }
 
     public function testCleanupActionRequiresAuthentication(): void
@@ -537,7 +543,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $token = $crawler->filter('input[name="database_cleanup[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/tools/cleanup', [
+        $result = $client->request('POST', '/my/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
                 'mode' => $mode,
@@ -545,5 +551,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $result->filter('#cleanup-job-result .progress-bar[style="width: 100%;"]'));
+        $this->assertStringNotContainsString('$("#cleanup-job-result")', (string) $client->getResponse()->getContent());
     }
 }

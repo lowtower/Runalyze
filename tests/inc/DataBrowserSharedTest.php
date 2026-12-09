@@ -110,6 +110,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $columns->execute([Keys::TITLE, self::ACCOUNT_ID, 1, DatasetPrivacyProfile::PRIVATE_KEY]);
         $columns->execute([Keys::SETTING, self::ACCOUNT_ID, 2, DatasetPrivacyProfile::PUBLIC_KEY]);
         $columns->execute([Keys::SHARED_LINK, self::ACCOUNT_ID, 3, DatasetPrivacyProfile::PUBLIC_KEY]);
+        $columns->execute([Keys::OPEN_TAB, self::ACCOUNT_ID, 4, DatasetPrivacyProfile::PRIVATE_KEY]);
         $this->DB->prepare('UPDATE ' . PREFIX . 'training SET title = ? WHERE id = ?')
             ->execute(['Private column value', self::PUBLIC_TRAINING_ID]);
 
@@ -120,11 +121,15 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $privateCells = implode('', array_column($privateData['days'], 'cells_html'));
         $this->assertStringContainsString('Private column value', $privateCells);
         $this->assertStringContainsString('data-action="privacy"', $privateCells);
+        $this->assertStringContainsString('href="/dashboard?id=' . self::PUBLIC_TRAINING_ID . '#statistics-scrolltag" target="_blank" data-runalyze-stop-propagation', $privateCells);
+        $this->assertStringContainsString('href="' . $this->expectedPublicActivityUrl() . '" target="_blank" data-runalyze-stop-propagation', $privateCells);
+        $this->assertStringNotContainsString('onclick=', $privateCells);
 
         $publicData = $this->dataBrowser(false)->templateData($this->sharedActivityUrls());
         $publicCells = implode('', array_column($publicData['days'], 'cells_html'));
         $this->assertStringNotContainsString('Private column value', $publicCells);
         $this->assertStringNotContainsString('data-action="privacy"', $publicCells);
+        $this->assertStringNotContainsString('data-runalyze-stop-propagation', $publicCells);
         $this->assertStringContainsString($this->expectedPublicActivityUrl(), $publicCells);
     }
 

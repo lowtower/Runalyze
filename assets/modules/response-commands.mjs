@@ -52,6 +52,11 @@ export function executeResponseCommands({ runalyze, document }) {
                 }
                 break;
             }
+            case 'set-overlay-big-size':
+                if (source?.closest('#ajax')) {
+                    runalyze.Overlay.setBigSize();
+                }
+                break;
             case 'reset-overlay-classes':
                 runalyze.Overlay.removeClasses();
                 break;

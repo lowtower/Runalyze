@@ -588,6 +588,26 @@ try {
     $('#statistics-inner').append('<div id="shared-row" data-runalyze-training-id="43" data-runalyze-training-url="shared/43"><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
     Runalyze.reinit();
     Runalyze.reinit();
+    $('#shared-row').append('<a id="open-tab" href="/dashboard?id=43" target="_blank" data-runalyze-stop-propagation><i>Open</i></a>' +
+        '<div class="submenu"><a id="public-link" href="/shared/43" target="_blank" data-runalyze-stop-propagation>Public</a></div>');
+    Runalyze.reinit();
+    Runalyze.reinit();
+    const beforeNewTab = loads.length;
+    for (const selector of ['#open-tab i', '#public-link']) {
+        const click = $.Event('click');
+        $(selector).trigger(click);
+        equal(click.isPropagationStopped(), true);
+        equal(click.isDefaultPrevented(), false);
+    }
+    equal(loads.length, beforeNewTab);
+    equal(paceRestarts, 0);
+    $('#public-link').replaceWith('<a id="public-link" href="/shared/44" target="_blank" data-runalyze-stop-propagation>Replacement</a>');
+    Runalyze.reinit();
+    const replacementClick = $.Event('click');
+    $('#public-link').trigger(replacementClick);
+    equal(replacementClick.isPropagationStopped(), true);
+    equal(replacementClick.isDefaultPrevented(), false);
+    equal(loads.length, beforeNewTab);
     $('#shared-row').trigger('click');
     equal(loads.at(-1).url, 'shared/43');
     equal(paceRestarts, 1);
@@ -965,6 +985,23 @@ try {
         overlay.setSmallSize();
         Runalyze.reinit();
         equal(overlay.container().hasClass('small-window'), true);
+        overlay.close();
+
+        const bigSizeMarker = '<template data-runalyze-command="set-overlay-big-size"></template>';
+        overlay.load('/fixture/vo2max-analysis', {size: 'small'});
+        overlay.toggleFullscreen();
+        resolve(requests.at(-1), '<div class="panel-content">VO2max' + bigSizeMarker + '</div>');
+        equal(overlay.container().hasClass('big-window'), true);
+        equal(overlay.container().hasClass('small-window'), false);
+        equal(overlay.container().hasClass('fullscreen'), false);
+        equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
+        overlay.setSmallSize();
+        Runalyze.reinit();
+        equal(overlay.container().hasClass('small-window'), true);
+        $('#statistics-inner').append(bigSizeMarker);
+        Runalyze.reinit();
+        equal(overlay.container().hasClass('small-window'), true);
+        equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
         overlay.close();
 
         calls.length = 0;
