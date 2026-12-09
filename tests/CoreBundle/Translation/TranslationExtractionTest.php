@@ -47,6 +47,12 @@ final class TranslationExtractionTest extends TestCase
             'months',
             'Single choice',
             'Multiple choice',
+            'by distance',
+            'by time',
+            'by elevation',
+            'by energy',
+            'by trimp',
+            'by number',
         ] as $message) {
             $this->assertStringContainsString(' * ' . $message . "\n", $output);
         }
