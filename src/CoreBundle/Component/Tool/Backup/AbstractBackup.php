@@ -2,6 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
+use PDO;
+use PDOforRunalyze;
+use PDOStatement;
 use Runalyze\Util\File\GZipWriter;
 use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
@@ -20,7 +23,7 @@ abstract class AbstractBackup
     public function __construct(
         string $filename,
         protected int $AccountID,
-        protected \PDO $PDO,
+        protected PDO $PDO,
         protected string $Prefix,
         protected string $RunalyzeVersion
     ) {
@@ -39,7 +42,7 @@ abstract class AbstractBackup
 
     final public function run(): void
     {
-        if ($this->PDO instanceof \PDOforRunalyze) {
+        if ($this->PDO instanceof PDOforRunalyze) {
             $this->PDO->stopAddingAccountID();
         }
 
@@ -87,7 +90,7 @@ abstract class AbstractBackup
             $this->Writer->finish();
             $filesystem->rename($this->temporaryFilename, $this->Filename);
         } finally {
-            if ($this->PDO instanceof \PDOforRunalyze) {
+            if ($this->PDO instanceof PDOforRunalyze) {
                 $this->PDO->startAddingAccountID();
             }
 
@@ -102,7 +105,7 @@ abstract class AbstractBackup
 
     private function saveTableRows(string $tableName): void
     {
-        $columnInfo = $this->PDO->query('SHOW COLUMNS FROM ' . $tableName)->fetchAll(\PDO::FETCH_ASSOC);
+        $columnInfo = $this->PDO->query('SHOW COLUMNS FROM ' . $tableName)->fetchAll(PDO::FETCH_ASSOC);
 
         $query = 'SELECT * FROM `' . $tableName . '`';
         $ids = $this->addConditionToQuery($query, $tableName);
@@ -157,7 +160,7 @@ abstract class AbstractBackup
      */
     private function fetchPluginIDs(): array
     {
-        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'plugin` WHERE `accountid`=' . $this->AccountID)->fetchAll(\PDO::FETCH_COLUMN);
+        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'plugin` WHERE `accountid`=' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
     }
 
     /**
@@ -165,7 +168,7 @@ abstract class AbstractBackup
      */
     private function fetchEquipmentIDs(): array
     {
-        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'equipment` WHERE `accountid`=' . $this->AccountID)->fetchAll(\PDO::FETCH_COLUMN);
+        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'equipment` WHERE `accountid`=' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
     }
 
     /**
@@ -173,7 +176,7 @@ abstract class AbstractBackup
      */
     private function fetchTagIDs(): array
     {
-        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'tag` WHERE `accountid`=' . $this->AccountID)->fetchAll(\PDO::FETCH_COLUMN);
+        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'tag` WHERE `accountid`=' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
     }
 
     /**
@@ -181,11 +184,11 @@ abstract class AbstractBackup
      */
     private function fetchEquipmentTypeIDs(): array
     {
-        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'equipment_type` WHERE `accountid`=' . $this->AccountID)->fetchAll(\PDO::FETCH_COLUMN);
+        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'equipment_type` WHERE `accountid`=' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
     }
 
     /**
      * @param list<array<array-key, mixed>> $columnInfo
      */
-    abstract protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement): void;
+    abstract protected function saveRowsFromStatement(string $tableName, array $columnInfo, PDOStatement $statement): void;
 }
