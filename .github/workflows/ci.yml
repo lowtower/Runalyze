@@ -451,6 +451,7 @@ jobs:
           docker compose run --rm --no-deps -T frontend node --version
           docker compose run --rm --no-deps -T frontend npm --version
           docker compose run --rm --no-deps -T frontend
+          python3 tests/shell/stylesheet-assets-test.py
           node <<'NODE'
           const assert = require('node:assert/strict');
           const { readFileSync } = require('node:fs');
