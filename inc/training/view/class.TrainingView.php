@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Runalyze\Export;
@@ -239,7 +240,7 @@ class TrainingView
     private function navigationLink(?int $id, string $direction): string
     {
         if ($id !== null) {
-            return Ajax::trainingLink($id, '<i class="fa fa-fw fa-chevron-' . $direction . '"></i>');
+            return ActivityLinkRenderer::link($id, '<i class="fa fa-fw fa-chevron-' . $direction . '"></i>');
         }
 
         return '<i class="transparent-70 fa-grey fa fa-fw fa-chevron-' . $direction . '"></i>';

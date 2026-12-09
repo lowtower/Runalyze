@@ -19,27 +19,6 @@ class Ajax
     public static string $IMG_WAIT = 'wait-img';
 
     /**
-     * Gives a HTML-link for using jTraining
-     * @param int $id ID of the training
-     * @param string $name Name of the link to be displayed
-     * @param bool $closeOverlay Boolean flag: Should the overlay be closed after clicking? (default: false)
-     */
-    public static function trainingLink(int $id, string $name, bool $closeOverlay = false, $classes = '', $htmlID = ''): string
-    {
-        return '<a ' . (! empty($htmlID) ? 'id="' . $htmlID . '" ' : '') . 'class="training ' . $classes . '" href="activity/' . $id . '" rel="' . $id . '"' . ($closeOverlay ? ' data-runalyze-close-overlay' : '') . '>' . $name . '</a>';
-    }
-
-    /**
-     * Return declarative activity navigation attributes for legacy callers.
-     */
-    public static function trainingLinkAttributes(int $id, ?string $publicUrl = null): string
-    {
-        return 'data-runalyze-training-id="' . $id . '"' . ($publicUrl === null
-            ? ''
-            : ' data-runalyze-training-url="' . htmlspecialchars($publicUrl, ENT_QUOTES) . '"');
-    }
-
-    /**
      * Get code for toolbar navigation for links as array (tag => ..., subs => array(..., ...))
      */
     public static function toolbarNavigation(array $Links, string $AdditionalClasses = ''): string

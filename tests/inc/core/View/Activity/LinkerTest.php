@@ -9,6 +9,15 @@ use Runalyze\Model\Activity;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LinkerTest extends \PHPUnit\Framework\TestCase
 {
+    public function testLinkRendersActivityNavigation(): void
+    {
+        $linker = new Linker(new Activity\Entity([
+            'id' => 42,
+        ]));
+
+        $this->assertSame('<a class="training " href="activity/42" rel="42">Activity</a>', $linker->link('Activity'));
+    }
+
     public function testEditUrlBuildsPathFromActivityId(): void
     {
         $Linker = new Linker(new Activity\Entity([

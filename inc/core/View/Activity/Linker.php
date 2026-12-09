@@ -10,6 +10,7 @@ namespace Runalyze\View\Activity;
 use Ajax;
 use Icon;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Model\Activity;
@@ -39,7 +40,7 @@ class Linker
      */
     public function link(string $name): string
     {
-        return Ajax::trainingLink($this->Activity->id(), $name);
+        return ActivityLinkRenderer::link($this->Activity->id(), $name);
     }
 
     /**

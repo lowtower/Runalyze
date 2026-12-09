@@ -5,6 +5,7 @@
  * @package Runalyze\DataBrowser
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
@@ -405,12 +406,12 @@ class DataBrowser
         }
 
         if (! $this->isShared) {
-            return Ajax::trainingLinkAttributes($id);
+            return ActivityLinkRenderer::attributes($id);
         }
 
         $url = $context->publicActivityUrl();
 
-        return $url === null ? '' : Ajax::trainingLinkAttributes($id, $url);
+        return $url === null ? '' : ActivityLinkRenderer::attributes($id, $url);
     }
 
     private function calendarLocaleJson(): string
