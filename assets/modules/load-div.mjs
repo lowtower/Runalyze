@@ -13,7 +13,7 @@ export function installLoadDiv({ $, runalyze }) {
         },
 
         loadDiv: function (url, data, settings) {
-            if (url == '#') {
+            if (url == '#' || !this.length) {
                 return this;
             }
 
@@ -25,7 +25,7 @@ export function installLoadDiv({ $, runalyze }) {
 
             const guarded = settings && settings.latestOnly && data == null && target.length === 1;
             const isCurrent = () => loadTokens.get(target[0]) === token;
-            const complete = function (response, status, xhr) {
+            const complete = function (status, xhr) {
                 if (status === 'error') {
                     renderLoadError($, target, xhr);
                 }
@@ -50,36 +50,37 @@ export function installLoadDiv({ $, runalyze }) {
 
             target.addClass(runalyze.Options.loadingClass());
 
-            if (guarded) {
-                const separator = url.indexOf(' ');
-                const selector = separator < 0 ? '' : url.slice(separator).trim();
-                const requestUrl = separator < 0 ? url : url.slice(0, separator);
+            const separator = url.indexOf(' ');
+            const selector = separator < 0 ? '' : url.slice(separator).trim();
+            const requestUrl = separator < 0 ? url : url.slice(0, separator);
+            const type = data && typeof data === 'object' ? 'POST' : 'GET';
 
-                $.ajax({url: requestUrl, type: 'GET', dataType: 'html'}).done(function (response, status, xhr) {
-                    if (!isCurrent()) {
-                        return;
-                    }
-
-                    // Guarded responses use declarative initialization, not executable scripts.
-                    const content = selector
-                        ? $('<div>').append($.parseHTML(response)).find(selector)
-                        : typeof response === 'string' ? $.parseHTML(response) : response;
-                    target.html(content);
+            // Preserve jQuery.load's completion per target element.
+            const completeTargets = (status, xhr) => {
+                if (guarded) {
                     if (isCurrent()) {
-                        complete(response, status, xhr);
+                        complete(status, xhr);
                     }
-                }).fail(function (xhr) {
-                    if (isCurrent()) {
-                        complete('', 'error', xhr);
-                    }
-                });
+                } else {
+                    target.each(() => complete(status, xhr));
+                }
+            };
 
-                return target;
-            }
+            $.ajax({url: requestUrl, type, dataType: 'html', data}).done(function (response, status, xhr) {
+                if (guarded && !isCurrent()) {
+                    return;
+                }
 
-            // Retain jQuery's POST/object and GET/string serialization, fragment
-            // selection and per-element completion semantics for legacy callers.
-            return target.load(url, data, complete);
+                // Both full responses and fragments use declarative initialization.
+                const nodes = typeof response === 'string' ? $.parseHTML(response) : response;
+                const content = selector ? $('<div>').append(nodes).find(selector) : nodes;
+                target.html(content);
+                completeTargets(status, xhr);
+            }).fail(function (xhr, status) {
+                completeTargets(guarded ? 'error' : status, xhr);
+            });
+
+            return target;
         }
     });
 }

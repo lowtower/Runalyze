@@ -591,17 +591,18 @@ document.addEventListener('DOMContentLoaded', () => {
             'data-activity-form-multi-id': '20',
             'data-activity-form-continue-label': 'Save & continue'
         });
-        nextForm.find('#activity_s').val('1:00:00');
+        nextForm.find('#activity_s').attr('value', '1:00:00');
         let observedByHook = false;
         Runalyze.addLoadHook('activity-fixture-check', () => {
             observedByHook = $('#activity_pace').val() === '6:00';
         });
 
-        const originalLoad = $.fn.load;
-        $.fn.load = function(url, data, callback) {
-            this.html(nextForm);
-            callback.call(this[0], '', 'success');
-            return this;
+        const originalFixtureAjax = $.ajax;
+        $.ajax = function(settings) {
+            equal(settings.url, 'fixture');
+            equal(settings.type, 'GET');
+            equal(settings.dataType, 'html');
+            return $.Deferred().resolve(nextForm[0].outerHTML, 'success', {}).promise();
         };
         let observedBySuccess = false;
         try {
@@ -615,7 +616,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 observedBySuccess = true;
             }});
         } finally {
-            $.fn.load = originalLoad;
+            $.ajax = originalFixtureAjax;
         }
         equal(observedBySuccess, true);
 
@@ -791,7 +792,6 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
         } finally {
             $.ajax = originalAjax;
-            $.fn.load = originalLoad;
         }
 
         const mapLayerRequests = [];

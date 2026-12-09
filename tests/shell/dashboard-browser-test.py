@@ -711,19 +711,67 @@ try {
     equal(target.loadDiv('/fixture/post', {value: '1'}, {success}), target);
     equal(dashboardRequests.at(-1).settings.type, 'POST');
     equal(dashboardRequests.at(-1).settings.data.value, '1');
-    dashboardRequests.at(-1).response.resolve('<p>POST</p>', 'success', {});
+    window.transportScriptExecuted = false;
+    const responseScript = '<script>window.transportScriptExecuted = true;<' + '/script>';
+    dashboardRequests.at(-1).response.resolve('<p>POST' + responseScript + '</p>', 'success', {});
     equal(transportCalls.join(','), 'reinit:POST,complete:POST');
+    equal(target.find('script').length, 0);
+    equal(window.transportScriptExecuted, false);
     equal(target.hasClass(Runalyze.Options.loadingClass()), false);
 
     target.loadDiv('/fixture/get .selected', 'value=2', {success});
     equal(dashboardRequests.at(-1).settings.type, 'GET');
     equal(dashboardRequests.at(-1).settings.url, '/fixture/get');
     equal(dashboardRequests.at(-1).settings.data, 'value=2');
-    window.transportScriptExecuted = false;
-    const fragment = '<p class="selected">Fragment</p><p>Ignore</p><script>window.transportScriptExecuted = true;<'+ '/script>';
+    const fragment = '<p class="selected">Fragment</p><p>Ignore</p>' + responseScript;
     dashboardRequests.at(-1).response.resolve(fragment, 'success', {});
     equal(target.text(), 'Fragment');
     equal(window.transportScriptExecuted, false);
+
+    const formData = [{name: 'value', value: '3'}, {name: 'value', value: '4'}];
+    target.loadDiv('/fixture/form', formData, {success});
+    equal(dashboardRequests.at(-1).settings.type, 'POST');
+    equal(dashboardRequests.at(-1).settings.data, formData);
+    dashboardRequests.at(-1).response.resolve('<p>Form' + responseScript + '</p>', 'success', {});
+    equal(target.text(), 'Form');
+    equal(window.transportScriptExecuted, false);
+
+    target.loadDiv('/fixture/full-get', 'value=5', {success});
+    equal(dashboardRequests.at(-1).settings.type, 'GET');
+    equal(dashboardRequests.at(-1).settings.data, 'value=5');
+    dashboardRequests.at(-1).response.resolve('<p>GET' + responseScript + '</p>', 'success', {});
+    equal(target.text(), 'GET');
+    equal(target.find('script').length, 0);
+    equal(window.transportScriptExecuted, false);
+
+    target.loadDiv('/fixture/no-content', null, {success});
+    dashboardRequests.at(-1).response.resolve(undefined, 'nocontent', {status: 204});
+    equal(target.text(), 'GET');
+
+    target.loadDiv('/fixture/unguarded-error', null, {success});
+    dashboardRequests.at(-1).response.reject({status: 502, statusText: '<b>Bad Gateway</b>'}, 'error');
+    equal(target.find('.error').text(), 'There was an error: 502 <b>Bad Gateway</b>');
+    equal(target.find('b').length, 0);
+    equal(transportCalls.at(-2), 'reinit:There was an error: 502 <b>Bad Gateway</b>');
+    equal(transportCalls.at(-1), 'complete:There was an error: 502 <b>Bad Gateway</b>');
+    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+
+    const multiTarget = $('<div class="transport-multi"></div><div class="transport-multi"></div>').appendTo('body');
+    let multiCompletions = 0;
+    const beforeMulti = transportCalls.length;
+    equal(multiTarget.loadDiv('/fixture/multi', null, {success: () => { multiCompletions++; }}), multiTarget);
+    dashboardRequests.at(-1).response.resolve('<p>Multiple' + responseScript + '</p>', 'success', {});
+    equal(multiTarget.find('p').length, 2);
+    equal(multiTarget.find('script').length, 0);
+    equal(multiCompletions, 2);
+    equal(transportCalls.length, beforeMulti + 2);
+    equal(window.transportScriptExecuted, false);
+    multiTarget.remove();
+
+    const emptyTarget = $('.transport-missing');
+    const beforeEmpty = dashboardRequests.length;
+    equal(emptyTarget.loadDiv('/fixture/missing', null, {success}), emptyTarget);
+    equal(dashboardRequests.length, beforeEmpty);
 
     target.loadDiv('/fixture/old', null, {latestOnly: true, success});
     const oldRequest = dashboardRequests.at(-1);
