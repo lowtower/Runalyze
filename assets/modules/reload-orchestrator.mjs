@@ -1,5 +1,37 @@
 import { renderLoadError } from './load-div.mjs';
 
+export function registerLoginRedirect({ $, browser }) {
+    let redirecting = false;
+
+    // The final login response after a firewall redirect can also reach
+    // JSON requests and fragment loaders that discard the response body.
+    $(browser.document).on('ajaxComplete.runalyzeLoginRedirect', (_event, xhr) => {
+        if (redirecting) {
+            return;
+        }
+
+        const path = xhr.getResponseHeader('X-Runalyze-Login-Url');
+        if (typeof path !== 'string' || !/^\/(?![\/\\])/.test(path) || /[\u0000-\u0020\\]/.test(path)) {
+            return;
+        }
+
+        let url;
+        try {
+            url = new URL(path, browser.location.href);
+        } catch {
+            return;
+        }
+
+        if (url.origin !== browser.location.origin || !['http:', 'https:'].includes(url.protocol)
+            || !url.pathname.endsWith('/login') || url.search || url.hash) {
+            return;
+        }
+
+        redirecting = true;
+        browser.location.assign(url.href);
+    });
+}
+
 export function createReloadOrchestrator({ $, runalyze, browser }) {
     let dashboardToken;
 

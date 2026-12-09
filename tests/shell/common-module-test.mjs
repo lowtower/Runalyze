@@ -6,7 +6,7 @@ import * as common from '../../assets/modules/common.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
-import { createReloadOrchestrator } from '../../assets/modules/reload-orchestrator.mjs';
+import { createReloadOrchestrator, registerLoginRedirect } from '../../assets/modules/reload-orchestrator.mjs';
 
 const root = new URL('../../', import.meta.url);
 
@@ -379,4 +379,42 @@ test('iframe map resizes the active route and removes its resize listener after 
     nodes = [];
     initialize();
     assert.equal(listeners.size, 0);
+});
+
+test('AJAX login redirect accepts a localized same-origin path exactly once', () => {
+    const calls = [];
+    let complete;
+    const browser = {
+        document: {},
+        location: {
+            href: 'https://example.test/runalyze/dashboard',
+            origin: 'https://example.test',
+            assign: url => calls.push(url)
+        }
+    };
+    const $ = target => {
+        assert.equal(target, browser.document);
+        return {
+            on: (event, handler) => {
+                assert.equal(event, 'ajaxComplete.runalyzeLoginRedirect');
+                complete = handler;
+            }
+        };
+    };
+    registerLoginRedirect({ $, browser });
+    const finish = path => complete({}, {
+        getResponseHeader: name => {
+            assert.equal(name, 'X-Runalyze-Login-Url');
+            return path;
+        }
+    });
+    for (const path of [null, '', 'javascript:alert(1)', '//evil.test/en/login',
+        '/\\evil.test/en/login', '/\tevil.test/en/login', 'https://evil.test/en/login',
+        'https://example.test/en/login', '/dashboard', '/en/login?next=evil', '/en/login#hash']) {
+        finish(path);
+        assert.deepEqual(calls, [], String(path));
+    }
+    finish('/runalyze/de/login');
+    finish('/runalyze/en/login');
+    assert.deepEqual(calls, ['https://example.test/runalyze/de/login']);
 });

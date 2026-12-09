@@ -212,7 +212,14 @@ class DefaultController extends AbstractPluginsAwareController
         }
 
         if ($request->isXmlHttpRequest()) {
-            return $this->render('login/ajax_not_logged_in.html.twig');
+            $loginUrl = $this->generateUrl('login', ['_locale' => $request->getLocale()]);
+            $response = $this->render('login/ajax_not_logged_in.html.twig', [
+                'login_url' => $loginUrl,
+            ]);
+            $response->headers->set('X-Runalyze-Login-Url', $loginUrl);
+            $response->headers->set('Cache-Control', 'private, no-store');
+
+            return $response;
         }
 
         $error = $this->authenticationUtils->getLastAuthenticationError();

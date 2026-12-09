@@ -140,6 +140,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-bootstrap]'));
         $this->assertStringNotContainsString('Runalyze.init(', (string) $this->Client->getResponse()->getContent());
+        $this->assertFalse($this->Client->getResponse()->headers->has('X-Runalyze-Login-Url'));
     }
 
     public function testLoginActionRedirectsToDashboardWhenAlreadyAuthenticated(): void
@@ -154,11 +155,36 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testLoginActionRendersTheAjaxTemplateForAnXmlHttpRequest(): void
     {
-        $this->Client->request('GET', '/en/login', [], [], [
-            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        $page = $this->Client->xmlHttpRequest('GET', '/en/login');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
+        $this->assertCount(1, $page->filter('p.error a[href="/en/login"]'));
+        $this->assertCount(0, $page->filter('script'));
+        $this->assertTrue($this->Client->getResponse()->headers->hasCacheControlDirective('no-store'));
+    }
+
+    public function testAjaxLoginRedirectPreservesLocaleAndBasePath(): void
+    {
+        $page = $this->Client->request('GET', '/runalyze/de/login', server: [
+            'SCRIPT_NAME' => '/runalyze/index.php',
+            'SCRIPT_FILENAME' => '/var/www/public/index.php',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
         ]);
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/runalyze/de/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
+        $this->assertCount(1, $page->filter('p.error a[href="/runalyze/de/login"]'));
+    }
+
+    public function testUnauthenticatedAjaxDashboardRedirectsToLoginResponse(): void
+    {
+        $this->Client->xmlHttpRequest('GET', '/dashboard');
+        $this->assertStatusCode(302, $this->Client);
+        $this->Client->followRedirect();
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
     }
 
     public function testLoginCheckWithValidCredentialsLogsInAndRedirectsToDashboard(): void
