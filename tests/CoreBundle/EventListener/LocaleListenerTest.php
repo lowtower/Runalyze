@@ -416,9 +416,15 @@ final class LocaleListenerTest extends TestCase
         try {
             $translator = new Translator('en');
             $translator->addLoader('array', new ArrayLoader());
-            $translator->addResource('array', ['Greeting' => 'Hello'], 'en');
-            $translator->addResource('array', ['Greeting' => 'Hallo'], 'de');
-            $translator->addResource('array', ['Greeting' => 'Bonjour'], 'fr');
+            $translator->addResource('array', [
+                'Greeting' => 'Hello',
+            ], 'en');
+            $translator->addResource('array', [
+                'Greeting' => 'Hallo',
+            ], 'de');
+            $translator->addResource('array', [
+                'Greeting' => 'Bonjour',
+            ], 'fr');
 
             $context = new RequestContext();
             $router = $this->createStub(RequestContextAwareInterface::class);
