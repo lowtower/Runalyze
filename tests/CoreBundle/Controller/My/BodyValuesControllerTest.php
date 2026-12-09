@@ -47,9 +47,16 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAddAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/add');
+        $crawler = $client->request('GET', '/my/body-values/add');
 
         $this->assertStatusCode(200, $client);
+
+        foreach (['body_general', 'body_analysis', 'body_heartrate', 'body_sleep', 'body_notes'] as $id) {
+            $legend = $crawler->filter('#' . $id . ' > legend[data-runalyze-fieldset-toggle=""]');
+            $this->assertCount(1, $legend);
+            $this->assertNull($legend->attr('onclick'));
+            $this->assertCount(1, $legend->filter('button[type="button"][aria-expanded="true"][aria-controls="' . $id . '"]'));
+        }
     }
 
     public function testAddActionSavesValidSubmissionAndLeavesWeightEmptyWhenNotProvided(): void
@@ -204,8 +211,17 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/body-values/table');
+        $page = $client->request('GET', '/my/body-values/table');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertStringNotContainsString('Runalyze.reloadContent();', (string) $client->getResponse()->getContent());
+
+        $fragment = $client->xmlHttpRequest('GET', '/my/body-values/table');
+
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $fragment->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertCount(0, $fragment->filter('[data-runalyze-bootstrap]'));
+        $this->assertStringNotContainsString('Runalyze.reloadContent();', (string) $client->getResponse()->getContent());
     }
 }

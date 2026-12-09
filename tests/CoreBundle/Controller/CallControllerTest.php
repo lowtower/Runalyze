@@ -165,7 +165,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $publicUrl = $base . '/shared/' . base_convert((string) $publicId, 10, 35);
             $privateUrl = $base . '/shared/' . base_convert((string) $privateId, 10, 35);
             $this->assertCount(2, $page->filter('a[href="' . $publicUrl . '"][target="_blank"]'));
-            $this->assertCount(1, $page->filter('.inline-menu a[href="' . $publicUrl . '"][onclick]'));
+            $publicMenuLink = $page->filter('.inline-menu a[href="' . $publicUrl . '"][data-runalyze-stop-propagation][target="_blank"]');
+            $this->assertCount(1, $publicMenuLink);
+            $this->assertNull($publicMenuLink->attr('onclick'));
             $this->assertCount(0, $page->filter('a[href="' . $privateUrl . '"]'));
         } finally {
             $db->rollBack();
@@ -213,7 +215,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $content = (string) $this->Client->getResponse()->getContent();
 
-        $this->assertStringContainsString('Runalyze.Overlay.removeClasses();', $content);
+        $this->assertStringContainsString('<template data-runalyze-command="reset-overlay-classes"></template>', $content);
+        $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', $content);
         $this->assertStringContainsString('id="headline"', $content);
     }
 
@@ -232,6 +235,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount((int) $showContainer, $page->filter('#config-tabs'));
         $this->assertCount((int) $showPlugins, $page->filter('#config_tab_plugins'));
         $this->assertCount((int) $showSaved, $page->filter('#submit-info'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reset-overlay-classes"]'));
+        $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', (string) $this->Client->getResponse()->getContent());
     }
 
     /**
@@ -334,8 +339,25 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testLoginActionRendersWithoutRequiringAuthentication(): void
     {
-        $this->Client->request('GET', '/call/login.php');
+        $page = $this->Client->request('GET', '/call/login.php');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
+        $this->assertCount(1, $page->filter('p.error a[href="/en/login"]'));
+        $this->assertCount(0, $page->filter('script'));
+        $this->assertTrue($this->Client->getResponse()->headers->hasCacheControlDirective('no-store'));
+    }
+
+    public function testLegacyAjaxLoginActionPreservesBasePath(): void
+    {
+        $page = $this->Client->request('POST', '/runalyze/call/login.php', server: [
+            'SCRIPT_NAME' => '/runalyze/index.php',
+            'SCRIPT_FILENAME' => '/var/www/public/index.php',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/runalyze/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
+        $this->assertCount(1, $page->filter('p.error a[href="/runalyze/en/login"]'));
     }
 }

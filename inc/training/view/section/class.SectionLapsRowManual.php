@@ -47,7 +47,7 @@ class SectionLapsRowManual extends TrainingViewSectionRow
         // #TSC for implementing Strength-training, why not allow the show more lap-details like HR
         if (! $this->Context->isShared()) {
             $Linker = new Linker($this->Context->activity());
-            $InfoLink = Ajax::window('<a href="' . $Linker->urlToRoundsInfo() . '">' . __('More details about your laps') . '</a>', 'big');
+            $InfoLink = '<a data-size="big" class="window" href="' . $Linker->urlToRoundsInfo() . '">' . __('More details about your laps') . '</a>';
 
             $this->Header = HTML::info($InfoLink);
         }

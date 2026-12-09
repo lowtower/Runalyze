@@ -275,9 +275,19 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testSettingsAccountActionIsAccessibleForLoggedInUser(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/account');
+        $crawler = $this->Client->request('GET', '/settings/account');
 
         $this->assertStatusCode(200, $this->Client);
+
+        for ($i = 0; $i < 6; ++$i) {
+            $id = 'legend' . $i;
+            $expanded = $i < 2 ? 'true' : 'false';
+            $legend = $crawler->filter('#' . $id . ' > legend[data-runalyze-fieldset-toggle=""]');
+            $this->assertCount(1, $legend);
+            $this->assertNull($legend->attr('onclick'));
+            $this->assertCount(1, $legend->filter('button[type="button"][aria-expanded="' . $expanded . '"][aria-controls="' . $id . '"]'));
+            $this->assertCount($expanded === 'false' ? 1 : 0, $crawler->filter('#' . $id . '.collapsed'));
+        }
     }
 
     public function testSubmittingValidAccountFormPersistsNameAndPrefillsFormOnNextLoad(): void

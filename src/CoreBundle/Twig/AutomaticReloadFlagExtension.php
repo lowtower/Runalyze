@@ -5,27 +5,21 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Twig;
 
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
-use Symfony\Component\HttpFoundation\Session\Flash\FlashBag;
+use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
+use Symfony\Component\HttpFoundation\Session\Flash\FlashBagInterface;
+use Twig\Attribute\AsTwigFunction;
 
 class AutomaticReloadFlagExtension
 {
-    #[\Twig\Attribute\AsTwigFunction(name: 'automaticJavaScriptReload')]
-    public function automaticJavaScriptReload(FlashBag $flashBag): string
+    #[AsTwigFunction(name: 'automaticReloadCommand')]
+    public function automaticReloadCommand(FlashBagInterface $flashBag): string
     {
-        $reloadFlag = $flashBag->get(AutomaticReloadFlagSetter::FLASH_BAG_KEY);
-        $javaScriptCommands = [
-            AutomaticReloadFlagSetter::FLAG_DATA_BROWSER => 'Runalyze.DataBrowser.reload();',
-            AutomaticReloadFlagSetter::FLAG_TRAINING => 'Runalyze.Training.reload();',
-            AutomaticReloadFlagSetter::FLAG_TRAINING_AND_DATA_BROWSER => 'Runalyze.reloadDataBrowserAndTraining();',
-            AutomaticReloadFlagSetter::FLAG_PLUGINS => 'Runalyze.reloadAllPlugins();',
-            AutomaticReloadFlagSetter::FLAG_ALL => 'Runalyze.reloadContent();',
-            AutomaticReloadFlagSetter::FLAG_PAGE => 'Runalyze.reloadPage();',
-        ];
+        $flag = $flashBag->get(AutomaticReloadFlagSetter::FLASH_BAG_KEY)[0] ?? null;
 
-        if ($reloadFlag !== [] && isset($javaScriptCommands[$reloadFlag[0]])) {
-            return $javaScriptCommands[$reloadFlag[0]];
+        if (! is_int($flag) && (! is_string($flag) || ! in_array($flag, ['1', '2', '3', '4', '5', '6'], true))) {
+            return '';
         }
 
-        return '';
+        return ReloadCommand::render((int) $flag);
     }
 }

@@ -13,7 +13,7 @@
                     {% if table.publicUsername is not null %}
                         <a class="ajax b" target="publicList" href="{{ path('shared-athlete', parameters|merge({username: table.publicUsername})) }}">{{ row.label }}</a>
                     {% else %}
-                        <a class="ajax b" target="data-browser-inner" rel="{{ table.period }}-link" href="{{ path('databrowser', parameters) }}" onclick="Pace.restart()">
+                        <a class="ajax b" target="data-browser-inner" rel="{{ table.period }}-link" href="{{ path('databrowser', parameters) }}" data-runalyze-restart-pace>
                             {% if table.period == 'week' %}<i class="fa fa-calendar" aria-hidden="true"></i> {% endif %}{{ row.label }}
                         </a>
                     {% endif %}

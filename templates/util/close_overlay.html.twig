@@ -4,6 +4,6 @@
     {% include 'flashmessages.html.twig' %}
 
     {% if app.request.xmlHttpRequest %}
-        <script>Runalyze.Overlay.close();</script>
+        <template data-runalyze-command="close-overlay"></template>
     {% endif %}
 {% endblock %}

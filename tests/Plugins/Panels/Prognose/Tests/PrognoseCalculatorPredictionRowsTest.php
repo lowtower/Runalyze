@@ -62,8 +62,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         $this->assertSame('minus', $rows[0]['diff-class']);
         $this->assertSame('6:07/km', $rows[0]['prognosis-pace']);
         $this->assertSame('6:01/km', $rows[0]['pb-pace']);
-        $this->assertStringContainsString('activity/51', $rows[0]['pb-date']);
-        $this->assertStringContainsString('data-runalyze-close-overlay', $rows[0]['pb-date']);
+        $this->assertStringContainsString('<a class="training " href="activity/51" rel="51" data-runalyze-close-overlay>', $rows[0]['pb-date']);
         $this->assertStringNotContainsString('onclick', $rows[0]['pb-date']);
     }
 

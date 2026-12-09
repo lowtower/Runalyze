@@ -1,5 +1,7 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+
 /**
  * This file contains class::ProgressBar
  * @package Runalyze\HTML
@@ -154,7 +156,7 @@ class ProgressBar
     protected function getTooltip(): string
     {
         if (! empty($this->Tooltip)) {
-            return ' ' . Ajax::tooltip('', $this->Tooltip, false, true);
+            return ' ' . TooltipRenderer::attributes($this->Tooltip);
         }
 
         return '';

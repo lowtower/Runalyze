@@ -5,7 +5,9 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
-use Runalyze\View\Leaflet;
+use Runalyze\Bundle\CoreBundle\Component\Map\Map;
+use Runalyze\Configuration;
+use Runalyze\View\Leaflet\Activity as LeafletActivity;
 
 /**
  * Row: Map
@@ -15,21 +17,27 @@ use Runalyze\View\Leaflet;
  */
 class SectionRouteRowMap extends TrainingViewSectionRowFullwidth
 {
-    protected function setContent()
+    protected function setContent(): void
     {
         $this->id = 'training-map';
 
         if ($this->Context->hasRoute() && $this->Context->route()->hasPositionData() && ! $this->Context->hideMap()) {
-            $Map = new Leaflet\Map('map-' . $this->Context->activity()->id());
-            $Map->addRoute(
-                new Leaflet\Activity(
+            $configuration = Configuration::ActivityView();
+            $map = new Map(
+                'map-' . $this->Context->activity()->id(),
+                $configuration->mapLayer(),
+                $configuration->mapZoomOnScroll(),
+                __('There was a problem trying to show the map.')
+            );
+            $map->addRoute(
+                new LeafletActivity(
                     'route-' . $this->Context->activity()->id(),
                     $this->Context->route(),
                     $this->Context->trackdata()
                 )
             );
 
-            $this->Content = $Map->code();
+            $this->Content = $map->code();
         }
     }
 }

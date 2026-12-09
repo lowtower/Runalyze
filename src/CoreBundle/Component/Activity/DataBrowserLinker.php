@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Ajax;
 use Runalyze\Util\LocalTime;
 
 final readonly class DataBrowserLinker
@@ -27,11 +26,20 @@ final readonly class DataBrowserLinker
             $href .= '&sport=' . $sportid;
         }
 
-        if ($this->athleteUrl !== null) {
-            return Ajax::link($name, 'publicList', $href, '', $title);
+        $isPublic = $this->athleteUrl !== null;
+        $target = $isPublic ? 'publicList' : 'data-browser-inner';
+        $markup = '<a class="ajax" href="' . htmlspecialchars($href, ENT_QUOTES) . '" target="' . $target
+            . '" rel="' . htmlspecialchars($isPublic ? '' : $rel, ENT_QUOTES) . '"';
+
+        if ($title !== '') {
+            $markup .= ' title="' . htmlspecialchars($title, ENT_QUOTES) . '"';
         }
 
-        return Ajax::link($name, 'data-browser-inner', $href, $rel, $title, 'Pace.restart()');
+        if (! $isPublic) {
+            $markup .= ' data-runalyze-restart-pace';
+        }
+
+        return $markup . '>' . $name . '</a>';
     }
 
     /**

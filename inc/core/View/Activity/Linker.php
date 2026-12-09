@@ -7,10 +7,11 @@
 
 namespace Runalyze\View\Activity;
 
-use Ajax;
 use Icon;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Sport;
 use Runalyze\Util\LocalTime;
@@ -38,7 +39,7 @@ class Linker
      */
     public function link(string $name): string
     {
-        return Ajax::trainingLink($this->Activity->id(), $name);
+        return ActivityLinkRenderer::link($this->Activity->id(), $name);
     }
 
     /**
@@ -60,11 +61,13 @@ class Linker
         $code = $sport->icon()
             ->code();
 
-        $Tooltip = new \Runalyze\View\Tooltip($sport->name() . (! $Time->isZero() ? ': ' . $Time->string() : ''));
-        $Tooltip->setPosition($tooltipCssClass);
-        $Tooltip->wrapAround($code);
-
-        return $code;
+        return TooltipRenderer::wrap(
+            $code,
+            $sport->name() . (! $Time->isZero() ? ': ' . $Time->string() : ''),
+            $tooltipCssClass,
+            doubleEncode: false,
+            renderEmpty: true
+        );
     }
 
     public function weekLink(string $name = ''): string
@@ -111,15 +114,11 @@ class Linker
             $text = Icon::$EDIT;
         }
 
-        if ($linkId !== '') {
-            $linkId = ' id="' . $linkId . '"';
-        }
+        $idAttribute = $linkId === '' ? '' : ' id="' . htmlspecialchars($linkId, ENT_QUOTES) . '"';
+        $classAttribute = $linkClass === '' ? 'window' : 'window ' . htmlspecialchars($linkClass, ENT_QUOTES);
 
-        if ($linkClass !== '') {
-            $linkId .= ' class="' . $linkClass . '"';
-        }
-
-        return Ajax::window('<a' . $linkId . ' href="activity/' . $id . '/edit">' . $text . '</a>', 'small');
+        return '<a data-size="small" class="' . $classAttribute . '"' . $idAttribute
+            . ' href="activity/' . $id . '/edit">' . $text . '</a>';
     }
 
     public function smallEditLink(): string

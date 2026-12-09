@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
-use Ajax;
 use Icon;
 use PDO;
 use PDOforRunalyze;
@@ -13,6 +12,7 @@ use Runalyze\Activity\Elevation;
 use Runalyze\Activity\Energy;
 use Runalyze\Activity\StrideLength;
 use Runalyze\Activity\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Data\Weather\WindSpeed;
@@ -690,7 +690,6 @@ class SearchResults
             'foundText' => sprintf(__('Found %s activities'), $this->totalNumberOfTrainings),
             'columnLabels' => $table->codeForColumnLabels(new DatasetIcon(DatasetIcon::INFO)->code()),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
-            'paginationJs' => $this->paginationJs(),
         ];
     }
 
@@ -706,27 +705,11 @@ class SearchResults
             $context->setActivityData($training);
 
             $rows[] = [
-                'dateLink' => Ajax::trainingLink($training['id'], new LocalTime($training['time'])->format('d.m.Y'), true),
+                'dateLink' => ActivityLinkRenderer::link($training['id'], new LocalTime($training['time'])->format('d.m.Y'), true),
                 'cells' => $table->codeForColumns($context),
             ];
         }
 
         return $rows;
-    }
-
-    private function paginationJs(): string
-    {
-        return Ajax::wrapJSforDocumentReady(
-            '$("#search-back").click(function(){'
-                . 'var $i = $("#search input[name=\'page\']");'
-                . '$i.val( parseInt($i.val()) - 1 );'
-                . '$("#search").submit();'
-            . '});'
-            . '$("#search-next").click(function(){'
-                . 'var $i = $("#search input[name=\'page\']");'
-                . '$i.val( parseInt($i.val()) + 1 );'
-                . '$("#search").submit();'
-            . '});'
-        );
     }
 }

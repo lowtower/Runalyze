@@ -12,11 +12,11 @@ use League\Geotools\Geotools;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Map\Route as LeafletRoute;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\View\Leaflet\Route as LeafletRoute;
 
 /**
  * Leaflet route for an activity
@@ -191,9 +191,16 @@ class Activity extends LeafletRoute
                 __('Distance'),
                 __('Time'),
             ];
-            $this->InfoFunctions = [
-                'function(v){return (v*' . Configuration::General()->distanceUnitSystem()->distanceToPreferredUnitFactor() . ').toFixed(2)+"&nbsp;' . Configuration::General()->distanceUnitSystem()->distanceUnit() . '";}',
-                'function(v){return (new Date(v * 1000)).toUTCString().match(/(\d\d:\d\d:\d\d)/)[0];}',
+            $distanceUnit = Configuration::General()->distanceUnitSystem();
+            $this->InfoFormatters = [
+                [
+                    'kind' => 'distance',
+                    'multiplier' => $distanceUnit->distanceToPreferredUnitFactor(),
+                    'unit' => $distanceUnit->distanceUnit(),
+                ],
+                [
+                    'kind' => 'elapsed-time',
+                ],
             ];
         }
     }
