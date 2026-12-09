@@ -121,14 +121,14 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             $connection->insert('runalyze_conf', [
                 'accountid' => 1,
                 'category' => 'test',
-                'key' => 'BACKUP_SCOPE_A',
-                'value' => $firstMarker,
+                '`key`' => 'BACKUP_SCOPE_A',
+                '`value`' => $firstMarker,
             ]);
             $connection->insert('runalyze_conf', [
                 'accountid' => 0,
                 'category' => 'test',
-                'key' => 'BACKUP_SCOPE_B',
-                'value' => $secondMarker,
+                '`key`' => 'BACKUP_SCOPE_B',
+                '`value`' => $secondMarker,
             ]);
 
             $this->accountRepositoryMock->method('find')->willReturn(new Account(), new Account());
