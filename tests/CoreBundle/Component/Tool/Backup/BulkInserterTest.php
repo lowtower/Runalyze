@@ -15,6 +15,7 @@ final class BulkInserterTest extends TestCase
     {
         $pdo = new PDO('sqlite::memory:');
         $pdo->exec('CREATE TABLE custom_sport (id INTEGER PRIMARY KEY, name TEXT NOT NULL, accountid INTEGER NOT NULL)');
+
         $inserter = new BulkInserter($pdo, 'runalyze_sport', ['name'], 42, 'custom_');
 
         $this->assertSame(1, $inserter->insert(['Running']));
@@ -30,6 +31,7 @@ final class BulkInserterTest extends TestCase
     {
         $pdo = new PDO('sqlite::memory:');
         $pdo->exec('CREATE TABLE custom_activity_tag (activityid INTEGER NOT NULL, tagid INTEGER NOT NULL)');
+
         $inserter = new BulkInserter($pdo, 'runalyze_activity_tag', ['activityid', 'tagid'], 42, 'custom_');
 
         $inserter->insert([7, 9]);
