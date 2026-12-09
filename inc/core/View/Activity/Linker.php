@@ -14,7 +14,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Sport;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Linker for activities
@@ -24,9 +26,14 @@ use Runalyze\Util\LocalTime;
  */
 class Linker
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected Activity\Entity $Activity
-    ) {}
+        protected Activity\Entity $Activity,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     public function editUrl(): string
     {
@@ -73,10 +80,10 @@ class Linker
     public function weekLink(string $name = ''): string
     {
         if ($name === '') {
-            $name = new LocalTime($this->Activity->timestamp())->format('d.m.Y');
+            $name = new LocalTime($this->Activity->timestamp(), $this->translator)->format('d.m.Y');
         }
 
-        return new DataBrowserLinker()->weekLink($name, $this->Activity->timestamp());
+        return new DataBrowserLinker($this->translator)->weekLink($name, $this->Activity->timestamp());
     }
 
     public function urlToElevationCorrection(): string

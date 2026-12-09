@@ -43,6 +43,13 @@ final class WindSpeedTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('12&nbsp;km/h', $WindSpeed->string(true));
     }
 
+    public function testLabel(): void
+    {
+        $WindSpeed = new WindSpeed();
+
+        $this->assertSame('Wind Speed', $WindSpeed->label());
+    }
+
     public function testMetricUnit(): void
     {
         $WindSpeed = new WindSpeed(null, new DistanceUnitSystem(DistanceUnitSystem::METRIC));

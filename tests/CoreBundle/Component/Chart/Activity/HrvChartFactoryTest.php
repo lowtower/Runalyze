@@ -18,7 +18,7 @@ final class HrvChartFactoryTest extends TestCase
         $hrv = new Entity([
             Entity::DATA => [500, 3000, 510, 500],
         ]);
-        [$intervals, $differences] = new HrvChartFactory()->create(42, $hrv, [0, 1, 2, 2]);
+        [$intervals, $differences] = new HrvChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, $hrv, [0, 1, 2, 2]);
 
         $intervalSpec = $this->specification($intervals);
         $differenceSpec = $this->specification($differences);
@@ -38,7 +38,7 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testElapsedTimeIsReconstructedFromIntervalsWhenTotalMatches(): void
     {
-        [$intervals, $differences] = new HrvChartFactory()->create(42, new Entity([
+        [$intervals, $differences] = new HrvChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
             Entity::DATA => [500, 510, 490, 500],
         ]), [0, 2]);
 
@@ -48,7 +48,7 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testLegacyOneSecondCorrectionIsAppliedWhenTotalMatchesAfterCorrection(): void
     {
-        [$intervals] = new HrvChartFactory()->create(42, new Entity([
+        [$intervals] = new HrvChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
             Entity::DATA => [500, 510, 520],
         ]), [0, 3]);
 
@@ -57,7 +57,7 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testInconsistentTotalTimeFallsBackToFilteredIndices(): void
     {
-        [$intervals, $differences] = new HrvChartFactory()->create(42, new Entity([
+        [$intervals, $differences] = new HrvChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
             Entity::DATA => ['500', '0', '510', '500'],
         ]), [0, 60]);
 
@@ -74,7 +74,7 @@ final class HrvChartFactoryTest extends TestCase
         ]);
 
         foreach ([[], [0, null], [0, INF], [0, -1]] as $times) {
-            [$intervals] = new HrvChartFactory()->create(null, $hrv, $times);
+            [$intervals] = new HrvChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(null, $hrv, $times);
             $specification = $this->specification($intervals);
             $this->assertFalse($specification['xAxis']['show']);
             $this->assertSame([[0, 500.0], [1, 510.0]], $specification['series'][0]['data']);
@@ -83,13 +83,13 @@ final class HrvChartFactoryTest extends TestCase
 
     public function testEmptyFilteredDataAndSingleInterval(): void
     {
-        [$intervals, $differences] = new HrvChartFactory()->create(42, new Entity([
+        [$intervals, $differences] = new HrvChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
             Entity::DATA => [0, null],
         ]));
         $this->assertNull($intervals->templateData()['chart']);
         $this->assertNull($differences->templateData()['chart']);
 
-        [$intervals, $differences] = new HrvChartFactory()->create(42, new Entity([
+        [$intervals, $differences] = new HrvChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
             Entity::DATA => [500],
         ]));
         $this->assertSame([[0, 500.0]], $this->specification($intervals)['series'][0]['data']);

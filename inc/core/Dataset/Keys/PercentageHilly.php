@@ -20,17 +20,17 @@ class PercentageHilly extends AbstractKey
 
     public function label(): string
     {
-        return __('Percentage hilly');
+        return $this->translator->trans('Percentage hilly');
     }
 
     public function shortLabel(): string
     {
-        return __('Hilly');
+        return $this->translator->trans('Hilly');
     }
 
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             '' // TODO
         );
     }

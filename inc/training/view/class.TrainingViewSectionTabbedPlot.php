@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::TrainingViewSectionTabbedPlot
  * @package Runalyze\DataObjects\Training\View\Section
@@ -14,6 +17,16 @@ declare(strict_types=1);
  */
 abstract class TrainingViewSectionTabbedPlot extends TrainingViewSection
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     /**
      * All menus
      */
@@ -68,7 +81,7 @@ abstract class TrainingViewSectionTabbedPlot extends TrainingViewSection
         }
 
         $links[] = '<a class="change" target="' . htmlspecialchars($target, ENT_QUOTES)
-            . '" href="#' . htmlspecialchars($target, ENT_QUOTES) . '"><i class="fa fa-fw fa-bars"></i> ' . __('All') . '</a>';
+            . '" href="#' . htmlspecialchars($target, ENT_QUOTES) . '"><i class="fa fa-fw fa-bars"></i> ' . $this->translator->trans('All') . '</a>';
 
         return $links;
     }

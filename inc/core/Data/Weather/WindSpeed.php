@@ -12,6 +12,8 @@ use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Wind Speed
@@ -30,14 +32,20 @@ class WindSpeed implements ValueInterface
 
     protected DistanceUnitSystem $UnitSystem;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Wind speed
      * @param float|null $kilometerPerHour [km/h]
      */
-    public function __construct(?float $kilometerPerHour = null, ?DistanceUnitSystem $unitSystem = null)
-    {
+    public function __construct(
+        ?float $kilometerPerHour = null,
+        ?DistanceUnitSystem $unitSystem = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($kilometerPerHour);
-        $this->UnitSystem = ($unitSystem instanceof \Runalyze\Parameter\Application\DistanceUnitSystem) ? $unitSystem : Configuration::General()->distanceUnitSystem();
+        $this->UnitSystem = ($unitSystem instanceof \Runalyze\Parameter\Application\DistanceUnitSystem) ? $unitSystem : Configuration::General($this->translator)->distanceUnitSystem();
     }
 
     /**
@@ -57,7 +65,7 @@ class WindSpeed implements ValueInterface
      */
     public function label(): string
     {
-        return __('Wind Speed');
+        return $this->translator->trans('Wind Speed');
     }
 
     /**

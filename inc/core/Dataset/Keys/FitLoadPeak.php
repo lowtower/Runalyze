@@ -40,7 +40,7 @@ class FitLoadPeak extends AbstractKey
      */
     public function label(): string
     {
-        return __('Training load peak');
+        return $this->translator->trans('Training load peak');
     }
 
     /**
@@ -48,7 +48,7 @@ class FitLoadPeak extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Load');
+        return $this->translator->trans('Load');
     }
 
     /**
@@ -56,7 +56,7 @@ class FitLoadPeak extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Die Belastung eines Trainings ist ein numerischer Wert, der angibt, inwieweit sich das Training auf den Körper auswirkt.'
         );
     }

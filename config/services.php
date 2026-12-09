@@ -40,6 +40,7 @@ use Runalyze\Bundle\CoreBundle\Form\EquipmentCategoryType;
 use Runalyze\Bundle\CoreBundle\Form\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Form\MultiImporterType;
 use Runalyze\Bundle\CoreBundle\Form\RaceResultType;
+use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\SportType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\SportTypeType;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaType;
@@ -54,8 +55,10 @@ use Runalyze\Bundle\CoreBundle\Form\Type\EnergyKcalType;
 use Runalyze\Bundle\CoreBundle\Form\Type\EnergyType;
 use Runalyze\Bundle\CoreBundle\Form\Type\HrZoneBoundType;
 use Runalyze\Bundle\CoreBundle\Form\Type\PowerType;
+use Runalyze\Bundle\CoreBundle\Form\Type\RpeType;
 use Runalyze\Bundle\CoreBundle\Form\Type\SportChoiceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\TemperatureType;
+use Runalyze\Bundle\CoreBundle\Form\Type\WeatherConditionType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeightType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WindSpeedType;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
@@ -101,8 +104,10 @@ use Runalyze\Bundle\CoreBundle\Services\SessionRequestProcessor;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
+use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
+use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
@@ -122,6 +127,7 @@ use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
+use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\View\Activity\Feed;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -291,6 +297,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(UserLocaleListener::class);
 
+    $services->set(UserLocaleSynchronizer::class);
+
+    $services->set(SupportedLocales::class)
+        ->arg('$locales', '%locales%');
+
     $services->set(UserTimezoneListener::class);
 
     $services->set(Sha256SaltedEncoder::class);
@@ -347,6 +358,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(RaceResultType::class);
 
+    $services->set(AccountType::class);
+
     $services->set(SportType::class);
 
     $services->set(SportTypeType::class);
@@ -375,9 +388,13 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(PowerType::class);
 
+    $services->set(RpeType::class);
+
     $services->set(SportChoiceType::class);
 
     $services->set(TemperatureType::class);
+
+    $services->set(WeatherConditionType::class);
 
     $services->set(WeightType::class);
 
@@ -397,6 +414,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(SharedActivityUrlGenerator::class);
     $services->set(SharedAthleteRequest::class);
+
+    $services->set(LegacyTranslationScope::class);
 
     $services->set(ConfigurationManager::class);
 

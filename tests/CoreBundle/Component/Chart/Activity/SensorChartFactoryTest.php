@@ -59,7 +59,7 @@ final class SensorChartFactoryTest extends TestCase
             $left => [5, 6, 0, null, 12],
             $right => [5, null, 8, 10, 0],
         ]);
-        $chart = new SensorChartFactory()->createRunScribe($this->context($trackdata), $key, new DistanceUnitSystem(), true);
+        $chart = new SensorChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createRunScribe($this->context($trackdata), $key, new DistanceUnitSystem(), true);
         $spec = $this->specification($chart);
 
         $this->assertSame($key . '_42', $chart->templateData()['css_id']);
@@ -94,7 +94,7 @@ final class SensorChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 1, 2, 3],
             Trackdata::FOOTSTRIKE_TYPE_RIGHT => [1, 5, 6, 12],
         ]);
-        $spec = $this->specification(new SensorChartFactory()->createRunScribe(
+        $spec = $this->specification(new SensorChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createRunScribe(
             $this->context($trackdata),
             'footstrike_type',
             new DistanceUnitSystem(),
@@ -114,7 +114,7 @@ final class SensorChartFactoryTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Unknown RunScribe metric: invalid');
 
-        new SensorChartFactory()->createRunScribe($this->context(new Trackdata()), 'invalid', new DistanceUnitSystem(), false);
+        new SensorChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createRunScribe($this->context(new Trackdata()), 'invalid', new DistanceUnitSystem(), false);
     }
 
     public function testPerformanceConditionRetainsSignedValuesZeroAndMissingSamples(): void
@@ -123,7 +123,7 @@ final class SensorChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 1, 2, 3, 4],
             Trackdata::PERFORMANCE_CONDITION => [0, -6, 0, null, 12],
         ]);
-        $chart = new SensorChartFactory()->createPerformanceCondition($this->context($trackdata), new DistanceUnitSystem(), false);
+        $chart = new SensorChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createPerformanceCondition($this->context($trackdata), new DistanceUnitSystem(), false);
         $spec = $this->specification($chart);
 
         $this->assertSame('performancecondition_42', $chart->templateData()['css_id']);
@@ -142,7 +142,7 @@ final class SensorChartFactoryTest extends TestCase
             Trackdata::THB_0 => [1200, 1200, 0, null, 1600],
             Trackdata::THB_1 => [1300, 1300, 1400, 1500, 1600],
         ]);
-        $chart = new SensorChartFactory()->createMuscleOxygenation($this->context($trackdata), new DistanceUnitSystem(), true);
+        $chart = new SensorChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createMuscleOxygenation($this->context($trackdata), new DistanceUnitSystem(), true);
         $spec = $this->specification($chart);
 
         $this->assertSame('smo2andthb_42', $chart->templateData()['css_id']);
@@ -165,7 +165,7 @@ final class SensorChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 1, 2],
             Trackdata::THB_1 => [1000, 1250, 1500],
         ]);
-        $spec = $this->specification(new SensorChartFactory()->createMuscleOxygenation(
+        $spec = $this->specification(new SensorChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createMuscleOxygenation(
             $this->context($trackdata),
             new DistanceUnitSystem(),
             false
@@ -180,7 +180,7 @@ final class SensorChartFactoryTest extends TestCase
 
     public function testNoMeasurementsDoNotProduceCharts(): void
     {
-        $factory = new SensorChartFactory();
+        $factory = new SensorChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
         $context = $this->context(new Trackdata());
         $distanceUnit = new DistanceUnitSystem();
 

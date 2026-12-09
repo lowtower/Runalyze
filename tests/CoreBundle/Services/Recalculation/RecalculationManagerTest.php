@@ -34,7 +34,7 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new PreAuthenticatedToken($this->Account, 'bar'));
 
-        $this->ConfigurationManager = new ConfigurationManager($confRepository, $tokenStorage);
+        $this->ConfigurationManager = new ConfigurationManager($confRepository, $tokenStorage, new \Runalyze\Tests\Fake\FakeTranslator());
         $list = $this->ConfigurationManager->getList();
         $list->set('data.START_TIME', '0');
         $list->set('data.VO2MAX_FORM', '0');
@@ -104,6 +104,16 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $this->Manager->runScheduledTasks();
 
         $this->assertEquals('100000000', $this->ConfigurationManager->getList($this->Account)->get('data.START_TIME'));
+    }
+
+    public function testZeroTimestampDoesNotReplaceKnownStartTime(): void
+    {
+        $this->ConfigurationUpdater->updateStartTime($this->Account, 100000000);
+
+        $this->Manager->addStartTimeCheck($this->Account, 0, false);
+        $this->Manager->runScheduledTasks();
+
+        $this->assertSame(100000000, $this->ConfigurationManager->getList($this->Account)->getData()->getStartTime());
     }
 
     public function testThatNewStartTimeAboveCurrentValueDoesNotChangeAnything(): void

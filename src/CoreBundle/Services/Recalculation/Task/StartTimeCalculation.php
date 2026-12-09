@@ -41,11 +41,7 @@ class StartTimeCalculation implements RecalculationTaskInterface
             $this->NewStartTime = $this->TrainingRepository->getStartTime($this->Account);
         }
 
-        if ($this->NewStartTime === null) {
-            return;
-        }
-
-        $this->ConfigurationUpdater->updateStartTime($this->Account, $this->NewStartTime);
+        $this->ConfigurationUpdater->updateStartTime($this->Account, $this->NewStartTime ?? 0);
     }
 
     public function getOrder(): int

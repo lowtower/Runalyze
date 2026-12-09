@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Runalyze\Profile\Sport;
 
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @codeCoverageIgnore
  */
 class Running extends AbstractSport
 {
-    public function __construct()
-    {
+    public function __construct(
+        private readonly ?TranslatorInterface $translator = null
+    ) {
         parent::__construct(SportProfile::RUNNING);
     }
 
@@ -23,7 +26,7 @@ class Running extends AbstractSport
 
     public function getName(): string
     {
-        return __('Running');
+        return ($this->translator ?? TranslatorRegistry::translator())->trans('Running');
     }
 
     public function getCaloriesPerHour(): int

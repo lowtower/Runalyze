@@ -29,16 +29,16 @@
 
                         {% trans %}or{% endtrans %}
 
-                        {% set start_time = configVar('data.START_TIME') %}
+                        {% set start_time = config().getData().getStartTime() %}
                         <select id="trend_analysis_dateSelect" name="trend_analysis_dateSelect" data-runalyze-range-from="#trend_analysis_dateFrom" data-runalyze-range-to="#trend_analysis_dateTo">
                             <option disabled selected>{{ 'choose a specific period'|trans }}</option>
                             <option value="{{ date('-6months')|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'last 6 months'|trans }}</option>
                             <option value="{{ date('-12months')|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'last 12 months'|trans }}</option>
-                            {% if start_time < date('1. jan') %}
-                            {% for year in (date('now')|date('Y'))..(configVar('data.START_TIME')|date('Y')) %}
-                            <option value="{{ '01.01.' ~ year ~ '-31.12.' ~ year }}">{{ year }}</option>
-                            {% endfor %}
-                            <option value="{{ start_time|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'entire period'|trans }}</option>
+                            {% if start_time != 0 and start_time < date('now')|date('Y-01-01')|date('U') %}
+                                {% for year in (date('now')|date('Y'))..(start_time|date('Y')) %}
+                                    <option value="{{ '01.01.' ~ year ~ '-31.12.' ~ year }}">{{ year }}</option>
+                                {% endfor %}
+                                <option value="{{ start_time|date('d.m.Y') ~ '-' ~ date('now')|date('d.m.Y') }}">{{ 'entire period'|trans }}</option>
                             {% endif %}
                         </select>
                     </div>

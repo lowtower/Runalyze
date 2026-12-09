@@ -9,6 +9,7 @@ use Runalyze\Configuration;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Swimdata\Loop;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Collect data from trackdata
@@ -22,18 +23,23 @@ class DataCollectorWithSwimdata extends DataCollector
     /**
      * @throws InvalidArgumentException
      */
-    public function __construct(Trackdata $trackdata, string $key, Swimdata $swimdata)
-    {
+    public function __construct(
+        Trackdata $trackdata,
+        string $key,
+        Swimdata $swimdata,
+        TranslatorInterface $translator
+    ) {
+        $this->translator = $translator;
         if (! $swimdata->has($key)) {
             throw new InvalidArgumentException('Swimdata has no data for "' . $key . '".');
         }
 
         $this->Key = $key;
-        $this->Precision = Configuration::ActivityView()->plotPrecision();
+        $this->Precision = Configuration::ActivityView($this->translator)->plotPrecision();
         $this->KnowsDistance = $trackdata->has(Trackdata::DISTANCE);
 
         $this->init($trackdata);
-        $this->LoopSwimdata = new Loop($swimdata);
+        $this->LoopSwimdata = new Loop($swimdata, $this->translator);
         $this->collect();
     }
 

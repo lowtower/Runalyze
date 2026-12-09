@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkRouteNameEvaluationCommand;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContextAdapter;
@@ -16,6 +17,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
@@ -50,12 +53,7 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
             ->method('getRepository')
             ->willReturn($accountRepository);
 
-        return new ActivityBulkRouteNameEvaluationCommand(
-            $doctrine,
-            $osmOverpassUrl,
-            $trainingRepository ?? $this->trainingRepository,
-            $activityContextAdapterFactory ?? $this->activityContextAdapterFactory
-        );
+        return new ActivityBulkRouteNameEvaluationCommand($doctrine, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory, new FakeTranslator());
     }
 
     public function testCommandConfiguration(): void
@@ -374,7 +372,8 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
         $this->assertStringContainsString('Done.', $display);
     }
 
-    public function testExecuteSuccessfullyUpdatesRouteNameWhenNoneExistsYet(): void
+    #[\PHPUnit\Framework\Attributes\Group('default')]
+    public function testExecuteSuccessfullyUpdatesRouteNameWithoutRegistryWhenNoneExistsYet(): void
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')
@@ -420,19 +419,28 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
                 && $context->getRoute() === $route))
             ->willReturn($adapter);
 
-        $command = $this->createCommand(
-            trainingRepository: $trainingRepository,
-            activityContextAdapterFactory: $activityContextAdapterFactory
-        );
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
 
-        $tester = new CommandTester($command);
-        $exitCode = $tester->execute([
-            'username' => 'runner',
-            'id' => '123',
-        ]);
+        try {
+            $command = $this->createCommand(
+                trainingRepository: $trainingRepository,
+                activityContextAdapterFactory: $activityContextAdapterFactory
+            );
 
-        $this->assertSame(0, $exitCode);
-        $this->assertStringContainsString('successfully updated id=123 / Morning Run / Nice Loop Trail', $tester->getDisplay());
+            $tester = new CommandTester($command);
+            $exitCode = $tester->execute([
+                'username' => 'runner',
+                'id' => '123',
+            ]);
+
+            $this->assertSame(0, $exitCode);
+            $this->assertStringContainsString('successfully updated id=123 / Morning Run / Nice Loop Trail', $tester->getDisplay());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testExecuteSkipsWhenGuessRouteDetailsFindsNothing(): void

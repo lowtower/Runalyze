@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Activity creation mode
  * @author Hannes Christiansen
@@ -26,15 +29,19 @@ class ActivityCreationMode extends \Runalyze\Parameter\Select
      */
     public const string FORM = 'form';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct()
-    {
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(self::UPLOAD, [
             'options' => [
-                self::UPLOAD => __('Upload form'),
-                self::FORM => __('Standard form'),
+                self::UPLOAD => $this->translator->trans('Upload form'),
+                self::FORM => $this->translator->trans('Standard form'),
             ],
         ]);
     }

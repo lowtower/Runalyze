@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
+use Frontend;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/my/tools/backup-import')]
 class JsonImportToolController extends AbstractController
@@ -27,7 +29,8 @@ class JsonImportToolController extends AbstractController
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
-        private readonly RequestStack $requestStack
+        private readonly RequestStack $requestStack,
+        private readonly TranslatorInterface $translator
     ) {}
 
     protected function getImportFilePath(): string
@@ -171,7 +174,7 @@ class JsonImportToolController extends AbstractController
             return $this->redirectToRoute('tools-backup-json');
         }
 
-        new \Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $filePath = $this->getImportFilePath();
 
@@ -179,7 +182,8 @@ class JsonImportToolController extends AbstractController
             $filePath . $filename,
             \DB::getInstance(),
             $account->getId(),
-            $this->parameterBag->get('app.database_prefix')
+            $this->parameterBag->get('app.database_prefix'),
+            $this->translator
         );
 
         if ($request->request->get('delete_trainings')) {

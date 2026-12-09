@@ -12,13 +12,25 @@
  */
 
 use Runalyze\Model\Swimdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SectionSwimLane extends TrainingViewSectionTabbedPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setHeaderAndRows()
     {
-        $this->appendRowTabbedPlot(new SectionSwimLaneRow($this->Context));
-        $this->Header = __('Lanes');
+        $this->appendRowTabbedPlot(new SectionSwimLaneRow($this->Context, $this->translator));
+        $this->Header = $this->translator->trans('Lanes');
     }
 
     /**

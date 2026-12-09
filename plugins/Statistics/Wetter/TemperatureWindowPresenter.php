@@ -12,13 +12,15 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
 use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TemperatureWindowPresenter
 {
     public function __construct(
         private StatisticsFilterFactory $filterFactory,
         private TrainingRepository $trainingRepository,
-        private ConfigurationManager $configurationManager
+        private ConfigurationManager $configurationManager,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -52,7 +54,7 @@ final readonly class TemperatureWindowPresenter
                 'timeZone' => 'UTC',
             ],
         ], $points === [] ? [] : [[
-            'name' => __('Temperatures') . ' ' . $year,
+            'name' => $this->translator->trans('Temperatures') . ' ' . $year,
             'data' => $points,
             'showPoints' => true,
         ]]);
@@ -75,7 +77,7 @@ final readonly class TemperatureWindowPresenter
     {
         $labels = [];
         for ($i = 0; $i < 12; ++$i) {
-            $labels[] = Time::month((string) ($i + 1), true);
+            $labels[] = Time::month($this->translator, (string) ($i + 1), true);
         }
 
         $months = [];

@@ -19,15 +19,14 @@ use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\DefaultConfiguration;
 use Runalyze\Dataset\Keys;
-use Runalyze\Language;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -47,7 +46,7 @@ class SettingsController extends AbstractController
         private ParameterBagInterface $parameterBag,
         private UserPasswordHasherInterface $passwordHasher,
         private AutomaticReloadFlagSetter $automaticReloadFlagSetter,
-        private RequestStack $requestStack,
+        private readonly UserLocaleSynchronizer $localeSynchronizer,
         private AccountMailer $accountMailer,
         private ConfigurationManager $configurationManager,
         private ConfigurationUpdater $configurationUpdater
@@ -149,9 +148,7 @@ class SettingsController extends AbstractController
             }
 
             if (isset($formdata['language'])) {
-                $this->requestStack->getSession()
-                    ->set('_locale', $formdata['language']);
-                Language::setLanguage($formdata['language']);
+                $this->localeSynchronizer->apply($request, $account->getLanguage());
 
                 if ($account->getLanguage() !== $currentLanguage) {
                     $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_PAGE);
@@ -286,7 +283,7 @@ class SettingsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $dataset = $this->getDatasetRepository()
             ->findAllFor($account);
@@ -312,9 +309,9 @@ class SettingsController extends AbstractController
             'form' => $form->createView(),
             'datasetKeys' => new Keys(),
             'missingKeys' => $missingKeyObjects,
-            'defaultConfiguration' => new DefaultConfiguration()->data(),
+            'defaultConfiguration' => new DefaultConfiguration($this->translator)->data(),
             'numberOfExistingKeys' => $numberOfExistingKeys,
-            'context' => new Context($this->getExampleTraining($account), $account->getId()),
+            'context' => new Context($this->getExampleTraining($account), $account->getId(), translator: $this->translator),
         ]);
     }
 
@@ -330,7 +327,7 @@ class SettingsController extends AbstractController
             'id' => 0,
             'sportid' => $configuration->getGeneral()
                 ->getRunningSport(),
-            'typeid' => __('race'),
+            'typeid' => $this->translator->trans('race'),
             'time' => time(),
             'created' => time(),
             'edited' => time(),
@@ -371,9 +368,9 @@ class SettingsController extends AbstractController
             'humidity' => 63,
             'weatherid' => 5,
             'splits' => '5|26:51-5|24:36',
-            'comment' => str_replace(' ', '&nbsp;', __('Test activity')),
+            'comment' => str_replace(' ', '&nbsp;', $this->translator->trans('Test activity')),
             'partner' => 'Peter',
-            'notes' => str_replace(' ', '&nbsp;', __('Great run!')),
+            'notes' => str_replace(' ', '&nbsp;', $this->translator->trans('Great run!')),
             'accountid' => $account->getId(),
             'creator' => '',
             'creator_details' => '',

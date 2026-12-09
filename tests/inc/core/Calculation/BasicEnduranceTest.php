@@ -6,6 +6,7 @@ namespace Runalyze\Calculation;
 
 use DB;
 use Runalyze\Configuration;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
@@ -16,7 +17,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new BasicEndurance();
+        $this->object = new BasicEndurance(new FakeTranslator());
         DB::getInstance()->exec('DELETE FROM `runalyze_training`');
     }
 
@@ -104,9 +105,9 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         $this->object->setPercentageForLongjogs(0.33);
         $this->object->setPercentageForWeekKilometer(0.67);
 
-        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General()->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - DAY_IN_S, 15, 2]);
-        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General()->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - 3 * DAY_IN_S, 15, 2]);
-        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General()->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - 8 * DAY_IN_S, 42, 2]);
+        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General(new FakeTranslator())->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - DAY_IN_S, 15, 2]);
+        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General(new FakeTranslator())->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - 3 * DAY_IN_S, 15, 2]);
+        DB::getInstance()->insert('training', ['sportid', 'time', 'distance', 's'], [Configuration::General(new FakeTranslator())->runningSport(), LocalTime::fromServerTime(time())->getTimestamp() - 8 * DAY_IN_S, 42, 2]);
 
         $Results = $this->object->asArray();
         $this->assertEquals(30, $Results['weekkm-result']);
@@ -123,7 +124,6 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         $this->object->setDaysToRecognizeForLongjogs(14);
         $this->assertSame(240, $this->object->value());
 
-        // Attention: depens on START_TIME
         $this->object->setMinimalDaysToRecognizeForWeekKilometer(70);
         $this->object->setDaysToRecognizeForWeekKilometer(70);
         $this->object->setPercentageForLongjogs(0.01);
@@ -141,7 +141,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         DB::getInstance()->insert(
             'training',
             ['sportid', 'time', 'distance', 's'],
-            [Configuration::General()->runningSport(), time() - DAY_IN_S, 50, 2]
+            [Configuration::General(new FakeTranslator())->runningSport(), time() - DAY_IN_S, 50, 2]
         );
 
         $this->assertGreaterThan(100, $this->object->value());
@@ -225,42 +225,66 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         $this->assertGreaterThan(0, $result['sum']);
     }
 
-    /**
-     * Regression test for a bug: dataFor() used to sum week-km using the
-     * raw $this->DAYS_FOR_WEEK_KM property directly, while asArray() always
-     * divides by the clamped getDaysForWeekKm() (which is bounded between
-     * DAYS_FOR_WEEK_KM_MIN and DAYS_FOR_WEEK_KM based on account age via
-     * Time::diffInDays(START_TIME)). This mismatch between the summation
-     * window and the divisor could distort the resulting percentage for
-     * accounts whose age causes the getter to clamp.
-     *
-     * The minimum is deliberately set to an unrealistically large value
-     * (100000 days, ~273 years) so that no real account age can exceed it.
-     * This forces getDaysForWeekKm() to clamp to that minimum regardless
-     * of the actual value of START_TIME in this test environment, making
-     * the test deterministic without needing to control START_TIME itself.
-     *
-     * The raw (unclamped) property is set even higher (200000 days), which
-     * is exactly the value the pre-fix dataFor() used directly. An activity
-     * placed between the two (150000 days old) must be excluded by the
-     * fixed, clamped window, whereas the old, buggy implementation would
-     * have included it.
-     */
     public function testDataForUsesClampedWeekKmWindowConsistentWithAsArray(): void
     {
-        $this->object->setDaysToRecognizeForWeekKilometer(200000);
-        $this->object->setMinimalDaysToRecognizeForWeekKilometer(100000);
-
         $timestamp = time();
+        $this->object->setStartTime($timestamp - 90 * DAY_IN_S);
+        $this->object->setDaysToRecognizeForWeekKilometer(182);
+        $this->object->setMinimalDaysToRecognizeForWeekKilometer(70);
 
         $result = $this->object->dataFor([
             [
-                'time' => $timestamp - 150000 * DAY_IN_S,
+                'time' => $timestamp - 100 * DAY_IN_S,
                 'distance' => 10,
+            ],
+            [
+                'time' => $timestamp - 80 * DAY_IN_S,
+                'distance' => 20,
             ],
         ], $timestamp);
 
-        $this->assertEquals(0, $result['km']);
+        $this->assertSame(20, $result['km']);
+        $this->assertEqualsWithDelta(90.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
+
+        $shape = $this->object->asArray($timestamp, $result);
+        $this->assertEqualsWithDelta(20 * 7 / 90 / $this->object->getTargetWeekKm(), $shape['weekkm-percentage'], PHP_FLOAT_EPSILON);
+    }
+
+    public function testWeekKmWindowUsesMinimumForMissingOrRecentStartTime(): void
+    {
+        $this->object->setStartTime(0);
+        $this->assertEqualsWithDelta(70.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
+
+        $this->object->setStartTime(time() - 10 * DAY_IN_S);
+        $this->assertEqualsWithDelta(70.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testWeekKmWindowUsesMaximumForLongActivityHistory(): void
+    {
+        $this->object->setStartTime(time() - 365 * DAY_IN_S);
+        $this->assertEqualsWithDelta(182.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testReadSettingsRefreshesStartTimeFromConfiguration(): void
+    {
+        $data = Configuration::Data(new FakeTranslator());
+        $previousStartTime = $data->startTime();
+
+        try {
+            $data->updateStartTime(time() - 90 * DAY_IN_S);
+            $this->object->readSettingsFromConfiguration();
+            $this->object->setDaysToRecognizeForWeekKilometer(182);
+            $this->object->setMinimalDaysToRecognizeForWeekKilometer(70);
+            $this->assertEqualsWithDelta(90.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
+
+            $data->updateStartTime(0);
+            $this->object->readSettingsFromConfiguration();
+            $this->object->setDaysToRecognizeForWeekKilometer(182);
+            $this->object->setMinimalDaysToRecognizeForWeekKilometer(70);
+            $this->assertEqualsWithDelta(70.0, $this->object->getDaysForWeekKm(), PHP_FLOAT_EPSILON);
+        } finally {
+            $data->updateStartTime($previousStartTime);
+        }
     }
 
     public function testAsArrayUsesProvidedData(): void
@@ -329,13 +353,13 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(
             123,
-            BasicEndurance::getConst()
+            BasicEndurance::getConst(new FakeTranslator())
         );
     }
 
     public function testGetConstUsesConfigurationValue(): void
     {
-        Configuration::Data()->updateBasicEndurance(77);
+        Configuration::Data(new FakeTranslator())->updateBasicEndurance(77);
 
         $reflection = new \ReflectionProperty(
             BasicEndurance::class,
@@ -345,13 +369,13 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(
             77,
-            BasicEndurance::getConst()
+            BasicEndurance::getConst(new FakeTranslator())
         );
     }
 
     public function testGetConstTriggersRecalculation(): void
     {
-        Configuration::Data()->updateBasicEndurance(0);
+        Configuration::Data(new FakeTranslator())->updateBasicEndurance(0);
 
         $reflection = new \ReflectionProperty(
             BasicEndurance::class,
@@ -359,7 +383,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         );
         $reflection->setValue(null, false);
 
-        $value = BasicEndurance::getConst();
+        $value = BasicEndurance::getConst(new FakeTranslator());
 
         $this->assertNotFalse($value);
     }
@@ -372,7 +396,7 @@ final class BasicEnduranceTest extends \PHPUnit\Framework\TestCase
         );
         $reflection->setValue(null, false);
 
-        BasicEndurance::recalculateValue();
+        BasicEndurance::recalculateValue(new FakeTranslator());
 
         $this->assertNotFalse(
             $reflection->getValue()

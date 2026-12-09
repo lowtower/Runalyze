@@ -18,7 +18,7 @@ final class EnergyTest extends \PHPUnit\Framework\TestCase
 
     public function testConstructorFallsBackToConfiguredUnitWhenNoneGiven(): void
     {
-        Configuration::General()->energyUnit()->set(EnergyUnit::KCAL);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->energyUnit()->set(EnergyUnit::KCAL);
 
         $this->assertSame(EnergyUnit::KCAL, new Energy(100)->unit());
     }
@@ -49,7 +49,7 @@ final class EnergyTest extends \PHPUnit\Framework\TestCase
 
     public function testStaticMethod(): void
     {
-        Configuration::General()->energyUnit()->set(EnergyUnit::KCAL);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->energyUnit()->set(EnergyUnit::KCAL);
 
         $this->assertEquals('123', Energy::format(123, false));
     }

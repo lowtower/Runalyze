@@ -13,6 +13,8 @@ use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Object of laps
@@ -22,6 +24,14 @@ use Runalyze\Model\Trackdata;
  */
 class Laps
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
     /**
      * @var \Runalyze\Data\Laps\Lap[]
      */
@@ -36,7 +46,7 @@ class Laps
 
     public function calculateFrom(array $distances, Trackdata\Entity $trackdata, ?Route\Entity $route = null): void
     {
-        $Calculator = new Calculator($this);
+        $Calculator = new Calculator($this, $this->translator);
         $Calculator->calculateAdditionalValues($this->CalculateAdditionalValues);
         $Calculator->setDistances($distances);
         $Calculator->calculateFrom($trackdata, $route);
@@ -44,7 +54,7 @@ class Laps
 
     public function calculateFromTimes(array $times, Trackdata\Entity $trackdata, ?Route\Entity $route = null, ?Swimdata\Entity $swimdata = null): void
     {
-        $Calculator = new Calculator($this);
+        $Calculator = new Calculator($this, $this->translator);
         $Calculator->calculateAdditionalValues($this->CalculateAdditionalValues);
         $Calculator->setTimes($times);
         $Calculator->calculateFrom($trackdata, $route, ($swimdata != null && $swimdata->num() > 0 ? $swimdata : null));
@@ -52,7 +62,7 @@ class Laps
 
     public function readFrom(Splits\Entity $splits): void
     {
-        $SplitsReader = new SplitsReader($this);
+        $SplitsReader = new SplitsReader($this, $this->translator);
         $SplitsReader->readFrom($splits);
     }
 

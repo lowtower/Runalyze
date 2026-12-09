@@ -9,6 +9,8 @@ namespace Runalyze\Model\Trackdata;
 
 use Runalyze\Configuration;
 use Runalyze\Model\Loopable;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Loop through trackdata object
@@ -21,8 +23,10 @@ class Loop extends \Runalyze\Model\Loop
     #[\Override]
     protected ?Loopable $Object = null;
 
-    public function __construct(?Entity $object)
-    {
+    public function __construct(
+        ?Entity $object,
+        private readonly ?TranslatorInterface $translator = null
+    ) {
         parent::__construct($object);
     }
 
@@ -47,7 +51,7 @@ class Loop extends \Runalyze\Model\Loop
      */
     public function nextDistance(): bool
     {
-        if (Configuration::General()->distanceUnitSystem()->isImperial()) {
+        if (Configuration::General($this->translator ?? TranslatorRegistry::translator())->distanceUnitSystem()->isImperial()) {
             return $this->nextMile();
         }
 
@@ -181,7 +185,7 @@ class Loop extends \Runalyze\Model\Loop
 
     protected function createNewObject(array $data): \Runalyze\Model\Trackdata\Entity
     {
-        return new Entity($data);
+        return new Entity($data, $this->translator);
     }
 
     /**

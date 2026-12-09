@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
+use InvalidArgumentException;
+use PDO;
+use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Configuration;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
@@ -182,9 +191,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAnovaActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/anova');
+        $crawler = $client->request('GET', '/my/tools/anova');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(2, $crawler->filter('#anova_dateSelect option[value]'));
     }
 
     public function testAnovaActionReturnsResultsForValidSubmission(): void
@@ -257,9 +267,42 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTrendAnalysisActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/trend-analysis');
+        $crawler = $client->request('GET', '/my/tools/trend-analysis');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(2, $crawler->filter('#trend_analysis_dateSelect option[value]'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function periodSelectors(): iterable
+    {
+        yield 'ANOVA' => ['anova', 'anova_dateSelect'];
+        yield 'trend analysis' => ['trend-analysis', 'trend_analysis_dateSelect'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('periodSelectors')]
+    public function testPeriodSelectorOffersYearsAndEntirePeriodForActivityHistory(string $route, string $selector): void
+    {
+        $year = (int) date('Y') - 2;
+        $activity = $this->getActivityForDefaultAccount(mktime(12, 0, 0, 6, 15, $year));
+        $this->getEntityManager()->persist($activity);
+        $this->getEntityManager()->flush();
+        self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/tools/' . $route);
+
+        $this->assertStatusCode(200, $client);
+        $options = $crawler->filter('#' . $selector . ' option[value]')->extract(['value']);
+        $this->assertCount(6, $options);
+        $this->assertSame([
+            '01.01.' . ($year + 2) . '-31.12.' . ($year + 2),
+            '01.01.' . ($year + 1) . '-31.12.' . ($year + 1),
+            '01.01.' . $year . '-31.12.' . $year,
+            '15.06.' . $year . '-' . date('d.m.Y'),
+        ], array_slice($options, 2));
     }
 
     public function testTrendAnalysisActionReturnsResultsForValidSubmission(): void
@@ -535,6 +578,61 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $fragment->filter('form[data-runalyze-database-cleanup]'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+    public function testCleanupRecalculatesStartTimeForAuthenticatedAccount(): void
+    {
+        $otherAccount = $this->getEmptyAccount();
+        $updater = self::getContainer()->get(ConfigurationUpdater::class);
+        $updater->updateStartTime($this->Account, 987654321);
+        $updater->updateStartTime($otherAccount, 111111111);
+
+        $em = $this->getEntityManager();
+        $em->persist($this->getActivityForDefaultAccount(123456789));
+        $em->persist($this->getActivityForDefaultAccount(234567890));
+        $em->persist($this->getActivityForDefaultAccount()->setTime(0));
+        $em->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/tools/cleanup');
+        $token = $crawler->filter('input[name="database_cleanup[_token]"]')->attr('value');
+
+        $crawler = $client->request('POST', '/my/tools/cleanup', [
+            'database_cleanup' => [
+                '_token' => $token,
+                'mode' => 'general',
+                'internals' => '1',
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $crawler->filter('#cleanup-job-result p.okay'));
+        $this->assertSame(123456789, Configuration::Data(new FakeTranslator())->startTime());
+
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+
+        $repository = $em->getRepository(Conf::class);
+        $this->assertSame('123456789', $repository->findForAccountAndKey($this->Account, 'START_TIME')?->getValue());
+        $this->assertSame('111111111', $repository->findForAccountAndKey($otherAccount, 'START_TIME')?->getValue());
+    }
+
+    public function testCleanupJobRejectsAccountWithoutId(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Cannot run database cleanup for an account without an ID.');
+
+        new JobGeneral(
+            [],
+            $this->createStub(PDO::class),
+            new Account(),
+            'runalyze_',
+            1,
+            new FakeTranslator(),
+            $this->createStub(RecalculationManager::class),
+            $this->createStub(ConfigurationManager::class)
+        );
     }
 
     /**

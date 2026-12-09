@@ -22,7 +22,7 @@ final class MonthlySumChartData extends SumChartData
 
     protected function getTitle(): string
     {
-        return __('Monthly chart:');
+        return $this->translator->trans('Monthly chart:');
     }
 
     /**
@@ -35,7 +35,7 @@ final class MonthlySumChartData extends SumChartData
         $i = 0;
 
         for ($m = $this->timerStart; $m <= $this->timerEnd; $m++) {
-            $months[] = [$i, Time::month((string) ($m + $add), true)];
+            $months[] = [$i, Time::month($this->translator, (string) ($m + $add), true)];
             $i++;
         }
 

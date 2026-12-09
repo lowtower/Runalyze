@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Translation\LegacyTranslationScope;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -19,31 +20,6 @@ final class HelperDatabaseTest extends DatabaseTestCase
         $reflectionMethod = new ReflectionMethod(Helper::class, $method);
 
         return $reflectionMethod->invoke(null);
-    }
-
-    public function testCalculateStartTimeReturnsZeroWhenAccountHasNoTrainings(): void
-    {
-        $this->assertSame(0, $this->invokePrivateCalculationMethod('calculateStartTime'));
-    }
-
-    public function testCalculateStartTimeReturnsEarliestTrainingTimeForAccount(): void
-    {
-        $accountId = SessionAccountHandler::getId();
-
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'training` (`sportid`, `time`, `s`, `accountid`) VALUES (1, 2000000000, 3600, ' . $accountId . ')');
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'training` (`sportid`, `time`, `s`, `accountid`) VALUES (1, 1000000000, 3600, ' . $accountId . ')');
-
-        $this->assertSame(1000000000, $this->invokePrivateCalculationMethod('calculateStartTime'));
-    }
-
-    public function testCalculateStartTimeIgnoresATrainingWithTimeZeroWhenALaterTrainingExists(): void
-    {
-        $accountId = SessionAccountHandler::getId();
-
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'training` (`sportid`, `time`, `s`, `accountid`) VALUES (1, 0, 3600, ' . $accountId . ')');
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'training` (`sportid`, `time`, `s`, `accountid`) VALUES (1, 1500000000, 3600, ' . $accountId . ')');
-
-        $this->assertSame(1500000000, $this->invokePrivateCalculationMethod('calculateStartTime'));
     }
 
     public function testCalculateHFmaxReturnsTwoHundredWhenAccountHasNoUserData(): void
@@ -69,7 +45,7 @@ final class HelperDatabaseTest extends DatabaseTestCase
         $insert->execute([183, 47, $sharedAccountId]);
 
         $request = SymfonyRequest::create('/athlete/shared');
-        $sharedAthleteRequest = new SharedAthleteRequest(new RequestStack([$request]));
+        $sharedAthleteRequest = new SharedAthleteRequest(new RequestStack([$request]), new LegacyTranslationScope());
         $sharedAthleteRequest->render($request, $sharedAccountId, function (): void {
             $this->assertSame(183, $this->invokePrivateCalculationMethod('calculateHFmax'));
             $this->assertSame(47, $this->invokePrivateCalculationMethod('calculateHFrest'));

@@ -13,30 +13,14 @@ final class DataTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->resetConfigurationSingleton();
+        Configuration::reset();
 
-        $this->object = new Data();
+        $this->object = new Data(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     protected function tearDown(): void
     {
-        $this->resetConfigurationSingleton();
-    }
-
-    /**
-     * Configuration is a static service locator/singleton (Categories cache,
-     * AccountID, ValuesFromDB). Since phpunit.dist.xml runs with
-     * processIsolation="false", all tests share the same PHP process, so its
-     * static state could otherwise leak between test files/methods. This
-     * resets it to a clean, DB-free state (both AccountID and ValuesFromDB
-     * stay null, so Configuration::get() never triggers Category::setUserID()'s
-     * DB-loading branch).
-     */
-    private function resetConfigurationSingleton(): void
-    {
-        new \ReflectionProperty(Configuration::class, 'Categories')->setValue(null, []);
-        new \ReflectionProperty(Configuration::class, 'AccountID')->setValue(null, null);
-        new \ReflectionProperty(Configuration::class, 'ValuesFromDB')->setValue(null, null);
+        Configuration::reset();
     }
 
     public function testStartTimeDefaultsToZero(): void
@@ -99,18 +83,18 @@ final class DataTest extends \PHPUnit\Framework\TestCase
     {
         $this->object->updateVO2maxShape(48.0);
 
-        $this->assertFalse(Configuration::VO2max()->useManualValue());
+        $this->assertFalse(Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->useManualValue());
         $this->assertEqualsWithDelta(48.0, $this->object->vo2max(), PHP_FLOAT_EPSILON);
     }
 
     public function testVo2maxReturnsManualValueFromVO2maxCategoryWhenConfigured(): void
     {
         $this->object->updateVO2maxShape(48.0);
-        Configuration::VO2max()->setValues([
+        Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->setValues([
             'VO2MAX_MANUAL_VALUE' => '55.5',
         ]);
 
-        $this->assertTrue(Configuration::VO2max()->useManualValue());
+        $this->assertTrue(Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->useManualValue());
         $this->assertEqualsWithDelta(55.5, $this->object->vo2max(), PHP_FLOAT_EPSILON);
     }
 
@@ -130,18 +114,18 @@ final class DataTest extends \PHPUnit\Framework\TestCase
     {
         $this->object->updateVO2maxCorrector(0.92);
 
-        $this->assertFalse(Configuration::VO2max()->useManualFactor());
+        $this->assertFalse(Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->useManualFactor());
         $this->assertEqualsWithDelta(0.92, $this->object->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
     }
 
     public function testVo2maxCorrectionFactorReturnsManualFactorFromVO2maxCategoryWhenConfigured(): void
     {
         $this->object->updateVO2maxCorrector(0.92);
-        Configuration::VO2max()->setValues([
+        Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->setValues([
             'VO2MAX_MANUAL_CORRECTOR' => '1.5',
         ]);
 
-        $this->assertTrue(Configuration::VO2max()->useManualFactor());
+        $this->assertTrue(Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->useManualFactor());
         $this->assertEqualsWithDelta(1.5, $this->object->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
     }
 

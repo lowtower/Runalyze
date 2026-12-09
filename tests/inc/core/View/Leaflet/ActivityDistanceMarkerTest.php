@@ -25,8 +25,8 @@ final class ActivityDistanceMarkerTest extends TestCase
             Entity::TIME => [0, 300, 300],
             Entity::DISTANCE => [0, $step, 2 * $step],
         ]);
-        $distanceUnitSystem = Configuration::General()->distanceUnitSystem();
-        $precision = Configuration::ActivityView()->routePrecision();
+        $distanceUnitSystem = Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->distanceUnitSystem();
+        $precision = Configuration::ActivityView(new \Runalyze\Tests\Fake\FakeTranslator())->routePrecision();
         $previousSystem = $distanceUnitSystem->valueAsString();
         $previousPrecision = $precision->valueAsString();
 

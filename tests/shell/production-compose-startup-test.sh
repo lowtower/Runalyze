@@ -143,7 +143,11 @@ $hasher = new Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher(
         Runalyze\Bundle\CoreBundle\Entity\Account::class => ['algorithm' => 'auto'],
     ])
 );
-$registration = new Runalyze\Bundle\CoreBundle\Component\Account\Registration($manager, $hasher);
+$registration = new Runalyze\Bundle\CoreBundle\Component\Account\Registration(
+    $manager,
+    $hasher,
+    $kernel->getContainer()->get('translator.default')
+);
 $registration->setAccount($account);
 $registration->setPassword('fixture-login-password');
 $registration->registerAccount();

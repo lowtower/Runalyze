@@ -30,6 +30,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Sport>
@@ -40,7 +41,8 @@ class SportType extends AbstractType
         protected TypeRepository $TypeRepository,
         protected SportRepository $SportRepository,
         protected EquipmentTypeRepository $EquipmentTypeRepository,
-        protected TokenStorageInterface $TokenStorageInterface
+        protected TokenStorageInterface $TokenStorageInterface,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -129,12 +131,12 @@ class SportType extends AbstractType
                 'label' => 'Speed unit',
             ])
             ->add('short', ChoiceType::class, [
-                'choices' => DataBrowserRowProfile::getChoicesWithoutParent(),
+                'choices' => DataBrowserRowProfile::getChoicesWithoutParent($this->translator),
                 'choice_translation_domain' => false,
                 'label' => 'Calendar view',
             ])
             ->add('isMain', ChoiceType::class, [
-                'choices' => SportRelevanceProfile::getChoices(),
+                'choices' => SportRelevanceProfile::getChoices($this->translator),
                 'choice_translation_domain' => false,
                 'label' => 'Sport relevance',
             ])

@@ -8,12 +8,18 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TemperatureChartFactory
 {
+    private TrackChartData $trackData;
+
     public function __construct(
-        private TrackChartData $trackData = new TrackChartData()
-    ) {}
+        private TranslatorInterface $translator,
+        ?TrackChartData $trackData = null
+    ) {
+        $this->trackData = $trackData ?? new TrackChartData($translator);
+    }
 
     public function create(
         ?int $activityId,
@@ -60,7 +66,7 @@ final readonly class TemperatureChartFactory
                 'decimals' => 1,
             ],
         ]], [[
-            'name' => __('Temperature'),
+            'name' => $this->translator->trans('Temperature'),
             'color' => 'rgb(100,0,200)',
             'smooth' => $smooth,
             'data' => $points,
@@ -72,7 +78,7 @@ final readonly class TemperatureChartFactory
             'annotations' => [[
                 'x' => $points[0][0],
                 'y' => $average,
-                'text' => __('avg:') . ' ' . $average . ' ' . $unit,
+                'text' => $this->translator->trans('avg:') . ' ' . $average . ' ' . $unit,
             ]],
         ]], showLegend: false, selection: true, route: $route));
     }

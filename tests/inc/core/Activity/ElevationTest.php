@@ -19,7 +19,7 @@ final class ElevationTest extends \PHPUnit\Framework\TestCase
 
     public function testConstructorFallsBackToConfiguredUnitSystemWhenNoneGiven(): void
     {
-        Configuration::General()->distanceUnitSystem()->set(DistanceUnitSystem::METRIC);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->distanceUnitSystem()->set(DistanceUnitSystem::METRIC);
 
         $this->assertSame(DistanceUnitSystem::METER, new Elevation(100)->unit());
     }
@@ -50,7 +50,7 @@ final class ElevationTest extends \PHPUnit\Framework\TestCase
 
     public function testStaticMethod(): void
     {
-        Configuration::General()->distanceUnitSystem()->set(DistanceUnitSystem::METRIC);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->distanceUnitSystem()->set(DistanceUnitSystem::METRIC);
 
         $this->assertEquals('123', Elevation::format(123, false));
     }

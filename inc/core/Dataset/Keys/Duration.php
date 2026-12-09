@@ -50,7 +50,7 @@ class Duration extends AbstractKey
      */
     public function label(): string
     {
-        return __('Duration');
+        return $this->translator->trans('Duration');
     }
 
     /**

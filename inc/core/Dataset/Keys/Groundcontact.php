@@ -41,7 +41,7 @@ class Groundcontact extends AbstractKey
      */
     public function label(): string
     {
-        return __('Ground contact time');
+        return $this->translator->trans('Ground contact time');
     }
 
     /**
@@ -49,7 +49,7 @@ class Groundcontact extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Groundcontact');
+        return $this->translator->trans('Groundcontact');
     }
 
     /**

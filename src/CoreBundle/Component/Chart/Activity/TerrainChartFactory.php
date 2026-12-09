@@ -11,12 +11,18 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TerrainChartFactory
 {
+    private TrackChartData $trackData;
+
     public function __construct(
-        private TrackChartData $trackData = new TrackChartData()
-    ) {}
+        private TranslatorInterface $translator,
+        ?TrackChartData $trackData = null
+    ) {
+        $this->trackData = $trackData ?? new TrackChartData($translator);
+    }
 
     public function create(Context $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
     {
@@ -82,7 +88,7 @@ final readonly class TerrainChartFactory
             if ($original !== null) {
                 $series[] = [
                     ...$original['series'],
-                    'name' => __('Original data'),
+                    'name' => $this->translator->trans('Original data'),
                     'color' => '#ccc',
                     'fillOpacity' => 0.0,
                 ];
@@ -90,13 +96,13 @@ final readonly class TerrainChartFactory
         }
 
         foreach ([
-            ElevationMethod::THRESHOLD => [__('Threshold'), '#008'],
-            ElevationMethod::DOUGLAS_PEUCKER => [__('Douglas-Peucker'), '#800'],
+            ElevationMethod::THRESHOLD => [$this->translator->trans('Threshold'), '#008'],
+            ElevationMethod::DOUGLAS_PEUCKER => [$this->translator->trans('Douglas-Peucker'), '#800'],
         ] as $method => [$name, $color]) {
-            $parameter = new ElevationMethod();
+            $parameter = new ElevationMethod($this->translator);
             $parameter->set($method);
 
-            $calculator = new Calculator($route->elevations(), $parameter, $threshold);
+            $calculator = new Calculator($route->elevations(), $parameter, $threshold, $this->translator);
             $calculator->calculate();
             $strategy = $calculator->strategy();
             $smoothed = $strategy->smoothedData();
@@ -184,7 +190,7 @@ final readonly class TerrainChartFactory
                 ],
             ],
             'series' => [
-                'name' => __('Elevation'),
+                'name' => $this->translator->trans('Elevation'),
                 'color' => 'rgb(227,217,187)',
                 'fillOpacity' => 0.7,
                 'smooth' => $smooth,
@@ -213,7 +219,7 @@ final readonly class TerrainChartFactory
                 ],
             ],
             'series' => [
-                'name' => __('Gradient'),
+                'name' => $this->translator->trans('Gradient'),
                 'color' => 'rgb(127,127,127)',
                 'smooth' => $smooth,
                 'data' => $this->trackData->points($collector),

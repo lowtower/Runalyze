@@ -7,7 +7,9 @@
 
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\HeartRate;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display pauses
@@ -17,9 +19,14 @@ use Runalyze\View\Activity\Context;
  */
 class TablePauses
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected Context $context
-    ) {}
+        protected Context $context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * Data for the twig template `activity/training_view/table.html.twig`
@@ -31,7 +38,7 @@ class TablePauses
         $pauses = $this->context->trackdata()->pauses();
         $fullTime = $this->context->Activity()->elapsedTime();
 
-        $hr = new HeartRate(0, \Runalyze\Context::Athlete());
+        $hr = new HeartRate(0, \Runalyze\Context::Athlete($this->translator), $this->translator);
         $allPause = 0;
         $rows = [];
 
@@ -95,11 +102,11 @@ class TablePauses
     {
         return [
             $this->cell('#'),
-            $this->cell(__('Time')),
-            $this->cell(__('Duration')),
-            $this->cell(__('Heart rate') . ' (' . __('Start') . ')'),
-            $this->cell(__('Difference')),
-            $this->cell(__('Heart rate') . ' (' . __('End') . ')', 'padding-right: 20px;'),
+            $this->cell($this->translator->trans('Time')),
+            $this->cell($this->translator->trans('Duration')),
+            $this->cell($this->translator->trans('Heart rate') . ' (' . $this->translator->trans('Start') . ')'),
+            $this->cell($this->translator->trans('Difference')),
+            $this->cell($this->translator->trans('Heart rate') . ' (' . $this->translator->trans('End') . ')', 'padding-right: 20px;'),
         ];
     }
 

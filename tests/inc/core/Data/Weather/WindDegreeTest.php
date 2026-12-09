@@ -30,4 +30,21 @@ final class WindDegreeTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(180, $Degrees->set(180)->value());
         $this->assertEquals('180', $Degrees->string(false));
     }
+
+    public function testNonNumericValueOnSet(): void
+    {
+        $Degrees = new WindDegree(120);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        // @phpstan-ignore argument.type (Intentionally invalid wind direction to verify runtime validation.)
+        $Degrees->set('foobar');
+    }
+
+    public function testLabel(): void
+    {
+        $Degrees = new WindDegree();
+
+        $this->assertSame('Wind Degree', $Degrees->label());
+    }
 }

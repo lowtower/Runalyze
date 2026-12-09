@@ -18,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class RecordStatisticsPresenter implements StatisticsInterface
 {
@@ -27,7 +28,8 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
         private StatisticsFilterFactory $filterFactory,
         private TrainingRepository $trainingRepository,
         private SportRepository $sportRepository,
-        private ConfigurationManager $configurationManager
+        private ConfigurationManager $configurationManager,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -37,12 +39,12 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
 
     public function getName(): string
     {
-        return __('Records');
+        return $this->translator->trans('Records');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('Faster, longer, better: Your records from your activities.');
+        return $this->translator->trans('Faster, longer, better: Your records from your activities.');
     }
 
     public function getTemplate(): string
@@ -103,16 +105,16 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
             'activityRecords' => $activityRecords,
             'distanceRecords' => $distanceRecords,
             'recordTitles' => [
-                'fastest' => __('Fastest activities'),
-                'longest' => __('Longest activities'),
-                'distance' => __('Most kilometers'),
+                'fastest' => $this->translator->trans('Fastest activities'),
+                'longest' => $this->translator->trans('Longest activities'),
+                'distance' => $this->translator->trans('Most kilometers'),
             ],
             'periodLabels' => [
-                'year' => __('per year'),
-                'month' => __('per month'),
-                'week' => __('per week'),
+                'year' => $this->translator->trans('per year'),
+                'month' => $this->translator->trans('per month'),
+                'week' => $this->translator->trans('per week'),
             ],
-            'emptyMessage' => __('No data available'),
+            'emptyMessage' => $this->translator->trans('No data available'),
         ];
     }
 
@@ -126,7 +128,7 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
         $duration = $row['duration'] ?? 0.0;
         $value = match (true) {
             $paceFormatter instanceof PaceFormatter => $paceFormatter->format(PaceFormatter::secondsPerKilometer($duration, $distance)),
-            $distance !== 0.0 => new Distance($distance, $units)->string(),
+            $distance !== 0.0 => new Distance($distance, $units, $this->translator)->string(),
             default => Duration::format($duration),
         };
 
@@ -159,15 +161,15 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
         $week = $mondayStart ? $date : $date->modify('+1 day');
         $label = match ($type) {
             'year' => (string) $year,
-            'month' => Time::month($date->format('n')) . ' ' . $year,
-            default => __('Week') . ' ' . (int) $week->format('W') . ' ' . $week->format('o'),
+            'month' => Time::month($this->translator, $date->format('n')) . ' ' . $year,
+            default => $this->translator->trans('Week') . ' ' . (int) $week->format('W') . ' ' . $week->format('o'),
         };
 
         return [
             'label' => $label,
             'start' => $start->getTimestamp(),
             'end' => $end->getTimestamp(),
-            'value' => new Distance((float) $row['distance'], $units)->string(),
+            'value' => new Distance((float) $row['distance'], $units, $this->translator)->string(),
         ];
     }
 }

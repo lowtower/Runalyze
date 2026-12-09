@@ -41,7 +41,7 @@ class VerticalRatio extends AbstractKey
      */
     public function label(): string
     {
-        return __('Vertical ratio');
+        return $this->translator->trans('Vertical ratio');
     }
 
     /**
@@ -49,7 +49,7 @@ class VerticalRatio extends AbstractKey
      */
     public function description(): string
     {
-        return __('Vertical ratio is the ratio of vertical oscillation to stride length.');
+        return $this->translator->trans('Vertical ratio is the ratio of vertical oscillation to stride length.');
     }
 
     /**

@@ -10,13 +10,15 @@ use Runalyze\View\Activity\Context;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\UrlHelper;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ActivityShareMenu
 {
     public function __construct(
         private SharedActivityUrlGenerator $activityUrls,
         private Packages $assets,
-        private UrlHelper $urlHelper
+        private UrlHelper $urlHelper,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -24,18 +26,18 @@ final readonly class ActivityShareMenu
      */
     public function links(Context $context, Request $request): array
     {
-        $links = ['<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-share-alt"></i> ' . __('Share') . '</span><ul class="submenu">'];
+        $links = ['<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-share-alt"></i> ' . $this->translator->trans('Share') . '</span><ul class="submenu">'];
         $activity = $context->activity();
         $publicUrl = $activity->isPublic() ? $this->activityUrls->generate($activity->id() ?? 0) : null;
 
         if ($publicUrl !== null) {
-            $links[] = '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank">' . Icon::$ATTACH . ' ' . __('Public link') . '</a></li>';
+            $links[] = '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank">' . Icon::$ATTACH . ' ' . $this->translator->trans('Public link') . '</a></li>';
         }
 
         $socialUrl = $request->getHost() === 'localhost' ? null : $publicUrl;
         $imageUrl = $this->urlHelper->getAbsoluteUrl($this->assets->getUrl('assets/images/runalyze.png'));
         foreach (Types::getEnum() as $typeId) {
-            $exporter = Types::get($typeId, $context, $socialUrl, $imageUrl);
+            $exporter = Types::get($typeId, $context, $socialUrl, $imageUrl, $this->translator);
             if (! $exporter->isPossible()) {
                 continue;
             }

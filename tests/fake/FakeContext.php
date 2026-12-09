@@ -9,6 +9,7 @@ use Runalyze\Model\Route;
 use Runalyze\Model\Sport;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 /**
  * Fake activity context
@@ -28,6 +29,7 @@ final class FakeContext extends Context
     ) {
         $this->accountID = 0;
         $this->isShared = false;
+        $this->translator = new FakeTranslator();
         $this->Activity = $activity;
         $this->Trackdata = $trackdata;
         $this->Swimdata = $swimdata;
@@ -38,7 +40,7 @@ final class FakeContext extends Context
         $this->Swimdata->fillDistanceArray($this->Trackdata);
         $this->Swimdata->fillSwolfArray($this->Trackdata);
 
-        $this->Dataview = new Dataview($this->Activity);
+        $this->Dataview = new Dataview($this->Activity, $this->translator);
     }
 
     public static function onlyWithActivity(Activity\Entity $activity): self

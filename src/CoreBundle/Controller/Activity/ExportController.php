@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 class ExportController extends AbstractController
@@ -24,7 +25,8 @@ class ExportController extends AbstractController
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
-        private readonly LegacyPluginOutputRenderer $legacyPluginOutputRenderer
+        private readonly LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -41,10 +43,10 @@ class ExportController extends AbstractController
             return new Response();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $context = new Context($id, $account->getId());
-        $exporter = Share\Types::get($typeid, $context);
+        $context = new Context($id, $account->getId(), translator: $this->translator);
+        $exporter = Share\Types::get($typeid, $context, translator: $this->translator);
 
         if (! $exporter instanceof Share\AbstractSnippetSharer) {
             return new Response();
@@ -66,9 +68,9 @@ class ExportController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         if (File\Types::isValidValue($typeid)) {
-            new Frontend($this->tokenStorage, $this->parameterBag);
+            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-            $context = new Context($id, $account->getId());
+            $context = new Context($id, $account->getId(), translator: $this->translator);
             $exporter = File\Types::get($typeid, $context);
 
             if ($exporter instanceof File\AbstractFileExporter) {

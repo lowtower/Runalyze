@@ -21,7 +21,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
         ], new PrognoseTrendSeriesCalculator()->calculate(
             [],
             10.0,
-            new BasicEndurance(),
+            new BasicEndurance(new \Runalyze\Tests\Fake\FakeTranslator()),
             1.0,
             30,
             '2026-01-10'
@@ -36,7 +36,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
         ], new PrognoseTrendSeriesCalculator()->calculate(
             [$this->row('2026-01-10', 0, 10.0, 0.0, 0.0)],
             10.0,
-            new BasicEndurance(),
+            new BasicEndurance(new \Runalyze\Tests\Fake\FakeTranslator()),
             1.0,
             30,
             '2026-01-10'
@@ -51,7 +51,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
         $result = new PrognoseTrendSeriesCalculator()->calculate(
             [$this->row($today, 0, 10.0, 162000.0, 3600.0)],
             10.0,
-            new BasicEndurance(),
+            new BasicEndurance(new \Runalyze\Tests\Fake\FakeTranslator()),
             1.0,
             30,
             $today
@@ -75,7 +75,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
                 $this->row($today, 0, 10.0, 55.0 * 3600, 3600.0),
             ],
             10.0,
-            new BasicEndurance(),
+            new BasicEndurance(new \Runalyze\Tests\Fake\FakeTranslator()),
             1.0,
             30,
             $today
@@ -96,7 +96,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
         $result = new PrognoseTrendSeriesCalculator()->calculate(
             [$this->row($oldDate, -40, 10.0, 162000.0, 3600.0)],
             10.0,
-            new BasicEndurance(),
+            new BasicEndurance(new \Runalyze\Tests\Fake\FakeTranslator()),
             1.0,
             30,
             $today
@@ -118,7 +118,7 @@ final class PrognoseTrendSeriesCalculatorTest extends TestCase
                 $this->row($today, 0, 10.0, 50.0 * 3600, 3600.0),
             ],
             10.0,
-            new BasicEndurance(),
+            new BasicEndurance(new \Runalyze\Tests\Fake\FakeTranslator()),
             1.0,
             100,
             $today

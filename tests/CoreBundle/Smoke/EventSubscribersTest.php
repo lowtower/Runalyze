@@ -40,13 +40,13 @@ final class EventSubscribersTest extends KernelTestCase
             }
         }
 
-        $this->assertCount(9, $eventSubscriberClasses);
+        $this->assertCount(10, $eventSubscriberClasses);
     }
 
     public function testNarrowCounts(): void
     {
         $this->assertCount(
-            10,
+            11,
             $this->eventDispatcher->getListeners(KernelEvents::RESPONSE)
         );
 

@@ -6,6 +6,7 @@ use DateTime;
 use Error;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityPreview
 {
@@ -37,13 +38,14 @@ class ActivityPreview
 
     public function __construct(
         Training $activity,
+        TranslatorInterface $translator,
         protected bool $IsPossibleDuplicate = false,
         ?ActivityDecorator $decorator = null
     ) {
         $this->setSimplePropertiesFromActivity($activity);
         $this->setPropertiesFromSport($this->getSportOrNull($activity));
         $this->setPropertiesFromDecorator(
-            $decorator ?? new ActivityDecorator(new ActivityContext($activity))
+            $decorator ?? new ActivityContext($activity, $translator)->getDecorator()
         );
     }
 

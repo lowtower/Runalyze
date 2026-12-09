@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\Calculation\Activity;
 
 use Runalyze\Model\Trackdata;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Calculate pace array
@@ -36,10 +37,12 @@ class PaceCalculator
     /**
      * Calculate pace array
      */
-    public function __construct(Trackdata\Entity $trackdata)
-    {
+    public function __construct(
+        Trackdata\Entity $trackdata,
+        private readonly ?TranslatorInterface $translator = null
+    ) {
         if ($trackdata->has(Trackdata\Entity::TIME) && $trackdata->has(Trackdata\Entity::DISTANCE)) {
-            $this->Smoother = new PaceSmoother($trackdata, true);
+            $this->Smoother = new PaceSmoother($trackdata, true, $this->translator);
         }
     }
 

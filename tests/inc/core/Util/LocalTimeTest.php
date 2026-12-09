@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Util;
 
+use ReflectionProperty;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
 final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 {
@@ -150,7 +153,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForMonday(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::MONDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::MONDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
 
@@ -160,7 +163,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSunday(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::SUNDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
 
@@ -170,7 +173,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSundayThatWasABug(): void
     {
-        Configuration::General()->weekStart()->set(WeekStart::SUNDAY);
+        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
 
         $today = mktime(0, 0, 0, 10, 25, 2015);
         $end = mktime(23, 59, 50, 10, 31, 2015);
@@ -179,6 +182,29 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($end)->weekstart(true)->format('d.m.Y H:i:s'));
         $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true)->format('d.m.Y H:i:s'));
         $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($end)->weekend(true)->format('d.m.Y H:i:s'));
+    }
+
+    public function testServerTimeWeekCalculationsUseExplicitTranslatorWithoutRegistry(): void
+    {
+        $translator = new FakeTranslator();
+        $weekStart = Configuration::General($translator)->weekStart();
+        $originalWeekStart = $weekStart->value();
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $weekStart->set(WeekStart::MONDAY);
+            $localTime = LocalTime::fromServerTime(mktime(10, 22, 20, 9, 17, 2015), $translator);
+
+            $this->assertSame('14.09.2015 00:00:00', $localTime->weekstart(true)->format('d.m.Y H:i:s'));
+            $this->assertSame('20.09.2015 23:59:50', $localTime->weekend(true)->format('d.m.Y H:i:s'));
+            $this->assertSame(38, $localTime->week());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $weekStart->set($originalWeekStart);
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testToday(): void

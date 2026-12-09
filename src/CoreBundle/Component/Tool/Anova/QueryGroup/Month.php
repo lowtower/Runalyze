@@ -6,9 +6,14 @@ use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Month implements QueryGroupInterface
 {
+    public function __construct(
+        private readonly TranslatorInterface $translator
+    ) {}
+
     public function addSelectionToQuery(QueryBuilder $queryBuilder, string $alias, string $as, string $sportAlias): void
     {
         $queryBuilder->addSelect(sprintf('MONTH(FROM_UNIXTIME(%s.time)) as %s', $alias, $as));
@@ -20,18 +25,18 @@ class Month implements QueryGroupInterface
     public function loadAllGroups(EntityManager $entityManager, Account $account, AnovaData $anovaData): array
     {
         return $this->filterMonths([
-            1 => __('January'),
-            2 => __('February'),
-            3 => __('March'),
-            4 => __('April'),
-            5 => __('May'),
-            6 => __('June'),
-            7 => __('July'),
-            8 => __('August'),
-            9 => __('September'),
-            10 => __('October'),
-            11 => __('November'),
-            12 => __('December'),
+            1 => $this->translator->trans('January'),
+            2 => $this->translator->trans('February'),
+            3 => $this->translator->trans('March'),
+            4 => $this->translator->trans('April'),
+            5 => $this->translator->trans('May'),
+            6 => $this->translator->trans('June'),
+            7 => $this->translator->trans('July'),
+            8 => $this->translator->trans('August'),
+            9 => $this->translator->trans('September'),
+            10 => $this->translator->trans('October'),
+            11 => $this->translator->trans('November'),
+            12 => $this->translator->trans('December'),
         ], $anovaData->getDateFrom(), $anovaData->getDateTo());
     }
 

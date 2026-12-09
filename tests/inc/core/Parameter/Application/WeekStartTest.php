@@ -73,6 +73,54 @@ final class WeekStartTest extends \PHPUnit\Framework\TestCase
         $this->runTestsForTestData(1);
     }
 
+    public function testDifferenceToMondayInDays(): void
+    {
+        $this->Object->set(WeekStart::MONDAY);
+        $this->assertSame(0, $this->Object->differenceToMondayInDays());
+
+        $this->Object->set(WeekStart::SUNDAY);
+        $this->assertSame(-1, $this->Object->differenceToMondayInDays());
+    }
+
+    public function testFirstAndLastDayOfWeekForStrtotime(): void
+    {
+        $this->Object->set(WeekStart::MONDAY);
+        $this->assertSame('monday', $this->Object->firstDayOfWeekForStrtotime());
+        $this->assertSame('sunday', $this->Object->lastDayOfWeekForStrtotime());
+
+        $this->Object->set(WeekStart::SUNDAY);
+        $this->assertSame('sunday', $this->Object->firstDayOfWeekForStrtotime());
+        $this->assertSame('saturday', $this->Object->lastDayOfWeekForStrtotime());
+    }
+
+    public function testSaturdayIsNotAValidOptionAndFallsBackToMonday(): void
+    {
+        $this->Object->set(WeekStart::SATURDAY);
+
+        $this->assertTrue($this->Object->isMonday());
+    }
+
+    public function testPhpWeekForSundayAtEndOfIsoYear(): void
+    {
+        $this->Object->set(WeekStart::SUNDAY);
+
+        $this->assertSame(1, $this->Object->phpWeek(strtotime('2016-01-03 12:00:00')));
+    }
+
+    public function testPhpWeekForSundayWithinIsoYear(): void
+    {
+        $this->Object->set(WeekStart::SUNDAY);
+
+        $this->assertSame(52, $this->Object->phpWeek(strtotime('2016-12-25 12:00:00')));
+    }
+
+    public function testPhpWeekForMonday(): void
+    {
+        $this->Object->set(WeekStart::MONDAY);
+
+        $this->assertSame(44, $this->Object->phpWeek(strtotime('2015-10-26 12:00:00')));
+    }
+
     protected function runTestsForTestData(int $expectedWeekIndex): void
     {
         foreach ($this->TestDates as $dateString => $week) {

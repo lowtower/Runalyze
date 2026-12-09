@@ -13,7 +13,7 @@ final class GpxTest extends TestCase
 {
     public function testFileCreationForOutdoorActivity(): void
     {
-        $Exporter = new Gpx(FakeContext::outdoorContext());
+        $Exporter = new Gpx(FakeContext::outdoorContext(), new \Runalyze\Tests\Fake\FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
         $content = $Exporter->fileContent();
@@ -27,7 +27,7 @@ final class GpxTest extends TestCase
 
     public function testToResponseReturnsTheSameContentAsCreateFileWithoutDirectDownload(): void
     {
-        $Exporter = new Gpx(FakeContext::outdoorContext());
+        $Exporter = new Gpx(FakeContext::outdoorContext(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $response = $Exporter->toResponse();
 
@@ -41,7 +41,7 @@ final class GpxTest extends TestCase
 
     public function testIsPossibleIsTrueForAnOutdoorActivityWithPositionData(): void
     {
-        $Exporter = new Gpx(FakeContext::outdoorContext());
+        $Exporter = new Gpx(FakeContext::outdoorContext(), new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertTrue($Exporter->isPossible());
     }

@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PrivacyGuard;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
@@ -65,7 +66,7 @@ final class PrivacyGuardTest extends TestCase
 
     private function createConfigurationManagerWithRoutePrivacyMode(string $mode): ConfigurationManager
     {
-        $bundlePrivacy = new BundlePrivacy([
+        $bundlePrivacy = new BundlePrivacy(new FakeTranslator(), [
             'TRAINING_MAP_PUBLIC_MODE' => $mode,
         ]);
 

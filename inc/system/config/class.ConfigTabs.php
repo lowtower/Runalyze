@@ -1,6 +1,8 @@
 <?php
 
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * This file contains class::ConfigTabs
@@ -12,6 +14,14 @@ use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
  */
 class ConfigTabs
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
     /**
      * URL for config-window
      * @var string
@@ -70,7 +80,7 @@ class ConfigTabs
         if ($submitted && $tab !== null) {
             $flag = $tab->parsePostData();
 
-            $SubmitInfo = '<p class="okay"><em>' . __('The settings have been saved.') . '</em></p>';
+            $SubmitInfo = '<p class="okay"><em>' . $this->translator->trans('The settings have been saved.') . '</em></p>';
 
             if (! empty(self::$Messages)) {
                 $SubmitInfo .= implode('', self::$Messages);

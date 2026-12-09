@@ -30,7 +30,9 @@ final class KeysTest extends \PHPUnit\Framework\TestCase
             if ($KeyObject->isInDatabase() && $KeyObject->isShownInSummary()) {
                 $result = SummaryMode::query(
                     $KeyObject->summaryMode(),
-                    $column
+                    $column,
+                    null,
+                    new \Runalyze\Tests\Fake\FakeTranslator()
                 );
                 $this->assertNotSame('', $result, sprintf('SummaryMode::query() returned an empty string for key "%s" (mode "%s") — the summary mode is likely not handled in SummaryMode::query().', $key, $KeyObject->summaryMode()));
             }
@@ -58,7 +60,6 @@ final class KeysTest extends \PHPUnit\Framework\TestCase
     public function testInvalidKeyForGet(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        // @phpstan-ignore argument.type (Intentionally invalid key to verify runtime validation.)
         Keys::get('key-ids-are-integers');
     }
 }

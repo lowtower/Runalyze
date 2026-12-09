@@ -29,6 +29,7 @@ use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -66,21 +67,34 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/cleanup', name: 'tools-cleanup', methods: ['GET', 'POST'])]
-    public function cleanupAction(Request $request, ?Account $account = null): Response
+    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (! $account instanceof Account || $account->getId() === null) {
+            throw $this->createAccessDeniedException();
+        }
 
         $defaultData = [];
         $form = $this->createForm(DatabaseCleanupType::class, $defaultData);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $form->getData()['mode'] !== null) {
-            new Frontend($this->tokenStorage, $this->parameterBag);
+            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
             if ($form->getData()['mode'] === 'general') {
-                $job = new JobGeneral($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport());
+                $job = new JobGeneral(
+                    $form->getData(),
+                    DB::getInstance(),
+                    $account,
+                    $this->databasePrefix,
+                    $this->configurationManager->getList($account)->getGeneral()->getRunningSport(),
+                    $this->translator,
+                    $recalculationManager,
+                    $this->configurationManager
+                );
             } else {
-                $job = new JobLoop($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport());
+                $job = new JobLoop($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport(), $this->translator);
             }
 
             $job->run();
@@ -165,7 +179,8 @@ class ToolsController extends AbstractController
 
         $analysisTable = new VO2maxAnalysis(
             $this->doctrine->getRepository(Training::class),
-            $configuration->getVO2max()
+            $configuration->getVO2max(),
+            $this->translator
         );
         $races = $analysisTable->getAnalysisForAllRaces(
             $correctionFactor,
@@ -211,7 +226,7 @@ class ToolsController extends AbstractController
             /** @var EntityManager $entityManager */
             $entityManager = $this->doctrine
                 ->getManager();
-            $query = new AnovaDataQuery($data);
+            $query = new AnovaDataQuery($data, $this->translator);
             $query->loadAllGroups($entityManager, $account);
 
             return new JsonResponse([

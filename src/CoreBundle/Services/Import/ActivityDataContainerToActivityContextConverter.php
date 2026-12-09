@@ -24,6 +24,7 @@ use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Profile\Sport\Mapping\EnglishLanguageMapping;
 use Runalyze\Profile\Sport\SportProfile;
 use RuntimeException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataContainerToActivityContextConverter
 {
@@ -43,6 +44,7 @@ class ActivityDataContainerToActivityContextConverter
         protected TypeRepository $TypeRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected ConfigurationManager $ConfigurationManager,
+        private readonly TranslatorInterface $translator,
         protected ?Account $Account = null
     ) {}
 
@@ -76,6 +78,7 @@ class ActivityDataContainerToActivityContextConverter
 
         return new ActivityContext(
             $activity,
+            $this->translator,
             $activity->getTrackdata(),
             $activity->getSwimdata(),
             $activity->getRoute(),

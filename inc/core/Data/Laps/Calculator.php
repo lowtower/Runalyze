@@ -14,6 +14,8 @@ use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Calculate laps from trackdata/route
@@ -37,9 +39,14 @@ class Calculator
 
     protected bool $UsePreviousTrackpointForTimeLaps = false;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected Laps $Laps
-    ) {}
+        protected Laps $Laps,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     public function calculateAdditionalValues(bool $flag = true): void
     {
@@ -74,9 +81,9 @@ class Calculator
 
     public function calculateFrom(Trackdata\Entity $trackdata, ?Route\Entity $route = null, ?Swimdata\Entity $swimdata = null): void
     {
-        $this->TrackdataLoop = new Trackdata\Loop($trackdata);
+        $this->TrackdataLoop = new Trackdata\Loop($trackdata, $this->translator);
         $this->RouteLoop = $route instanceof \Runalyze\Model\Route\Entity ? new Route\Loop($route) : null;
-        $this->SwimdataLoop = $swimdata instanceof \Runalyze\Model\Swimdata\Entity ? new Swimdata\Loop($swimdata) : null;
+        $this->SwimdataLoop = $swimdata instanceof \Runalyze\Model\Swimdata\Entity ? new Swimdata\Loop($swimdata, $this->translator) : null;
 
         if ($this->Distances !== []) {
             $this->readLapsFromDistances();
@@ -189,7 +196,8 @@ class Calculator
     {
         $Lap = new Lap(
             $this->TrackdataLoop->difference(Trackdata\Entity::TIME),
-            $this->TrackdataLoop->difference(Trackdata\Entity::DISTANCE)
+            $this->TrackdataLoop->difference(Trackdata\Entity::DISTANCE),
+            translator: $this->translator
         );
 
         $Lap->setTrackDuration($this->TrackdataLoop->time());
@@ -207,7 +215,7 @@ class Calculator
             return;
         }
 
-        $Calculator = new Calculation\Elevation\Calculator($this->RouteLoop->sliceElevation());
+        $Calculator = new Calculation\Elevation\Calculator($this->RouteLoop->sliceElevation(), translator: $this->translator);
         $Calculator->calculate();
 
         $Lap->setElevation($Calculator->elevationUp(), $Calculator->elevationDown());
@@ -250,7 +258,7 @@ class Calculator
             Activity\Entity::POWER => Trackdata\Entity::POWER,
         ];
 
-        $NewLoop = new Trackdata\Loop($Object);
+        $NewLoop = new Trackdata\Loop($Object, $this->translator);
         $NewLoop->goToEnd();
 
         foreach ($KeysToAverage as $objectKey => $trackdataKey) {
@@ -272,7 +280,7 @@ class Calculator
             Swimdata\Entity::SWOLFCYCLES => Swimdata\Entity::SWOLFCYCLES,
         ];
 
-        $NewLoop = new Swimdata\Loop($Object);
+        $NewLoop = new Swimdata\Loop($Object, $this->translator);
 
         // have we stroke-type and therefore rest lanes?
         if ($Object->has(Swimdata\Entity::STROKETYPE)) {
@@ -332,13 +340,13 @@ class Calculator
      */
     protected function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData)
     {
-        if (Configuration::VO2max()->useElevationCorrection() && $Lap->hasElevation()) {
+        if (Configuration::VO2max($this->translator)->useElevationCorrection() && $Lap->hasElevation()) {
             $distance = new Calculation\Elevation\DistanceModifier(
                 $Lap->distance()
                     ->kilometer(),
                 $Lap->elevationUp(),
                 $Lap->elevationDown(),
-                Configuration::VO2max()
+                Configuration::VO2max($this->translator)
             )->correctedDistance();
         } else {
             $distance = $Lap->distance()

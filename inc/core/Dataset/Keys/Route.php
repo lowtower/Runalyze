@@ -59,7 +59,7 @@ class Route extends AbstractKey
      */
     public function label(): string
     {
-        return __('Route');
+        return $this->translator->trans('Route');
     }
 
     /**
@@ -68,7 +68,7 @@ class Route extends AbstractKey
     public function description(): string
     {
         return sprintf(
-            __('Route names are automatically cut after %u characters.'),
+            $this->translator->trans('Route names are automatically cut after %u characters.'),
             self::DEFAULT_CUT
         );
     }

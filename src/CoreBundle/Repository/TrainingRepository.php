@@ -1156,6 +1156,7 @@ class TrainingRepository extends ServiceEntityRepository
         $result = $this->createQueryBuilder('t')
             ->select('MIN(t.time)')
             ->where('t.account = :account')
+            ->andWhere('t.time != 0')
             ->setParameter('account', $account->getId())
             ->groupBy('t.account')
             ->getQuery()

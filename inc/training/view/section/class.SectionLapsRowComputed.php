@@ -7,7 +7,10 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Linker;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row: Laps (computed)
@@ -17,12 +20,22 @@ use Runalyze\View\Activity\Linker;
  */
 class SectionLapsRowComputed extends TrainingViewSectionRow
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $translator);
+    }
+
     protected function setPlot(): void
     {
-        $this->Plot = new LapChartFactory()->createComputed(
+        $this->Plot = new LapChartFactory($this->translator)->createComputed(
             $this->Context,
-            Configuration::General()->distanceUnitSystem(),
-            Configuration::ActivityView()->startSplitsAtZero()
+            Configuration::General($this->translator)->distanceUnitSystem(),
+            Configuration::ActivityView($this->translator)->startSplitsAtZero()
         );
     }
 
@@ -38,15 +51,15 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
      */
     protected function addTable()
     {
-        $Table = new TableLapsComputed($this->Context);
+        $Table = new TableLapsComputed($this->Context, $this->translator);
         $this->TableData = $Table->templateData();
     }
 
     protected function addInfoLink()
     {
         if (! $this->Context->isShared()) {
-            $Linker = new Linker($this->Context->activity());
-            $InfoLink = '<a data-size="big" class="window" href="' . $Linker->urlToRoundsInfo() . '">' . __('More details about your laps') . '</a>';
+            $Linker = new Linker($this->Context->activity(), $this->translator);
+            $InfoLink = '<a data-size="big" class="window" href="' . $Linker->urlToRoundsInfo() . '">' . $this->translator->trans('More details about your laps') . '</a>';
 
             $this->Header = HTML::info($InfoLink);
         }

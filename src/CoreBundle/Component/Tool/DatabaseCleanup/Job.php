@@ -2,6 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 abstract class Job
 {
     /**
@@ -17,7 +19,8 @@ abstract class Job
         protected \PDO $PDO,
         protected int $AccountId,
         protected string $DatabasePrefix,
-        protected int $RunningSportId
+        protected int $RunningSportId,
+        protected readonly TranslatorInterface $translator
     ) {}
 
     protected function isRequested(string $enum): bool
@@ -35,7 +38,7 @@ abstract class Job
     final protected function addSuccessMessage(string $what, mixed $oldValue, mixed $newValue): void
     {
         $this->Messages[] = sprintf(
-            __('%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'),
+            $this->translator->trans('%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'),
             $what,
             $newValue,
             $oldValue

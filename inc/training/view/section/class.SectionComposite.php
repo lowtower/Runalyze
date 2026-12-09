@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::SectionComposite
  * @package Runalyze\DataObjects\Training\View\Section
@@ -14,11 +17,21 @@ declare(strict_types=1);
  */
 class SectionComposite extends TrainingViewSectionTabbedPlot
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setHeaderAndRows()
     {
-        $this->Header = __('Composite data');
+        $this->Header = $this->translator->trans('Composite data');
 
-        $this->appendRowTabbedPlot(new SectionCompositeRow($this->Context));
+        $this->appendRowTabbedPlot(new SectionCompositeRow($this->Context, $this->translator));
     }
 
     /**

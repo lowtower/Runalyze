@@ -7,9 +7,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Calculation\HRV\Calculator;
 use Runalyze\Model\HRV\Entity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class HrvChartFactory
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @param array<int, int|float|string|null> $trackTimes elapsed seconds
      * @return array{ActivityChart, ActivityChart}
@@ -49,8 +54,8 @@ final readonly class HrvChartFactory
         ];
 
         return [
-            $this->chart('hrv', $activityId, __('R-R interval'), $xAxis, $points),
-            $this->chart('hrv-sd', $activityId, __('Difference'), $xAxis, $differences),
+            $this->chart('hrv', $activityId, $this->translator->trans('R-R interval'), $xAxis, $points),
+            $this->chart('hrv-sd', $activityId, $this->translator->trans('Difference'), $xAxis, $differences),
         ];
     }
 

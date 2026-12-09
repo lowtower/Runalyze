@@ -33,7 +33,7 @@ class General extends AbstractCategory
 
     public function getDistanceUnitSystem(): DistanceUnitSystem
     {
-        $unitSystem = new DistanceUnitSystem();
+        $unitSystem = new DistanceUnitSystem(translator: $this->translator);
         $unitSystem->set($this->Variables['DISTANCE_UNIT_SYSTEM']);
 
         return $unitSystem;
@@ -41,7 +41,7 @@ class General extends AbstractCategory
 
     public function getTemperatureUnit(): TemperatureUnit
     {
-        $unit = new TemperatureUnit();
+        $unit = new TemperatureUnit(translator: $this->translator);
         $unit->set($this->Variables['TEMPERATURE_UNIT']);
 
         return $unit;
@@ -49,7 +49,7 @@ class General extends AbstractCategory
 
     public function getEnergyUnit(): EnergyUnit
     {
-        $unit = new EnergyUnit();
+        $unit = new EnergyUnit(translator: $this->translator);
         $unit->set($this->Variables['ENERGY_UNIT']);
 
         return $unit;

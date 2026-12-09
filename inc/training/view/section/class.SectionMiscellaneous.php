@@ -5,7 +5,9 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Section: Miscellaneous
@@ -15,21 +17,25 @@ use Runalyze\View\Activity\Context;
  */
 class SectionMiscellaneous extends TrainingViewSectionTabbedPlot
 {
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param bool $showCadence
      */
     public function __construct(
         ?Context $Context = null,
-        protected $showCadence = true
+        protected $showCadence = true,
+        ?TranslatorInterface $translator = null
     ) {
-        parent::__construct($Context);
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $this->translator);
     }
 
     protected function setHeaderAndRows()
     {
-        $this->Header = __('Miscellaneous');
+        $this->Header = $this->translator->trans('Miscellaneous');
 
-        $this->appendRowTabbedPlot(new SectionMiscellaneousRow($this->Context, $this->showCadence));
+        $this->appendRowTabbedPlot(new SectionMiscellaneousRow($this->Context, $this->showCadence, $this->translator));
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App;
 
 use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\PublicTranslatorPass;
 use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\RestoreMigrationDatabasePrefixBindingPass;
+use Runalyze\Bundle\CoreBundle\DependencyInjection\Compiler\TranslationCodePathsPass;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -100,6 +101,8 @@ class Kernel extends BaseKernel
     protected function build(ContainerBuilder $container): void
     {
         $container->addCompilerPass(new PublicTranslatorPass());
+        // Run after Symfony's TranslatorPass (-32), which replaces the command code paths.
+        $container->addCompilerPass(new TranslationCodePathsPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, -64);
         $container->addCompilerPass(
             new RestoreMigrationDatabasePrefixBindingPass(),
             PassConfig::TYPE_BEFORE_OPTIMIZATION,

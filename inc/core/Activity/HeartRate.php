@@ -10,6 +10,8 @@ namespace Runalyze\Activity;
 use Runalyze\Athlete;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
@@ -24,12 +26,16 @@ class HeartRate
 
     protected HeartRateUnit $PreferredUnit;
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
         ?float $value,
-        protected ?Athlete $Athlete = null
+        protected ?Athlete $Athlete = null,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->setBPM($value);
-        $this->PreferredUnit = Configuration::General()->heartRateUnit();
+        $this->PreferredUnit = Configuration::General($this->translator)->heartRateUnit();
     }
 
     public function setBPM(?float $value): void

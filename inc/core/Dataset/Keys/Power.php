@@ -41,7 +41,7 @@ class Power extends AbstractKey
      */
     public function label(): string
     {
-        return __('Power');
+        return $this->translator->trans('Power');
     }
 
     /**

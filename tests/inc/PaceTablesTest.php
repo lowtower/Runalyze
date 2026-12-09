@@ -32,7 +32,7 @@ final class PaceTablesTest extends TestCase
             ], JSON_THROW_ON_ERROR),
         ]));
 
-        $bodies = new TablePaceGoal($context)->templateData()['bodies'];
+        $bodies = new TablePaceGoal($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['bodies'];
         $rows = $bodies[0]['rows'];
         $summary = $bodies[1]['rows'][0];
 
@@ -60,7 +60,7 @@ final class PaceTablesTest extends TestCase
             Swimdata::SWOLF => [75, 70, 80],
         ]));
 
-        $rows = new TableSwimLaneAggregateInterval($context)->templateData()['bodies'][0]['rows'];
+        $rows = new TableSwimLaneAggregateInterval($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['bodies'][0]['rows'];
 
         $this->assertSame('0:50/100m', $rows[0]['cells'][3]['content']);
         $this->assertSame('', $rows[0]['cells'][5]['content']);

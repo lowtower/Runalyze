@@ -11,6 +11,8 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Race result dataview
@@ -20,9 +22,14 @@ use Runalyze\Configuration;
  */
 class Dataview
 {
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected \Runalyze\Model\RaceResult\Entity $RaceResult
-    ) {}
+        protected \Runalyze\Model\RaceResult\Entity $RaceResult,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
 
     /**
      * Get official distance
@@ -30,11 +37,11 @@ class Dataview
      */
     public function officialDistance(?int $decimals = null, bool $isTrack = false): string
     {
-        $decimals ??= Configuration::ActivityView()->decimals();
+        $decimals ??= Configuration::ActivityView($this->translator)->decimals();
 
         if ($this->RaceResult->officialDistance() > 0) {
             if ($isTrack) {
-                return new Distance($this->RaceResult->officialDistance())->stringMeter();
+                return new Distance($this->RaceResult->officialDistance(), translator: $this->translator)->stringMeter();
             }
 
             return Distance::format($this->RaceResult->officialDistance(), true, $decimals);
@@ -57,9 +64,10 @@ class Dataview
     public function placementTotalWithTooltip(): string
     {
         return self::placementWithTooltip(
+            $this->translator,
             (int) $this->RaceResult->placeTotal(),
             (int) $this->RaceResult->participantsTotal(),
-            __('of %u overall')
+            $this->translator->trans('of %u overall')
         );
     }
 
@@ -69,9 +77,10 @@ class Dataview
     public function placementAgeClassWithTooltip(): string
     {
         return self::placementWithTooltip(
+            $this->translator,
             (int) $this->RaceResult->placeAgeclass(),
             (int) $this->RaceResult->participantsAgeclass(),
-            __('of %u in your age group')
+            $this->translator->trans('of %u in your age group')
         );
     }
 
@@ -81,9 +90,10 @@ class Dataview
     public function placementGenderWithTooltip(): string
     {
         return self::placementWithTooltip(
+            $this->translator,
             (int) $this->RaceResult->placeGender(),
             (int) $this->RaceResult->participantsGender(),
-            __('of %u men/women')
+            $this->translator->trans('of %u men/women')
         );
     }
 
@@ -124,7 +134,7 @@ class Dataview
      * Place with tooltip "of x"
      * @param string $sprintfString must contain "%u"
      */
-    public static function placementWithTooltip(?int $place, ?int $participants, string $sprintfString, string $unknownString = '-'): string
+    public static function placementWithTooltip(TranslatorInterface $translator, ?int $place, ?int $participants, string $sprintfString, string $unknownString = '-'): string
     {
         if ($place === null) {
             return $unknownString;
@@ -135,7 +145,7 @@ class Dataview
         if ($participants !== null && $participants !== 0) {
             $placeString = TooltipRenderer::wrap(
                 $placeString,
-                sprintf($sprintfString, $participants) . ' ' . sprintf(__('(first %u%%)'), 100 * $place / $participants),
+                sprintf($sprintfString, $participants) . ' ' . sprintf($translator->trans('(first %u%%)'), 100 * $place / $participants),
                 doubleEncode: false
             );
         }

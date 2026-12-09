@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\MessageHandler;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception;
+use LogicException;
+use PDO;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\BackupReadyMessage;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
@@ -13,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 #[\Symfony\Component\Messenger\Attribute\AsMessageHandler]
 class BackupGenerationMessageHandler
@@ -23,7 +26,7 @@ class BackupGenerationMessageHandler
     public function __construct(
         private readonly AccountRepository $accountRepository,
         private readonly NotificationRepository $notificationRepository,
-        private readonly ParameterBagInterface $parameterBag,
+        private readonly Connection $connection,
         private readonly AccountMailer $accountMailer,
         string $dataDirectory,
         private readonly string $databasePrefix,
@@ -32,6 +35,10 @@ class BackupGenerationMessageHandler
         $this->dataDirectory = realpath($dataDirectory);
     }
 
+    /**
+     * @throws Exception
+     * @throws LogicException if the native database connection is not PDO
+     */
     public function __invoke(BackupGenerationMessage $message): void
     {
         $account = $this->accountRepository->find($message->getAccountId());
@@ -40,8 +47,10 @@ class BackupGenerationMessageHandler
             return;
         }
 
-        if (! defined('RUNALYZE')) {
-            new \Frontend(null, $this->parameterBag);
+        $pdo = $this->connection->getNativeConnection();
+
+        if (! $pdo instanceof PDO) {
+            throw new LogicException('Backup generation requires a PDO database connection.');
         }
 
         $fileHandler = new FilenameHandler($message->getAccountId());
@@ -51,7 +60,7 @@ class BackupGenerationMessageHandler
             $backup = new JsonBackup(
                 $this->getPathToBackupFiles() . $fileHandler->generateInternalFilename(FilenameHandler::JSON_FORMAT),
                 $message->getAccountId(),
-                \DB::getInstance(),
+                $pdo,
                 $this->databasePrefix,
                 $this->runalyzeVersion
             );
@@ -59,7 +68,7 @@ class BackupGenerationMessageHandler
             $backup = new SqlBackup(
                 $this->getPathToBackupFiles() . $fileHandler->generateInternalFilename(FilenameHandler::SQL_FORMAT),
                 $message->getAccountId(),
-                \DB::getInstance(),
+                $pdo,
                 $this->databasePrefix,
                 $this->runalyzeVersion
             );

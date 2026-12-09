@@ -176,17 +176,7 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
      */
     private function createCommand(?ManagerRegistry $doctrine = null): ActivityBulkImportCommand
     {
-        return new ActivityBulkImportCommand(
-            $this->createStub(ParameterBagInterface::class),
-            $doctrine ?? $this->createStub(ManagerRegistry::class),
-            $this->createStub(TokenStorageInterface::class),
-            $this->createStub(Filesystem::class),
-            $this->createStub(FileImporter::class),
-            $this->createStub(ActivityDataContainerFilter::class),
-            $this->createStub(ActivityDataContainerToActivityContextConverter::class),
-            $this->createStub(ActivityContextAdapterFactory::class),
-            $this->createStub(ConfigurationManager::class)
-        );
+        return new ActivityBulkImportCommand($this->createStub(ParameterBagInterface::class), $doctrine ?? $this->createStub(ManagerRegistry::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class), new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     /**

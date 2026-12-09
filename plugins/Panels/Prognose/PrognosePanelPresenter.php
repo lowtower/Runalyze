@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Calculation\BasicEndurance;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognosePanelPresenter implements PanelInterface, PanelConfigurationInterface
 {
@@ -26,7 +27,8 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
         private TrainingRepository $trainingRepository,
         private RaceresultRepository $raceResultRepository,
         private ConfigurationManager $configurationManager,
-        private PluginConfigurationStorageInterface $configurationStorage
+        private PluginConfigurationStorageInterface $configurationStorage,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -36,12 +38,12 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
 
     public function getName(): string
     {
-        return __('Prognosis');
+        return $this->translator->trans('Prognosis');
     }
 
     public function getDescription(): string
     {
-        return __('Predict your race performance on various distances.');
+        return $this->translator->trans('Predict your race performance on various distances.');
     }
 
     public function getConfigurationTemplate(): string
@@ -219,7 +221,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
         $basicEndurance = (int) $accountConfiguration->get('data.BASIC_ENDURANCE');
 
         if ($basicEndurance === 0) {
-            $basicEndurance = (int) BasicEndurance::getConst();
+            $basicEndurance = (int) BasicEndurance::getConst($this->translator);
         }
 
         return [

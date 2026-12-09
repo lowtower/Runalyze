@@ -20,7 +20,7 @@ class FlightTime extends AbstractKey
 
     public function label(): string
     {
-        return __('Flight time');
+        return $this->translator->trans('Flight time');
     }
 
     public function stringFor(Context $context): string

@@ -49,7 +49,7 @@ final class AnovaDataQueryBuildQueryTest extends TestCase
                 fn (): array => $anovaData->getType()
             );
 
-        return new AnovaDataQuery($anovaDataFull);
+        return new AnovaDataQuery($anovaDataFull, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     /**

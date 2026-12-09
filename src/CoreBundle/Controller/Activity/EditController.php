@@ -49,7 +49,8 @@ class EditController extends AbstractController
         private ConfigurationManager $configurationManager,
         private GeoTiff $elevationCorrectionGeoTiff,
         private Geonames $elevationCorrectionGeonames,
-        private GoogleMaps $elevationCorrectionGoogleMaps
+        private GoogleMaps $elevationCorrectionGoogleMaps,
+        private readonly TranslatorInterface $translator
     ) {}
 
     protected function getTrainingRepository(): TrainingRepository
@@ -80,7 +81,7 @@ class EditController extends AbstractController
     #[Route(path: '/activity/{id}/edit', name: 'activity-edit', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function activityEditAction(Request $request, int $id, ?Account $account = null, ?TranslatorInterface $translator = null): RedirectResponse|Response
+    public function activityEditAction(Request $request, int $id, ?Account $account = null): RedirectResponse|Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -123,7 +124,7 @@ class EditController extends AbstractController
             $this->legacyCache
                 ->clearActivityCache($activity);
 
-            $this->addFlash('success', $translator->trans('Changes have been saved.'));
+            $this->addFlash('success', $this->translator->trans('Changes have been saved.'));
             $this->automaticReloadFlagSetter
                 ->set(AutomaticReloadFlagSetter::FLAG_ALL);
 
@@ -145,7 +146,7 @@ class EditController extends AbstractController
             'form' => $form->createView(),
             'isNew' => false,
             'isMulti' => $request->query->getBoolean('multi'),
-            'decorator' => new ActivityDecorator($context),
+            'decorator' => new ActivityDecorator($context, $this->translator),
             'activity_id' => $activity->getId(),
             'prev_activity_id' => $this->getTrainingRepository()
                 ->getIdOfPreviousActivity($activity),
@@ -176,7 +177,7 @@ class EditController extends AbstractController
      */
     protected function getResponseForMultiEditor(array $activityIds, ?Account $account = null): Response
     {
-        $previews = array_map(fn (Training $activity): ActivityPreview => new ActivityPreview($activity), $this->getTrainingRepository()
+        $previews = array_map(fn (Training $activity): ActivityPreview => new ActivityPreview($activity, translator: $this->translator), $this->getTrainingRepository()
             ->getPartialEntitiesForPreview($activityIds, $account, 20));
 
         return $this->render('activity/multi_editor_navigation.html.twig', [
@@ -228,7 +229,7 @@ class EditController extends AbstractController
     #[Route(path: '/activity/{id}/elevation-correction', name: 'activity-elevation-correction', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
-    public function elevationCorrectionAction(Request $request, int $id, ?Account $account = null, ?TranslatorInterface $translator = null): Response
+    public function elevationCorrectionAction(Request $request, int $id, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -249,16 +250,16 @@ class EditController extends AbstractController
 
             if ($request->query->get('strategy') == 'none') {
                 $routeAdapter->removeElevation();
-                $this->addFlash('notice', $translator->trans('Corrected elevation data has been removed.'));
+                $this->addFlash('notice', $this->translator->trans('Corrected elevation data has been removed.'));
                 $success = true;
             } else {
                 $strategy = $this->getElevationCorrectionStrategyFromRequest($request->query->get('strategy'));
 
                 if ($routeAdapter->correctElevation($this->elevationCorrection, $strategy)) {
-                    $this->addFlash('success', $translator->trans('Elevation data has been corrected.'));
+                    $this->addFlash('success', $this->translator->trans('Elevation data has been corrected.'));
                     $success = true;
                 } elseif (! $strategy instanceof StrategyInterface) {
-                    $this->addFlash('error_html', $this->buildElevationCorrectionErrorMessage($this->elevationCorrection, $translator));
+                    $this->addFlash('error_html', $this->buildElevationCorrectionErrorMessage($this->elevationCorrection, $this->translator));
                     $specificErrorMessageAlreadyShown = true;
                 }
             }
@@ -267,7 +268,7 @@ class EditController extends AbstractController
         if ($success) {
             $this->adjustAndSaveRouteAndActivityForElevationCorrection($activity);
         } elseif (! $specificErrorMessageAlreadyShown) {
-            $this->addFlash('error', $translator->trans('Elevation data could not be retrieved.'));
+            $this->addFlash('error', $this->translator->trans('Elevation data could not be retrieved.'));
         }
 
         return $this->render('util/flashmessages_only.html.twig', [

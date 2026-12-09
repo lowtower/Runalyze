@@ -17,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Metrics\Common\UnitInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class AnovaDataQuery
 {
@@ -30,9 +31,10 @@ class AnovaDataQuery
     protected array $Groups = [];
 
     public function __construct(
-        protected AnovaData $AnovaData
+        protected AnovaData $AnovaData,
+        TranslatorInterface $translator
     ) {
-        $this->QueryGroup = QueryGroups::getGroup($this->AnovaData->getValueToGroupBy());
+        $this->QueryGroup = QueryGroups::getGroup($this->AnovaData->getValueToGroupBy(), $translator);
         $this->QueryValue = QueryValues::get($this->AnovaData->getValueToLookAt());
     }
 

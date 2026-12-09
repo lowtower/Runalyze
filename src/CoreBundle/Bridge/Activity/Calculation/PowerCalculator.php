@@ -7,9 +7,14 @@ use Runalyze\Calculation\Power\Calculator;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Sport\AbstractSport;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PowerCalculator
 {
+    public function __construct(
+        private readonly ?TranslatorInterface $translator = null
+    ) {}
+
     /**
      * @var float [kg]
      */
@@ -106,7 +111,7 @@ class PowerCalculator
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => $this->Activity->getTrackdata()->getTime(),
                 Trackdata\Entity::DISTANCE => $this->Activity->getTrackdata()->getDistance(),
-            ]),
+            ], $this->translator),
             new Route\Entity([
                 Route\Entity::ELEVATIONS_CORRECTED => $this->Activity->getRoute()->getElevations(),
             ])

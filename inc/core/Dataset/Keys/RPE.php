@@ -46,7 +46,7 @@ class RPE extends AbstractKey
      */
     public function label(): string
     {
-        return __('RPE');
+        return $this->translator->trans('RPE');
     }
 
     /**
@@ -54,7 +54,7 @@ class RPE extends AbstractKey
      */
     public function description(): string
     {
-        return __('Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise');
+        return $this->translator->trans('Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise');
     }
 
     /**

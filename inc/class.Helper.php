@@ -4,16 +4,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
-
-/**
- * Timestamp of the first training
- */
-define('START_TIME', Helper::getStartTime());
-
-/**
- * Year of the first training
- */
-define('START_YEAR', date('Y', START_TIME));
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class for all helper-functions previously done by functions.php
@@ -97,61 +88,17 @@ class Helper
         return str_replace(',', '.', $string);
     }
 
-    public static function getStartTime(): int
+    public static function recalculateHFmaxAndHFrest(TranslatorInterface $translator): void
     {
-        if (defined('START_TIME')) {
-            return START_TIME;
-        }
-
-        if (Configuration::Data()->startTime() === 0 && SessionAccountHandler::isLoggedIn()) {
-            return self::recalculateStartTime();
-        }
-
-        return Configuration::Data()->startTime();
+        self::recalculateHFmax($translator);
+        self::recalculateHFrest($translator);
     }
 
-    public static function recalculateStartTime(): int
-    {
-        $START_TIME = self::calculateStartTime();
-
-        Configuration::Data()->updateStartTime($START_TIME);
-
-        if ($START_TIME === 0) {
-            return time();
-        }
-
-        return $START_TIME;
-    }
-
-    /**
-     * Get timestamp of first training
-     */
-    private static function calculateStartTime(): int
-    {
-        $data = DB::getInstance()->query('SELECT MIN(`time`) as `time` FROM `' . PREFIX . 'training` WHERE accountid = ' . SessionAccountHandler::getId())->fetch();
-
-        if (isset($data['time']) && $data['time'] == 0) {
-            $data = DB::getInstance()->query('SELECT MIN(`time`) as `time` FROM `' . PREFIX . 'training` WHERE `time` != 0 AND accountid = ' . SessionAccountHandler::getId())->fetch();
-        }
-
-        if ($data === false || $data['time'] === null) {
-            return 0;
-        }
-
-        return (int) $data['time'];
-    }
-
-    public static function recalculateHFmaxAndHFrest(): void
-    {
-        self::recalculateHFmax();
-        self::recalculateHFrest();
-    }
-
-    public static function recalculateHFmax(): int
+    public static function recalculateHFmax(TranslatorInterface $translator): int
     {
         $HF_MAX = self::calculateHFmax();
 
-        Configuration::Data()->updateHRmax($HF_MAX);
+        Configuration::Data($translator)->updateHRmax($HF_MAX);
 
         return $HF_MAX;
     }
@@ -171,11 +118,11 @@ class Helper
         return (int) $userdata['pulse_max'];
     }
 
-    public static function recalculateHFrest(): int
+    public static function recalculateHFrest(TranslatorInterface $translator): int
     {
         $HF_REST = self::calculateHFrest();
 
-        Configuration::Data()->updateHRrest($HF_REST);
+        Configuration::Data($translator)->updateHRrest($HF_REST);
 
         return $HF_REST;
     }
