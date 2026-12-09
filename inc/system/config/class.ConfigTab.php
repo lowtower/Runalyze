@@ -49,7 +49,7 @@ abstract class ConfigTab
     /**
      * Parse all post values
      */
-    abstract public function parsePostData();
+    abstract public function parsePostData(): int;
 
     private readonly TranslatorInterface $translator;
 

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -73,7 +74,7 @@ class Helper
         }
 
         if (mb_strlen($text) >= $cut) {
-            return Ajax::tooltip(mb_substr($text, 0, $cut - 3) . '...', $text);
+            return TooltipRenderer::wrap(mb_substr($text, 0, $cut - 3) . '...', $text);
         }
 
         return $text;

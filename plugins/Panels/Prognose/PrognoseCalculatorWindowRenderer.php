@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Ajax;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -80,20 +79,12 @@ final readonly class PrognoseCalculatorWindowRenderer
         $input['best-result-km'] = new Distance((float) ($input['best-result-km'] ?? 0), $unitSystem, $this->translator)->string(false, self::DISTANCE_PRECISION);
         $input['second-best-result-km'] = new Distance((float) ($input['second-best-result-km'] ?? 0), $unitSystem, $this->translator)->string(false, self::DISTANCE_PRECISION);
 
-        $html = $this->twig->render('@Prognose/calculator_form.html.twig', [
+        return $this->twig->render('@Prognose/calculator_form.html.twig', [
             'input' => $input,
             'distance_unit' => $unitSystem->distanceUnit(),
             'info_lines' => $infoLines,
             'result_table' => $resultTable,
         ]);
-
-        return $html . Ajax::wrapJSasFunction(
-            "$('#prognosis-calculator .hide-on-model-change:not(.only-" . $input['model'] . ")').closest('div').hide();"
-            . "$('#prognosis-model').on('change',function(){"
-            . "$('#prognosis-calculator .hide-on-model-change').closest('div').hide();"
-            . "$('#prognosis-calculator .only-'+$(this).val()).closest('div').show();"
-            . '});'
-        );
     }
 
     /**

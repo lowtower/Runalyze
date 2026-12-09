@@ -46,7 +46,7 @@
                         {% for i in 0..9 %}
                             {% if records[i] is defined %}
                                 {% set record = records[i] %}
-                                <td class="small"><span title="{{ record.label }}"><a class="ajax" target="data-browser-inner" rel="{{ type }}-link" href="{{ path('databrowser', {start: record.start, end: record.end}) }}" onclick="Pace.restart()">{{ record.value|raw }}</a></span></td>
+                                <td class="small"><span title="{{ record.label }}"><a class="ajax" target="data-browser-inner" rel="{{ type }}-link" href="{{ path('databrowser', {start: record.start, end: record.end}) }}" data-runalyze-restart-pace>{{ record.value|raw }}</a></span></td>
                             {% else %}
                                 <td>&nbsp;</td>
                             {% endif %}

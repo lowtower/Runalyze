@@ -7,7 +7,6 @@
 
 namespace Runalyze\Configuration;
 
-use Ajax;
 use ConfigTabs;
 use HTML;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -36,7 +35,7 @@ class Messages
      */
     public static function adjustPacesInSportsConfiguration(TranslatorInterface $translator): void
     {
-        $link = Ajax::window('<a href="' . ConfigTabs::$CONFIG_URL . '?key=config_tab_sports">' . $translator->trans('sports configuration') . '</a>');
+        $link = '<a class="window" href="' . ConfigTabs::$CONFIG_URL . '?key=config_tab_sports">' . $translator->trans('sports configuration') . '</a>';
 
         self::addWarning(
             sprintf($translator->trans('You may want to adjust pace units in %s. They are not changed automatically.'), $link)

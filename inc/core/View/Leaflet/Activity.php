@@ -12,12 +12,12 @@ use League\Geotools\Geotools;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Map\Route as LeafletRoute;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Leaflet\Route as LeafletRoute;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -197,9 +197,16 @@ class Activity extends LeafletRoute
                 $this->translator->trans('Distance'),
                 $this->translator->trans('Time'),
             ];
-            $this->InfoFunctions = [
-                'function(v){return (v*' . Configuration::General($this->translator)->distanceUnitSystem()->distanceToPreferredUnitFactor() . ').toFixed(2)+"&nbsp;' . Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit() . '";}',
-                'function(v){return (new Date(v * 1000)).toUTCString().match(/(\d\d:\d\d:\d\d)/)[0];}',
+            $distanceUnit = Configuration::General($this->translator)->distanceUnitSystem();
+            $this->InfoFormatters = [
+                [
+                    'kind' => 'distance',
+                    'multiplier' => $distanceUnit->distanceToPreferredUnitFactor(),
+                    'unit' => $distanceUnit->distanceUnit(),
+                ],
+                [
+                    'kind' => 'elapsed-time',
+                ],
             ];
         }
     }

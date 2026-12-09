@@ -20,7 +20,7 @@
 
             <p class="info">{% trans with {'%s': previews|length} %}Found %s activities.{% endtrans %}</p>
 
-            <table class="fullwidth multi-import-table zebra-style c" id="multi-import-table">
+            <table class="fullwidth multi-import-table zebra-style c" id="multi-import-table" data-runalyze-multi-import>
                 <thead>
                     <tr>
                         <th colspan="2">{% trans %}Import{% endtrans %}</th>
@@ -64,17 +64,5 @@
 
         {{ form_end(form) }}
 
-        <script>
-(function($){$(document).ready(function(){
-    var $table = $("#multi-import-table");
-
-    $table.find("tr:not(.possible-duplicate) input").attr('checked', true);
-    $table.find("td").click(function(e){
-        if (!$(e.target).closest('input[type="checkbox"]').length) {
-            $(this).parent().find('input:checkbox').attr('checked', !$(this).parent().find('input:checkbox').attr('checked'));
-        }
-    });
-});})(jQuery);
-        </script>
     </div>
 {% endblock %}

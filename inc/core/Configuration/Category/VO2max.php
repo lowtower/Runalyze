@@ -2,8 +2,8 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Ajax;
 use Helper;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Configuration\Messages;
 use Runalyze\Metrics\Distance\Unit\Meter;
@@ -82,15 +82,15 @@ class VO2max extends \Runalyze\Configuration\Category
         $this->handle('VO2MAX_DAYS')
             ->registerOnchangeEvent(self::class . '::triggerRecalculation');
         $this->handle('VO2MAX_DAYS')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_ALL);
+            ->registerOnchangeFlag((string) ReloadFlag::ALL);
 
         $this->handle('VO2MAX_MANUAL_CORRECTOR')
             ->registerOnchangeEvent(self::class . '::triggerRecalculation');
         $this->handle('VO2MAX_MANUAL_CORRECTOR')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_ALL);
+            ->registerOnchangeFlag((string) ReloadFlag::ALL);
 
         $this->handle('VO2MAX_MANUAL_VALUE')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_PLUGINS);
+            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
 
         $this->handle('VO2MAX_USE_CORRECTION_FOR_ELEVATION')
             ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');

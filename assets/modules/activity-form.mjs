@@ -13,7 +13,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     var splits = null;
     var weather = null;
     var equipment = null;
-    var defaultSplit = '';
+    var defaultSplit = null;
     var caloriesPerHour = 0;
     var currentPaceUnit = 0;
     let weatherRequestVersion = 0;
@@ -90,7 +90,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             var source = sources[findId('weatherSource').val()];
 
             if (source) {
-                weather.find('.weatherdata-source').html('via ' + source);
+                weather.find('.weatherdata-source').text('via ' + source);
             }
         }
 
@@ -147,8 +147,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
     function initSplitsHandlers() {
         splits.find('.add-split').click(function(){
-            splits.find('.splits').append(defaultSplit);
-            var newSplit = splits.find('.splits li:last');
+            const newSplit = defaultSplit.clone().appendTo(splits.find('.splits'));
             newSplit.find('.split-distance input').val('1.00');
             newSplit.find('.split-duration input').val('6:00');
             newSplit.find('.split-intensity select').val('');
@@ -503,7 +502,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
         findId('weatherid', weather).val('1');
         weather.find('input').val('');
-        weather.find(".weatherdata-source").html('');
+        weather.find('.weatherdata-source').empty();
     }
 
     function hideSelectedDataSeriesAfterSubmit() {
@@ -540,8 +539,9 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         splits = elem.find('#fieldset-splits');
         weather = elem.find('#fieldset-weather');
         equipment = elem.find('#fieldset-equipment');
-        defaultSplit = '<li>' + splits.find('.split-prototype').html() + '</li>';
-        splits.find('.split-prototype').remove();
+        const splitPrototype = splits.find('.split-prototype');
+        defaultSplit = $('<li>').append(splitPrototype.contents().clone());
+        splitPrototype.remove();
 
         self.setOptions(opt);
 

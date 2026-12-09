@@ -106,12 +106,12 @@ class Setting extends AbstractKey
         $id = $context->activity()
             ->id();
 
-        $html = '<li>' . \Ajax::window('<a href="' . $context->linker()->editUrl() . '">' . \Icon::$EDIT . ' ' . $this->translator->trans('Edit') . '</a> ', 'small') . '</li>';
+        $html = '<li><a data-size="small" class="window" href="' . $context->linker()->editUrl() . '">' . \Icon::$EDIT . ' ' . $this->translator->trans('Edit') . '</a> </li>';
         $html .= '<li><span class="link" data-action="privacy" data-activityid="' . $id . '">' . $this->privacyIconAndLabel($context) . '</span></li>';
         $html .= '<li><span class="link" data-action="delete" data-activityid="' . $id . '" data-confirm="' . $this->translator->trans('Do you really want to delete this activity?') . '"><i class="fa fa-fw fa-trash"></i> ' . $this->translator->trans('Delete activity') . '</span></li>';
         $publicUrl = $context->publicActivityUrl();
         if ($publicUrl !== null) {
-            $html .= '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank" onclick="(arguments[0] || window.event).stopPropagation();">' . \Icon::$ATTACH . ' ' . $this->translator->trans('Public link') . '</a></li>';
+            $html .= '<li><a href="' . htmlspecialchars($publicUrl) . '" target="_blank" data-runalyze-stop-propagation>' . \Icon::$ATTACH . ' ' . $this->translator->trans('Public link') . '</a></li>';
         }
 
         // #TSC also include the tools

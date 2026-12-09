@@ -1,5 +1,6 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -77,7 +78,7 @@ class ConfigTabs
         $tab = $this->Tabs[$key === '' ? $this->defaultKey : $key] ?? null;
 
         if ($submitted && $tab !== null) {
-            $tab->parsePostData();
+            $flag = $tab->parsePostData();
 
             $SubmitInfo = '<p class="okay"><em>' . $this->translator->trans('The settings have been saved.') . '</em></p>';
 
@@ -86,7 +87,7 @@ class ConfigTabs
             }
 
             echo '<div class="panel-heading" id="submit-info">' . $SubmitInfo . '</div>';
-            echo Ajax::getReloadCommand();
+            echo ReloadCommand::render($flag);
         }
 
         if ($showContainer) {

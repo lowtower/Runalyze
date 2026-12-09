@@ -119,7 +119,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->dataview()->vo2max()->value() > 0) {
             if (! $this->Context->isShared()) {
                 $Linker = new Activity\Linker($this->Context->activity(), $this->translator);
-                $InfoLink = Ajax::window('<a href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max estimation') . '</a>', 'small');
+                $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max estimation') . '</a>';
 
                 $this->Footer = HTML::info($InfoLink);
             }

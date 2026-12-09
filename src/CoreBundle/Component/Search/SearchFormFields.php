@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Data\Weather\Condition;
 use Runalyze\Data\Weather\Humidity;
 use Runalyze\Data\Weather\Pressure;
@@ -349,9 +350,11 @@ class SearchFormFields
         return [
             'kind' => 'checkbox',
             'name' => 'send-to-multi-editor',
-            'label' => '<span class="atRight" rel="tooltip" title="'
-                . sprintf($this->translator->trans('Our multi editor is limited to a maximum of %d activities.'), SearchResults::MAX_LIMIT_FOR_MULTI_EDITOR)
-                . '">' . $this->translator->trans('Send to multi editor') . '</span>',
+            'label' => TooltipRenderer::wrap(
+                $this->translator->trans('Send to multi editor'),
+                sprintf($this->translator->trans('Our multi editor is limited to a maximum of %d activities.'), SearchResults::MAX_LIMIT_FOR_MULTI_EDITOR),
+                TooltipRenderer::POSITION_RIGHT
+            ),
             'layout' => 'w33',
             'checked' => ! empty($this->filters['send-to-multi-editor']),
         ];

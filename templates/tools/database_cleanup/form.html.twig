@@ -1,7 +1,7 @@
 {% extends 'tools/database_cleanup/base.html.twig' %}
 
 {% block toolContent %}
-    {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload'}, 'action': url('tools-cleanup')}) }}
+    {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload', 'data-runalyze-database-cleanup': ''}, 'action': url('tools-cleanup')}) }}
 
         <div class="padding-5">
             <label>
@@ -88,39 +88,4 @@
     </div>
     {{ form_rest(form) }}
     {{ form_end(form) }}
-    <script>
-        $(function(){
-            var $cleanup = $("#cleanup");
-            var $submit = $cleanup.find("input[type=submit]");
-
-            function updateCheckboxes() {
-                if ($(this).is(':checked')) {
-                    var val = $(this).attr('value');
-
-                    $cleanup.find(".radio-content").each(function(){
-                        if ($(this).attr('data-radio') != val) {
-                            $(this).addClass('transparent-70');
-                            $(this).find('input[type=checkbox]').attr('disabled', true);
-                        } else {
-                            $(this).removeClass('transparent-70');
-                            $(this).find('input[type=checkbox]').removeAttr('disabled');
-                        }
-                    });
-                }
-            }
-
-            function updateSubmitButton() {
-                if (0 < $cleanup.find("input[type=checkbox]:not(:disabled):checked").length) {
-                    $submit.removeAttr('disabled');
-                    $submit.removeClass('transparent-70');
-                } else {
-                    $submit.attr('disabled', true);
-                    $submit.addClass('transparent-70');
-                }
-            }
-
-            $cleanup.find("input[type=radio]").change(updateCheckboxes);
-            $cleanup.find("input").change(updateSubmitButton);
-        });
-    </script>
 {% endblock %}

@@ -14,7 +14,7 @@
 
 {% block panelContent %}
     {% for row in panel_data.prognosis_data.rows %}
-        {% set pb_string = row.pbActivityId is not null ? '<a class="training" href="' ~ url('ActivityShow', {id: row.pbActivityId}) ~ '" rel="' ~ row.pbActivityId ~ '" onclick="Runalyze.Overlay.close()">' ~ (row.pbSeconds|duration) ~ '</a>' : '-' %}
+        {% set pb_string = row.pbActivityId is not null ? '<a class="training" href="' ~ url('ActivityShow', {id: row.pbActivityId}) ~ '" rel="' ~ row.pbActivityId ~ '" data-runalyze-close-overlay>' ~ (row.pbSeconds|duration) ~ '</a>' : '-' %}
         {% set prognosis_string = row.prognosisSeconds > 0 ? row.prognosisSeconds|duration : '-' %}
         <p>
             <span class="right">

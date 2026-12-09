@@ -6,6 +6,7 @@ namespace Runalyze\Configuration;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
 use Runalyze\Parameter\SelectRow;
@@ -71,8 +72,9 @@ final class HandleTest extends TestCase
         $handle->registerOnchangeEvent(function () use (&$wasCalled): void {
             $wasCalled = true;
         });
-        $handle->processOnchangeEvents();
+        $handle->registerOnchangeFlag((string) ReloadFlag::TRAINING);
 
+        $this->assertSame(ReloadFlag::TRAINING, $handle->processOnchangeEvents());
         $this->assertTrue($wasCalled);
     }
 
@@ -80,9 +82,7 @@ final class HandleTest extends TestCase
     {
         $handle = new Handle('SOME_KEY', new Boolean(true));
 
-        $handle->processOnchangeEvents();
-
-        $this->expectNotToPerformAssertions();
+        $this->assertSame(ReloadFlag::NONE, $handle->processOnchangeEvents());
     }
 
     public function testConstructingWithSelectRowRegistersItInTableHandles(): void

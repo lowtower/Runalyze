@@ -41,7 +41,7 @@
                                 </a>
                             </td>
                             <td>{{ row.value|raw }} {{ row.sportName }}</td>
-                            <td><a class="ajax" target="data-browser-inner" rel="week-link" href="{{ path('databrowser', {start: row.weekStart, end: row.weekEnd}) }}" onclick="Pace.restart()">{{ row.date }}</a></td>
+                            <td><a class="ajax" target="data-browser-inner" rel="week-link" href="{{ path('databrowser', {start: row.weekStart, end: row.weekEnd}) }}" data-runalyze-restart-pace>{{ row.date }}</a></td>
                         {% endfor %}
                     </tr>
                 {% endfor %}

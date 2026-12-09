@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Ajax;
 use ConfigTabPlugins;
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
@@ -22,6 +21,8 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginDiscovery;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
+use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -86,8 +87,8 @@ class PluginController extends AbstractPluginsAwareController
                     foreach ($installations as $installationData) {
                         if ($installationData['key'] === $pluginKey) {
                             echo '<ul class="blocklist"><li>';
-                            echo Ajax::window('<a href="call/call.Plugin.config.php?id=' . $installationData['id'] . '">'
-                                . Icon::$CONF . ' ' . $this->translator->trans('Configuration') . '</a>', 'small');
+                            echo '<a data-size="small" class="window" href="call/call.Plugin.config.php?id=' . $installationData['id'] . '">'
+                                . Icon::$CONF . ' ' . $this->translator->trans('Configuration') . '</a>';
                             echo '</li></ul>';
 
                             break;
@@ -95,14 +96,13 @@ class PluginController extends AbstractPluginsAwareController
                     }
                 }
 
-                Ajax::setReloadFlag(Ajax::$RELOAD_ALL);
-                echo Ajax::getReloadCommand();
+                echo ReloadCommand::render(ReloadFlag::ALL);
             } else {
                 echo HTML::error($this->translator->trans('There was a problem, the plugin could not be installed.'));
             }
 
             echo '<ul class="blocklist"><li>';
-            echo Ajax::window('<a href="' . ConfigTabPlugins::getExternalUrl() . '">' . Icon::$TABLE . ' ' . $this->translator->trans('back to list') . '</a>');
+            echo '<a class="window" href="' . ConfigTabPlugins::getExternalUrl() . '">' . Icon::$TABLE . ' ' . $this->translator->trans('back to list') . '</a>';
             echo '</li></ul>';
         })->getContent();
 
@@ -186,9 +186,7 @@ class PluginController extends AbstractPluginsAwareController
                     ]);
 
                     if ($reloadRequired) {
-                        Ajax::setPluginIDtoReload((int) $id);
-                        Ajax::setReloadFlag(Ajax::$RELOAD_PLUGINS);
-                        $content .= Ajax::getReloadCommand();
+                        $content .= ReloadCommand::render(ReloadFlag::PLUGINS, (int) $id);
                     }
 
                     return $this->legacyContentResponseFactory->create($content, $request);
@@ -228,8 +226,6 @@ class PluginController extends AbstractPluginsAwareController
             } catch (InvalidArgumentException $exception) {
                 throw new BadRequestHttpException('Invalid plugin activation state.', $exception);
             }
-
-            Ajax::setReloadFlag(Ajax::$RELOAD_ALL);
         }
 
         $template = 'my/statistics/configuration.html.twig';
@@ -239,16 +235,12 @@ class PluginController extends AbstractPluginsAwareController
             'description' => $statistic->getDescription($account),
             'inactive' => $installation->isInactive(),
         ];
-        $reloadRequired = $active !== null;
+        $reloadFlag = $active !== null ? ReloadFlag::ALL : ReloadFlag::NONE;
 
         if ($statistic instanceof StatisticsConfigurationInterface) {
             if ($request->isMethod('POST') && $request->request->get('edit') === 'true') {
                 $statistic->updateConfiguration($account, $installation, $request->request->all());
-                if (! $reloadRequired) {
-                    Ajax::setPluginIDtoReload($id);
-                    Ajax::setReloadFlag(Ajax::$RELOAD_PLUGINS);
-                    $reloadRequired = true;
-                }
+                $reloadFlag = ReloadFlag::combine($reloadFlag, ReloadFlag::PLUGINS);
             }
 
             $template = $statistic->getConfigurationTemplate();
@@ -257,9 +249,7 @@ class PluginController extends AbstractPluginsAwareController
 
         $content = $this->renderView($template, $view);
 
-        if ($reloadRequired) {
-            $content .= Ajax::getReloadCommand();
-        }
+        $content .= ReloadCommand::render($reloadFlag, $id);
 
         return $this->legacyContentResponseFactory->create($content, $request);
     }

@@ -9,7 +9,9 @@
         {% endblock %}
     </div>
 
-    <script>(function($){$(document).ready(function(){ Runalyze.init(); });})(jQuery);</script>
+    {% if not app.request.xmlHttpRequest %}
+        <div hidden data-runalyze-bootstrap></div>
+    {% endif %}
 
     <div id="overlay" style="display:block;"></div>
 

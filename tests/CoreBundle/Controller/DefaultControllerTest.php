@@ -160,9 +160,14 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testLoginActionRendersTheLoginFormWhenNotAuthenticated(): void
     {
-        $this->Client->request('GET', '/en/login');
+        $crawler = $this->Client->request('GET', '/en/login');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('[data-runalyze-bootstrap]'));
+        $this->assertStringNotContainsString('Runalyze.init(', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('document.addEventListener("touchstart"', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('__runalyzeQueueFlush', (string) $this->Client->getResponse()->getContent());
+        $this->assertFalse($this->Client->getResponse()->headers->has('X-Runalyze-Login-Url'));
     }
 
     public function testLoginActionRedirectsToDashboardWhenAlreadyAuthenticated(): void
@@ -177,11 +182,36 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testLoginActionRendersTheAjaxTemplateForAnXmlHttpRequest(): void
     {
-        $this->Client->request('GET', '/en/login', [], [], [
-            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        $page = $this->Client->xmlHttpRequest('GET', '/en/login');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
+        $this->assertCount(1, $page->filter('p.error a[href="/en/login"]'));
+        $this->assertCount(0, $page->filter('script'));
+        $this->assertTrue($this->Client->getResponse()->headers->hasCacheControlDirective('no-store'));
+    }
+
+    public function testAjaxLoginRedirectPreservesLocaleAndBasePath(): void
+    {
+        $page = $this->Client->request('GET', '/runalyze/de/login', server: [
+            'SCRIPT_NAME' => '/runalyze/index.php',
+            'SCRIPT_FILENAME' => '/var/www/public/index.php',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
         ]);
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/runalyze/de/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
+        $this->assertCount(1, $page->filter('p.error a[href="/runalyze/de/login"]'));
+    }
+
+    public function testUnauthenticatedAjaxDashboardRedirectsToLoginResponse(): void
+    {
+        $this->Client->xmlHttpRequest('GET', '/dashboard');
+        $this->assertStatusCode(302, $this->Client);
+        $this->Client->followRedirect();
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
     }
 
     public function testLoginCheckWithValidCredentialsLogsInAndRedirectsToDashboard(): void
@@ -425,13 +455,16 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/dashboard');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-options]'));
+        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
         $this->assertSame('false', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
 
         $content = (string) $this->Client->getResponse()->getContent();
 
         $this->assertStringContainsString('id="data-browser"', $content);
         $this->assertStringContainsString('id="statistics"', $content);
+        $this->assertStringNotContainsString('Runalyze.init(', $content);
+        $this->assertStringNotContainsString('document.addEventListener("touchstart"', $content);
+        $this->assertStringNotContainsString('__runalyzeQueueFlush', $content);
         $this->assertStringContainsString('<!DOCTYPE html>', $content);
         $this->assertStringContainsString('id="headline"', $content);
     }
@@ -462,6 +495,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('monthly-statistics-table', $content);
             $this->assertStringContainsString('colspan="13"', $content);
             $this->assertSame(1, substr_count($content, 'id="headline"'));
+            $reload = $this->Client->getCrawler()->filter('#statistics-inner [data-runalyze-plugin-reload="' . $pluginId . '"]');
+            $this->assertCount(1, $reload);
+            $this->assertNull($reload->attr('onclick'));
         } finally {
             $this->getEntityManager()->remove($plugin);
             $this->getEntityManager()->flush();
@@ -1019,6 +1055,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="data-browser"', $content);
         $this->assertStringContainsString('id="statistics"', $content);
         $this->assertStringNotContainsString('<!DOCTYPE html>', $content);
+        $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
         $this->assertStringNotContainsString('id="headline"', $content);
     }
 
@@ -1056,6 +1093,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="data-browser"', $content);
         $this->assertStringContainsString('id="statistics"', $content);
         $this->assertStringNotContainsString('<!DOCTYPE html>', $content);
+        $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
         $this->assertStringNotContainsString('id="headline"', $content);
     }
 
@@ -1198,6 +1236,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStringContainsString('class="panel dont-reload-for-training" id="panel-' . $plugin->getId() . '"', $content);
             $this->assertStringContainsString('Body values', $content);
+            $reload = $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . ' [data-runalyze-plugin-reload="' . $plugin->getId() . '"]');
+            $this->assertCount(1, $reload);
+            $this->assertNull($reload->attr('onclick'));
             $chart = $this->Client->getCrawler()->filter('#sportler_weights-' . $plugin->getId());
             $this->assertCount(1, $chart);
             $specification = json_decode((string) $chart->attr('data-runalyze-chart'), true, 512, JSON_THROW_ON_ERROR);

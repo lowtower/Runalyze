@@ -1,8 +1,10 @@
 <?php
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -142,7 +144,7 @@ class ConfigTabPlugins extends ConfigTab
             $Code .= '
 				<tr>
 					<td>' . Icon::$ADD . '</td>
-					<td class="b">' . Ajax::window('<a href="call/call.Plugin.install.php?key=' . $Plugin['key'] . '">' . Ajax::tooltip($Plugin['name'], $this->translator->trans('Install plugin')) . '</a>') . '</td>
+					<td class="b"><a class="window" href="call/call.Plugin.install.php?key=' . $Plugin['key'] . '">' . TooltipRenderer::wrap($Plugin['name'], $this->translator->trans('Install plugin')) . '</a></td>
 					<td>' . $Plugin['description'] . '</td>
 					<td colspan="2">' . ($Plugin['type'] === PluginInstallation::TYPE_PANEL ? $this->translator->trans('Panel') : $this->translator->trans('Statistics')) . '</td>
 				</tr>';
@@ -156,7 +158,7 @@ class ConfigTabPlugins extends ConfigTab
     /**
      * Parse all post values
      */
-    public function parsePostData(): void
+    public function parsePostData(): int
     {
         $settings = [];
 
@@ -171,8 +173,6 @@ class ConfigTabPlugins extends ConfigTab
             }
         }
 
-        if ($this->pluginInstallationManager->updateInstalledPluginSettings($settings)) {
-            Ajax::setReloadFlag(Ajax::$RELOAD_ALL);
-        }
+        return $this->pluginInstallationManager->updateInstalledPluginSettings($settings) ? ReloadFlag::ALL : ReloadFlag::NONE;
     }
 }

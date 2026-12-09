@@ -33,7 +33,7 @@ class SearchLink
      */
     final public function link(string $name): string
     {
-        return Ajax::window('<a href="' . $this->url() . '">' . $name . '</a>', 'big');
+        return '<a data-size="big" class="window" href="' . $this->url() . '">' . $name . '</a>';
     }
 
     /**

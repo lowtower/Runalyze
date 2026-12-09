@@ -6,6 +6,16 @@ export function initializeDashboardStatistics($, runalyze) {
         runalyze.Statistics.reload();
     });
 
+    const pluginReloadSelector = '[data-runalyze-plugin-reload]';
+    $(document).off('click.statistics', pluginReloadSelector).on('click.statistics', pluginReloadSelector, function (event) {
+        event.preventDefault();
+
+        const id = this.dataset.runalyzePluginReload;
+        if (/^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))) {
+            runalyze.reloadPlugin(id);
+        }
+    });
+
     const removed = $('[data-runalyze-activity-removed]');
     if (removed.length) {
         removed.each(function () {

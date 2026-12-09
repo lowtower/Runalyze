@@ -7,7 +7,7 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Ajax;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityPlotPrecision;
@@ -258,39 +258,39 @@ class ActivityView extends \Runalyze\Configuration\Category
     protected function registerOnchangeEvents(): void
     {
         $this->handle('TRAINING_PLOT_MODE')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_DATABROWSER_AND_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING_AND_DATA_BROWSER);
         $this->handle('TRAINING_MAP_SHOW_FIRST')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('TRAINING_MAP_ZOOM_ON_SCROLL')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
 
         $this->handle('TRAINING_PLOT_XAXIS_TIME')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('TRAINING_PLOT_MODE')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('TRAINING_PLOT_SMOOTH')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('PACE_Y_LIMIT_MIN')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('PACE_Y_LIMIT_MAX')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('PACE_Y_AXIS_TYPE')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('PACE_HIDE_OUTLIERS')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('TRAINING_PLOT_SPLITS_ZERO')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
 
         $this->handle('TRAINING_PLOT_PRECISION')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
 
         $this->handle('GMAP_PATH_BREAK')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
         $this->handle('GMAP_PATH_PRECISION')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
 
         $this->handle('SHOW_SECTIONS_FULLHEIGHT')
-            ->registerOnchangeFlag((string) Ajax::$RELOAD_TRAINING);
+            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
 
         $this->handle('ELEVATION_METHOD')
             ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');

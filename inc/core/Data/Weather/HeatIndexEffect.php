@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Weather;
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Common\Enum\AbstractEnum;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -111,9 +112,9 @@ class HeatIndexEffect extends AbstractEnum
     {
         $translator ??= TranslatorRegistry::translator();
 
-        $Tooltip = new \Runalyze\View\Tooltip(self::label($enum, $translator) . '<br>' . self::description($enum, $translator));
+        $attributes = TooltipRenderer::attributes(self::label($enum, $translator) . '<br>' . self::description($enum, $translator), doubleEncode: false, renderEmpty: true);
 
-        return '<i ' . $Tooltip->attributes() . ' class="fa fa-fw ' . self::fontIconName($enum) . ' atRight" style="color:' . self::colorFor($enum) . '"></i>';
+        return '<i ' . $attributes . ' class="fa fa-fw ' . self::fontIconName($enum) . ' atRight" style="color:' . self::colorFor($enum) . '"></i>';
     }
 
     /**

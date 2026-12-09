@@ -7,7 +7,7 @@
 
 namespace Runalyze\Configuration;
 
-use Ajax;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
 use Runalyze\Parameter\SelectRow;
 
@@ -90,14 +90,12 @@ class Handle
         $this->OnchangeReloadFlag = $flag;
     }
 
-    final public function processOnchangeEvents(): void
+    final public function processOnchangeEvents(): int
     {
         if (! empty($this->OnchangeCallback)) {
             call_user_func($this->OnchangeCallback);
         }
 
-        if (! empty($this->OnchangeReloadFlag)) {
-            Ajax::setReloadFlag($this->OnchangeReloadFlag);
-        }
+        return $this->OnchangeReloadFlag === '' ? ReloadFlag::NONE : (int) $this->OnchangeReloadFlag;
     }
 }

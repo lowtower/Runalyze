@@ -110,6 +110,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $columns->execute([Keys::TITLE, self::ACCOUNT_ID, 1, DatasetPrivacyProfile::PRIVATE_KEY]);
         $columns->execute([Keys::SETTING, self::ACCOUNT_ID, 2, DatasetPrivacyProfile::PUBLIC_KEY]);
         $columns->execute([Keys::SHARED_LINK, self::ACCOUNT_ID, 3, DatasetPrivacyProfile::PUBLIC_KEY]);
+        $columns->execute([Keys::OPEN_TAB, self::ACCOUNT_ID, 4, DatasetPrivacyProfile::PRIVATE_KEY]);
         $this->DB->prepare('UPDATE ' . PREFIX . 'training SET title = ? WHERE id = ?')
             ->execute(['Private column value', self::PUBLIC_TRAINING_ID]);
 
@@ -120,11 +121,15 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $privateCells = implode('', array_column($privateData['days'], 'cells_html'));
         $this->assertStringContainsString('Private column value', $privateCells);
         $this->assertStringContainsString('data-action="privacy"', $privateCells);
+        $this->assertStringContainsString('href="/dashboard?id=' . self::PUBLIC_TRAINING_ID . '#statistics-scrolltag" target="_blank" data-runalyze-stop-propagation', $privateCells);
+        $this->assertStringContainsString('href="' . $this->expectedPublicActivityUrl() . '" target="_blank" data-runalyze-stop-propagation', $privateCells);
+        $this->assertStringNotContainsString('onclick=', $privateCells);
 
         $publicData = $this->dataBrowser(false)->templateData($this->sharedActivityUrls());
         $publicCells = implode('', array_column($publicData['days'], 'cells_html'));
         $this->assertStringNotContainsString('Private column value', $publicCells);
         $this->assertStringNotContainsString('data-action="privacy"', $publicCells);
+        $this->assertStringNotContainsString('data-runalyze-stop-propagation', $publicCells);
         $this->assertStringContainsString($this->expectedPublicActivityUrl(), $publicCells);
     }
 
@@ -160,9 +165,9 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
         $this->assertCount(1, $data['sport_links']);
         $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]);
-        $this->assertStringContainsString('&sport=' . self::SPORT_ID, (string) $data['sport_links'][0]);
-        $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?type=month"', (string) $data['icon_links'][0]);
-        $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?type=week"', (string) $data['icon_links'][1]);
+        $this->assertStringContainsString('&amp;sport=' . self::SPORT_ID, (string) $data['sport_links'][0]);
+        $this->assertStringContainsString('<a class="window" href="' . self::ATHLETE_URL . '?type=month"', (string) $data['icon_links'][0]);
+        $this->assertStringContainsString('<a class="window" href="' . self::ATHLETE_URL . '?type=week"', (string) $data['icon_links'][1]);
     }
 
     #[DataProvider('publicDateRanges')]
@@ -176,7 +181,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
         $nextUrl = self::ATHLETE_URL . '?start=' . LocalTime::fromString($nextStart)->getTimestamp()
             . '&end=' . LocalTime::fromString($nextEnd)->getTimestamp() . '&sport=' . self::SPORT_ID;
-        $this->assertStringContainsString('href="' . $nextUrl . '" target="publicList"', $browser->navigationLinks());
+        $this->assertStringContainsString('href="' . htmlspecialchars($nextUrl, ENT_QUOTES) . '" target="publicList"', $browser->navigationLinks());
     }
 
     /**
@@ -199,6 +204,10 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $this->assertSame($start, $data['timestamp_start']);
         $this->assertSame($end, $data['timestamp_end']);
         $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=', (string) $data['navigation_links']);
+        $this->assertStringContainsString('<a class="window" href="call/window.plotSumData.php?type=month"', (string) $data['icon_links'][0]);
+        $this->assertStringContainsString('<a class="window" href="call/window.plotSumData.php?type=week"', (string) $data['icon_links'][1]);
+        $this->assertStringContainsString('<a data-size="small" class="window" href="activity/add"', (string) $data['icon_links'][2]);
+        $this->assertStringContainsString('<a class="window tab" href="settings/dataset"', (string) $data['hover_links']);
 
         $mode = Configuration::DataBrowser(new \Runalyze\Tests\Fake\FakeTranslator())->mode();
         $previous = $mode->valueAsString();
@@ -241,7 +250,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
             $this->assertCount(3, $dates);
             $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates[0]);
             $this->assertStringNotContainsString('href=', (string) $dates[0]);
-            $this->assertStringContainsString('href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
+            $this->assertStringContainsString('<a data-size="small" class="window" href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
         } finally {
             $options->setValues($previousValues);
         }

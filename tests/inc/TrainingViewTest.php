@@ -400,8 +400,13 @@ final class TrainingViewTest extends DatabaseTestCase
 
         $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
         $charts = [];
+        $lapMenu = [];
 
         foreach ($data['sections'] as $section) {
+            if ($section['container_id'] === 'training-view-tabbed-laps') {
+                $lapMenu = $section['change_menu'];
+            }
+
             foreach ($section['rows'] as $row) {
                 $plot = $row['data']['plot']['plot'] ?? null;
                 if (in_array($plot['key'] ?? null, ['laps_manual', 'laps_computed'], true)) {
@@ -409,6 +414,10 @@ final class TrainingViewTest extends DatabaseTestCase
                 }
             }
         }
+
+        $this->assertCount(2, $lapMenu);
+        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-0">', (string) $lapMenu[0]);
+        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-1">', (string) $lapMenu[1]);
 
         $this->assertCount(2, $charts);
         foreach ([
