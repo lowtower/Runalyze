@@ -52,7 +52,7 @@ class Language implements InterfaceChoosable
     /**
      * Set Language for user
      */
-    public static function setLanguage(string $language, bool $overwriteGetParameter = true): bool
+    public static function setLanguage(string $language, bool $overwriteGetParameter = true, bool $writeCookie = true): bool
     {
         $supportedLanguages = self::availableLanguages();
 
@@ -68,7 +68,7 @@ class Language implements InterfaceChoosable
 
         setlocale(LC_NUMERIC, 'C');
 
-        if (! headers_sent() && (! isset($_COOKIE[self::COOKIE_KEY]) || $_COOKIE[self::COOKIE_KEY] != $language)) {
+        if ($writeCookie && ! headers_sent() && (! isset($_COOKIE[self::COOKIE_KEY]) || $_COOKIE[self::COOKIE_KEY] != $language)) {
             setcookie(self::COOKIE_KEY, $language);
         }
 
