@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Parameter\Application\Timezone;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\InputBag;
 
@@ -24,7 +25,7 @@ final class StatisticsFilterFactoryTest extends TestCase
         $sports->method('findAllFor')->willReturn([]);
         $training = $this->createStub(TrainingRepository::class);
         $training->method('getStartTime')->willReturn(strtotime('2025-12-31 23:59:59 UTC'));
-        $factory = new StatisticsFilterFactory(new MockClock('2026-12-31 23:30:00 UTC'), $sports, $training, new \Runalyze\Tests\Fake\FakeTranslator());
+        $factory = new StatisticsFilterFactory(new MockClock('2026-12-31 23:30:00 UTC'), $sports, $training, new FakeTranslator());
 
         $currentYear = $factory->fromQuery($account, new InputBag());
         $this->assertSame(-1, $currentYear['sport']);
@@ -53,4 +54,23 @@ final class StatisticsFilterFactoryTest extends TestCase
         $this->assertNull($allYears['from']);
         $this->assertNull($allYears['until']);
     }
+
+    public function testInvalidYearFallsBackToDefaultPeriodForEmptyAccount(): void
+    {
+        $account = new Account()->setTimezone(Timezone::BERLIN);
+        $sports = $this->createStub(SportRepository::class);
+        $training = $this->createStub(TrainingRepository::class);
+        $training->method('getStartTime')->willReturn(null);
+        $factory = new StatisticsFilterFactory(new MockClock('2026-10-15 12:00:00 UTC'), $sports, $training, new FakeTranslator());
+
+        $period = $factory->periodFromQuery($account, new InputBag([
+            'jahr' => '999',
+        ]), 6);
+
+        $this->assertSame(6, $period['year']);
+        $this->assertSame([-1, 6, 12, 2026], array_keys($period['years']));
+        $this->assertSame(strtotime('2026-05-01 00:00:01 UTC'), $period['from']);
+        $this->assertNull($period['until']);
+    }
+
 }
