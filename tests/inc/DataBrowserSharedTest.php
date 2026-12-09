@@ -161,8 +161,8 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $this->assertCount(1, $data['sport_links']);
         $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]);
         $this->assertStringContainsString('&amp;sport=' . self::SPORT_ID, (string) $data['sport_links'][0]);
-        $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?type=month"', (string) $data['icon_links'][0]);
-        $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?type=week"', (string) $data['icon_links'][1]);
+        $this->assertStringContainsString('<a class="window" href="' . self::ATHLETE_URL . '?type=month"', (string) $data['icon_links'][0]);
+        $this->assertStringContainsString('<a class="window" href="' . self::ATHLETE_URL . '?type=week"', (string) $data['icon_links'][1]);
     }
 
     #[DataProvider('publicDateRanges')]
@@ -199,6 +199,10 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $this->assertSame($start, $data['timestamp_start']);
         $this->assertSame($end, $data['timestamp_end']);
         $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=', (string) $data['navigation_links']);
+        $this->assertStringContainsString('<a class="window" href="call/window.plotSumData.php?type=month"', (string) $data['icon_links'][0]);
+        $this->assertStringContainsString('<a class="window" href="call/window.plotSumData.php?type=week"', (string) $data['icon_links'][1]);
+        $this->assertStringContainsString('<a data-size="small" class="window" href="activity/add"', (string) $data['icon_links'][2]);
+        $this->assertStringContainsString('<a class="window tab" href="settings/dataset"', (string) $data['hover_links']);
 
         $mode = Configuration::DataBrowser()->mode();
         $previous = $mode->valueAsString();
@@ -241,7 +245,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
             $this->assertCount(3, $dates);
             $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates[0]);
             $this->assertStringNotContainsString('href=', (string) $dates[0]);
-            $this->assertStringContainsString('href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
+            $this->assertStringContainsString('<a data-size="small" class="window" href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
         } finally {
             $options->setValues($previousValues);
         }

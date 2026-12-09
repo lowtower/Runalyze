@@ -85,7 +85,7 @@ class ElevationInfo
     {
         if ($this->manualElevation !== $this->calculatedElevation) {
             $Linker = new Runalyze\View\Activity\Linker($this->Context->activity());
-            $useCalculatedValueLink = Ajax::window('<a class="small as-input" href="' . $Linker->urlToElevationInfo('use-calculated-value=true') . '">&raquo; ' . __('apply data') . '</a>', 'normal');
+            $useCalculatedValueLink = '<a class="window small as-input" href="' . $Linker->urlToElevationInfo('use-calculated-value=true') . '">&raquo; ' . __('apply data') . '</a>';
         } else {
             $useCalculatedValueLink = '';
         }

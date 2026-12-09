@@ -7,7 +7,6 @@
 
 namespace Runalyze\View\Activity;
 
-use Ajax;
 use Icon;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
@@ -115,15 +114,11 @@ class Linker
             $text = Icon::$EDIT;
         }
 
-        if ($linkId !== '') {
-            $linkId = ' id="' . $linkId . '"';
-        }
+        $idAttribute = $linkId === '' ? '' : ' id="' . htmlspecialchars($linkId, ENT_QUOTES) . '"';
+        $classAttribute = $linkClass === '' ? 'window' : 'window ' . htmlspecialchars($linkClass, ENT_QUOTES);
 
-        if ($linkClass !== '') {
-            $linkId .= ' class="' . $linkClass . '"';
-        }
-
-        return Ajax::window('<a' . $linkId . ' href="activity/' . $id . '/edit">' . $text . '</a>', 'small');
+        return '<a data-size="small" class="' . $classAttribute . '"' . $idAttribute
+            . ' href="activity/' . $id . '/edit">' . $text . '</a>';
     }
 
     public function smallEditLink(): string

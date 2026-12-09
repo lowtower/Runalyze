@@ -554,7 +554,7 @@ class DataBrowser
      */
     protected function getConfigLink(): string
     {
-        return Ajax::window('<a class="tab" href="settings/dataset">' . Icon::$CONF . '</a>');
+        return '<a class="window tab" href="settings/dataset">' . Icon::$CONF . '</a>';
     }
 
     /**
@@ -664,7 +664,7 @@ class DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return Ajax::window('<a href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes(__('Activity per month')) . '>' . Icon::$BARS_BIG . '</a>');
+        return '<a class="window" href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes(__('Activity per month')) . '>' . Icon::$BARS_BIG . '</a>';
     }
 
     /**
@@ -672,7 +672,7 @@ class DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return Ajax::window('<a href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes(__('Activity per week')) . '>' . Icon::$BARS_SMALL . '</a>');
+        return '<a class="window" href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes(__('Activity per week')) . '>' . Icon::$BARS_SMALL . '</a>';
     }
 
     /**
@@ -680,7 +680,7 @@ class DataBrowser
      */
     protected function getNaviSearchLink(): string
     {
-        return Ajax::window('<a href="' . SearchLink::$WINDOW_URL . '" ' . TooltipRenderer::attributes(__('Search for an activity')) . '>' . Icon::$SEARCH . '</a>', 'big');
+        return '<a data-size="big" class="window" href="' . SearchLink::$WINDOW_URL . '" ' . TooltipRenderer::attributes(__('Search for an activity')) . '>' . Icon::$SEARCH . '</a>';
     }
 
     /**
@@ -688,7 +688,7 @@ class DataBrowser
      */
     protected function getAddLink(): string
     {
-        return Ajax::window('<a href="' . self::ADD_URL . '">' . Icon::$ADD . ' ' . __('Add workout') . '</a>', 'small');
+        return '<a data-size="small" class="window" href="' . self::ADD_URL . '">' . Icon::$ADD . ' ' . __('Add workout') . '</a>';
     }
 
     /**
@@ -702,7 +702,7 @@ class DataBrowser
 
         $date = date('d.m.Y', $timestampInServerTime);
 
-        return Ajax::window('<a href="' . self::ADD_URL_FORM . '?date=' . $date . '">' . Icon::$ADD_SMALL . '</a>', 'small');
+        return '<a data-size="small" class="window" href="' . self::ADD_URL_FORM . '?date=' . $date . '">' . Icon::$ADD_SMALL . '</a>';
     }
 
     /**

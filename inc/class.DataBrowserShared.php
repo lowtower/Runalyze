@@ -91,7 +91,7 @@ class DataBrowserShared extends DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return Ajax::window('<a href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::$BARS_BIG, __('Activity per month')) . '</a>');
+        return '<a class="window" href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::$BARS_BIG, __('Activity per month')) . '</a>';
     }
 
     /**
@@ -99,7 +99,7 @@ class DataBrowserShared extends DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return Ajax::window('<a href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::$BARS_SMALL, __('Activity per week')) . '</a>');
+        return '<a class="window" href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::$BARS_SMALL, __('Activity per week')) . '</a>';
     }
 
     /**
