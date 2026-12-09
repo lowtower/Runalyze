@@ -16,11 +16,11 @@
             </ul>
         </li>
         <li class="with-submenu">
-            <span class="link">{{ panel_data.selected_timescale }} {{ (panel_data.selected_timescale == 1 ? 'month' : 'months')|trans }}</span>
+            <span class="link">{{ panel_data.selected_timescale }} {{ panel_data.selected_timescale == 1 ? 'month'|trans : 'months'|trans }}</span>
             <ul class="submenu">
                 {% for timescale in panel_data.timescales %}
                     <li{% if timescale == panel_data.selected_timescale %} class="active"{% endif %}>
-                        <a class="ajax" target="panel-{{ plugin_id }}" href="{{ path('plugin-display', {'id': plugin_id, 'tagssummary_timescale': timescale}) }}">{{ timescale }} {{ (timescale == 1 ? 'month' : 'months')|trans }}</a>
+                        <a class="ajax" target="panel-{{ plugin_id }}" href="{{ path('plugin-display', {'id': plugin_id, 'tagssummary_timescale': timescale}) }}">{{ timescale }} {{ timescale == 1 ? 'month'|trans : 'months'|trans }}</a>
                     </li>
                 {% endfor %}
             </ul>
