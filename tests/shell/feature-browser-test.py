@@ -26,7 +26,10 @@ FIXTURE = """
         </div>
     </div>
     <a id="ajax-link" class="ajax" href="/statistics" target="statistics-inner" data-size="big" data-confirm="Continue?">Load</a>
-    <a id="noop" class="ajax" href="#" target="statistics-inner">No request</a>
+    <a id="noop" class="ajax" href="#" target="statistics-inner" data-runalyze-restart-pace>No request</a>
+    <a id="calendar-navigation" class="ajax" href="/fixture/calendar" target="data-browser-inner" data-confirm="Continue?" data-runalyze-restart-pace>Calendar</a>
+    <a id="public-navigation" class="ajax" href="/fixture/public" target="publicList">Public calendar</a>
+    <div id="publicList"></div>
     <ul><li><a class="change" target="feature-tabs" href="#first-tab">First</a></li>
     <li><a class="change" target="feature-tabs" href="#second-tab">Second</a></li></ul>
     <div id="feature-tabs"><div id="first-tab" class="change">First content</div>
@@ -43,6 +46,14 @@ FIXTURE = """
     </tbody></table>
     <table id="other-order"><tbody><tr><td><input data-runalyze-row-position value="1"></td></tr></tbody></table>
     <div id="analysis-controls"></div>
+    <div id="multi-import-fixture">
+        <table data-runalyze-multi-import><tbody>
+            <tr id="import-new"><td><input type="checkbox" name="activity[]" value="1"></td><td>New</td></tr>
+            <tr id="import-duplicate" class="possible-duplicate"><td><input type="checkbox" name="activity[]" value="2"></td><td>Duplicate</td></tr>
+            <tr id="import-disabled"><td><input type="checkbox" disabled></td><td>Disabled</td></tr>
+        </tbody></table>
+        <table><tbody><tr id="import-unrelated"><td><input type="checkbox"></td><td>Unrelated</td></tr></tbody></table>
+    </div>
     <select id="tags" class="chosen-select" multiple><option value="1">One</option><option value="2">Two</option></select>
     <button class="chosen-select-all" data-target="tags">All</button>
     <button class="chosen-select-none" data-target="tags">None</button>
@@ -101,6 +112,191 @@ try {
     initialize();
     const visible = selector => $(selector).is(':visible');
     equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
+
+    const fieldsetFixture = $('<form id="general-fieldsets">').appendTo('#container').html(
+        '<fieldset id="general-a"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true"><span>Sport</span></button></legend><div>Fields</div></fieldset>' +
+        '<fieldset id="general-b" class="collapsed"><legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="false">Other</button></legend></fieldset>' +
+        '<div id="general-unrelated">Unrelated</div>'
+    );
+    const originalFieldsetPreference = Runalyze.Config.setActivityFormLegend;
+    const fieldsetPreferences = [];
+    let fieldsetSubmissions = 0;
+    fieldsetFixture.on('submit', event => { event.preventDefault(); fieldsetSubmissions++; });
+    Runalyze.Config.setActivityFormLegend = (key, value) => fieldsetPreferences.push([key, value]);
+    try {
+        const assertExpanded = (id, expanded) => {
+            equal($(id).hasClass('collapsed'), !expanded);
+            equal($(id + ' button').attr('aria-expanded'), String(expanded));
+        };
+        initialize();
+        initialize();
+        $('#general-a button span')[0].click();
+        assertExpanded('#general-a', false);
+        equal(JSON.stringify(fieldsetPreferences), '[["SPORT",false]]');
+        $('#general-a button')[0].click();
+        assertExpanded('#general-a', true);
+        $('#general-b button')[0].click();
+        assertExpanded('#general-a', false);
+        assertExpanded('#general-b', true);
+        $('#general-b button')[0].click();
+        assertExpanded('#general-b', true);
+        equal($('#general-unrelated').hasClass('collapsed'), false);
+        equal(fieldsetPreferences.length, 2);
+        equal(fieldsetSubmissions, 0);
+        fieldsetFixture.html('<fieldset id="general-replaced"><legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true">Replacement</button></legend></fieldset>');
+        $('#general-replaced button')[0].click();
+        assertExpanded('#general-replaced', false);
+        equal(fieldsetPreferences.length, 2);
+    } finally {
+        Runalyze.Config.setActivityFormLegend = originalFieldsetPreference;
+        fieldsetFixture.remove();
+    }
+
+    const selected = id => $(id + ' input').prop('checked');
+    equal(selected('#import-new'), true);
+    equal(selected('#import-duplicate'), false);
+    equal(selected('#import-disabled'), false);
+    equal(selected('#import-unrelated'), false);
+    $('#import-new td').last().trigger('click');
+    equal(selected('#import-new'), false);
+    $('#import-duplicate input')[0].click();
+    equal(selected('#import-duplicate'), true);
+    $('#import-disabled td').last().trigger('click');
+    equal(selected('#import-disabled'), false);
+    $('#import-unrelated td').last().trigger('click');
+    equal(selected('#import-unrelated'), false);
+    initialize();
+    initialize();
+    equal(selected('#import-new'), false);
+    equal(selected('#import-duplicate'), true);
+    $('#import-new td').last().trigger('click');
+    equal(selected('#import-new'), true);
+    $('#multi-import-fixture table[data-runalyze-multi-import]').replaceWith(
+        '<table data-runalyze-multi-import><tbody><tr id="import-replacement"><td><input type="checkbox"></td><td>New</td></tr></tbody></table>'
+    );
+    initialize();
+    equal(selected('#import-replacement'), true);
+
+    const lapsMarkup = distance => '<form id="rounds-configurator" data-runalyze-laps-form>' +
+        '<input type="text" name="distance" value="' + distance + '"><input type="text" name="demanded-pace">' +
+        '<input type="checkbox" name="calculate-for-splits" checked><input type="hidden" name="id" value="42">' +
+        '<input type="submit" name="submit-calculated-laps"><input type="submit" name="submit-manual-laps"></form>';
+    const lapsFixture = $('<div id="laps-fixture">').appendTo('#container').html(lapsMarkup(''));
+    const unrelatedLaps = $('<form><input type="text" value="2"><input type="submit" name="submit-calculated-laps"><input type="submit" name="submit-manual-laps"></form>').appendTo('#container');
+    const assertLaps = calculated => {
+        equal(lapsFixture.find('[name="submit-calculated-laps"]').hasClass('hide'), !calculated);
+        equal(lapsFixture.find('[name="submit-manual-laps"]').hasClass('hide'), calculated);
+        equal(unrelatedLaps.find(':submit.hide').length, 0);
+    };
+    initialize();
+    assertLaps(false);
+    lapsFixture.find('[name="distance"]').val('1').trigger('change');
+    assertLaps(true);
+    lapsFixture.find('[name="demanded-pace"]').val('5:00').trigger('change');
+    lapsFixture.find('[name="distance"]').val('').trigger('change');
+    assertLaps(true);
+    initialize();
+    initialize();
+    assertLaps(true);
+    lapsFixture.find('[name="demanded-pace"]').val('').trigger('change');
+    assertLaps(false);
+    lapsFixture.find('[name="distance"]').val('0').trigger('change');
+    assertLaps(true);
+    lapsFixture.html(lapsMarkup('1'));
+    initialize();
+    assertLaps(true);
+    lapsFixture.find('[name="distance"]').val('').trigger('change');
+    assertLaps(false);
+    lapsFixture.remove();
+    unrelatedLaps.remove();
+
+    const prognosisMarkup = model => '<form data-runalyze-prognosis-form>' +
+        '<select name="model">' + ['vo2max', 'robert-bock', 'herbert-steffny', 'david-cameron'].map(option =>
+            '<option value="' + option + '"' + (option === model ? ' selected' : '') + '>' + option + '</option>'
+        ).join('') + '</select>' +
+        '<div class="hide-on-model-change only-vo2max"><input name="vo2max" value="50"></div>' +
+        '<div class="hide-on-model-change only-robert-bock only-herbert-steffny only-david-cameron"><input name="best-result-km" value="5"></div>' +
+        '<div class="hide-on-model-change only-robert-bock"><input name="second-best-result-km" value="10"></div>' +
+        '<div><input name="distances" value="5, 10"></div></form>';
+    const prognosisFixture = $('<div>').appendTo('#container').html(prognosisMarkup('vo2max'));
+    const otherPrognosis = $('<div>').appendTo('#container').html(prognosisMarkup('robert-bock'));
+    const unrelatedModel = $('<div class="hide-on-model-change only-vo2max">Unrelated</div>').appendTo('#container');
+    const assertPrognosis = (fixture, expected) => {
+        const fields = ['vo2max', 'best-result-km', 'second-best-result-km', 'distances'];
+        equal(fields.map(name => fixture.find('[name="' + name + '"]').is(':visible')).join(','), expected.join(','));
+    };
+    initialize();
+    assertPrognosis(prognosisFixture, [true, false, false, true]);
+    assertPrognosis(otherPrognosis, [false, true, true, true]);
+    const originalValues = JSON.stringify(prognosisFixture.find('input').serializeArray());
+    for (const [model, expected] of [
+        ['robert-bock', [false, true, true, true]],
+        ['herbert-steffny', [false, true, false, true]],
+        ['david-cameron', [false, true, false, true]],
+        ['vo2max', [true, false, false, true]]
+    ]) {
+        prognosisFixture.find('select').val(model).trigger('change');
+        assertPrognosis(prognosisFixture, expected);
+        equal(JSON.stringify(prognosisFixture.find('input').serializeArray()), originalValues);
+        assertPrognosis(otherPrognosis, [false, true, true, true]);
+    }
+    initialize();
+    initialize();
+    prognosisFixture.find('select').val('robert-bock').trigger('change');
+    assertPrognosis(prognosisFixture, [false, true, true, true]);
+    prognosisFixture.html(prognosisMarkup('david-cameron'));
+    initialize();
+    assertPrognosis(prognosisFixture, [false, true, false, true]);
+    prognosisFixture.find('select').val('vo2max').trigger('change');
+    assertPrognosis(prognosisFixture, [true, false, false, true]);
+    equal(unrelatedModel.is(':visible'), true);
+    prognosisFixture.remove();
+
+    const cleanupMarkup = (mode = 'general', selected = false) => '<form data-runalyze-database-cleanup>' +
+        '<input type="radio" name="database_cleanup[mode]" value="general"' + (mode === 'general' ? ' checked' : '') + '>' +
+        '<div class="radio-content" data-radio="general"><input type="checkbox" name="database_cleanup[cacheclean]" value="1"' + (selected ? ' checked' : '') + '></div>' +
+        '<input type="radio" name="database_cleanup[mode]" value="loop"' + (mode === 'loop' ? ' checked' : '') + '>' +
+        '<div class="radio-content transparent-70" data-radio="loop"><input type="checkbox" name="database_cleanup[activityTrimp]" value="1"></div>' +
+        '<input type="hidden" name="database_cleanup[_token]" value="token"><input type="submit"></form>';
+    const cleanup = $('<div>').appendTo('#container').html(cleanupMarkup());
+    const otherCleanup = $('<div>').appendTo('#container').html(cleanupMarkup('general', true));
+    const assertCleanup = (fixture, mode, canSubmit) => {
+        for (const name of ['general', 'loop']) {
+            const group = fixture.find('[data-radio="' + name + '"]');
+            equal(group.hasClass('transparent-70'), name !== mode);
+            equal(group.find('input').prop('disabled'), name !== mode);
+        }
+        equal(fixture.find(':submit').prop('disabled'), !canSubmit);
+        equal(fixture.find(':submit').hasClass('transparent-70'), !canSubmit);
+    };
+    initialize();
+    assertCleanup(cleanup, 'general', false);
+    assertCleanup(otherCleanup, 'general', true);
+    cleanup.find('[data-radio="general"] input')[0].click();
+    assertCleanup(cleanup, 'general', true);
+    cleanup.find('input[value="loop"]')[0].click();
+    assertCleanup(cleanup, 'loop', false);
+    equal(cleanup.find('[data-radio="general"] input').prop('checked'), true);
+    cleanup.find('[data-radio="loop"] input')[0].click();
+    assertCleanup(cleanup, 'loop', true);
+    equal(cleanup.find('form').serialize(), 'database_cleanup%5Bmode%5D=loop&database_cleanup%5BactivityTrimp%5D=1&database_cleanup%5B_token%5D=token');
+    initialize();
+    initialize();
+    assertCleanup(cleanup, 'loop', true);
+    cleanup.find('input[value="general"]')[0].click();
+    assertCleanup(cleanup, 'general', true);
+    cleanup.find('[data-radio="general"] input')[0].click();
+    assertCleanup(cleanup, 'general', false);
+    assertCleanup(otherCleanup, 'general', true);
+    cleanup.html(cleanupMarkup('loop'));
+    initialize();
+    assertCleanup(cleanup, 'loop', false);
+    cleanup.find('[data-radio="loop"] input')[0].click();
+    assertCleanup(cleanup, 'loop', true);
+    cleanup.remove();
+    otherCleanup.remove();
+    otherPrognosis.remove();
+    unrelatedModel.remove();
 
     equal(visible('#privacy-link'), false);
     equal($('#privacy-details').hasClass('disabled'), true);
@@ -200,10 +396,31 @@ try {
     equal(requests[1].target, 'ajax');
     equal(requests[1].url, '/save');
     equal(JSON.stringify(requests[1].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'submit', value: 'submit'}]));
+
+    let paceRestarts = 0;
+    window.Pace = {restart: () => { paceRestarts++; }};
+    const beforeNavigation = requests.length;
+    allow = false;
+    $('#calendar-navigation').trigger('click');
+    equal(paceRestarts, 0);
+    equal(requests.length, beforeNavigation);
+    allow = true;
+    initialize();
+    initialize();
+    $('#calendar-navigation').trigger('click');
+    equal(paceRestarts, 1);
+    equal(requests.at(-1).target, 'data-browser-inner');
+    equal(requests.at(-1).url, '/fixture/calendar');
+    $('#public-navigation').trigger('click');
+    equal(paceRestarts, 1);
+    equal(requests.at(-1).target, 'publicList');
+    $('#noop').trigger('click');
+    equal(paceRestarts, 1);
+    equal(requests.length, beforeNavigation + 2);
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload').trigger('submit');
     equal(reloads, 1);
-    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row"><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
+    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="hidden" name="page" value="1"><input name="distance" value="5"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row"><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
     let privacyChanges = 0;
     let deletions = 0;
     Runalyze.Training.changePrivacyOfActivity = (id, settings) => {
@@ -228,6 +445,38 @@ try {
     $('#delete-action').trigger('click');
     equal(deletions, 1);
     equal($('#search-row').length, 0);
+    const renderSearchPage = (back, next) => {
+        $('#searchResult').html('<div id="searchResult">' +
+            (back === null ? '' : '<span id="search-back" data-runalyze-search-page="' + back + '"><i>Back</i></span>') +
+            (next === null ? '' : '<span id="search-next" data-runalyze-search-page="' + next + '"><i>Next</i></span>') +
+            '</div>');
+        initialize();
+    };
+    const assertSearchPage = (selector, page) => {
+        const before = requests.length;
+        $(selector).trigger('click');
+        equal(requests.length, before + 1);
+        equal(requests.at(-1).target, 'searchResult');
+        equal(requests.at(-1).url, '/search?pager=true');
+        equal(requests.at(-1).data.find(field => field.name === 'page').value, String(page));
+        equal(requests.at(-1).data.find(field => field.name === 'distance').value, '5');
+    };
+    renderSearchPage(null, 2);
+    initialize();
+    initialize();
+    assertSearchPage('#search-next i', 2);
+    assertSearchPage('#search-next i', 2);
+    renderSearchPage(1, 3);
+    $('#search input[name="page"]').val('1');
+    assertSearchPage('#search-next', 3);
+    renderSearchPage(2, null);
+    assertSearchPage('#search-back', 2);
+    renderSearchPage(0, 'invalid');
+    const beforeInvalidPage = requests.length;
+    $('#search-back, #search-next').trigger('click');
+    equal(requests.length, beforeInvalidPage);
+    equal($('#search input[name="page"]').val(), '2');
+
     $('#search input[type=checkbox]').prop('checked', true);
     $('#search').trigger('submit');
     equal(requests.at(-1).target, 'ajax');
@@ -255,6 +504,148 @@ try {
     equal(requests.length, beforeCalendar + 1);
     equal(requests.at(-1).target, 'data-browser-inner');
     equal(requests.at(-1).url, 'call/call.DataBrowser.display.php?start=' + calendarStart / 1000 + '&end=' + calendarEnd / 1000);
+    const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-import-url="/fixture/import" data-upload-error="Upload failed"><div id="file-upload">Upload</div><p data-upload-unsupported hidden>Unsupported</p></div>';
+    const originalUploader = window.qq.FineUploaderBasic;
+    const originalSupport = window.qq.supportedFeatures.ajaxUploading;
+    const uploaders = [];
+    window.qq.FineUploaderBasic = function (options) { uploaders.push(options); };
+    window.qq.supportedFeatures.ajaxUploading = true;
+    $('#ajax').html(uploadMarkup);
+    initialize();
+    initialize();
+    Runalyze.Feature.init();
+    equal(uploaders.length, 1);
+    equal(uploaders[0].request.endpoint, '/fixture/upload');
+    equal(uploaders[0].validation.allowedExtensions.includes('fit'), true);
+    equal($('#upload-container [data-upload-unsupported]').prop('hidden'), true);
+
+    const upload = uploaders[0].callbacks;
+    const beforeUpload = requests.length;
+    upload.onSubmit(0, 'first;file.fit');
+    upload.onSubmit(1, 'second & file.gpx');
+    equal($('#upload-container').hasClass('loading'), true);
+    upload.onComplete(1, 'second & file.gpx', {success: true});
+    equal(requests.length, beforeUpload);
+    upload.onComplete(1, 'second & file.gpx', {success: true});
+    equal(requests.length, beforeUpload);
+    upload.onComplete(0, 'first;file.fit', {success: true});
+    equal(requests.length, beforeUpload + 1);
+    equal(requests.at(-1).target, 'ajax');
+    equal(requests.at(-1).url, '/fixture/import?files=' + encodeURIComponent('first_-_file.fit;second & file.gpx'));
+    equal($('#upload-container').hasClass('loading'), false);
+    equal(upload.onSubmit(2, 'late.fit'), false);
+
+    $('#ajax').html(uploadMarkup);
+    initialize();
+    equal(uploaders.length, 2);
+    const retry = uploaders[1].callbacks;
+    const beforeRetry = requests.length;
+    retry.onError(null, '<img src=x>', '<b>Invalid</b>');
+    equal($('#upload-container .error').text(), '<img src=x>: <b>Invalid</b>');
+    equal($('#upload-container .error img, #upload-container .error b').length, 0);
+    retry.onSubmit(0, 'failed.fit');
+    retry.onSubmit(1, 'ok.fit');
+    retry.onComplete(0, 'failed.fit', {success: false});
+    equal($('#upload-container').hasClass('loading'), true);
+    retry.onComplete(1, 'ok.fit', {success: true});
+    equal(requests.length, beforeRetry);
+    equal($('#upload-container').hasClass('loading'), false);
+    retry.onSubmit(2, 'cancelled.fit');
+    retry.onCancel(2);
+    equal($('#upload-container').hasClass('loading'), false);
+    equal(requests.length, beforeRetry);
+    retry.onSubmit(3, 'new.fit');
+    $('#ajax').html(uploadMarkup);
+    initialize();
+    retry.onError(3, 'new.fit', 'Stale error');
+    retry.onComplete(3, 'new.fit', {success: true});
+    equal(requests.length, beforeRetry);
+    equal($('#upload-container .error').length, 0);
+    const single = uploaders[2].callbacks;
+    single.onSubmit(0, 'single.fit');
+    single.onComplete(0, 'single.fit', {success: true});
+    equal(requests.at(-1).url, '/fixture/import?file=single.fit');
+    equal(requests.length, beforeRetry + 1);
+
+    const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-import-url="/fixture/backup/import"><div id="file-upload">Backup</div></div>';
+    if (!$('#ajax-outer').length) {
+        $('#ajax').wrap('<div id="ajax-outer"></div>');
+        $('<div id="overlay"></div>').prependTo('body');
+    }
+    Runalyze.Overlay.init();
+    $('#ajax').show().html(backupMarkup);
+    const beforeBackup = requests.length;
+    const backupIndex = uploaders.length;
+    initialize();
+    initialize();
+    Runalyze.Feature.init();
+    equal(uploaders.length, backupIndex + 1);
+    equal(uploaders[backupIndex].multiple, false);
+    equal(uploaders[backupIndex].request.endpoint, '/fixture/backup/upload');
+    equal(JSON.stringify(uploaders[backupIndex].validation.allowedExtensions), '["json.gz"]');
+    const backup = uploaders[backupIndex].callbacks;
+    backup.onError(null, 'bad', '<b>Invalid</b>');
+    equal($('#upload-container .error').text(), '<b>Invalid</b>');
+    equal($('#upload-container .error b').length, 0);
+    backup.onSubmit(0);
+    equal($('#upload-container .error').length, 0);
+    equal($('#upload-container').hasClass('loading'), true);
+    equal(backup.onSubmit(1), false);
+    backup.onError(0, '<img src=x>', 'Transport error');
+    backup.onComplete(0, '<img src=x>', {success: false, error: '<b>Rejected</b>'});
+    equal($('#upload-container .error').text(), '<img src=x>: <b>Rejected</b>');
+    equal($('#upload-container .error img, #upload-container .error b').length, 0);
+    equal($('#upload-container').hasClass('loading'), false);
+    backup.onSubmit(2);
+    backup.onError(2, 'backup.json.gz', 'Transport error');
+    backup.onComplete(2, 'backup.json.gz', {});
+    equal($('#upload-container .error').text(), 'backup.json.gz: Transport error');
+    backup.onSubmit(3);
+    backup.onComplete(3, 'backup.json.gz', null);
+    equal($('#upload-container .error').text(), 'backup.json.gz: An unknown error occurred.');
+    backup.onSubmit(4);
+    backup.onCancel(4);
+    equal($('#upload-container').hasClass('loading'), false);
+    backup.onComplete(4, 'cancelled.json.gz', {success: true});
+    equal(requests.length, beforeBackup);
+    backup.onSubmit(5);
+    $('#ajax').html(backupMarkup);
+    initialize();
+    backup.onError(5, 'old.json.gz', 'Stale');
+    backup.onComplete(5, 'old.json.gz', {success: true});
+    equal(requests.length, beforeBackup);
+    equal($('#upload-container .error').length, 0);
+    const closedBackup = uploaders.at(-1).callbacks;
+    closedBackup.onSubmit(0);
+    Runalyze.Overlay.close();
+    closedBackup.onComplete(0, 'closed.json.gz', {success: true});
+    equal(requests.length, beforeBackup);
+    equal(closedBackup.onSubmit(1), false);
+    Runalyze.Overlay.load('/fixture/backup');
+    $('#ajax').removeClass(Runalyze.Options.loadingClass()).html(backupMarkup);
+    initialize();
+    const currentBackup = uploaders.at(-1).callbacks;
+    const beforeSuccess = requests.length;
+    currentBackup.onSubmit(0);
+    currentBackup.onComplete(0, 'backup.json.gz', {success: true});
+    currentBackup.onComplete(0, 'backup.json.gz', {success: true});
+    equal(requests.length, beforeSuccess + 1);
+    equal(requests.at(-1).target, 'ajax');
+    equal(requests.at(-1).url, '/fixture/backup/import');
+    equal(currentBackup.onSubmit(1), false);
+
+    window.qq.FineUploaderBasic = originalUploader;
+    window.qq.supportedFeatures.ajaxUploading = originalSupport;
+    $('#ajax').html(uploadMarkup);
+    initialize();
+    equal($('#file-upload input[type=file]').length, 1);
+    initialize();
+    equal($('#file-upload input[type=file]').length, 1);
+    $('#ajax').html(backupMarkup);
+    initialize();
+    initialize();
+    equal($('#file-upload input[type=file]').length, 1);
+    equal($('#file-upload input[type=file]').prop('multiple'), false);
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);

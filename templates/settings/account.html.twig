@@ -11,7 +11,7 @@
         {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
 
         <fieldset id="legend0">
-            <legend onclick="Runalyze.toggleFieldset(this, 'legend0', false, '')">{% trans %}Your acccount{% endtrans %}</legend>
+            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="legend0">{% trans %}Your acccount{% endtrans %}</button></legend>
             {{ form_row(form.username, {'div_class': 'w100 block'}) }}
             {{ form_row(form.name, {'div_class': 'w100 block'}) }}
             {{ form_row(form.mail, {'div_class': 'w100 block'}) }}
@@ -23,7 +23,7 @@
         </fieldset>
 
         <fieldset id="legend1">
-            <legend onclick="Runalyze.toggleFieldset(this, 'legend1', false, '')">{% trans %}E-Mail{% endtrans %}</legend>
+            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="legend1">{% trans %}E-Mail{% endtrans %}</button></legend>
             {{ form_row(form.allow_mails, {'info': 'At irregular intervals we are sending mails to you. We will never send you spam or advertisement.'|trans}) }}
             <div class="fieldset-messages">
                 <p class="info"><a class="window" href="{{ path('settings-mail') }}">{% trans %}Change your mail address{% endtrans %} &raquo;</a></p>
@@ -31,26 +31,26 @@
         </fieldset>
 
         <fieldset id="legend2" class="collapsed">
-            <legend onclick="Runalyze.toggleFieldset(this, 'legend2', false, '')">{% trans %}Change your password{% endtrans %}</legend>
+            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend2">{% trans %}Change your password{% endtrans %}</button></legend>
             <div class="fieldset-messages">
                 <p class="info"><a class="window" href="{{ path('settings-password') }}">{% trans %}Change your password{% endtrans %} &raquo;</a></p>
             </div>
         </fieldset>
 
         <fieldset id="legend3" class="collapsed">
-            <legend onclick="Runalyze.toggleFieldset(this, 'legend3', false, '')">{% trans %}Backup your data{% endtrans %}</legend>
+            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend3">{% trans %}Backup your data{% endtrans %}</button></legend>
             <div class="fieldset-messages">
                 <p class="info">{% trans %}Please use the plugin{% endtrans %} '<strong><a data-size="big" class="window" href="{{ url('tools-backup') }}">{% trans %}Database import/export{% endtrans %}</a></strong>'.</p>
             </div>
         </fieldset>
 
         <fieldset id="legend4" class="collapsed">
-            <legend onclick="Runalyze.toggleFieldset(this, 'legend4', false, '')">{% trans %}Reset configuration{% endtrans %}</legend>
+            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend4">{% trans %}Reset configuration{% endtrans %}</button></legend>
             {{ form_row(form.reset_configuration, {'info': 'This will not touch any general settings like gender or main sport.'|trans}) }}
         </fieldset>
 
         <fieldset id="legend5" class="collapsed">
-            <legend onclick="Runalyze.toggleFieldset(this, 'legend5', false, '')">{% trans %}Delete your account{% endtrans %}</legend>
+            <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="legend5">{% trans %}Delete your account{% endtrans %}</button></legend>
             <div class="fieldset-messages">
                 <p class="warning">
                     <strong><a class="window" href="{{ path('settings-account-delete') }}">Delete your account »</a></strong>

@@ -7,7 +7,6 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Ajax;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\SelectFile;
 
@@ -62,6 +61,6 @@ class Design extends \Runalyze\Configuration\Category
     {
         $url = \Runalyze\Configuration::Design()->backgroundImage();
 
-        echo Ajax::wrapJSasFunction('$("body").css("background-image","url(\'' . $url . '\')");');
+        echo '<template data-runalyze-command="set-background-image" data-runalyze-background="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></template>';
     }
 }

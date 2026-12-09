@@ -7,14 +7,15 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
 use Runalyze\View\Activity\Context;
-use Runalyze\View\Leaflet;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Runalyze\View\Leaflet\Activity as LeafletActivity;
 
 /**
  * Row: Heartrate
@@ -34,12 +35,18 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
         parent::__construct($Context, $translator);
     }
 
-    protected function addMap()
+    protected function addMap(): void
     {
         if ($this->Context->hasRoute() && $this->Context->route()->hasPositionData() && ! $this->Context->hideMap()) {
-            $Map = new Leaflet\Map('map-' . $this->Context->activity()->id(), translator: $this->translator);
-            $Map->addRoute(
-                new Leaflet\Activity(
+            $configuration = Configuration::ActivityView($this->translator);
+            $map = new Map(
+                'map-' . $this->Context->activity()->id(),
+                $configuration->mapLayer(),
+                $configuration->mapZoomOnScroll(),
+                $this->translator->trans('There was a problem trying to show the map.')
+            );
+            $map->addRoute(
+                new LeafletActivity(
                     'route-' . $this->Context->activity()->id(),
                     $this->Context->route(),
                     $this->Context->trackdata(),
@@ -47,7 +54,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
                 )
             );
 
-            $this->TopContent = '<div id="training-map"">' . $Map->code() . '</div>';
+            $this->TopContent = '<div id="training-map">' . $map->code() . '</div>';
             $this->big = true;
         }
     }
@@ -178,7 +185,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     {
         if (! $this->Context->isShared() && $this->Context->dataview()->vo2max()->value() > 0) {
             $Linker = new Activity\Linker($this->Context->activity(), $this->translator);
-            $InfoLink = Ajax::window('<a href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max calculation') . '</a>', 'small');
+            $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max calculation') . '</a>';
 
             $this->Footer .= HTML::info($InfoLink);
         }
@@ -275,7 +282,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     {
         if (! $this->Context->isShared()) {
             $Linker = new Activity\Linker($this->Context->activity(), $this->translator);
-            $InfoLink = Ajax::window('<a href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>', 'normal');
+            $InfoLink = '<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>';
             $this->Footer .= HTML::info($InfoLink);
         }
 

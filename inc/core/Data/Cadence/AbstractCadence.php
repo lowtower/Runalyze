@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Cadence;
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+
 /**
  * Abstract class for cadence
  *
@@ -50,7 +52,7 @@ abstract class AbstractCadence
      */
     final public function asStringWithTooltip(): string
     {
-        return \Ajax::tooltip($this->asString(), $this->Value . ' ' . $this->unitExplanation());
+        return TooltipRenderer::wrap($this->asString(), $this->Value . ' ' . $this->unitExplanation());
     }
 
     /**
@@ -59,7 +61,7 @@ abstract class AbstractCadence
      */
     final public function unitAsStringWithTooltip(): string
     {
-        return \Ajax::tooltip($this->unitAsString(), $this->unitExplanation());
+        return TooltipRenderer::wrap($this->unitAsString(), $this->unitExplanation());
     }
 
     final public function manipulateArray(array &$array): void

@@ -2,7 +2,6 @@
 
 namespace Runalyze\View\Activity;
 
-use Ajax;
 use HTML;
 use Runalyze\Activity\AnaerobicTrainingEffect;
 use Runalyze\Activity\Distance;
@@ -18,6 +17,7 @@ use Runalyze\Activity\Temperature;
 use Runalyze\Activity\TrainingEffect;
 use Runalyze\Activity\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Runalyze\Context as GeneralContext;
 use Runalyze\Data\Cadence;
@@ -220,7 +220,7 @@ class Dataview
     {
         if ($this->Activity->fitHRVscore() > 0) {
             $hue = 128 - 64 * ($this->Activity->fitHRVscore() / 1000);
-            $tooltip = Ajax::tooltip('', $this->translator->trans('HRV score') . ': ' . round($this->Activity->fitHRVscore()), false, true);
+            $tooltip = TooltipRenderer::attributes($this->translator->trans('HRV score') . ': ' . round($this->Activity->fitHRVscore()));
 
             return '<i class="fa far fa-fw fa-dot-circle" style="color:hsl(' . min(128, max(0, round($hue))) . ',74%,44%);" ' . $tooltip . '></i>';
         }

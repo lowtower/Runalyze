@@ -195,18 +195,12 @@ class FormularFieldset extends HtmlTag
     private function displayLegend(): void
     {
         if (! empty($this->title)) {
-            echo '<legend onclick="' . $this->getLegendOnclick() . '">' . $this->title . '</legend>';
+            echo '<legend data-runalyze-fieldset-toggle="' . htmlspecialchars($this->confValueToSaveStatus, ENT_QUOTES) . '"'
+                . ($this->allowOnlyOneOpenedFieldset ? ' data-runalyze-fieldset-exclusive' : '')
+                . '><button type="button" aria-expanded="' . ($this->collapsed ? 'false' : 'true') . '"'
+                . ($this->Id === '' ? '' : ' aria-controls="' . htmlspecialchars($this->getId(), ENT_QUOTES) . '"')
+                . '>' . $this->title . '</button></legend>';
         }
-    }
-
-    /**
-     * Get onclick attribute for legend
-     */
-    private function getLegendOnclick(): string
-    {
-        $onlyOne = $this->allowOnlyOneOpenedFieldset ? 'true' : 'false';
-
-        return "Runalyze.toggleFieldset(this, '" . $this->Id . "', " . $onlyOne . ", '" . $this->confValueToSaveStatus . "')";
     }
 
     /**

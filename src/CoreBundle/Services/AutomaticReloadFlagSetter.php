@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services;
 
 use LogicException;
@@ -11,35 +13,17 @@ class AutomaticReloadFlagSetter
 {
     public const string FLASH_BAG_KEY = 'ajax.reload.command';
 
-    /**
-     * @var int enum
-     */
-    public const int FLAG_DATA_BROWSER = 1;
+    public const int FLAG_DATA_BROWSER = ReloadFlag::DATA_BROWSER;
 
-    /**
-     * @var int enum
-     */
-    public const int FLAG_TRAINING = 2;
+    public const int FLAG_TRAINING = ReloadFlag::TRAINING;
 
-    /**
-     * @var int enum
-     */
-    public const int FLAG_TRAINING_AND_DATA_BROWSER = 3;
+    public const int FLAG_TRAINING_AND_DATA_BROWSER = ReloadFlag::TRAINING_AND_DATA_BROWSER;
 
-    /**
-     * @var int enum
-     */
-    public const int FLAG_PLUGINS = 4;
+    public const int FLAG_PLUGINS = ReloadFlag::PLUGINS;
 
-    /**
-     * @var int enum
-     */
-    public const int FLAG_ALL = 5;
+    public const int FLAG_ALL = ReloadFlag::ALL;
 
-    /**
-     * @var int enum
-     */
-    public const int FLAG_PAGE = 6;
+    public const int FLAG_PAGE = ReloadFlag::PAGE;
 
     public function __construct(
         protected RequestStack $RequestStack
@@ -55,30 +39,12 @@ class AutomaticReloadFlagSetter
         $currentFlag = $flashBag->get(self::FLASH_BAG_KEY);
 
         if ($currentFlag !== []) {
-            $flag = $this->mergeFlags([(int) $currentFlag[0], $flag]);
+            $flag = ReloadFlag::combine((int) $currentFlag[0], $flag);
         }
 
         $flashBag->set(self::FLASH_BAG_KEY, (string) $flag);
 
         return $flag;
-    }
-
-    /**
-     * @param int[] $flags
-     */
-    protected function mergeFlags(array $flags): int
-    {
-        if (min($flags) === self::FLAG_DATA_BROWSER) {
-            if (max($flags) === self::FLAG_PLUGINS) {
-                return self::FLAG_ALL;
-            }
-
-            if (max($flags) === self::FLAG_TRAINING) {
-                return self::FLAG_TRAINING_AND_DATA_BROWSER;
-            }
-        }
-
-        return max($flags);
     }
 
     /**

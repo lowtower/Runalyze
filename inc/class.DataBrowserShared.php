@@ -5,6 +5,7 @@
  * @package Runalyze\DataBrowser
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -96,7 +97,7 @@ class DataBrowserShared extends DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return Ajax::window('<a href="' . $this->athleteUrl . '?type=month">' . Ajax::tooltip(Icon::$BARS_BIG, $this->translator->trans('Activity per month')) . '</a>');
+        return '<a class="window" href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::$BARS_BIG, $this->translator->trans('Activity per month')) . '</a>';
     }
 
     /**
@@ -104,7 +105,7 @@ class DataBrowserShared extends DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return Ajax::window('<a href="' . $this->athleteUrl . '?type=week">' . Ajax::tooltip(Icon::$BARS_SMALL, $this->translator->trans('Activity per week')) . '</a>');
+        return '<a class="window" href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::$BARS_SMALL, $this->translator->trans('Activity per week')) . '</a>';
     }
 
     /**
