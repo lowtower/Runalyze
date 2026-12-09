@@ -31,7 +31,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
             $start = gmmktime(0, 0, 0, 9, 14, 2015);
             $end = gmmktime(23, 59, 50, 9, 20, 2015);
 
-            $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=' . $start . '&end=' . $end . '"', $linker->weekLink('Week 38'));
+            $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=' . $start . '&amp;end=' . $end . '"', $linker->weekLink('Week 38'));
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
             $weekStart->set($originalWeekStart);

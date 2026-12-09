@@ -608,7 +608,6 @@ class DataBrowser
     public function getSportLink(int $sportId, string $name, string $icon, bool $active): string
     {
         $style = 'padding-left: 2px; padding-right: 2px;';
-        $title = htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
         if ($active) {
             // if this sport is currently selected/active - the link is used for de-selection
@@ -616,7 +615,7 @@ class DataBrowser
                 '<i class="fa fa-fw ' . $icon . '" style="' . $style . ' color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;"></i>',
                 $this->TimestampStart,
                 $this->TimestampEnd,
-                $title,
+                $name,
                 ''
             );
         }
@@ -625,7 +624,7 @@ class DataBrowser
             '<i class="fa fa-lg fa-fw ' . $icon . '" style="' . $style . '"></i>',
             $this->TimestampStart,
             $this->TimestampEnd,
-            $title,
+            $name,
             '',
             $sportId
         );
