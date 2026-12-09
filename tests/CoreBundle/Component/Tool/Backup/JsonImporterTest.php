@@ -145,6 +145,7 @@ final class JsonImporterTest extends DatabaseTestCase
 
         $insertSport = $this->DB->prepare('INSERT INTO `runalyze_sport` (`name`, `accountid`) VALUES (?, ?)');
         $insertSport->execute(['Imported reference sport', 1]);
+
         $sportId = (int) $this->DB->lastInsertId();
 
         $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
