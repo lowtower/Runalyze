@@ -126,8 +126,8 @@ use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
-use Runalyze\View\Activity\Feed;
 use Runalyze\Translation\LegacyTranslationScope;
+use Runalyze\View\Activity\Feed;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
