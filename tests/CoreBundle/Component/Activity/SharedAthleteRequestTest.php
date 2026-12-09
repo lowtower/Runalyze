@@ -53,6 +53,7 @@ final class SharedAthleteRequestTest extends TestCase
         $this->assertSame($ownerId, $accountId);
         $this->assertSame($visitorId, SessionAccountHandler::getId());
     }
+
     public function testNestedRenderingRestoresLegacyTranslatorAndMutableConfiguration(): void
     {
         $outer = Request::create('/athlete/outer');
@@ -79,7 +80,9 @@ final class SharedAthleteRequestTest extends TestCase
                 $this->assertSame(200, $ownerData->HRmax());
                 $ownerData->updateHRmax(190);
 
+                $caughtException = null;
                 $stack->push($inner);
+
                 try {
                     $shared->render($inner, 20, function () use ($failure): never {
                         $this->assertFalse(TranslatorRegistry::has());
@@ -91,13 +94,13 @@ final class SharedAthleteRequestTest extends TestCase
 
                         throw $failure;
                     });
-                    $this->fail('Nested rendering should have failed.');
                 } catch (RuntimeException $exception) {
-                    $this->assertSame($failure, $exception);
+                    $caughtException = $exception;
                 } finally {
                     $stack->pop();
                 }
 
+                $this->assertSame($failure, $caughtException);
                 $this->assertSame($ownerTranslator, TranslatorRegistry::translator());
                 $this->assertSame($ownerData, Configuration::Data());
                 $this->assertSame(190, Configuration::Data()->HRmax());
