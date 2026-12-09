@@ -3,11 +3,14 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Configuration;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\HttpFoundation\InputBag;
 
 #[Group('dependsOn')]
@@ -26,8 +29,13 @@ final class PlotSumDataTest extends DatabaseTestCase
         $insert->execute([$accountId, $sportId, $time, 3600, 17.5]);
         $insert->execute([0, $sportId, $time, 7200, 0]);
 
-        $account = new ReflectionProperty(PDOforRunalyze::class, 'accountID');
-        $previousAccountId = $account->getValue($this->DB);
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn($accountId);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn($time);
+
+        $accountProperty = new ReflectionProperty(PDOforRunalyze::class, 'accountID');
+        $previousAccountId = $accountProperty->getValue($this->DB);
         $distanceUnits = Configuration::General()->distanceUnitSystem();
         $previousUnits = $distanceUnits->valueAsString();
         new Factory()->clearCache('sport');
@@ -40,8 +48,8 @@ final class PlotSumDataTest extends DatabaseTestCase
                 'sportid' => (string) $sportId,
             ]);
 
-            $factory = new SumPlotFactory();
-            $data = $factory->create($accountId, $query, '/plot');
+            $factory = new SumPlotFactory(new FakeTranslator(), $repository);
+            $data = $factory->create($account, $query, '/plot');
             $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame('monthKM' . $year . '_' . $sportId, $data['chart']['id']);
             $this->assertSame(800, $data['chart']['width']);
@@ -58,7 +66,7 @@ final class PlotSumDataTest extends DatabaseTestCase
             $this->assertEqualsWithDelta(1.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
 
             $query->set('type', 'week');
-            $weekly = $factory->create($accountId, $query, '/plot');
+            $weekly = $factory->create($account, $query, '/plot');
             $weeklySpec = json_decode($weekly['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame('weekKM' . $year . '_' . $sportId, $weekly['chart']['id']);
             $this->assertCount((int) date('W', mktime(0, 0, 0, 12, 28, $year)), $weeklySpec['xAxis']['categories']);
@@ -67,7 +75,7 @@ final class PlotSumDataTest extends DatabaseTestCase
             $query->remove('type');
 
             $distanceUnits->setFromString(DistanceUnitSystem::IMPERIAL);
-            $imperial = $factory->create($accountId, $query, '/plot');
+            $imperial = $factory->create($account, $query, '/plot');
             $spec = json_decode($imperial['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame('mi', $spec['yAxes'][0]['formatter']['unit']);
             $this->assertEqualsWithDelta(17.5 * DistanceUnitSystem::MILE_MULTIPLIER, $spec['series'][0]['data'][5][1], 0.000001);
@@ -76,21 +84,69 @@ final class PlotSumDataTest extends DatabaseTestCase
             $distanceUnits->setFromString(DistanceUnitSystem::METRIC);
             $insert->execute([$accountId, $sportId, $time, 3600, 0]);
 
-            $data = $factory->create($accountId, $query, '/plot');
+            $data = $factory->create($account, $query, '/plot');
             $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame('h', $spec['yAxes'][0]['formatter']['unit']);
             $this->assertSame(1, $spec['yAxes'][0]['minInterval']);
             $this->assertSame([5, 2.0], $spec['series'][0]['data'][5]);
 
-            $query->set('y', '1');
-            $invalid = $factory->create($accountId, $query, '/plot');
+            $this->assertStringContainsString('y=' . $year . '&amp;', (string) $data['navigation_menu']);
+            $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', (string) $data['navigation_menu']);
+
+            $query->set('y', (string) ($year - 1));
+            $invalid = $factory->create($account, $query, '/plot');
             $this->assertNull($invalid['chart']);
             $this->assertSame('There are no data for this timerange.', $invalid['error']);
+
+            $query->set('y', (string) ($year + 1));
+            $this->assertNull($factory->create($account, $query, '/plot')['chart']);
         } finally {
             $distanceUnits->setFromString($previousUnits);
-            $account->setValue($this->DB, $previousAccountId);
+            $accountProperty->setValue($this->DB, $previousAccountId);
             new Factory()->clearCache('sport');
         }
+    }
+
+    public function testMissingStartTimeDisablesChartsForEveryRequestedRange(): void
+    {
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn(null);
+        $factory = new SumPlotFactory(new FakeTranslator(), $repository);
+        $year = (int) date('Y');
+
+        foreach ([
+            'week',
+            'month',
+        ] as $type) {
+            foreach ([
+                (string) $year,
+                'last6months',
+                'last12months',
+            ] as $range) {
+                $data = $factory->create($account, new InputBag([
+                    'type' => $type,
+                    'y' => $range,
+                ]), '/plot');
+
+                $this->assertNull($data['chart']);
+                $this->assertSame('There are no data for this timerange.', $data['error']);
+                $this->assertStringContainsString('y=' . $year . '&amp;', (string) $data['navigation_menu']);
+                $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', (string) $data['navigation_menu']);
+            }
+        }
+    }
+
+    public function testAccountWithoutIdIsRejected(): void
+    {
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->never())->method('getStartTime');
+        $factory = new SumPlotFactory(new FakeTranslator(), $repository);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Cannot create a sum chart for an account without an ID.');
+        $factory->create(new Account(), new InputBag(), '/plot');
     }
 
     public function testGroupedTrimpKeepsDuplicateTypeLabelsAndStackedTotals(): void
@@ -115,7 +171,11 @@ final class PlotSumDataTest extends DatabaseTestCase
         $factory->clearCache('sport');
         $factory->clearCache('type');
         try {
-            $data = new SumPlotFactory()->create($accountId, new InputBag([
+            $account = $this->createStub(Account::class);
+            $account->method('getId')->willReturn($accountId);
+            $repository = $this->createStub(TrainingRepository::class);
+            $repository->method('getStartTime')->willReturn($time);
+            $data = new SumPlotFactory(new FakeTranslator(), $repository)->create($account, new InputBag([
                 'type' => 'month',
                 'y' => (string) $year,
                 'sportid' => (string) $sportId,

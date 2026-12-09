@@ -8,6 +8,8 @@
 namespace Runalyze\Data\Weather;
 
 use Runalyze\Activity\ValueInterface;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Wind Degree
@@ -24,11 +26,16 @@ class WindDegree implements ValueInterface
      */
     protected ?float $Value = null;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Wind Degree
      */
-    public function __construct(?float $degrees = null)
-    {
+    public function __construct(
+        ?float $degrees = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($degrees);
     }
 
@@ -53,7 +60,7 @@ class WindDegree implements ValueInterface
      */
     public function label(): string
     {
-        return __('Wind Degree');
+        return $this->translator->trans('Wind Degree');
     }
 
     public function unit(): string

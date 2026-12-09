@@ -32,9 +32,9 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasRoute')->willReturn(false);
 
-        $this->assertSame($lap, new TableLapsComputed($context)->templateData()['bodies'][0]['rows'][0]['cells'][2]['content']);
-        $this->assertSame($zone, new TableZonesPace($context)->templateData()['rows'][1]['zone']);
-        $heartRateRows = new TableZonesHeartrate($context)->templateData()['rows'];
+        $this->assertSame($lap, new TableLapsComputed($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['bodies'][0]['rows'][0]['cells'][2]['content']);
+        $this->assertSame($zone, new TableZonesPace($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['rows'][1]['zone']);
+        $heartRateRows = new TableZonesHeartrate($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['rows'];
         $this->assertSame($emptyAverage, $heartRateRows[0]['average']);
         $this->assertSame(substr($zone, strlen('&gt; ')), $heartRateRows[1]['average']);
     }

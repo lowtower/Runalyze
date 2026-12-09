@@ -14,9 +14,14 @@ use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Configuration;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\LegacyTranslationScope;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -54,7 +59,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder);
+        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
@@ -221,17 +226,29 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
         $em->flush();
 
-        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+        new LegacyTranslationScope()->run(function () use ($activity): void {
+            $translator = new FakeTranslator();
+            TranslatorRegistry::set($translator);
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
-        $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
-        $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
-        $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
-        $this->assertSame(
-            'http://localhost/athlete/' . $this->Account->getUsername(),
-            $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
-        );
+            $configuration = Configuration::Data();
+            $configuration->updateHRmax(185);
+
+            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
+            $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+            $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+            $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
+            $this->assertSame(
+                'http://localhost/athlete/' . $this->Account->getUsername(),
+                $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
+            );
+
+            $this->assertSame($translator, TranslatorRegistry::translator());
+            $this->assertSame($configuration, Configuration::Data());
+            $this->assertSame(185, Configuration::Data()->HRmax());
+        });
     }
 
     #[DataProvider('iframeMapPrivacyModes')]
@@ -370,9 +387,17 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->flush();
 
         $url = '/runalyze/athlete/' . $this->Account->getUsername();
-        $sport = $this->getRunningSportForAccount($this->Account)->getId();
+        $ownerSport = $this->getRunningSportForAccount($this->Account);
+        $sport = $ownerSport->getId();
         $accountId = $this->Account->getId();
-        $year = (int) date('Y');
+        $year = (int) date('Y') - 2;
+        $ownerTime = gmmktime(12, 0, 0, 6, 15, $year);
+        $viewer = $this->getDefaultAccount();
+        $viewerTime = gmmktime(12, 0, 0, 6, 15, $year + 1);
+        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setPublic(true));
+        $em->persist($this->getActivityForDefaultAccount($viewerTime));
+        $em->flush();
+        $this->loginClient($this->Client, $viewer, 'default');
         $query = '?type=week&y=' . $year . '&sportid=' . $sport . '&group=types&analysis=trimp';
         $db = DB::getInstance();
         $db->beginTransaction();
@@ -380,7 +405,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
                 ->execute([$sport, $accountId, 'Owner running']);
             $db->prepare('INSERT INTO ' . PREFIX . 'training (accountid, sportid, time, s, distance, trimp) VALUES (?, ?, ?, 1800, 5, 42)')
-                ->execute([$accountId, $sport, gmmktime(12, 0, 0, 6, 15, $year)]);
+                ->execute([$accountId, $sport, $ownerTime]);
             unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
 
             $crawler = $this->Client->request('GET', $url . $query, server: [
@@ -391,6 +416,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString('Weekly chart:', $crawler->filter('.panel-heading h1')->text());
             $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
+            $this->assertCount(0, $crawler->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
             $chart = $crawler->filter('[data-runalyze-chart]');
             $this->assertCount(1, $chart);
             $this->assertSame('weekKM' . $year . '_' . $sport, $chart->attr('id'));
@@ -403,6 +429,46 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->rollBack();
             unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
         }
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function sharedStartTimes(): iterable
+    {
+        yield 'empty account' => [0, '—'];
+        yield 'account with history' => [1276603200, '15.06.2010'];
+    }
+
+    #[DataProvider('sharedStartTimes')]
+    public function testPublicAthleteShowsOnlyTheOwnersFirstActivityDate(int $startTime, string $expectedDate): void
+    {
+        $updater = self::getContainer()->get(ConfigurationUpdater::class);
+        $updater->updatePrivacyDetails($this->Account, [
+            'TRAINING_LIST_PUBLIC' => 'true',
+            'TRAINING_LIST_STATISTICS' => 'true',
+        ]);
+        $updater->updateStartTime($this->Account, $startTime);
+
+        $viewer = $this->getDefaultAccount();
+        $updater->updateStartTime($viewer, 946728000);
+
+        if ($startTime !== 0) {
+            $activity = new Training()
+                ->setAccount($this->Account)
+                ->setSport($this->getRunningSportForAccount($this->Account))
+                ->setTime($startTime)
+                ->setS(1800.0)
+                ->setPublic(true);
+            $this->getEntityManager()->persist($activity);
+            $this->getEntityManager()->flush();
+        }
+
+        $this->loginClient($this->Client, $viewer, 'default');
+        $crawler = $this->Client->request('GET', '/athlete/' . $this->Account->getUsername());
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame($expectedDate, $crawler->filter('#statistics-general tr')->eq(1)->filter('td')->last()->text());
     }
 
     public function testPublicAthleteRowsOpenTheSharedActivityInTheDeploymentPath(): void

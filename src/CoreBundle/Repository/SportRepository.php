@@ -10,14 +10,17 @@ use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
 use Runalyze\Profile\Sport\Running;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends ServiceEntityRepository<Sport>
  */
 class SportRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly TranslatorInterface $translator
+    ) {
         parent::__construct($registry, Sport::class);
     }
 
@@ -45,7 +48,7 @@ class SportRepository extends ServiceEntityRepository
 
         if (! $sport instanceof Sport && ! $returnNull) {
             $sport = new Sport();
-            $sport->setDataFrom(new Running());
+            $sport->setDataFrom(new Running($this->translator));
         }
 
         return $sport;
@@ -176,7 +179,7 @@ class SportRepository extends ServiceEntityRepository
                 ->getResult();
         }
 
-        return new SportStatistics(new LocalTime($timestamp)->toServerTime(), $queryBuilder->getQuery()->getResult());
+        return new SportStatistics(new LocalTime($timestamp, $this->translator)->toServerTime(), $queryBuilder->getQuery()->getResult());
     }
 
     public function save(Sport $sport): void

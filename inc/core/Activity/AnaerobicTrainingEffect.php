@@ -7,6 +7,9 @@
 
 namespace Runalyze\Activity;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Training Effect
  *
@@ -28,8 +31,13 @@ class AnaerobicTrainingEffect implements ValueInterface
         return new self($value)->string();
     }
 
-    public function __construct(mixed $value = null)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        mixed $value = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
     }
 
@@ -39,7 +47,7 @@ class AnaerobicTrainingEffect implements ValueInterface
     public function label(): string
     {
         // #TSC: this label is shown on the statistic heart-rate "box"
-        return __('Anaerob Training Effect');
+        return $this->translator->trans('Anaerob Training Effect');
     }
 
     /**
@@ -124,7 +132,7 @@ class AnaerobicTrainingEffect implements ValueInterface
             return '';
         }
 
-        return TrainingEffectLevel::label($this->level());
+        return TrainingEffectLevel::label($this->level(), $this->translator);
     }
 
     public function description(): string
@@ -133,6 +141,6 @@ class AnaerobicTrainingEffect implements ValueInterface
             return '';
         }
 
-        return TrainingEffectLevel::description($this->level());
+        return TrainingEffectLevel::description($this->level(), $this->translator);
     }
 }

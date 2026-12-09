@@ -35,7 +35,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder);
+        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
@@ -68,6 +68,28 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="searchResult"', $content);
         $this->assertStringContainsString('<legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="search_legend_0">', $content);
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $content);
+    }
+
+    public function testSearchFormUsesFirstActivityOfAuthenticatedAccount(): void
+    {
+        $entityManager = $this->getEntityManager();
+        $sport = $entityManager->getRepository(Sport::class)->findRunningFor($this->Account, returnNull: true);
+        $this->assertInstanceOf(Sport::class, $sport);
+
+        $otherActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2019));
+        $firstActivity = $this->getActivityForDefaultAccount(gmmktime(12, 0, 0, 6, 15, 2020))
+            ->setAccount($this->Account)
+            ->setSport($sport);
+
+        $entityManager->persist($otherActivity);
+        $entityManager->persist($firstActivity);
+        $entityManager->flush();
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $crawler = $this->Client->request('GET', '/my/search');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('15.06.2020', $crawler->filter('#date-from')->attr('value'));
     }
 
     public function testSearchActionDisplaysOnlyResultsAfterSubmittingTheForm(): void

@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class EquipmentPanelPresenter implements PanelInterface, PanelRequestHandlerInterface, PanelConfigurationInterface
 {
@@ -31,7 +32,8 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
         private EquipmentTypeRepository $equipmentTypeRepository,
         private PluginConfigurationStorageInterface $configurationStorage,
         private EquipmentPanelSelectionHandler $selectionHandler,
-        private ConfigurationManager $configurationManager
+        private ConfigurationManager $configurationManager,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -41,12 +43,12 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
 
     public function getName(): string
     {
-        return __('Equipment');
+        return $this->translator->trans('Equipment');
     }
 
     public function getDescription(): string
     {
-        return __('Display statistics for your equipment.');
+        return $this->translator->trans('Display statistics for your equipment.');
     }
 
     public function getConfigurationTemplate(): string

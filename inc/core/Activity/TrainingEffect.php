@@ -7,6 +7,9 @@
 
 namespace Runalyze\Activity;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Training Effect
  *
@@ -28,11 +31,16 @@ class TrainingEffect implements ValueInterface
         return new self($value)->string();
     }
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param float|null|string $value
      */
-    public function __construct($value = null)
-    {
+    public function __construct(
+        $value = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
     }
 
@@ -42,7 +50,7 @@ class TrainingEffect implements ValueInterface
     public function label(): string
     {
         // #TSC: Add Aerobic-prefix
-        return __('(Aerob) Training Effect');
+        return $this->translator->trans('(Aerob) Training Effect');
     }
 
     /**
@@ -131,7 +139,7 @@ class TrainingEffect implements ValueInterface
             return '';
         }
 
-        return TrainingEffectLevel::label($this->level());
+        return TrainingEffectLevel::label($this->level(), $this->translator);
     }
 
     /**
@@ -143,6 +151,6 @@ class TrainingEffect implements ValueInterface
             return '';
         }
 
-        return TrainingEffectLevel::description($this->level());
+        return TrainingEffectLevel::description($this->level(), $this->translator);
     }
 }

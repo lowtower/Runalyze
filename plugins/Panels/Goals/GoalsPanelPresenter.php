@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Prepares the Goals panel view model without changing the active legacy renderer.
@@ -25,7 +26,8 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
         private GoalsProgressCalculator $calculator,
         private ConfigurationManager $configurationManager,
         private PluginConfigurationStorageInterface $configurationStorage,
-        private ClockInterface $clock
+        private ClockInterface $clock,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -35,12 +37,12 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
 
     public function getName(): string
     {
-        return __('Goals');
+        return $this->translator->trans('Goals');
     }
 
     public function getDescription(): string
     {
-        return __('Set your own goals for different time ranges and compare your current performance with them.');
+        return $this->translator->trans('Set your own goals for different time ranges and compare your current performance with them.');
     }
 
     public function getConfigurationTemplate(): string

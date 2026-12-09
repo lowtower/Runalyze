@@ -14,10 +14,15 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Util\StringReader;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use ValueError;
 
 final readonly class LapChartFactory
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     public function createComputed(Context $context, DistanceUnitSystem $distanceUnit, bool $startAtZero): ActivityChart
     {
         $key = 'laps_computed';
@@ -25,7 +30,7 @@ final readonly class LapChartFactory
         $trackdata = $context->trackdata();
 
         if (! $trackdata->has(Trackdata::DISTANCE) || ! $trackdata->has(Trackdata::TIME) || $trackdata->totalDistance() <= 0 || $trackdata->num() < 2) {
-            return new ActivityChart($key, $id, null, __("No GPS-data available. Can't compute laps."));
+            return new ActivityChart($key, $id, null, $this->translator->trans("No GPS-data available. Can't compute laps."));
         }
 
         $singleDistance = $distanceUnit->distanceToKmFactor();
@@ -61,7 +66,7 @@ final readonly class LapChartFactory
         return $this->create(
             $key,
             $id,
-            __('Computed Laps'),
+            $this->translator->trans('Computed Laps'),
             $context->sport()->getSpeedUnit(),
             $labels,
             $paces,
@@ -77,7 +82,7 @@ final readonly class LapChartFactory
         $splits = $context->activity()->splits();
 
         if (! $splits instanceof Splits || $splits->isEmpty() || $splits->totalDistance() <= 0) {
-            return new ActivityChart($key, $id, null, __('There are no manual laps.'));
+            return new ActivityChart($key, $id, null, $this->translator->trans('There are no manual laps.'));
         }
 
         $showInactive = ! $splits->hasActiveLaps(2);
@@ -93,7 +98,7 @@ final readonly class LapChartFactory
 
         $count = count($paces);
         if ($count === 0) {
-            return new ActivityChart($key, $id, null, __('There are no manual laps.'));
+            return new ActivityChart($key, $id, null, $this->translator->trans('There are no manual laps.'));
         }
 
         $unit = $distanceUnit->distanceUnit();
@@ -107,7 +112,7 @@ final readonly class LapChartFactory
         return $this->create(
             $key,
             $id,
-            __('Manual Laps'),
+            $this->translator->trans('Manual Laps'),
             $context->sport()->getSpeedUnit(),
             $labels,
             $paces,
@@ -171,7 +176,7 @@ final readonly class LapChartFactory
             $annotations[] = [
                 'x' => 0,
                 'y' => $average,
-                'text' => __('avg:') . ' ' . new PaceFormatter($unit)->value($achieved),
+                'text' => $this->translator->trans('avg:') . ' ' . new PaceFormatter($unit)->value($achieved),
                 'offsetX' => -40,
                 'offsetY' => -7,
             ];

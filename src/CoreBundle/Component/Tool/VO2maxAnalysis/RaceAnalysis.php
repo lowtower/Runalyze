@@ -7,13 +7,15 @@ use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class RaceAnalysis
 {
     public function __construct(
         protected Training $Activity,
         protected float $VO2maxFactor,
-        protected float $VO2maxShape
+        protected float $VO2maxShape,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -31,7 +33,7 @@ class RaceAnalysis
 
     public function getDistance(): string
     {
-        $distance = new Distance($this->Activity->getDistance());
+        $distance = new Distance($this->Activity->getDistance(), translator: $this->translator);
 
         if ($this->Activity->isTrack()) {
             return $distance->stringMeter();

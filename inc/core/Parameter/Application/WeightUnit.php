@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Weight Unit
  * @author Hannes Christiansen & Michael Pohl
@@ -31,16 +34,21 @@ class WeightUnit extends \Runalyze\Parameter\Select
      */
     public const string STONES = 'st';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct(string $default = self::KG)
-    {
+    public function __construct(
+        string $default = self::KG,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($default, [
             'options' => [
-                self::KG => __('kilograms'),
-                self::POUNDS => __('pounds'),
-                self::STONES => __('stones'),
+                self::KG => $this->translator->trans('kilograms'),
+                self::POUNDS => $this->translator->trans('pounds'),
+                self::STONES => $this->translator->trans('stones'),
             ],
         ]);
     }

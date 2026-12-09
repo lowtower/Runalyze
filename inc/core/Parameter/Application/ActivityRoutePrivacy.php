@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Activity route privacy
  * @author Hannes Christiansen
@@ -31,16 +34,20 @@ class ActivityRoutePrivacy extends \Runalyze\Parameter\Select
      */
     public const string ALWAYS = 'always';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct()
-    {
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(self::ALWAYS, [
             'options' => [
-                self::NEVER => __('never'),
-                self::RACE => __('only for race results'),
-                self::ALWAYS => __('always'),
+                self::NEVER => $this->translator->trans('never'),
+                self::RACE => $this->translator->trans('only for race results'),
+                self::ALWAYS => $this->translator->trans('always'),
             ],
         ]);
     }

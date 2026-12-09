@@ -8,6 +8,8 @@ declare(strict_types=1);
  */
 
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class for a fieldset as part of a formular
@@ -79,11 +81,16 @@ class FormularFieldset extends HtmlTag
      */
     private string $confValueToSaveStatus = '';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Constructor for a new fieldset
      */
-    public function __construct(string $title = '')
-    {
+    public function __construct(
+        string $title = '',
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if (! empty($title)) {
             $this->setTitle($title);
         }
@@ -112,7 +119,7 @@ class FormularFieldset extends HtmlTag
     {
         $this->confValueToSaveStatus = $confValue;
 
-        if (! Configuration::ActivityForm()->show($confValue)) {
+        if (! Configuration::ActivityForm($this->translator)->show($confValue)) {
             $this->setCollapsed();
         }
     }

@@ -4,12 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Form;
 
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\ActivityType;
+use Runalyze\Bundle\CoreBundle\Form\Type\RpeType;
+use Runalyze\Bundle\CoreBundle\Form\Type\WeatherConditionType;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Data\RPE;
+use Runalyze\Data\Weather\Condition;
+use Runalyze\Profile\Weather\WeatherConditionProfile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -55,6 +64,47 @@ final class ActivityTypeTest extends AbstractFixturesAwareWebTestCase
     private function createActivityForm(Training $activity): FormInterface
     {
         return self::getContainer()->get('form.factory')->create(ActivityType::class, $activity);
+    }
+
+    public function testTranslatedChoiceTypesDoNotRequireRegisteredTranslator(): void
+    {
+        $factory = self::getContainer()->get('form.factory');
+        $this->assertInstanceOf(FormFactoryInterface::class, $factory);
+        $translator = self::getContainer()->get('translator.default');
+        $this->assertInstanceOf(TranslatorInterface::class, $translator);
+
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $rpe = $factory->create(RpeType::class);
+            $this->assertSame(
+                RPE::completeList($translator),
+                array_column($rpe->createView()->vars['choices'], 'label', 'data')
+            );
+            $rpe->submit('5');
+            $this->assertTrue($rpe->isSynchronized());
+            $this->assertSame(5, $rpe->getData());
+
+            $weather = $factory->create(WeatherConditionType::class);
+            $labels = [];
+            foreach (Condition::completeList() as $id) {
+                $labels[$id] = new Condition($id, $translator)->string();
+            }
+
+            $this->assertSame(
+                $labels,
+                array_column($weather->createView()->vars['choices'], 'label', 'data')
+            );
+            $weather->submit((string) WeatherConditionProfile::SUNNY);
+            $this->assertTrue($weather->isSynchronized());
+            $this->assertSame(WeatherConditionProfile::SUNNY, $weather->getData());
+
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testSelectingAPreviouslyUnassignedExistingTagAttachesIt(): void

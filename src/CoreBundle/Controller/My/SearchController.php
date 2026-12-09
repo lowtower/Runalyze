@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormFields;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,13 +18,15 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SearchController extends AbstractController
 {
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
-        private readonly ConfigurationManager $configurationManager
+        private readonly ConfigurationManager $configurationManager,
+        private readonly TranslatorInterface $translator
     ) {}
 
     #[Route(path: '/my/search', name: 'my-search', methods: ['GET', 'POST'])]
@@ -31,6 +34,7 @@ class SearchController extends AbstractController
         Request $request,
         SharedActivityUrlGenerator $sharedActivityUrls,
         SearchFormOptions $searchFormOptions,
+        TrainingRepository $trainingRepository,
         ?Account $account = null
     ): RedirectResponse|Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
@@ -45,7 +49,7 @@ class SearchController extends AbstractController
         $filters = $request->request->all();
         $legacyLink = ($query['get'] ?? null) === 'true';
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         if ($legacyLink) {
             $filters = $this->normalizeLegacyFilters(array_merge($filters, $query));
@@ -53,7 +57,7 @@ class SearchController extends AbstractController
 
         $showResults = $filters !== [];
         $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
-        $searchResults = new SearchResults(DB::getInstance(), $configuration, $accountId, $filters, $page, $showResults);
+        $searchResults = new SearchResults(DB::getInstance(), $configuration, $accountId, $filters, $this->translator, $page, $showResults);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [
@@ -63,13 +67,13 @@ class SearchController extends AbstractController
 
         $showForm = ! $showResults || $legacyLink;
         if ($showForm) {
-            $filters['date-from'] ??= date('d.m.Y', START_TIME);
+            $filters['date-from'] ??= date('d.m.Y', $trainingRepository->getStartTime($account) ?? time());
             $filters['date-to'] ??= date('d.m.Y');
         }
 
         return $this->render('my/search.html.twig', [
             'showForm' => $showForm,
-            'fields' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters)->fields() : [],
+            'fields' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters, $this->translator)->fields() : [],
             'results' => $searchResults->templateData($sharedActivityUrls),
         ]);
     }

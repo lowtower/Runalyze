@@ -9,7 +9,9 @@ namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Calculation\Distribution\TrackdataAverages;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for Smo2
@@ -20,14 +22,20 @@ use Runalyze\View\Activity\Context;
  */
 class Smo2 extends AbstractBox
 {
-    public function __construct(Context $Context, $sensorIndex = 0)
-    {
+    protected readonly TranslatorInterface $translator;
+
+    public function __construct(
+        Context $Context,
+        ?TranslatorInterface $translator = null,
+        $sensorIndex = 0
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         if ($sensorIndex == 1) {
             $trackdataKey = Trackdata\Entity::SMO2_1;
-            $label = _('SmO2') . ' (2)';
+            $label = $this->translator->trans('SmO2') . ' (2)';
         } else {
             $trackdataKey = Trackdata\Entity::SMO2_0;
-            $label = _('SmO2');
+            $label = $this->translator->trans('SmO2');
         }
 
         $value = new TrackdataAverages($Context->trackdata(), [$trackdataKey]);

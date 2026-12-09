@@ -18,6 +18,8 @@ use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
+use Symfony\Component\Translation\Loader\ArrayLoader;
+use Symfony\Component\Translation\Translator;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -161,13 +163,45 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $data = new DataBrowserShared(self::ACCOUNT_ID, [
             'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
-        ], false, self::ATHLETE_URL)->templateData();
+        ], false, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator())->templateData();
 
         $this->assertCount(1, $data['sport_links']);
         $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]);
         $this->assertStringContainsString('&amp;sport=' . self::SPORT_ID, (string) $data['sport_links'][0]);
         $this->assertStringContainsString('<a class="window" href="' . self::ATHLETE_URL . '?type=month"', (string) $data['icon_links'][0]);
         $this->assertStringContainsString('<a class="window" href="' . self::ATHLETE_URL . '?type=week"', (string) $data['icon_links'][1]);
+    }
+
+    public function testSportLinksPreserveStoredNamesWithoutTranslatingThem(): void
+    {
+        $translator = new Translator('de');
+        $translator->addLoader('array', new ArrayLoader());
+        $translator->addResource('array', [
+            'Running' => 'Laufen',
+        ], 'de');
+
+        $browser = new DataBrowserShared(self::ACCOUNT_ID, [
+            'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
+            'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
+        ], false, self::ATHLETE_URL, $translator);
+
+        $sport = $browser->getSports()[self::SPORT_ID];
+
+        foreach ([true, false] as $active) {
+            $link = $browser->getSportLink(self::SPORT_ID, $sport['name'], $sport['icon'], $active);
+
+            $this->assertStringContainsString('title="Running"', $link);
+            $this->assertStringNotContainsString('title="Laufen"', $link);
+        }
+    }
+
+    public function testSportLinkEscapesUserDefinedNameInTitleAttribute(): void
+    {
+        $browser = $this->dataBrowser(false);
+
+        $link = $browser->getSportLink(self::SPORT_ID, 'Run "A" & B', 'fa-running', false);
+
+        $this->assertStringContainsString('title="Run &quot;A&quot; &amp; B"', $link);
     }
 
     #[DataProvider('publicDateRanges')]
@@ -177,7 +211,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
             'start' => LocalTime::fromString($start)->getTimestamp(),
             'end' => LocalTime::fromString($end)->getTimestamp(),
             'sport' => self::SPORT_ID,
-        ], false, self::ATHLETE_URL);
+        ], false, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $nextUrl = self::ATHLETE_URL . '?start=' . LocalTime::fromString($nextStart)->getTimestamp()
             . '&end=' . LocalTime::fromString($nextEnd)->getTimestamp() . '&sport=' . self::SPORT_ID;
@@ -209,7 +243,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $this->assertStringContainsString('<a data-size="small" class="window" href="activity/add"', (string) $data['icon_links'][2]);
         $this->assertStringContainsString('<a class="window tab" href="settings/dataset"', (string) $data['hover_links']);
 
-        $mode = Configuration::DataBrowser()->mode();
+        $mode = Configuration::DataBrowser(new \Runalyze\Tests\Fake\FakeTranslator())->mode();
         $previous = $mode->valueAsString();
         try {
             $mode->set(DataBrowserMode::MONTH);
@@ -310,7 +344,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
             'start' => (string) LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => (string) LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
             'sport' => (string) self::SPORT_ID,
-        ], $showPrivateActivities, self::ATHLETE_URL);
+        ], $showPrivateActivities, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function insertAccount(): void

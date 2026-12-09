@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 final readonly class PrognoseCalculatorWindowRenderer
@@ -22,7 +23,8 @@ final readonly class PrognoseCalculatorWindowRenderer
         private PrognoseCalculatorPredictionRows $predictionRows,
         private PrognoseCalculatorResultTableRenderer $resultTableRenderer,
         private PrognoseCalculatorModelHintRenderer $modelHintRenderer,
-        private Environment $twig
+        private Environment $twig,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -74,8 +76,8 @@ final readonly class PrognoseCalculatorWindowRenderer
 
         $infoLines = $this->buildInfoLines($topResults, $currentShape, $marathonShape, $unitSystem);
 
-        $input['best-result-km'] = new Distance((float) ($input['best-result-km'] ?? 0), $unitSystem)->string(false, self::DISTANCE_PRECISION);
-        $input['second-best-result-km'] = new Distance((float) ($input['second-best-result-km'] ?? 0), $unitSystem)->string(false, self::DISTANCE_PRECISION);
+        $input['best-result-km'] = new Distance((float) ($input['best-result-km'] ?? 0), $unitSystem, $this->translator)->string(false, self::DISTANCE_PRECISION);
+        $input['second-best-result-km'] = new Distance((float) ($input['second-best-result-km'] ?? 0), $unitSystem, $this->translator)->string(false, self::DISTANCE_PRECISION);
 
         return $this->twig->render('@Prognose/calculator_form.html.twig', [
             'input' => $input,
@@ -93,32 +95,32 @@ final readonly class PrognoseCalculatorWindowRenderer
     private function buildInfoLines(array $topResults, float $currentShape, int $marathonShape, DistanceUnitSystem $unitSystem): array
     {
         $infoLines = [
-            'vo2max' => __('Your current effective VO2max:') . ' ' . $currentShape . '. '
-                . __('Your current marathon shape:') . ' ' . $marathonShape . ' %.',
+            'vo2max' => $this->translator->trans('Your current effective VO2max:') . ' ' . $currentShape . '. '
+                . $this->translator->trans('Your current marathon shape:') . ' ' . $marathonShape . ' %.',
         ];
 
         if (count($topResults) >= 2) {
             $resultLine = sprintf(
-                __('%s in %s <small>(%s)</small> and %s in %s <small>(%s)</small>'),
-                new Distance((float) $topResults[0]['distance'], $unitSystem)->string(),
+                $this->translator->trans('%s in %s <small>(%s)</small> and %s in %s <small>(%s)</small>'),
+                new Distance((float) $topResults[0]['distance'], $unitSystem, $this->translator)->string(),
                 Duration::format($topResults[0]['s']),
-                new LocalTime($topResults[0]['time'])->format('d.m.Y'),
-                new Distance((float) $topResults[1]['distance'], $unitSystem)->string(),
+                new LocalTime($topResults[0]['time'], $this->translator)->format('d.m.Y'),
+                new Distance((float) $topResults[1]['distance'], $unitSystem, $this->translator)->string(),
                 Duration::format($topResults[1]['s']),
-                new LocalTime($topResults[1]['time'])->format('d.m.Y')
+                new LocalTime($topResults[1]['time'], $this->translator)->format('d.m.Y')
             );
         } elseif (count($topResults) === 1) {
             $resultLine = sprintf(
-                __('%s in %s <small>(%s)</small>'),
-                new Distance((float) $topResults[0]['distance'], $unitSystem)->string(),
+                $this->translator->trans('%s in %s <small>(%s)</small>'),
+                new Distance((float) $topResults[0]['distance'], $unitSystem, $this->translator)->string(),
                 Duration::format($topResults[0]['s']),
-                new LocalTime($topResults[0]['time'])->format('d.m.Y')
+                new LocalTime($topResults[0]['time'], $this->translator)->format('d.m.Y')
             );
         } else {
-            $resultLine = __('none');
+            $resultLine = $this->translator->trans('none');
         }
 
-        $infoLines['robert-bock'] = __('Your two best results:') . ' ' . $resultLine;
+        $infoLines['robert-bock'] = $this->translator->trans('Your two best results:') . ' ' . $resultLine;
 
         return $infoLines;
     }

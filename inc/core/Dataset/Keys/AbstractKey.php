@@ -12,6 +12,8 @@ namespace Runalyze\Dataset\Keys;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\SummaryMode;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Abstract dataset key
@@ -21,6 +23,13 @@ use Runalyze\Profile\View\DatasetPrivacyProfile;
  */
 abstract class AbstractKey
 {
+    protected readonly TranslatorInterface $translator;
+
+    public function __construct(?TranslatorInterface $translator = null)
+    {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
     /**
      * Enum id
      * @return int

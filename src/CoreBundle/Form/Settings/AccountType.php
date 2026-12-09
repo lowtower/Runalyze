@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Form\Settings;
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Language;
+use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Timezone;
 use Symfony\Component\Form\AbstractType;
@@ -16,12 +16,18 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Account>
  */
 class AccountType extends AbstractType
 {
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+        private readonly SupportedLocales $supportedLocales
+    ) {}
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -37,7 +43,7 @@ class AccountType extends AbstractType
                 'label' => 'Mail',
             ])
             ->add('language', ChoiceType::class, [
-                'choices' => Language::getChoices(),
+                'choices' => $this->supportedLocales->getChoices(),
                 'label' => 'Language',
             ])
             ->add('timezone', ChoiceType::class, [
@@ -46,7 +52,7 @@ class AccountType extends AbstractType
                 'label' => 'Timezone',
             ])
             ->add('gender', ChoiceType::class, [
-                'choices' => Gender::getChoices(),
+                'choices' => Gender::getChoices($this->translator),
                 'choice_translation_domain' => false,
             ])
             ->add('birthyear', IntegerType::class, [

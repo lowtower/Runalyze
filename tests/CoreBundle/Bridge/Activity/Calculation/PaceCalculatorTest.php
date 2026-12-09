@@ -15,7 +15,7 @@ final class PaceCalculatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->calculator = new PaceCalculator();
+        $this->calculator = new PaceCalculator(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function createTrackdata(bool $hasTime, bool $hasDistance): Trackdata&MockObject

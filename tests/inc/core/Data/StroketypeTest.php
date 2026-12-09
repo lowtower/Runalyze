@@ -13,7 +13,7 @@ final class StroketypeTest extends TestCase
 {
     public function testSetAcceptsValidIdentifierFromCompleteList(): void
     {
-        $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE);
+        $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertSame(StrokeTypeProfile::FREESTYLE, $Stroketype->id());
     }
@@ -24,12 +24,12 @@ final class StroketypeTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
-        new Stroketype($invalidIdentifier);
+        new Stroketype($invalidIdentifier, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testSetThrowsInvalidArgumentExceptionAndKeepsPreviousValueUnchanged(): void
     {
-        $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE);
+        $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, new \Runalyze\Tests\Fake\FakeTranslator());
         $invalidIdentifier = $this->findInvalidIdentifier();
 
         try {
@@ -66,43 +66,43 @@ final class StroketypeTest extends TestCase
 
     public function testStringReturnsFullLabelForEachKnownStrokeType(): void
     {
-        $this->assertSame('Freestyle', new Stroketype(StrokeTypeProfile::FREESTYLE)->string());
-        $this->assertSame('Backstroke', new Stroketype(StrokeTypeProfile::BACK)->string());
-        $this->assertSame('Breaststroke', new Stroketype(StrokeTypeProfile::BREAST)->string());
-        $this->assertSame('Butterfly', new Stroketype(StrokeTypeProfile::BUTTERFLY)->string());
-        $this->assertSame('Drill', new Stroketype(StrokeTypeProfile::DRILL)->string());
-        $this->assertSame('Mixed', new Stroketype(StrokeTypeProfile::MIXED)->string());
-        $this->assertSame('Break', new Stroketype(StrokeTypeProfile::BREAK)->string());
+        $this->assertSame('Freestyle', new Stroketype(StrokeTypeProfile::FREESTYLE, new \Runalyze\Tests\Fake\FakeTranslator())->string());
+        $this->assertSame('Backstroke', new Stroketype(StrokeTypeProfile::BACK, new \Runalyze\Tests\Fake\FakeTranslator())->string());
+        $this->assertSame('Breaststroke', new Stroketype(StrokeTypeProfile::BREAST, new \Runalyze\Tests\Fake\FakeTranslator())->string());
+        $this->assertSame('Butterfly', new Stroketype(StrokeTypeProfile::BUTTERFLY, new \Runalyze\Tests\Fake\FakeTranslator())->string());
+        $this->assertSame('Drill', new Stroketype(StrokeTypeProfile::DRILL, new \Runalyze\Tests\Fake\FakeTranslator())->string());
+        $this->assertSame('Mixed', new Stroketype(StrokeTypeProfile::MIXED, new \Runalyze\Tests\Fake\FakeTranslator())->string());
+        $this->assertSame('Break', new Stroketype(StrokeTypeProfile::BREAK, new \Runalyze\Tests\Fake\FakeTranslator())->string());
     }
 
     public function testShortStringUsesAbbreviatedLabelsForBackAndBreastOnly(): void
     {
-        $this->assertSame('Back', new Stroketype(StrokeTypeProfile::BACK)->shortString());
-        $this->assertSame('Breast', new Stroketype(StrokeTypeProfile::BREAST)->shortString());
+        $this->assertSame('Back', new Stroketype(StrokeTypeProfile::BACK, new \Runalyze\Tests\Fake\FakeTranslator())->shortString());
+        $this->assertSame('Breast', new Stroketype(StrokeTypeProfile::BREAST, new \Runalyze\Tests\Fake\FakeTranslator())->shortString());
     }
 
     public function testShortStringMatchesFullStringForAllOtherKnownStrokeTypes(): void
     {
-        $this->assertSame('Freestyle', new Stroketype(StrokeTypeProfile::FREESTYLE)->shortString());
-        $this->assertSame('Butterfly', new Stroketype(StrokeTypeProfile::BUTTERFLY)->shortString());
-        $this->assertSame('Drill', new Stroketype(StrokeTypeProfile::DRILL)->shortString());
-        $this->assertSame('Mixed', new Stroketype(StrokeTypeProfile::MIXED)->shortString());
-        $this->assertSame('Break', new Stroketype(StrokeTypeProfile::BREAK)->shortString());
+        $this->assertSame('Freestyle', new Stroketype(StrokeTypeProfile::FREESTYLE, new \Runalyze\Tests\Fake\FakeTranslator())->shortString());
+        $this->assertSame('Butterfly', new Stroketype(StrokeTypeProfile::BUTTERFLY, new \Runalyze\Tests\Fake\FakeTranslator())->shortString());
+        $this->assertSame('Drill', new Stroketype(StrokeTypeProfile::DRILL, new \Runalyze\Tests\Fake\FakeTranslator())->shortString());
+        $this->assertSame('Mixed', new Stroketype(StrokeTypeProfile::MIXED, new \Runalyze\Tests\Fake\FakeTranslator())->shortString());
+        $this->assertSame('Break', new Stroketype(StrokeTypeProfile::BREAK, new \Runalyze\Tests\Fake\FakeTranslator())->shortString());
     }
 
     public function testIsBreakIsTrueOnlyForBreakIdentifier(): void
     {
-        $this->assertTrue(new Stroketype(StrokeTypeProfile::BREAK)->isBreak());
+        $this->assertTrue(new Stroketype(StrokeTypeProfile::BREAK, new \Runalyze\Tests\Fake\FakeTranslator())->isBreak());
     }
 
     public function testIsBreakIsFalseForOtherKnownStrokeTypes(): void
     {
-        $this->assertFalse(new Stroketype(StrokeTypeProfile::FREESTYLE)->isBreak());
-        $this->assertFalse(new Stroketype(StrokeTypeProfile::BACK)->isBreak());
-        $this->assertFalse(new Stroketype(StrokeTypeProfile::BREAST)->isBreak());
-        $this->assertFalse(new Stroketype(StrokeTypeProfile::BUTTERFLY)->isBreak());
-        $this->assertFalse(new Stroketype(StrokeTypeProfile::DRILL)->isBreak());
-        $this->assertFalse(new Stroketype(StrokeTypeProfile::MIXED)->isBreak());
+        $this->assertFalse(new Stroketype(StrokeTypeProfile::FREESTYLE, new \Runalyze\Tests\Fake\FakeTranslator())->isBreak());
+        $this->assertFalse(new Stroketype(StrokeTypeProfile::BACK, new \Runalyze\Tests\Fake\FakeTranslator())->isBreak());
+        $this->assertFalse(new Stroketype(StrokeTypeProfile::BREAST, new \Runalyze\Tests\Fake\FakeTranslator())->isBreak());
+        $this->assertFalse(new Stroketype(StrokeTypeProfile::BUTTERFLY, new \Runalyze\Tests\Fake\FakeTranslator())->isBreak());
+        $this->assertFalse(new Stroketype(StrokeTypeProfile::DRILL, new \Runalyze\Tests\Fake\FakeTranslator())->isBreak());
+        $this->assertFalse(new Stroketype(StrokeTypeProfile::MIXED, new \Runalyze\Tests\Fake\FakeTranslator())->isBreak());
     }
 
     private function findInvalidIdentifier(): int

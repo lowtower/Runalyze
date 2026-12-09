@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
 use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class MonthlyStatisticsPresenter implements StatisticsInterface
 {
@@ -20,7 +21,8 @@ final readonly class MonthlyStatisticsPresenter implements StatisticsInterface
     public function __construct(
         private SportSelectionFactory $sportSelectionFactory,
         private TrainingRepository $trainingRepository,
-        private ConfigurationManager $configurationManager
+        private ConfigurationManager $configurationManager,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -30,14 +32,14 @@ final readonly class MonthlyStatisticsPresenter implements StatisticsInterface
 
     public function getName(): string
     {
-        return __('Monthly Stats');
+        return $this->translator->trans('Monthly Stats');
     }
 
     public function getDescription(?Account $account = null): string
     {
         $unit = $this->configurationManager->getList($account)->getGeneral()->getDistanceUnitSystem()->distanceUnit();
 
-        return sprintf(__('How many %s/hours did you do per month'), $unit);
+        return sprintf($this->translator->trans('How many %s/hours did you do per month'), $unit);
     }
 
     public function getTemplate(): string
@@ -51,7 +53,7 @@ final readonly class MonthlyStatisticsPresenter implements StatisticsInterface
     public function present(Account $account, Plugin $installation, InputBag $query): array
     {
         $sportSelection = $this->sportSelectionFactory->getSelection($query->getString('sport'), account: $account);
-        $metricSelection = new MonthlyStatisticsMetricSelection($query->get('dat'));
+        $metricSelection = new MonthlyStatisticsMetricSelection($this->translator, $query->get('dat'));
 
         if (! $metricSelection->hasCurrentKey()) {
             $metricSelection->setCurrentKey(MonthlyStatisticsMetricSelection::DISTANCE);

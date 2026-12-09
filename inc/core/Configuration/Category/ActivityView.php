@@ -53,8 +53,8 @@ class ActivityView extends \Runalyze\Configuration\Category
      */
     protected function createMapOptions()
     {
-        $this->createHandle('GMAP_PATH_PRECISION', new ActivityRoutePrecision());
-        $this->createHandle('GMAP_PATH_BREAK', new ActivityRouteBreak());
+        $this->createHandle('GMAP_PATH_PRECISION', new ActivityRoutePrecision($this->translator));
+        $this->createHandle('GMAP_PATH_BREAK', new ActivityRouteBreak($this->translator));
 
         $this->createHandle('TRAINING_LEAFLET_LAYER', new Textline('OpenStreetMap'));
         $this->createHandle('TRAINING_MAP_SHOW_FIRST', new Boolean(false));
@@ -114,8 +114,8 @@ class ActivityView extends \Runalyze\Configuration\Category
         $this->createHandle('TRAINING_PLOT_SMOOTH', new Boolean(false));
         $this->createHandle('TRAINING_PLOT_XAXIS_TIME', new Boolean(false));
 
-        $this->createHandle('TRAINING_PLOT_MODE', new ActivityPlotMode());
-        $this->createHandle('TRAINING_PLOT_PRECISION', new ActivityPlotPrecision());
+        $this->createHandle('TRAINING_PLOT_MODE', new ActivityPlotMode($this->translator));
+        $this->createHandle('TRAINING_PLOT_PRECISION', new ActivityPlotPrecision($this->translator));
 
         $this->createHandle('TRAINING_PLOT_SPLITS_ZERO', new Boolean(true));
     }
@@ -167,7 +167,7 @@ class ActivityView extends \Runalyze\Configuration\Category
         $this->createHandle('PACE_Y_LIMIT_MIN', new PaceAxisMinimum());
         $this->createHandle('PACE_Y_LIMIT_MAX', new PaceAxisMaximum());
 
-        $this->createHandle('PACE_Y_AXIS_TYPE', new PaceAxisType());
+        $this->createHandle('PACE_Y_AXIS_TYPE', new PaceAxisType($this->translator));
 
         $this->createHandle('PACE_HIDE_OUTLIERS', new Boolean(false));
     }
@@ -222,7 +222,7 @@ class ActivityView extends \Runalyze\Configuration\Category
 
         $this->createHandle('SHOW_SECTIONS_FULLHEIGHT', new Boolean(false));
 
-        $this->createHandle('ELEVATION_METHOD', new ElevationMethod());
+        $this->createHandle('ELEVATION_METHOD', new ElevationMethod($this->translator));
 
         $this->createHandle('ELEVATION_TRESHOLD', new Integer(3));
     }
@@ -300,15 +300,15 @@ class ActivityView extends \Runalyze\Configuration\Category
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset(__('Activity view'));
+        $Fieldset = new Fieldset($this->translator->trans('Activity view'));
 
         $Fieldset->addHandle($this->handle('TRAINING_DECIMALS'), [
-            'label' => __('Number of decimals'),
+            'label' => $this->translator->trans('Number of decimals'),
         ]);
 
         $Fieldset->addHandle($this->handle('SHOW_SECTIONS_FULLHEIGHT'), [
-            'label' => __('Activity view: show rows in full height'),
-            'tooltip' => __('By default e.g. lap data will be scrollable and not shown completely.'),
+            'label' => $this->translator->trans('Activity view: show rows in full height'),
+            'tooltip' => $this->translator->trans('By default e.g. lap data will be scrollable and not shown completely.'),
         ]);
 
         $this->addHandlesForMapsTo($Fieldset);
@@ -324,44 +324,44 @@ class ActivityView extends \Runalyze\Configuration\Category
     private function addHandlesForPlotsTo(Fieldset &$Fieldset): void
     {
         $Fieldset->addHandle($this->handle('TRAINING_PLOT_MODE'), [
-            'label' => __('Plots: combination'),
+            'label' => $this->translator->trans('Plots: combination'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_PLOT_PRECISION'), [
-            'label' => __('Plots: precision'),
-            'tooltip' => __('How many data points should be plotted?'),
+            'label' => $this->translator->trans('Plots: precision'),
+            'tooltip' => $this->translator->trans('How many data points should be plotted?'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_PLOT_SMOOTH'), [
-            'label' => __('Plots: smooth curves'),
+            'label' => $this->translator->trans('Plots: smooth curves'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_PLOT_XAXIS_TIME'), [
-            'label' => __('Plots: use time as x-axis'),
+            'label' => $this->translator->trans('Plots: use time as x-axis'),
         ]);
 
         $Fieldset->addHandle($this->handle('PACE_Y_LIMIT_MIN'), [
-            'label' => __('Pace plot: y-axis minimum'),
-            'tooltip' => __('Data points below this limit will be ignored. (only for min/km)'),
+            'label' => $this->translator->trans('Pace plot: y-axis minimum'),
+            'tooltip' => $this->translator->trans('Data points below this limit will be ignored. (only for min/km)'),
         ]);
 
         $Fieldset->addHandle($this->handle('PACE_Y_LIMIT_MAX'), [
-            'label' => __('Pace plot: y-axis maximum'),
-            'tooltip' => __('Data points above this limit will be ignored. (only for min/km)'),
+            'label' => $this->translator->trans('Pace plot: y-axis maximum'),
+            'tooltip' => $this->translator->trans('Data points above this limit will be ignored. (only for min/km)'),
         ]);
 
         $Fieldset->addHandle($this->handle('PACE_Y_AXIS_TYPE'), [
-            'label' => __('Pace plot: y-axis scale type'),
-            'tooltip' => __('Scale type that will be used to show pace on y-axis.'),
+            'label' => $this->translator->trans('Pace plot: y-axis scale type'),
+            'tooltip' => $this->translator->trans('Scale type that will be used to show pace on y-axis.'),
         ]);
 
         $Fieldset->addHandle($this->handle('PACE_HIDE_OUTLIERS'), [
-            'label' => __('Pace plot: Ignore outliers'),
-            'tooltip' => __('Try to ignore outliers in the pace plot.'),
+            'label' => $this->translator->trans('Pace plot: Ignore outliers'),
+            'tooltip' => $this->translator->trans('Try to ignore outliers in the pace plot.'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_PLOT_SPLITS_ZERO'), [
-            'label' => __('Splits plot: use zero as axis minimum'),
+            'label' => $this->translator->trans('Splits plot: use zero as axis minimum'),
         ]);
     }
 
@@ -371,24 +371,24 @@ class ActivityView extends \Runalyze\Configuration\Category
     private function addHandlesForMapsTo(Fieldset &$Fieldset): void
     {
         $Fieldset->addHandle($this->handle('GMAP_PATH_BREAK'), [
-            'label' => __('Map: interrupt route'),
-            'tooltip' => __('The gps path can be interrupted in case of <em>interruptions</em> (e.g. by car/train/...).'
+            'label' => $this->translator->trans('Map: interrupt route'),
+            'tooltip' => $this->translator->trans('The gps path can be interrupted in case of <em>interruptions</em> (e.g. by car/train/...).'
                 . 'Finding these interruptions is not easy. You can define up to which distance (in seconds by average pace)'
                 . 'between two data points can be interpolated.'),
         ]);
 
         $Fieldset->addHandle($this->handle('GMAP_PATH_PRECISION'), [
-            'label' => __('Map: precision'),
-            'tooltip' => __('How many data points shoud be displayed?'),
+            'label' => $this->translator->trans('Map: precision'),
+            'tooltip' => $this->translator->trans('How many data points shoud be displayed?'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_MAP_SHOW_FIRST'), [
-            'label' => __('Map: show map first'),
-            'tooltip' => __('show map before plots'),
+            'label' => $this->translator->trans('Map: show map first'),
+            'tooltip' => $this->translator->trans('show map before plots'),
         ]);
 
         $Fieldset->addHandle($this->handle('TRAINING_MAP_ZOOM_ON_SCROLL'), [
-            'label' => __('Map: zoom on scroll'),
+            'label' => $this->translator->trans('Map: zoom on scroll'),
         ]);
     }
 
@@ -398,13 +398,13 @@ class ActivityView extends \Runalyze\Configuration\Category
     private function addHandlesForElevationTo(Fieldset &$Fieldset): void
     {
         $Fieldset->addHandle($this->handle('ELEVATION_METHOD'), [
-            'label' => __('Elevation: smoothing'),
-            'tooltip' => __('Choose the algorithm to smooth the elevation data'),
+            'label' => $this->translator->trans('Elevation: smoothing'),
+            'tooltip' => $this->translator->trans('Choose the algorithm to smooth the elevation data'),
         ]);
 
         $Fieldset->addHandle($this->handle('ELEVATION_TRESHOLD'), [
-            'label' => __('Elevation: threshold'),
-            'tooltip' => __('Threshold for the smoothing algorithm'),
+            'label' => $this->translator->trans('Elevation: threshold'),
+            'tooltip' => $this->translator->trans('Threshold for the smoothing algorithm'),
         ]);
     }
 }

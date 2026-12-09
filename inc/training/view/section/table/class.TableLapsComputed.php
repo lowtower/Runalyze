@@ -11,6 +11,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Table: computed laps
@@ -20,6 +22,16 @@ use Runalyze\Model\Trackdata;
  */
 class TableLapsComputed extends TableLapsAbstract
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setCode()
     {
         $this->constructLaps();
@@ -27,7 +39,7 @@ class TableLapsComputed extends TableLapsAbstract
 
     protected function constructLaps()
     {
-        $singleDistance = Configuration::General()->distanceUnitSystem()->distanceToKmFactor();
+        $singleDistance = Configuration::General($this->translator)->distanceUnitSystem()->distanceToKmFactor();
         $totalDistance = $this->Context->trackdata()
             ->totalDistance();
 
@@ -41,7 +53,7 @@ class TableLapsComputed extends TableLapsAbstract
             }
         }
 
-        $this->Laps = new Laps();
+        $this->Laps = new Laps($this->translator);
         $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
     }
 
@@ -58,17 +70,17 @@ class TableLapsComputed extends TableLapsAbstract
             ->hasElevations();
 
         $header = [
-            $this->cell(__('Distance')),
-            $this->cell(__('Time')),
-            $this->cell(__('Pace')),
+            $this->cell($this->translator->trans('Distance')),
+            $this->cell($this->translator->trans('Time')),
+            $this->cell($this->translator->trans('Pace')),
         ];
 
         if ($showCellForHeartrate) {
-            $header[] = $this->cell(__('avg.') . ' ' . __('bpm'));
+            $header[] = $this->cell($this->translator->trans('avg.') . ' ' . $this->translator->trans('bpm'));
         }
 
         if ($showCellForElevation) {
-            $header[] = $this->cell(__('elev.'));
+            $header[] = $this->cell($this->translator->trans('elev.'));
         }
 
         $rows = [];

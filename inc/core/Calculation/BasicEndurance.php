@@ -4,8 +4,10 @@ namespace Runalyze\Calculation;
 
 use DB;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * This class can calculated a value for the basic endurance.
@@ -19,6 +21,14 @@ use Runalyze\Util\Time;
  */
 class BasicEndurance
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
     /**
      * This value refers to the constant configuration value.
      */
@@ -34,6 +44,8 @@ class BasicEndurance
      */
     protected float $EffectiveVO2max = 0.0;
 
+    private int $startTime = 0;
+
     protected float $MIN_KM_FOR_LONGJOG = 13;
 
     protected int $DAYS_FOR_WEEK_KM = 182;
@@ -48,9 +60,11 @@ class BasicEndurance
 
     public function readSettingsFromConfiguration(): void
     {
-        $this->EffectiveVO2max = Configuration::Data()->vo2max();
+        $data = Configuration::Data($this->translator);
+        $this->EffectiveVO2max = $data->vo2max();
+        $this->startTime = $data->startTime();
 
-        $BasicEndurance = Configuration::BasicEndurance();
+        $BasicEndurance = Configuration::BasicEndurance($this->translator);
         $this->MIN_KM_FOR_LONGJOG = $BasicEndurance->minKmForLongjog();
         $this->DAYS_FOR_WEEK_KM = $BasicEndurance->daysForWeekKm();
         $this->DAYS_FOR_WEEK_KM_MIN = $BasicEndurance->daysForWeekKmMin();
@@ -220,7 +234,7 @@ class BasicEndurance
 						0
 					) as `points`
 				FROM ' . PREFIX . 'training
-				WHERE `accountid`=' . \SessionAccountHandler::getId() . ' AND `time` BETWEEN ' . $StartTimeForLongjogs . ' AND ' . $timestamp . ' AND `sportid`=' . Configuration::General()->runningSport() . ' AND distance>' . $this->MIN_KM_FOR_LONGJOG;
+				WHERE `accountid`=' . \SessionAccountHandler::getId() . ' AND `time` BETWEEN ' . $StartTimeForLongjogs . ' AND ' . $timestamp . ' AND `sportid`=' . Configuration::General($this->translator)->runningSport() . ' AND distance>' . $this->MIN_KM_FOR_LONGJOG;
         }
 
         return '
@@ -239,7 +253,7 @@ class BasicEndurance
 					)
 				) as `sum`
 			FROM ' . PREFIX . 'training
-			WHERE `accountid`=' . \SessionAccountHandler::getId() . ' AND `time` BETWEEN ' . min($StartTimeForLongjogs, $StartTimeForWeekKm) . ' AND ' . $timestamp . ' AND `sportid`=' . Configuration::General()->runningSport() . '
+			WHERE `accountid`=' . \SessionAccountHandler::getId() . ' AND `time` BETWEEN ' . min($StartTimeForLongjogs, $StartTimeForWeekKm) . ' AND ' . $timestamp . ' AND `sportid`=' . Configuration::General($this->translator)->runningSport() . '
 			GROUP BY accountid
 			LIMIT 1';
     }
@@ -273,9 +287,14 @@ class BasicEndurance
         ];
     }
 
+    public function setStartTime(int $startTime): void
+    {
+        $this->startTime = $startTime;
+    }
+
     public function getDaysForWeekKm(): float
     {
-        $diff = Time::diffInDays(START_TIME);
+        $diff = $this->startTime === 0 ? 0.0 : Time::diffInDays($this->startTime);
 
         if ($diff > $this->DAYS_FOR_WEEK_KM) {
             return $this->DAYS_FOR_WEEK_KM;
@@ -306,27 +325,27 @@ class BasicEndurance
         return $this->getTargetLongjogKmPerWeek() + $this->MIN_KM_FOR_LONGJOG;
     }
 
-    public static function getConst(): int|bool
+    public static function getConst(TranslatorInterface $translator): int|bool
     {
         if (self::$CONST_VALUE === false) {
-            if (Configuration::Data()->basicEndurance() !== 0) {
-                self::$CONST_VALUE = Configuration::Data()->basicEndurance();
+            if (Configuration::Data($translator)->basicEndurance() !== 0) {
+                self::$CONST_VALUE = Configuration::Data($translator)->basicEndurance();
             } else {
-                self::recalculateValue();
+                self::recalculateValue($translator);
             }
         }
 
         return self::$CONST_VALUE;
     }
 
-    public static function recalculateValue(): void
+    public static function recalculateValue(TranslatorInterface $translator): void
     {
-        $Object = new self();
+        $Object = new self($translator);
         $Object->readSettingsFromConfiguration();
 
         $BASIC_ENDURANCE = $Object->value();
 
-        Configuration::Data()->updateBasicEndurance($BASIC_ENDURANCE);
+        Configuration::Data($translator)->updateBasicEndurance($BASIC_ENDURANCE);
 
         self::$CONST_VALUE = $BASIC_ENDURANCE;
     }

@@ -1,5 +1,8 @@
 <?php
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::SectionRouteOnlyMap
  * @package Runalyze\DataObjects\Training\View\Section
@@ -12,11 +15,21 @@
  */
 class SectionRouteOnlyElevation extends SectionRoute
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context, $translator);
+    }
+
     protected function setHeaderAndRows()
     {
-        $this->Header = __('Elevation data');
+        $this->Header = $this->translator->trans('Elevation data');
 
-        $this->appendRow(new SectionRouteRowElevation($this->Context));
+        $this->appendRow(new SectionRouteRowElevation($this->Context, $this->translator));
     }
 
     /**

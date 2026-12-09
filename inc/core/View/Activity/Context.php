@@ -10,6 +10,8 @@ namespace Runalyze\View\Activity;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Configuration;
 use Runalyze\Model;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Activity context
@@ -35,13 +37,18 @@ class Context
 
     protected \Runalyze\View\Activity\Dataview $Dataview;
 
+    protected readonly TranslatorInterface $translator;
+
     public function __construct(
         int $activityID,
         protected readonly int $accountID,
         protected readonly bool $isShared = false,
-        private readonly ?Lookup $ageGradeLookup = null
+        private readonly ?Lookup $ageGradeLookup = null,
+        ?TranslatorInterface $translator = null
     ) {
-        $Factory = new Model\Factory($accountID);
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+
+        $Factory = new Model\Factory($accountID, $this->translator);
 
         $this->Activity = $Factory->activity($activityID);
         $this->Trackdata = $Factory->trackdata($activityID);
@@ -54,13 +61,13 @@ class Context
         $this->Swimdata->fillDistanceArray($this->Trackdata);
         $this->Swimdata->fillSwolfArray($this->Trackdata);
 
-        $this->Dataview = new Dataview($this->Activity);
+        $this->Dataview = new Dataview($this->Activity, $this->translator);
     }
 
     public function __clone()
     {
         foreach (get_object_vars($this) as $property => $value) {
-            if (is_object($value)) {
+            if ($property !== 'translator' && is_object($value)) {
                 $this->{$property} = clone $value;
             }
         }
@@ -119,7 +126,7 @@ class Context
             return $this->sport()->name();
         }
 
-        return new Model\Factory($this->accountId())->type($typeId)->name();
+        return new Model\Factory($this->accountId(), $this->translator)->type($typeId)->name();
     }
 
     public function titleWithComment(): string
@@ -171,7 +178,7 @@ class Context
             return false;
         }
 
-        $RoutePrivacy = Configuration::Privacy()->RoutePrivacy();
+        $RoutePrivacy = Configuration::Privacy($this->translator)->RoutePrivacy();
 
         if ($RoutePrivacy->showAlways()) {
             return false;

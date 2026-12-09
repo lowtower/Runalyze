@@ -41,7 +41,7 @@ class FitTrainingEffect extends AbstractKey
     public function label(): string
     {
         // #TSC: Add aerobic
-        return __('(Aerob) Training Effect') . ' ' . __('(by file)');
+        return $this->translator->trans('(Aerob) Training Effect') . ' ' . $this->translator->trans('(by file)');
     }
 
     /**
@@ -49,7 +49,7 @@ class FitTrainingEffect extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('TE');
+        return $this->translator->trans('TE');
     }
 
     /**
@@ -57,7 +57,7 @@ class FitTrainingEffect extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             '(Aerob) Training Effect is an indicator between 0.0 (none) and 5.0 (overreaching) '
             . 'to rate the impact of aerobic exercise on your body.'
         );

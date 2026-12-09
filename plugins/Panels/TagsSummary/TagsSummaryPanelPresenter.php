@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TagRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelRequestHandlerInterface, PanelConfigurationInterface
 {
@@ -28,7 +29,8 @@ final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelR
         private PluginConfigurationStorageInterface $configurationStorage,
         private ConfigurationManager $configurationManager,
         private TagsSummaryPanelSelectionHandler $selectionHandler,
-        private ClockInterface $clock
+        private ClockInterface $clock,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -38,12 +40,12 @@ final readonly class TagsSummaryPanelPresenter implements PanelInterface, PanelR
 
     public function getName(): string
     {
-        return __('Tags summary');
+        return $this->translator->trans('Tags summary');
     }
 
     public function getDescription(): string
     {
-        return __('Summarises your tags for the selected sport.');
+        return $this->translator->trans('Summarises your tags for the selected sport.');
     }
 
     public function getConfigurationTemplate(): string

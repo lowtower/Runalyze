@@ -11,12 +11,14 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DashboardStatisticsProvider
 {
     public function __construct(
         private PluginSettingsProvider $pluginSettingsProvider,
-        private StatisticsRegistry $statisticsRegistry
+        private StatisticsRegistry $statisticsRegistry,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -62,7 +64,7 @@ final readonly class DashboardStatisticsProvider
 
         if ($miscellaneous !== []) {
             $navigation[] = [
-                'label' => __('Miscellaneous'),
+                'label' => $this->translator->trans('Miscellaneous'),
                 'href' => '#',
                 'active' => false,
                 'children' => $miscellaneous,

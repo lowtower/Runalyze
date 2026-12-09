@@ -6,7 +6,9 @@
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Shared version of DataBrowser
@@ -26,6 +28,8 @@ class DataBrowserShared extends DataBrowser
 
     protected bool $ShowEditLink = false;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param array<string, mixed> $query
      */
@@ -33,9 +37,11 @@ class DataBrowserShared extends DataBrowser
         int $accountId,
         array $query,
         private readonly bool $showPrivateActivities,
-        private readonly string $athleteUrl
+        private readonly string $athleteUrl,
+        ?TranslatorInterface $translator = null
     ) {
-        parent::__construct($accountId, $query, $athleteUrl);
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($accountId, $query, $athleteUrl, $this->translator);
     }
 
     /**
@@ -91,7 +97,7 @@ class DataBrowserShared extends DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return '<a class="window" href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::$BARS_BIG, __('Activity per month')) . '</a>';
+        return '<a class="window" href="' . $this->athleteUrl . '?type=month">' . TooltipRenderer::wrap(Icon::$BARS_BIG, $this->translator->trans('Activity per month')) . '</a>';
     }
 
     /**
@@ -99,7 +105,7 @@ class DataBrowserShared extends DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return '<a class="window" href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::$BARS_SMALL, __('Activity per week')) . '</a>';
+        return '<a class="window" href="' . $this->athleteUrl . '?type=week">' . TooltipRenderer::wrap(Icon::$BARS_SMALL, $this->translator->trans('Activity per week')) . '</a>';
     }
 
     /**

@@ -38,7 +38,7 @@ class Humidity extends AbstractKey
      */
     public function label(): string
     {
-        return __('Humidity');
+        return $this->translator->trans('Humidity');
     }
 
     /**

@@ -39,7 +39,7 @@ class WithGoal extends AbstractKey
      */
     public function label(): string
     {
-        return __('Training with goal');
+        return $this->translator->trans('Training with goal');
     }
 
     /**
@@ -47,7 +47,7 @@ class WithGoal extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('TG');
+        return $this->translator->trans('TG');
     }
 
     /**
@@ -55,7 +55,7 @@ class WithGoal extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'This training has a goal like Garmins Pace-Goal or Garmins (custom-) targets.'
         );
     }

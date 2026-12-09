@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
 use Runalyze\Metrics;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class ValueExtensionTest extends \PHPUnit\Framework\TestCase
 {
@@ -28,7 +29,7 @@ final class ValueExtensionTest extends \PHPUnit\Framework\TestCase
         $configManager = $this->createStub(ConfigurationManager::class);
         $configManager
             ->method('getList')
-            ->willReturn(new RunalyzeConfigurationList($configurationListData));
+            ->willReturn(new RunalyzeConfigurationList(new FakeTranslator(), $configurationListData));
 
         return new ValueExtension($configManager);
     }

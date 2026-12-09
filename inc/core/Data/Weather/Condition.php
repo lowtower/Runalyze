@@ -3,8 +3,10 @@
 namespace Runalyze\Data\Weather;
 
 use Runalyze\Profile\Weather\WeatherConditionProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Icon\Weather;
 use Runalyze\View\Icon\WeatherIcon;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Condition
 {
@@ -18,11 +20,16 @@ class Condition
         return WeatherConditionProfile::getEnum();
     }
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param int $identifier see \Runalyze\Profile\Weather\WeatherConditionProfile
      */
-    public function __construct(int $identifier)
-    {
+    public function __construct(
+        int $identifier,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($identifier);
     }
 
@@ -71,17 +78,17 @@ class Condition
     public function string(): string
     {
         return match ($this->identifier) {
-            WeatherConditionProfile::SUNNY => __('sunny'),
-            WeatherConditionProfile::FAIR => __('fair'),
-            WeatherConditionProfile::CLOUDY => __('cloudy'),
-            WeatherConditionProfile::CHANGEABLE => __('changeable'),
-            WeatherConditionProfile::RAINY => __('rainy'),
-            WeatherConditionProfile::SNOWING => __('snowing'),
-            WeatherConditionProfile::HEAVYRAIN => __('heavy rain'),
-            WeatherConditionProfile::FOGGY => __('foggy'),
-            WeatherConditionProfile::THUNDERSTORM => __('thundery'),
-            WeatherConditionProfile::WINDY => __('windy'),
-            default => __('unknown'),
+            WeatherConditionProfile::SUNNY => $this->translator->trans('sunny'),
+            WeatherConditionProfile::FAIR => $this->translator->trans('fair'),
+            WeatherConditionProfile::CLOUDY => $this->translator->trans('cloudy'),
+            WeatherConditionProfile::CHANGEABLE => $this->translator->trans('changeable'),
+            WeatherConditionProfile::RAINY => $this->translator->trans('rainy'),
+            WeatherConditionProfile::SNOWING => $this->translator->trans('snowing'),
+            WeatherConditionProfile::HEAVYRAIN => $this->translator->trans('heavy rain'),
+            WeatherConditionProfile::FOGGY => $this->translator->trans('foggy'),
+            WeatherConditionProfile::THUNDERSTORM => $this->translator->trans('thundery'),
+            WeatherConditionProfile::WINDY => $this->translator->trans('windy'),
+            default => $this->translator->trans('unknown'),
         };
     }
 }

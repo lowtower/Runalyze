@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Default dataset configuration that is used
  *
@@ -12,12 +15,16 @@ namespace Runalyze\Dataset;
  */
 class DefaultConfiguration extends Configuration
 {
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct default configuration
      * Default construction does not need any database connection and account id.
      */
-    public function __construct()
-    {
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->generateDataFor([
             Keys::SETTING => true,
             Keys::DAYTIME => false,
@@ -100,7 +107,7 @@ class DefaultConfiguration extends Configuration
     protected function generateDataFor(array $keysArray): void
     {
         foreach ($keysArray as $keyid => $isActive) {
-            $keyObject = Keys::get($keyid);
+            $keyObject = Keys::get($keyid, $this->translator);
 
             $this->Data[$keyid] = [
                 'active' => $isActive,

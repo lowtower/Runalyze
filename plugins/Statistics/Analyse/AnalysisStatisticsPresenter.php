@@ -23,6 +23,7 @@ use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @phpstan-type Setting array{label: string, unit: string, default: int|bool, value: int|bool}
@@ -39,7 +40,8 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
         private TypeRepository $typeRepository,
         private TrainingRepository $trainingRepository,
         private ConfigurationManager $configurationManager,
-        private DoctrinePluginConfigurationStorage $configurationStorage
+        private DoctrinePluginConfigurationStorage $configurationStorage,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -49,12 +51,12 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
 
     public function getName(): string
     {
-        return __('Analysis');
+        return $this->translator->trans('Analysis');
     }
 
     public function getDescription(?Account $account = null): string
     {
-        return __('Analyze your training (only running) by means of pace, heart rate and different types.');
+        return $this->translator->trans('Analyze your training (only running) by means of pace, heart rate and different types.');
     }
 
     public function getTemplate(): string
@@ -97,7 +99,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
         $configuration = $this->configurationManager->getList($account);
         $general = $configuration->getGeneral();
         $filter = $this->filterFactory->fromQuery($account, $query, $general->getMainSport());
-        $filter['years'][-1] = __('Year on year');
+        $filter['years'][-1] = $this->translator->trans('Year on year');
         unset($filter['sports'][-1]);
         if ($filter['sport'] === -1 && $filter['sports'] !== []) {
             $filter['sport'] = isset($filter['sports'][$general->getMainSport()])
@@ -108,13 +110,13 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
         $sport = $filter['sport'] > 0 ? $this->sportRepository->findThisOrAny($filter['sport'], $account) : null;
         $yearLabel = $filter['years'][$filter['year']] ?? (string) $filter['year'];
         $metrics = [
-            '' => __('in percent'),
+            '' => $this->translator->trans('in percent'),
         ];
         if ($sport?->getDistances()) {
-            $metrics['km'] = __('by distance');
+            $metrics['km'] = $this->translator->trans('by distance');
         }
 
-        $metrics['s'] = __('by time');
+        $metrics['s'] = $this->translator->trans('by time');
         $metric = $query->getString('dat');
         if (! isset($metrics[$metric])) {
             $metric = '';
@@ -134,7 +136,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
             'hasDistances' => $sport?->getDistances() ?? false,
             'periods' => $periods,
             'tables' => $tables,
-            'note' => __('The values consider only the average data fields of your activities.'),
+            'note' => $this->translator->trans('The values consider only the average data fields of your activities.'),
         ];
     }
 
@@ -145,14 +147,14 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
     private function settings(array $stored): array
     {
         $settings = [
-            'use_type' => [__('Analyze types'), '', true],
-            'use_pace' => [__('Analyze pace zones'), '', true],
-            'use_pulse' => [__('Analyze heart rate zones'), '', true],
-            'lowest_pulsegroup' => [__('Lowest heart rate zone'), __('[%HFmax]'), 65],
-            'pulsegroup_step' => [__('Heart rate zone: Increment'), __('[%HFmax]'), 5],
-            'lowest_pacegroup' => [__('Lowest pace zone'), __('[s/km]'), 450],
-            'highest_pacegroup' => [__('Highest pace zone'), __('[s/km]'), 240],
-            'pacegroup_step' => [__('Pace zone: Increment'), __('[s/km]'), 15],
+            'use_type' => [$this->translator->trans('Analyze types'), '', true],
+            'use_pace' => [$this->translator->trans('Analyze pace zones'), '', true],
+            'use_pulse' => [$this->translator->trans('Analyze heart rate zones'), '', true],
+            'lowest_pulsegroup' => [$this->translator->trans('Lowest heart rate zone'), $this->translator->trans('[%HFmax]'), 65],
+            'pulsegroup_step' => [$this->translator->trans('Heart rate zone: Increment'), $this->translator->trans('[%HFmax]'), 5],
+            'lowest_pacegroup' => [$this->translator->trans('Lowest pace zone'), $this->translator->trans('[s/km]'), 450],
+            'highest_pacegroup' => [$this->translator->trans('Highest pace zone'), $this->translator->trans('[s/km]'), 240],
+            'pacegroup_step' => [$this->translator->trans('Pace zone: Increment'), $this->translator->trans('[s/km]'), 15],
         ];
 
         $result = [];
@@ -184,7 +186,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
         $month = new DateTimeImmutable('@' . ($from - (int) ($year === 6 || $year === 12)));
         $periods = [];
         for ($index = 0; $index < 12; ++$index) {
-            $periods[(int) $month->format('Ym')] = Time::month($month->format('n'), true);
+            $periods[(int) $month->format('Ym')] = Time::month($this->translator, $month->format('n'), true);
             $month = $month->modify('+1 month');
         }
 
@@ -255,13 +257,13 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
             if (isset($types->rows[0])) {
                 $typeLabels = [
                     0 => [
-                        'text' => __('without'),
+                        'text' => $this->translator->trans('without'),
                     ],
                 ] + $typeLabels;
             }
 
             $tables[] = [
-                'name' => __('Training types'),
+                'name' => $this->translator->trans('Training types'),
                 'labels' => $typeLabels,
                 'data' => $types,
             ];
@@ -269,7 +271,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
 
         if ($pace instanceof AnalysisTable) {
             $tables[] = [
-                'name' => __('Pace Zones') . '*',
+                'name' => $this->translator->trans('Pace Zones') . '*',
                 'labels' => $paceLimits === null ? [] : $this->paceLabels($sport, $paceLimits, array_keys($pace->rows)),
                 'data' => $pace,
             ];
@@ -277,7 +279,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
 
         if ($pulse instanceof AnalysisTable) {
             $tables[] = [
-                'name' => __('Heart Rate Zones') . '*',
+                'name' => $this->translator->trans('Heart Rate Zones') . '*',
                 'labels' => $this->pulseLabels($lowestPulse, $highestPulse, $pulseStep, $maxHeartRate, $heartRateUnit),
                 'data' => $pulse,
             ];
@@ -360,9 +362,9 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
         $labels = [];
         foreach ($groups as $group) {
             $text = match ($group) {
-                $fastest => __('faster than') . ' ' . $paceFormatter->format($fastestThreshold),
-                $slowest => __('up to') . ' ' . $paceFormatter->format($group),
-                default => $paceFormatter->value($group + $step) . ' ' . __('to') . ' ' . $paceFormatter->format($group),
+                $fastest => $this->translator->trans('faster than') . ' ' . $paceFormatter->format($fastestThreshold),
+                $slowest => $this->translator->trans('up to') . ' ' . $paceFormatter->format($group),
+                default => $paceFormatter->value($group + $step) . ' ' . $this->translator->trans('to') . ' ' . $paceFormatter->format($group),
             };
             $labels[$group] = [
                 'text' => html_entity_decode($text, ENT_QUOTES, 'UTF-8'),
@@ -389,7 +391,7 @@ final readonly class AnalysisStatisticsPresenter implements StatisticsInterface,
             }
 
             $labels[$group] = [
-                'text' => $from . ' ' . __('to') . ' ' . $to,
+                'text' => $from . ' ' . $this->translator->trans('to') . ' ' . $to,
             ];
         }
 

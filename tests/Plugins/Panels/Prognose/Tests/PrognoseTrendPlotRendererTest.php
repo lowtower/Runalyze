@@ -13,7 +13,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
 {
     public function testRendersEachSeriesForCustomDistance(): void
     {
-        $plot = new PrognoseTrendPlotRenderer()->render(
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(
             5.72,
             [
                 '1760000000000' => 1200000.0,
@@ -39,7 +39,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
 
     public function testDurationTicksUseClockIntervalsAndIncludeAllSeries(): void
     {
-        $plot = new PrognoseTrendPlotRenderer()->render(10.0, [
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(10.0, [
             1760000000000 => 2700000.0,
             1785920000000 => 4800000.0,
         ], [
@@ -63,7 +63,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
 
     public function testConstantDurationHasNonDegenerateAxis(): void
     {
-        $plot = new PrognoseTrendPlotRenderer()->render(10.0, [
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(10.0, [
             1760000000000 => 2700000.0,
         ], [], [], true);
 
@@ -76,7 +76,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
     public function testFiltersFunCompetitionsWithoutDroppingOfficialResults(): void
     {
         $checked = [];
-        $plot = new PrognoseTrendPlotRenderer()->render(
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(
             10.0,
             [],
             [],
@@ -108,7 +108,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
 
     public function testSortsTimestampsAndPreservesZeroAsMissing(): void
     {
-        $plot = new PrognoseTrendPlotRenderer()->render(10.0, [
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(10.0, [
             2000 => 0.0,
             1000 => 5000000.0,
         ], [], [], true);
@@ -121,7 +121,7 @@ final class PrognoseTrendPlotRendererTest extends TestCase
     public function testMissingHistoryDoesNotInspectRaceResults(): void
     {
         $checked = [];
-        $plot = new PrognoseTrendPlotRenderer()->render(
+        $plot = new PrognoseTrendPlotRenderer(new \Runalyze\Tests\Fake\FakeTranslator())->render(
             10.0,
             [],
             [],

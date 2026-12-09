@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 class PaceAxisType extends \Runalyze\Parameter\Select
 {
     public const string LINEAR = 'LINEAR';
@@ -12,13 +15,17 @@ class PaceAxisType extends \Runalyze\Parameter\Select
 
     public const string AS_SPEED = 'AS_SPEED';
 
-    public function __construct()
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(self::AS_SPEED, [
             'options' => [
-                self::LINEAR => __('linear'),
-                self::REVERSE => __('reversed linear'),
-                self::AS_SPEED => __('as speed'),
+                self::LINEAR => $this->translator->trans('linear'),
+                self::REVERSE => $this->translator->trans('reversed linear'),
+                self::AS_SPEED => $this->translator->trans('as speed'),
             ],
         ]);
     }

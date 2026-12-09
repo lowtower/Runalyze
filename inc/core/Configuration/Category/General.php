@@ -49,7 +49,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createWeekStart()
     {
-        $this->createHandle('WEEK_START', new WeekStart());
+        $this->createHandle('WEEK_START', new WeekStart(translator: $this->translator));
     }
 
     public function weekStart(): \Runalyze\Parameter&WeekStart
@@ -64,7 +64,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createDistanceUnitSystem()
     {
-        $this->createHandle('DISTANCE_UNIT_SYSTEM', new DistanceUnitSystem());
+        $this->createHandle('DISTANCE_UNIT_SYSTEM', new DistanceUnitSystem(translator: $this->translator));
     }
 
     /**
@@ -82,7 +82,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createWeightUnit()
     {
-        $this->createHandle('WEIGHT_UNIT', new WeightUnit());
+        $this->createHandle('WEIGHT_UNIT', new WeightUnit(translator: $this->translator));
     }
 
     public function weightUnit(): \Runalyze\Parameter&WeightUnit
@@ -97,7 +97,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createEnergyUnit()
     {
-        $this->createHandle('ENERGY_UNIT', new EnergyUnit());
+        $this->createHandle('ENERGY_UNIT', new EnergyUnit(translator: $this->translator));
     }
 
     public function energyUnit(): \Runalyze\Parameter&EnergyUnit
@@ -112,7 +112,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createTemperatureUnit()
     {
-        $this->createHandle('TEMPERATURE_UNIT', new TemperatureUnit());
+        $this->createHandle('TEMPERATURE_UNIT', new TemperatureUnit(translator: $this->translator));
     }
 
     public function temperatureUnit(): \Runalyze\Parameter&TemperatureUnit
@@ -127,7 +127,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createHeartRateUnit()
     {
-        $this->createHandle('HEART_RATE_UNIT', new HeartRateUnit());
+        $this->createHandle('HEART_RATE_UNIT', new HeartRateUnit($this->translator));
     }
 
     public function heartRateUnit(): \Runalyze\Parameter&HeartRateUnit
@@ -191,35 +191,35 @@ class General extends \Runalyze\Configuration\Category
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset(__('General settings'));
+        $Fieldset = new Fieldset($this->translator->trans('General settings'));
 
         $Fieldset->addHandle($this->handle('WEEK_START'), [
-            'label' => __('Beginning of the week'),
+            'label' => $this->translator->trans('Beginning of the week'),
         ]);
 
         $Fieldset->addHandle($this->handle('DISTANCE_UNIT_SYSTEM'), [
-            'label' => __('Unit system for distances'),
-            'tooltip' => __('Changing the unit system for distances does not change pace units. You have to adjust them in sports configuration.'),
+            'label' => $this->translator->trans('Unit system for distances'),
+            'tooltip' => $this->translator->trans('Changing the unit system for distances does not change pace units. You have to adjust them in sports configuration.'),
         ]);
 
         $Fieldset->addHandle($this->handle('WEIGHT_UNIT'), [
-            'label' => __('Weight unit'),
+            'label' => $this->translator->trans('Weight unit'),
         ]);
 
         $Fieldset->addHandle($this->handle('ENERGY_UNIT'), [
-            'label' => __('Energy unit'),
+            'label' => $this->translator->trans('Energy unit'),
         ]);
 
         $Fieldset->addHandle($this->handle('TEMPERATURE_UNIT'), [
-            'label' => __('Temperature unit'),
+            'label' => $this->translator->trans('Temperature unit'),
         ]);
 
         $Fieldset->addHandle($this->handle('HEART_RATE_UNIT'), [
-            'label' => __('Heart rate unit'),
+            'label' => $this->translator->trans('Heart rate unit'),
         ]);
 
         $Fieldset->addHandle($this->handle('MAINSPORT'), [
-            'label' => __('Main sport'),
+            'label' => $this->translator->trans('Main sport'),
         ]);
 
         return $Fieldset;

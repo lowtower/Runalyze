@@ -1,5 +1,8 @@
 <?php
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::SectionRoute
  * @package Runalyze\DataObjects\Training\View\Section
@@ -12,12 +15,22 @@
  */
 class SectionRoute extends TrainingViewSection
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     protected function setHeaderAndRows()
     {
-        $this->Header = __('Course and elevation data');
+        $this->Header = $this->translator->trans('Course and elevation data');
 
-        $this->appendRow(new SectionRouteRowElevation($this->Context));
-        $this->appendRow(new SectionRouteRowMap($this->Context));
+        $this->appendRow(new SectionRouteRowElevation($this->Context, $this->translator));
+        $this->appendRow(new SectionRouteRowMap($this->Context, $this->translator));
     }
 
     /**

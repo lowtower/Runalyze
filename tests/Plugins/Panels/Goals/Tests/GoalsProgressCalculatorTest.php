@@ -16,7 +16,7 @@ final class GoalsProgressCalculatorTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->calculator = new GoalsProgressCalculator();
+        $this->calculator = new GoalsProgressCalculator(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testReturnsNoRowsWithoutDistanceOrGoal(): void

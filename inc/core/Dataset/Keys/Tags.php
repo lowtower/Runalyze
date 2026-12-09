@@ -40,7 +40,7 @@ class Tags extends AbstractKey
      */
     public function label(): string
     {
-        return __('Tags');
+        return $this->translator->trans('Tags');
     }
 
     public function requiresJoin(): bool

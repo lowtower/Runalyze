@@ -39,7 +39,7 @@ class Wind extends AbstractKey
      */
     public function label(): string
     {
-        return __('Wind');
+        return $this->translator->trans('Wind');
     }
 
     /**
@@ -54,7 +54,7 @@ class Wind extends AbstractKey
             (! $weather->windSpeed()->isUnknown() || ! $weather->windDegree()->isUnknown())
             && (! $context->hasSport() || $context->sport()->isOutside())
         ) {
-            return new WindIcon($weather->windSpeed(), $weather->windDegree())->code();
+            return new WindIcon($weather->windSpeed(), $weather->windDegree(), $this->translator)->code();
         }
 
         return '';

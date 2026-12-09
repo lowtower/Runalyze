@@ -21,12 +21,12 @@ class AveragePronationExcursion extends AbstractKey
 
     public function label(): string
     {
-        return __('Pronation excursion');
+        return $this->translator->trans('Pronation excursion');
     }
 
     public function shortLabel(): string
     {
-        return __('Pronation');
+        return $this->translator->trans('Pronation');
     }
 
     public function stringFor(Context $context): string

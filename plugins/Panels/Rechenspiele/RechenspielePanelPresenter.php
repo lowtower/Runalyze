@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Calculation\BasicEndurance;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class RechenspielePanelPresenter implements PanelInterface, PanelConfigurationInterface
 {
@@ -30,7 +31,8 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
         private RechenspieleTrainingLoadCalculator $calculator,
         private ConfigurationManager $configurationManager,
         private PluginConfigurationStorageInterface $configurationStorage,
-        private ClockInterface $clock
+        private ClockInterface $clock,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -40,12 +42,12 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
 
     public function getName(): string
     {
-        return __('Calculations');
+        return $this->translator->trans('Calculations');
     }
 
     public function getDescription(): string
     {
-        return __('Calculate experimental values as shape and fatigue based on TRIMP, marathon shape and your VO<sub>2</sub>max shape.');
+        return $this->translator->trans('Calculate experimental values as shape and fatigue based on TRIMP, marathon shape and your VO<sub>2</sub>max shape.');
     }
 
     public function getTemplate(): string
@@ -182,7 +184,7 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
         if ($showEndurance) {
             $endurance = (int) $accountConfiguration->get('data.BASIC_ENDURANCE');
             if ($endurance === 0) {
-                $endurance = (int) BasicEndurance::getConst();
+                $endurance = (int) BasicEndurance::getConst($this->translator);
             }
 
             $rows[] = $this->row('Marathon shape', '', $endurance . ' %', $endurance, 'blue', 'marathon-shape');

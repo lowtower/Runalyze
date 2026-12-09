@@ -41,7 +41,7 @@ class Splits extends AbstractKey
      */
     public function label(): string
     {
-        return __('Splits');
+        return $this->translator->trans('Splits');
     }
 
     /**
@@ -49,7 +49,7 @@ class Splits extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Splits are shown as clock icon with all lap times as tooltip. '
             . 'They are shown only if there are handmade laps, '
             . 'i.e. there are active and inactive laps, or if it was a race. '

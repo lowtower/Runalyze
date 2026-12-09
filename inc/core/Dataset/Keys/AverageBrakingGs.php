@@ -21,7 +21,7 @@ class AverageBrakingGs extends AbstractKey
 
     public function label(): string
     {
-        return __('Braking Gs');
+        return $this->translator->trans('Braking Gs');
     }
 
     public function stringFor(Context $context): string

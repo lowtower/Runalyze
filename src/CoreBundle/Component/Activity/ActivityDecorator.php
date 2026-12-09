@@ -5,11 +5,13 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDecorator
 {
     public function __construct(
-        protected ActivityContext $Context
+        protected ActivityContext $Context,
+        private readonly TranslatorInterface $translator
     ) {}
 
     public function getTitle(bool $typeWithSport = false): string
@@ -34,7 +36,7 @@ class ActivityDecorator
 
     public function getDateTime(): LocalTime
     {
-        return new LocalTime($this->Context->getActivity()->getTime());
+        return new LocalTime($this->Context->getActivity()->getTime(), $this->translator);
     }
 
     /**

@@ -44,7 +44,7 @@ final class TrainingViewTest extends DatabaseTestCase
 
         // Normally done by Frontend::defineConsts() for every request.
         EffectiveVO2maxCorrector::setGlobalFactor(
-            \Runalyze\Configuration::Data()->vo2maxCorrectionFactor()
+            \Runalyze\Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->vo2maxCorrectionFactor()
         );
 
         $this->clearLegacyCaches();
@@ -298,7 +298,7 @@ final class TrainingViewTest extends DatabaseTestCase
                 'braking_gs' => ['braking_gs', 'Braking Gs (right)', [[600000, 3.0], [1800000, 4.0]]],
                 'footstrike_type' => ['footstrike_type', 'Footstrike (right)', [[600000, 6.0], [1800000, 12.0]]],
                 'pronation_excursion' => ['pronation_excursion', 'Pronation excursion (left)', [[600000, 6.0], [1800000, 8.0]]],
-                'performancecondition' => ['performancecondition', 'Leistungszustand', [[600000, -6.0], [1200000, 0.0], [1800000, 12.0]]],
+                'performancecondition' => ['performancecondition', 'Performance condition', [[600000, -6.0], [1200000, 0.0], [1800000, 12.0]]],
                 'smo2AndThb' => ['smo2andthb', 'THb (2)', [[600000, 12.5], [1800000, 15.0]]],
             ];
             $charts = [];

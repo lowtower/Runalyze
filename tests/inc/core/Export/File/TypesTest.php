@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Export\File;
 
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
@@ -12,7 +13,7 @@ final class TypesTest extends \PHPUnit\Framework\TestCase
 {
     public function testAllConstructors(): void
     {
-        $context = new Context(0, 0);
+        $context = new Context(0, 0, translator: new FakeTranslator());
 
         foreach (Types::getEnum() as $typeid) {
             $instance = Types::get($typeid, $context);

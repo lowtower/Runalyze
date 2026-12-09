@@ -40,6 +40,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 use TrainingView;
 
@@ -56,7 +57,8 @@ class ViewController extends AbstractController
         private LegacyCache $legacyCache,
         private RequestStack $requestStack,
         private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
-        private LegacyContentResponseFactory $legacyContentResponseFactory
+        private LegacyContentResponseFactory $legacyContentResponseFactory,
+        private readonly TranslatorInterface $translator
     ) {}
 
     protected function getTrainingRepository(): TrainingRepository
@@ -117,16 +119,17 @@ class ViewController extends AbstractController
         }
 
         if (! $request->query->get('silent')) {
-            new Frontend($this->tokenStorage, $this->parameterBag);
+            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
             $owner = $activity->getAccount();
-            $context = new Context($activity->getId(), $owner->getId(), ageGradeLookup: $ageGradeLookup->getLookup($owner));
+            $context = new Context($activity->getId(), $owner->getId(), ageGradeLookup: $ageGradeLookup->getLookup($owner), translator: $this->translator);
             $repository = $this->getTrainingRepository();
             $view = new TrainingView(
                 $context,
                 $shareMenu->links($context, $request),
                 $repository->getIdOfPreviousActivityForAccount($account, $id, $activity->getTime()),
-                $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
+                $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime()),
+                $this->translator
             );
 
             return $this->legacyContentResponseFactory->create(
@@ -204,8 +207,8 @@ class ViewController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
-        $context = new Context($id, $account->getId());
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
+        $context = new Context($id, $account->getId(), translator: $this->translator);
 
         if (! $context->hasTrackdata()) {
             return $this->render('activity/tool/not_possible.html.twig');
@@ -218,7 +221,7 @@ class ViewController extends AbstractController
 
         return $this->legacyContentResponseFactory->create(
             $this->legacyPluginOutputRenderer->render(function () use ($context, $options, $formAction): void {
-                $window = new Window($context, $options, $formAction);
+                $window = new Window($context, $options, $formAction, $this->translator);
                 $window->display();
             })->getContent(),
             $request
@@ -251,8 +254,8 @@ class ViewController extends AbstractController
                 ->save($activity);
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
-        $context = new Context($id, $account->getId());
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
+        $context = new Context($id, $account->getId(), translator: $this->translator);
 
         if (! $context->hasRoute()) {
             return $this->render('activity/tool/not_possible.html.twig');
@@ -260,14 +263,14 @@ class ViewController extends AbstractController
 
         $plot = $terrainCharts->createAlgorithms(
             $context,
-            Configuration::General()->distanceUnitSystem(),
-            Configuration::ActivityView()->elevationMinDiff()
+            Configuration::General($this->translator)->distanceUnitSystem(),
+            Configuration::ActivityView($this->translator)->elevationMinDiff()
         );
         $plotHtml = $this->renderView('activity/training_view/plot.html.twig', $plot->templateData());
 
         return $this->legacyContentResponseFactory->create(
             $this->legacyPluginOutputRenderer->render(function () use ($context, $plotHtml): void {
-                $elevationInfo = new ElevationInfo($context, $plotHtml);
+                $elevationInfo = new ElevationInfo($context, $plotHtml, $this->translator);
                 $elevationInfo->display();
             })->getContent(),
             $this->requestStack->getCurrentRequest()
@@ -395,7 +398,7 @@ class ViewController extends AbstractController
 
         return $this->render('activity/tool/climb_score.html.twig', [
             'context' => $activityContext,
-            'decorator' => new ActivityDecorator($activityContext),
+            'decorator' => new ActivityDecorator($activityContext, $this->translator),
             'paceUnit' => $activity->getSport()
                 ->getSpeedUnit(),
         ]);

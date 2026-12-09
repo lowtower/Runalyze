@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Parameter\Application\Timezone;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class StatisticsFilterFactory
 {
@@ -20,7 +21,8 @@ final readonly class StatisticsFilterFactory
     public function __construct(
         private ClockInterface $clock,
         private SportRepository $sportRepository,
-        private TrainingRepository $trainingRepository
+        private TrainingRepository $trainingRepository,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -37,7 +39,7 @@ final readonly class StatisticsFilterFactory
         $sport = is_numeric($sportParameter) ? (int) $sportParameter : $defaultSport;
 
         $sports = [
-            self::ALL => __('All'),
+            self::ALL => $this->translator->trans('All'),
         ];
         foreach ($this->sportRepository->findAllFor($account) as $availableSport) {
             $sports[$availableSport->getId()] = $availableSport->getName();
@@ -67,9 +69,9 @@ final readonly class StatisticsFilterFactory
         $firstYear = $firstActivity === null ? $currentYear : min($currentYear, (int) gmdate('Y', $firstActivity));
 
         $years = [
-            self::ALL => __('All years'),
-            6 => __('Last 6 months'),
-            12 => __('Last 12 months'),
+            self::ALL => $this->translator->trans('All years'),
+            6 => $this->translator->trans('Last 6 months'),
+            12 => $this->translator->trans('Last 12 months'),
         ];
         for ($availableYear = $currentYear; $availableYear >= $firstYear; --$availableYear) {
             $years[$availableYear] = (string) $availableYear;

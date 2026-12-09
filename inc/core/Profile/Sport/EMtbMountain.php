@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Profile\Sport;
 
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * E-MTB Mountain.
@@ -14,8 +16,9 @@ use Runalyze\Metrics\Velocity\Unit\PaceEnum;
  */
 class EMtbMountain extends AbstractSport
 {
-    public function __construct()
-    {
+    public function __construct(
+        private readonly ?TranslatorInterface $translator = null
+    ) {
         parent::__construct(SportProfile::E_MTB_MOUNTAIN);
     }
 
@@ -26,7 +29,7 @@ class EMtbMountain extends AbstractSport
 
     public function getName(): string
     {
-        return __('E-MTB Berg');
+        return ($this->translator ?? TranslatorRegistry::translator())->trans('E-MTB Berg');
     }
 
     public function getCaloriesPerHour(): int

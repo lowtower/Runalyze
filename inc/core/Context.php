@@ -7,7 +7,9 @@
 
 namespace Runalyze;
 
+use Runalyze\Translation\TranslatorRegistry;
 use SessionAccountHandler;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Currently a static container of widely used objects.
@@ -23,24 +25,29 @@ class Context
 {
     private static array $Objects = [];
 
-    public static function Athlete(): \Runalyze\Athlete
+    public static function Athlete(?TranslatorInterface $translator = null): \Runalyze\Athlete
     {
+        $translator ??= TranslatorRegistry::translator();
+
         self::$Objects['athlete'] ??= new Athlete(
             SessionAccountHandler::getGender(),
-            Configuration::Data()->HRmax(),
-            Configuration::Data()->HRrest(),
+            Configuration::Data($translator)->HRmax(),
+            Configuration::Data($translator)->HRrest(),
             null,
             SessionAccountHandler::getBirthYear(),
-            Configuration::Data()->vo2max()
+            Configuration::Data($translator)->vo2max()
         );
 
         return self::$Objects['athlete'];
     }
 
-    public static function Factory(): \Runalyze\Model\Factory
+    public static function Factory(?TranslatorInterface $translator = null): \Runalyze\Model\Factory
     {
+        $translator ??= TranslatorRegistry::translator();
+
         self::$Objects['factory'] ??= new Model\Factory(
-            SessionAccountHandler::getId()
+            SessionAccountHandler::getId(),
+            $translator
         );
 
         return self::$Objects['factory'];

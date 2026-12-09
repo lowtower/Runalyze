@@ -211,12 +211,7 @@ final class PrognosePanelPresenterTest extends TestCase
         $configurationManager = $this->createStub(ConfigurationManager::class);
         $configurationManager->method('getList')->willReturn($list);
 
-        return new PrognosePanelPresenter(
-            $this->createStub(TrainingRepository::class),
-            $this->createStub(RaceresultRepository::class),
-            $configurationManager,
-            $storage
-        );
+        return new PrognosePanelPresenter($this->createStub(TrainingRepository::class), $this->createStub(RaceresultRepository::class), $configurationManager, $storage, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function account(int $id): Account

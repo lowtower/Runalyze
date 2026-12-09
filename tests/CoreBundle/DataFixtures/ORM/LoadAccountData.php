@@ -54,7 +54,7 @@ final class LoadAccountData extends Fixture implements OrderedFixtureInterface
 
     protected function registerAccount(ObjectManager $manager, Account $account, string $password): Registration
     {
-        $registration = new Registration($manager, $this->passwordHasher);
+        $registration = new Registration($manager, $this->passwordHasher, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
 
         if ($this->passwordHasher instanceof UserPasswordHasherInterface) {

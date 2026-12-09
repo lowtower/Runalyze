@@ -5,13 +5,20 @@ declare(strict_types=1);
 namespace Runalyze\Data;
 
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Stroketype
 {
     protected int $Identifier;
 
-    public function __construct(int $identifier)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        int $identifier,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($identifier);
     }
 
@@ -40,13 +47,13 @@ class Stroketype
     public function string(): string
     {
         return match ($this->Identifier) {
-            StrokeTypeProfile::FREESTYLE => __('Freestyle'),
-            StrokeTypeProfile::BACK => __('Backstroke'),
-            StrokeTypeProfile::BREAST => __('Breaststroke'),
-            StrokeTypeProfile::BUTTERFLY => __('Butterfly'),
-            StrokeTypeProfile::DRILL => __('Drill'),
-            StrokeTypeProfile::MIXED => __('Mixed'),
-            StrokeTypeProfile::BREAK => __('Break'),
+            StrokeTypeProfile::FREESTYLE => $this->translator->trans('Freestyle'),
+            StrokeTypeProfile::BACK => $this->translator->trans('Backstroke'),
+            StrokeTypeProfile::BREAST => $this->translator->trans('Breaststroke'),
+            StrokeTypeProfile::BUTTERFLY => $this->translator->trans('Butterfly'),
+            StrokeTypeProfile::DRILL => $this->translator->trans('Drill'),
+            StrokeTypeProfile::MIXED => $this->translator->trans('Mixed'),
+            StrokeTypeProfile::BREAK => $this->translator->trans('Break'),
             default => '',
         };
     }
@@ -54,13 +61,13 @@ class Stroketype
     public function shortString(): string
     {
         return match ($this->Identifier) {
-            StrokeTypeProfile::FREESTYLE => __('Freestyle'),
-            StrokeTypeProfile::BACK => __('Back'),
-            StrokeTypeProfile::BREAST => __('Breast'),
-            StrokeTypeProfile::BUTTERFLY => __('Butterfly'),
-            StrokeTypeProfile::DRILL => __('Drill'),
-            StrokeTypeProfile::MIXED => __('Mixed'),
-            StrokeTypeProfile::BREAK => __('Break'),
+            StrokeTypeProfile::FREESTYLE => $this->translator->trans('Freestyle'),
+            StrokeTypeProfile::BACK => $this->translator->trans('Back'),
+            StrokeTypeProfile::BREAST => $this->translator->trans('Breast'),
+            StrokeTypeProfile::BUTTERFLY => $this->translator->trans('Butterfly'),
+            StrokeTypeProfile::DRILL => $this->translator->trans('Drill'),
+            StrokeTypeProfile::MIXED => $this->translator->trans('Mixed'),
+            StrokeTypeProfile::BREAK => $this->translator->trans('Break'),
             default => '',
         };
     }

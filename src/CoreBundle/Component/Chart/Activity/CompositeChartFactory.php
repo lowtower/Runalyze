@@ -8,15 +8,30 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class CompositeChartFactory
 {
+    private TrackChartData $trackData;
+
+    private TerrainChartFactory $terrainCharts;
+
+    private HeartRateChartFactory $heartRateCharts;
+
+    private PaceChartFactory $paceCharts;
+
     public function __construct(
-        private TrackChartData $trackData = new TrackChartData(),
-        private TerrainChartFactory $terrainCharts = new TerrainChartFactory(),
-        private HeartRateChartFactory $heartRateCharts = new HeartRateChartFactory(),
-        private PaceChartFactory $paceCharts = new PaceChartFactory()
-    ) {}
+        TranslatorInterface $translator,
+        ?TrackChartData $trackData = null,
+        ?TerrainChartFactory $terrainCharts = null,
+        ?HeartRateChartFactory $heartRateCharts = null,
+        ?PaceChartFactory $paceCharts = null
+    ) {
+        $this->trackData = $trackData ?? new TrackChartData($translator);
+        $this->terrainCharts = $terrainCharts ?? new TerrainChartFactory($translator);
+        $this->heartRateCharts = $heartRateCharts ?? new HeartRateChartFactory($translator);
+        $this->paceCharts = $paceCharts ?? new PaceChartFactory($translator);
+    }
 
     public function create(
         Context $context,

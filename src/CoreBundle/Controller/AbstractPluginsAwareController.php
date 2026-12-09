@@ -22,6 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 abstract class AbstractPluginsAwareController extends AbstractController
@@ -38,7 +39,8 @@ abstract class AbstractPluginsAwareController extends AbstractController
         protected StatisticsRegistry $statisticsRegistry,
         protected TokenStorageInterface $tokenStorage,
         protected ParameterBagInterface $parameterBag,
-        protected RequestStack $requestStack
+        protected RequestStack $requestStack,
+        protected readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -96,7 +98,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
             }
         }
 
-        return new Response(HTML::error(__('The plugin could not be found.')));
+        return new Response(HTML::error($this->translator->trans('The plugin could not be found.')));
     }
 
     /**

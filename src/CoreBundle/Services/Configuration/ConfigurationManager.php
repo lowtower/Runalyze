@@ -7,6 +7,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\TokenStorageAwareServiceTrait;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ConfigurationManager
 {
@@ -20,7 +21,8 @@ class ConfigurationManager
 
     public function __construct(
         protected ConfRepository $Repository,
-        TokenStorageInterface $tokenStorage
+        TokenStorageInterface $tokenStorage,
+        private readonly TranslatorInterface $translator
     ) {
         $this->TokenStorageInterface = $tokenStorage;
     }
@@ -53,7 +55,7 @@ class ConfigurationManager
             $listData[$conf->getCategory() . '.' . $conf->getKey()] = $conf->getValue();
         }
 
-        $list = new RunalyzeConfigurationList();
+        $list = new RunalyzeConfigurationList(translator: $this->translator);
         $list->mergeWith($listData);
 
         return $list;
@@ -66,7 +68,7 @@ class ConfigurationManager
         if ($user instanceof Account) {
             $this->CurrentConfigurationList = $this->getListFor($user);
         } else {
-            $this->CurrentConfigurationList = new RunalyzeConfigurationList();
+            $this->CurrentConfigurationList = new RunalyzeConfigurationList(translator: $this->translator);
         }
     }
 

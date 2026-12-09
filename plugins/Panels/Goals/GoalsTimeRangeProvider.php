@@ -6,12 +6,17 @@ namespace Runalyze\Plugins\Panels\Goals;
 
 use DateTime;
 use DateTimeImmutable;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Calendar ranges used by the Goals panel.
  */
 final readonly class GoalsTimeRangeProvider
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @return array<string, array{name: string, start: DateTime, end: DateTime, note?: string}>
      */
@@ -40,28 +45,28 @@ final readonly class GoalsTimeRangeProvider
 
         return [
             'woche' => [
-                'name' => __('Week'),
+                'name' => $this->translator->trans('Week'),
                 'start' => $weekStart,
                 'end' => $weekEnd,
             ],
             'mon' => [
-                'name' => __('Month'),
+                'name' => $this->translator->trans('Month'),
                 'start' => new DateTime($now->format('Y-m-01'), $timezone),
                 'end' => new DateTime($now->format('Y-m-t'), $timezone),
             ],
             'hj' => [
-                'name' => __('Half-Year'),
+                'name' => $this->translator->trans('Half-Year'),
                 'start' => new DateTime($year . ($month < 7 ? '-01-01' : '-07-01'), $timezone),
                 'end' => new DateTime($year . ($month < 7 ? '-06-30' : '-12-31'), $timezone),
             ],
             'saison' => [
-                'name' => __('Season'),
+                'name' => $this->translator->trans('Season'),
                 'start' => $seasonStart,
                 'end' => $seasonEnd,
-                'note' => __('Note: Season means the current season in the german &quot;kmspiel&quot;'),
+                'note' => $this->translator->trans('Note: Season means the current season in the german &quot;kmspiel&quot;'),
             ],
             'jahr' => [
-                'name' => __('Year'),
+                'name' => $this->translator->trans('Year'),
                 'start' => new DateTime($year . '-01-01', $timezone),
                 'end' => new DateTime($year . '-12-31', $timezone),
             ],
