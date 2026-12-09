@@ -447,20 +447,32 @@ class JsonImporter
 
     private function correctConfigReferences(): void
     {
-        if ($this->OverwriteConfig) {
-            $configValues = Handle::tableHandles();
+        if (! $this->OverwriteConfig) {
+            return;
+        }
 
-            foreach ($configValues as $key => $table) {
-                $table = 'runalyze_' . $table;
+        $select = $this->DB->prepare('SELECT `value` FROM `' . $this->DatabasePrefix . 'conf` WHERE `accountid`=? AND `key`=? LIMIT 1');
+        $update = $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=? AND `key`=?');
 
-                if (isset($this->ReplaceIDs[$table])) {
-                    $oldValue = $this->DB->query('SELECT `value` FROM `' . $this->DatabasePrefix . 'conf` WHERE `key`="' . $key . '" LIMIT 1')->fetchColumn();
-                    $newValue = $this->correctID($table, $oldValue);
+        foreach (Handle::tableHandles() as $key => $table) {
+            $table = 'runalyze_' . $table;
 
-                    if ($newValue !== 0) {
-                        $this->DB->updateWhere('conf', '`key`="' . $key . '"', 'value', $newValue);
-                    }
-                }
+            if (! isset($this->ReplaceIDs[$table])) {
+                continue;
+            }
+
+            $select->execute([$this->AccountID, $key]);
+            $oldValue = $select->fetchColumn();
+            $select->closeCursor();
+
+            if (! is_numeric($oldValue)) {
+                continue;
+            }
+
+            $newValue = $this->correctID($table, (int) $oldValue);
+
+            if ($newValue !== 0) {
+                $update->execute([$newValue, $this->AccountID, $key]);
             }
         }
     }
