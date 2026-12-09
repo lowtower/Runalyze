@@ -416,8 +416,8 @@ final class TrainingViewTest extends DatabaseTestCase
         }
 
         $this->assertCount(2, $lapMenu);
-        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-0">', $lapMenu[0]);
-        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-1">', $lapMenu[1]);
+        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-0">', (string) $lapMenu[0]);
+        $this->assertStringContainsString('<a class="change" target="training-view-tabbed-laps" href="#training-view-tabbed-laps-1">', (string) $lapMenu[1]);
 
         $this->assertCount(2, $charts);
         foreach ([
