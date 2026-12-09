@@ -127,6 +127,7 @@ use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Runalyze\View\Activity\Feed;
+use Runalyze\Translation\LegacyTranslationScope;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -411,6 +412,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(SharedActivityUrlGenerator::class);
     $services->set(SharedAthleteRequest::class);
+
+    $services->set(LegacyTranslationScope::class);
 
     $services->set(ConfigurationManager::class);
 
