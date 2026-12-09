@@ -4,26 +4,29 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Translation;
 
-use Symfony\Bundle\FrameworkBundle\Console\Application;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Console\Tester\CommandTester;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
-final class TranslationExtractionTest extends KernelTestCase
+final class TranslationExtractionTest extends TestCase
 {
     public function testExtractsMessagesFromAllApplicationSourceDirectories(): void
     {
-        $application = new Application(self::bootKernel());
-        $tester = new CommandTester($application->find('translation:extract'));
-        $tester->execute([
-            'locale' => 'zz',
-            '--dump-messages' => true,
-            '--domain' => 'messages',
-        ]);
+        $process = new Process([
+            PHP_BINARY,
+            'bin/console',
+            'translation:extract',
+            'zz',
+            '--dump-messages',
+            '--domain=messages',
+            '--env=test',
+            '--no-ansi',
+            '--no-interaction',
+        ], dirname(__DIR__, 3), timeout: 180);
 
-        $tester->assertCommandIsSuccessful();
+        $process->mustRun();
 
-        $output = $tester->getDisplay();
+        $output = $process->getOutput();
 
         $this->assertStringContainsString('Your RUNALYZE backup is ready', $output);
         $this->assertStringContainsString('Unit system for distances', $output);
