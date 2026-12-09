@@ -6,6 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
+use Runalyze\Configuration;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\LegacyTranslationScope;
+use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 use SessionAccountHandler;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,7 +24,7 @@ final class SharedAthleteRequestTest extends TestCase
         $outer = Request::create('/athlete/outer');
         $inner = Request::create('/athlete/inner');
         $stack = new RequestStack([$outer]);
-        $shared = new SharedAthleteRequest($stack);
+        $shared = new SharedAthleteRequest($stack, new LegacyTranslationScope());
         $failure = new RuntimeException('Rendering failed');
 
         $accountId = $shared->render($outer, $ownerId, function () use ($stack, $inner, $shared, $failure, $visitorId): int {
@@ -48,5 +52,60 @@ final class SharedAthleteRequestTest extends TestCase
 
         $this->assertSame($ownerId, $accountId);
         $this->assertSame($visitorId, SessionAccountHandler::getId());
+    }
+    public function testNestedRenderingRestoresLegacyTranslatorAndMutableConfiguration(): void
+    {
+        $outer = Request::create('/athlete/outer');
+        $inner = Request::create('/athlete/inner');
+        $stack = new RequestStack([$outer]);
+        $scope = new LegacyTranslationScope();
+        $shared = new SharedAthleteRequest($stack, $scope);
+        $failure = new RuntimeException('Rendering failed');
+
+        $scope->run(function () use ($shared, $stack, $outer, $inner, $failure): void {
+            $visitorTranslator = new FakeTranslator();
+            TranslatorRegistry::set($visitorTranslator);
+
+            $visitorData = Configuration::Data();
+            $visitorData->updateHRmax(185);
+
+            $shared->render($outer, 10, function () use ($shared, $stack, $inner, $failure): void {
+                $this->assertFalse(TranslatorRegistry::has());
+
+                $ownerTranslator = new FakeTranslator();
+                TranslatorRegistry::set($ownerTranslator);
+
+                $ownerData = Configuration::Data();
+                $this->assertSame(200, $ownerData->HRmax());
+                $ownerData->updateHRmax(190);
+
+                $stack->push($inner);
+                try {
+                    $shared->render($inner, 20, function () use ($failure): never {
+                        $this->assertFalse(TranslatorRegistry::has());
+
+                        TranslatorRegistry::set(new FakeTranslator());
+                        $data = Configuration::Data();
+                        $this->assertSame(200, $data->HRmax());
+                        $data->updateHRmax(195);
+
+                        throw $failure;
+                    });
+                    $this->fail('Nested rendering should have failed.');
+                } catch (RuntimeException $exception) {
+                    $this->assertSame($failure, $exception);
+                } finally {
+                    $stack->pop();
+                }
+
+                $this->assertSame($ownerTranslator, TranslatorRegistry::translator());
+                $this->assertSame($ownerData, Configuration::Data());
+                $this->assertSame(190, Configuration::Data()->HRmax());
+            });
+
+            $this->assertSame($visitorTranslator, TranslatorRegistry::translator());
+            $this->assertSame($visitorData, Configuration::Data());
+            $this->assertSame(185, Configuration::Data()->HRmax());
+        });
     }
 }
