@@ -1190,70 +1190,72 @@ const equal = (actual, expected) => {
     if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
 };
 window.addEventListener('error', event => report({error: event.message}));
-let fits = [];
-Runalyze.addInitHook('fixture-iframe-layers', () => {
-    const runtime = window.RunalyzeLeaflet;
-    runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
-    const fitTo = runtime.Routes.fitTo;
-    runtime.Routes.fitTo = function (id) {
-        fits.push(id);
-        return fitTo.call(this, id);
-    };
-});
-$(function () {
-    try {
+document.addEventListener('DOMContentLoaded', () => {
+    let fits = [];
+    Runalyze.addInitHook('fixture-iframe-layers', () => {
         const runtime = window.RunalyzeLeaflet;
-        const map = runtime.map();
-        const container = document.getElementById('map-42');
-        const height = () => $(container).height();
-        const checkMap = () => {
-            equal(runtime.map(), map);
-            equal(map.getContainer(), container);
-            equal(runtime.Routes.routeid, 0);
-            equal(map.getSize().y, container.clientHeight);
-            equal(map.getBounds().contains(L.latLng(50, 8)), true);
-            equal(map.getBounds().contains(L.latLng(50.01, 8.01)), true);
-            equal(map.scrollWheelZoom.enabled(), false);
-            equal(container.querySelectorAll('.leaflet-control-zoom-full').length, 1);
-            if (Math.abs($(window).innerHeight() - $('body').outerHeight() - 20) > 2) {
-                throw new Error('Map does not fill the available iframe height');
-            }
+        runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
+        const fitTo = runtime.Routes.fitTo;
+        runtime.Routes.fitTo = function (id) {
+            fits.push(id);
+            return fitTo.call(this, id);
         };
-        equal(Runalyze.isReady(), true);
-        equal(Runalyze.Options.isSharedView(), true);
-        equal(window.innerHeight, 400);
-        checkMap();
-        const initialHeight = height();
-        if (initialHeight <= 0) throw new Error('Map has no height');
-        const initialFits = fits.length;
-        if (initialFits < 2) throw new Error('Initial iframe resize did not fit the active route');
-
-        Runalyze.reinit();
-        equal(fits.length, initialFits);
-        map.setView([0, 0], map.getZoom(), {animate: false});
-        equal(map.getBounds().contains(L.latLng(50, 8)), false);
-
-        window.addEventListener('resize', event => {
-            if (window.innerHeight !== 600) return;
-            try {
-                equal(event.isTrusted, true);
-                checkMap();
-                if (Math.abs(height() - initialHeight - 200) > 2) {
-                    throw new Error('Map height did not follow the iframe height change');
+    });
+    jQuery(function () {
+        try {
+            const runtime = window.RunalyzeLeaflet;
+            const map = runtime.map();
+            const container = document.getElementById('map-42');
+            const height = () => $(container).height();
+            const checkMap = () => {
+                equal(runtime.map(), map);
+                equal(map.getContainer(), container);
+                equal(runtime.Routes.routeid, 0);
+                equal(map.getSize().y, container.clientHeight);
+                equal(map.getBounds().contains(L.latLng(50, 8)), true);
+                equal(map.getBounds().contains(L.latLng(50.01, 8.01)), true);
+                equal(map.scrollWheelZoom.enabled(), false);
+                equal(container.querySelectorAll('.leaflet-control-zoom-full').length, 1);
+                if (Math.abs($(window).innerHeight() - $('body').outerHeight() - 20) > 2) {
+                    throw new Error('Map does not fill the available iframe height');
                 }
-                equal(fits.length, initialFits + 1);
-                equal(fits.at(-1), 0);
-                Runalyze.reinit();
-                equal(fits.length, initialFits + 1);
-                report({passed: true});
-            } catch (error) {
-                report({error: error.stack || String(error)});
-            }
-        });
-        report({ready: true});
-    } catch (error) {
-        report({error: error.stack || String(error)});
-    }
+            };
+            equal(Runalyze.isReady(), true);
+            equal(Runalyze.Options.isSharedView(), true);
+            equal(window.innerHeight, 400);
+            checkMap();
+            const initialHeight = height();
+            if (initialHeight <= 0) throw new Error('Map has no height');
+            const initialFits = fits.length;
+            if (initialFits < 2) throw new Error('Initial iframe resize did not fit the active route');
+
+            Runalyze.reinit();
+            equal(fits.length, initialFits);
+            map.setView([0, 0], map.getZoom(), {animate: false});
+            equal(map.getBounds().contains(L.latLng(50, 8)), false);
+
+            window.addEventListener('resize', event => {
+                if (window.innerHeight !== 600) return;
+                try {
+                    equal(event.isTrusted, true);
+                    checkMap();
+                    if (Math.abs(height() - initialHeight - 200) > 2) {
+                        throw new Error('Map height did not follow the iframe height change');
+                    }
+                    equal(fits.length, initialFits + 1);
+                    equal(fits.at(-1), 0);
+                    Runalyze.reinit();
+                    equal(fits.length, initialFits + 1);
+                    report({passed: true});
+                } catch (error) {
+                    report({error: error.stack || String(error)});
+                }
+            });
+            report({ready: true});
+        } catch (error) {
+            report({error: error.stack || String(error)});
+        }
+    });
 });
 </script>""",
             encoding="utf-8",
