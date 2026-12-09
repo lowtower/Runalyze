@@ -5,13 +5,13 @@
   "entryPoints": {
     "app": {
       "js": [
-        "build/app-CJoKy5Kp.js"
+        "build/app-CQ-NfNxf.js"
       ],
       "css": [],
       "preload": [],
       "dynamic": [
         "build/race-performance-chart-view-CyjI3cC2.js",
-        "build/climb-score-view-Chlxy-6m.js",
+        "build/climb-score-view-CqQpsoC3.js",
         "build/renderer-C2WP-ha6.js"
       ]
     }
