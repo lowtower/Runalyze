@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Twig\DisplayableValue;
 use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
 use Runalyze\Plugins\Statistics\MonthlyStats\MonthlyStatisticsData;
 use Runalyze\Plugins\Statistics\MonthlyStats\MonthlyStatisticsMetricSelection;
+use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -40,7 +41,7 @@ final class MonthlyStatisticsDataTest extends TestCase
     {
         return new MonthlyStatisticsData(
             new Selection([]),
-            new MonthlyStatisticsMetricSelection(),
+            new MonthlyStatisticsMetricSelection(new FakeTranslator()),
             $this->getTrainingRepositoryMock($results),
             new Account()
         );
@@ -125,7 +126,7 @@ final class MonthlyStatisticsDataTest extends TestCase
     {
         $data = new MonthlyStatisticsData(
             new Selection([]),
-            new MonthlyStatisticsMetricSelection(MonthlyStatisticsMetricSelection::TIME),
+            new MonthlyStatisticsMetricSelection(new FakeTranslator(), MonthlyStatisticsMetricSelection::TIME),
             $this->getTrainingRepositoryMock([
                 [
                     'year' => 2023,
@@ -158,7 +159,7 @@ final class MonthlyStatisticsDataTest extends TestCase
 
         $data = new MonthlyStatisticsData(
             new Selection([]),
-            new MonthlyStatisticsMetricSelection($metric),
+            new MonthlyStatisticsMetricSelection(new FakeTranslator(), $metric),
             $repository,
             $account
         );
@@ -203,7 +204,7 @@ final class MonthlyStatisticsDataTest extends TestCase
 
         $data = new MonthlyStatisticsData(
             new Selection([]),
-            new MonthlyStatisticsMetricSelection($metric),
+            new MonthlyStatisticsMetricSelection(new FakeTranslator(), $metric),
             $repository,
             $account
         );
@@ -228,7 +229,7 @@ final class MonthlyStatisticsDataTest extends TestCase
 
         $data = new MonthlyStatisticsData(
             $sportSelection,
-            new MonthlyStatisticsMetricSelection(),
+            new MonthlyStatisticsMetricSelection(new FakeTranslator()),
             $this->getTrainingRepositoryMock(),
             new Account()
         );
@@ -238,7 +239,7 @@ final class MonthlyStatisticsDataTest extends TestCase
 
     public function testGetMetricSelectionReturnsTheProvidedSelection(): void
     {
-        $metricSelection = new MonthlyStatisticsMetricSelection(MonthlyStatisticsMetricSelection::ENERGY);
+        $metricSelection = new MonthlyStatisticsMetricSelection(new FakeTranslator(), MonthlyStatisticsMetricSelection::ENERGY);
 
         $data = new MonthlyStatisticsData(
             new Selection([]),
@@ -260,7 +261,7 @@ final class MonthlyStatisticsDataTest extends TestCase
 
         new MonthlyStatisticsData(
             $this->createSportSelection('1'),
-            new MonthlyStatisticsMetricSelection(MonthlyStatisticsMetricSelection::ENERGY),
+            new MonthlyStatisticsMetricSelection(new FakeTranslator(), MonthlyStatisticsMetricSelection::ENERGY),
             $repository,
             new Account()
         );
@@ -276,7 +277,7 @@ final class MonthlyStatisticsDataTest extends TestCase
 
         new MonthlyStatisticsData(
             $this->createSportSelection(SportSelectionFactory::ALL),
-            new MonthlyStatisticsMetricSelection(MonthlyStatisticsMetricSelection::DISTANCE),
+            new MonthlyStatisticsMetricSelection(new FakeTranslator(), MonthlyStatisticsMetricSelection::DISTANCE),
             $repository,
             new Account()
         );

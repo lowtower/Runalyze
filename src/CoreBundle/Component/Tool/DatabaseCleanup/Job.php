@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 abstract class Job
@@ -11,8 +10,6 @@ abstract class Job
      * @var string[]
      */
     private array $Messages = [];
-
-    private readonly TranslatorInterface $translator;
 
     /**
      * @param array<string, bool|string|null> $RequestData
@@ -23,10 +20,8 @@ abstract class Job
         protected int $AccountId,
         protected string $DatabasePrefix,
         protected int $RunningSportId,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        protected readonly TranslatorInterface $translator
+    ) {}
 
     protected function isRequested(string $enum): bool
     {

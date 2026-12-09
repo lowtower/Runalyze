@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\VO2maxAnalysis;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\VO2maxAnalysis\RaceAnalysis;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 
+#[Group('default')]
 #[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 final class RaceAnalysisTest extends TestCase
 {

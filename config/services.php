@@ -104,8 +104,10 @@ use Runalyze\Bundle\CoreBundle\Services\SessionRequestProcessor;
 use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
+use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
+use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
@@ -125,6 +127,7 @@ use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
+use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\View\Activity\Feed;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -294,6 +297,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(UserLocaleListener::class);
 
+    $services->set(UserLocaleSynchronizer::class);
+
+    $services->set(SupportedLocales::class)
+        ->arg('$locales', '%locales%');
+
     $services->set(UserTimezoneListener::class);
 
     $services->set(Sha256SaltedEncoder::class);
@@ -406,6 +414,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(SharedActivityUrlGenerator::class);
     $services->set(SharedAthleteRequest::class);
+
+    $services->set(LegacyTranslationScope::class);
 
     $services->set(ConfigurationManager::class);
 

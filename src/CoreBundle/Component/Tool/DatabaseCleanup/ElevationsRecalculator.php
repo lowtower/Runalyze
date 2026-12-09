@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
 use Runalyze\Calculation;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ElevationsRecalculator
@@ -15,16 +14,12 @@ class ElevationsRecalculator
      */
     protected array $Results = [];
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected \PDO $PDO,
         protected int $AccountID,
         protected string $DatabasePrefix,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     public function run(): void
     {

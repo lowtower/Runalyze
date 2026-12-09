@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
 use PDOforRunalyze;
 use Runalyze\Configuration\Handle;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\File\GZipReader;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -35,8 +34,6 @@ class JsonImporter
 
     protected bool $OverwritePlugins = false;
 
-    private readonly TranslatorInterface $translator;
-
     /**
      * @param string $fileName absolute path
      */
@@ -45,11 +42,10 @@ class JsonImporter
         protected PDOforRunalyze $DB,
         protected int $AccountID,
         protected string $DatabasePrefix,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->Reader = new GZipReader($fileName);
-        $this->Results = new JsonImporterResults($this->translator);
+        $this->Results = new JsonImporterResults($translator);
     }
 
     public function resultsAsString(): string
@@ -296,7 +292,7 @@ class JsonImporter
         $row = array_shift($completeRow);
         $columns = array_keys($row);
 
-        $bulkInserter = new BulkInserter($tableName, $columns, $this->AccountID, $this->DatabasePrefix);
+        $bulkInserter = new BulkInserter($this->DB, $tableName, $columns, $this->AccountID, $this->DatabasePrefix);
 
         while (is_string($line) && $line !== '' && $line[0] === '{') {
             $completeRow = json_decode($line, true);
@@ -451,20 +447,32 @@ class JsonImporter
 
     private function correctConfigReferences(): void
     {
-        if ($this->OverwriteConfig) {
-            $configValues = Handle::tableHandles();
+        if (! $this->OverwriteConfig) {
+            return;
+        }
 
-            foreach ($configValues as $key => $table) {
-                $table = 'runalyze_' . $table;
+        $select = $this->DB->prepare('SELECT `value` FROM `' . $this->DatabasePrefix . 'conf` WHERE `accountid`=? AND `key`=? LIMIT 1');
+        $update = $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=? AND `key`=?');
 
-                if (isset($this->ReplaceIDs[$table])) {
-                    $oldValue = $this->DB->query('SELECT `value` FROM `' . $this->DatabasePrefix . 'conf` WHERE `key`="' . $key . '" LIMIT 1')->fetchColumn();
-                    $newValue = $this->correctID($table, $oldValue);
+        foreach (Handle::tableHandles() as $key => $table) {
+            $table = 'runalyze_' . $table;
 
-                    if ($newValue !== 0) {
-                        $this->DB->updateWhere('conf', '`key`="' . $key . '"', 'value', $newValue);
-                    }
-                }
+            if (! isset($this->ReplaceIDs[$table])) {
+                continue;
+            }
+
+            $select->execute([$this->AccountID, $key]);
+            $oldValue = $select->fetchColumn();
+            $select->closeCursor();
+
+            if (! is_numeric($oldValue)) {
+                continue;
+            }
+
+            $newValue = $this->correctID($table, (int) $oldValue);
+
+            if ($newValue !== 0) {
+                $update->execute([$newValue, $this->AccountID, $key]);
             }
         }
     }

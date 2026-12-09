@@ -2,18 +2,13 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JsonImporterResults
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @var array<string, array{update: int, delete: int, insert: int}>
