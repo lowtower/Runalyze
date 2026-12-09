@@ -26,7 +26,7 @@ class JobGeneral extends Job
         private readonly Account $account,
         string $DatabasePrefix,
         int $RunningSportId,
-        private readonly TranslatorInterface $translator,
+        TranslatorInterface $translator,
         private readonly RecalculationManager $recalculationManager,
         private readonly ConfigurationManager $configurationManager
     ) {

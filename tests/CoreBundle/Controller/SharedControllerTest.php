@@ -16,8 +16,12 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Configuration;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\LegacyTranslationScope;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -55,7 +59,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new \Runalyze\Tests\Fake\FakeTranslator());
+        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new FakeTranslator());
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
@@ -222,17 +226,29 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
         $em->flush();
 
-        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+        new LegacyTranslationScope()->run(function () use ($activity): void {
+            $translator = new FakeTranslator();
+            TranslatorRegistry::set($translator);
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
-        $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
-        $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
-        $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
-        $this->assertSame(
-            'http://localhost/athlete/' . $this->Account->getUsername(),
-            $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
-        );
+            $configuration = Configuration::Data();
+            $configuration->updateHRmax(185);
+
+            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
+            $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+            $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+            $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
+            $this->assertSame(
+                'http://localhost/athlete/' . $this->Account->getUsername(),
+                $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
+            );
+
+            $this->assertSame($translator, TranslatorRegistry::translator());
+            $this->assertSame($configuration, Configuration::Data());
+            $this->assertSame(185, Configuration::Data()->HRmax());
+        });
     }
 
     #[DataProvider('iframeMapPrivacyModes')]

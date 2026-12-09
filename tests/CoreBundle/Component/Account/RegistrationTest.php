@@ -10,6 +10,7 @@ use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -17,8 +18,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Parameter\Application\Timezone;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -61,6 +64,32 @@ final class RegistrationTest extends KernelTestCase
         $this->assertSame('foobar', $storedAccount->getUserIdentifier());
         $this->assertSame('foo@bar.com', $storedAccount->getMail());
         $this->assertNotNull($storedAccount->getActivationHash());
+    }
+
+    public function testRegistrationUsesExplicitTranslatorWithoutRegistry(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')
+            ->willReturnCallback(static fn (string $id): string => match ($id) {
+                'Running' => 'Translated running',
+                'Clothes' => 'Translated clothes',
+                default => $id,
+            });
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $registration = new Registration($this->EntityManager, $this->getPasswordHasher(), $translator);
+            $registration->setAccount($this->createAccount());
+            $this->registerAndReload($registration);
+
+            $this->assertSame('Translated running', $registration->getRegisteredSportForRunning()->getName());
+            $this->assertSame('Translated clothes', $registration->getRegisteredEquipmentTypeClothes()->getName());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testRequireAccountActivationSetsRandomHash(): void
