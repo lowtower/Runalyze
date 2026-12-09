@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -21,30 +22,35 @@ class LocaleListener implements EventSubscriberInterface
     private const string LOCALE_RESOLVED_ATTRIBUTE = '_runalyze_locale_resolved';
 
     public function __construct(
-        private readonly SupportedLocales $supportedLocales
+        private readonly SupportedLocales $supportedLocales,
+        private readonly RequestStack $requestStack
     ) {}
 
     public function onKernelRequest(RequestEvent $event): void
     {
         $request = $event->getRequest();
 
-        $supportedLocales = $this->supportedLocales->getCodes();
         $routeLocale = $this->supportedLocales->resolve($request->attributes->get(self::SESSION_KEY));
-        $sessionLocale = $this->supportedLocales->resolve($this->readLocaleOfPreviousSession($request));
         $defaultLocale = $this->supportedLocales->resolve($request->getDefaultLocale()) ?? 'en';
-
-        $locale = $routeLocale
-            ?? $sessionLocale
-            ?? $this->supportedLocales->resolve($request->query->all()[self::LANGUAGE_KEY] ?? null)
-            ?? $this->supportedLocales->resolve($request->cookies->all()[self::LANGUAGE_KEY] ?? null)
-            ?? $request->getPreferredLanguage(array_values(array_unique([$defaultLocale, ...$supportedLocales])))
-            ?? $defaultLocale;
 
         setlocale(LC_NUMERIC, 'C');
 
-        if ($this->mayWriteToSession($request, $routeLocale)) {
-            $request->getSession()
-                ->set(self::SESSION_KEY, $locale);
+        if ($event->isMainRequest()) {
+            $locale = $routeLocale
+                ?? $this->supportedLocales->resolve($this->readLocaleOfPreviousSession($request))
+                ?? $this->supportedLocales->resolve($request->query->all()[self::LANGUAGE_KEY] ?? null)
+                ?? $this->supportedLocales->resolve($request->cookies->all()[self::LANGUAGE_KEY] ?? null)
+                ?? $request->getPreferredLanguage(array_values(array_unique([$defaultLocale, ...$this->supportedLocales->getCodes()])))
+                ?? $defaultLocale;
+
+            if ($this->mayWriteToSession($request, $routeLocale)) {
+                $request->getSession()
+                    ->set(self::SESSION_KEY, $locale);
+            }
+        } else {
+            $locale = $routeLocale
+                ?? $this->supportedLocales->resolve($this->requestStack->getParentRequest()?->getLocale())
+                ?? $defaultLocale;
         }
 
         $request->setLocale($locale);
@@ -102,8 +108,8 @@ class LocaleListener implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            // must be registered after the default Locale listener
-            KernelEvents::REQUEST => [['onKernelRequest', 15]],
+            // Resolve after routing and before Symfony applies the locale to the router and locale-aware services.
+            KernelEvents::REQUEST => [['onKernelRequest', 17]],
             KernelEvents::RESPONSE => [['onKernelResponse', -10]],
         ];
     }
