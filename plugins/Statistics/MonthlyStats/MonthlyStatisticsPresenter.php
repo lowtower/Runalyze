@@ -53,7 +53,7 @@ final readonly class MonthlyStatisticsPresenter implements StatisticsInterface
     public function present(Account $account, Plugin $installation, InputBag $query): array
     {
         $sportSelection = $this->sportSelectionFactory->getSelection($query->getString('sport'), account: $account);
-        $metricSelection = new MonthlyStatisticsMetricSelection($query->get('dat'));
+        $metricSelection = new MonthlyStatisticsMetricSelection($this->translator, $query->get('dat'));
 
         if (! $metricSelection->hasCurrentKey()) {
             $metricSelection->setCurrentKey(MonthlyStatisticsMetricSelection::DISTANCE);
