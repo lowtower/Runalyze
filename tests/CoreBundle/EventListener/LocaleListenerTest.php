@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
-use Runalyze\Language;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,19 +21,21 @@ use Symfony\Component\HttpKernel\KernelEvents;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LocaleListenerTest extends TestCase
 {
-    private string $previousLanguage;
+    private string|false $previousNumericLocale;
 
     private LocaleListener $listener;
 
     protected function setUp(): void
     {
-        $this->previousLanguage = Language::getCurrentLanguage();
+        $this->previousNumericLocale = setlocale(LC_NUMERIC, '0');
         $this->listener = new LocaleListener(new SupportedLocales(require dirname(__DIR__, 3) . '/config/locales.php'));
     }
 
     protected function tearDown(): void
     {
-        new Language($this->previousLanguage);
+        if ($this->previousNumericLocale !== false) {
+            setlocale(LC_NUMERIC, $this->previousNumericLocale);
+        }
     }
 
     private function handle(Request $request): void
@@ -58,6 +59,7 @@ final class LocaleListenerTest extends TestCase
     private function createRequest(?Session $session, bool $hasPreviousSession): Request
     {
         $request = new Request();
+        $request->setDefaultLocale('en');
 
         if ($session instanceof Session) {
             $request->setSession($session);
@@ -76,8 +78,8 @@ final class LocaleListenerTest extends TestCase
 
         $this->handle($request);
 
-        $this->assertSame(Language::getCurrentLanguage(), $request->getLocale());
-        $this->assertSame(Language::getCurrentLanguage(), $request->attributes->get('_locale'));
+        $this->assertSame('en', $request->getLocale());
+        $this->assertSame('en', $request->attributes->get('_locale'));
     }
 
     public function testRequestWithoutPreviousSessionDoesNotStartTheSession(): void
@@ -96,31 +98,30 @@ final class LocaleListenerTest extends TestCase
 
         $this->handle($request);
 
-        $this->assertSame(Language::getCurrentLanguage(), $request->getLocale());
-        $this->assertSame(Language::getCurrentLanguage(), $request->attributes->get('_locale'));
+        $this->assertSame('en', $request->getLocale());
+        $this->assertSame('en', $request->attributes->get('_locale'));
     }
 
     public function testSessionLocaleWithoutSessionCookieIsIgnored(): void
     {
-        new Language('en');
         $session = $this->createSession('de');
         $request = $this->createRequest($session, false);
 
         $this->handle($request);
 
+        $this->assertSame('en', $request->getLocale());
         $this->assertSame('de', $session->get('_locale'), 'a session that was not sent by the client must stay untouched');
     }
 
     #[DataProvider('storedAndOtherLocales')]
     public function testPreviousSessionLocaleIsUsed(string $storedLocale, string $otherLocale): void
     {
-        new Language($otherLocale);
         $session = $this->createSession($storedLocale);
         $request = $this->createRequest($session, true);
+        $request->setDefaultLocale($otherLocale);
 
         $this->handle($request);
 
-        $this->assertSame($storedLocale, Language::getCurrentLanguage());
         $this->assertSame($storedLocale, $request->getLocale());
         $this->assertSame($storedLocale, $request->attributes->get('_locale'));
         $this->assertSame($storedLocale, $session->get('_locale'));
@@ -131,8 +132,8 @@ final class LocaleListenerTest extends TestCase
      */
     public static function storedAndOtherLocales(): iterable
     {
-        yield 'german stored while english is current' => ['de', 'en'];
-        yield 'english stored while german is current' => ['en', 'de'];
+        yield 'german stored while english is default' => ['de', 'en'];
+        yield 'english stored while german is default' => ['en', 'de'];
     }
 
     public function testPreviousSessionWithoutStoredLocaleReceivesTheDetectedLocale(): void
@@ -144,7 +145,8 @@ final class LocaleListenerTest extends TestCase
 
         $this->handle($request);
 
-        $this->assertSame(Language::getCurrentLanguage(), $session->get('_locale'));
+        $this->assertSame('en', $session->get('_locale'));
+        $this->assertSame('en', $request->getLocale());
         $this->assertSame('value', $session->get('something-else'));
     }
 
@@ -157,7 +159,6 @@ final class LocaleListenerTest extends TestCase
 
         $this->handle($request);
 
-        $this->assertSame($routeLocale, Language::getCurrentLanguage());
         $this->assertSame($routeLocale, $request->getLocale());
         $this->assertSame($routeLocale, $session->get('_locale'));
     }
@@ -179,7 +180,7 @@ final class LocaleListenerTest extends TestCase
 
         $this->handle($request);
 
-        $this->assertSame('en', Language::getCurrentLanguage());
+        $this->assertSame('en', $request->getLocale());
         $this->assertSame('en', $session->get('_locale'));
     }
 
@@ -227,7 +228,6 @@ final class LocaleListenerTest extends TestCase
         $this->assertSame($expectedLocale, $request->getLocale());
         $this->assertSame($expectedLocale, $request->attributes->get('_locale'));
         $this->assertSame($expectedLocale, $request->getSession()->get('_locale'));
-        $this->assertSame($expectedLocale, Language::getCurrentLanguage());
     }
 
     /**
@@ -241,6 +241,8 @@ final class LocaleListenerTest extends TestCase
         yield 'cookie wins' => [null, null, null, 'it', 'es', 'it'];
         yield 'regional browser language' => [null, null, null, null, 'fr-FR,es;q=0.8', 'fr'];
         yield 'weighted browser language' => [null, null, null, null, 'de;q=0.5,es;q=0.9', 'es'];
+        yield 'invalid query falls back to cookie' => [null, null, 'xx', 'it', 'es', 'it'];
+        yield 'unsupported browser preference is skipped' => [null, null, null, null, 'ja,fr;q=0.8', 'fr'];
         yield 'invalid values fall back' => ['xx', 'xx', 'xx', 'xx', 'ja', 'en'];
         yield 'array query ignored' => [null, null, ['fr'], 'it', 'de', 'it'];
         yield 'invalid route falls back to session' => ['xx', 'pl', 'de', null, 'en', 'pl'];
@@ -267,7 +269,7 @@ final class LocaleListenerTest extends TestCase
             $this->handle($nextRequest);
 
             $this->assertSame('fr', $nextRequest->getLocale());
-            $this->assertSame('fr', Language::getCurrentLanguage());
+            $this->assertSame('fr', $nextRequest->attributes->get('_locale'));
         } finally {
             $_GET = $previousGet;
             $_COOKIE = $previousCookie;
@@ -293,6 +295,20 @@ final class LocaleListenerTest extends TestCase
 
         $this->assertSame('en', $request->getLocale());
         $this->assertSame('en', $request->attributes->get('_locale'));
+    }
+
+    public function testNumericLocaleRemainsIndependentOfSelectedLanguage(): void
+    {
+        setlocale(LC_NUMERIC, 'C.UTF-8', 'C.utf8', 'C');
+
+        $request = new Request();
+        $request->query->set('lang', 'de');
+
+        $this->handle($request);
+
+        $this->assertSame('de', $request->getLocale());
+        $this->assertSame('C', setlocale(LC_NUMERIC, '0'));
+        $this->assertSame('1.50', sprintf('%.2f', 1.5));
     }
 
     #[DataProvider('changedLanguageCookieScenarios')]
