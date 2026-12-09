@@ -760,7 +760,8 @@ document.addEventListener('DOMContentLoaded', () => {
             equal($('#activity_next-multi-editor').val(), '30');
             first.resolve();
             equal($('#activity')[0] === currentForm, true);
-            equal(window.executedActivityResponses.join(','), second.url);
+            equal(window.executedActivityResponses.length, 0);
+            equal(overlay.find('script').length, 0);
             equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
 
             $('#ajax-navigation tr[data-activity="10"]').trigger('click');
@@ -770,6 +771,8 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), true);
             pending.shift().resolve();
             equal($('#activity').attr('data-fixture-url'), '/activity/30/edit');
+            equal(overlay.find('script').length, 0);
+            equal(window.executedActivityResponses.length, 0);
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), false);
 
             $('#ajax-navigation tr[data-activity="10"]').trigger('click');
@@ -782,10 +785,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             $('#ajax-navigation tr[data-activity="30"]').trigger('click');
             const closingRequest = pending.shift();
-            const beforeClose = window.executedActivityResponses.length;
             Runalyze.Overlay.close();
             closingRequest.resolve();
-            equal(window.executedActivityResponses.length, beforeClose);
+            equal(window.executedActivityResponses.length, 0);
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
         } finally {
             $.ajax = originalAjax;

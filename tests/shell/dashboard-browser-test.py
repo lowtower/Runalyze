@@ -733,6 +733,23 @@ try {
     equal(target.text(), 'Fragment');
     equal(window.transportScriptExecuted, false);
 
+    target.loadDiv('/fixture/full', null, {latestOnly: true, success});
+    dashboardRequests.at(-1).response.resolve(
+        '<div class="full">Complete' + fragment + '</div>', 'success', {}
+    );
+    equal(target.find('.full').length, 1);
+    equal(target.find('.selected').text(), 'Fragment');
+    equal(target.text(), 'CompleteFragmentIgnore');
+    equal(target.find('script').length, 0);
+    equal(window.transportScriptExecuted, false);
+    equal(transportCalls.at(-2), 'reinit:CompleteFragmentIgnore');
+    equal(transportCalls.at(-1), 'complete:CompleteFragmentIgnore');
+
+    target.loadDiv('/fixture/no-content', null, {latestOnly: true, success});
+    dashboardRequests.at(-1).response.resolve(undefined, 'nocontent', {status: 204});
+    equal(target.text(), 'CompleteFragmentIgnore');
+    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+
     target.loadDiv('/fixture/error', null, {latestOnly: true, success});
     dashboardRequests.at(-1).response.reject({status: 500, statusText: '<b>Failure</b>'}, 'error');
     equal(target.find('.error').text(), 'There was an error: 500 <b>Failure</b>');

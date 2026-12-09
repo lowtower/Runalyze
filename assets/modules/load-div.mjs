@@ -60,11 +60,10 @@ export function installLoadDiv({ $, runalyze }) {
                         return;
                     }
 
-                    // Match jQuery.load: selecting a fragment excludes scripts,
-                    // while a complete response retains the existing script behavior.
+                    // Guarded responses use declarative initialization, not executable scripts.
                     const content = selector
                         ? $('<div>').append($.parseHTML(response)).find(selector)
-                        : response;
+                        : typeof response === 'string' ? $.parseHTML(response) : response;
                     target.html(content);
                     if (isCurrent()) {
                         complete(response, status, xhr);
