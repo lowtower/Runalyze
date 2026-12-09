@@ -7,13 +7,17 @@ namespace Runalyze\Bundle\CoreBundle\EventListener;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
 use Runalyze\Language;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 class LocaleListener implements EventSubscriberInterface
 {
     private const string SESSION_KEY = '_locale';
+
+    private const string LOCALE_RESOLVED_ATTRIBUTE = '_runalyze_locale_resolved';
 
     public function __construct(
         private readonly SupportedLocales $supportedLocales
@@ -35,7 +39,7 @@ class LocaleListener implements EventSubscriberInterface
             ?? $request->getPreferredLanguage(array_values(array_unique([$defaultLocale, ...$supportedLocales])))
             ?? $defaultLocale;
 
-        Language::setLanguage($locale);
+        Language::setLanguage($locale, writeCookie: false);
 
         if ($this->mayWriteToSession($request, $routeLocale)) {
             $request->getSession()
@@ -44,6 +48,34 @@ class LocaleListener implements EventSubscriberInterface
 
         $request->setLocale($locale);
         $request->attributes->set(self::SESSION_KEY, $locale);
+        $request->attributes->set(self::LOCALE_RESOLVED_ATTRIBUTE, true);
+    }
+
+    public function onKernelResponse(ResponseEvent $event): void
+    {
+        if (! $event->isMainRequest()) {
+            return;
+        }
+
+        $request = $event->getRequest();
+        if ($request->attributes->get(self::LOCALE_RESOLVED_ATTRIBUTE) !== true) {
+            return;
+        }
+
+        $locale = $this->supportedLocales->resolve($request->getLocale());
+        if ($locale === null || ($request->cookies->all()[Language::COOKIE_KEY] ?? null) === $locale) {
+            return;
+        }
+
+        $response = $event->getResponse();
+        $response->headers->setCookie(Cookie::create(
+            Language::COOKIE_KEY,
+            $locale,
+            path: $request->getBasePath() . '/',
+            secure: $request->isSecure(),
+            httpOnly: false
+        ));
+        $response->setPrivate();
     }
 
     private function mayWriteToSession(Request $request, ?string $routeLocale): bool
@@ -71,6 +103,7 @@ class LocaleListener implements EventSubscriberInterface
         return [
             // must be registered after the default Locale listener
             KernelEvents::REQUEST => [['onKernelRequest', 15]],
+            KernelEvents::RESPONSE => [['onKernelResponse', -10]],
         ];
     }
 }
