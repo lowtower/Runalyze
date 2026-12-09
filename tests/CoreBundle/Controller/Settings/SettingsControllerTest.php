@@ -286,7 +286,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $legend);
             $this->assertNull($legend->attr('onclick'));
             $this->assertCount(1, $legend->filter('button[type="button"][aria-expanded="' . $expanded . '"][aria-controls="' . $id . '"]'));
-            $this->assertSame($expanded === 'false' ? 1 : 0, $crawler->filter('#' . $id . '.collapsed')->count());
+            $this->assertCount($expanded === 'false' ? 1 : 0, $crawler->filter('#' . $id . '.collapsed'));
         }
     }
 
