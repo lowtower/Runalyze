@@ -9,6 +9,7 @@ use DataBrowser;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
+use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -112,8 +113,8 @@ class CallController extends AbstractController
     }
 
     #[Route(path: '/call/login.php', methods: ['GET', 'POST'])]
-    public function loginAction(): Response
+    public function loginAction(Request $request, AjaxLoginResponseFactory $ajaxLoginResponseFactory): Response
     {
-        return $this->render('login/ajax_not_logged_in.html.twig');
+        return $ajaxLoginResponseFactory->create($request);
     }
 }

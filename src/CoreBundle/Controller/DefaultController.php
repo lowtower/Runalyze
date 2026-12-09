@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
+use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
@@ -205,23 +206,14 @@ class DefaultController extends AbstractPluginsAwareController
     }
 
     #[Route(path: '/{_locale}/login', name: 'login', methods: ['GET', 'POST'])]
-    public function loginAction(Request $request): RedirectResponse|Response
+    public function loginAction(Request $request, AjaxLoginResponseFactory $ajaxLoginResponseFactory): RedirectResponse|Response
     {
         if ($this->authorizationChecker->isGranted('IS_AUTHENTICATED_FULLY')) {
             return $this->redirectToRoute('dashboard');
         }
 
         if ($request->isXmlHttpRequest()) {
-            $loginUrl = $this->generateUrl('login', [
-                '_locale' => $request->getLocale(),
-            ]);
-            $response = $this->render('login/ajax_not_logged_in.html.twig', [
-                'login_url' => $loginUrl,
-            ]);
-            $response->headers->set('X-Runalyze-Login-Url', $loginUrl);
-            $response->headers->set('Cache-Control', 'private, no-store');
-
-            return $response;
+            return $ajaxLoginResponseFactory->create($request);
         }
 
         $error = $this->authenticationUtils->getLastAuthenticationError();
