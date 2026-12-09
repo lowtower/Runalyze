@@ -22,6 +22,7 @@ final class TranslationExtractionTest extends KernelTestCase
         ]);
 
         $tester->assertCommandIsSuccessful();
+
         $output = $tester->getDisplay();
 
         $this->assertStringContainsString('Your RUNALYZE backup is ready', $output);
