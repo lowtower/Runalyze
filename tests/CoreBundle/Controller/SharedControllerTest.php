@@ -10,11 +10,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
+use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Factory;
+use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -172,8 +174,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
 
             $this->assertStatusCode(200, $client);
-            $this->assertCount(1, $crawler->filter('[data-runalyze-options]'));
+            $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
             $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+            $this->assertStringNotContainsString('document.addEventListener("touchstart"', (string) $client->getResponse()->getContent());
+            $this->assertStringNotContainsString('__runalyzeQueueFlush', (string) $client->getResponse()->getContent());
             $this->assertCount(0, $crawler->filter('meta[name="runalyze-panel-write-token"]'));
             $this->assertCount(0, $crawler->filter('meta[name="runalyze-map-layer-url"]'));
             $this->assertCount(0, $crawler->filter('meta[name="runalyze-map-layer-token"]'));
@@ -220,13 +224,83 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-options]'));
+        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
         $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
         $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+        $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
         $this->assertSame(
             'http://localhost/athlete/' . $this->Account->getUsername(),
             $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
         );
+    }
+
+    #[DataProvider('iframeMapPrivacyModes')]
+    public function testPublicActivityEmbedOnlyIncludesRouteWhenAllowed(string $privacy, bool $visible): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, isPublic: true);
+        $route = new Route()->setGeohashes(['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg']);
+        $activity->setRoute($route)->setDistance(2.0)->setKcal(200)->setTrimp(null);
+        $em = $this->getEntityManager();
+        $em->persist($route);
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_MAP_PUBLIC_MODE')->setValue($privacy));
+        $em->flush();
+        $this->assertNull($activity->getTrimp());
+
+        $db = DB::getInstance();
+        $db->beginTransaction();
+        try {
+            $db->prepare('INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)')
+                ->execute([$this->Account->getId(), $this->Account->getUsername(), $this->Account->getMail()]);
+            $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)')
+                ->execute([$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']);
+            $db->prepare('INSERT INTO `' . PREFIX . 'route` (`id`, `accountid`, `geohashes`) VALUES (?, ?, ?)')
+                ->execute([$route->getId(), $this->Account->getId(), 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg']);
+            $db->prepare('INSERT INTO `' . PREFIX . 'training`
+                (`id`, `accountid`, `sportid`, `routeid`, `time`, `s`, `distance`, `kcal`, `is_public`) VALUES (?, ?, ?, ?, ?, 1800, 2, 200, 1)')
+                ->execute([$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $route->getId(), $activity->getTime()]);
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $activity->getId());
+            Cache::delete('route' . $route->getId());
+
+            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+            $this->assertStatusCode(200, $this->Client);
+            $overview = $crawler->filter('#training-overview .boxed-value-outer');
+            $this->assertCount(10, $overview);
+            foreach ([5, 6, 7, 9] as $index) {
+                $this->assertStringStartsWith('-', $overview->eq($index)->filter('.boxed-value')->text());
+            }
+
+            $map = $crawler->filter('[data-runalyze-map]');
+            $this->assertCount($visible ? 1 : 0, $map);
+            $this->assertCount($visible ? 1 : 0, $crawler->filter('#training-map'));
+            if ($visible) {
+                $this->assertSame('map-' . $activity->getId(), $map->attr('id'));
+                $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
+                $this->assertTrue($data['resizeIframe']);
+                $this->assertSame(0, $data['activeRoute']);
+                $this->assertCount(1, $data['routes']);
+                $this->assertSame(0, $data['routes'][0]['id']);
+                $this->assertNotEmpty($data['routes'][0]['segments']);
+                $this->assertSame(['start', 'end'], array_column(array_column($data['routes'][0]['markers'], 'icon'), 'type'));
+            }
+
+            $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', (string) $this->Client->getResponse()->getContent());
+        } finally {
+            $db->rollBack();
+            unset(Factory::$StaticCache['sport']);
+            Cache::delete('training' . $activity->getId());
+            Cache::delete('route' . $route->getId());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function iframeMapPrivacyModes(): iterable
+    {
+        yield 'always' => [ActivityRoutePrivacy::ALWAYS, true];
+        yield 'never' => [ActivityRoutePrivacy::NEVER, false];
+        yield 'race only without race result' => [ActivityRoutePrivacy::RACE, false];
     }
 
     public function testOldSharedUserActionRedirectsPermanentlyToSharedAthlete(): void

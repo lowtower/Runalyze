@@ -11,7 +11,7 @@
                 <input type="hidden" name="page" value="1">
 
                 <fieldset id="search_legend_0">
-                    <legend onclick="Runalyze.toggleFieldset(this, 'search_legend_0', false, '')">{% trans %}Search activities{% endtrans %}</legend>
+                    <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="search_legend_0">{% trans %}Search activities{% endtrans %}</button></legend>
 
                     {% for field in fields %}
                         {% if field.kind == 'multiselect' %}

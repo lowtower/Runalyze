@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Ajax;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
@@ -55,7 +55,7 @@ final readonly class PrognoseCalculatorPredictionRows
             $personalBestVO2max->fromPace($distance, (int) $personalBestSeconds);
 
             $personalBestDate = $personalBest !== null
-                ? Ajax::trainingLink(
+                ? ActivityLinkRenderer::link(
                     $personalBest['activity_id'],
                     new LocalTime($personalBest['timestamp'])->format('d.m.Y'),
                     true

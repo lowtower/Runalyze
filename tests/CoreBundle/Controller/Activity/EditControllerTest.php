@@ -376,7 +376,9 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/activity/' . $activity->getId() . '/elevation-correction');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringNotContainsString('Runalyze.Overlay.load', (string) $this->Client->getResponse()->getContent());
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringNotContainsString('data-runalyze-command="refresh-activity-overlay"', $content);
+        $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
     }
 
     public function testElevationCorrectionActionWithStrategyNoneRemovesCorrectedElevationWithoutContactingAnExternalProvider(): void
@@ -387,7 +389,11 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/activity/' . $activity->getId() . '/elevation-correction?strategy=none');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Runalyze.Overlay.load', (string) $this->Client->getResponse()->getContent());
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('data-runalyze-command="refresh-activity-overlay"', $content);
+        $this->assertStringContainsString('data-runalyze-edit-url="http://localhost/activity/' . $activity->getId() . '/edit"', $content);
+        $this->assertStringContainsString('data-runalyze-elevation-url="http://localhost/activity/' . $activity->getId() . '/elevation-info"', $content);
+        $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
 
         $this->getEntityManager()
             ->clear();

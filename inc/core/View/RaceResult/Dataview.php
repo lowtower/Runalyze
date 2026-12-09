@@ -9,8 +9,8 @@ namespace Runalyze\View\RaceResult;
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
-use Runalyze\View\Tooltip;
 
 /**
  * Race result dataview
@@ -133,8 +133,11 @@ class Dataview
         $placeString = $place . '.';
 
         if ($participants !== null && $participants !== 0) {
-            $Tooltip = new Tooltip(sprintf($sprintfString, $participants) . ' ' . sprintf(__('(first %u%%)'), 100 * $place / $participants));
-            $Tooltip->wrapAround($placeString);
+            $placeString = TooltipRenderer::wrap(
+                $placeString,
+                sprintf($sprintfString, $participants) . ' ' . sprintf(__('(first %u%%)'), 100 * $place / $participants),
+                doubleEncode: false
+            );
         }
 
         return $placeString;

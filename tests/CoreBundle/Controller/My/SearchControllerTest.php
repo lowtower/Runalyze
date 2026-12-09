@@ -66,6 +66,8 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Search for activities', $content);
         $this->assertStringContainsString('id="search"', $content);
         $this->assertStringContainsString('id="searchResult"', $content);
+        $this->assertStringContainsString('<legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="search_legend_0">', $content);
+        $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $content);
     }
 
     public function testSearchActionDisplaysOnlyResultsAfterSubmittingTheForm(): void
@@ -140,8 +142,12 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(0, $crawler->filter('#tagid option[value="' . $otherTag->getId() . '"]'));
             $this->assertSame('25:00', $crawler->filter('#search input[name="s"]')->attr('value'));
             $this->assertStringContainsString('Found 2 activities', $crawler->filter('#searchResult')->text());
+            $this->assertCount(1, $crawler->filter('#searchResult a.training[data-runalyze-close-overlay]'));
+            $this->assertCount(0, $crawler->filter('#searchResult a.training[onclick]'));
             $this->assertCount(1, $crawler->filter('#search-back'));
+            $this->assertSame('1', $crawler->filter('#search-back')->attr('data-runalyze-search-page'));
             $this->assertCount(0, $crawler->filter('#search-next'));
+            $this->assertStringNotContainsString('$("#search-back").click(', (string) $this->Client->getResponse()->getContent());
         } finally {
             $db->rollBack();
         }

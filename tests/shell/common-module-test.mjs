@@ -4,6 +4,9 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
+import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
+import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
+import { createReloadOrchestrator, registerLoginRedirect } from '../../assets/modules/reload-orchestrator.mjs';
 
 const root = new URL('../../', import.meta.url);
 
@@ -157,4 +160,261 @@ test('standalone Formatter imports Common and resolves Moment lazily', () => {
     formatter.formatValue = () => 'custom';
     assert.equal(formatter.formatKilometer(2), 'custom');
     assert.equal(independent.formatKilometer(2), '2.00 km');
+});
+
+test('hook registry preserves keyed ordering, replacement and independent instances', () => {
+    const registry = createHookRegistry();
+    const other = createHookRegistry();
+    const calls = [];
+    registry.add('first', () => calls.push('obsolete'));
+    registry.add('second', () => calls.push('second'));
+    registry.add('first', () => calls.push('first'));
+    registry.add('10', () => calls.push('10'));
+    registry.add('2', () => calls.push('2'));
+    other.add('first', () => calls.push('other'));
+    registry.run();
+    other.run();
+    assert.deepEqual(calls, ['2', '10', 'first', 'second', 'other']);
+});
+
+test('hook registry defers new keys but runs replacements in the current pass', () => {
+    const registry = createHookRegistry();
+    const calls = [];
+    registry.add('first', () => {
+        calls.push('first');
+        registry.add('second', () => calls.push('replacement'));
+        registry.add('third', () => calls.push('third'));
+    });
+    registry.add('second', () => calls.push('obsolete'));
+    registry.run();
+    assert.deepEqual(calls, ['first', 'replacement']);
+    registry.run();
+    assert.deepEqual(calls, ['first', 'replacement', 'first', 'replacement', 'third']);
+});
+
+test('hook registry treats reserved property names as ordinary keys', () => {
+    const registry = createHookRegistry();
+    const calls = [];
+    for (const key of ['__proto__', 'constructor', 'length']) {
+        registry.add(key, () => calls.push(key));
+    }
+    registry.run();
+    assert.deepEqual(calls, ['__proto__', 'constructor', 'length']);
+});
+
+test('hook failures propagate and stop the current pass', () => {
+    const registry = createHookRegistry();
+    const failure = new Error('hook failure');
+    registry.add('first', () => { throw failure; });
+    registry.add('second', () => assert.fail('Subsequent hook must not execute'));
+    assert.throws(() => registry.run(), error => error === failure);
+});
+
+test('reload orchestration delegates to the selected plugin or all plugins in order', () => {
+    const calls = [];
+    const runalyze = {
+        Statistics: {
+            shows: id => id === 2,
+            reload: () => calls.push('statistics')
+        },
+        Panels: {
+            reloadAll: () => calls.push('panels'),
+            load: id => calls.push(['panel', id])
+        }
+    };
+    Object.assign(runalyze, createReloadOrchestrator({ runalyze }));
+    runalyze.reloadAllPlugins();
+    runalyze.reloadAllPlugins('');
+    runalyze.reloadAllPlugins(2);
+    runalyze.reloadPlugin(3);
+    assert.deepEqual(calls, ['statistics', 'panels', 'statistics', 'panels', 'statistics', ['panel', 3]]);
+});
+
+test('reload orchestration resolves the current runtime dependencies and public overrides', () => {
+    const calls = [];
+    const runalyze = {};
+    const browser = { location: { reload: () => calls.push('page') } };
+    Object.assign(runalyze, createReloadOrchestrator({ runalyze, browser }));
+    runalyze.DataBrowser = { reload: () => calls.push('data-browser') };
+    runalyze.Training = { reload: () => calls.push('training') };
+    runalyze.reloadPlugin = id => calls.push(['override', id]);
+    runalyze.reloadDataBrowserAndTraining();
+    runalyze.reloadPage();
+    runalyze.reloadAllPlugins(4);
+    assert.deepEqual(calls, ['data-browser', 'training', 'page', ['override', 4]]);
+});
+
+test('dashboard reload does not send requests without a dashboard container', () => {
+    const $ = selector => {
+        assert.equal(selector, '#container');
+        return { length: 0 };
+    };
+    $.ajax = () => assert.fail('Unexpected dashboard request');
+    const orchestrator = createReloadOrchestrator({ $, runalyze: {} });
+    orchestrator.reloadContent();
+});
+
+test('declarative routes resolve only known marker and formatter descriptors', () => {
+    const routes = {
+        distIcon: distance => ['distance', distance],
+        startIcon: () => 'start',
+        endIcon: () => 'end',
+        pauseIcon: () => 'pause'
+    };
+    const leaflet = { marker: (position, options) => ({ position, options }) };
+    const route = prepareRoute({
+        id: 0,
+        segments: [[[50, 8], [51, 9]]],
+        segmentsInfoLabels: ['Distance', false],
+        segmentsInfoFormatters: [{ kind: 'distance', multiplier: 0.5, unit: 'mi' }, { kind: 'elapsed-time' }],
+        markers: [
+            { position: [50, 8], icon: { type: 'distance', distance: 1 }, tooltip: '<strong>1</strong>' },
+            { position: [51, 9], icon: { type: 'end' }, tooltip: '' }
+        ],
+        routeOptions: { autofit: false, options: { color: '#FF5500' }, segments: [] }
+    }, leaflet, routes);
+    assert.deepEqual(route.segments, [[[50, 8], [51, 9]]]);
+    assert.deepEqual(route.segmentsInfoLabels, ['Distance', false]);
+    assert.equal(route.segmentsInfoFunctions[0](4), '2.00&nbsp;mi');
+    assert.equal(route.segmentsInfoFunctions[1](90061), '01:01:01');
+    assert.deepEqual(route.markertopush[0].options, { icon: ['distance', 1], tooltip: '<strong>1</strong>' });
+    assert.equal(route.markertopush[1].options.icon, 'end');
+    assert.equal(route.autofit, false);
+    assert.deepEqual(route.options, { color: '#FF5500' });
+    assert.throws(() => prepareRoute({ id: 0, segments: [], markers: [{ icon: { type: 'unknown' } }] }, leaflet, routes), /Unknown route marker/);
+    assert.throws(() => prepareRoute({ id: 0, segments: [], segmentsInfoFormatters: [{ kind: 'unknown' }] }, leaflet, routes), /Unknown route formatter/);
+});
+
+test('map lifecycle preserves bounds ordering and initializes each replacement once', () => {
+    const calls = [];
+    let nodes = [];
+    const bounds = [[50, 8], [51, 9]];
+    const map = { fitBounds: value => calls.push(['bounds', value]) };
+    const routes = { addRoute: id => calls.push(['route', id]) };
+    const runtime = {
+        Routes: routes,
+        setDefaultLayer: layer => calls.push(['layer', layer]),
+        init: (id, options) => calls.push(['init', id, options.scrollWheelZoom]),
+        map: () => map
+    };
+    const browser = { document: { querySelectorAll: () => nodes } };
+    const initialize = createMapLifecycle({ browser, runtime, leaflet: {} });
+    const makeContainer = boundsBeforeRoutes => ({
+        id: 'map',
+        getAttribute: () => JSON.stringify({
+            layer: 'OpenStreetMap', scroll: true, bounds, boundsBeforeRoutes,
+            routes: [{ id: 0, segments: [] }, { id: 2, segments: [] }], activeRoute: 0
+        })
+    });
+    nodes = [makeContainer(false)];
+    initialize();
+    initialize();
+    assert.deepEqual(calls, [
+        ['layer', 'OpenStreetMap'], ['init', 'map', true],
+        ['route', 0], ['route', 2], ['bounds', bounds]
+    ]);
+    assert.equal(routes.routeid, 0);
+    calls.length = 0;
+    nodes = [makeContainer(true)];
+    initialize();
+    assert.deepEqual(calls, [
+        ['layer', 'OpenStreetMap'], ['init', 'map', true],
+        ['bounds', bounds], ['route', 0], ['route', 2]
+    ]);
+});
+
+test('iframe map resizes the active route and removes its resize listener after replacement', () => {
+    const calls = [];
+    let nodes = [];
+    const listeners = new Map();
+    const browser = {
+        document: { querySelectorAll: () => nodes },
+        addEventListener: (name, listener) => {
+            assert.equal(listeners.has(name), false);
+            listeners.set(name, listener);
+        },
+        removeEventListener: (name, listener) => {
+            assert.equal(listeners.get(name), listener);
+            listeners.delete(name);
+        }
+    };
+    let height = 180;
+    let viewport = 600;
+    let container = null;
+    const iframe = {
+        id: 'iframe-map',
+        isConnected: true,
+        getAttribute: () => JSON.stringify({
+            layer: 'OpenStreetMap', scroll: false, resizeIframe: true,
+            routes: [{ id: 0, segments: [[[50, 8], [51, 9]]] }], activeRoute: 0
+        })
+    };
+    const $ = value => {
+        if (value === browser) return { innerHeight: () => viewport };
+        if (value === 'body') return { outerHeight: () => 400 + height };
+        assert.equal(value, iframe);
+        return { height: value => value === undefined ? height : (height = value) };
+    };
+    const map = {
+        getContainer: () => container,
+        invalidateSize: () => calls.push('invalidate')
+    };
+    const runtime = {
+        Routes: { addRoute: () => {}, fitTo: id => calls.push(['fit', id]) },
+        setDefaultLayer: () => {},
+        init: () => { container = nodes[0]; },
+        map: () => map
+    };
+    const initialize = createMapLifecycle({ $, browser, runtime, leaflet: {} });
+    nodes = [iframe];
+    initialize();
+    initialize();
+    assert.equal(height, 180);
+    assert.deepEqual(calls, ['invalidate', ['fit', 0]]);
+    viewport = 700;
+    listeners.get('resize')();
+    assert.equal(height, 280);
+    assert.deepEqual(calls, ['invalidate', ['fit', 0], 'invalidate', ['fit', 0]]);
+    iframe.isConnected = false;
+    nodes = [];
+    initialize();
+    assert.equal(listeners.size, 0);
+});
+
+test('AJAX login redirect accepts a localized same-origin path exactly once', () => {
+    const calls = [];
+    let complete;
+    const browser = {
+        document: {},
+        location: {
+            href: 'https://example.test/runalyze/dashboard',
+            origin: 'https://example.test',
+            assign: url => calls.push(url)
+        }
+    };
+    const $ = target => {
+        assert.equal(target, browser.document);
+        return {
+            on: (event, handler) => {
+                assert.equal(event, 'ajaxComplete.runalyzeLoginRedirect');
+                complete = handler;
+            }
+        };
+    };
+    registerLoginRedirect({ $, browser });
+    const finish = path => complete({}, {
+        getResponseHeader: name => {
+            assert.equal(name, 'X-Runalyze-Login-Url');
+            return path;
+        }
+    });
+    for (const path of [null, '', 'javascript:alert(1)', '//evil.test/en/login',
+        '/\\evil.test/en/login', '/\tevil.test/en/login', 'https://evil.test/en/login',
+        'https://example.test/en/login', '/dashboard', '/en/login?next=evil', '/en/login#hash']) {
+        finish(path);
+        assert.deepEqual(calls, [], String(path));
+    }
+    finish('/runalyze/de/login');
+    finish('/runalyze/en/login');
+    assert.deepEqual(calls, ['https://example.test/runalyze/de/login']);
 });

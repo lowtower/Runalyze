@@ -51,7 +51,7 @@
                 <tbody>
                     {% for row in rankings[key] %}
                         <tr>
-                            <td class="small"><a class="ajax" target="data-browser-inner" rel="week-link" href="{{ path('databrowser', {start: row.weekStart, end: row.weekEnd}) }}" onclick="Pace.restart()">{{ row.date }}</a></td>
+                            <td class="small"><a class="ajax" target="data-browser-inner" rel="week-link" href="{{ path('databrowser', {start: row.weekStart, end: row.weekEnd}) }}" data-runalyze-restart-pace>{{ row.date }}</a></td>
                             <td>
                                 <a class="training" rel="{{ row.id }}" href="{{ path('ActivityShow', {id: row.id}) }}">
                                     <span rel="tooltip" title="{{ row.sportName }}{% if row.duration > 0 %}: {{ row.duration|duration }}{% endif %}"><i class="{{ row.sportIcon }}"></i></span>

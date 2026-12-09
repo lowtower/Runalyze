@@ -106,11 +106,11 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
         $Linker = new Linker($this->Context->activity());
 
         if ($this->Context->activity()->climbScore() !== null) {
-            $this->Footer .= HTML::info(Ajax::window('<a href="' . $Linker->urlToClimbScore() . '">' . __('Climb Score view') . '</a>', 'normal'));
+            $this->Footer .= HTML::info('<a class="window" href="' . $Linker->urlToClimbScore() . '">' . __('Climb Score view') . '</a>');
         }
 
         if (! $this->Context->isShared()) {
-            $this->Footer .= HTML::info(Ajax::window('<a href="' . $Linker->urlToElevationInfo() . '">' . __('More about elevation') . '</a>', 'normal'));
+            $this->Footer .= HTML::info('<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . __('More about elevation') . '</a>');
         }
 
         if ($this->Context->route()->hasCorrectedElevations()) {

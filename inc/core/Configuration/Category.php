@@ -8,6 +8,7 @@
 namespace Runalyze\Configuration;
 
 use DB;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
 
 /**
@@ -154,11 +155,14 @@ abstract class Category
     /**
      * Update all values from post
      */
-    final public function updateFromPost(): void
+    final public function updateFromPost(): int
     {
+        $flag = ReloadFlag::NONE;
         foreach ($this->Handles as $Handle) {
-            $this->updateValueFromPost($Handle);
+            $flag = ReloadFlag::combine($flag, $this->updateValueFromPost($Handle));
         }
+
+        return $flag;
     }
 
     final protected function updateValue(Handle $Handle): void
@@ -171,7 +175,7 @@ abstract class Category
         }
     }
 
-    private function updateValueFromPost(Handle $Handle): void
+    private function updateValueFromPost(Handle $Handle): int
     {
         $key = $Handle->key();
 
@@ -188,9 +192,11 @@ abstract class Category
 
             if ($value != $Handle->value()) {
                 $this->updateValue($Handle);
-                $Handle->processOnchangeEvents();
+                return $Handle->processOnchangeEvents();
             }
         }
+
+        return ReloadFlag::NONE;
     }
 
     /**

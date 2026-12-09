@@ -7,43 +7,12 @@
                 <legend>{% trans %}Import data{% endtrans %}</legend>
 
                 <div id="backup-import" class="fieldset-messages">
-                    <div id="upload-container" style="margin-bottom:1em;">
+                    <div id="upload-container" style="margin-bottom:1em;"
+                         data-runalyze-backup-upload
+                         data-upload-endpoint="{{ url('tools-backup-json-upload') }}"
+                         data-import-url="{{ url('tools-backup-json-import') }}">
                         <div class="c button" id="file-upload">{% trans %}Upload file{% endtrans %}</div>
                     </div>
-
-                    <script>
-                        $(function(){
-                            new qq.FineUploaderBasic({
-                                button: $("#file-upload")[0],
-                                request: {
-                                    endpoint: '{{ url('tools-backup-json-upload') }}'
-                                },
-                                validation: {
-                                    allowedExtensions: ['json.gz'],
-                                },
-                                callbacks: {
-                                    onError: function(id, name, errorReason, xhr) {
-                                        $("#upload-container").append('<p class="error appended-by-uploader">'+errorReason+'</p>').removeClass('loading');
-                                    },
-                                    onSubmit: function(id, fileName) {
-                                        $("#upload-container").addClass('loading');
-                                    },
-                                    onComplete: function(id, fileName, responseJSON) {
-                                        $(".appended-by-uploader").remove();
-
-                                        if (!responseJSON.success) {
-                                            if (responseJSON.error == "")
-                                                responseJSON.error = 'An unknown error occured.';
-
-                                            $("#upload-container").append('<p class="error appended-by-uploader">'+fileName+': '+responseJSON.error+'</p>')
-                                                    .removeClass('loading');
-                                        } else {
-                                            $("#ajax").loadDiv('{{ url('tools-backup-json-import') }}');
-                                        }
-                                    }
-                                }
-                            }); });
-                    </script>
 
                     <p class="info">
                         {% trans %}Allowed file extension:{% endtrans %} *.json.gz

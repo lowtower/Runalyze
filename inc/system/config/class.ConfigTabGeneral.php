@@ -5,6 +5,7 @@
  * @package Runalyze\System\Config
  */
 
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration;
 
 /**
@@ -68,12 +69,13 @@ class ConfigTabGeneral extends ConfigTab
     /**
      * Parse all post values
      */
-    public function parsePostData(): void
+    public function parsePostData(): int
     {
-        $Categories = $this->allCategories();
-
-        foreach ($Categories as $Category) {
-            $Category->updateFromPost();
+        $flag = ReloadFlag::NONE;
+        foreach ($this->allCategories() as $Category) {
+            $flag = ReloadFlag::combine($flag, $Category->updateFromPost());
         }
+
+        return $flag;
     }
 }
