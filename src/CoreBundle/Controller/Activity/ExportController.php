@@ -10,7 +10,6 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Export\File;
 use Runalyze\Export\Share;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -23,16 +22,12 @@ use Throwable;
 
 class ExportController extends AbstractController
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
         private readonly LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @throws Throwable if the legacy exporter throws

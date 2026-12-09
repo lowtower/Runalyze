@@ -13,30 +13,14 @@ final class DataTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->resetConfigurationSingleton();
+        Configuration::reset();
 
         $this->object = new Data(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     protected function tearDown(): void
     {
-        $this->resetConfigurationSingleton();
-    }
-
-    /**
-     * Configuration is a static service locator/singleton (Categories cache,
-     * AccountID, ValuesFromDB). Since phpunit.dist.xml runs with
-     * processIsolation="false", all tests share the same PHP process, so its
-     * static state could otherwise leak between test files/methods. This
-     * resets it to a clean, DB-free state (both AccountID and ValuesFromDB
-     * stay null, so Configuration::get() never triggers Category::setUserID()'s
-     * DB-loading branch).
-     */
-    private function resetConfigurationSingleton(): void
-    {
-        new \ReflectionProperty(Configuration::class, 'Categories')->setValue(null, []);
-        new \ReflectionProperty(Configuration::class, 'AccountID')->setValue(null, null);
-        new \ReflectionProperty(Configuration::class, 'ValuesFromDB')->setValue(null, null);
+        Configuration::reset();
     }
 
     public function testStartTimeDefaultsToZero(): void

@@ -20,19 +20,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The frontend initializes everything for Runalyze.
  * It sets the autoloader, constants and mysql-connection.
  *
- * Standard initialization of Runalyze:
- * <code>
- *  require 'inc/class.Frontend.php';
- *  $Frontend = new Frontend();
- * </code>
- *
  * @author Hannes Christiansen
  * @package Runalyze\Frontend
  */
 class Frontend
 {
-    private readonly TranslatorInterface $translator;
-
     /**
      * Constructing a new Frontend sets up the legacy environment: constants,
      * database connection, session and cache. It does not produce any output;
@@ -44,12 +36,11 @@ class Frontend
      * @throws \RuntimeException if the legacy cache directory cannot be initialized
      */
     public function __construct(
-        protected ?TokenStorageInterface $symfonyToken = null,
-        protected ?ParameterBagInterface $parameterBag = null,
-        protected bool $isSharedPage = false,
-        ?TranslatorInterface $translator = null
+        protected ?TokenStorageInterface $symfonyToken,
+        protected ParameterBagInterface $parameterBag,
+        private readonly TranslatorInterface $translator,
+        protected bool $isSharedPage = false
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         TranslatorRegistry::set($this->translator);
 
         $this->initSystem();
@@ -147,7 +138,7 @@ class Frontend
     {
         require_once FRONTEND_PATH . 'system/define.consts.php';
 
-        Configuration::loadAll(readOnly: $this->isSharedPage);
+        Configuration::loadAll($this->translator, readOnly: $this->isSharedPage);
 
         \Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector::setGlobalFactor(Configuration::Data($this->translator)->vo2maxCorrectionFactor());
 

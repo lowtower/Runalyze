@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
 use PDOforRunalyze;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
 use Runalyze\Configuration;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -36,6 +39,28 @@ final class JobLoopTest extends DatabaseTestCase
         $this->PDO->exec('TRUNCATE TABLE `runalyze_trackdata`');
         $this->PDO->exec('DELETE FROM `runalyze_training`');
         $this->PDO->startAddingAccountID();
+    }
+
+    public function testRouteLoopUsesExplicitTranslatorWithoutRegistry(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')
+            ->willReturnCallback(static fn (string $id): string => 'translated-' . $id);
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $job = new JobLoop([
+                JobLoop::ELEVATION => true,
+            ], $this->PDO, 0, 'runalyze_', 1, $translator);
+            $job->run();
+
+            $this->assertSame(['translated-Elevations have been recalculated for 0 routes.'], $job->messages());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testNoLoopForSingleActivity(): void

@@ -15,7 +15,6 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,8 +28,6 @@ class CallController extends AbstractController
 {
     use AppServiceSubscriberTrait;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         private TokenStorageInterface $tokenStorage,
         private ParameterBagInterface $parameterBag,
@@ -38,10 +35,8 @@ class CallController extends AbstractController
         private PluginSettingsProvider $pluginSettingsProvider,
         private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
         private LegacyContentResponseFactory $legacyContentResponseFactory,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * @throws Throwable if the data browser throws

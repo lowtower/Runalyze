@@ -19,15 +19,14 @@ use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\DefaultConfiguration;
 use Runalyze\Dataset\Keys;
-use Runalyze\Language;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -47,7 +46,7 @@ class SettingsController extends AbstractController
         private ParameterBagInterface $parameterBag,
         private UserPasswordHasherInterface $passwordHasher,
         private AutomaticReloadFlagSetter $automaticReloadFlagSetter,
-        private RequestStack $requestStack,
+        private readonly UserLocaleSynchronizer $localeSynchronizer,
         private AccountMailer $accountMailer,
         private ConfigurationManager $configurationManager,
         private ConfigurationUpdater $configurationUpdater
@@ -149,9 +148,7 @@ class SettingsController extends AbstractController
             }
 
             if (isset($formdata['language'])) {
-                $this->requestStack->getSession()
-                    ->set('_locale', $formdata['language']);
-                Language::setLanguage($formdata['language']);
+                $this->localeSynchronizer->apply($request, $account->getLanguage());
 
                 if ($account->getLanguage() !== $currentLanguage) {
                     $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_PAGE);
