@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Translation\LegacyTranslationScope;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -44,7 +45,7 @@ final class HelperDatabaseTest extends DatabaseTestCase
         $insert->execute([183, 47, $sharedAccountId]);
 
         $request = SymfonyRequest::create('/athlete/shared');
-        $sharedAthleteRequest = new SharedAthleteRequest(new RequestStack([$request]));
+        $sharedAthleteRequest = new SharedAthleteRequest(new RequestStack([$request]), new LegacyTranslationScope());
         $sharedAthleteRequest->render($request, $sharedAccountId, function (): void {
             $this->assertSame(183, $this->invokePrivateCalculationMethod('calculateHFmax'));
             $this->assertSame(47, $this->invokePrivateCalculationMethod('calculateHFrest'));
