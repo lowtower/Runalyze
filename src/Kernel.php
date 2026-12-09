@@ -101,7 +101,8 @@ class Kernel extends BaseKernel
     protected function build(ContainerBuilder $container): void
     {
         $container->addCompilerPass(new PublicTranslatorPass());
-        $container->addCompilerPass(new TranslationCodePathsPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, -10);
+        // Run after Symfony's TranslatorPass (-32), which replaces the command code paths.
+        $container->addCompilerPass(new TranslationCodePathsPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, -64);
         $container->addCompilerPass(
             new RestoreMigrationDatabasePrefixBindingPass(),
             PassConfig::TYPE_BEFORE_OPTIMIZATION,
