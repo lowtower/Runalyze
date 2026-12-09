@@ -488,6 +488,7 @@ jobs:
             exit 1
           fi
           browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          python3 tests/shell/installer-stylesheet-browser-test.py "$browser"
           python3 tests/shell/registration-browser-test.py "$browser"
           python3 tests/shell/activity-form-browser-test.py "$browser"
           python3 tests/shell/notifications-browser-test.py "$browser"
