@@ -4,19 +4,30 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\EventListener;
 
+use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Controller\ControllerResolver;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use Symfony\Component\HttpKernel\EventListener\LocaleAwareListener;
+use Symfony\Component\HttpKernel\EventListener\LocaleListener as SymfonyLocaleListener;
+use Symfony\Component\HttpKernel\HttpKernel;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RequestContextAwareInterface;
+use Symfony\Component\Translation\Loader\ArrayLoader;
+use Symfony\Component\Translation\Translator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LocaleListenerTest extends TestCase
@@ -25,10 +36,14 @@ final class LocaleListenerTest extends TestCase
 
     private LocaleListener $listener;
 
+    private RequestStack $requestStack;
+
     protected function setUp(): void
     {
         $this->previousNumericLocale = setlocale(LC_NUMERIC, '0');
-        $this->listener = new LocaleListener(new SupportedLocales(require dirname(__DIR__, 3) . '/config/locales.php'));
+        $this->requestStack = new RequestStack();
+
+        $this->listener = new LocaleListener(new SupportedLocales(require dirname(__DIR__, 3) . '/config/locales.php'), $this->requestStack);
     }
 
     protected function tearDown(): void
@@ -284,7 +299,7 @@ final class LocaleListenerTest extends TestCase
                 'name' => 'English',
                 'locale' => 'en_US.utf-8',
             ],
-        ]));
+        ]), $this->requestStack);
         $request = new Request();
         $request->query->set('lang', 'de');
         $request->headers->set('Accept-Language', 'fr');
@@ -394,11 +409,81 @@ final class LocaleListenerTest extends TestCase
         );
     }
 
-    public function testListenerRunsAfterTheDefaultLocaleListenerOfSymfony(): void
+    public function testNestedRequestsUseAndRestoreTheirOwnTranslationAndRouterLocale(): void
+    {
+        $previousDefaultLocale = Locale::getDefault();
+
+        try {
+            $translator = new Translator('en');
+            $translator->addLoader('array', new ArrayLoader());
+            $translator->addResource('array', ['Greeting' => 'Hello'], 'en');
+            $translator->addResource('array', ['Greeting' => 'Hallo'], 'de');
+            $translator->addResource('array', ['Greeting' => 'Bonjour'], 'fr');
+
+            $context = new RequestContext();
+            $router = $this->createStub(RequestContextAwareInterface::class);
+            $router->method('getContext')->willReturn($context);
+
+            $dispatcher = new EventDispatcher();
+            $dispatcher->addSubscriber(new SymfonyLocaleListener($this->requestStack, 'en', $router));
+            $dispatcher->addSubscriber(new LocaleAwareListener([$translator], $this->requestStack));
+            $dispatcher->addSubscriber($this->listener);
+
+            $kernel = new HttpKernel($dispatcher, new ControllerResolver(), $this->requestStack);
+            $session = $this->createSession('de');
+            $main = $this->createRequest($session, true);
+            $main->attributes->set('_controller', function () use ($kernel, $translator, $context, $session): Response {
+                $this->assertSame('Hallo', $translator->trans('Greeting'));
+                $this->assertSame('de', $context->getParameter('_locale'));
+
+                foreach ([
+                    [null, 'de', 'Hallo'],
+                    ['fr', 'fr', 'Bonjour'],
+                    ['xx', 'de', 'Hallo'],
+                ] as [$routeLocale, $expectedLocale, $expectedTranslation]) {
+                    $subrequest = $this->createRequest($session, true);
+                    $subrequest->query->set('lang', 'en');
+                    if ($routeLocale !== null) {
+                        $subrequest->attributes->set('_locale', $routeLocale);
+                    }
+
+                    $subrequest->attributes->set('_controller', function () use ($subrequest, $translator, $context, $expectedLocale, $expectedTranslation): Response {
+                        $this->assertSame($expectedLocale, $subrequest->getLocale());
+                        $this->assertSame($expectedLocale, $context->getParameter('_locale'));
+
+                        return new Response($translator->trans('Greeting'));
+                    });
+
+                    $response = $kernel->handle($subrequest, HttpKernelInterface::SUB_REQUEST);
+                    $this->assertSame($expectedTranslation, $response->getContent());
+                    $this->assertSame([], $response->headers->getCookies());
+                    $this->assertSame('de', $session->get('_locale'));
+                    $this->assertSame('Hallo', $translator->trans('Greeting'));
+                    $this->assertSame('de', $context->getParameter('_locale'));
+                }
+
+                return new Response($translator->trans('Greeting'));
+            });
+
+            $response = $kernel->handle($main);
+            $this->assertSame('Hallo', $response->getContent());
+            $this->assertSame('Hello', $translator->trans('Greeting'));
+            $this->assertSame('en', $context->getParameter('_locale'));
+
+            $nextRequest = Request::create('/');
+            $nextRequest->attributes->set('_controller', static fn (): Response => new Response($translator->trans('Greeting')));
+
+            $this->assertSame('Hello', $kernel->handle($nextRequest)->getContent());
+        } finally {
+            Locale::setDefault($previousDefaultLocale);
+        }
+    }
+
+    public function testListenerRunsBeforeSymfonyLocaleSynchronization(): void
     {
         $this->assertSame(
             [
-                KernelEvents::REQUEST => [['onKernelRequest', 15]],
+                KernelEvents::REQUEST => [['onKernelRequest', 17]],
                 KernelEvents::RESPONSE => [['onKernelResponse', -10]],
             ],
             LocaleListener::getSubscribedEvents()
