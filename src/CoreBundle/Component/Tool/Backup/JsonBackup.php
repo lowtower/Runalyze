@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
+use PDO;
+use PDOStatement;
+
 class JsonBackup extends AbstractBackup
 {
     protected bool $TablesStarted = false;
@@ -27,13 +30,13 @@ class JsonBackup extends AbstractBackup
     /**
      * @param list<array<array-key, mixed>> $columnInfo
      */
-    protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement): void
+    protected function saveRowsFromStatement(string $tableName, array $columnInfo, PDOStatement $statement): void
     {
         if ($tableName === $this->Prefix . 'account') {
             return;
         }
 
-        while ($row = $statement->fetch()) {
+        while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
             $id = $row['id'] ?? '';
             unset($row['id']);
 

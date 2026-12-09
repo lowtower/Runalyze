@@ -102,7 +102,7 @@ abstract class AbstractBackup
 
     private function saveTableRows(string $tableName): void
     {
-        $columnInfo = $this->PDO->query('SHOW COLUMNS FROM ' . $tableName)->fetchAll();
+        $columnInfo = $this->PDO->query('SHOW COLUMNS FROM ' . $tableName)->fetchAll(\PDO::FETCH_ASSOC);
 
         $query = 'SELECT * FROM `' . $tableName . '`';
         $ids = $this->addConditionToQuery($query, $tableName);
