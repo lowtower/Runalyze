@@ -18,10 +18,10 @@
             {% endfor %}
         </ul>
     </li><li class="with-submenu">
-        <span class="link">{{ sport_list.currentLabel|trans }}</span>
+        <span class="link">{{ sport_list.currentLabel }}</span>
         <ul class="submenu">
             {% for id, name in sport_list.list %}
-                <li{% if id == sport_list.currentKey %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ url('plugin-display', {'id': pluginId, 'sport': id, 'dat': metric_selection.currentKey}) }}">{{ name|trans }}</a></li>
+                <li{% if id == sport_list.currentKey %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ url('plugin-display', {'id': pluginId, 'sport': id, 'dat': metric_selection.currentKey}) }}">{{ name }}</a></li>
             {% endfor %}
         </ul>
     </li>

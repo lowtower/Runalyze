@@ -53,6 +53,7 @@ final class TranslationExtractionTest extends TestCase
             'by energy',
             'by trimp',
             'by number',
+            'All',
         ] as $message) {
             $this->assertStringContainsString(' * ' . $message . "\n", $output);
         }
