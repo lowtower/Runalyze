@@ -22,8 +22,16 @@ final class BulkInserterTest extends TestCase
         $this->assertSame(2, $inserter->insert(['Swimming']));
 
         $this->assertSame([
-            ['id' => 1, 'name' => 'Running', 'accountid' => 42],
-            ['id' => 2, 'name' => 'Swimming', 'accountid' => 42],
+            [
+                'id' => 1,
+                'name' => 'Running',
+                'accountid' => 42,
+            ],
+            [
+                'id' => 2,
+                'name' => 'Swimming',
+                'accountid' => 42,
+            ],
         ], $pdo->query('SELECT id, name, accountid FROM custom_sport ORDER BY id')->fetchAll(PDO::FETCH_ASSOC));
     }
 
@@ -37,7 +45,10 @@ final class BulkInserterTest extends TestCase
         $inserter->insert([7, 9]);
 
         $this->assertSame([
-            ['activityid' => 7, 'tagid' => 9],
+            [
+                'activityid' => 7,
+                'tagid' => 9,
+            ],
         ], $pdo->query('SELECT activityid, tagid FROM custom_activity_tag')->fetchAll(PDO::FETCH_ASSOC));
     }
 }
