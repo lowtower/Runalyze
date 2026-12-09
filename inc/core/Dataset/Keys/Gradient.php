@@ -42,7 +42,7 @@ class Gradient extends AbstractKey
      */
     public function label(): string
     {
-        return __('Gradient');
+        return $this->translator->trans('Gradient');
     }
 
     /**
@@ -50,7 +50,7 @@ class Gradient extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Grad.');
+        return $this->translator->trans('Grad.');
     }
 
     /**
@@ -58,7 +58,7 @@ class Gradient extends AbstractKey
      */
     public function description(): string
     {
-        return __('The gradient describes the ratio of elevation gain (or less) and distance. Dividing total elevation by total distance gives this value.');
+        return $this->translator->trans('The gradient describes the ratio of elevation gain (or less) and distance. Dividing total elevation by total distance gives this value.');
     }
 
     /**

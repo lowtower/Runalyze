@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
+use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
@@ -307,6 +308,45 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $secondForm = $this->getSingleForm($secondCrawler);
 
         $this->assertSame('Updated Test Name', $secondForm[$nameField]->getValue());
+    }
+
+    public function testSubmittingAccountLanguageChangesTranslationInCurrentResponseAndNextRequest(): void
+    {
+        $previousNumericLocale = setlocale(LC_NUMERIC, '0');
+        $previousDefaultLocale = Locale::getDefault();
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+
+            $crawler = $this->Client->request('GET', '/settings/account?lang=en');
+            $form = $this->getSingleForm($crawler);
+            $languageField = $this->findFieldName($form, '[language]');
+            $form[$languageField] = 'de';
+
+            $crawler = $this->Client->submit($form);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame('de', $this->Client->getRequest()->getLocale());
+            $this->assertSame('de', $this->Client->getRequest()->attributes->get('_locale'));
+            $this->assertSame('de', $this->Client->getCookieJar()->get('lang')?->getValue());
+            $this->assertStringContainsString('Deine Änderungen wurden gespeichert!', $crawler->filter('body')->text());
+            $this->assertSame('Kontoeinstellungen', $crawler->filter('h1')->text());
+
+            $nextCrawler = $this->Client->request('GET', '/settings/account');
+            $nextForm = $this->getSingleForm($nextCrawler);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame('de', $nextForm[$languageField]->getValue());
+            $this->assertSame('de', $this->Client->getRequest()->getLocale());
+            $this->assertSame('de', $this->Client->getRequest()->attributes->get('_locale'));
+            $this->assertSame('Kontoeinstellungen', $nextCrawler->filter('h1')->text());
+        } finally {
+            if ($previousNumericLocale !== false) {
+                setlocale(LC_NUMERIC, $previousNumericLocale);
+            }
+
+            Locale::setDefault($previousDefaultLocale);
+        }
     }
 
     public function testSubmittingAccountFormWithResetConfigurationFlagShowsSuccessMessage(): void

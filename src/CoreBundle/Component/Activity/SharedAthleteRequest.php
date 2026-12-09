@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Closure;
+use Runalyze\Translation\LegacyTranslationScope;
 use SessionAccountHandler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -12,7 +13,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final readonly class SharedAthleteRequest
 {
     public function __construct(
-        private RequestStack $requestStack
+        private RequestStack $requestStack,
+        private LegacyTranslationScope $legacyTranslationScope
     ) {}
 
     /**
@@ -24,9 +26,9 @@ final readonly class SharedAthleteRequest
      */
     public function render(Request $request, int $accountId, Closure $render): mixed
     {
-        return SessionAccountHandler::withAccountIdResolver(
+        return $this->legacyTranslationScope->run(fn (): mixed => SessionAccountHandler::withAccountIdResolver(
             fn (): ?int => $this->requestStack->getCurrentRequest() === $request ? $accountId : null,
             $render
-        );
+        ));
     }
 }

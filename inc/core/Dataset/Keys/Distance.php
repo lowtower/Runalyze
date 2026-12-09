@@ -42,7 +42,7 @@ class Distance extends AbstractKey
      */
     public function label(): string
     {
-        return __('Distance');
+        return $this->translator->trans('Distance');
     }
 
     /**

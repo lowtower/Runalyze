@@ -12,13 +12,15 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SportsPanelPresenter implements PanelInterface
 {
     public function __construct(
         private SportRepository $sportRepository,
         private ConfigurationManager $configurationManager,
-        private ClockInterface $clock
+        private ClockInterface $clock,
+        private TranslatorInterface $translator
     ) {}
 
     public function getKey(): string
@@ -28,12 +30,12 @@ final readonly class SportsPanelPresenter implements PanelInterface
 
     public function getName(): string
     {
-        return __('Sports');
+        return $this->translator->trans('Sports');
     }
 
     public function getDescription(): string
     {
-        return __('Summary of your activities for each sport.');
+        return $this->translator->trans('Summary of your activities for each sport.');
     }
 
     public function getTemplate(): string
@@ -56,7 +58,7 @@ final readonly class SportsPanelPresenter implements PanelInterface
      */
     public function present(Account $account, Plugin $installation): array
     {
-        $today = new LocalTime($this->clock->now()->getTimestamp());
+        $today = new LocalTime($this->clock->now()->getTimestamp(), $this->translator);
         $today->setTime(0, 0, 0);
 
         $weekStartDay = (int) $this->configurationManager->getList($account)->get('general.WEEK_START');

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row of the training view
@@ -35,11 +36,12 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
      */
     protected string $cssID = '';
 
-    public function __construct(?Context $Context = null)
-    {
-        $this->Context = $Context;
+    public function __construct(
+        ?Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        parent::__construct($Context, $translator);
 
-        $this->setContent();
         $this->setRightContent();
     }
 

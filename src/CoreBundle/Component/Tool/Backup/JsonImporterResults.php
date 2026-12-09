@@ -2,8 +2,14 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 class JsonImporterResults
 {
+    public function __construct(
+        private readonly TranslatorInterface $translator
+    ) {}
+
     /**
      * @var array<string, array{update: int, delete: int, insert: int}>
      */
@@ -103,26 +109,26 @@ class JsonImporterResults
     protected function tables(): array
     {
         return [
-            'runalyze_conf' => __('Configuration'),
-            'runalyze_dataset' => __('Dataset'),
-            'runalyze_plugin' => __('Plugin'),
-            'runalyze_plugin_conf' => __('Plugin configuration'),
-            'runalyze_sport' => __('Sports'),
-            'runalyze_type' => __('Activity types'),
-            'runalyze_user' => __('Body data'),
-            'runalyze_training' => __('Activities'),
-            'runalyze_trackdata' => __('Trackdata'),
-            'runalyze_swimdata' => __('Swimdata'),
-            'runalyze_route' => __('Routes'),
-            'runalyze_hrv' => __('HRV data'),
-            'runalyze_equipment' => __('Equipment'),
-            'runalyze_equipment_type' => __('Equipment types'),
-            'runalyze_equipment_sport' => __('Relation: equipment types to sports'),
-            'runalyze_equipment_to_sport' => __('Relation: equipment to sports'),
-            'runalyze_activity_equipment' => __('Relation: equipment to activities'),
-            'runalyze_tag' => __('Tags'),
-            'runalyze_activtiy_tag' => __('Relation: tag to activities'),
-            'runalyze_raceresult' => __('Race results'),
+            'runalyze_conf' => $this->translator->trans('Configuration'),
+            'runalyze_dataset' => $this->translator->trans('Dataset'),
+            'runalyze_plugin' => $this->translator->trans('Plugin'),
+            'runalyze_plugin_conf' => $this->translator->trans('Plugin configuration'),
+            'runalyze_sport' => $this->translator->trans('Sports'),
+            'runalyze_type' => $this->translator->trans('Activity types'),
+            'runalyze_user' => $this->translator->trans('Body data'),
+            'runalyze_training' => $this->translator->trans('Activities'),
+            'runalyze_trackdata' => $this->translator->trans('Trackdata'),
+            'runalyze_swimdata' => $this->translator->trans('Swimdata'),
+            'runalyze_route' => $this->translator->trans('Routes'),
+            'runalyze_hrv' => $this->translator->trans('HRV data'),
+            'runalyze_equipment' => $this->translator->trans('Equipment'),
+            'runalyze_equipment_type' => $this->translator->trans('Equipment types'),
+            'runalyze_equipment_sport' => $this->translator->trans('Relation: equipment types to sports'),
+            'runalyze_equipment_to_sport' => $this->translator->trans('Relation: equipment to sports'),
+            'runalyze_activity_equipment' => $this->translator->trans('Relation: equipment to activities'),
+            'runalyze_tag' => $this->translator->trans('Tags'),
+            'runalyze_activtiy_tag' => $this->translator->trans('Relation: tag to activities'),
+            'runalyze_raceresult' => $this->translator->trans('Race results'),
         ];
     }
 }

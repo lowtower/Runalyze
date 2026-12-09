@@ -56,7 +56,7 @@ final class PaceChartFactoryTest extends TestCase
         ]);
         $trackdata->setTheoreticalPace([0, 300, 600]);
 
-        $chart = new PaceChartFactory()->create(
+        $chart = new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             $this->context($trackdata, $unit),
             new DistanceUnitSystem(),
             false,
@@ -68,7 +68,7 @@ final class PaceChartFactoryTest extends TestCase
         $this->assertSame('pace_42', $chart->templateData()['css_id']);
         $this->assertSame([[10000, $first], [20000, $second]], $spec['series'][0]['data']);
         $this->assertSame(['Pace', 'Moving average'], array_column($spec['series'], 'name'));
-        $this->assertSame(__('at'), $spec['xAxis']['tooltipLabel']);
+        $this->assertSame('at', $spec['xAxis']['tooltipLabel']);
         $this->assertFalse($spec['series'][1]['visible']);
         $this->assertTrue($spec['selection']);
         $this->assertSame([0, 300, 600], $trackdata->pace());
@@ -112,7 +112,7 @@ final class PaceChartFactoryTest extends TestCase
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
         $context = $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, $route, SportProfile::RUNNING);
-        $factory = new PaceChartFactory();
+        $factory = new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
         $spec = $this->specification($factory->create(
             $context,
             new DistanceUnitSystem(),
@@ -154,7 +154,7 @@ final class PaceChartFactoryTest extends TestCase
             $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, $route, SportProfile::CYCLING),
             $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, null, SportProfile::RUNNING),
         ] as $context) {
-            $definition = new PaceChartFactory()->pace($context, false, PaceAxisType::LINEAR, false);
+            $definition = new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->pace($context, false, PaceAxisType::LINEAR, false);
 
             $this->assertNotNull($definition);
             $this->assertSame(['Pace'], array_column($definition['series'], 'name'));
@@ -163,7 +163,7 @@ final class PaceChartFactoryTest extends TestCase
 
     public function testMissingPaceDoesNotProduceAChart(): void
     {
-        $chart = new PaceChartFactory()->create(
+        $chart = new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             $this->context(new Trackdata(), PaceEnum::SECONDS_PER_KILOMETER),
             new DistanceUnitSystem(),
             false,
@@ -188,7 +188,7 @@ final class PaceChartFactoryTest extends TestCase
         $distanceUnit = new DistanceUnitSystem();
         $distanceUnit->set(DistanceUnitSystem::IMPERIAL);
 
-        $spec = $this->specification(new PaceChartFactory()->create(
+        $spec = $this->specification(new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER),
             $distanceUnit,
             false,
@@ -196,7 +196,7 @@ final class PaceChartFactoryTest extends TestCase
             false
         ));
 
-        $this->assertSame(__('at'), $spec['xAxis']['tooltipLabel']);
+        $this->assertSame('at', $spec['xAxis']['tooltipLabel']);
         $this->assertSame('mi', $spec['xAxis']['formatter']['unit']);
     }
 

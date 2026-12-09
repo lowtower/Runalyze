@@ -12,6 +12,8 @@ namespace Runalyze\Parameter\Application;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Elevation;
 use Runalyze\Activity\StrideLength;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * System for distance units (metric / imperial)
@@ -75,16 +77,21 @@ class DistanceUnitSystem extends \Runalyze\Parameter\Select
      */
     public const string FEET = 'ft';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      * @param string $default from class enum
      */
-    public function __construct(string $default = self::METRIC)
-    {
+    public function __construct(
+        string $default = self::METRIC,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($default, [
             'options' => [
-                self::METRIC => __('Metric units'),
-                self::IMPERIAL => __('Imperial units'),
+                self::METRIC => $this->translator->trans('Metric units'),
+                self::IMPERIAL => $this->translator->trans('Imperial units'),
             ],
         ]);
     }
@@ -119,16 +126,16 @@ class DistanceUnitSystem extends \Runalyze\Parameter\Select
 
     public function distanceUnit(): string
     {
-        return new Distance(0, $this)->unit();
+        return new Distance(0, $this, $this->translator)->unit();
     }
 
     public function elevationUnit(): string
     {
-        return new Elevation(0, $this)->unit();
+        return new Elevation(0, $this, $this->translator)->unit();
     }
 
     public function strideLengthUnit(): string
     {
-        return new StrideLength(0, $this)->unit();
+        return new StrideLength(0, $this, $this->translator)->unit();
     }
 }

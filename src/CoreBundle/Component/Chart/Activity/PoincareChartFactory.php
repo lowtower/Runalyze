@@ -7,9 +7,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Calculation\HRV\PoincareCollector;
 use Runalyze\Model\HRV\Entity;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PoincareChartFactory
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     public function create(?int $activityId, Entity $hrv): ActivityChart
     {
         $key = 'hrvpoincare';
@@ -24,7 +29,7 @@ final readonly class PoincareChartFactory
         }
 
         return new ActivityChart($key, $id, new ChartDefinition($id, 600, 190, [
-            'name' => __('R-R interval') . ' n',
+            'name' => $this->translator->trans('R-R interval') . ' n',
             'formatter' => [
                 'unit' => 'ms',
             ],
@@ -33,7 +38,7 @@ final readonly class PoincareChartFactory
                 'unit' => 'ms',
             ],
         ]], [[
-            'name' => __('R-R interval') . ' n+1',
+            'name' => $this->translator->trans('R-R interval') . ' n+1',
             'type' => 'scatter',
             'color' => '#000000',
             'symbolSize' => 3,

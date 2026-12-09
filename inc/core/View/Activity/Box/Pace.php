@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for pace
@@ -19,14 +21,19 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
  */
 class Pace extends AbstractBox
 {
-    public function __construct(\Runalyze\View\Activity\Context $Context)
-    {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $formatter = new PaceFormatter($Context->sport()->getSpeedUnit());
 
         parent::__construct(
             $formatter->value($Context->dataview()->paceInSecondsPerKilometer()),
             $formatter->appendix(),
-            __('avg.') . ' ' . ($formatter->isTimeFormat() ? __('Pace') : __('Speed'))
+            $this->translator->trans('avg.') . ' ' . ($formatter->isTimeFormat() ? $this->translator->trans('Pace') : $this->translator->trans('Speed'))
         );
     }
 }

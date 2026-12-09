@@ -88,7 +88,7 @@ class ActivityForm extends AbstractCategory
 
     protected function getDatabaseOrderFor(string $key): DatabaseOrder
     {
-        $order = new DatabaseOrder();
+        $order = new DatabaseOrder($this->translator);
         $order->set($this->Variables[$key]);
 
         return $order;

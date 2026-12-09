@@ -16,7 +16,7 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Laps = new Laps();
+        $this->Laps = new Laps(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function createSingleSplit(): Splits\Entity

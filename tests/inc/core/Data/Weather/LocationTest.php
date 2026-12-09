@@ -55,4 +55,35 @@ final class LocationTest extends \PHPUnit\Framework\TestCase
         $this->object->setDateTime(new \DateTime()->setTimestamp(time() - 7100));
         $this->assertFalse($this->object->isOlderThan(7200));
     }
+
+    public function testName(): void
+    {
+        $this->assertSame('', $this->object->name());
+
+        $this->object->setLocationName('Kaiserslautern, de');
+
+        $this->assertSame('Kaiserslautern, de', $this->object->name());
+    }
+
+    public function testDateTime(): void
+    {
+        $dateTime = new \DateTime('2015-01-01 06:00:00');
+        $this->object->setDateTime($dateTime);
+
+        $this->assertSame($dateTime, $this->object->dateTime());
+        $this->assertSame($dateTime->getTimestamp(), $this->object->timestamp());
+    }
+
+    public function testGeohashWithoutPosition(): void
+    {
+        $this->assertNull($this->object->geohash());
+    }
+
+    public function testGeohash(): void
+    {
+        $this->object->setGeohash('u0v9zkvmyk2e');
+
+        $this->assertTrue($this->object->hasPosition());
+        $this->assertSame('u0v9zkvmyk2e', $this->object->geohash());
+    }
 }

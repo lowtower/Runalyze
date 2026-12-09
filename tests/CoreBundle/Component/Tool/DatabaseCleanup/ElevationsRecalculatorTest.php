@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\ElevationsRecalculator;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
 final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
@@ -41,7 +42,7 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
         $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 3,   0,   0,  0, "", "150|200|100")');
         $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 4, 100,   0,  0, "", "")');
 
-        $Job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_');
+        $Job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_', new FakeTranslator());
         $Job->run();
 
         $Fetch = $this->PDO->prepare('SELECT `elevation`, `elevation_up`, `elevation_down` FROM `runalyze_route` WHERE `id`=:id');
@@ -81,7 +82,7 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
         $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|200|150", "")');
         $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(2, 2, 0, 0, 0, "100|300|150", "")');
 
-        $job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_');
+        $job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_', new FakeTranslator());
         $job->run();
 
         $this->assertSame(1, $job->numberOfRoutes());
@@ -96,7 +97,7 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
     {
         $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|300|150", "100|200|150")');
 
-        $job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_');
+        $job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_', new FakeTranslator());
         $job->run();
 
         $this->assertSame([

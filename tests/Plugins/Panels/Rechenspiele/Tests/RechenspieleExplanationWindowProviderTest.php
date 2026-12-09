@@ -16,6 +16,7 @@ use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleExplanationWindowProvider;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleTrimpDataProvider;
 use Runalyze\Sports\Running\MarathonShape;
 use Runalyze\Sports\Running\Prognosis\VO2max as Vo2maxPrognosis;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Clock\ClockInterface;
 
 #[Group('plugin')]
@@ -136,7 +137,7 @@ final class RechenspieleExplanationWindowProviderTest extends TestCase
     public function testBasicEnduranceOverviewComputesTargetsAndLongJogPoints(): void
     {
         $account = $this->account();
-        $configurationList = new RunalyzeConfigurationList([
+        $configurationList = new RunalyzeConfigurationList(new FakeTranslator(), [
             'data.VO2MAX_FORM' => '48.25',
             'data.START_TIME' => (string) new DateTimeImmutable('2026-01-01 00:00:00 UTC')->getTimestamp(),
             'general.RUNNINGSPORT' => '7',
@@ -247,7 +248,7 @@ final class RechenspieleExplanationWindowProviderTest extends TestCase
         return new RechenspieleExplanationWindowProvider(
             new RechenspieleTrimpDataProvider($repository ?? $this->createStub(TrainingRepository::class), $this->clock()),
             $repository ?? $this->createStub(TrainingRepository::class),
-            $this->configurationManager(new RunalyzeConfigurationList($options)),
+            $this->configurationManager(new RunalyzeConfigurationList(new FakeTranslator(), $options)),
             $this->clock()
         );
     }

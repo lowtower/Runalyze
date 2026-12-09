@@ -8,6 +8,8 @@
 namespace Runalyze\Util;
 
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class for standard operations for timestamps
@@ -50,11 +52,13 @@ class Time
     /**
      * Get the timestamp of the start of the week
      */
-    public static function weekstart(int $time): int
+    public static function weekstart(int $time, ?TranslatorInterface $translator = null): int
     {
+        $translator ??= TranslatorRegistry::translator();
+
         $w = date('w', $time);
 
-        if (Configuration::General()->weekStart()->isMonday()) {
+        if (Configuration::General($translator)->weekStart()->isMonday()) {
             if ($w == 0) {
                 $w = 6;
             } else {
@@ -68,9 +72,11 @@ class Time
     /**
      * Get the timestamp of the end of the week
      */
-    public static function weekend(int $time): int
+    public static function weekend(int $time, ?TranslatorInterface $translator = null): int
     {
-        $start = self::weekstart($time);
+        $translator ??= TranslatorRegistry::translator();
+
+        $start = self::weekstart($time, $translator);
 
         return mktime(23, 59, 50, (int) date('m', $start), (int) date('d', $start) + 6, (int) date('Y', $start));
     }
@@ -81,16 +87,16 @@ class Time
      * @param bool $short   short version, default: false
      * @codeCoverageIgnore
      */
-    public static function weekday(string $w, bool $short = false): string
+    public static function weekday(TranslatorInterface $translator, string $w, bool $short = false): string
     {
         return match ((int) $w % 7) {
-            0 => $short ? __('Sun') : __('Sunday'),
-            1 => $short ? __('Mon') : __('Monday'),
-            2 => $short ? __('Tue') : __('Tuesday'),
-            3 => $short ? __('Wed') : __('Wednesday'),
-            4 => $short ? __('Thu') : __('Thursday'),
-            5 => $short ? __('Fri') : __('Friday'),
-            default => $short ? __('Sat') : __('Saturday'),
+            0 => $short ? $translator->trans('Sun') : $translator->trans('Sunday'),
+            1 => $short ? $translator->trans('Mon') : $translator->trans('Monday'),
+            2 => $short ? $translator->trans('Tue') : $translator->trans('Tuesday'),
+            3 => $short ? $translator->trans('Wed') : $translator->trans('Wednesday'),
+            4 => $short ? $translator->trans('Thu') : $translator->trans('Thursday'),
+            5 => $short ? $translator->trans('Fri') : $translator->trans('Friday'),
+            default => $short ? $translator->trans('Sat') : $translator->trans('Saturday'),
         };
     }
 
@@ -100,21 +106,21 @@ class Time
      * @param bool $short   short version, default: false
      * @codeCoverageIgnore
      */
-    public static function month(string $m, bool $short = false): string
+    public static function month(TranslatorInterface $translator, string $m, bool $short = false): string
     {
         return match ((int) $m % 12) {
-            1 => $short ? __('Jan') : __('January'),
-            2 => $short ? __('Feb') : __('February'),
-            3 => $short ? __('Mar') : __('March'),
-            4 => $short ? __('Apr') : __('April'),
-            5 => $short ? __('May') : __('May'),
-            6 => $short ? __('Jun') : __('June'),
-            7 => $short ? __('Jul') : __('July'),
-            8 => $short ? __('Aug') : __('August'),
-            9 => $short ? __('Sep') : __('September'),
-            10 => $short ? __('Oct') : __('October'),
-            11 => $short ? __('Nov') : __('November'),
-            default => $short ? __('Dec') : __('December'),
+            1 => $short ? $translator->trans('Jan') : $translator->trans('January'),
+            2 => $short ? $translator->trans('Feb') : $translator->trans('February'),
+            3 => $short ? $translator->trans('Mar') : $translator->trans('March'),
+            4 => $short ? $translator->trans('Apr') : $translator->trans('April'),
+            5 => $short ? $translator->trans('May') : $translator->trans('May'),
+            6 => $short ? $translator->trans('Jun') : $translator->trans('June'),
+            7 => $short ? $translator->trans('Jul') : $translator->trans('July'),
+            8 => $short ? $translator->trans('Aug') : $translator->trans('August'),
+            9 => $short ? $translator->trans('Sep') : $translator->trans('September'),
+            10 => $short ? $translator->trans('Oct') : $translator->trans('October'),
+            11 => $short ? $translator->trans('Nov') : $translator->trans('November'),
+            default => $short ? $translator->trans('Dec') : $translator->trans('December'),
         };
     }
 }

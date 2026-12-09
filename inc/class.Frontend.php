@@ -8,21 +8,17 @@
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Configuration;
 use Runalyze\Timezone;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Frontend class for setting up everything
  *
  * The frontend initializes everything for Runalyze.
  * It sets the autoloader, constants and mysql-connection.
- *
- * Standard initialization of Runalyze:
- * <code>
- *  require 'inc/class.Frontend.php';
- *  $Frontend = new Frontend();
- * </code>
  *
  * @author Hannes Christiansen
  * @package Runalyze\Frontend
@@ -40,10 +36,13 @@ class Frontend
      * @throws \RuntimeException if the legacy cache directory cannot be initialized
      */
     public function __construct(
-        protected ?TokenStorageInterface $symfonyToken = null,
-        protected ?ParameterBagInterface $parameterBag = null,
+        protected ?TokenStorageInterface $symfonyToken,
+        protected ParameterBagInterface $parameterBag,
+        private readonly TranslatorInterface $translator,
         protected bool $isSharedPage = false
     ) {
+        TranslatorRegistry::set($this->translator);
+
         $this->initSystem();
         $this->defineConsts();
     }
@@ -139,9 +138,9 @@ class Frontend
     {
         require_once FRONTEND_PATH . 'system/define.consts.php';
 
-        Configuration::loadAll(readOnly: $this->isSharedPage);
+        Configuration::loadAll($this->translator, readOnly: $this->isSharedPage);
 
-        \Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector::setGlobalFactor(Configuration::Data()->vo2maxCorrectionFactor());
+        \Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector::setGlobalFactor(Configuration::Data($this->translator)->vo2maxCorrectionFactor());
 
         require_once FRONTEND_PATH . 'class.Helper.php';
     }

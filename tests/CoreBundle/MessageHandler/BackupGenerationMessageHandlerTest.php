@@ -4,24 +4,31 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\MessageHandler;
 
+use Doctrine\DBAL\Connection;
+use LogicException;
+use PDO;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
-use PHPUnit\Framework\TestCase;
+use ReflectionObject;
+use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Runalyze\Translation\TranslatorRegistry;
+use stdClass;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
-final class BackupGenerationMessageHandlerTest extends TestCase
+final class BackupGenerationMessageHandlerTest extends KernelTestCase
 {
-    // Stubs by default. The one test that needs expects() builds its own
-    // mocks and passes them to createHandler().
     private AccountRepository&Stub $accountRepositoryMock;
 
     private NotificationRepository&Stub $notificationRepositoryMock;
 
-    private ParameterBagInterface&Stub $parameterBagMock;
+    private Connection&Stub $connectionMock;
 
     private AccountMailer&Stub $accountMailerMock;
 
@@ -29,21 +36,23 @@ final class BackupGenerationMessageHandlerTest extends TestCase
     {
         $this->accountRepositoryMock = $this->createStub(AccountRepository::class);
         $this->notificationRepositoryMock = $this->createStub(NotificationRepository::class);
-        $this->parameterBagMock = $this->createStub(ParameterBagInterface::class);
+        $this->connectionMock = $this->createStub(Connection::class);
         $this->accountMailerMock = $this->createStub(AccountMailer::class);
     }
 
     private function createHandler(
         ?AccountRepository $accountRepository = null,
         ?NotificationRepository $notificationRepository = null,
-        ?AccountMailer $accountMailer = null
+        ?AccountMailer $accountMailer = null,
+        ?Connection $connection = null,
+        ?string $dataDirectory = null
     ): BackupGenerationMessageHandler {
         return new BackupGenerationMessageHandler(
             $accountRepository ?? $this->accountRepositoryMock,
             $notificationRepository ?? $this->notificationRepositoryMock,
-            $this->parameterBagMock,
+            $connection ?? $this->connectionMock,
             $accountMailer ?? $this->accountMailerMock,
-            sys_get_temp_dir(),
+            $dataDirectory ?? sys_get_temp_dir(),
             'runalyze_',
             '3.x-test'
         );
@@ -66,12 +75,124 @@ final class BackupGenerationMessageHandlerTest extends TestCase
         $accountMailer->expects($this->never())
             ->method('sendBackupGeneratedTo');
 
-        $handler = $this->createHandler($accountRepository, $notificationRepository, $accountMailer);
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->never())->method('getNativeConnection');
+
+        $handler = $this->createHandler($accountRepository, $notificationRepository, $accountMailer, $connection);
         $message = new BackupGenerationMessage(42, 'json');
 
-        // No exception and no interaction with the heavy backup
-        // collaborators should occur here.
         $handler($message);
+    }
+
+    public function testInvokeRejectsNonPdoConnection(): void
+    {
+        $this->accountRepositoryMock->method('find')->willReturn(new Account());
+        $this->connectionMock->method('getNativeConnection')->willReturn(new stdClass());
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('Backup generation requires a PDO database connection.');
+
+        ($this->createHandler())(new BackupGenerationMessage(42, 'json'));
+    }
+
+    #[Group('requiresKernel')]
+    #[Group('requiresDoctrine')]
+    #[Group('dependsOnOldDatabase')]
+    public function testRepeatedExportsUseDoctrineConnectionWithoutLegacyTranslator(): void
+    {
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+        $this->assertInstanceOf(PDO::class, $connection->getNativeConnection());
+
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
+        $backupDirectory = $directory . '/backup-tool/backup';
+
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+
+        $firstMarker = 'backup-first-' . bin2hex(random_bytes(8));
+        $secondMarker = 'backup-second-' . bin2hex(random_bytes(8));
+
+        $connection->beginTransaction();
+
+        try {
+            $filesystem->mkdir($backupDirectory);
+            $connection->insert('runalyze_conf', [
+                'accountid' => 1,
+                'category' => 'test',
+                '`key`' => 'BACKUP_SCOPE_A',
+                '`value`' => $firstMarker,
+            ]);
+            $connection->insert('runalyze_conf', [
+                'accountid' => 0,
+                'category' => 'test',
+                '`key`' => 'BACKUP_SCOPE_B',
+                '`value`' => $secondMarker,
+            ]);
+
+            $this->accountRepositoryMock->method('find')->willReturn(new Account(), new Account());
+
+            $notificationRepository = $this->createMock(NotificationRepository::class);
+            $notificationRepository->expects($this->exactly(2))->method('save');
+
+            $accountMailer = $this->createMock(AccountMailer::class);
+            $accountMailer->expects($this->exactly(2))->method('sendBackupGeneratedTo');
+
+            $handler = $this->createHandler(
+                notificationRepository: $notificationRepository,
+                accountMailer: $accountMailer,
+                connection: $connection,
+                dataDirectory: $directory
+            );
+
+            $property->setValue(null, null);
+
+            $handler(new BackupGenerationMessage(1, 'json'));
+            $this->assertFalse(TranslatorRegistry::has());
+
+            $handler(new BackupGenerationMessage(0, 'sql'));
+            $this->assertFalse(TranslatorRegistry::has());
+
+            $json = $this->readBackup($backupDirectory . '/1-runalyze-backup-*.json.gz');
+            $sql = $this->readBackup($backupDirectory . '/0-runalyze-backup-*.sql.gz');
+
+            $this->assertStringContainsString('"value":"' . $firstMarker . '"', $json);
+            $this->assertStringNotContainsString($secondMarker, $json);
+            $this->assertStringContainsString($secondMarker, $sql);
+            $this->assertStringNotContainsString($firstMarker, $sql);
+
+            $rows = array_values(array_filter(explode("\n", $json), static fn (string $line): bool => str_contains($line, $firstMarker)));
+            $this->assertCount(1, $rows);
+            $decoded = json_decode($rows[0], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertIsArray($decoded);
+            $row = reset($decoded);
+            $this->assertIsArray($row);
+            $this->assertArrayNotHasKey(0, $row);
+            $this->assertArrayNotHasKey('accountid', $row);
+        } finally {
+            $property->setValue(null, $originalTranslator);
+            try {
+                $connection->rollBack();
+            } finally {
+                $filesystem->remove($directory);
+            }
+        }
+    }
+
+    private function readBackup(string $pattern): string
+    {
+        $files = glob($pattern);
+        $this->assertIsArray($files);
+        $this->assertCount(1, $files);
+
+        $compressed = file_get_contents($files[0]);
+        $this->assertIsString($compressed);
+
+        $contents = gzdecode($compressed);
+        $this->assertIsString($contents);
+
+        return $contents;
     }
 
     public function testGetPathToBackupFilesAppendsExpectedSubdirectory(): void
@@ -79,7 +200,7 @@ final class BackupGenerationMessageHandlerTest extends TestCase
         $dataDirectory = sys_get_temp_dir();
         $handler = $this->createHandler();
 
-        $reflection = new \ReflectionObject($handler);
+        $reflection = new ReflectionObject($handler);
         $method = $reflection->getMethod('getPathToBackupFiles');
 
         $result = $method->invoke($handler);

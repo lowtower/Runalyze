@@ -117,7 +117,7 @@ final class DashboardStatisticsProviderTest extends TestCase
 
         $this->assertSame([
             [
-                'label' => __('Miscellaneous'),
+                'label' => 'Miscellaneous',
                 'href' => '#',
                 'active' => false,
                 'children' => [
@@ -167,15 +167,12 @@ final class DashboardStatisticsProviderTest extends TestCase
         $statistic->method('getName')->willReturn('Test statistics');
         $statistics = new StatisticsRegistry([$statistic]);
 
-        return new DashboardStatisticsProvider(
-            new PluginSettingsProvider(
-                new PluginInstallationManager($doctrine, $tokenStorage, $panels, $statistics),
-                new PluginDiscovery($panels, $statistics),
-                $panels,
-                $statistics
-            ),
+        return new DashboardStatisticsProvider(new PluginSettingsProvider(
+            new PluginInstallationManager($doctrine, $tokenStorage, $panels, $statistics),
+            new PluginDiscovery($panels, $statistics),
+            $panels,
             $statistics
-        );
+        ), $statistics, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     /**

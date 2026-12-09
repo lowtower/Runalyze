@@ -2,7 +2,9 @@
 
 namespace Runalyze\Calculation\Performance;
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Query for performance model
@@ -29,12 +31,18 @@ class ModelQuery
      */
     protected $Data = [];
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param int|null $from [optional] timestamp
      * @param int|null $to [optional] timestamp
      */
-    public function __construct($from = null, $to = null)
-    {
+    public function __construct(
+        $from = null,
+        $to = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->setRange($from, $to);
     }
 
@@ -72,7 +80,7 @@ class ModelQuery
         $Statement = $DB->query($this->query());
         while ($row = $Statement->fetch()) {
             // Don't rely on MySQLs timezone => calculate diff based on timestamp
-            $index = (int) $Today->diff(new LocalTime($row['time']))->format('%r%a');
+            $index = (int) $Today->diff(new LocalTime($row['time'], $this->translator))->format('%r%a');
             $this->Data[$index] = $row['trimp'];
         }
     }

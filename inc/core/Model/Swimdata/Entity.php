@@ -10,6 +10,8 @@ namespace Runalyze\Model\Swimdata;
 use Runalyze\Model;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Swimdata entity
@@ -49,11 +51,16 @@ class Entity extends Model\Entity implements Model\Loopable
      */
     public const string SWOLFCYCLES = 'swolfcycles';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct(array $data = [])
-    {
+    public function __construct(
+        array $data = [],
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($data);
         $this->checkArraySizes();
     }
@@ -204,8 +211,8 @@ class Entity extends Model\Entity implements Model\Loopable
     public function fillSwolfArray(Trackdata\Entity $trackdata): void
     {
         if ($this->stroke() && $trackdata->has(Trackdata\Entity::TIME) && $this->num() === $trackdata->num()) {
-            $TrackLoop = new Trackdata\Loop($trackdata);
-            $Loop = new Loop($this);
+            $TrackLoop = new Trackdata\Loop($trackdata, $this->translator);
+            $Loop = new Loop($this, $this->translator);
 
             $max = $Loop->num();
             $swolf = [];

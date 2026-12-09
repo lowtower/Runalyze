@@ -46,7 +46,7 @@ class OpenTab extends AbstractKey
      */
     public function label(): string
     {
-        return __('Open new tab');
+        return $this->translator->trans('Open new tab');
     }
 
     /**
@@ -70,7 +70,7 @@ class OpenTab extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Open the activity in a new browser tab/window'
         );
     }

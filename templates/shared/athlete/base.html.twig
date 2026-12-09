@@ -43,7 +43,8 @@
                                     <td class="b">{% trans %}Total duration{% endtrans %}:</td>
                                     <td>{{ accountStatistics.totalDuration|duration }}</td>
                                     <td class="b">{% trans %}First activity{% endtrans %}:</td>
-                                    <td>{{ config_object.get('data.START_TIME')|date('d.m.Y') }}</td>
+                                    {% set start_time = config_object.getData().getStartTime() %}
+                                    <td>{{ start_time != 0 ? start_time|date('d.m.Y') : '—' }}</td>
                                 </tr>
                                 </tbody>
                             </table>

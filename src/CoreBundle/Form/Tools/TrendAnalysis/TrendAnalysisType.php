@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use RuntimeException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
@@ -19,6 +20,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<TrendAnalysisData>
@@ -29,16 +31,20 @@ class TrendAnalysisType extends AbstractType
         protected SportRepository $SportRepository,
         protected TypeRepository $TypeRepository,
         protected TokenStorageInterface $TokenStorageInterface,
-        protected ConfigurationManager $ConfigurationManager
+        protected ConfigurationManager $ConfigurationManager,
+        private readonly TranslatorInterface $translator
     ) {}
 
+    /**
+     * @throws RuntimeException if no account is associated with the current security token
+     */
     protected function getAccount(): Account
     {
         $account = $this->TokenStorageInterface->getToken() instanceof TokenInterface ? $this->TokenStorageInterface->getToken()
             ->getUser() : null;
 
         if (! ($account instanceof Account)) {
-            throw new \RuntimeException('Trend analysis type must have a valid account token.');
+            throw new RuntimeException('Trend analysis type must have a valid account token.');
         }
 
         return $account;
@@ -82,7 +88,7 @@ class TrendAnalysisType extends AbstractType
                 },
                 'choice_translation_domain' => false,
                 'attr' => [
-                    'data-placeholder' => __('Choose sport(s)'),
+                    'data-placeholder' => $this->translator->trans('Choose sport(s)'),
                     'class' => 'chosen-select full-size',
                 ],
                 'choice_attr' => function ($sport, $key, $index): array {
@@ -102,7 +108,7 @@ class TrendAnalysisType extends AbstractType
                 },
                 'choice_translation_domain' => false,
                 'attr' => [
-                    'data-placeholder' => __('Choose activity type(s)'),
+                    'data-placeholder' => $this->translator->trans('Choose activity type(s)'),
                     'class' => 'chosen-select full-size',
                 ],
                 'choice_attr' => function ($type, $key, $index): array {

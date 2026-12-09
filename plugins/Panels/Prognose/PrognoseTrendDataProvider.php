@@ -8,13 +8,15 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Calculation\BasicEndurance;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseTrendDataProvider
 {
     public function __construct(
         private TrainingRepository $trainingRepository,
         private ConfigurationManager $configurationManager,
-        private PrognoseTrendSeriesCalculator $calculator
+        private PrognoseTrendSeriesCalculator $calculator,
+        private TranslatorInterface $translator
     ) {}
 
     /**
@@ -42,7 +44,7 @@ final readonly class PrognoseTrendDataProvider
         }
 
         $settings = $configuration->getBasicEndurance();
-        $endurance = new BasicEndurance();
+        $endurance = new BasicEndurance($this->translator);
         $endurance->setMinimalDistanceForLongjogs((float) $settings->getMinimalDistanceForLongJog());
         $endurance->setDaysToRecognizeForWeekKilometer($settings->getDaysToConsiderForWeeklyMileage());
         $endurance->setMinimalDaysToRecognizeForWeekKilometer((int) $configuration->get('basic-endurance.BE_DAYS_FOR_WEEK_KM_MIN'));

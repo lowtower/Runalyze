@@ -11,6 +11,8 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
@@ -33,16 +35,20 @@ class DatabaseOrder extends \Runalyze\Parameter\Select
      */
     public const string ALPHA = 'alpha';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct()
-    {
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(self::ASC, [
             'options' => [
-                self::ASC => __('id (oldest first)'),
-                self::DESC => __('id (latest first)'),
-                self::ALPHA => __('alphabetical'),
+                self::ASC => $this->translator->trans('id (oldest first)'),
+                self::DESC => $this->translator->trans('id (latest first)'),
+                self::ALPHA => $this->translator->trans('alphabetical'),
             ],
         ]);
     }

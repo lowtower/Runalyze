@@ -10,12 +10,18 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SensorChartFactory
 {
+    private TrackChartData $trackData;
+
     public function __construct(
-        private TrackChartData $trackData = new TrackChartData()
-    ) {}
+        private TranslatorInterface $translator,
+        ?TrackChartData $trackData = null
+    ) {
+        $this->trackData = $trackData ?? new TrackChartData($translator);
+    }
 
     /**
      * @throws InvalidArgumentException
@@ -24,7 +30,7 @@ final readonly class SensorChartFactory
     {
         [$label, $left, $right, $leftColor, $rightColor, $unit, $decimals, $interval] = match ($key) {
             'impact_gs' => [
-                __('Impact Gs'),
+                $this->translator->trans('Impact Gs'),
                 Trackdata::IMPACT_GS_LEFT,
                 Trackdata::IMPACT_GS_RIGHT,
                 'rgb(98,182,0)',
@@ -34,7 +40,7 @@ final readonly class SensorChartFactory
                 0.2,
             ],
             'braking_gs' => [
-                __('Braking Gs'),
+                $this->translator->trans('Braking Gs'),
                 Trackdata::BRAKING_GS_LEFT,
                 Trackdata::BRAKING_GS_RIGHT,
                 'rgb(241,64,41)',
@@ -44,7 +50,7 @@ final readonly class SensorChartFactory
                 0.2,
             ],
             'footstrike_type' => [
-                __('Footstrike'),
+                $this->translator->trans('Footstrike'),
                 Trackdata::FOOTSTRIKE_TYPE_LEFT,
                 Trackdata::FOOTSTRIKE_TYPE_RIGHT,
                 'rgb(124,181,236)',
@@ -54,7 +60,7 @@ final readonly class SensorChartFactory
                 1,
             ],
             'pronation_excursion' => [
-                __('Pronation excursion'),
+                $this->translator->trans('Pronation excursion'),
                 Trackdata::PRONATION_EXCURSION_LEFT,
                 Trackdata::PRONATION_EXCURSION_RIGHT,
                 'rgb(234,46,195)',
@@ -100,13 +106,13 @@ final readonly class SensorChartFactory
             'channels' => [
                 [
                     'key' => $left,
-                    'name' => $label . ' (' . __('left') . ')',
+                    'name' => $label . ' (' . $this->translator->trans('left') . ')',
                     'color' => $leftColor,
                     'filterZero' => true,
                 ],
                 [
                     'key' => $right,
-                    'name' => $label . ' (' . __('right') . ')',
+                    'name' => $label . ' (' . $this->translator->trans('right') . ')',
                     'color' => $rightColor,
                     'filterZero' => true,
                 ],
@@ -157,7 +163,7 @@ final readonly class SensorChartFactory
             ],
             'channels' => [[
                 'key' => Trackdata::PERFORMANCE_CONDITION,
-                'name' => __('Leistungszustand'),
+                'name' => $this->translator->trans('Leistungszustand'),
                 'color' => 'rgb(100,0,200)',
                 'average' => true,
             ]],
@@ -178,13 +184,13 @@ final readonly class SensorChartFactory
                 'channels' => [
                     [
                         'key' => Trackdata::SMO2_0,
-                        'name' => __('SmO2'),
+                        'name' => $this->translator->trans('SmO2'),
                         'color' => 'rgb(0,204,0)',
                         'average' => true,
                     ],
                     [
                         'key' => Trackdata::SMO2_1,
-                        'name' => __('SmO2') . ' (2)',
+                        'name' => $this->translator->trans('SmO2') . ' (2)',
                         'color' => 'rgb(0,204,0)',
                     ],
                 ],
@@ -200,7 +206,7 @@ final readonly class SensorChartFactory
                 'channels' => [
                     [
                         'key' => Trackdata::THB_0,
-                        'name' => __('THb'),
+                        'name' => $this->translator->trans('THb'),
                         'color' => '#ffa500',
                         'factor' => 0.01,
                         'filterZero' => true,
@@ -208,7 +214,7 @@ final readonly class SensorChartFactory
                     ],
                     [
                         'key' => Trackdata::THB_1,
-                        'name' => __('THb') . ' (2)',
+                        'name' => $this->translator->trans('THb') . ' (2)',
                         'color' => '#ffa500',
                         'factor' => 0.01,
                         'filterZero' => true,
@@ -241,7 +247,7 @@ final readonly class SensorChartFactory
                     continue;
                 }
 
-                $collector = new DataCollector($trackdata, $channel['key']);
+                $collector = new DataCollector($trackdata, $channel['key'], $this->translator);
                 $points = $this->trackData->points($collector);
                 $factor = $channel['factor'] ?? 1.0;
                 $filterZero = $channel['filterZero'] ?? false;
@@ -285,7 +291,7 @@ final readonly class SensorChartFactory
                     $annotations[] = [
                         'x' => $data[0][0],
                         'y' => $average,
-                        'text' => trim(__('avg:') . ' ' . $average . ' ' . $unit),
+                        'text' => trim($this->translator->trans('avg:') . ' ' . $average . ' ' . $unit),
                     ];
                 }
 

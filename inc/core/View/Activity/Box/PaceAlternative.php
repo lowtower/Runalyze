@@ -11,6 +11,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for pace alternative (instead of speed, if pace is already in a decimal unit)
@@ -20,9 +22,14 @@ use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
  */
 class PaceAlternative extends AbstractBox
 {
-    public function __construct(\Runalyze\View\Activity\Context $Context)
-    {
-        $unit = Configuration::General()->distanceUnitSystem()->isImperial()
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        \Runalyze\View\Activity\Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $unit = Configuration::General($this->translator)->distanceUnitSystem()->isImperial()
             ? new SecondsPerMile()
             : new SecondsPerKilometer();
         $formatter = new PaceFormatter($unit);
@@ -30,7 +37,7 @@ class PaceAlternative extends AbstractBox
         parent::__construct(
             $formatter->value($Context->dataview()->paceInSecondsPerKilometer()),
             $formatter->appendix(),
-            __('avg.') . ' ' . __('Pace')
+            $this->translator->trans('avg.') . ' ' . $this->translator->trans('Pace')
         );
     }
 }

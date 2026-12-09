@@ -15,7 +15,7 @@ final class ActivityFormTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new ActivityForm();
+        $this->object = new ActivityForm(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     #[DataProvider('legendsDefaultingToTrueProvider')]

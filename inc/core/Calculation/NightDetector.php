@@ -7,6 +7,7 @@ use League\Geotools\Geohash\Geohash;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Util\LocalTime;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class NightDetector
 {
@@ -17,8 +18,11 @@ class NightDetector
      */
     protected ?int $Value = null;
 
-    public function __construct(bool|int $timestamp = false, ?CoordinateInterface $coordinate = null)
-    {
+    public function __construct(
+        bool|int $timestamp = false,
+        ?CoordinateInterface $coordinate = null,
+        private readonly ?TranslatorInterface $translator = null
+    ) {
         if ($timestamp !== false && $coordinate instanceof CoordinateInterface) {
             $this->setFrom($timestamp, $coordinate);
         }
@@ -46,7 +50,7 @@ class NightDetector
     {
         if ($route->hasGeohashes() && $route->get(Route\Entity::STARTPOINT) != '') {
             // TODO use activity's offset if known
-            $timestamp = new LocalTime($activity->timestamp())->toServerTimestamp() + (int) round(0.5 * $activity->duration());
+            $timestamp = new LocalTime($activity->timestamp(), $this->translator)->toServerTimestamp() + (int) round(0.5 * $activity->duration());
             $coordinate = $this->coordinate($route->get(Route\Entity::STARTPOINT));
 
             $this->setFrom($timestamp, $coordinate);

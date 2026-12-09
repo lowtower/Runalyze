@@ -6,12 +6,13 @@ namespace Runalyze\Tests\Sports\Running;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
 use Runalyze\Sports\Running\MarathonShape;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class MarathonShapeTest extends \PHPUnit\Framework\TestCase
 {
-    protected function getDefaultConfiguration(): \Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance
+    protected function getDefaultConfiguration(): BasicEndurance
     {
-        return new BasicEndurance();
+        return new BasicEndurance(new FakeTranslator());
     }
 
     public function testThatVerySmallVO2maxValuesAreIgnored(): void

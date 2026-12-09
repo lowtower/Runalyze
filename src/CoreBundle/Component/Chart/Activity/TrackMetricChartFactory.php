@@ -13,12 +13,18 @@ use Runalyze\Data\Cadence\Running;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TrackMetricChartFactory
 {
+    private TrackChartData $trackData;
+
     public function __construct(
-        private TrackChartData $trackData = new TrackChartData()
-    ) {}
+        private TranslatorInterface $translator,
+        ?TrackChartData $trackData = null
+    ) {
+        $this->trackData = $trackData ?? new TrackChartData($translator);
+    }
 
     public function createCadence(
         ?int $activityId,
@@ -98,7 +104,7 @@ final readonly class TrackMetricChartFactory
             $distanceUnit,
             $routeDistance,
             $points,
-            __('Stride length'),
+            $this->translator->trans('Stride length'),
             $distanceUnit->strideLengthUnit(),
             2,
             1,
@@ -132,7 +138,7 @@ final readonly class TrackMetricChartFactory
             $distanceUnit,
             $routeDistance,
             $points,
-            __('Vertical ratio'),
+            $this->translator->trans('Vertical ratio'),
             '%',
             1,
             1,
@@ -185,7 +191,7 @@ final readonly class TrackMetricChartFactory
             $distanceUnit,
             $routeDistance,
             $points,
-            __('Vertical oscillation'),
+            $this->translator->trans('Vertical oscillation'),
             'cm',
             1,
             1,
@@ -228,7 +234,7 @@ final readonly class TrackMetricChartFactory
             $distanceUnit,
             $routeDistance,
             $this->trackData->points($collector),
-            __('Ground contact'),
+            $this->translator->trans('Ground contact'),
             'ms',
             0,
             10,
@@ -281,7 +287,7 @@ final readonly class TrackMetricChartFactory
             $distanceUnit,
             $routeDistance,
             $points,
-            __('Ground contact balance'),
+            $this->translator->trans('Ground contact balance'),
             '%',
             1,
             0.2,
@@ -316,9 +322,9 @@ final readonly class TrackMetricChartFactory
     public function createSwimming(Context $context, string $key, DistanceUnitSystem $distanceUnit): ActivityChart
     {
         [$label, $unit, $average] = match ($key) {
-            Swimdata::STROKE => [__('Stroke'), _('strokes'), null],
-            Swimdata::SWOLF => [__('Swolf'), '', $context->activity()->swolf()],
-            Swimdata::SWOLFCYCLES => [__('Swolf'), '', null],
+            Swimdata::STROKE => [$this->translator->trans('Stroke'), $this->translator->trans('strokes'), null],
+            Swimdata::SWOLF => [$this->translator->trans('Swolf'), '', $context->activity()->swolf()],
+            Swimdata::SWOLFCYCLES => [$this->translator->trans('Swolf'), '', null],
             default => throw new InvalidArgumentException('Unknown swimming metric: ' . $key),
         };
         $activityId = $context->activity()->id();
@@ -334,7 +340,7 @@ final readonly class TrackMetricChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $collector = new DataCollectorWithSwimdata($trackdata, $key, $swimdata);
+        $collector = new DataCollectorWithSwimdata($trackdata, $key, $swimdata, $this->translator);
 
         return $this->create(
             $key,
@@ -367,7 +373,7 @@ final readonly class TrackMetricChartFactory
             $distanceUnit,
             $routeDistance,
             $this->trackData->points($collector),
-            __('Atemfrequenz'),
+            $this->translator->trans('Atemfrequenz'),
             'brpm',
             1,
             10,
@@ -432,7 +438,7 @@ final readonly class TrackMetricChartFactory
         $annotations = [[
             'x' => $points[0][0],
             'y' => $average,
-            'text' => __('avg:') . ' ' . $average . ' ' . $unit,
+            'text' => $this->translator->trans('avg:') . ' ' . $average . ' ' . $unit,
         ]];
 
         if ($extrema && $minimum !== null && $maximum !== null) {

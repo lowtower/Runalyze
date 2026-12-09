@@ -32,6 +32,7 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Internal class represents a maximal zone-target heart-rate.
@@ -109,7 +110,8 @@ class ActivityBulkImportCommand extends Command
         private readonly ActivityDataContainerFilter $activityDataContainerFilter,
         private readonly ActivityDataContainerToActivityContextConverter $activityDataContainerConverter,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private readonly ConfigurationManager $configurationManager
+        private readonly ConfigurationManager $configurationManager,
+        private readonly TranslatorInterface $translator
     ) {
         parent::__construct();
     }
@@ -222,7 +224,7 @@ class ActivityBulkImportCommand extends Command
                 // #TSC set the equipments for this training
                 $this->setEquipmentIfPossible($activity, $output);
 
-                $context = new ActivityContext($activity, null, null, $activity->getRoute());
+                $context = new ActivityContext($activity, $this->translator, Route: $activity->getRoute());
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
                 $output->writeln('<info>' . $result->getOriginalFileName() . '</info>');
 

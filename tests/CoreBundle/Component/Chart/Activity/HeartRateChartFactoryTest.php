@@ -40,7 +40,7 @@ final class HeartRateChartFactoryTest extends TestCase
             Trackdata::HEARTRATE => [0, 0, 120, 0, null, 150],
         ]);
         $original = $trackdata->get(Trackdata::HEARTRATE);
-        $chart = new HeartRateChartFactory()->create(
+        $chart = new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             $this->context($trackdata, 135),
             $this->unit(HeartRateUnit::BPM),
             200,
@@ -79,7 +79,7 @@ final class HeartRateChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 1, 2],
             Trackdata::HEARTRATE => [100, 140, 180],
         ]);
-        $chart = new HeartRateChartFactory()->create(
+        $chart = new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             $this->context($trackdata, 150),
             $this->unit($mode),
             $maximum,
@@ -111,7 +111,7 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testMeasurementsAboveConfiguredMaximumRemainVisible(): void
     {
-        $spec = $this->specification(new HeartRateChartFactory()->create(
+        $spec = $this->specification(new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
             $this->context(new Trackdata([
                 Trackdata::TIME => [0, 1, 2],
                 Trackdata::HEARTRATE => [180, 200, 210],
@@ -130,7 +130,7 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testCombinedSeriesRetainsZonesWithoutAverageAnnotation(): void
     {
-        $definition = new HeartRateChartFactory()->heartRate(
+        $definition = new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->heartRate(
             $this->context(new Trackdata([
                 Trackdata::TIME => [0, 1],
                 Trackdata::HEARTRATE => [100, 140],
@@ -152,7 +152,7 @@ final class HeartRateChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 1, 2],
             Trackdata::HEARTRATE => [0, null, 0],
         ])] as $trackdata) {
-            $chart = new HeartRateChartFactory()->create(
+            $chart = new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
                 $this->context($trackdata),
                 $this->unit(HeartRateUnit::BPM),
                 200,

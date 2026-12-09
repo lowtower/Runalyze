@@ -155,16 +155,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $raceResults->method('findPersonalBestDetailsForDistances')->willReturn([]);
         $trainings = $this->createStub(TrainingRepository::class);
 
-        return new PrognoseCalculatorWindowRenderer(
-            new PrognoseCalculatorFormInput(),
-            new PrognoseCalculatorModelFactory(),
-            new PrognoseCalculatorPredictionRows(
-                new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings)
-            ),
-            new PrognoseCalculatorResultTableRenderer($twig),
-            new PrognoseCalculatorModelHintRenderer(),
-            $twig
-        );
+        return new PrognoseCalculatorWindowRenderer(new PrognoseCalculatorFormInput(), new PrognoseCalculatorModelFactory(), new PrognoseCalculatorPredictionRows(new PrognoseCalculatorPersonalBestProvider($raceResults, $trainings), new \Runalyze\Tests\Fake\FakeTranslator()), new PrognoseCalculatorResultTableRenderer($twig, new \Runalyze\Tests\Fake\FakeTranslator()), new PrognoseCalculatorModelHintRenderer(new \Runalyze\Tests\Fake\FakeTranslator()), $twig, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     private function account(): Account

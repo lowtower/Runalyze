@@ -11,7 +11,7 @@ final class ElevationMethodTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new ElevationMethod();
+        $this->object = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testDefaultValueIsThreshold(): void

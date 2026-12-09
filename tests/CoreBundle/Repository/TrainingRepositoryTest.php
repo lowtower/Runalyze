@@ -25,6 +25,7 @@ use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDailyAggregator;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapeDataProvider;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class TrainingRepositoryTest extends AbstractRepositoryTestCase
@@ -832,9 +833,21 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(123456789, $this->TrainingRepository->getStartTime($this->getDefaultAccount()));
     }
 
+    public function testStartTimeIgnoresZeroTimestamps(): void
+    {
+        $activity = $this->getActivityForDefaultAccount()->setTime(0);
+        $this->TrainingRepository->save($activity);
+
+        $this->assertNull($this->TrainingRepository->getStartTime($this->getDefaultAccount()));
+
+        $this->insertActivityForDefaultAccount(123456789);
+
+        $this->assertSame(123456789, $this->TrainingRepository->getStartTime($this->getDefaultAccount()));
+    }
+
     public function testThatStartTimeForSimpleExampleIsCalculated(): void
     {
-        $this->insertActivityForDefaultAccount(987654321);
+        $lastActivity = $this->insertActivityForDefaultAccount(987654321);
         $firstActivity = $this->insertActivityForDefaultAccount(123456789);
 
         $this->getContainer()
@@ -872,13 +885,25 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             ->getList($this->getDefaultAccount());
 
         $this->assertEquals(987654321, $configList->get('data.START_TIME'));
+
+        $this->TrainingRepository->remove($lastActivity);
+
+        $this->getContainer()
+            ->get(\Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager::class)
+            ->runScheduledTasks();
+
+        $configList = $this->getContainer()
+            ->get(\Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager::class)
+            ->getList($this->getDefaultAccount());
+
+        $this->assertSame(0, $configList->getData()->getStartTime());
     }
 
     public function testVO2maxShapeCalculationForEmptyAccount(): void
     {
         $this->assertEqualsWithDelta(0.0, $this->TrainingRepository->calculateVO2maxShape(
             $this->getDefaultAccount(),
-            new VO2max(),
+            new VO2max(new FakeTranslator()),
             $this->getDefaultAccountsRunningSport()
                 ->getId(),
             time()
@@ -894,7 +919,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertEqualsWithDelta($activity->getVO2max(), $this->TrainingRepository->calculateVO2maxShape(
             $this->getDefaultAccount(),
-            new VO2max(),
+            new VO2max(new FakeTranslator()),
             $this->getDefaultAccountsRunningSport()
                 ->getId(),
             time()
@@ -903,7 +928,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testVO2maxShapeCalculationForSomeActivities(): void
     {
-        $config = new VO2max();
+        $config = new VO2max(new FakeTranslator());
         $config->set('VO2MAX_USE_CORRECTION_FOR_ELEVATION', 'true');
 
         $activity1 = $this->getActivityForDefaultAccount(time() - 86400, 1000, 4.0)
@@ -932,7 +957,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     {
         $this->assertEqualsWithDelta(0.0, $this->TrainingRepository->calculateMarathonShape(
             $this->getDefaultAccount(),
-            new BasicEndurance(),
+            new BasicEndurance(new FakeTranslator()),
             50.0,
             $this->getDefaultAccountsRunningSport()
                 ->getId(),
@@ -943,7 +968,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     public function testMarathonShapeCalculationForOnlyLongJog(): void
     {
         $date = mktime(12, 0, 0, 1, 10, 2015);
-        $config = new BasicEndurance();
+        $config = new BasicEndurance(new FakeTranslator());
         $config->set('BE_DAYS_FOR_LONGJOGS', '10');
         $config->set('BE_DAYS_FOR_WEEK_KM', '365');
         $config->set('BE_PERCENTAGE_WEEK_KM', '0.00');
@@ -963,7 +988,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     public function testMarathonShapeCalculationForWithRespectingFirstActivityData(): void
     {
         $date = mktime(12, 0, 0, 1, 10, 2015);
-        $config = new BasicEndurance();
+        $config = new BasicEndurance(new FakeTranslator());
         $config->set('BE_DAYS_FOR_LONGJOGS', '100');
         $config->set('BE_DAYS_FOR_WEEK_KM', '14');
         $config->set('BE_DAYS_FOR_WEEK_KM_MIN', '7');
@@ -993,7 +1018,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     public function testMarathonShapeCalculationTreatsUnknownFirstActivityAsFullyEstablished(): void
     {
         $date = mktime(12, 0, 0, 1, 10, 2015);
-        $config = new BasicEndurance();
+        $config = new BasicEndurance(new FakeTranslator());
         $config->set('BE_DAYS_FOR_LONGJOGS', '100');
         $config->set('BE_DAYS_FOR_WEEK_KM', '14');
         $config->set('BE_DAYS_FOR_WEEK_KM_MIN', '7');

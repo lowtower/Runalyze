@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * This file contains class::ConfigTab
  * @package Runalyze\System\Config
@@ -48,12 +51,16 @@ abstract class ConfigTab
      */
     abstract public function parsePostData(): int;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct new tab
      */
-    public function __construct()
-    {
-        $this->Model = new Runalyze\Model\Factory(SessionAccountHandler::getId());
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->Model = new Runalyze\Model\Factory(SessionAccountHandler::getId(), $this->translator);
 
         $this->setKeyAndTitle();
     }
@@ -91,7 +98,7 @@ abstract class ConfigTab
         $this->Formular->addCSSclass('ajax');
         $this->Formular->addCSSclass('no-automatic-reload');
         $this->Formular->addHiddenValue('configTabKey', $this->key);
-        $this->Formular->addSubmitButton(__('Save'));
+        $this->Formular->addSubmitButton($this->translator->trans('Save'));
         $this->Formular->display();
     }
 

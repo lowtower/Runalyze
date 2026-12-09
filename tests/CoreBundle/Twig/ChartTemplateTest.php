@@ -97,7 +97,7 @@ final class ChartTemplateTest extends TestCase
 
     public function testRendersAllPoincarePairsWithoutLegacyScripts(): void
     {
-        $activityChart = new PoincareChartFactory()->create(42, new Entity([
+        $activityChart = new PoincareChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
             Entity::DATA => '500|510|500|520|800',
         ]));
         $data = $activityChart->templateData();
@@ -125,7 +125,7 @@ final class ChartTemplateTest extends TestCase
         $this->assertStringContainsString('data-runalyze-chart=', $html);
         $this->assertStringNotContainsString('RunalyzePlot.', $html);
 
-        $empty = new PoincareChartFactory()->create(42, new Entity([
+        $empty = new PoincareChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(42, new Entity([
             Entity::DATA => [500, 700],
         ]))->templateData();
         $this->assertNull($empty['chart']);

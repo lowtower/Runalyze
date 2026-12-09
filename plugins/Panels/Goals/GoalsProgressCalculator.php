@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Goals;
 
 use DateTimeInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class GoalsProgressCalculator
 {
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
     /**
      * @return list<array<string, int|float|string|bool|null>>
      */
@@ -26,16 +31,16 @@ final readonly class GoalsProgressCalculator
         $rows = [];
 
         if ($distanceSum > 0) {
-            $rows[] = $this->headline(__('Current'), $distanceSum, $activityCount, true);
+            $rows[] = $this->headline($this->translator->trans('Current'), $distanceSum, $activityCount, true);
 
             if ($showDetails) {
-                $rows[] = $this->line(__('avg.') . ' ' . __('Day'), $distanceSum / $days);
+                $rows[] = $this->line($this->translator->trans('avg.') . ' ' . $this->translator->trans('Day'), $distanceSum / $days);
 
                 if ($days > 7) {
-                    $rows[] = $this->line(__('avg.') . ' ' . __('Week'), 7 * $distanceSum / $days, $activityCount / $days * 7);
+                    $rows[] = $this->line($this->translator->trans('avg.') . ' ' . $this->translator->trans('Week'), 7 * $distanceSum / $days, $activityCount / $days * 7);
                 }
 
-                $rows[] = $this->headline(__('Prognosis'), $distanceSum / $days * $duration, $activityCount / $days * $duration);
+                $rows[] = $this->headline($this->translator->trans('Prognosis'), $distanceSum / $days * $duration, $activityCount / $days * $duration);
             }
         }
 
@@ -43,34 +48,34 @@ final readonly class GoalsProgressCalculator
             return $rows;
         }
 
-        $rows[] = $this->headline(__('Goal'), $goal);
+        $rows[] = $this->headline($this->translator->trans('Goal'), $goal);
 
         if ($distanceSum < $goal) {
             $toGo = $goal - $distanceSum;
-            $rows[] = $this->line(sprintf(__('%d days left'), $remainingDays), $toGo);
+            $rows[] = $this->line(sprintf($this->translator->trans('%d days left'), $remainingDays), $toGo);
 
             if ($showDetails) {
-                $rows[] = $this->line(__('avg.') . ' ' . __('Day'), $remainingDays > 0 ? $toGo / $remainingDays : 0);
+                $rows[] = $this->line($this->translator->trans('avg.') . ' ' . $this->translator->trans('Day'), $remainingDays > 0 ? $toGo / $remainingDays : 0);
 
                 if ($remainingDays > 7) {
-                    $rows[] = $this->line(__('avg.') . ' ' . __('Week'), 7 * $toGo / $remainingDays);
+                    $rows[] = $this->line($this->translator->trans('avg.') . ' ' . $this->translator->trans('Week'), 7 * $toGo / $remainingDays);
                 }
             }
         } else {
-            $rows[] = $this->line(__('Goal reached.'));
+            $rows[] = $this->line($this->translator->trans('Goal reached.'));
         }
 
         $difference = $goal / $duration * $days - $distanceSum;
 
         if ($showDetails) {
-            $rows[] = $this->headline(__('Pace Bunny'), $goal / $duration * $days);
-            $rows[] = $this->line(__('avg.') . ' ' . __('Day'), $goal / $duration);
-            $rows[] = $this->line($difference > 0 ? __('Behind') : __('Ahead'), abs($difference));
-            $rows[] = $this->headline(__('Head 2 Head'));
+            $rows[] = $this->headline($this->translator->trans('Pace Bunny'), $goal / $duration * $days);
+            $rows[] = $this->line($this->translator->trans('avg.') . ' ' . $this->translator->trans('Day'), $goal / $duration);
+            $rows[] = $this->line($difference > 0 ? $this->translator->trans('Behind') : $this->translator->trans('Ahead'), abs($difference));
+            $rows[] = $this->headline($this->translator->trans('Head 2 Head'));
         }
 
-        $rows[] = $this->bar(__('Me'), $distanceSum, $goal, $difference > 0 ? '#f99' : '#9f9');
-        $rows[] = $this->bar(__('Pace&nbsp;Bunny'), $goal / $duration * ($days - 1), $goal, '#ccf', $goal / $duration, '#ddf');
+        $rows[] = $this->bar($this->translator->trans('Me'), $distanceSum, $goal, $difference > 0 ? '#f99' : '#9f9');
+        $rows[] = $this->bar($this->translator->trans('Pace&nbsp;Bunny'), $goal / $duration * ($days - 1), $goal, '#ccf', $goal / $duration, '#ddf');
 
         return $rows;
     }

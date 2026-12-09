@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\VariablesContainerTrait;
 use Runalyze\Configuration\Category as LegacyCategory;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @template-covariant TLegacy of LegacyCategory
@@ -17,8 +18,10 @@ abstract class AbstractCategory
     /**
      * @param array<string, mixed> $variables
      */
-    public function __construct(array $variables = [])
-    {
+    public function __construct(
+        protected readonly TranslatorInterface $translator,
+        array $variables = []
+    ) {
         $this->Variables = array_merge(
             $this->getDefaultVariables(),
             $variables
@@ -42,7 +45,7 @@ abstract class AbstractCategory
     {
         $className = $this->getLegacyCategoryName();
 
-        $category = new $className();
+        $category = new $className($this->translator);
         $category->setValues($this->Variables);
 
         return $category;

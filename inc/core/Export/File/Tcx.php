@@ -9,7 +9,10 @@ namespace Runalyze\Export\File;
 
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Create exporter for tcx files
@@ -19,6 +22,16 @@ use Runalyze\Util\LocalTime;
  */
 class Tcx extends AbstractFileExporter
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?Context $Context,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     /**
      * @var \SimpleXMLElement
      */
@@ -141,7 +154,7 @@ class Tcx extends AbstractFileExporter
         $Starttime = $this->Context->activity()
             ->timestamp();
 
-        $Loop = new Trackdata\Loop($this->Context->trackdata());
+        $Loop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
 
         while (! $Loop->isAtEnd()) {
             if ($this->TrackdataHas[Trackdata\Entity::DISTANCE]) {
@@ -181,7 +194,7 @@ class Tcx extends AbstractFileExporter
     {
         $Starttime = $this->Context->activity()
             ->timestamp();
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
+        $Trackdata = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
 
         if ($this->HasRoute) {
             $Route = new Route\Loop($this->Context->route());

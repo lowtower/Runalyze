@@ -66,7 +66,7 @@ final class SportsPanelPresenterTest extends TestCase
                 return $statistics[count($actualTimestamps) - 1];
             });
 
-        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock);
+        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $data = $presenter->present($account, $installation);
 
@@ -82,7 +82,7 @@ final class SportsPanelPresenterTest extends TestCase
         $clock = $this->createStub(ClockInterface::class);
         $repository = $this->createStub(SportRepository::class);
         $configurationManager = $this->createStub(ConfigurationManager::class);
-        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock);
+        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $this->assertSame('RunalyzePluginPanel_Sports', $presenter->getKey());
         $this->assertSame('@Sports/panel.html.twig', $presenter->getTemplate());
@@ -121,7 +121,7 @@ final class SportsPanelPresenterTest extends TestCase
                 return $statistics;
             });
 
-        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock);
+        $presenter = new SportsPanelPresenter($repository, $configurationManager, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
 
         $presenter->present($account, new Plugin());
 

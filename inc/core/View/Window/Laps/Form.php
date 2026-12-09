@@ -15,6 +15,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display form for laps window
@@ -29,13 +31,18 @@ class Form
      */
     protected $Fieldset;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct form
      */
     public function __construct(
         private readonly LapWindowOptions $options,
-        private readonly bool $hasHandmadeSplits
+        private readonly bool $hasHandmadeSplits,
+        ?TranslatorInterface $translator = null
     ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+
         $this->createFieldset();
     }
 
@@ -44,7 +51,7 @@ class Form
      */
     protected function createFieldset()
     {
-        $this->Fieldset = new FormularFieldset(__('Calculate laps'));
+        $this->Fieldset = new FormularFieldset($this->translator->trans('Calculate laps'));
         $this->Fieldset->addField($this->lapDistanceField());
         $this->Fieldset->addField($this->lapTimeField());
         $this->Fieldset->addField($this->distancesField());
@@ -62,11 +69,11 @@ class Form
         $distance = $this->options->distance ?? ($this->hasHandmadeSplits ? '' : '1');
         $Field = new FormularInput(
             'distance',
-            TooltipRenderer::wrap(__('Lap every ...'), __('Distance, after which a new lap should start')),
+            TooltipRenderer::wrap($this->translator->trans('Lap every ...'), $this->translator->trans('Distance, after which a new lap should start')),
             $distance,
             readPost: false
         );
-        $Field->setUnit(Configuration::General()->distanceUnitSystem()->distanceUnit());
+        $Field->setUnit(Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit());
 
         return $Field;
     }
@@ -78,7 +85,7 @@ class Form
     {
         $Field = new FormularInput(
             'time',
-            TooltipRenderer::wrap('<small>' . __('or') . ':</small> ' . __('Lap every ...'), __('Time, after which a new lap should start')),
+            TooltipRenderer::wrap('<small>' . $this->translator->trans('or') . ':</small> ' . $this->translator->trans('Lap every ...'), $this->translator->trans('Time, after which a new lap should start')),
             $this->options->time,
             readPost: false
         );
@@ -94,12 +101,12 @@ class Form
     protected function distancesField(): \FormularInput
     {
         $Field = new FormularInput('manual-distances', TooltipRenderer::wrap(
-            '<small>' . __('or') . ':</small> ' . __('Manual distances'),
-            __('List with all distances, comma seperated. Put "+" at the beginning to treat distances as intervals.')
+            '<small>' . $this->translator->trans('or') . ':</small> ' . $this->translator->trans('Manual distances'),
+            $this->translator->trans('List with all distances, comma seperated. Put "+" at the beginning to treat distances as intervals.')
         ), $this->options->manualDistances, readPost: false);
         $Field->setSize(FormularInput::$SIZE_FULL_INLINE);
-        $Field->setPlaceholder(__('e.g.') . ' 5, 10, 21.1 ' . __('or') . ' +0.4, 0.8, 0.4');
-        $Field->setUnit(Configuration::General()->distanceUnitSystem()->distanceUnit());
+        $Field->setPlaceholder($this->translator->trans('e.g.') . ' 5, 10, 21.1 ' . $this->translator->trans('or') . ' +0.4, 0.8, 0.4');
+        $Field->setUnit(Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit());
 
         return $Field;
     }
@@ -110,11 +117,11 @@ class Form
     protected function timesField(): \FormularInput
     {
         $Field = new FormularInput('manual-times', TooltipRenderer::wrap(
-            '<small>' . __('or') . ':</small> ' . __('Manual times'),
-            __('List with all times, comma seperated. Put "+" at the beginning to treat times as intervals.')
+            '<small>' . $this->translator->trans('or') . ':</small> ' . $this->translator->trans('Manual times'),
+            $this->translator->trans('List with all times, comma seperated. Put "+" at the beginning to treat times as intervals.')
         ), $this->options->manualTimes, readPost: false);
         $Field->setSize(FormularInput::$SIZE_FULL_INLINE);
-        $Field->setPlaceholder(__('e.g.') . ' 30:00, 1:00:00 ' . __('or') . " +15', 30', 15'");
+        $Field->setPlaceholder($this->translator->trans('e.g.') . ' 30:00, 1:00:00 ' . $this->translator->trans('or') . " +15', 30', 15'");
 
         return $Field;
     }
@@ -124,7 +131,7 @@ class Form
      */
     protected function timeField(): \FormularInput
     {
-        $Field = new FormularInput('demanded-time', __('Lap time goal'), $this->options->demandedTime, readPost: false);
+        $Field = new FormularInput('demanded-time', $this->translator->trans('Lap time goal'), $this->options->demandedTime, readPost: false);
         $Field->setPlaceholder('h:mm:ss');
         $Field->addCSSclass('c');
 
@@ -136,7 +143,7 @@ class Form
      */
     protected function paceField(): \FormularInput
     {
-        $Field = new FormularInput('demanded-pace', '<small>' . __('or') . ':</small> ' . __('Pace goal'), $this->options->demandedPace, readPost: false);
+        $Field = new FormularInput('demanded-pace', '<small>' . $this->translator->trans('or') . ':</small> ' . $this->translator->trans('Pace goal'), $this->options->demandedPace, readPost: false);
         $Field->setUnit(new SecondsPerKilometer()->getAppendix());
 
         return $Field;
@@ -150,14 +157,14 @@ class Form
     {
         $Checkbox = new FormularCheckbox(
             'calculate-for-splits',
-            __('Calculate values for handmade splits although total distance does not match.'),
+            $this->translator->trans('Calculate values for handmade splits although total distance does not match.'),
             $this->options->calculateForSplits ? 'on' : '',
             readPost: false
         );
         $Checkbox->setLayout(FormularFieldset::$LAYOUT_FIELD_W100_CHECKBOX);
 
         $this->Fieldset->addField($Checkbox);
-        $this->Fieldset->addWarning(__('The total distance of your handmade laps differs from the gps distance.'));
+        $this->Fieldset->addWarning($this->translator->trans('The total distance of your handmade laps differs from the gps distance.'));
     }
 
     /**
@@ -165,7 +172,7 @@ class Form
      */
     public function activateHandmadeInfo(): void
     {
-        $this->Fieldset->addInfo(__('Leave lap distances empty to use your handmade laps.'));
+        $this->Fieldset->addInfo($this->translator->trans('Leave lap distances empty to use your handmade laps.'));
     }
 
     public function display(string $action, ?int $activityId): void
@@ -179,8 +186,8 @@ class Form
         if ($activityId !== null) {
             $Formular->addHiddenValue('id', (string) $activityId);
         }
-        $Formular->addSubmitButton(__('Show calculated laps'), 'submit-calculated-laps');
-        $Formular->addSubmitButton(__('Show manual laps'), 'submit-manual-laps');
+        $Formular->addSubmitButton($this->translator->trans('Show calculated laps'), 'submit-calculated-laps');
+        $Formular->addSubmitButton($this->translator->trans('Show manual laps'), 'submit-manual-laps');
         $Formular->display();
 
         echo '<p>&nbsp;</p>';

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Profile\Sport;
 
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * #TSC add new sport "HITT" and "Cardio"
@@ -12,8 +14,9 @@ use Runalyze\Metrics\Velocity\Unit\PaceEnum;
  */
 class HiitCardio extends AbstractSport
 {
-    public function __construct()
-    {
+    public function __construct(
+        private readonly ?TranslatorInterface $translator = null
+    ) {
         parent::__construct(SportProfile::HIIT_CARDIO);
     }
 
@@ -25,7 +28,7 @@ class HiitCardio extends AbstractSport
     public function getName(): string
     {
         // #TSC: translation is available
-        return __('HIIT Cardio');
+        return ($this->translator ?? TranslatorRegistry::translator())->trans('HIIT Cardio');
     }
 
     public function getCaloriesPerHour(): int

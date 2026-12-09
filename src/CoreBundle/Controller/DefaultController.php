@@ -63,7 +63,8 @@ class DefaultController extends AbstractPluginsAwareController
         RequestStack $requestStack,
         private readonly ActivityShareMenu $shareMenu,
         private readonly SharedActivityUrlGenerator $sharedActivityUrls,
-        private readonly AgeGradeLookup $ageGradeLookup
+        private readonly AgeGradeLookup $ageGradeLookup,
+        TranslatorInterface $translator
     ) {
         parent::__construct(
             $doctrine,
@@ -75,7 +76,8 @@ class DefaultController extends AbstractPluginsAwareController
             $statisticsRegistry,
             $tokenStorage,
             $parameterBag,
-            $requestStack
+            $requestStack,
+            $translator
         );
     }
 
@@ -108,7 +110,7 @@ class DefaultController extends AbstractPluginsAwareController
         $statistics = $provider->getStatistics($request);
 
         if ($statistics->activityId !== null) {
-            $context = new ActivityContext($statistics->activityId, $accountId, ageGradeLookup: $this->ageGradeLookup->getLookup($account));
+            $context = new ActivityContext($statistics->activityId, $accountId, ageGradeLookup: $this->ageGradeLookup->getLookup($account), translator: $this->translator);
             /** @var TrainingRepository $repository */
             $repository = $this->doctrine->getRepository(Training::class);
             $time = $context->activity()->timestamp();
@@ -116,7 +118,8 @@ class DefaultController extends AbstractPluginsAwareController
                 $context,
                 $this->shareMenu->links($context, $request),
                 $repository->getIdOfPreviousActivityForAccount($account, $statistics->activityId, $time),
-                $repository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time)
+                $repository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time),
+                $this->translator
             );
             $content = $this->renderView('activity/training_view.html.twig', $trainingView->templateData());
         } elseif ($statistics->pluginId !== null) {
@@ -132,7 +135,7 @@ class DefaultController extends AbstractPluginsAwareController
                 $this->requestStack->pop();
             }
         } else {
-            $content = __('<em>There are no statistics available. Activate a plugin in your configuration.</em>');
+            $content = $this->translator->trans('<em>There are no statistics available. Activate a plugin in your configuration.</em>');
         }
 
         return [
@@ -172,7 +175,7 @@ class DefaultController extends AbstractPluginsAwareController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $registration = new Registration($this->doctrine->getManager(), $passwordEncoder);
+            $registration = new Registration($this->doctrine->getManager(), $passwordEncoder, $this->translator);
             $registration->setAccount($account);
 
             $registration->setLocale($request->getLocale());
@@ -248,7 +251,7 @@ class DefaultController extends AbstractPluginsAwareController
 
         return [
             'user' => (int) $numUser,
-            'distance' => Distance::format($numDistance),
+            'distance' => new Distance($numDistance, $this->configurationManager->getList()->getGeneral()->getDistanceUnitSystem(), $this->translator)->string(),
         ];
     }
 
@@ -262,9 +265,9 @@ class DefaultController extends AbstractPluginsAwareController
             throw $this->createAccessDeniedException();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all())->templateData($this->sharedActivityUrls));
+        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all(), translator: $this->translator)->templateData($this->sharedActivityUrls));
 
         $panelsContent = $this->getResponseForAllEnabledPanels($request, $account)
             ->getContent();

@@ -38,7 +38,7 @@ class AirPressure extends AbstractKey
      */
     public function label(): string
     {
-        return __('Air pressure');
+        return $this->translator->trans('Air pressure');
     }
 
     /**
@@ -46,7 +46,7 @@ class AirPressure extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Pressure');
+        return $this->translator->trans('Pressure');
     }
 
     /**

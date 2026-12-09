@@ -47,6 +47,10 @@ class RecalculationManager
 
     public function addStartTimeCheck(Account $account, int $timestamp, bool $isRemoved): void
     {
+        if ($timestamp === 0) {
+            return;
+        }
+
         $currentStartTime = $this->getCurrentStartTime($account);
 
         if ($isRemoved) {

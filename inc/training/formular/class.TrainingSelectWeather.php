@@ -6,6 +6,8 @@
  */
 
 use Runalyze\Data\Weather\Condition;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class for input fields: weather
@@ -14,15 +16,22 @@ use Runalyze\Data\Weather\Condition;
  */
 class TrainingSelectWeather extends FormularSelectBox
 {
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct new input field for: weather
      * @param string $value optional, default: loading from $_POST
      */
-    public function __construct(string $name, string $label, $value = '')
-    {
+    public function __construct(
+        string $name,
+        string $label,
+        $value = '',
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($name, $label, $value);
 
-        $Condition = new Condition(0);
+        $Condition = new Condition(0, $this->translator);
 
         foreach (Condition::completeList() as $id) {
             $Condition->set($id);

@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Data browser mode
  * @author Hannes Christiansen
@@ -26,15 +29,19 @@ class DataBrowserMode extends \Runalyze\Parameter\Select
      */
     public const string MONTH = 'month';
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * Construct
      */
-    public function __construct()
-    {
+    public function __construct(
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(self::WEEK, [
             'options' => [
-                self::WEEK => __('Week view'),
-                self::MONTH => __('Month view'),
+                self::WEEK => $this->translator->trans('Week view'),
+                self::MONTH => $this->translator->trans('Month view'),
             ],
         ]);
     }

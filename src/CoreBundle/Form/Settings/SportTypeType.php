@@ -17,6 +17,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Type>
@@ -24,7 +25,8 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 class SportTypeType extends AbstractType
 {
     public function __construct(
-        protected TokenStorageInterface $TokenStorageInterface
+        protected TokenStorageInterface $TokenStorageInterface,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -74,7 +76,7 @@ class SportTypeType extends AbstractType
                 'label' => 'Quality session',
             ])
             ->add('displayMode', ChoiceType::class, [
-                'choices' => DataBrowserRowProfile::getChoices(),
+                'choices' => DataBrowserRowProfile::getChoices($this->translator),
                 'choice_translation_domain' => false,
                 'label' => 'Calendar view',
             ]);

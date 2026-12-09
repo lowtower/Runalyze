@@ -12,9 +12,11 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Dataset;
 use Runalyze\Model\Factory;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
 use Runalyze\View;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
@@ -119,15 +121,19 @@ class DataBrowser
 
     private readonly DataBrowserLinker $navigationLinker;
 
+    private readonly TranslatorInterface $translator;
+
     /**
      * @param array<string, mixed> $query
      */
     public function __construct(
         protected readonly int $accountId,
         protected readonly array $query,
-        ?string $athleteUrl = null
+        ?string $athleteUrl = null,
+        ?TranslatorInterface $translator = null
     ) {
-        $this->navigationLinker = new DataBrowserLinker($athleteUrl);
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl);
         $this->initInternalObjects();
         $this->initTimestamps();
         $this->initSports(); // #TSC
@@ -140,11 +146,11 @@ class DataBrowser
     protected function initInternalObjects()
     {
         $this->DB = DB::getInstance();
-        $this->DatasetConfig = new Dataset\Configuration($this->DB, $this->accountId, isShared: $this->isShared);
-        $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $this->DB, $this->accountId);
+        $this->DatasetConfig = new Dataset\Configuration($this->DB, $this->accountId, isShared: $this->isShared, translator: $this->translator);
+        $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $this->DB, $this->accountId, $this->translator);
         $this->DatasetQuery->setAdditionalColumns(['is_public']);
 
-        $this->Factory = new Factory($this->accountId);
+        $this->Factory = new Factory($this->accountId, $this->translator);
     }
 
     /**
@@ -155,14 +161,14 @@ class DataBrowser
         $start = $this->query['start'] ?? null;
         $end = $this->query['end'] ?? null;
         if (! is_numeric($start) || ! is_numeric($end)) {
-            $Mode = Configuration::DataBrowser()->mode();
+            $Mode = Configuration::DataBrowser($this->translator)->mode();
 
             if ($Mode->showMonth()) {
                 $this->TimestampStart = LocalTime::fromString('first day of this month 00:00:00')->getTimestamp();
                 $this->TimestampEnd = LocalTime::fromString('last day of this month 23:59:59')->getTimestamp();
             } else {
-                $this->TimestampStart = new LocalTime()->weekstart();
-                $this->TimestampEnd = new LocalTime()->weekend();
+                $this->TimestampStart = new LocalTime(translator: $this->translator)->weekstart();
+                $this->TimestampEnd = new LocalTime(translator: $this->translator)->weekend();
             }
         } else {
             $this->TimestampStart = (int) $start;
@@ -217,7 +223,7 @@ class DataBrowser
             $this->AllDaysEmpty = false;
         }
 
-        if (\Runalyze\Configuration::DataBrowser()->reverseMode()) {
+        if (\Runalyze\Configuration::DataBrowser($this->translator)->reverseMode()) {
             $this->Days = array_reverse($this->Days);
         }
     }
@@ -228,7 +234,7 @@ class DataBrowser
     protected function initEmptyDays()
     {
         $this->Days = [];
-        $date = new LocalTime($this->TimestampStart);
+        $date = new LocalTime($this->TimestampStart, $this->translator);
         $date->setTime(0, 0, 0);
 
         for ($w = 0; $w <= ($this->DayCount - 1); $w++) {
@@ -261,10 +267,10 @@ class DataBrowser
      */
     public function templateData(?SharedActivityUrlGenerator $sharedActivityUrls = null): array
     {
-        $showActiveDaysOnly = Configuration::DataBrowser()->showActiveDaysOnly();
+        $showActiveDaysOnly = Configuration::DataBrowser($this->translator)->showActiveDaysOnly();
 
-        $Table = new View\Dataset\Table($this->DatasetConfig);
-        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared);
+        $Table = new View\Dataset\Table($this->DatasetConfig, $this->translator);
+        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator);
 
         $this->Table = $Table;
         $this->Context = $Context;
@@ -283,7 +289,7 @@ class DataBrowser
 
         foreach ($this->Days as $i => $day) {
             $trClass = '';
-            $week = Configuration::General()->weekStart()->phpWeek($day['date'], true);
+            $week = Configuration::General($this->translator)->weekStart()->phpWeek($day['date'], true);
             $month = (int) LocalTime::date('n', $day['date']);
 
             if ($i > 0 && $week != $currentWeek) {
@@ -370,7 +376,7 @@ class DataBrowser
             'timestamp_end' => $this->TimestampEnd,
             'locale_json' => $this->calendarLocaleJson(),
             'year_links' => $this->yearLinksData(),
-            'show_labels' => Configuration::DataBrowser()->showLabels(),
+            'show_labels' => Configuration::DataBrowser($this->translator)->showLabels(),
             'column_labels_html' => $Table->codeForColumnLabels(),
             'additional_columns' => $this->AdditionalColumns,
             'days' => $days,
@@ -417,12 +423,12 @@ class DataBrowser
     private function calendarLocaleJson(): string
     {
         return (string) json_encode([
-            'days' => [__('Sunday'), __('Monday'), __('Tuesday'), __('Wednesday'), __('Thursday'), __('Friday'), __('Saturday')],
-            'daysMin' => [__('Su'), __('Mo'), __('Tu'), __('We'), __('Th'), __('Fr'), __('Sa')],
-            'daysShort' => [__('Sun'), __('Mon'), __('Tue'), __('Wed'), __('Thu'), __('Fri'), __('Sat')],
-            'months' => [__('January'), __('February'), __('March'), __('April'), __('May'), __('June'), __('July'), __('August'), __('September'), __('October'), __('November'), __('December')],
-            'monthsShort' => [__('Jan'), __('Feb'), __('Mar'), __('Apr'), __('May'), __('Jun'), __('Jul'), __('Aug'), __('Sep'), __('Oct'), __('Nov'), __('Dec')],
-            'weekMin' => _('wk'),
+            'days' => [$this->translator->trans('Sunday'), $this->translator->trans('Monday'), $this->translator->trans('Tuesday'), $this->translator->trans('Wednesday'), $this->translator->trans('Thursday'), $this->translator->trans('Friday'), $this->translator->trans('Saturday')],
+            'daysMin' => [$this->translator->trans('Su'), $this->translator->trans('Mo'), $this->translator->trans('Tu'), $this->translator->trans('We'), $this->translator->trans('Th'), $this->translator->trans('Fr'), $this->translator->trans('Sa')],
+            'daysShort' => [$this->translator->trans('Sun'), $this->translator->trans('Mon'), $this->translator->trans('Tue'), $this->translator->trans('Wed'), $this->translator->trans('Thu'), $this->translator->trans('Fri'), $this->translator->trans('Sat')],
+            'months' => [$this->translator->trans('January'), $this->translator->trans('February'), $this->translator->trans('March'), $this->translator->trans('April'), $this->translator->trans('May'), $this->translator->trans('June'), $this->translator->trans('July'), $this->translator->trans('August'), $this->translator->trans('September'), $this->translator->trans('October'), $this->translator->trans('November'), $this->translator->trans('December')],
+            'monthsShort' => [$this->translator->trans('Jan'), $this->translator->trans('Feb'), $this->translator->trans('Mar'), $this->translator->trans('Apr'), $this->translator->trans('May'), $this->translator->trans('Jun'), $this->translator->trans('Jul'), $this->translator->trans('Aug'), $this->translator->trans('Sep'), $this->translator->trans('Oct'), $this->translator->trans('Nov'), $this->translator->trans('Dec')],
+            'weekMin' => $this->translator->trans('wk'),
         ]);
     }
 
@@ -451,13 +457,13 @@ class DataBrowser
 
     public function title(): string
     {
-        $now = new LocalTime()->getTimestamp();
+        $now = new LocalTime(translator: $this->translator)->getTimestamp();
         $timestampForLinks = ($this->TimestampStart < $now && $now < $this->TimestampEnd) ? $now : $this->TimestampStart;
-        $timeForLinks = new LocalTime($timestampForLinks);
+        $timeForLinks = new LocalTime($timestampForLinks, $this->translator);
 
-        return $this->navigationLinker->monthLink(Time::month($timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
+        return $this->navigationLinker->monthLink(Time::month($this->translator, $timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
             . $this->navigationLinker->yearLink($timeForLinks->format('Y'), $timestampForLinks, $this->SportId) . ', '
-            . $this->navigationLinker->weekLink(Configuration::General()->weekStart()->phpWeek($timestampForLinks, true) . '. ' . __('week'), $timestampForLinks, false, $this->SportId);
+            . $this->navigationLinker->weekLink(Configuration::General($this->translator)->weekStart()->phpWeek($timestampForLinks, true) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
     }
 
     public function displayTitle(): void
@@ -562,9 +568,9 @@ class DataBrowser
      */
     protected function getPrevLink(): string
     {
-        $timestamp_array = DataBrowserLinker::prevTimestamps($this->TimestampStart, $this->TimestampEnd);
+        $timestamp_array = DataBrowserLinker::prevTimestamps($this->translator, $this->TimestampStart, $this->TimestampEnd);
 
-        return $this->navigationLinker->link(Icon::$BACK, $timestamp_array['start'], $timestamp_array['end'], __('back'), '', $this->SportId);
+        return $this->navigationLinker->link(Icon::$BACK, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('back'), '', $this->SportId);
     }
 
     /**
@@ -572,9 +578,9 @@ class DataBrowser
      */
     protected function getNextLink(): string
     {
-        $timestamp_array = DataBrowserLinker::nextTimestamps($this->TimestampStart, $this->TimestampEnd);
+        $timestamp_array = DataBrowserLinker::nextTimestamps($this->translator, $this->TimestampStart, $this->TimestampEnd);
 
-        return $this->navigationLinker->link(Icon::$NEXT, $timestamp_array['start'], $timestamp_array['end'], __('next'), '', $this->SportId);
+        return $this->navigationLinker->link(Icon::$NEXT, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('next'), '', $this->SportId);
     }
 
     /**
@@ -582,7 +588,7 @@ class DataBrowser
      */
     protected function getCurrentLink(): string
     {
-        return $this->navigationLinker->link('<i class="fa fa-lg fa-fw fa-circle"></i>', 0, 0, __('today'), '', $this->SportId);
+        return $this->navigationLinker->link('<i class="fa fa-lg fa-fw fa-circle"></i>', 0, 0, $this->translator->trans('today'), '', $this->SportId);
     }
 
     /**
@@ -592,7 +598,7 @@ class DataBrowser
     {
         $Link = $this->navigationLinker->link(Icon::$REFRESH, $this->TimestampStart, $this->TimestampEnd, '', '', $this->SportId);
 
-        return str_replace('<a ', '<a id="' . self::REFRESH_BUTTON_ID . '" ' . TooltipRenderer::attributes(__('Reload current datasheet')) . ' ', $Link);
+        return str_replace('<a ', '<a id="' . self::REFRESH_BUTTON_ID . '" ' . TooltipRenderer::attributes($this->translator->trans('Reload current datasheet')) . ' ', $Link);
     }
 
     /**
@@ -602,13 +608,14 @@ class DataBrowser
     public function getSportLink(int $sportId, string $name, string $icon, bool $active): string
     {
         $style = 'padding-left: 2px; padding-right: 2px;';
+
         if ($active) {
             // if this sport is currently selected/active - the link is used for de-selection
             return $this->navigationLinker->link(
                 '<i class="fa fa-fw ' . $icon . '" style="' . $style . ' color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;"></i>',
                 $this->TimestampStart,
                 $this->TimestampEnd,
-                __($name),
+                $name,
                 ''
             );
         }
@@ -617,7 +624,7 @@ class DataBrowser
             '<i class="fa fa-lg fa-fw ' . $icon . '" style="' . $style . '"></i>',
             $this->TimestampStart,
             $this->TimestampEnd,
-            __($name),
+            $name,
             '',
             $sportId
         );
@@ -628,7 +635,7 @@ class DataBrowser
      */
     protected function getCalenderLink(): string
     {
-        return '<span id="calendar-link" class="link" title="' . __('Calendar') . '">' . Icon::$CALENDAR . '</span>';
+        return '<span id="calendar-link" class="link" title="' . $this->translator->trans('Calendar') . '">' . Icon::$CALENDAR . '</span>';
     }
 
     /**
@@ -641,7 +648,7 @@ class DataBrowser
     {
         $now = new DateTime('now', new DateTimeZone('UTC'));
         $oneYear = new DateInterval('P1Y');
-        $selectedYear = new LocalTime($this->TimestampStart)->format('Y');
+        $selectedYear = new LocalTime($this->TimestampStart, $this->translator)->format('Y');
 
         $links = [];
 
@@ -664,7 +671,7 @@ class DataBrowser
      */
     protected function getMonthKmLink(): string
     {
-        return '<a class="window" href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes(__('Activity per month')) . '>' . Icon::$BARS_BIG . '</a>';
+        return '<a class="window" href="call/window.plotSumData.php?type=month" ' . TooltipRenderer::attributes($this->translator->trans('Activity per month')) . '>' . Icon::$BARS_BIG . '</a>';
     }
 
     /**
@@ -672,7 +679,7 @@ class DataBrowser
      */
     protected function getWeekKmLink(): string
     {
-        return '<a class="window" href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes(__('Activity per week')) . '>' . Icon::$BARS_SMALL . '</a>';
+        return '<a class="window" href="call/window.plotSumData.php?type=week" ' . TooltipRenderer::attributes($this->translator->trans('Activity per week')) . '>' . Icon::$BARS_SMALL . '</a>';
     }
 
     /**
@@ -680,7 +687,7 @@ class DataBrowser
      */
     protected function getNaviSearchLink(): string
     {
-        return '<a data-size="big" class="window" href="' . SearchLink::$WINDOW_URL . '" ' . TooltipRenderer::attributes(__('Search for an activity')) . '>' . Icon::$SEARCH . '</a>';
+        return '<a data-size="big" class="window" href="' . SearchLink::$WINDOW_URL . '" ' . TooltipRenderer::attributes($this->translator->trans('Search for an activity')) . '>' . Icon::$SEARCH . '</a>';
     }
 
     /**
@@ -688,7 +695,7 @@ class DataBrowser
      */
     protected function getAddLink(): string
     {
-        return '<a data-size="small" class="window" href="' . self::ADD_URL . '">' . Icon::$ADD . ' ' . __('Add workout') . '</a>';
+        return '<a data-size="small" class="window" href="' . self::ADD_URL . '">' . Icon::$ADD . ' ' . $this->translator->trans('Add workout') . '</a>';
     }
 
     /**
@@ -711,11 +718,11 @@ class DataBrowser
      */
     public function dateString($timestampInNoTimezone): string
     {
-        $localTime = new LocalTime($timestampInNoTimezone);
+        $localTime = new LocalTime($timestampInNoTimezone, $this->translator);
         $addLink = '';
-        $weekDay = Time::weekday($localTime->format('w'), true);
+        $weekDay = Time::weekday($this->translator, $localTime->format('w'), true);
 
-        if (Configuration::DataBrowser()->showCreateLink() && ! $this->isShared) {
+        if (Configuration::DataBrowser($this->translator)->showCreateLink() && ! $this->isShared) {
             $addLink = $this->getAddLinkForDate($localTime->toServerTimestamp());
         }
 

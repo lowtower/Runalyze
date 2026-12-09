@@ -26,6 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 use Twig\Environment;
 
@@ -36,7 +37,8 @@ final class RechenspieleWindowController extends AbstractController
         private readonly ConfigurationManager $configurationManager,
         private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TokenStorageInterface $tokenStorage,
-        private readonly ParameterBagInterface $parameterBag
+        private readonly ParameterBagInterface $parameterBag,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -62,7 +64,7 @@ final class RechenspieleWindowController extends AbstractController
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $content = $twig->render('@Rechenspiele/explanation-window.html.twig', $explanationWindowProvider->getWindowData($account));
 
@@ -104,7 +106,7 @@ final class RechenspieleWindowController extends AbstractController
         $startYear = $hasHistory ? (int) $firstActivity->format('Y') : $currentYear;
         $selection = RechenspielePlotSelection::fromQuery($request->query->all(), $startYear, $currentYear);
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $data = $hasHistory ? $dataProvider->getPlotData($account, $selection->range, $selection->model) : null;
         $plot = $outputAdapter->render($selection->range, $selection->model, $data);

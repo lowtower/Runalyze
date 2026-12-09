@@ -48,7 +48,7 @@ class TotalCycles extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Cycles');
+        return $this->translator->trans('Cycles');
     }
 
     /**
@@ -56,7 +56,7 @@ class TotalCycles extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'Wiederholungen insgesamt.'
         );
     }

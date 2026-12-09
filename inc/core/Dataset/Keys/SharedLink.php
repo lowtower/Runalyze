@@ -41,7 +41,7 @@ class SharedLink extends AbstractKey
      */
     public function label(): string
     {
-        return __('Public link');
+        return $this->translator->trans('Public link');
     }
 
     /**
@@ -57,7 +57,7 @@ class SharedLink extends AbstractKey
      */
     public function description(): string
     {
-        return __(
+        return $this->translator->trans(
             'You can decide for each activity whether it is visible for '
             . 'everybody or not. If it is public a linked icon is shown.'
         );

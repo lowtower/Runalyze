@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Security\Core\Authentication\Token\PreAuthenticatedToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -34,15 +35,14 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
                 'bar'
             )
         );
-        $this->Container = new ActivityDataContainer();
+        $translator = new FakeTranslator();
+        $this->Container = new ActivityDataContainer($translator);
         $this->Converter = new ActivityDataContainerToActivityContextConverter(
             $this->EntityManager->getRepository(Sport::class),
             $this->EntityManager->getRepository(Type::class),
             $this->EntityManager->getRepository(Equipment::class),
-            new ConfigurationManager(
-                $this->EntityManager->getRepository(Conf::class),
-                $tokenStorage
-            ),
+            new ConfigurationManager($this->EntityManager->getRepository(Conf::class), $tokenStorage, $translator),
+            $translator,
             $this->getDefaultAccount()
         );
     }

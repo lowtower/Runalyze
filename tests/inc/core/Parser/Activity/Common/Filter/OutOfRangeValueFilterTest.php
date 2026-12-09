@@ -25,7 +25,7 @@ final class OutOfRangeValueFilterTest extends \PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $this->Filter = new OutOfRangeValueFilter();
-        $this->Container = new ActivityDataContainer();
+        $this->Container = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testEmptyContainer(): void

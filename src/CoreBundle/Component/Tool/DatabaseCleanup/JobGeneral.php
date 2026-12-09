@@ -4,12 +4,40 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use InvalidArgumentException;
+use PDO;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Configuration;
 use Runalyze\Model\Equipment;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JobGeneral extends Job
 {
+    /**
+     * @param array<string, bool|string|null> $RequestData
+     * @throws InvalidArgumentException if the account has no ID
+     */
+    public function __construct(
+        array $RequestData,
+        PDO $PDO,
+        private readonly Account $account,
+        string $DatabasePrefix,
+        int $RunningSportId,
+        TranslatorInterface $translator,
+        private readonly RecalculationManager $recalculationManager,
+        private readonly ConfigurationManager $configurationManager
+    ) {
+        $accountId = $account->getId();
+        if ($accountId === null) {
+            throw new InvalidArgumentException('Cannot run database cleanup for an account without an ID.');
+        }
+
+        parent::__construct($RequestData, $PDO, $accountId, $DatabasePrefix, $RunningSportId, $translator);
+    }
+
     public const string INTERNALS = 'internals';
 
     public const string EQUIPMENT = 'equipment';
@@ -57,10 +85,15 @@ class JobGeneral extends Job
 
     protected function recalculateInternalConstants(): void
     {
-        \Helper::recalculateStartTime();
-        \Helper::recalculateHFmaxAndHFrest();
+        $this->recalculationManager->scheduleStartTimeCalculation($this->account);
+        $this->recalculationManager->runScheduledTasks();
 
-        $this->addMessage(__('Internal constants have been refreshed.'));
+        Configuration::Data($this->translator)->setValues([
+            'START_TIME' => (string) $this->configurationManager->getList($this->account)->getData()->getStartTime(),
+        ]);
+        \Helper::recalculateHFmaxAndHFrest($this->translator);
+
+        $this->addMessage($this->translator->trans('Internal constants have been refreshed.'));
     }
 
     protected function recalculateEquipmentStatistics(): void
@@ -69,40 +102,40 @@ class JobGeneral extends Job
         $num = $Updater->run();
 
         if ($num === false) {
-            $this->addMessage(__('There was a problem while recalculating your equipment statistics'));
+            $this->addMessage($this->translator->trans('There was a problem while recalculating your equipment statistics'));
         } else {
-            $this->addMessage(sprintf(__('Statistics have been recalculated for all <strong>%s</strong> pieces of equipment.'), $num));
+            $this->addMessage(sprintf($this->translator->trans('Statistics have been recalculated for all <strong>%s</strong> pieces of equipment.'), $num));
         }
     }
 
     protected function recalculateVO2maxshape(): void
     {
-        $oldValue = Configuration::Data()->vo2maxShape();
-        $newValue = Configuration::Data()->recalculateVO2maxShape();
+        $oldValue = Configuration::Data($this->translator)->vo2maxShape();
+        $newValue = Configuration::Data($this->translator)->recalculateVO2maxShape();
 
-        $this->addSuccessMessage(__('VO<sub>2</sub>max shape'), number_format($oldValue, 1), number_format($newValue, 1));
+        $this->addSuccessMessage($this->translator->trans('VO<sub>2</sub>max shape'), number_format($oldValue, 1), number_format($newValue, 1));
     }
 
     protected function recalculateVO2maxcorrector(): void
     {
-        $oldValue = Configuration::Data()->vo2maxCorrector();
-        $newValue = Configuration::Data()->recalculateVO2maxCorrector();
+        $oldValue = Configuration::Data($this->translator)->vo2maxCorrector();
+        $newValue = Configuration::Data($this->translator)->recalculateVO2maxCorrector();
 
-        $this->addSuccessMessage(__('VO<sub>2</sub>max corrector'), number_format($oldValue, 4), number_format($newValue, 4));
+        $this->addSuccessMessage($this->translator->trans('VO<sub>2</sub>max corrector'), number_format($oldValue, 4), number_format($newValue, 4));
     }
 
     protected function recalculateBasicEndurance(): void
     {
-        $oldValue = Configuration::Data()->basicEndurance();
-        BasicEndurance::recalculateValue();
-        $newValue = Configuration::Data()->basicEndurance();
+        $oldValue = Configuration::Data($this->translator)->basicEndurance();
+        BasicEndurance::recalculateValue($this->translator);
+        $newValue = Configuration::Data($this->translator)->basicEndurance();
 
-        $this->addSuccessMessage(__('Marathon shape'), $oldValue, $newValue);
+        $this->addSuccessMessage($this->translator->trans('Marathon shape'), $oldValue, $newValue);
     }
 
     protected function recalculateMaximalPerformanceValues(): void
     {
-        $Data = Configuration::Data();
+        $Data = Configuration::Data($this->translator);
 
         $oldCTL = $Data->maxCTL();
         $oldATL = $Data->maxATL();
@@ -114,15 +147,15 @@ class JobGeneral extends Job
         $newATL = $Data->maxATL();
         $newTRIMP = $Data->maxTrimp();
 
-        $this->addSuccessMessage(__('Maximal CTL'), $oldCTL, $newCTL);
-        $this->addSuccessMessage(__('Maximal ATL'), $oldATL, $newATL);
-        $this->addSuccessMessage(__('Maximal TRIMP'), $oldTRIMP, $newTRIMP);
+        $this->addSuccessMessage($this->translator->trans('Maximal CTL'), $oldCTL, $newCTL);
+        $this->addSuccessMessage($this->translator->trans('Maximal ATL'), $oldATL, $newATL);
+        $this->addSuccessMessage($this->translator->trans('Maximal TRIMP'), $oldTRIMP, $newTRIMP);
     }
 
     protected function clearCache(): void
     {
         \Cache::clean();
 
-        $this->addMessage(__('Your personal cache has been cleared.'));
+        $this->addMessage($this->translator->trans('Your personal cache has been cleared.'));
     }
 }

@@ -41,7 +41,7 @@ class Swolf extends AbstractKey
      */
     public function label(): string
     {
-        return __('Swolf');
+        return $this->translator->trans('Swolf');
     }
 
     /**

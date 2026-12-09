@@ -5,7 +5,9 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row: Overview
@@ -15,6 +17,16 @@ use Runalyze\View\Activity\Box;
  */
 class SectionOverviewRow extends TrainingViewSectionRowFullwidth
 {
+    private readonly TranslatorInterface $translator;
+
+    public function __construct(
+        ?\Runalyze\View\Activity\Context $Context = null,
+        ?TranslatorInterface $translator = null
+    ) {
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Context);
+    }
+
     /**
      * Boxed values
      * @var BoxedValue[]
@@ -52,15 +64,15 @@ class SectionOverviewRow extends TrainingViewSectionRowFullwidth
     protected function setBoxedValues()
     {
         $this->BoxedValues = [
-            new Box\Distance($this->Context),
-            new BoxedValue($this->Context->dataview()->duration()->string(), '', __('Time')),
-            new BoxedValue($this->Context->dataview()->elapsedTime(), '', __('Elapsed time')),
-            new Box\Pace($this->Context),
-            new BoxedValue(Helper::Unknown($this->Context->activity()->hrAvg(), '-'), 'bpm', __('avg.') . ' ' . __('Heart rate')),
-            new BoxedValue(Helper::Unknown($this->Context->activity()->hrMax(), '-'), 'bpm', __('max.') . ' ' . __('Heart rate')),
-            new Box\Energy($this->Context),
+            new Box\Distance($this->Context, $this->translator),
+            new BoxedValue($this->Context->dataview()->duration()->string(), '', $this->translator->trans('Time')),
+            new BoxedValue($this->Context->dataview()->elapsedTime(), '', $this->translator->trans('Elapsed time')),
+            new Box\Pace($this->Context, $this->translator),
+            new BoxedValue(Helper::Unknown($this->Context->activity()->hrAvg(), '-'), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate')),
+            new BoxedValue(Helper::Unknown($this->Context->activity()->hrMax(), '-'), 'bpm', $this->translator->trans('max.') . ' ' . $this->translator->trans('Heart rate')),
+            new Box\Energy($this->Context, $this->translator),
             new BoxedValue(Helper::Unknown($this->Context->dataview()->vo2max()->value(), '-'), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon(), 'vo2max'),
-            new Box\Trimp($this->Context),
+            new Box\Trimp($this->Context, $this->translator),
             new Box\Elevation($this->Context),
         ];
     }

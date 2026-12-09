@@ -2,20 +2,47 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal;
 
+use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Controller\AbstractPluginsAwareController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
+use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
+use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
+use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
+use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/_internal/plugin')]
 class PluginController extends AbstractPluginsAwareController
 {
+    public function __construct(
+        ManagerRegistry $doctrine,
+        PluginInstallationManager $pluginInstallationManager,
+        LegacyContentResponseFactory $legacyContentResponseFactory,
+        PluginSettingsProvider $pluginSettingsProvider,
+        PanelRegistry $panelRegistry,
+        ConfigurationManager $configurationManager,
+        StatisticsRegistry $statisticsRegistry,
+        TokenStorageInterface $tokenStorage,
+        ParameterBagInterface $parameterBag,
+        RequestStack $requestStack,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($doctrine, $pluginInstallationManager, $legacyContentResponseFactory, $pluginSettingsProvider, $panelRegistry, $configurationManager, $statisticsRegistry, $tokenStorage, $parameterBag, $requestStack, $translator);
+    }
+
     protected function getPluginRepository(): PluginRepository
     {
         return $this->doctrine
@@ -107,7 +134,7 @@ class PluginController extends AbstractPluginsAwareController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         return $this->getResponseForAllEnabledPanels($request, $account);
     }

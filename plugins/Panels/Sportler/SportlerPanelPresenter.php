@@ -29,12 +29,12 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
 
     public function getName(): string
     {
-        return __('Body values');
+        return $this->translator->trans('Body values');
     }
 
     public function getDescription(): string
     {
-        return __('Show body values: weight, resting heart rate and values like fat-, water- and muscles-percentage.');
+        return $this->translator->trans('Show body values: weight, resting heart rate and values like fat-, water- and muscles-percentage.');
     }
 
     public function getConfigurationTemplate(): string

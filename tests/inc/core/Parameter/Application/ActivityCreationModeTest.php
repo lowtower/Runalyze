@@ -13,7 +13,7 @@ final class ActivityCreationModeTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->object = new ActivityCreationMode();
+        $this->object = new ActivityCreationMode(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
     public function testModes(): void

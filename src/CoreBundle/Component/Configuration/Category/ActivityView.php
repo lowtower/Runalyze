@@ -37,9 +37,9 @@ class ActivityView extends AbstractCategory
         ];
     }
 
-    public function getElevationCalculationMethod(): \Runalyze\Parameter\Application\ElevationMethod
+    public function getElevationCalculationMethod(): ElevationMethod
     {
-        $method = new ElevationMethod();
+        $method = new ElevationMethod($this->translator);
         $method->setFromString($this->Variables['ELEVATION_METHOD']);
 
         return $method;

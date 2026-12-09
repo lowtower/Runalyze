@@ -41,7 +41,7 @@ class Daytime extends AbstractKey
      */
     public function label(): string
     {
-        return __('Daytime');
+        return $this->translator->trans('Daytime');
     }
 
     /**
@@ -49,7 +49,7 @@ class Daytime extends AbstractKey
      */
     public function shortLabel(): string
     {
-        return __('Time');
+        return $this->translator->trans('Time');
     }
 
     /**
@@ -65,7 +65,7 @@ class Daytime extends AbstractKey
      */
     public function description(): string
     {
-        return __('Exact daytime of the activity. (the date itself is always shown)');
+        return $this->translator->trans('Exact daytime of the activity. (the date itself is always shown)');
     }
 
     /**

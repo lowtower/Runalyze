@@ -4,22 +4,38 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
+use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\MonthlySumChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\WeeklySumChartData;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-final class SumPlotFactory
+final readonly class SumPlotFactory
 {
+    public function __construct(
+        private TranslatorInterface $translator,
+        private TrainingRepository $trainingRepository
+    ) {}
+
     /**
      * @param InputBag<covariant string|int|float|bool|null> $query
      * @return array<string, mixed>
+     * @throws InvalidArgumentException if the account has not been persisted
      */
-    public function create(int $accountId, InputBag $query, string $navigationUrl): array
+    public function create(Account $account, InputBag $query, string $navigationUrl): array
     {
+        $accountId = $account->getId();
+        if ($accountId === null) {
+            throw new InvalidArgumentException('Cannot create a sum chart for an account without an ID.');
+        }
+
+        $startTime = $this->trainingRepository->getStartTime($account);
         $plot = $query->getString('type') === 'week'
-            ? new WeeklySumChartData($accountId, $query, $navigationUrl, 'week')
-            : new MonthlySumChartData($accountId, $query, $navigationUrl, 'month');
+            ? new WeeklySumChartData($accountId, $query, $navigationUrl, 'week', $startTime, $this->translator)
+            : new MonthlySumChartData($accountId, $query, $navigationUrl, 'month', $startTime, $this->translator);
         $data = $plot->chartData();
         $presentation = $plot->templateData();
 
@@ -27,7 +43,7 @@ final class SumPlotFactory
             return [
                 ...$presentation,
                 'chart' => null,
-                'error' => __('There are no data for this timerange.'),
+                'error' => $this->translator->trans('There are no data for this timerange.'),
             ];
         }
 

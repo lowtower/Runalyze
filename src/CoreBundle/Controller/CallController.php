@@ -21,6 +21,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 class CallController extends AbstractController
@@ -33,7 +34,8 @@ class CallController extends AbstractController
         private PluginInstallationManager $pluginInstallationManager,
         private PluginSettingsProvider $pluginSettingsProvider,
         private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
-        private LegacyContentResponseFactory $legacyContentResponseFactory
+        private LegacyContentResponseFactory $legacyContentResponseFactory,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -52,9 +54,9 @@ class CallController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all())->templateData($sharedActivityUrls));
+        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all(), translator: $this->translator)->templateData($sharedActivityUrls));
 
         return $this->legacyContentResponseFactory->create($dataBrowserContent, $request);
     }
@@ -73,14 +75,15 @@ class CallController extends AbstractController
         $submitted = $request->isMethod('POST') && $form;
         $showContainer = $key === '' || $form || $external;
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $legacyContent = $this->legacyPluginOutputRenderer->render(function () use ($key, $submitted, $showContainer): void {
-            $ConfigTabs = new ConfigTabs();
-            $ConfigTabs->addDefaultTab(new ConfigTabGeneral());
+            $ConfigTabs = new ConfigTabs($this->translator);
+            $ConfigTabs->addDefaultTab(new ConfigTabGeneral($this->translator));
             $ConfigTabs->addTab(new ConfigTabPlugins(
                 $this->pluginInstallationManager,
-                $this->pluginSettingsProvider
+                $this->pluginSettingsProvider,
+                $this->translator
             ));
             $ConfigTabs->display($key, $submitted, $showContainer);
 
@@ -97,14 +100,13 @@ class CallController extends AbstractController
         ?Account $account = null
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
-        $accountId = $account?->getId();
-        if ($accountId === null) {
+        if (! $account instanceof Account || $account->getId() === null) {
             throw $this->createAccessDeniedException();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag);
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $plot = $plotFactory->create($accountId, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
+        $plot = $plotFactory->create($account, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 
         return $this->legacyContentResponseFactory->create(
             $this->renderView('shared/athlete/plot_sum_data.html.twig', $plot),

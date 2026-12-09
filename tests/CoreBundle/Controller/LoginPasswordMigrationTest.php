@@ -43,7 +43,7 @@ final class LoginPasswordMigrationTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordHasher);
+        $registration = new Registration($this->getEntityManager(), $passwordHasher, new \Runalyze\Tests\Fake\FakeTranslator());
         $registration->setAccount($account);
         $registration->registerAccount();
 

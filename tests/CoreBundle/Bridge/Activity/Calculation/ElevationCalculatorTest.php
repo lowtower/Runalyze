@@ -6,9 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ElevationCalculator;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Translation\TranslatorRegistry;
 
 final class ElevationCalculatorTest extends TestCase
 {
@@ -38,7 +40,7 @@ final class ElevationCalculatorTest extends TestCase
 
     private function createNoSmoothingMethod(): ElevationMethod
     {
-        $method = new ElevationMethod();
+        $method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
         $method->set(ElevationMethod::NONE);
 
         return $method;
@@ -54,7 +56,7 @@ final class ElevationCalculatorTest extends TestCase
 
         $route->expects($this->never())->method('getElevations');
 
-        $this->calculator->calculateFor($route, new ElevationMethod(), 5);
+        $this->calculator->calculateFor($route, new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator()), 5);
     }
 
     public function testCalculateForDoesNotThrowWhenRouteHasNoElevationsRegardlessOfMethodOrThreshold(): void
@@ -65,7 +67,7 @@ final class ElevationCalculatorTest extends TestCase
         $route->expects($this->once())->method('setElevationUp')->with(0)->willReturn($route);
         $route->expects($this->once())->method('setElevationDown')->with(0)->willReturn($route);
 
-        $method = new ElevationMethod();
+        $method = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
         $method->set(ElevationMethod::DOUGLAS_PEUCKER);
 
         $this->calculator->calculateFor($route, $method, 100);
@@ -80,7 +82,17 @@ final class ElevationCalculatorTest extends TestCase
         $route->expects($this->once())->method('setElevationUp')->with(13)->willReturn($route);
         $route->expects($this->once())->method('setElevationDown')->with(5)->willReturn($route);
 
-        $this->calculator->calculateFor($route, $this->createNoSmoothingMethod(), 0);
+        $method = $this->createNoSmoothingMethod();
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            new ElevationCalculator()->calculateFor($route, $method, 0);
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testCalculateForReturnsZeroValuesWhenElevationsArrayIsEmptyEvenThoughHasElevationsIsTrue(): void

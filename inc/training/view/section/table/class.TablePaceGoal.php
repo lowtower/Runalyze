@@ -9,7 +9,9 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display PaceGoal / PacePro.
@@ -27,10 +29,14 @@ class TablePaceGoal
 
     protected string $GreenTooltip = '<i class="fa fa-fw fa-info-circle atRight" rel="tooltip" data-original-title="Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse."></i>';
 
+    private readonly TranslatorInterface $translator;
+
     public function __construct(
-        protected Context $context
+        protected Context $context,
+        ?TranslatorInterface $translator = null
     ) {
-        $this->distance = new Distance(0);
+        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->distance = new Distance(0, translator: $this->translator);
     }
 
     /**
@@ -150,15 +156,15 @@ class TablePaceGoal
     {
         return [
             $this->cell('#'),
-            $this->goalCell(__('Distance') . ' ' . __('Goal')),
-            $this->cell(__('Distance')),
-            $this->cell(__('Distance') . ' &sum;'),
-            $this->goalCell(__('Time') . ' ' . __('Goal')),
-            $this->cell(__('Time')),
-            $this->cell(__('Time') . ' &Delta; ' . $this->GreenTooltip),
-            $this->goalCell(__('Pace') . ' ' . __('Goal')),
-            $this->cell(__('Pace')),
-            $this->cell(__('Pace') . ' &Delta; ' . $this->GreenTooltip, 'padding-right: 20px;'),
+            $this->goalCell($this->translator->trans('Distance') . ' ' . $this->translator->trans('Goal')),
+            $this->cell($this->translator->trans('Distance')),
+            $this->cell($this->translator->trans('Distance') . ' &sum;'),
+            $this->goalCell($this->translator->trans('Time') . ' ' . $this->translator->trans('Goal')),
+            $this->cell($this->translator->trans('Time')),
+            $this->cell($this->translator->trans('Time') . ' &Delta; ' . $this->GreenTooltip),
+            $this->goalCell($this->translator->trans('Pace') . ' ' . $this->translator->trans('Goal')),
+            $this->cell($this->translator->trans('Pace')),
+            $this->cell($this->translator->trans('Pace') . ' &Delta; ' . $this->GreenTooltip, 'padding-right: 20px;'),
         ];
     }
 

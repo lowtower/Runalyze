@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityContextTest extends TestCase
@@ -27,7 +28,7 @@ final class ActivityContextTest extends TestCase
     public function testGetActivityReturnsInjectedTraining(): void
     {
         $activity = $this->createTraining();
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, new FakeTranslator());
 
         $this->assertSame($activity, $context->getActivity());
     }
@@ -39,7 +40,7 @@ final class ActivityContextTest extends TestCase
         $activity->method('getAccount')
             ->willReturn($account);
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, new FakeTranslator());
 
         $this->assertSame($account, $context->getAccount());
     }
@@ -51,14 +52,14 @@ final class ActivityContextTest extends TestCase
         $activity->method('getSport')
             ->willReturn($sport);
 
-        $context = new ActivityContext($activity);
+        $context = new ActivityContext($activity, new FakeTranslator());
 
         $this->assertSame($sport, $context->getSport());
     }
 
     public function testOptionalDependenciesDefaultToAbsent(): void
     {
-        $context = new ActivityContext($this->createTraining());
+        $context = new ActivityContext($this->createTraining(), new FakeTranslator());
 
         $this->assertNull($context->getTrackdata());
         $this->assertFalse($context->hasTrackdata());
@@ -81,7 +82,7 @@ final class ActivityContextTest extends TestCase
     public function testTrackdataIsExposedWhenProvided(): void
     {
         $trackdata = $this->createStub(Trackdata::class);
-        $context = new ActivityContext($this->createTraining(), $trackdata);
+        $context = new ActivityContext($this->createTraining(), new FakeTranslator(), $trackdata);
 
         $this->assertSame($trackdata, $context->getTrackdata());
         $this->assertTrue($context->hasTrackdata());
@@ -90,7 +91,7 @@ final class ActivityContextTest extends TestCase
     public function testSwimdataIsExposedWhenProvided(): void
     {
         $swimdata = $this->createStub(Swimdata::class);
-        $context = new ActivityContext($this->createTraining(), null, $swimdata);
+        $context = new ActivityContext($this->createTraining(), new FakeTranslator(), null, $swimdata);
 
         $this->assertSame($swimdata, $context->getSwimdata());
         $this->assertTrue($context->hasSwimdata());
@@ -99,7 +100,7 @@ final class ActivityContextTest extends TestCase
     public function testHrvIsExposedWhenProvided(): void
     {
         $hrv = $this->createStub(Hrv::class);
-        $context = new ActivityContext($this->createTraining(), null, null, null, $hrv);
+        $context = new ActivityContext($this->createTraining(), new FakeTranslator(), null, null, null, $hrv);
 
         $this->assertSame($hrv, $context->getHrv());
         $this->assertTrue($context->hasHRV());
@@ -108,7 +109,7 @@ final class ActivityContextTest extends TestCase
     public function testRaceResultIsExposedWhenProvided(): void
     {
         $raceResult = $this->createStub(Raceresult::class);
-        $context = new ActivityContext($this->createTraining(), null, null, null, null, $raceResult);
+        $context = new ActivityContext($this->createTraining(), new FakeTranslator(), null, null, null, null, $raceResult);
 
         $this->assertSame($raceResult, $context->getRaceResult());
         $this->assertTrue($context->hasRaceResult());
@@ -120,7 +121,7 @@ final class ActivityContextTest extends TestCase
         $routeWithGeohashes->method('hasGeohashes')
             ->willReturn(true);
 
-        $context = new ActivityContext($this->createTraining(), null, null, $routeWithGeohashes);
+        $context = new ActivityContext($this->createTraining(), new FakeTranslator(), null, null, $routeWithGeohashes);
 
         $this->assertTrue($context->hasRoute());
         $this->assertTrue($context->canShowMap());
@@ -132,7 +133,7 @@ final class ActivityContextTest extends TestCase
         $routeWithoutGeohashes->method('hasGeohashes')
             ->willReturn(false);
 
-        $context = new ActivityContext($this->createTraining(), null, null, $routeWithoutGeohashes);
+        $context = new ActivityContext($this->createTraining(), new FakeTranslator(), null, null, $routeWithoutGeohashes);
 
         $this->assertTrue($context->hasRoute());
         $this->assertFalse($context->canShowMap());
@@ -140,7 +141,7 @@ final class ActivityContextTest extends TestCase
 
     public function testGetDecoratorReturnsSameCachedInstance(): void
     {
-        $context = new ActivityContext($this->createTraining());
+        $context = new ActivityContext($this->createTraining(), new FakeTranslator());
 
         $decorator = $context->getDecorator();
 

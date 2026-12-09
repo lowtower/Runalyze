@@ -11,12 +11,14 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/_internal/panel')]
 class PanelController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine
+        protected ManagerRegistry $doctrine,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -31,7 +33,7 @@ class PanelController extends AbstractController
         $sportRepository = $this->doctrine
             ->getRepository(Sport::class);
 
-        $today = new LocalTime()->setTime(0, 0, 0);
+        $today = new LocalTime(translator: $this->translator)->setTime(0, 0, 0);
         $weekStart = $today->weekstart();
         $monthStart = $today->monthStart();
         $yearStart = $today->yearStart();
