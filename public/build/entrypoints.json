@@ -15,6 +15,14 @@
         "build/renderer-C2WP-ha6.js"
       ]
     },
+    "application": {
+      "js": [],
+      "css": [
+        "build/application-CGZ_l09M.css"
+      ],
+      "preload": [],
+      "dynamic": []
+    },
     "installer": {
       "js": [],
       "css": [
