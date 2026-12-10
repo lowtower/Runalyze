@@ -28,7 +28,8 @@
     "d3-shape": "3.2.1",
     "echarts": "6.1.0",
     "jquery": "4.1.0",
-    "leaflet": "1.9.4"
+    "leaflet": "1.9.4",
+    "tablesorter": "2.32.0"
   },
   "devDependencies": {
     "@symfony/reprise": "^1.5.1",

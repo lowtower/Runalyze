@@ -40,11 +40,13 @@ export default defineConfig({
                     ['d3-time-format', 'LICENSE'],
                     ['internmap', 'LICENSE'],
                     ['leaflet', 'LICENSE'],
+                    // Tablesorter declares dual licensing but does not ship a standalone license file.
+                    ['tablesorter', 'MIT', 'assets/licenses/tablesorter-MIT.txt'],
                 ];
-                const notices = files.map(([name, path]) => {
+                const notices = files.map(([name, path, source]) => {
                     const root = 'node_modules/' + name + '/';
                     const { version } = JSON.parse(readFileSync(root + 'package.json', 'utf8'));
-                    const text = readFileSync(root + path, 'utf8');
+                    const text = readFileSync(source ?? root + path, 'utf8');
                     if (!text.trim()) {
                         throw new Error('Empty dependency notice: ' + root + path);
                     }
