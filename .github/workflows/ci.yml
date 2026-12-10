@@ -427,6 +427,7 @@ jobs:
 
       - name: Verify npm-managed jQuery migration
         if: ${{ !cancelled() }}
+        id: npm-frontend-preparation
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           node <<'NODE'
@@ -442,6 +443,8 @@ jobs:
           fi
 
       - name: Verify clean frontend build
+        # Keep frontend diagnostics available when an independent PHP audit fails.
+        if: ${{ !cancelled() && steps.npm-frontend-preparation.outcome == 'success' }}
         run: |
           rm -f public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
             public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css
