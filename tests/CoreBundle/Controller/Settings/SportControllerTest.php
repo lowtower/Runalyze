@@ -13,6 +13,7 @@ use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -192,7 +193,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         try {
             return $this->Client->request('GET', $uri);
         } finally {
-            if ($originalTranslator !== null) {
+            if ($originalTranslator instanceof TranslatorInterface) {
                 TranslatorRegistry::set($originalTranslator);
             } else {
                 TranslatorRegistry::reset();
