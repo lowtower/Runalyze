@@ -503,6 +503,10 @@ jobs:
           python3 tests/shell/notifications-browser-test.py "$browser"
           python3 tests/shell/settings-ui-browser-test.py "$browser"
           python3 tests/shell/feature-browser-test.py "$browser"
+          if git grep -InEi 'fip-select|fontIconPicker\s*\(' -- inc src plugins templates assets lib ':!assets/modules/feature-forms.mjs'; then
+            echo 'Unmigrated fontIconPicker consumers remain.' >&2
+            exit 1
+          fi
           python3 tests/shell/dashboard-browser-test.py "$browser"
           python3 tests/shell/echarts-prototype-browser-test.py "$browser"
           node --test tests/shell/chart-specification-test.mjs

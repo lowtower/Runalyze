@@ -372,9 +372,15 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     public function testSportAddActionCustomRouteRendersForm(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport/add/custom');
+        $crawler = $this->Client->request('GET', '/settings/sport/add/custom');
 
         $this->assertStatusCode(200, $this->Client);
+        $select = $crawler->filter('select[data-runalyze-sport-icon]');
+        $this->assertCount(1, $select);
+        $this->assertCount(1, $select->filter('option[value="icons8-Running"]'));
+        $this->assertCount(1, $select->filter('option[value="icons8-Swimming"]'));
+        $this->assertCount(1, $crawler->filter('label[for="' . $select->attr('id') . '"]'));
+        $this->assertCount(0, $crawler->filter('.fip-select'));
     }
 
     public function testSportAddActionWithFreeInternalTypeImmediatelyCreatesSportAndRedirects(): void
@@ -413,6 +419,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $form = $this->getSingleForm($crawler);
 
         $form[$this->findFieldName($form, '[name]')] = 'My Custom Sport';
+        $form[$this->findFieldName($form, '[img]')] = 'icons8-Swimming';
 
         $formName = $form->getName();
         $values = $form->getPhpValues();
@@ -429,6 +436,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
                 'name' => 'My Custom Sport',
             ]);
         $this->assertCount(1, $sports);
+        $this->assertSame('icons8-Swimming', $sports[0]->getImg());
     }
 
     public function testSportEditActionRequiresAuthentication(): void
@@ -467,6 +475,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $form = $this->getFormByName($crawler, 'sport');
 
         $form[$this->findFieldName($form, '[name]')] = 'Updated Sport Name';
+        $form[$this->findFieldName($form, '[img]')] = 'icons8-Running';
 
         $formName = $form->getName();
         $values = $form->getPhpValues();
@@ -479,6 +488,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $reloaded = $this->reloadSport($sport->getId());
         $this->assertSame('Updated Sport Name', $reloaded->getName());
+        $this->assertSame('icons8-Running', $reloaded->getImg());
     }
 
     public function testSubmittingSportFormWithBlankNameShowsValidationErrorInsteadOfCrashing(): void
