@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9c550e991841441d559cfcc936afc0e3",
+    "content-hash": "9bd9f30935ac012d249808daffb7d734",
     "packages": [
         {
             "name": "beberlei/doctrineextensions",
@@ -2829,11 +2829,11 @@
         },
         {
             "name": "runalyze/dem-reader",
-            "version": "v1.2.0",
+            "version": "v2.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_dem-reader.git",
-                "reference": "764b808267dad0ce8c2ac07ef18209855944975f"
+                "reference": "50cd2229c89579549d89832cc062b4306c3cbe2f"
             },
             "type": "library"
         },
