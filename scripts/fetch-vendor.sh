@@ -26,7 +26,6 @@ packages=(
   "jquery                 jquery/jquery-dist                3.6.4"
   "tablesorter            Mottie/tablesorter                v2.31.3"
   "leaflet                Leaflet/Leaflet                  v0.7.7"
-  "fontIconPicker         micc83/fontIconPicker             v2.0.0"
   "font-awesome           FortAwesome/Font-Awesome         5.15.4"
   "moment                 moment/moment                    2.30.1"
   "moment-timezone        moment/moment-timezone            0.6.3"
@@ -44,7 +43,6 @@ requirement_for() {
     jquery)                 echo "dist/jquery.js" ;;
     tablesorter)            echo "js/jquery.tablesorter.js addons/pager/jquery.tablesorter.pager.js" ;;
     leaflet)               echo "dist/leaflet.js dist/leaflet.css" ;;
-    fontIconPicker)        echo "jquery.fonticonpicker.js css/jquery.fonticonpicker.css themes/grey-theme/jquery.fonticonpicker.grey.css" ;;
     font-awesome)          echo "css/all.css" ;;
     moment)                echo "moment.js" ;;
     moment-timezone)       echo "builds/moment-timezone-with-data-1970-2030.min.js" ;;
@@ -117,9 +115,6 @@ required=(
   tablesorter/addons/pager/jquery.tablesorter.pager.js
   leaflet/dist/leaflet.js
   leaflet/dist/leaflet.css
-  fontIconPicker/jquery.fonticonpicker.js
-  fontIconPicker/css/jquery.fonticonpicker.css
-  fontIconPicker/themes/grey-theme/jquery.fonticonpicker.grey.css
   font-awesome/css/all.css
   moment/moment.js
   moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js

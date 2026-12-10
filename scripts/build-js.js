@@ -52,7 +52,6 @@ const jsFiles = [
   'module:assets/legacy/leaflet.js',
   'lib/leaflet/runalyze.leaflet.layers.js',
   'lib/leaflet/runalyze.leaflet.routes.js',
-  'public/vendor/fontIconPicker/jquery.fonticonpicker.js',
   'public/vendor/moment/moment.js',
   'public/vendor/moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js',
   'public/vendor/moment-duration-format/lib/moment-duration-format.js',
