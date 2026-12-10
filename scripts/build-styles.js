@@ -20,8 +20,7 @@ const less = require('less');
 const CleanCSS = require('clean-css');
 
 const targets = [
-  { src: 'lib/less/runalyze-style.less', root: 'lib/less', out: 'public/assets/css/runalyze-style.css' },
-  { src: 'assets/css/runalyze-installer.less', root: 'assets/css', out: 'public/assets/css/runalyze-installer.css' }
+  { src: 'lib/less/runalyze-style.less', root: 'lib/less', out: 'public/assets/css/runalyze-style.css' }
 ];
 
 const rebaseTo = path.resolve('public/assets/css');

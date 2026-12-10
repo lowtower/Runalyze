@@ -324,6 +324,15 @@ request 200 GET /assets/css/runalyze-style.css
 grep -Eiq '^Content-Type: text/css([;[:space:]]|$)' "$tmp/headers"
 [[ -s "$tmp/body" ]]
 
+installer_css="$(python3 -c 'import json; print(json.load(open("public/build/entrypoints.json"))["entryPoints"]["installer"]["css"][0])')"
+request 200 GET "/${installer_css#/}"
+grep -Eiq '^Content-Type: text/css([;[:space:]]|$)' "$tmp/headers"
+[[ -s "$tmp/body" ]]
+installer_logo="$(python3 -c 'import json; print(json.load(open("public/build/manifest.json"))["build/public/assets/images/runalyze.png"])')"
+request 200 GET "/${installer_logo#/}"
+grep -Eiq '^Content-Type: image/png([;[:space:]]|$)' "$tmp/headers"
+cmp "$tmp/body" public/assets/images/runalyze.png
+
 echo 'Production HTTP login, setup route, host and static asset checks passed.'
 
 # The retired upload path must not be writable or served, even when a
