@@ -718,6 +718,124 @@ try {
 """
 
 
+WIDGET_CHECKS = """
+try {
+    const $ = window.jQuery;
+    const equal = (actual, expected) => {
+        if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
+    };
+    equal(window.$, $);
+    equal($.fn.jquery, '4.1.0');
+    const chosen = $.fn.chosen;
+    const datePicker = $.fn.DatePicker;
+    const tooltip = $.fn.tooltip;
+    for (const plugin of [chosen, datePicker, tooltip, window.tmpl]) {
+        equal(typeof plugin, 'function');
+    }
+
+    const select = $('#tags');
+    select.chosen({width: '200px'});
+    const instance = select.data('chosen');
+    equal(Boolean(instance), true);
+    equal($('#tags_chosen').length, 1);
+    select.chosen({width: '200px'});
+    equal(select.data('chosen'), instance);
+    equal($('#tags_chosen').length, 1);
+    select.val(['1', '2']).trigger('chosen:updated');
+    equal($('#tags_chosen .search-choice').length, 2);
+    select.val(['2']).trigger('chosen:updated');
+    equal($('#tags_chosen .search-choice').length, 1);
+    equal(select.val().join(','), '2');
+    select.chosen('destroy');
+    equal($('#tags_chosen').length, 0);
+    equal(select.is(':visible'), true);
+
+    const input = $('#date-input');
+    let selected;
+    input.DatePicker({
+        format: 'd.m.Y',
+        date: '05.12.2026',
+        current: '05.12.2026',
+        onChange: formatted => { selected = formatted; }
+    });
+    const calendar = $('#' + input.data('datepickerId'));
+    equal(calendar.length, 1);
+    equal(input.DatePickerGetDate(true), '05.12.2026');
+    input.DatePickerSetDate('13.12.2026', true);
+    equal(input.DatePickerGetDate(true), '13.12.2026');
+    equal(calendar.find('.datepickerDays td.datepickerSelected').text(), '13');
+    input.DatePickerShow();
+    const day = calendar.find('.datepickerDays td:not(.datepickerNotInMonth) a').filter(function () {
+        return $(this).text() === '20';
+    });
+    equal(day.length, 1);
+    day.trigger('click');
+    equal(selected, '20.12.2026');
+    equal(input.DatePickerGetDate(true), '20.12.2026');
+    input.DatePickerHide();
+    equal(calendar.is(':visible'), false);
+
+    const tip = $('#tooltip');
+    tip.attr('title', '<strong>Hint</strong><img src=x>');
+    tip.tooltip({animation: false, trigger: 'manual'});
+    const tipInstance = tip.data('tooltip');
+    tip.tooltip('show');
+    equal($('.tooltip.in .tooltip-inner strong').text(), 'Hint');
+    equal($('.tooltip.in .tooltip-inner img').length, 0);
+    equal($('.tooltip.in .tooltip-inner').text(), 'Hint<img src=x>');
+    tip.tooltip({animation: false});
+    equal(tip.data('tooltip'), tipInstance);
+    tip.tooltip('hide');
+    equal($('.tooltip.in').length, 0);
+
+    equal($.fn.chosen, chosen);
+    equal($.fn.DatePicker, datePicker);
+    equal($.fn.tooltip, tooltip);
+    equal(window.jQuery, $);
+    if (standalone) {
+        equal(typeof window.qq, 'undefined');
+        equal(typeof window.L, 'undefined');
+    }
+    document.getElementById('result').textContent = 'passed';
+} catch (error) {
+    document.getElementById('result').textContent = error.stack || String(error);
+}
+"""
+
+
+def run_widgets(browser, mode):
+    standalone = mode == "standalone"
+    if standalone:
+        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        scripts = manifest["entryPoints"]["runtime-foundation"]["js"]
+        assert scripts
+        tags = "".join(
+            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+            for path in scripts
+        )
+    else:
+        bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+        tags = f'<script defer src="{bundle}"></script>'
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        page = directory / "widgets.html"
+        page.write_text(
+            FIXTURE + tags
+            + "<script>document.addEventListener('DOMContentLoaded', () => {"
+            + "const standalone = " + json.dumps(standalone) + ";"
+            + WIDGET_CHECKS + "});</script>",
+            encoding="utf-8",
+        )
+        completed = subprocess.run(
+            [browser, "--headless", "--disable-gpu", "--no-sandbox",
+             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
+             "--dump-dom", page.as_uri()],
+            capture_output=True, text=True, timeout=60, check=True,
+        )
+        if '<pre id="result">passed</pre>' not in completed.stdout:
+            raise AssertionError(mode + " widgets\n" + completed.stdout + "\n" + completed.stderr)
+
+
 def run(browser, mode):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
     tags = ""
@@ -757,6 +875,8 @@ document.getElementById('legacy-bundle').addEventListener('load', () => {
 
 
 if __name__ == "__main__":
+    for mode in ("legacy", "standalone"):
+        run_widgets(sys.argv[1], mode)
     for mode in ("legacy", "vite"):
         run(sys.argv[1], mode)
-    print("Feature passed in Chromium in both modes.")
+    print("Feature passed in Chromium in both modes; vendor widgets passed in classic and standalone Vite.")
