@@ -85,8 +85,14 @@ export function createMapLifecycle({ $, browser, leaflet, runtime }) {
         runtime.setDefaultLayer(data.layer);
         runtime.init(container.id, { scrollWheelZoom: data.scroll === true });
 
+        const map = runtime.map();
+        const fitBounds = () => map.fitBounds(data.bounds, {
+            animate: false,
+            padding: data.boundsPadding || [0, 0]
+        });
+
         if (data.boundsBeforeRoutes && data.bounds?.length) {
-            runtime.map().fitBounds(data.bounds);
+            fitBounds();
         }
 
         for (const [id, route] of prepared) {
@@ -94,7 +100,8 @@ export function createMapLifecycle({ $, browser, leaflet, runtime }) {
         }
 
         if (!data.boundsBeforeRoutes && data.bounds?.length) {
-            runtime.map().fitBounds(data.bounds);
+            map.invalidateSize({pan: false, animate: false});
+            fitBounds();
         }
 
         if (data.activeRoute !== undefined && data.activeRoute !== null) {

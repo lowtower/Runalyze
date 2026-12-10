@@ -2,6 +2,10 @@
 @leaflet-marker-font-size:			8px;
 
 // Adjustments for the npm-managed Leaflet stylesheet
+// Keep Leaflet panes below application menus without changing fullscreen layering.
+.leaflet-container {
+    z-index: 0;
+}
 .leaflet-control {
 	z-index: @z-index-map-options;
 	}
