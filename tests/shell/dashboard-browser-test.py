@@ -152,9 +152,13 @@ try {
         equal(firstMap.find('.leaflet-control-zoom-full').attr('href'), '#');
         firstMap.find('.leaflet-control-zoom-full').trigger('click');
         equal(firstMap.hasClass('fullscreen'), true);
+        equal(first.getSize().x, firstMap[0].clientWidth);
+        equal(first.getSize().y, firstMap[0].clientHeight);
         equal(secondMap.hasClass('fullscreen'), false);
         firstMap.find('.leaflet-control-zoom-full').trigger('click');
         equal(firstMap.hasClass('fullscreen'), false);
+        equal(first.getSize().x, firstMap[0].clientWidth);
+        equal(first.getSize().y, firstMap[0].clientHeight);
         equal(first.scrollWheelZoom.enabled(), true);
         first.fire('baselayerchange', {name: 'Alternative'});
         equal(layerWrites.length, 0);
@@ -166,8 +170,42 @@ try {
         first.fire('mouseout');
         equal(firstMap.find('#polyline-info').length, 0);
 
-        leaflet.Routes.addRoute('fixture', {segments: [[[50, 8], [50.01, 8.01]]], autofit: false});
+        const segments = [[[50, 8], [50.01, 8.01]], [[50.02, 8.02], [50.03, 8.03]]];
+        const marker = L.marker([50, 8], {icon: leaflet.Routes.distIcon(1.2)});
+        leaflet.Routes.addRoute('fixture', {
+            segments, markertopush: [marker], autofit: false,
+            options: {color: '#123456'}
+        });
+        equal(first.hasLayer(marker), true);
+        equal(marker.options.icon.options.html, '2');
+        const route = [];
+        first.eachLayer(layer => {
+            if (typeof layer.getLatLngs === 'function' && typeof layer.getBounds === 'function' &&
+                layer.getBounds().contains(L.latLng(50, 8)) && layer.getBounds().contains(L.latLng(50.03, 8.03))) {
+                route.push(layer);
+            }
+        });
+        equal(route.length, 1);
+        equal(route[0].getLatLngs().length, 2);
         equal(first.hasLayer(layers.Alternative), true);
+        leaflet.Routes.hideRoute('fixture');
+        equal(first.hasLayer(marker), false);
+        first.fire('zoomend');
+        equal(first.hasLayer(marker), false);
+        leaflet.Routes.showRoute('fixture');
+        equal(first.hasLayer(marker), true);
+
+        const initiallyHidden = L.marker([50.01, 8.01], {icon: leaflet.Routes.startIcon()});
+        leaflet.Routes.addRoute('hidden-fixture', {
+            segments, markertopush: [initiallyHidden], autofit: false, visible: false
+        });
+        equal(first.hasLayer(initiallyHidden), false);
+        first.fire('zoomend');
+        equal(first.hasLayer(initiallyHidden), false);
+        leaflet.Routes.showRoute('hidden-fixture');
+        equal(first.hasLayer(initiallyHidden), true);
+        leaflet.Routes.hideRoute('hidden-fixture');
+        equal(first.hasLayer(initiallyHidden), false);
         equal(leaflet.init('fixture-map-second'), leaflet);
         const second = leaflet.map();
         second.setView([50, 8], 13);
