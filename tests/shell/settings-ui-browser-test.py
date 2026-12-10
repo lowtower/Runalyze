@@ -28,6 +28,14 @@ FIXTURE = """
     </div>
     <table id="sortable" data-runalyze-tablesorter><thead><tr><th>Number</th></tr></thead>
         <tbody><tr><td>20</td></tr><tr><td>3</td></tr></tbody></table>
+    <table id="unit-sortable" data-runalyze-tablesorter>
+        <thead><tr><th data-sorter="distance">Distance</th><th data-sorter="resulttime">Time</th></tr></thead>
+        <tbody>
+            <tr data-row="short"><td>500 m</td><td>1:10:00</td></tr>
+            <tr data-row="long"><td>2 km</td><td>9:59</td></tr>
+            <tr data-row="medium"><td>1,2 km</td><td>1:00:00</td></tr>
+        </tbody>
+    </table>
     <table id="legacy-first" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
         <tbody><tr><td>12</td></tr><tr><td>2</td></tr></tbody></table>
     <table id="legacy-second" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
@@ -37,7 +45,7 @@ FIXTURE = """
     <div id="pager" data-runalyze-tablesorter-target="#paged:first">
         <span class="first">first</span><span class="prev">previous</span>
         <input class="pagedisplay"><span class="next">next</span><span class="last">last</span>
-        <select class="pagesize"><option value="20">20</option></select>
+        <select class="pagesize"><option value="10">10</option><option value="20" selected>20</option></select>
     </div>
 </div>
 <pre id="result">pending</pre>
@@ -97,6 +105,24 @@ try {
     initialize();
     equal($('#sortable')[0].hasInitialized, true);
     equal(Runalyze.Tablesorter.has('sortable'), true);
+    $('#sortable tbody').html('<tr><td>30</td></tr><tr><td>4</td></tr>');
+    initialize();
+    $('#sortable').trigger('sorton', [[[0, 0]]]);
+    equal($('#sortable tbody tr').first().text(), '4');
+
+    const unitTable = $('#unit-sortable');
+    const unitOrder = () => unitTable.find('tbody tr').map(function () {
+        return this.dataset.row;
+    }).get().join(',');
+    equal(unitTable[0].hasInitialized, true);
+    unitTable.trigger('sorton', [[[0, 0]]]);
+    equal(unitOrder(), 'short,medium,long');
+    unitTable.trigger('sorton', [[[0, 1]]]);
+    equal(unitOrder(), 'long,medium,short');
+    unitTable.trigger('sorton', [[[1, 0]]]);
+    equal(unitOrder(), 'long,medium,short');
+    unitTable.trigger('sorton', [[[1, 1]]]);
+    equal(unitOrder(), 'short,medium,long');
 
     equal($('#legacy-first')[0].hasInitialized, true);
     equal($('#legacy-second')[0].hasInitialized, true);
@@ -111,6 +137,17 @@ try {
     $('#pager .next').trigger('click');
     equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '21');
     equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 5);
+    $('#pager .first').trigger('click');
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '1');
+    $('#pager .pagesize').val('10').trigger('change');
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 10);
+    $('#pager .next').trigger('click');
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '11');
+    $('#pager .last').trigger('click');
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '21');
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 5);
+    $('#pager .prev').trigger('click');
+    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '11');
 
     const parser = id => $.tablesorter.getParserById(id).format;
     equal(parser('resulttime')('1:02:03'), 3723);
