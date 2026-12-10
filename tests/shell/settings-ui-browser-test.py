@@ -62,6 +62,8 @@ try {
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
+    equal($.tablesorter.version, '2.32.0');
+    equal(typeof $.fn.tablesorterPager, 'function');
     const options = Runalyze.Options;
     equal(options.isSharedView(), true);
     equal(options.nokiaAuth().app, 'test-app');

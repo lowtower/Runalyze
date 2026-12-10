@@ -435,12 +435,13 @@ jobs:
           // Read the installed manifest directly: jQuery 4 does not export package.json.
           const dependencies = require('./package.json').dependencies;
           const packages = require('./package-lock.json').packages;
-          for (const name of ['jquery', 'leaflet']) {
+          for (const name of ['jquery', 'leaflet', 'tablesorter']) {
               const installed = require('./node_modules/' + name + '/package.json').version;
               assert.equal(installed, dependencies[name]);
               assert.equal(installed, packages['node_modules/' + name].version);
           }
           assert.equal(dependencies.leaflet, '1.9.4');
+          assert.equal(dependencies.tablesorter, '2.32.0');
           NODE
           if git grep -IlE 'vendor/jquery/' -- src inc plugins templates lib assets scripts public ':!public/vendor' ':!public/assets/js/scripts.min.js*'; then
             echo 'Direct references to the removed vendored jQuery directory remain.' >&2
@@ -504,6 +505,10 @@ jobs:
               assert.ok(entry?.text?.trim(), 'Missing supplemental notice: ' + name + '/' + path);
               assert.equal(entry.text, readFileSync('node_modules/' + name + '/' + path, 'utf8'));
           }
+          const tablesorter = notices.find(entry => entry.name === 'tablesorter'
+              && entry.version === lock.packages['node_modules/tablesorter'].version && entry.path === 'MIT');
+          assert.ok(tablesorter?.text?.trim(), 'Missing Tablesorter MIT license');
+          assert.equal(tablesorter.text, readFileSync('assets/licenses/tablesorter-MIT.txt', 'utf8'));
           NODE
           if git grep -IlE 'vendor/d3(/|-collection/|-selection/|-tip/)' -- src inc plugins templates lib assets scripts public ':!public/assets/js/scripts.min.js*'; then
             echo 'Direct references to retired vendored D3 directories remain.' >&2
