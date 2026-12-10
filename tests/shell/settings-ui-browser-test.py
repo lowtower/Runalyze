@@ -106,7 +106,7 @@ try {
     equal($('#sortable')[0].hasInitialized, true);
     equal(Runalyze.Tablesorter.has('sortable'), true);
     $('#sortable tbody').html('<tr><td>30</td></tr><tr><td>4</td></tr>');
-    initialize();
+    $('#sortable').tablesorterAutosort();
     $('#sortable').trigger('sorton', [[[0, 0]]]);
     equal($('#sortable tbody tr').first().text(), '4');
 
