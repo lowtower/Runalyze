@@ -304,6 +304,22 @@ async function checkLeafletMarkers(prefix) {
         equal(L.version, '1.9.4', 'Unexpected Leaflet version');
         const map = L.map(frame.contentDocument.getElementById('marker-map')).setView([50, 8], 13);
         try {
+            const pane = map.getPane('overlayPane');
+            pane.style.cssText = 'width:250px;height:200px;background:#ddd;pointer-events:auto';
+            const submenu = frame.contentDocument.querySelector('#marker-menu .submenu');
+            submenu.style.display = 'block';
+            const link = submenu.querySelector('a');
+            const rect = link.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            const mapRect = map.getContainer().getBoundingClientRect();
+            assert(x > mapRect.left && x < mapRect.right && y > mapRect.top && y < mapRect.bottom,
+                'Menu link must overlap the map in this regression fixture');
+            assert(link.contains(frame.contentDocument.elementFromPoint(x, y)),
+                'Leaflet pane obscures application dropdown');
+            submenu.style.removeProperty('display');
+            pane.style.cssText = '';
+
             const marker = L.marker([50, 8]).addTo(map);
             const icon = marker.getElement();
             const shadow = map.getContainer().querySelector('img.leaflet-marker-shadow');
@@ -374,7 +390,12 @@ def main():
                 '<!doctype html><meta charset="utf-8">'
                 + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
                 + f'<script defer src="{escape(bundle, quote=True)}"></script>'
-                + '<div id="marker-map" style="width:250px;height:200px"></div>',
+                + '<div class="panel" style="width:250px">'
+                + '<div class="panel-heading"><div class="panel-menu" id="marker-menu">'
+                + '<ul><li class="with-submenu"><span class="link">Sport</span>'
+                + '<ul class="submenu"><li><a href="#running">Running</a></li></ul></li></ul>'
+                + '</div><h1>Routes</h1></div>'
+                + '<div id="marker-map" style="width:250px;height:200px"></div></div>',
                 encoding="utf-8",
             )
             for scenario, body_id, markup in (("dashboard", "home", DASHBOARD), ("login", "installer", LOGIN)):
