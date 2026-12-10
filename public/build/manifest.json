@@ -1,7 +1,13 @@
 {
   "build/app.js": "/build/app-G3hreeBO.js",
-  "build/application.css": "/build/application-XU6c--WT.css",
+  "build/application.css": "/build/application-M3txuPx9.css",
   "build/installer.css": "/build/installer-Do0Q4qFF.css",
+  "build/leaflet/images/marker-icon-2x.png": "/build/leaflet/images/marker-icon-2x.png",
+  "build/leaflet/images/marker-icon.png": "/build/leaflet/images/marker-icon.png",
+  "build/leaflet/images/marker-shadow.png": "/build/leaflet/images/marker-shadow.png",
+  "build/node_modules/leaflet/dist/images/layers-2x.png": "/build/layers-2x-Bpkbi35X.png",
+  "build/node_modules/leaflet/dist/images/layers.png": "/build/layers-BWBAp2CZ.png",
+  "build/node_modules/leaflet/dist/images/marker-icon.png": "/build/marker-icon-hN30_KVU.png",
   "build/public/assets/images/runalyze-header-swoosh.png": "/build/runalyze-header-swoosh-B7cXpMMd.png",
   "build/public/assets/images/runalyze.png": "/build/runalyze-D7dvmgZw.png",
   "build/public/assets/v2.x/img/backgrounds/runalyze.jpg": "/build/runalyze-CUqUNZJr.jpg",
@@ -30,7 +36,5 @@
   "build/public/vendor/font-awesome/webfonts/fa-solid-900.ttf": "/build/fa-solid-900-BXoc9R2_.ttf",
   "build/public/vendor/font-awesome/webfonts/fa-solid-900.woff": "/build/fa-solid-900-Bghw3VYy.woff",
   "build/public/vendor/font-awesome/webfonts/fa-solid-900.woff2": "/build/fa-solid-900-Bjzaba_R.woff2",
-  "build/public/vendor/leaflet/dist/images/layers-2x.png": "/build/layers-2x-3G2oAliM.png",
-  "build/public/vendor/leaflet/dist/images/layers.png": "/build/layers-B1Zc6cCI.png",
   "build/third-party-notices.json": "/build/third-party-notices.json"
 }
