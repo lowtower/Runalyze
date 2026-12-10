@@ -119,8 +119,9 @@ final readonly class PaceChartAxis
             }
         }
 
-        $min = $manualMin ?? min($min, $dataMin);
-        $max = $manualMax ?? max($max, min($dataMax, 3000000));
+        $min = $manualMin ?? ($dataMin < $min ? $dataMin : $min);
+        $dataMax = min($dataMax, 3000000);
+        $max = $manualMax ?? ($dataMax > $max ? $dataMax : $max);
         $min = max(1000, $min);
         $max = max($min + 10000, $max);
         $visibleTicks = array_values(array_filter($ticks, static fn (int $tick): bool => $tick >= $min && $tick <= $max));
