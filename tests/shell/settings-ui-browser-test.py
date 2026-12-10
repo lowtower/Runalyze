@@ -201,7 +201,7 @@ try {
     equal(Runalyze.Sport, sport);
     equal(Runalyze.Tablesorter, tablesorter);
     if (standalone) {
-        equal(typeof window.qq, 'undefined');
+        equal(typeof window.qq.FineUploaderBasic, 'function');
         equal(typeof window.L, 'undefined');
     }
     document.getElementById('result').textContent = 'passed';

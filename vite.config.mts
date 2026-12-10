@@ -18,11 +18,14 @@ export default defineConfig({
             { find: /^moment-timezone$/, replacement: resolve('public/vendor/moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js') },
             { find: /^moment-duration-format$/, replacement: resolve('public/vendor/moment-duration-format/lib/moment-duration-format.js') },
             { find: /^timeago$/, replacement: resolve('public/vendor/jquery-timeago/jquery.timeago.js') },
+            { find: /^runalyze-geohash$/, replacement: resolve('lib/geohash.js') },
+            { find: /^ifvisible\.js$/, replacement: resolve('public/vendor/ifvisible.js/src/ifvisible.js') },
+            { find: /^regression$/, replacement: resolve('public/vendor/regression-js/build/regression.min.js') },
         ],
     },
     optimizeDeps: {
         // These CommonJS/UMD distributions are outside node_modules and need dev pre-bundling.
-        include: ['moment', 'moment-timezone', 'moment-duration-format', 'timeago'],
+        include: ['moment', 'moment-timezone', 'moment-duration-format', 'timeago', 'runalyze-geohash', 'ifvisible.js', 'regression'],
     },
     experimental: {
         // CSS assets must also resolve when the application is served below the web root.
@@ -74,6 +77,8 @@ export default defineConfig({
                     ['moment-timezone', 'LICENSE'],
                     ['moment-duration-format', 'LICENSE'],
                     ['timeago', 'LICENSE.txt'],
+                    ['ifvisible.js', 'LICENSE.md'],
+                    ['regression', 'LICENSE'],
                 ]) {
                     const component = inventory.components.find(entry => entry.name === name);
                     if (!component?.version) {

@@ -5,6 +5,7 @@ import './js/jquery-legacy-compat.js';
 import 'tablesorter/dist/js/jquery.tablesorter.js';
 import 'tablesorter/dist/js/extras/jquery.tablesorter.pager.min.js';
 import '../lib/bootstrap-tooltip.js';
+import '../lib/fineuploader-3.5.0.min.js';
 import '../lib/jquery.datepicker.js';
 import '../lib/jquery.chosen.min.js';
 import './legacy/runalyze-core.js';
@@ -16,6 +17,7 @@ import './legacy/options.js';
 import './legacy/config.js';
 import './legacy/sport.js';
 import './runtime/time.js';
+import './runtime/vendor-utilities.js';
 import { registerSettingsUiLifecycle } from './modules/settings-ui-lifecycle.mjs';
 
 registerSettingsUiLifecycle();

@@ -525,7 +525,9 @@ jobs:
               ['moment', 'LICENSE'],
               ['moment-timezone', 'LICENSE'],
               ['moment-duration-format', 'LICENSE'],
-              ['timeago', 'LICENSE.txt']
+              ['timeago', 'LICENSE.txt'],
+              ['ifvisible.js', 'LICENSE.md'],
+              ['regression', 'LICENSE']
           ]) {
               const component = inventory.components.find(entry => entry.name === name);
               assert.ok(component?.version, 'Missing vendor version evidence: ' + name);

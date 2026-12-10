@@ -793,7 +793,7 @@ try {
     equal($.fn.tooltip, tooltip);
     equal(window.jQuery, $);
     if (standalone) {
-        equal(typeof window.qq, 'undefined');
+        equal(typeof window.qq.FineUploaderBasic, 'function');
         equal(typeof window.L, 'undefined');
     }
     document.getElementById('result').textContent = 'passed';

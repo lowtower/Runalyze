@@ -1643,6 +1643,77 @@ document.addEventListener('DOMContentLoaded', async () => {
         time.timeago('dispose').remove();
         $.timeago.settings.refreshMillis = previousRefresh;
 
+        const qq = window.qq;
+        const uploaderConstructor = qq.FineUploaderBasic;
+        equal(typeof uploaderConstructor, 'function', 'FineUploader basic API');
+        equal(qq.supportedFeatures.ajaxUploading, true, 'Modern upload support');
+        equal(qq.parseJson('{"success":true}').success, true, 'JSON response parsed');
+        let rejectedInvalidJson = false;
+        try {
+            qq.parseJson('{success:true}');
+        } catch (error) {
+            rejectedInvalidJson = error instanceof SyntaxError;
+        }
+        equal(rejectedInvalidJson, true, 'Reject non-JSON object literals');
+        const button = $('<div>').appendTo(document.body);
+        const accepted = [];
+        const rejected = [];
+        const uploader = new uploaderConstructor({
+            button: button[0],
+            autoUpload: false,
+            multiple: false,
+            validation: {allowedExtensions: ['fit']},
+            callbacks: {
+                onSubmitted(id, name) { accepted.push({id, name}); },
+                onError(id, name) { rejected.push(name); }
+            }
+        });
+        equal(button.find('input[type=file]').length, 1, 'Real upload input');
+        equal(button.find('input[type=file]').prop('multiple'), false, 'Single file input');
+        uploader.addFiles(new File(['fixture'], 'activity.fit'));
+        uploader.addFiles(new File(['fixture'], 'activity.txt'));
+        equal(accepted.length, 1, 'Accepted file count');
+        equal(accepted[0].name, 'activity.fit', 'Accepted filename');
+        equal(uploader.getSize(accepted[0].id), 7, 'Accepted file size');
+        equal(rejected.join(','), 'activity.txt', 'Rejected extension');
+        equal(uploader.getInProgress(), 0, 'No upload started');
+        uploader.reset();
+        equal(button.find('input[type=file]').length, 1, 'Upload input after reset');
+        button.remove();
+
+        const geohash = window.Geohash;
+        equal(geohash.encode(52.205, 0.119, 7), 'u120fxw', 'Known geohash');
+        const hash = geohash.encode(50, 8, 10);
+        const position = geohash.decode(hash);
+        equal(Math.abs(position.lat - 50) < 0.00001, true, 'Latitude roundtrip');
+        equal(Math.abs(position.lon - 8) < 0.00001, true, 'Longitude roundtrip');
+        const bounds = geohash.bounds(hash);
+        equal(bounds.sw.lat <= 50 && bounds.ne.lat >= 50, true, 'Geohash latitude bounds');
+        equal(Object.keys(geohash.neighbours(hash)).length, 8, 'Geohash neighbours');
+        const regression = window.regression;
+        const line = regression('linear', [[0, 1], [1, 3], [2, 5]]);
+        equal(line.equation.join(','), '2,1', 'Linear regression');
+        equal(line.r2, 1, 'Linear regression fit');
+        equal(JSON.stringify(line.points), '[[0,1],[1,3],[2,5]]', 'Regression points');
+
+        const ifvisible = window.ifvisible;
+        const states = [];
+        const listener = event => states.push(event.status);
+        ifvisible.on('statusChanged', listener);
+        ifvisible.idle();
+        equal(ifvisible.now('idle'), true, 'Idle state');
+        ifvisible.wakeup();
+        equal(ifvisible.now('active'), true, 'Active state');
+        equal(states.join(','), 'idle,active', 'Visibility events');
+        ifvisible.off('statusChanged', listener);
+        ifvisible.idle().wakeup();
+        equal(states.join(','), 'idle,active', 'Removed listener');
+        const timer = ifvisible.onEvery(60, () => {});
+        for (const method of ['pause', 'resume', 'stop']) {
+            equal(typeof timer[method], 'function', 'Visibility timer ' + method);
+            timer[method]();
+        }
+
         let initCount = 0;
         let loadCount = 0;
         runtime.addInitHook('fixture-init', () => initCount++);
@@ -1675,7 +1746,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(moment.duration.fn.format, durationFormat, 'Duration format identity after AJAX');
         equal(window.momentDurationFormatSetup, setup, 'Duration setup identity after AJAX');
         equal($.fn.timeago, timeago, 'Timeago identity after AJAX');
-        equal(typeof window.qq, 'undefined', 'Classic uploader not loaded');
+        equal(window.qq, qq, 'Uploader identity after AJAX');
+        equal(qq.FineUploaderBasic, uploaderConstructor, 'Uploader constructor identity after AJAX');
+        equal(window.Geohash, geohash, 'Geohash identity after AJAX');
+        equal(window.regression, regression, 'Regression identity after AJAX');
+        equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
         equal(typeof window.L, 'undefined', 'Classic Leaflet not loaded');
         await finish({passed: true});
     } catch (error) {
