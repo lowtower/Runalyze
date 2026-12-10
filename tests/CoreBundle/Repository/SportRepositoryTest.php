@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class SportRepositoryTest extends AbstractRepositoryTestCase
@@ -93,7 +94,7 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
             $this->assertNotEmpty($choices);
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
-            if ($originalTranslator !== null) {
+            if ($originalTranslator instanceof TranslatorInterface) {
                 TranslatorRegistry::set($originalTranslator);
             } else {
                 TranslatorRegistry::reset();
