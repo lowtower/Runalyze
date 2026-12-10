@@ -104,11 +104,12 @@ command=(bash -euc '
         rm "$path/image-test"
     done
     for path in public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
-        public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css \
+        public/assets/css/runalyze-style.css \
         public/build/entrypoints.json public/build/manifest.json \
         public/build/third-party-licenses.json public/build/third-party-notices.json; do
         [[ -s "$path" && -r "$path" && ! -w "$path" ]]
     done
+    [[ ! -e public/assets/css/runalyze-installer.css && ! -L public/assets/css/runalyze-installer.css ]]
     php -r '\''
         $entries = json_decode(file_get_contents("public/build/entrypoints.json"), true, flags: JSON_THROW_ON_ERROR);
         $manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR);
@@ -120,7 +121,12 @@ command=(bash -euc '
         if (($entries["isProd"] ?? false) !== true || ($entries["devServer"] ?? null) !== null || !$scripts || !$dynamic || !$manifest) {
             throw new RuntimeException("Invalid production frontend manifests");
         }
-        foreach (array_merge($scripts, $dynamic, $preload, $styles, array_values($manifest)) as $path) {
+        $installer = $entries["entryPoints"]["installer"] ?? [];
+        $installerStyles = $installer["css"] ?? [];
+        if (($installer["js"] ?? null) !== [] || count($installerStyles) !== 1 || !str_ends_with($installerStyles[0], ".css")) {
+            throw new RuntimeException("Invalid production installer entry");
+        }
+        foreach (array_merge($scripts, $dynamic, $preload, $styles, $installerStyles, array_values($manifest)) as $path) {
             $file = "public/".ltrim($path, "/");
             if (!str_starts_with($file, "public/build/") || !is_file($file) || filesize($file) === 0 || !is_readable($file) || is_writable($file)) {
                 throw new RuntimeException("Invalid production frontend asset: ".$path);

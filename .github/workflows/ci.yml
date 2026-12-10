@@ -452,6 +452,10 @@ jobs:
           docker compose run --rm --no-deps -T frontend npm --version
           docker compose run --rm --no-deps -T frontend
           python3 tests/shell/stylesheet-assets-test.py
+          if git grep -IlF 'runalyze-installer.css' -- inc src plugins templates lib assets scripts public; then
+            echo 'References to the retired standalone installer stylesheet remain.' >&2
+            exit 1
+          fi
           node <<'NODE'
           const assert = require('node:assert/strict');
           const { readFileSync } = require('node:fs');
@@ -537,7 +541,7 @@ jobs:
             exit 1
           fi
           git diff --exit-code -- public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
-            public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css public/build package.json package-lock.json
+            public/assets/css/runalyze-style.css public/build package.json package-lock.json
           test -z "$(git ls-files --others --exclude-standard -- public/build)"
 
       - name: Audit JavaScript lockfile
