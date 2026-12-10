@@ -1083,15 +1083,15 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
         $foreignSport = $sports->findInternalIdFor(SportProfile::RUNNING, $other);
         $route = new Route()->setName('Hill <trail>')->setLatitudesAndLongitudes(
-            [52.50, 52.501, 52.502, 52.503, 52.504, 52.505, 52.506],
-            [13.30, 13.301, 13.302, 13.303, 13.304, 13.305, 13.306]
+            [52.50, 52.5003, 52.5006, 52.5009, 52.5012, 52.5015, 52.5018],
+            [13.30, 13.3003, 13.3006, 13.3009, 13.3012, 13.3015, 13.3018]
         );
         $distantRoute = (clone $route)->setLatitudesAndLongitudes(
-            [48.10, 48.101, 48.102, 48.103, 48.104, 48.105, 48.106],
-            [11.50, 11.501, 11.502, 11.503, 11.504, 11.505, 11.506]
+            [48.10, 48.1003, 48.1006, 48.1009, 48.1012, 48.1015, 48.1018],
+            [11.50, 11.5003, 11.5006, 11.5009, 11.5012, 11.5015, 11.5018]
         );
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('GMAP_PATH_PRECISION')->setValue('1'));
-        $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('GMAP_PATH_BREAK')->setValue('no'));
+        $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('GMAP_PATH_BREAK')->setValue('15'));
 
         $activities = [];
         foreach ([
@@ -1142,16 +1142,22 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([16, 16], $map['boundsPadding']);
         $this->assertFalse($map['resizeIframe']);
         [[$south, $west], [$north, $east]] = $map['bounds'];
-        $this->assertLessThan(48.101, $south);
-        $this->assertGreaterThan(52.505, $north);
-        $this->assertLessThan(11.501, $west);
-        $this->assertGreaterThan(13.305, $east);
+        $this->assertEqualsWithDelta(48.10, $south, 0.000001);
+        $this->assertEqualsWithDelta(52.5018, $north, 0.000001);
+        $this->assertEqualsWithDelta(11.50, $west, 0.000001);
+        $this->assertEqualsWithDelta(13.3018, $east, 0.000001);
         foreach ($map['routes'] as $mapRoute) {
             $this->assertFalse($mapRoute['routeOptions']['autofit']);
             $this->assertSame('#FF5500', $mapRoute['routeOptions']['options']['color']);
             $this->assertStringContainsString('Hill &lt;trail&gt;', (string) $mapRoute['routeOptions']['tooltip']);
             $this->assertStringNotContainsString('<trail>', (string) $mapRoute['routeOptions']['tooltip']);
-            $this->assertSame(4, array_sum(array_map(count(...), $mapRoute['segments'])));
+            $this->assertCount(1, $mapRoute['segments']);
+            $segment = $mapRoute['segments'][0];
+            $this->assertCount(4, $segment);
+            for ($index = 1; $index < count($segment); ++$index) {
+                $this->assertEqualsWithDelta(0.0006, $segment[$index][0] - $segment[$index - 1][0], 0.000001);
+                $this->assertEqualsWithDelta(0.0006, $segment[$index][1] - $segment[$index - 1][1], 0.000001);
+            }
         }
 
         $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', $html);

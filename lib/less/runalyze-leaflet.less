@@ -22,12 +22,6 @@
 .leaflet-right .leaflet-control {
 	margin-right: 5px;
 	}
-.leaflet-bar a,
-.leaflet-bar a:hover {
-	width: 20px;
-	height: 20px;
-	line-height: 20px;
-	}
 .leaflet-control-layers-toggle,
 .leaflet-retina .leaflet-control-layers-toggle,
 .leaflet-touch .leaflet-control-layers-toggle {
@@ -62,10 +56,9 @@
 	z-index: @z-index-fullscreen;
 }
 .leaflet-control-zoom-full i {
-	width: 20px;
-	height: 20px;
-	line-height: 20px;
-	text-align: center;
+    width: 100%;
+    line-height: inherit;
+    text-align: center;
 }
 .polyline-marker {
 	border-radius: @leaflet-marker-size;

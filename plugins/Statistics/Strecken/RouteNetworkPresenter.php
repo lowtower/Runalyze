@@ -50,14 +50,15 @@ final readonly class RouteNetworkPresenter
 
         $configuration = $this->configurationManager->getList($account);
         $precision = min(20, max(1, (int) $configuration->get('activity-view.GMAP_PATH_PRECISION')));
+        $step = $interval * $precision;
         $breakDistance = $configuration->get('activity-view.GMAP_PATH_BREAK') === ActivityRouteBreak::NO_BREAK
             ? INF
-            : 0.05 * $precision;
+            : 0.05 * $step;
         $routes = [];
         $pointCount = 0;
         $bounds = [90.0, 180.0, -90.0, -180.0];
         foreach ($samples as $sample) {
-            $segments = $this->segments($sample['geohashes'] ?? [], $interval * $precision, $breakDistance);
+            $segments = $this->segments($sample['geohashes'] ?? [], $step, $breakDistance);
             if ($segments === []) {
                 continue;
             }
@@ -100,7 +101,6 @@ final readonly class RouteNetworkPresenter
         $segments = [];
         $segment = [];
         $previous = null;
-        $decoder = new Geohash();
         $last = count($hashes) - 1;
         foreach ($hashes as $index => $hash) {
             if (($index % $step !== 0 && $index !== $last)
@@ -109,8 +109,9 @@ final readonly class RouteNetworkPresenter
                 continue;
             }
 
+            // Geotools decoders retain their narrowed coordinate intervals between calls.
             /** @var Geohash $decoded */
-            $decoded = $decoder->decode($hash);
+            $decoded = new Geohash()->decode($hash);
             $coordinate = $decoded->getCoordinate();
             $position = [(float) $coordinate->getLatitude(), (float) $coordinate->getLongitude()];
             if ($previous !== null && LegacyRoute::gpsDistance($previous[0], $previous[1], $position[0], $position[1]) > $breakDistance) {
