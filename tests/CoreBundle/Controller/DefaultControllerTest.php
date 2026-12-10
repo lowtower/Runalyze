@@ -25,6 +25,7 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 use Runalyze\Model\Account\UserRole;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -158,16 +159,47 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
     }
 
+    private function assertApplicationAssets(Crawler $page, string $basePath = ''): void
+    {
+        $stylesheet = 'link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]';
+        $legacyScript = 'script[defer][src^="' . $basePath . '/assets/js/scripts.min.js"]';
+        $moduleScript = 'script[type="module"][src^="' . $basePath . '/build/app-"][src$=".js"]';
+
+        $this->assertCount(1, $page->filter($stylesheet));
+        $this->assertCount(0, $page->filter('link[href*="runalyze-style.css"]'));
+        $this->assertCount(0, $page->filter('link[href*="/build/installer-"]'));
+        $this->assertCount(1, $page->filter($legacyScript));
+        $this->assertCount(1, $page->filter($moduleScript));
+
+        $assets = $page->filter($stylesheet . ', ' . $legacyScript . ', ' . $moduleScript);
+        $this->assertCount(3, $assets);
+        $this->assertSame('link', $assets->eq(0)->nodeName());
+        $this->assertStringContainsString('/assets/js/scripts.min.js', (string) $assets->eq(1)->attr('src'));
+        $this->assertSame('module', $assets->eq(2)->attr('type'));
+    }
+
     public function testLoginActionRendersTheLoginFormWhenNotAuthenticated(): void
     {
         $crawler = $this->Client->request('GET', '/en/login');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-bootstrap]'));
+        $this->assertApplicationAssets($crawler);
         $this->assertStringNotContainsString('Runalyze.init(', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('document.addEventListener("touchstart"', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('__runalyzeQueueFlush', (string) $this->Client->getResponse()->getContent());
         $this->assertFalse($this->Client->getResponse()->headers->has('X-Runalyze-Login-Url'));
+    }
+
+    public function testLoginActionUsesApplicationAssetsBelowWebRoot(): void
+    {
+        $page = $this->Client->request('GET', '/runalyze/en/login', server: [
+            'SCRIPT_NAME' => '/runalyze/index.php',
+            'SCRIPT_FILENAME' => '/var/www/public/index.php',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertApplicationAssets($page, '/runalyze');
     }
 
     public function testLoginActionRedirectsToDashboardWhenAlreadyAuthenticated(): void
@@ -188,6 +220,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
         $this->assertCount(1, $page->filter('p.error a[href="/en/login"]'));
         $this->assertCount(0, $page->filter('script'));
+        $this->assertCount(0, $page->filter('link[rel="stylesheet"]'));
         $this->assertTrue($this->Client->getResponse()->headers->hasCacheControlDirective('no-store'));
     }
 
@@ -426,6 +459,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/en/register');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertApplicationAssets($crawler);
         $this->assertCount(1, $crawler->filter('form[name="registration"]'));
         $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
         $this->assertCount(1, $crawler->filter('[data-password-reveal="registration_plainPassword"]'));
@@ -457,6 +491,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
         $this->assertSame('false', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+        $this->assertApplicationAssets($crawler);
 
         $content = (string) $this->Client->getResponse()->getContent();
 
@@ -1057,6 +1092,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('<!DOCTYPE html>', $content);
         $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
         $this->assertStringNotContainsString('id="headline"', $content);
+        $this->assertStringNotContainsString('/build/application-', $content);
+        $this->assertStringNotContainsString('runalyze-style.css', $content);
     }
 
     public function testIndexPhpActionRequiresAuthentication(): void

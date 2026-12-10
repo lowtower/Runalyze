@@ -452,6 +452,10 @@ jobs:
           docker compose run --rm --no-deps -T frontend npm --version
           docker compose run --rm --no-deps -T frontend
           python3 tests/shell/stylesheet-assets-test.py
+          if git grep -IlF 'runalyze-style.css' -- inc src plugins templates assets lib; then
+            echo 'Direct production references to the legacy application stylesheet remain.' >&2
+            exit 1
+          fi
           if git grep -IlF 'runalyze-installer.css' -- inc src plugins templates lib assets scripts public; then
             echo 'References to the retired standalone installer stylesheet remain.' >&2
             exit 1
