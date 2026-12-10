@@ -9,6 +9,8 @@ from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
 
+from stylesheet_browser_fixture import run_browser_fixture
+
 ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
@@ -1553,7 +1555,115 @@ frame.src = 'shared-iframe.html';
                 thread.join()
 
 
+def run_vite_foundation(browser, prefix):
+    public = ROOT / "public"
+    manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
+    entry = manifest["entryPoints"]["runtime-foundation"]
+    assert entry["js"] and not entry["css"], entry
+    tags = "".join(
+        f'<script type="module" src="{prefix}/{path.lstrip("/")}"></script>'
+        for path in entry["js"]
+    )
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        mount = directory / prefix.lstrip("/")
+        mount.mkdir(exist_ok=True)
+        (mount / "build").symlink_to(public / "build", target_is_directory=True)
+        (mount / "fragment.html").write_text(
+            '<div><p id="replacement">Loaded with native Vite runtime</p></div>',
+            encoding="utf-8",
+        )
+        (mount / "foundation.html").write_text(
+            '<!doctype html><meta charset="utf-8">'
+            + tags
+            + '<div hidden data-runalyze-options data-shared-view="true" '
+            + 'data-nokia-app-id="test-app" data-nokia-token="a&amp;b"></div>'
+            + '<div id="target">Initial content</div>'
+            + """
+<script>
+const report = result => fetch('/result', {method: 'POST', body: JSON.stringify(result)});
+const equal = (actual, expected, message) => {
+    if (actual !== expected) throw new Error(message + ': ' + JSON.stringify({actual, expected}));
+};
+let reported = false;
+const finish = result => {
+    if (!reported) {
+        reported = true;
+        return report(result);
+    }
+};
+window.addEventListener('error', event => finish({error: event.message || 'Script load failed'}));
+window.addEventListener('unhandledrejection', event => finish({error: String(event.reason)}));
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const $ = window.jQuery;
+        const runtime = window.Runalyze;
+        equal(window.$, $, 'Shared jQuery instance');
+        equal($.fn.jquery, '4.1.0', 'jQuery version');
+        equal(typeof $.ajax, 'function', 'Full jQuery AJAX distribution');
+        equal($.trim('  test  '), 'test', 'Compatibility trim');
+        equal($.isArray([]), true, 'Compatibility isArray');
+        equal($.isFunction(() => {}), true, 'Compatibility isFunction');
+        equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
+        equal(runtime.Options.isSharedView(), true, 'Declarative shared view');
+        equal(runtime.Options.nokiaAuth().token, 'a&b', 'Declarative option decoding');
+        equal(runtime.Common.stringToSeconds('1:02:03'), 3723, 'Common duration');
+        equal(runtime.Formatter.formatPace(300, 0, false), '5:00', 'Formatter pace');
+        equal(typeof runtime.Config.setLeafletLayer, 'function', 'Configuration API');
+        equal(typeof $.fn.loadDiv, 'function', 'AJAX fragment API');
+
+        let initCount = 0;
+        let loadCount = 0;
+        runtime.addInitHook('fixture-init', () => initCount++);
+        runtime.addLoadHook('fixture-load', () => loadCount++);
+        runtime.init();
+        equal(runtime.isReady(), true, 'Runtime initialized');
+        equal(initCount, 1, 'Initial hook count');
+        equal(loadCount, 1, 'Initial load hook count');
+
+        $.fx.off = true;
+        const loadDiv = $.fn.loadDiv;
+        const options = runtime.Options;
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Fragment callback timed out')), 5000);
+            $('#target').loadDiv('fragment.html #replacement', null, {success: () => {
+                clearTimeout(timeout);
+                resolve();
+            }});
+        });
+        equal($('#target #replacement').text(), 'Loaded with native Vite runtime', 'AJAX content');
+        equal($('#target').hasClass('loading'), false, 'Loading state cleared');
+        equal(initCount, 1, 'AJAX does not repeat init hooks');
+        equal(loadCount, 2, 'AJAX runs load hooks');
+        equal(window.Runalyze, runtime, 'Runtime identity after AJAX');
+        equal(window.jQuery, $, 'jQuery identity after AJAX');
+        equal(runtime.Options, options, 'Options identity after AJAX');
+        equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
+        equal(typeof window.qq, 'undefined', 'Classic uploader not loaded');
+        equal(typeof window.L, 'undefined', 'Classic Leaflet not loaded');
+        await finish({passed: true});
+    } catch (error) {
+        await finish({error: error.stack || String(error)});
+    }
+});
+</script>""",
+            encoding="utf-8",
+        )
+        (directory / "index.html").write_text(
+            '<!doctype html><meta charset="utf-8">'
+            + f'<iframe src="{prefix}/foundation.html"></iframe>',
+            encoding="utf-8",
+        )
+        _, responses = run_browser_fixture(browser, directory, f"Vite runtime foundation {prefix or '/'}")
+
+    assert (f"{prefix}/fragment.html", 200) in responses, responses
+    assert all((f"{prefix}/{path.lstrip('/')}", 200) in responses for path in entry["js"]), responses
+    assert not any("scripts.min.js" in path for path, _ in responses), responses
+
+
 if __name__ == "__main__":
+    for prefix in ("", "/runalyze"):
+        run_vite_foundation(sys.argv[1], prefix)
     for mode in ("legacy", "vite"):
         run(sys.argv[1], mode)
         run(sys.argv[1], mode, animation=True)
