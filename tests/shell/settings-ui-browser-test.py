@@ -62,7 +62,16 @@ try {
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
+    equal(window.$, $);
+    equal($.fn.jquery, '4.1.0');
     equal($.tablesorter.version, '2.32.0');
+    equal(typeof $.fn.metadata, 'function');
+    const metadata = $('<div class="{test: 42}"></div>').metadata();
+    equal(metadata.test, 42);
+    const sorter = $.tablesorter;
+    const pager = $.fn.tablesorterPager;
+    const sport = Runalyze.Sport;
+    const tablesorter = Runalyze.Tablesorter;
     equal(typeof $.fn.tablesorterPager, 'function');
     const options = Runalyze.Options;
     equal(options.isSharedView(), true);
@@ -164,6 +173,16 @@ try {
     equal(parser('x')('42x'), '42');
     equal(parser('order')('(2.)'), '999992');
     equal(new Date(parser('germandate')('13.02.2025')).getDate(), 13);
+    equal(window.jQuery, $);
+    equal(window.$, $);
+    equal($.tablesorter, sorter);
+    equal($.fn.tablesorterPager, pager);
+    equal(Runalyze.Sport, sport);
+    equal(Runalyze.Tablesorter, tablesorter);
+    if (standalone) {
+        equal(typeof window.qq, 'undefined');
+        equal(typeof window.L, 'undefined');
+    }
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
@@ -172,10 +191,14 @@ try {
 
 
 def run(browser, mode):
+    standalone = mode == "standalone"
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    if mode == "vite":
+    classic = "" if standalone else f'<script defer src="{bundle}"></script>'
+    if mode in ("vite", "standalone"):
         manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        scripts = manifest["entryPoints"]["app"]["js"]
+        entry = "runtime-foundation" if standalone else "app"
+        scripts = manifest["entryPoints"][entry]["js"]
+        assert scripts, entry
         tags = "".join(
             f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
             for path in scripts
@@ -197,8 +220,9 @@ const initialize = () => {
         directory = Path(temp)
         page = directory / "settings-ui.html"
         page.write_text(
-            FIXTURE + f'<script defer src="{bundle}"></script>' + tags
+            FIXTURE + classic + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
+            + "const standalone = " + json.dumps(standalone) + ";"
             + setup + CHECKS + "});</script>",
             encoding="utf-8",
         )
@@ -213,6 +237,6 @@ const initialize = () => {
 
 
 if __name__ == "__main__":
-    for mode in ("legacy", "vite"):
+    for mode in ("legacy", "vite", "standalone"):
         run(sys.argv[1], mode)
-    print("Options, Sport and Tablesorter passed in Chromium in both modes.")
+    print("Options, Sport and Tablesorter passed in Chromium in all three modes.")

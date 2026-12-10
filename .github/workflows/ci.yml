@@ -486,7 +486,7 @@ jobs:
           const notices = require('./public/build/third-party-notices.json');
           const lock = require('./package-lock.json');
           for (const [path, metadata] of Object.entries(lock.packages)) {
-              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap)$/.test(path)) {
+              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery)$/.test(path)) {
                   continue;
               }
               const name = path.slice('node_modules/'.length);

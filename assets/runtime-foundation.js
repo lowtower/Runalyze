@@ -2,9 +2,17 @@
 // Keep the global dependency available before evaluating the existing ordered adapters.
 import './runtime/jquery.js';
 import './js/jquery-legacy-compat.js';
+import '../lib/jquery.metadata.js';
+import 'tablesorter/dist/js/jquery.tablesorter.js';
+import 'tablesorter/dist/js/extras/jquery.tablesorter.pager.min.js';
 import './legacy/runalyze-core.js';
 import './legacy/load-div.js';
 import './legacy/common.js';
 import './legacy/formatter.js';
+import './legacy/tablesorter.js';
 import './legacy/options.js';
 import './legacy/config.js';
+import './legacy/sport.js';
+import { registerSettingsUiLifecycle } from './modules/settings-ui-lifecycle.mjs';
+
+registerSettingsUiLifecycle();
