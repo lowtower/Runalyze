@@ -5,16 +5,16 @@
   "entryPoints": {
     "app": {
       "js": [
-        "build/app-CVmv9OTu.js"
+        "build/app-B4UZOFds.js"
       ],
       "css": [],
       "preload": [
-        "build/common-DwvhgLFA.js"
+        "build/common-CNvwVAo3.js"
       ],
       "dynamic": [
-        "build/race-performance-chart-view-JytdjU85.js",
-        "build/climb-score-view-CcxDH3C_.js",
-        "build/renderer-DiiSPqB8.js"
+        "build/race-performance-chart-view-BEryLU1g.js",
+        "build/climb-score-view-DocFrMjZ.js",
+        "build/renderer-zlhGtMRr.js"
       ]
     },
     "application": {
@@ -35,11 +35,11 @@
     },
     "runtime-foundation": {
       "js": [
-        "build/runtime-foundation-C-KgeoJa.js"
+        "build/runtime-foundation-B6fbHLy-.js"
       ],
       "css": [],
       "preload": [
-        "build/common-DwvhgLFA.js"
+        "build/common-CNvwVAo3.js"
       ],
       "dynamic": []
     }
