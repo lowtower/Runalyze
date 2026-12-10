@@ -261,9 +261,12 @@ try {
 
         const networkConfiguration = {
             layer: 'OpenStreetMap', scroll: false,
-            bounds: [[49.9, 7.9], [50.2, 8.2]], boundsBeforeRoutes: true,
-            routes: [42, 41].map(id => ({
-                id, segments: [[[50, 8], [50.01, 8.01]]],
+            bounds: [[48.1, 8], [52.5, 13.3]], boundsBeforeRoutes: false, boundsPadding: [16, 16],
+            routes: [
+                {id: 42, segments: [[[48.1, 11.5], [48.2, 11.6]]]},
+                {id: 41, segments: [[[52.4, 8], [52.5, 13.3]]]}
+            ].map(route => ({
+                ...route,
                 routeOptions: {autofit: false, options: {color: '#FF5500'}, tooltip: '<strong>Course</strong>'}
             })),
             activeRoute: 42
@@ -279,8 +282,23 @@ try {
             Runalyze.reinit();
             const network = leaflet.map();
             equal(network.getContainer(), secondMap[0]);
-            equal(network.getBounds().contains(L.latLng(49.9, 7.9)), true);
-            equal(network.getBounds().contains(L.latLng(50.2, 8.2)), true);
+            equal(network.getBounds().contains(L.latLng(48.1, 8)), true);
+            equal(network.getBounds().contains(L.latLng(52.5, 13.3)), true);
+            const renderedRoutes = [];
+            network.eachLayer(layer => {
+                if (layer instanceof L.Polyline) renderedRoutes.push(layer);
+            });
+            equal(renderedRoutes.length, 2);
+            const size = network.getSize();
+            for (const route of renderedRoutes) {
+                for (const segment of route.getLatLngs()) {
+                    for (const position of segment) {
+                        const point = network.latLngToContainerPoint(position);
+                        equal(point.x >= 15 && point.x <= size.x - 15, true);
+                        equal(point.y >= 15 && point.y <= size.y - 15, true);
+                    }
+                }
+            }
             equal(network.scrollWheelZoom.enabled(), false);
             equal(leaflet.Routes.routeid, 42);
             equal(routeFits, 0);

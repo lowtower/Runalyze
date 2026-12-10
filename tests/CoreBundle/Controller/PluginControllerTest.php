@@ -1086,13 +1086,17 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             [52.50, 52.501, 52.502, 52.503, 52.504, 52.505, 52.506],
             [13.30, 13.301, 13.302, 13.303, 13.304, 13.305, 13.306]
         );
+        $distantRoute = (clone $route)->setLatitudesAndLongitudes(
+            [48.10, 48.101, 48.102, 48.103, 48.104, 48.105, 48.106],
+            [11.50, 11.501, 11.502, 11.503, 11.504, 11.505, 11.506]
+        );
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('GMAP_PATH_PRECISION')->setValue('1'));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('GMAP_PATH_BREAK')->setValue('no'));
 
         $activities = [];
         foreach ([
             [$account, $running, $route, '2025-05-01'],
-            [$account, $running, $route, '2025-05-02'],
+            [$account, $running, $distantRoute, '2025-05-02'],
             [$account, $running, (clone $route)->setName('Last year'), '2024-05-02'],
             [$account, $cycling, (clone $route)->setName('Bike course'), '2025-05-02'],
             [$other, $foreignSport, (clone $route)->setName('Private waypoint'), '2025-05-03'],
@@ -1118,13 +1122,26 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Positions 8.', $window->filter('.panel-content .info')->text());
         $this->assertStringContainsString('Limit 500.', $window->filter('.panel-content .info')->text());
         $this->assertSame(['2', $running->getName(), '2025'], $window->filter('.panel-menu li.active')->each(static fn ($item): string => $item->text()));
+        $menus = $window->filter('.panel-menu > ul > li.with-submenu');
+        $this->assertCount(3, $menus);
+        $this->assertCount(5, $menus->eq(0)->filter('.submenu a'));
+        $this->assertGreaterThanOrEqual(3, $menus->eq(1)->filter('.submenu a')->count());
+        $this->assertGreaterThanOrEqual(5, $menus->eq(2)->filter('.submenu a')->count());
+        $allYears = $menus->eq(2)->selectLink('All years')->link()->getUri();
+        parse_str((string) parse_url($allYears, PHP_URL_QUERY), $parameters);
+        $this->assertSame(['posint' => '2', 'sport' => (string) $runningId, 'y' => '-1'], $parameters);
         $html = (string) $this->Client->getResponse()->getContent();
         $map = json_decode((string) $window->filter('#map-routenet')->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame([$activities[1]->getId(), $activities[0]->getId()], array_column($map['routes'], 'id'));
         $this->assertSame($activities[1]->getId(), $map['activeRoute']);
-        $this->assertTrue($map['boundsBeforeRoutes']);
+        $this->assertFalse($map['boundsBeforeRoutes']);
+        $this->assertSame([16, 16], $map['boundsPadding']);
         $this->assertFalse($map['resizeIframe']);
-        [[, $west], [, $east]] = $map['bounds'];
+        [[$south, $west], [$north, $east]] = $map['bounds'];
+        $this->assertLessThan(48.101, $south);
+        $this->assertGreaterThan(52.505, $north);
+        $this->assertLessThan(11.501, $west);
+        $this->assertGreaterThan(13.305, $east);
         foreach ($map['routes'] as $mapRoute) {
             $this->assertFalse($mapRoute['routeOptions']['autofit']);
             $this->assertSame('#FF5500', $mapRoute['routeOptions']['options']['color']);
