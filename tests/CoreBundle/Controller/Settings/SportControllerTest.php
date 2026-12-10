@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
@@ -183,6 +184,22 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
             ->getRepository(Type::class)->find($id);
     }
 
+    private function requestWithoutLegacyTranslator(string $uri): Crawler
+    {
+        $originalTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
+        TranslatorRegistry::reset();
+
+        try {
+            return $this->Client->request('GET', $uri);
+        } finally {
+            if ($originalTranslator !== null) {
+                TranslatorRegistry::set($originalTranslator);
+            } else {
+                TranslatorRegistry::reset();
+            }
+        }
+    }
+
     public function testOverviewActionRequiresAuthentication(): void
     {
         $this->Client->request('GET', '/settings/sport');
@@ -193,9 +210,11 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     public function testOverviewActionIsAccessibleForLoggedInUser(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport');
+        $crawler = $this->requestWithoutLegacyTranslator('/settings/sport');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('#sports'));
+        $this->assertGreaterThan(0, $crawler->filter('a[href*="/settings/sport/add/"]:not([href$="/custom"])')->count());
     }
 
     public function testTypeAddActionRequiresAuthentication(): void
@@ -391,7 +410,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $freeInternalTypeId = array_key_first($freeInternalTypes);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/sport/add/' . $freeInternalTypeId);
+        $this->requestWithoutLegacyTranslator('/settings/sport/add/' . $freeInternalTypeId);
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertStringContainsString('/settings/sport/', (string) $this->Client->getResponse()->headers->get('Location'));
@@ -437,6 +456,17 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
         $this->assertCount(1, $sports);
         $this->assertSame('icons8-Swimming', $sports[0]->getImg());
+    }
+
+    public function testSportEditActionRendersInternalChoicesWithoutLegacyTranslator(): void
+    {
+        $sport = $this->persistSportForAccount($this->Account);
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $crawler = $this->requestWithoutLegacyTranslator('/settings/sport/' . $sport->getId() . '/edit');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('select[name$="[internalSportId]"]'));
+        $this->assertGreaterThan(1, $crawler->filter('select[name$="[internalSportId]"] option')->count());
     }
 
     public function testSportEditActionRequiresAuthentication(): void

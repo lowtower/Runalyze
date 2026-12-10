@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class SportRepositoryTest extends AbstractRepositoryTestCase
@@ -74,6 +75,30 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertEquals($this->getDefaultAccountsRunningSport(), $this->SportRepository->findThisOrAny($this->getDefaultAccountsRunningSport()->getId(), $account));
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Sport::class, $this->SportRepository->findThisOrAny(-123, $account));
+    }
+
+    public function testFreeInternalTypesDoNotRequireRegisteredTranslator(): void
+    {
+        $account = $this->getDefaultAccount();
+        $originalTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
+        TranslatorRegistry::reset();
+
+        try {
+            $choices = $this->SportRepository->getFreeInternalTypes($account);
+
+            $this->assertArrayNotHasKey(SportProfile::GENERIC, $choices);
+            $this->assertArrayNotHasKey(SportProfile::RUNNING, $choices);
+            $this->assertArrayNotHasKey(SportProfile::CYCLING, $choices);
+            $this->assertArrayNotHasKey(SportProfile::SWIMMING, $choices);
+            $this->assertNotEmpty($choices);
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            if ($originalTranslator !== null) {
+                TranslatorRegistry::set($originalTranslator);
+            } else {
+                TranslatorRegistry::reset();
+            }
+        }
     }
 
     public function testSportStatisticsWithoutData(): void

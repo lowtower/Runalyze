@@ -134,7 +134,7 @@ class SportRepository extends ServiceEntityRepository
      */
     public function getFreeInternalTypes(Account $account): array
     {
-        $allTypes = array_flip(SportProfile::getChoices());
+        $allTypes = array_flip(SportProfile::getChoices($this->translator));
 
         foreach ($this->getUsedInternalSportIdsFor($account) as $usedId) {
             if (isset($allTypes[$usedId])) {
