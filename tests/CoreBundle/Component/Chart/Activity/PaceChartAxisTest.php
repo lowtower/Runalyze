@@ -22,7 +22,7 @@ final class PaceChartAxisTest extends TestCase
 {
     /**
      * @param non-empty-list<float> $values
-     * @param list<int> $ticks
+     * @param list<int|float> $ticks
      */
     #[DataProvider('paceTicks')]
     public function testReciprocalTicksIncludeVisibleBounds(AbstractPaceUnit $unit, array $values, array $ticks): void
@@ -31,12 +31,12 @@ final class PaceChartAxisTest extends TestCase
 
         $this->assertSame('reciprocal', $axis['transform']);
         $this->assertSame($ticks, $axis['ticks']);
-        $this->assertEqualsWithDelta(min($ticks), $axis['min'], PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(max($ticks), $axis['max'], PHP_FLOAT_EPSILON);
+        $this->assertSame(min($ticks), $axis['min']);
+        $this->assertSame(max($ticks), $axis['max']);
     }
 
     /**
-     * @return iterable<string, array{AbstractPaceUnit, non-empty-list<float>, list<int>}>
+     * @return iterable<string, array{AbstractPaceUnit, non-empty-list<float>, list<int|float>}>
      */
     public static function paceTicks(): iterable
     {
@@ -46,6 +46,7 @@ final class PaceChartAxisTest extends TestCase
         yield '100y' => [new SecondsPer100y(), [27000.0, 55000.0], [10000, 60000]];
         yield '500m' => [new SecondsPer500m(), [150000.0, 300000.0], [120000, 180000, 240000, 720000]];
         yield '500y' => [new SecondsPer500y(), [137000.0, 274000.0], [120000, 180000, 240000, 720000]];
+        yield 'fractional bounds' => [new SecondsPer100m(), [9000.5, 720001.5], [9000.5, 10000, 60000, 120000, 180000, 240000, 720000, 720001.5]];
     }
 
     public function testLinearAndReversedLinearModesDoNotTransformValues(): void
