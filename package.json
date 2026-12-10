@@ -12,9 +12,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "npm run build:styles && npm run build:js && npm run build:vite",
+    "build": "npm run build:js && npm run build:vite",
     "build:js": "node scripts/build-js.js",
-    "build:styles": "node scripts/build-styles.js",
     "build:vite": "vite build",
     "dev": "vite",
     "translate": "node scripts/translate.js",
@@ -28,11 +27,12 @@
     "d3-selection": "3.0.1",
     "d3-shape": "3.2.1",
     "echarts": "6.1.0",
-    "jquery": "4.1.0"
+    "jquery": "4.1.0",
+    "leaflet": "1.9.4",
+    "tablesorter": "2.32.0"
   },
   "devDependencies": {
     "@symfony/reprise": "^1.5.1",
-    "clean-css": "^5.3.3",
     "esbuild": "^0.28.2",
     "less": "^4.9.1",
     "vite": "^8.4.1"

@@ -87,7 +87,7 @@ export function createLeaflet({ $, leaflet, runalyze }) {
     self.enterFullscreen = function () {
         container().addClass('fullscreen').find('.leaflet-control-zoom-full > i').removeClass('fa-expand').addClass('fa-compress');
         object.scrollWheelZoom.enable();
-        object._onResize();
+        object.invalidateSize({debounceMoveend: true});
     };
 
     self.exitFullscreen = function () {
@@ -95,7 +95,7 @@ export function createLeaflet({ $, leaflet, runalyze }) {
         if (!mapOptions.scrollWheelZoom) {
             object.scrollWheelZoom.disable();
         }
-        object._onResize();
+        object.invalidateSize({debounceMoveend: true});
     };
 
     return self;

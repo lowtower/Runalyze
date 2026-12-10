@@ -1,15 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Profile\Sport;
 
+use InvalidArgumentException;
 use Runalyze\Common\Enum\AbstractEnum;
-use Runalyze\Common\Enum\AbstractEnumFactoryTrait;
 use Runalyze\Util\InterfaceChoosable;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SportProfile extends AbstractEnum implements InterfaceChoosable
 {
-    use AbstractEnumFactoryTrait;
-
     public const int GENERIC = 0;
 
     public const int RUNNING = 1;
@@ -38,12 +39,40 @@ class SportProfile extends AbstractEnum implements InterfaceChoosable
 
     public const int HIIT_CARDIO = 13;
 
-    public static function getChoices(): array
+    /**
+     * @throws InvalidArgumentException
+     */
+    public static function get(int|string $enum, ?TranslatorInterface $translator = null): AbstractSport
+    {
+        $class = [
+            self::GENERIC => Generic::class,
+            self::RUNNING => Running::class,
+            self::CYCLING => Cycling::class,
+            self::SWIMMING => Swimming::class,
+            self::ROWING => Rowing::class,
+            self::HIKING => Hiking::class,
+            self::MOUNTAINEERING => Mountaineering::class,
+            self::SNOW_SHOEING => SnowShoeing::class,
+            self::CROSS_COUNTRY_SKIING => CrossCountrySkiing::class,
+            self::BOULDERING => Bouldering::class,
+            self::CLIMBING_INDOOR => ClimbingIndoor::class,
+            self::STRENGTH_TRAINING => StrengthTraining::class,
+            self::E_MTB_MOUNTAIN => EMtbMountain::class,
+            self::HIIT_CARDIO => HiitCardio::class,
+        ][$enum] ?? throw new InvalidArgumentException('Invalid enum "' . $enum . '".');
+
+        return new $class($translator);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public static function getChoices(?TranslatorInterface $translator = null): array
     {
         $choices = [];
 
         foreach (self::getEnum() as $enum) {
-            $choices[self::get($enum)->getName()] = $enum;
+            $choices[self::get($enum, $translator)->getName()] = $enum;
         }
 
         return $choices;

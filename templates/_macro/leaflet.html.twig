@@ -5,6 +5,8 @@
         layer: 'OpenStreetMap',
         scroll: false,
         bounds: [],
+        bounds_before_routes: true,
+        bounds_padding: [0, 0],
         routes: [],
         active_route: null,
         resize_iframe: false
@@ -15,7 +17,8 @@
         layer: options.layer,
         scroll: options.scroll is same as(true) or options.scroll is same as('true'),
         bounds: bounds,
-        boundsBeforeRoutes: true,
+        boundsBeforeRoutes: options.bounds_before_routes,
+        boundsPadding: options.bounds_padding,
         routes: options.routes,
         activeRoute: options.active_route,
         resizeIframe: options.resize_iframe
