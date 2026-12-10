@@ -6,13 +6,10 @@
 .leaflet-container {
     z-index: 0;
 }
-.leaflet-control {
-	z-index: @z-index-map-options;
-	}
-.leaflet-top,
-.leaflet-bottom {
-	z-index: @z-index-map-options + 1;
-	}
+// Preserve Leaflet's native pane/control stacking inside the map.
+#polyline-info {
+    pointer-events: none;
+}
 .leaflet-top .leaflet-control {
 	margin-top: 5px;
 	}

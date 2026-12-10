@@ -318,6 +318,11 @@ async function checkLeafletMarkers(prefix) {
             assert(link.contains(frame.contentDocument.elementFromPoint(x, y)),
                 'Leaflet pane obscures application dropdown');
             submenu.style.removeProperty('display');
+            const zoom = map.getContainer().querySelector('.leaflet-control-zoom-in');
+            const zoomRect = zoom.getBoundingClientRect();
+            assert(zoom.contains(frame.contentDocument.elementFromPoint(
+                zoomRect.left + zoomRect.width / 2, zoomRect.top + zoomRect.height / 2)),
+                'Leaflet pane obscures native zoom controls');
             pane.style.cssText = '';
 
             const marker = L.marker([50, 8]).addTo(map);
@@ -344,6 +349,97 @@ async function checkLeafletMarkers(prefix) {
     }
 }
 
+async function checkActivityMap(prefix) {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'display:block;border:0;height:500px;width:600px';
+    const loaded = new Promise((resolve, reject) => {
+        frame.onload = resolve;
+        frame.onerror = reject;
+    });
+    frame.src = prefix + '/leaflet-markers.html';
+    document.body.append(frame);
+    try {
+        await loaded;
+        const browser = frame.contentWindow;
+        const page = frame.contentDocument;
+        const {L, Runalyze, RunalyzeLeaflet: runtime} = browser;
+        const host = page.createElement('div');
+        host.id = 'container';
+        host.style.cssText = 'display:none;min-width:0;padding:0';
+        const container = page.createElement('div');
+        container.id = 'activity-map';
+        container.className = 'map';
+        container.style.cssText = 'width:400px;height:250px';
+        const positions = [[50, 8], [50.025, 8.035]];
+        container.dataset.runalyzeMap = JSON.stringify({
+            layer: 'OpenStreetMap', scroll: false, bounds: [],
+            routes: [{id: 42, segments: [positions]}], activeRoute: 42
+        });
+        host.append(container);
+        page.body.append(host);
+
+        const waitFor = async (condition, message) => {
+            const deadline = browser.performance.now() + 3000;
+            while (!condition()) {
+                assert(browser.performance.now() < deadline, message);
+                await new Promise(resolve => browser.requestAnimationFrame(resolve));
+            }
+        };
+
+        runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
+        Runalyze.init();
+        assert(runtime.map() === null, 'Map mounted before its container was visible');
+        host.style.display = 'block';
+        await waitFor(() => runtime.map()?.getContainer() === container, 'Visible map did not initialize');
+        const map = runtime.map();
+        const size = map.getSize();
+        equal([size.x, size.y], [400, 250], 'Wrong initial map dimensions');
+        for (const position of positions) {
+            const point = map.latLngToContainerPoint(position);
+            assert(point.x >= 15 && point.x <= size.x - 15 && point.y >= 15 && point.y <= size.y - 15,
+                'Single route does not fit inside padded viewport');
+        }
+        assert(map.dragging.enabled() && map.doubleClickZoom.enabled() && map.keyboard.enabled(),
+            'Native map interaction disabled');
+        assert(!map.scrollWheelZoom.enabled(), 'Configured scroll-wheel preference ignored');
+
+        const initialZoom = map.getZoom();
+        container.querySelector('.leaflet-control-zoom-in').click();
+        await waitFor(() => map.getZoom() === initialZoom + 1, 'Zoom button did not zoom');
+        await waitFor(() => !container.classList.contains('leaflet-zoom-anim'), 'Zoom animation did not finish');
+
+        map.options.inertia = false;
+        const center = map.getCenter();
+        const rect = container.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const target = page.elementFromPoint(x, y);
+        assert(container.contains(target), 'Map cannot receive pointer input');
+        const mouse = (type, dx, dy, buttons) => new browser.MouseEvent(type, {
+            bubbles: true, cancelable: true, button: 0, buttons, clientX: x + dx, clientY: y + dy,
+            view: browser
+        });
+        target.dispatchEvent(mouse('mousedown', 0, 0, 1));
+        page.dispatchEvent(mouse('mousemove', 25, 10, 1));
+        page.dispatchEvent(mouse('mousemove', 75, 35, 1));
+        await new Promise(resolve => browser.requestAnimationFrame(resolve));
+        page.dispatchEvent(mouse('mouseup', 75, 35, 0));
+        await waitFor(() => !map.getCenter().equals(center), 'Dragging did not pan the map');
+
+        const pannedCenter = map.getCenter();
+        const zoom = map.getZoom();
+        container.style.width = '450px';
+        await waitFor(() => map.getSize().x === 450, 'Map size was not invalidated after layout change');
+        equal(map.getZoom(), zoom, 'Resize reset the user zoom');
+        assert(map.getCenter().distanceTo(pannedCenter) < 100, 'Resize reset the panned map center');
+        Runalyze.reinit();
+        assert(runtime.map() === map, 'Reinit replaced the live map');
+        equal(map.getZoom(), zoom, 'Reinit reset the user zoom');
+    } finally {
+        frame.remove();
+    }
+}
+
 async function run() {
     try {
         for (const scenario of ['dashboard', 'login']) {
@@ -358,6 +454,8 @@ async function run() {
         }
         await checkLeafletMarkers('');
         await checkLeafletMarkers('/runalyze');
+        await checkActivityMap('');
+        await checkActivityMap('/runalyze');
         await report({passed: true, resources: [...resources]});
     } catch (error) {
         await report({error: error.stack || String(error), resources: [...resources]});

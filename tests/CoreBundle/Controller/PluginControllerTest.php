@@ -1129,7 +1129,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertGreaterThanOrEqual(5, $menus->eq(2)->filter('.submenu a')->count());
         $allYears = $menus->eq(2)->selectLink('All years')->link()->getUri();
         parse_str((string) parse_url($allYears, PHP_URL_QUERY), $parameters);
-        $this->assertSame(['posint' => '2', 'sport' => (string) $runningId, 'y' => '-1'], $parameters);
+        $this->assertSame([
+            'posint' => '2',
+            'sport' => (string) $runningId,
+            'y' => '-1',
+        ], $parameters);
         $html = (string) $this->Client->getResponse()->getContent();
         $map = json_decode((string) $window->filter('#map-routenet')->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame([$activities[1]->getId(), $activities[0]->getId()], array_column($map['routes'], 'id'));
