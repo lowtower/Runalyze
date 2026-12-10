@@ -1,14 +1,15 @@
 @leaflet-marker-size:				12px;
 @leaflet-marker-font-size:			8px;
 
-// Adjustments for vendor/leaflet/dist/leaflet.css
-.leaflet-control {
-	z-index: @z-index-map-options;
-	}
-.leaflet-top,
-.leaflet-bottom {
-	z-index: @z-index-map-options + 1;
-	}
+// Adjustments for the npm-managed Leaflet stylesheet
+// Keep Leaflet panes below application menus without changing fullscreen layering.
+.leaflet-container {
+    z-index: 0;
+}
+// Preserve Leaflet's native pane/control stacking inside the map.
+#polyline-info {
+    pointer-events: none;
+}
 .leaflet-top .leaflet-control {
 	margin-top: 5px;
 	}
@@ -20,12 +21,6 @@
 	}
 .leaflet-right .leaflet-control {
 	margin-right: 5px;
-	}
-.leaflet-bar a,
-.leaflet-bar a:hover {
-	width: 20px;
-	height: 20px;
-	line-height: 20px;
 	}
 .leaflet-control-layers-toggle,
 .leaflet-retina .leaflet-control-layers-toggle,
@@ -61,10 +56,9 @@
 	z-index: @z-index-fullscreen;
 }
 .leaflet-control-zoom-full i {
-	width: 20px;
-	height: 20px;
-	line-height: 20px;
-	text-align: center;
+    width: 100%;
+    line-height: inherit;
+    text-align: center;
 }
 .polyline-marker {
 	border-radius: @leaflet-marker-size;

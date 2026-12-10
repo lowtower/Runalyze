@@ -191,7 +191,7 @@ class SportType extends AbstractType
      */
     protected function getFilteredChoicesForInternalSportId(array $usedInternalIds, ?Sport $sport = null): array
     {
-        $choicesWithIdsAsKeys = array_flip(SportProfile::getChoices());
+        $choicesWithIdsAsKeys = array_flip(SportProfile::getChoices($this->translator));
 
         foreach ($usedInternalIds as $id) {
             if (! $sport instanceof Sport || $sport->getInternalSportId() != $id) {

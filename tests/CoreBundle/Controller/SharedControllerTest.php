@@ -189,6 +189,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString($this->Account->getUsername(), $crawler->filter('title')->text());
             $this->assertStringContainsString('Owner running', (string) $crawler->filter('meta[property="og:title"]')->attr('content'));
             $this->assertSame($activityUrl, $crawler->filter('meta[property="og:url"]')->attr('content'));
+            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]'));
+            $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
             $athleteUrl = $basePath . '/athlete/' . $this->Account->getUsername();
             $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $activityUrl . '"][target="_blank"] .fa-link'));
             $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $athleteUrl . '"][target="_blank"] .fa-table'));
@@ -239,6 +241,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
             $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
             $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
+            $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
             $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
             $this->assertSame(
                 'http://localhost/athlete/' . $this->Account->getUsername(),

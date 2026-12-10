@@ -25,8 +25,8 @@ const jsFiles = [
   'npm:jquery',
   'assets/js/jquery-legacy-compat.js',
   'lib/jquery.metadata.js',
-  'public/vendor/tablesorter/js/jquery.tablesorter.js',
-  'public/vendor/tablesorter/addons/pager/jquery.tablesorter.pager.js',
+  'npm:tablesorter',
+  'npm:tablesorter/pager',
   'lib/bootstrap-tooltip.js',
   'lib/fineuploader-3.5.0.min.js',
   'lib/jquery.datepicker.js',
@@ -48,11 +48,10 @@ const jsFiles = [
   'module:assets/legacy/notifications.js',
   'module:assets/legacy/sport.js',
   'lib/geohash.js',
-  'public/vendor/leaflet/dist/leaflet.js',
+  'npm:leaflet',
   'module:assets/legacy/leaflet.js',
   'lib/leaflet/runalyze.leaflet.layers.js',
   'lib/leaflet/runalyze.leaflet.routes.js',
-  'public/vendor/fontIconPicker/jquery.fonticonpicker.js',
   'public/vendor/moment/moment.js',
   'public/vendor/moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js',
   'public/vendor/moment-duration-format/lib/moment-duration-format.js',
@@ -63,12 +62,20 @@ const jsFiles = [
 
 function resolveFile(file) {
   if (file.startsWith('npm:')) {
-    const pkg = file.slice(4);
+    const [pkg] = file.slice(4).split('/');
     // npm ci installs direct dependencies in the project node_modules directory.
     // Resolve the classic distribution without package exports or nested manifests.
+    const distributions = {
+      'npm:jquery': 'dist/jquery.js',
+      'npm:leaflet': 'dist/leaflet.js',
+      'npm:tablesorter': 'dist/js/jquery.tablesorter.js',
+      'npm:tablesorter/pager': 'dist/js/extras/jquery.tablesorter.pager.min.js'
+    };
+    if (!Object.hasOwn(distributions, file)) {
+      throw new Error('Unknown classic npm distribution: ' + file);
+    }
     const root = path.resolve(__dirname, '..', 'node_modules', pkg);
-    // Use the full jQuery distribution, as in the original legacy bundle.
-    const umd = path.join(root, 'dist', pkg + (pkg === 'jquery' ? '.js' : '.min.js'));
+    const umd = path.join(root, distributions[file]);
     if (!fs.existsSync(umd)) {
       throw new Error('UMD build not found for ' + pkg + ' (expected ' + umd + ')');
     }

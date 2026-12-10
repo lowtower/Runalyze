@@ -50,6 +50,8 @@ final class LeafletMacroTest extends TestCase
         $this->assertFalse($data['scroll']);
         $this->assertSame([], $data['routes']);
         $this->assertSame([], $data['bounds']);
+        $this->assertTrue($data['boundsBeforeRoutes']);
+        $this->assertSame([0, 0], $data['boundsPadding']);
         $this->assertNull($data['activeRoute']);
         $this->assertFalse($data['resizeIframe']);
     }
@@ -67,6 +69,8 @@ final class LeafletMacroTest extends TestCase
             'width' => '100%',
             'height' => '200px',
             'bounds' => [50, 8, 51, 9],
+            'bounds_before_routes' => false,
+            'bounds_padding' => [16, 16],
             'routes' => $routes,
             'active_route' => 0,
             'resize_iframe' => true,
@@ -75,7 +79,8 @@ final class LeafletMacroTest extends TestCase
         $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
         $this->assertTrue($data['scroll']);
         $this->assertSame([[50, 8], [51, 9]], $data['bounds']);
-        $this->assertTrue($data['boundsBeforeRoutes']);
+        $this->assertFalse($data['boundsBeforeRoutes']);
+        $this->assertSame([16, 16], $data['boundsPadding']);
         $this->assertSame($routes, $data['routes']);
         $this->assertSame(0, $data['activeRoute']);
         $this->assertTrue($data['resizeIframe']);

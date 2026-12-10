@@ -11,15 +11,6 @@
       "npmPackage": "@fortawesome/fontawesome-free"
     },
     {
-      "name": "fontIconPicker",
-      "version": "2.0.0",
-      "path": "public/vendor/fontIconPicker",
-      "evidence": "public/vendor/fontIconPicker/bower.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
-    },
-    {
       "name": "ifvisible.js",
       "version": "1.0.6",
       "path": "public/vendor/ifvisible.js",
@@ -36,15 +27,6 @@
       "versionEvidence": "local metadata or source",
       "advisoryStatus": "query-planned",
       "npmPackage": "timeago"
-    },
-    {
-      "name": "leaflet",
-      "version": "0.7.7",
-      "path": "public/vendor/leaflet",
-      "evidence": "public/vendor/leaflet/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "leaflet"
     },
     {
       "name": "moment-duration-format",
@@ -90,15 +72,6 @@
       "versionEvidence": "local metadata or source",
       "advisoryStatus": "query-planned",
       "npmPackage": "regression"
-    },
-    {
-      "name": "tablesorter",
-      "version": "2.31.3",
-      "path": "public/vendor/tablesorter",
-      "evidence": "public/vendor/tablesorter/js/jquery.tablesorter.js",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "tablesorter"
     },
     {
       "name": "bootstrap-tooltip",

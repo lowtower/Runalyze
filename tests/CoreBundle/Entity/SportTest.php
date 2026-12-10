@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
+use InvalidArgumentException;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
@@ -74,6 +75,37 @@ final class SportTest extends \PHPUnit\Framework\TestCase
         } finally {
             $property->setValue(null, $originalTranslator);
         }
+    }
+
+    public function testAllSportProfilesCanBeTranslatedWithoutRegisteredTranslator(): void
+    {
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        TranslatorRegistry::reset();
+
+        try {
+            $translator = new FakeTranslator();
+            $choices = SportProfile::getChoices($translator);
+            $this->assertCount(count(SportProfile::getEnum()), $choices);
+            $this->assertSame(SportProfile::RUNNING, $choices['Running']);
+
+            foreach (SportProfile::getEnum() as $id) {
+                $profile = SportProfile::get((string) $id, $translator);
+                $this->assertSame($id, $profile->getInternalProfileEnum());
+                $this->assertSame($id, $choices[$profile->getName()]);
+            }
+
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
+    public function testUnknownSportProfileThrows(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        SportProfile::get('unknown', new FakeTranslator());
     }
 
     public function testHeartRateZoneBoundsAreSortedAndCanBeCleared(): void

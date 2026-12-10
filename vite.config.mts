@@ -1,12 +1,26 @@
 import { readFileSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 import { defineConfig } from 'vite';
 import Symfony from '@symfony/reprise/vite';
 
 export default defineConfig({
     input: {
         app: './assets/app.js',
+        installer: './assets/css/runalyze-installer.less',
+        application: './lib/less/runalyze-style.less',
+    },
+    experimental: {
+        // CSS assets must also resolve when the application is served below the web root.
+        renderBuiltUrl(_filename, { hostType }) {
+            if (hostType === 'css') {
+                return { relative: true };
+            }
+        },
     },
     build: {
+        // Keep public and Leaflet CSS image resources as files, including small assets.
+        assetsInlineLimit: filePath => [resolve('public'), resolve('node_modules/leaflet/dist/images')]
+            .some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
         rolldownOptions: {
             output: {
@@ -16,7 +30,7 @@ export default defineConfig({
     },
     plugins: [
         {
-            name: 'runalyze:chart-dependency-notices',
+            name: 'runalyze:dependency-notices',
             apply: 'build',
             generateBundle() {
                 const files = [
@@ -25,11 +39,14 @@ export default defineConfig({
                     ['d3-time', 'LICENSE'],
                     ['d3-time-format', 'LICENSE'],
                     ['internmap', 'LICENSE'],
+                    ['leaflet', 'LICENSE'],
+                    // Tablesorter declares dual licensing but does not ship a standalone license file.
+                    ['tablesorter', 'MIT', 'assets/licenses/tablesorter-MIT.txt'],
                 ];
-                const notices = files.map(([name, path]) => {
+                const notices = files.map(([name, path, source]) => {
                     const root = 'node_modules/' + name + '/';
                     const { version } = JSON.parse(readFileSync(root + 'package.json', 'utf8'));
-                    const text = readFileSync(root + path, 'utf8');
+                    const text = readFileSync(source ?? root + path, 'utf8');
                     if (!text.trim()) {
                         throw new Error('Empty dependency notice: ' + root + path);
                     }
@@ -41,6 +58,19 @@ export default defineConfig({
                     fileName: 'third-party-notices.json',
                     source: JSON.stringify(notices, null, 2) + '\n',
                 });
+            },
+        },
+        {
+            name: 'runalyze:leaflet-marker-assets',
+            apply: 'build',
+            generateBundle() {
+                for (const name of ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png']) {
+                    this.emitFile({
+                        type: 'asset',
+                        fileName: 'leaflet/images/' + name,
+                        source: readFileSync('node_modules/leaflet/dist/images/' + name),
+                    });
+                }
             },
         },
         Symfony({

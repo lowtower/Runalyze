@@ -1,0 +1,50 @@
+.sport-icon-picker {
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: middle;
+    max-width: 100%;
+
+    summary {
+        cursor: pointer;
+        color: #333;
+
+        i {
+            margin: 0 4px;
+        }
+    }
+
+    .sport-icon-picker-choices {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, 32px);
+        gap: 4px;
+        width: 248px;
+        max-width: 100%;
+        padding: 5px 0;
+    }
+
+    button {
+        min-height: 32px;
+        border: 1px solid #b8b8b8;
+        border-radius: 3px;
+        background: #fff;
+        color: #333;
+        font-size: 16px;
+        cursor: pointer;
+
+        &[aria-pressed="true"] {
+            border-color: #527b31;
+            background: #ebfdd7;
+        }
+
+        &:disabled {
+            opacity: .5;
+            cursor: default;
+        }
+    }
+
+    summary:focus-visible,
+    button:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+}

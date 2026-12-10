@@ -13,7 +13,7 @@
 
         {% block html_head_links %}
             {% block html_head_styles %}
-                <link rel="stylesheet" href="{{ asset('assets/css/runalyze-style.css') }}?v={{ RUNALYZE_VERSION }}">
+                {{ reprise_entry_link_tags('application') }}
             {% endblock %}
 
             <link rel="shortcut icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">

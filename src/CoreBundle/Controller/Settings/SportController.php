@@ -197,7 +197,7 @@ class SportController extends AbstractController
         'internalType' => '\d+',
     ], methods: ['GET', 'POST'])]
     #[Route(path: '/add/custom', name: 'sport-add-custom', methods: ['GET', 'POST'])]
-    public function sportAddAction(Request $request, ?Account $account = null, ?string $internalType = null): Response
+    public function sportAddAction(Request $request, TranslatorInterface $translator, ?Account $account = null, ?string $internalType = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -205,7 +205,7 @@ class SportController extends AbstractController
         $sport->setAccount($account);
 
         if ($internalType !== null && $this->getSportRepository()->isInternalTypeFree((int) $internalType, $account)) {
-            $sport->setDataFrom(SportProfile::get((int) $internalType));
+            $sport->setDataFrom(SportProfile::get((int) $internalType, $translator));
             $this->getSportRepository()
                 ->save($sport);
 

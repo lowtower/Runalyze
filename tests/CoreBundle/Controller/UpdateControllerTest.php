@@ -26,9 +26,25 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testUpdateActionIsReachableWithoutBeingLoggedIn(): void
     {
-        $this->Client->request('GET', '/update');
+        $page = $this->Client->request('GET', '/update');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/build/installer-"][href$=".css"]'));
+        $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
+        $this->assertCount(0, $page->filter('script'));
+    }
+
+    public function testUpdateActionUsesInstallerStylesheetBelowWebRoot(): void
+    {
+        $page = $this->Client->request('GET', '/runalyze/update', server: [
+            'SCRIPT_NAME' => '/runalyze/index.php',
+            'SCRIPT_FILENAME' => '/var/www/public/index.php',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/runalyze/build/installer-"][href$=".css"]'));
+        $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
+        $this->assertCount(0, $page->filter('script'));
     }
 
     public function testUpdateActionRendersRealMigrationCommandOutput(): void

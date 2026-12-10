@@ -118,10 +118,13 @@ final class InstallControllerTest extends AbstractFixturesAwareWebTestCase
             'installer/output' => 'some recorded installer output',
         ]);
 
-        $this->Client->request('GET', '/install/finish');
+        $page = $this->Client->request('GET', '/install/finish');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('some recorded installer output', (string) $this->Client->getResponse()->getContent());
+        $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/build/installer-"][href$=".css"]'));
+        $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
+        $this->assertCount(0, $page->filter('script'));
     }
 
     public function testFinishActionIsShownWithoutOutputWhenNoOutputWasRecorded(): void

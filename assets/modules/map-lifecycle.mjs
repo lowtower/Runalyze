@@ -64,7 +64,39 @@ export function prepareRoute(data, leaflet, routes) {
 
 export function createMapLifecycle({ $, browser, leaflet, runtime }) {
     const initialized = new WeakSet();
+    const observed = new Set();
     let iframeContainer = null;
+
+    function hasSize(container) {
+        return container.clientWidth > 0 && container.clientHeight > 0;
+    }
+
+    function stopObserving(container) {
+        observer.unobserve(container);
+        observed.delete(container);
+    }
+
+    const observer = new browser.ResizeObserver(entries => {
+        for (const {target: container} of entries) {
+            if (!container.isConnected) {
+                stopObserving(container);
+                continue;
+            }
+
+            if (!hasSize(container)) {
+                continue;
+            }
+
+            if (!initialized.has(container)) {
+                initializeMaps();
+            } else if (runtime.map()?.getContainer() === container) {
+                // Keep the user's zoom and geographic center when the layout changes.
+                runtime.map().invalidateSize({animate: false, debounceMoveend: true});
+            } else {
+                stopObserving(container);
+            }
+        }
+    });
 
     function resizeIframe() {
         if (!iframeContainer?.isConnected || runtime.map()?.getContainer() !== iframeContainer) {
@@ -85,8 +117,14 @@ export function createMapLifecycle({ $, browser, leaflet, runtime }) {
         runtime.setDefaultLayer(data.layer);
         runtime.init(container.id, { scrollWheelZoom: data.scroll === true });
 
+        const map = runtime.map();
+        const fitBounds = () => map.fitBounds(data.bounds, {
+            animate: false,
+            padding: data.boundsPadding || [0, 0]
+        });
+
         if (data.boundsBeforeRoutes && data.bounds?.length) {
-            runtime.map().fitBounds(data.bounds);
+            fitBounds();
         }
 
         for (const [id, route] of prepared) {
@@ -94,7 +132,8 @@ export function createMapLifecycle({ $, browser, leaflet, runtime }) {
         }
 
         if (!data.boundsBeforeRoutes && data.bounds?.length) {
-            runtime.map().fitBounds(data.bounds);
+            map.invalidateSize({pan: false, animate: false});
+            fitBounds();
         }
 
         if (data.activeRoute !== undefined && data.activeRoute !== null) {
@@ -108,14 +147,30 @@ export function createMapLifecycle({ $, browser, leaflet, runtime }) {
         }
     }
 
-    return function initializeMaps() {
+    function initializeMaps() {
         if (iframeContainer && (!iframeContainer.isConnected || runtime.map()?.getContainer() !== iframeContainer)) {
             browser.removeEventListener('resize', resizeIframe);
             iframeContainer = null;
         }
 
+        for (const container of observed) {
+            if (!container.isConnected || (initialized.has(container) && runtime.map()?.getContainer() !== container)) {
+                stopObserving(container);
+            }
+        }
+
         for (const container of browser.document.querySelectorAll('[data-runalyze-map]')) {
             if (initialized.has(container)) {
+                continue;
+            }
+
+            if (!observed.has(container)) {
+                observer.observe(container);
+                observed.add(container);
+            }
+
+            // Leaflet must measure the actual map dimensions before its first fit.
+            if (!hasSize(container)) {
                 continue;
             }
 
@@ -124,10 +179,13 @@ export function createMapLifecycle({ $, browser, leaflet, runtime }) {
             try {
                 mount(container);
             } catch (error) {
+                stopObserving(container);
                 container.style.height = 'auto';
                 container.textContent = container.getAttribute('data-map-error') || 'There was a problem trying to show the map.';
                 browser.console.error(error);
             }
         }
-    };
+    }
+
+    return initializeMaps;
 }
