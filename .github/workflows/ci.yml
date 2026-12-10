@@ -506,10 +506,12 @@ jobs:
           python3 tests/shell/notifications-browser-test.py "$browser"
           python3 tests/shell/settings-ui-browser-test.py "$browser"
           python3 tests/shell/feature-browser-test.py "$browser"
-          if git grep -InEi 'fip-select|fontIconPicker\s*\(' -- inc src plugins templates assets lib ':!assets/modules/feature-forms.mjs'; then
-            echo 'Unmigrated fontIconPicker consumers remain.' >&2
+          if git grep -IlEi 'fonticonpicker|fip-select|fip-grey|fip-icon-|icons-selector|iconpicker\.(eot|svg|ttf|woff)' -- inc src plugins templates assets lib scripts public docker package.json package-lock.json Dockerfile docker-compose*.yaml docker-compose*.yml; then
+            echo 'References to the retired fontIconPicker library remain.' >&2
             exit 1
           fi
+          test ! -e public/vendor/fontIconPicker
+          test -z "$(find public/build -type f -iname 'iconpicker-*' -print)"
           python3 tests/shell/dashboard-browser-test.py "$browser"
           python3 tests/shell/echarts-prototype-browser-test.py "$browser"
           node --test tests/shell/chart-specification-test.mjs

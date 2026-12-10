@@ -20,7 +20,6 @@ APPLICATION_FONTS = (
     ("public/vendor/font-awesome/webfonts/fa-brands-400", "fontawesome", True),
     ("public/vendor/font-awesome/webfonts/fa-regular-400", "fontawesome", True),
     ("public/vendor/font-awesome/webfonts/fa-solid-900", "fontawesome", True),
-    ("public/vendor/fontIconPicker/css/iconpicker", "iconpicker", False),
 )
 CSS_URL = re.compile(
     r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)""",
