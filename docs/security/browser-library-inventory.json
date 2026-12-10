@@ -118,15 +118,6 @@
       "versionEvidence": "unresolved",
       "advisoryStatus": "unresolved-identity-or-version",
       "npmPackage": null
-    },
-    {
-      "name": "jquery-metadata",
-      "version": null,
-      "path": "lib/jquery.metadata.js",
-      "evidence": "lib/jquery.metadata.js",
-      "versionEvidence": "unresolved",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
     }
   ]
 }

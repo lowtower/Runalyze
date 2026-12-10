@@ -36,6 +36,14 @@ FIXTURE = """
             <tr data-row="medium"><td>1,2 km</td><td>1:00:00</td></tr>
         </tbody>
     </table>
+    <table id="native-sort-options" data-runalyze-tablesorter data-sortlist="[[1,0]]">
+        <thead><tr><th data-sorter="false">Action</th><th class="small" data-sorter="germandate">Date</th></tr></thead>
+        <tbody>
+            <tr data-row="latest"><td>A</td><td>01.02.2025</td></tr>
+            <tr data-row="earliest"><td>B</td><td>31.12.2024</td></tr>
+            <tr data-row="middle"><td>C</td><td>13.01.2025</td></tr>
+        </tbody>
+    </table>
     <table id="legacy-first" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
         <tbody><tr><td>12</td></tr><tr><td>2</td></tr></tbody></table>
     <table id="legacy-second" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
@@ -65,9 +73,8 @@ try {
     equal(window.$, $);
     equal($.fn.jquery, '4.1.0');
     equal($.tablesorter.version, '2.32.0');
-    equal(typeof $.fn.metadata, 'function');
-    const metadata = $('<div class="{test: 42}"></div>').metadata();
-    equal(metadata.test, 42);
+    equal(typeof $.metadata, 'undefined');
+    equal(typeof $.fn.metadata, 'undefined');
     const sorter = $.tablesorter;
     const pager = $.fn.tablesorterPager;
     const sport = Runalyze.Sport;
@@ -136,6 +143,20 @@ try {
     equal(unitOrder(), 'short,medium,long');
 
     equal($('#legacy-first')[0].hasInitialized, true);
+    const nativeTable = $('#native-sort-options');
+    const nativeOrder = () => nativeTable.find('tbody tr').map(function () {
+        return this.dataset.row;
+    }).get().join(',');
+    equal(nativeTable[0].hasInitialized, true);
+    equal(nativeTable.find('th').first()[0].sortDisabled, true);
+    equal(nativeTable.find('th').first().attr('aria-disabled'), 'true');
+    equal(nativeTable.find('th').last().hasClass('small'), true);
+    equal(nativeOrder(), 'earliest,middle,latest');
+    nativeTable.find('th').first().trigger('click');
+    equal(nativeOrder(), 'earliest,middle,latest');
+    nativeTable.trigger('sorton', [[[1, 1]]]);
+    equal(nativeOrder(), 'latest,middle,earliest');
+
     equal($('#legacy-second')[0].hasInitialized, true);
     $('#legacy-second').trigger('sorton', [[[0, 0]]]);
     equal($('#legacy-second tbody tr').first().text(), '1');

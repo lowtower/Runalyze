@@ -458,6 +458,12 @@ jobs:
             exit 1
           fi
 
+          test ! -e lib/jquery.metadata.js
+          if git grep -InE 'jquery\.metadata\.js|\$\.metadata\b|\.metadata\(|parserMetadataName|data-sorter[[:space:]]*=[^[:alnum:]]*metadata|\{[[:space:]]*(sorter|sortlist|sortValue|lockedOrder)[[:space:]]*:' -- inc src plugins templates assets lib scripts; then
+            echo 'References to the retired Metadata plugin or legacy sorter object literals remain.' >&2
+            exit 1
+          fi
+
       - name: Verify clean frontend build
         # Keep frontend diagnostics available when an independent PHP audit fails.
         if: ${{ !cancelled() && steps.npm-frontend-preparation.outcome == 'success' }}

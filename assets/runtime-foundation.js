@@ -2,7 +2,6 @@
 // Keep the global dependency available before evaluating the existing ordered adapters.
 import './runtime/jquery.js';
 import './js/jquery-legacy-compat.js';
-import '../lib/jquery.metadata.js';
 import 'tablesorter/dist/js/jquery.tablesorter.js';
 import 'tablesorter/dist/js/extras/jquery.tablesorter.pager.min.js';
 import './legacy/runalyze-core.js';

@@ -8,16 +8,16 @@
         <table id="list-of-all-equipment" class="fullwidth zebra-style" data-runalyze-tablesorter>
             <thead>
             <tr>
-                <th class="{sorter: false}"></th>
-                <th class="{sorter: 'x'} small">{{ 'x-times'|trans }}</th>
+                <th data-sorter="false"></th>
+                <th class="small" data-sorter="x">{{ 'x-times'|trans }}</th>
                 <th>{{ 'Name'|trans }}</th>
-                <th class="{sorter: 'germandate'} small">{{ 'since'|trans }}</th>
-                <th class="{sorter: 'distance-en'}">{{ 'avg.'|trans }} {{ unitSystem.distanceUnit.appendix }}</th>
+                <th class="small" data-sorter="germandate">{{ 'since'|trans }}</th>
+                <th data-sorter="distance-en">{{ 'avg.'|trans }} {{ unitSystem.distanceUnit.appendix }}</th>
                 <th>{{ 'avg.'|trans }} {{ 'Pace'|trans }}</th>
-                <th class="{sorter: 'distance-en'} small"><small>{{ 'max.'|trans }}</small> {{ unitSystem.distanceUnit.appendix }}</th>
+                <th class="small" data-sorter="distance-en"><small>{{ 'max.'|trans }}</small> {{ unitSystem.distanceUnit.appendix }}</th>
                 <th class="small"><small>{{ 'max.'|trans }}</small> {{ 'Pace'|trans }}</th>
-                <th class="{sorter: 'resulttime'}">{{ 'Time'|trans }}</th>
-                <th class="{sorter: 'distance-en'}">{{ 'Distance'|trans }}</th>
+                <th data-sorter="resulttime">{{ 'Time'|trans }}</th>
+                <th data-sorter="distance-en">{{ 'Distance'|trans }}</th>
                 <th>{{ 'Notes'|trans }}</th>
             </tr>
             </thead>

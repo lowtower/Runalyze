@@ -24,7 +24,6 @@ const jsFiles = [
   'assets/js/polyfill.js',
   'npm:jquery',
   'assets/js/jquery-legacy-compat.js',
-  'lib/jquery.metadata.js',
   'npm:tablesorter',
   'npm:tablesorter/pager',
   'lib/bootstrap-tooltip.js',

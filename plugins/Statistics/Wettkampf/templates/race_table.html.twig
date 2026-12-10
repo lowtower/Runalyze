@@ -1,27 +1,27 @@
 <table class="fullwidth zebra-style" id="{{ tableId }}" data-runalyze-tablesorter>
     <thead>
         <tr class="c">
-            <th class="{sorter: false}" colspan="{{ hasAgeGrade ? 7 : 6 }}">{{ 'Official distance & time'|trans }}</th>
-            <th class="{sorter: false}" colspan="3">{{ 'Activity details'|trans }}</th>
-            <th class="{sorter: false}" colspan="3">{{ 'Placement'|trans }}</th>
-            <th class="{sorter: false}">&nbsp;</th>
+            <th data-sorter="false" colspan="{{ hasAgeGrade ? 7 : 6 }}">{{ 'Official distance & time'|trans }}</th>
+            <th data-sorter="false" colspan="3">{{ 'Activity details'|trans }}</th>
+            <th data-sorter="false" colspan="3">{{ 'Placement'|trans }}</th>
+            <th data-sorter="false">&nbsp;</th>
         </tr>
         <tr class="c">
-            <th class="{sorter: false}">&nbsp;</th>
-            <th class="{sorter: 'germandate'}">{{ 'Date'|trans }}</th>
+            <th data-sorter="false">&nbsp;</th>
+            <th data-sorter="germandate">{{ 'Date'|trans }}</th>
             <th colspan="2">{{ 'Name'|trans }}</th>
-            <th class="{sorter: 'distance'}">{{ 'Distance'|trans }}</th>
-            <th class="{sorter: 'resulttime'}">{{ 'Time'|trans }}</th>
+            <th data-sorter="distance">{{ 'Distance'|trans }}</th>
+            <th data-sorter="resulttime">{{ 'Time'|trans }}</th>
             {% if hasAgeGrade %}
                 <th rel="tooltip" title="{{ 'Your result in proportion to the world best performance in your age/gender.'|trans }}">{{ 'Age grade'|trans }} <i class="fa fa-fw fa-info-circle"></i></th>
             {% endif %}
             <th>{{ 'Pace'|trans }}</th>
             <th rel="tooltip" title="{{ 'Heart rate'|trans }}">{{ 'HR'|trans }}</th>
-            <th class="{sorter: 'temperature'}">{{ 'Weather'|trans }}</th>
+            <th data-sorter="temperature">{{ 'Weather'|trans }}</th>
             <th>{{ 'Overall'|trans }}</th>
             <th rel="tooltip" title="{{ 'Age group'|trans }}">{{ 'AG'|trans }}</th>
             <th rel="tooltip" title="{{ 'male/female'|trans }}">{{ 'M/F'|trans }}</th>
-            <th class="{sorter: false}">&nbsp;</th>
+            <th data-sorter="false">&nbsp;</th>
         </tr>
     </thead>
     <tbody>

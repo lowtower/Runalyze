@@ -1247,11 +1247,14 @@ function runtimeDependencies() {
         throw new Error('Unexpected shared vendor runtime or version');
     }
 
+    if (typeof $.metadata !== 'undefined' || typeof $.fn.metadata !== 'undefined') {
+        throw new Error('Retired Metadata plugin is still installed');
+    }
+
     const functions = {
         trim: $.trim,
         isArray: $.isArray,
         isFunction: $.isFunction,
-        metadata: $.fn.metadata,
         tooltip: $.fn.tooltip,
         DatePicker: $.fn.DatePicker,
         chosen: $.fn.chosen,
