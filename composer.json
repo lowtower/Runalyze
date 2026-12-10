@@ -23,7 +23,7 @@
         "predis/predis": "^3.8",
         "runalyze/age-grade": "v2.2.0",
         "runalyze/common": "v4.3.0",
-        "runalyze/dem-reader": "v1.2.0",
+        "runalyze/dem-reader": "v2.0.0",
         "runalyze/devices": "v0.5.31",
         "runalyze/glossary": "dev-main",
         "runalyze/gpxtrackposter": "dev-runalyze",
@@ -149,11 +149,11 @@
             "type": "package",
             "package": {
                 "name": "runalyze/dem-reader",
-                "version": "v1.2.0",
+                "version": "v2.0.0",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_dem-reader.git",
                     "type": "git",
-                    "reference": "764b808267dad0ce8c2ac07ef18209855944975f"
+                    "reference": "50cd2229c89579549d89832cc062b4306c3cbe2f"
                 }
             }
         },
