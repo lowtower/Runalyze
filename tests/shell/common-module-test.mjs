@@ -285,50 +285,99 @@ test('declarative routes resolve only known marker and formatter descriptors', (
     assert.throws(() => prepareRoute({ id: 0, segments: [], segmentsInfoFormatters: [{ kind: 'unknown' }] }, leaflet, routes), /Unknown route formatter/);
 });
 
+function resizeObserverFixture() {
+    const observed = new Set();
+    let callback;
+    return {
+        observed,
+        notify(target) {
+            assert.ok(observed.has(target));
+            callback([{target}]);
+        },
+        ResizeObserver: class {
+            constructor(handler) {
+                callback = handler;
+            }
+            observe(target) {
+                observed.add(target);
+            }
+            unobserve(target) {
+                observed.delete(target);
+            }
+        }
+    };
+}
+
 test('map lifecycle preserves bounds ordering and initializes each replacement once', () => {
     const calls = [];
     let nodes = [];
     const bounds = [[50, 8], [51, 9]];
-    const map = { fitBounds: value => calls.push(['bounds', value]) };
+    let activeContainer;
+    const observer = resizeObserverFixture();
+    const map = {
+        fitBounds: value => calls.push(['bounds', value]),
+        getContainer: () => activeContainer,
+        invalidateSize: () => calls.push('invalidate')
+    };
     const routes = { addRoute: id => calls.push(['route', id]) };
     const runtime = {
         Routes: routes,
         setDefaultLayer: layer => calls.push(['layer', layer]),
-        init: (id, options) => calls.push(['init', id, options.scrollWheelZoom]),
+        init: (id, options) => {
+            activeContainer = nodes[0];
+            calls.push(['init', id, options.scrollWheelZoom]);
+        },
         map: () => map
     };
-    const browser = { document: { querySelectorAll: () => nodes } };
+    const browser = { document: { querySelectorAll: () => nodes }, ResizeObserver: observer.ResizeObserver };
     const initialize = createMapLifecycle({ browser, runtime, leaflet: {} });
-    const makeContainer = boundsBeforeRoutes => ({
+    const makeContainer = (boundsBeforeRoutes, scroll) => ({
         id: 'map',
+        clientWidth: 0,
+        clientHeight: 200,
+        isConnected: true,
         getAttribute: () => JSON.stringify({
-            layer: 'OpenStreetMap', scroll: true, bounds, boundsBeforeRoutes,
+            layer: 'OpenStreetMap', scroll, bounds, boundsBeforeRoutes,
             routes: [{ id: 0, segments: [] }, { id: 2, segments: [] }], activeRoute: 0
         })
     });
-    nodes = [makeContainer(false)];
+    const first = makeContainer(false, true);
+    nodes = [first];
     initialize();
+    assert.deepEqual(calls, []);
+    assert.ok(observer.observed.has(first));
+    first.clientWidth = 300;
+    observer.notify(first);
     initialize();
     assert.deepEqual(calls, [
         ['layer', 'OpenStreetMap'], ['init', 'map', true],
-        ['route', 0], ['route', 2], ['bounds', bounds]
+        ['route', 0], ['route', 2], 'invalidate', ['bounds', bounds]
     ]);
     assert.equal(routes.routeid, 0);
     calls.length = 0;
-    nodes = [makeContainer(true)];
+    observer.notify(first);
+    assert.deepEqual(calls, ['invalidate']);
+    calls.length = 0;
+    first.isConnected = false;
+    const second = makeContainer(true, false);
+    second.clientWidth = 300;
+    nodes = [second];
     initialize();
     assert.deepEqual(calls, [
-        ['layer', 'OpenStreetMap'], ['init', 'map', true],
+        ['layer', 'OpenStreetMap'], ['init', 'map', false],
         ['bounds', bounds], ['route', 0], ['route', 2]
     ]);
+    assert.deepEqual([...observer.observed], [second]);
 });
 
 test('iframe map resizes the active route and removes its resize listener after replacement', () => {
     const calls = [];
     let nodes = [];
     const listeners = new Map();
+    const observer = resizeObserverFixture();
     const browser = {
         document: { querySelectorAll: () => nodes },
+        ResizeObserver: observer.ResizeObserver,
         addEventListener: (name, listener) => {
             assert.equal(listeners.has(name), false);
             listeners.set(name, listener);
@@ -343,6 +392,8 @@ test('iframe map resizes the active route and removes its resize listener after 
     let container = null;
     const iframe = {
         id: 'iframe-map',
+        clientWidth: 300,
+        clientHeight: 180,
         isConnected: true,
         getAttribute: () => JSON.stringify({
             layer: 'OpenStreetMap', scroll: false, resizeIframe: true,
@@ -379,6 +430,7 @@ test('iframe map resizes the active route and removes its resize listener after 
     nodes = [];
     initialize();
     assert.equal(listeners.size, 0);
+    assert.equal(observer.observed.size, 0);
 });
 
 test('AJAX login redirect accepts a localized same-origin path exactly once', () => {
