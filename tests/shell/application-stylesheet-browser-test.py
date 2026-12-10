@@ -325,6 +325,17 @@ async function checkLeafletMarkers(prefix) {
                 'Leaflet pane obscures native zoom controls');
             pane.style.cssText = '';
 
+            const mapContainer = map.getContainer();
+            const wasTouch = mapContainer.classList.contains('leaflet-touch');
+            for (const touch of [false, true]) {
+                mapContainer.classList.toggle('leaflet-touch', touch);
+                const style = browser.getComputedStyle(zoom);
+                const expected = touch ? '30px' : '26px';
+                equal([style.width, style.height, style.lineHeight], [expected, expected, expected],
+                    'Native zoom control dimensions changed');
+            }
+            mapContainer.classList.toggle('leaflet-touch', wasTouch);
+
             const marker = L.marker([50, 8]).addTo(map);
             const icon = marker.getElement();
             const shadow = map.getContainer().querySelector('img.leaflet-marker-shadow');
@@ -399,6 +410,11 @@ async function checkActivityMap(prefix) {
             assert(point.x >= 15 && point.x <= size.x - 15 && point.y >= 15 && point.y <= size.y - 15,
                 'Single route does not fit inside padded viewport');
         }
+        const routePath = container.querySelector('.leaflet-overlay-pane path.leaflet-interactive');
+        assert(routePath, 'Route SVG path missing');
+        const routeBox = routePath.getBBox();
+        assert(routeBox.width > 20 && routeBox.height > 20, 'Route collapsed to a point');
+
         assert(map.dragging.enabled() && map.doubleClickZoom.enabled() && map.keyboard.enabled(),
             'Native map interaction disabled');
         assert(!map.scrollWheelZoom.enabled(), 'Configured scroll-wheel preference ignored');
@@ -415,15 +431,20 @@ async function checkActivityMap(prefix) {
         const y = rect.top + rect.height / 2;
         const target = page.elementFromPoint(x, y);
         assert(container.contains(target), 'Map cannot receive pointer input');
-        const mouse = (type, dx, dy, buttons) => new browser.MouseEvent(type, {
-            bubbles: true, cancelable: true, button: 0, buttons, clientX: x + dx, clientY: y + dy,
-            view: browser
-        });
+        const mouse = (type, dx, dy, buttons) => {
+            const event = new browser.MouseEvent(type, {
+                bubbles: true, cancelable: true, button: 0, buttons, clientX: x + dx, clientY: y + dy,
+                view: browser
+            });
+            // Synthetic events do not populate the legacy MouseEvent.which property.
+            Object.defineProperty(event, 'which', {value: buttons ? 1 : 0});
+            return event;
+        };
         target.dispatchEvent(mouse('mousedown', 0, 0, 1));
-        page.dispatchEvent(mouse('mousemove', 25, 10, 1));
-        page.dispatchEvent(mouse('mousemove', 75, 35, 1));
+        target.dispatchEvent(mouse('mousemove', 25, 10, 1));
+        target.dispatchEvent(mouse('mousemove', 75, 35, 1));
         await new Promise(resolve => browser.requestAnimationFrame(resolve));
-        page.dispatchEvent(mouse('mouseup', 75, 35, 0));
+        target.dispatchEvent(mouse('mouseup', 75, 35, 0));
         await waitFor(() => !map.getCenter().equals(center), 'Dragging did not pan the map');
 
         const pannedCenter = map.getCenter();
