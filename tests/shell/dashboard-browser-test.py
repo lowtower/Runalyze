@@ -128,6 +128,7 @@ try {
         }
     }
 
+    equal(window.L.version, '1.9.4');
     const leaflet = window.RunalyzeLeaflet;
     const originalLayers = leaflet.getNewLayers;
     const originalSetLeafletLayer = Runalyze.Config.setLeafletLayer;
@@ -186,6 +187,7 @@ try {
             }
         });
         equal(route.length, 1);
+        equal(route[0] instanceof L.Polyline, true);
         equal(route[0].getLatLngs().length, 2);
         equal(first.hasLayer(layers.Alternative), true);
         leaflet.Routes.hideRoute('fixture');
