@@ -1,16 +1,12 @@
 """Verify installer layout and resource delivery in Chromium."""
 
 import json
-import subprocess
 import sys
 import tempfile
-from functools import partial
 from html import escape
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Event, Thread
-from time import monotonic
-from urllib.parse import urlsplit
+
+from stylesheet_browser_fixture import run_browser_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
@@ -164,28 +160,6 @@ def main():
     assert entry["js"] == [] and len(entry["css"]) == 1, entry
     stylesheet = entry["css"][0].lstrip("/")
 
-    responses = []
-    reports = []
-    finished = Event()
-
-    class Handler(SimpleHTTPRequestHandler):
-        def send_response(self, code, message=None):
-            if self.command == "GET":
-                responses.append((urlsplit(self.path).path, code))
-            super().send_response(code, message)
-
-        def do_POST(self):
-            if self.path != "/result":
-                self.send_error(404)
-                return
-            reports.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-            self.send_response(204)
-            self.end_headers()
-            finished.set()
-
-        def log_message(self, format, *args):
-            pass
-
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         for prefix in ("", "runalyze"):
@@ -207,38 +181,9 @@ def main():
             + CHECKS + "</script>",
             encoding="utf-8",
         )
-        with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
-            thread = Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
-                with (directory / "browser.log").open("w+", encoding="utf-8") as log:
-                    process = subprocess.Popen(
-                        [browser, "--headless", "--disable-gpu", "--no-sandbox",
-                         "--user-data-dir=" + str(directory / "profile"),
-                         f"http://127.0.0.1:{server.server_port}/index.html"],
-                        stdout=log, stderr=subprocess.STDOUT,
-                    )
-                    try:
-                        deadline = monotonic() + 60
-                        while not finished.wait(0.1):
-                            if process.poll() is not None or monotonic() >= deadline:
-                                break
-                    finally:
-                        if process.poll() is None:
-                            process.terminate()
-                            try:
-                                process.wait(timeout=5)
-                            except subprocess.TimeoutExpired:
-                                process.kill()
-                                process.wait()
-                    if len(reports) != 1 or reports[0].get("passed") is not True:
-                        log.seek(0)
-                        raise AssertionError(f"Installer browser check: {reports}, responses={responses}\n{log.read()}")
-            finally:
-                server.shutdown()
-                thread.join()
+        report, responses = run_browser_fixture(browser, directory, "Installer")
 
-    resources = set(reports[0]["resources"])
+    resources = set(report["resources"])
     assert len(resources) == 4, resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     print("Installer styles, responsive layout and HTTP resources match in Chromium at root and /runalyze.")

@@ -1,0 +1,342 @@
+"""Compare application stylesheet layout and resource delivery in Chromium."""
+
+import json
+import sys
+import tempfile
+from html import escape
+from pathlib import Path
+
+from stylesheet_browser_fixture import run_browser_fixture
+
+ROOT = Path(__file__).resolve().parents[2]
+PUBLIC = ROOT / "public"
+LEGACY_STYLESHEET = "assets/css/runalyze-style.css"
+
+DASHBOARD = """
+<header id="headline" class="clearfix">
+    <a class="tab logo" href="#home">RUNALYZE</a>
+    <a class="tab" id="desktop-tab" href="#settings">Settings</a>
+    <span id="menu-link">Menu</span>
+</header>
+<div id="main">
+    <div id="container">
+        <div id="data-browser" class="panel">
+            <div id="data-browser-inner">
+                <h1>Activities <span class="right">December</span></h1>
+                <div id="data-browser-container">
+                    <table class="zebra-style sortable" id="activities">
+                        <thead><tr><th class="tablesorter-header"><div>Sport</div></th><th>Distance</th></tr></thead>
+                        <tbody><tr><td>Run</td><td>10 km</td></tr><tr class="highlight"><td>Ride</td><td>20 km</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div id="statistics" class="panel">
+            <ul id="statistics-nav"><li class="active"><a href="#summary">Summary</a></li><li><a href="#other">Other</a></li></ul>
+            <div id="statistics-inner" class="panel-content">
+                <p class="okay">Saved</p>
+                <div class="leaflet-container" id="map" style="width: 200px; height: 100px">
+                    <div class="leaflet-top leaflet-left">
+                        <div class="leaflet-control leaflet-bar"><a href="#zoom">+</a></div>
+                        <div class="leaflet-control"><a class="leaflet-control-layers-toggle" href="#layers"></a></div>
+                    </div>
+                </div>
+                <div id="icons">
+                    <i class="fa fa-check" id="solid-icon"></i>
+                    <i class="far fa-clock" id="regular-icon"></i>
+                    <i class="fa fab fa-github" id="brand-icon"></i>
+                    <i class="icons8-Running" id="sport-icon"></i>
+                    <i class="weather-sunny" id="weather-icon"></i>
+                </div>
+                <div class="loading" id="loading"></div>
+            </div>
+        </div>
+        <div id="panels">
+            <div class="panel"><div class="panel-heading"><h1>Calendar</h1></div><div class="panel-content">Panel content</div></div>
+        </div>
+    </div>
+</div>
+<div id="overlay"></div>
+<div id="ajax-outer">
+    <div id="ajax" class="panel" style="display: block">
+        <a id="close" class="black-rounded-icon">x</a>
+        <form>
+            <fieldset>
+                <legend data-runalyze-fieldset-toggle><button type="button">Search</button></legend>
+                <div class="w50"><label for="distance">Distance</label><input id="distance" class="full-size" value="10"></div>
+                <div class="w50"><label for="sport">Sport</label><select id="sport"><option>Run</option></select></div>
+                <div class="w100">
+                    <div class="chosen-container chosen-container-multi chosen-container-active chosen-with-drop">
+                        <ul class="chosen-choices"><li class="search-choice">Run<a class="search-choice-close"></a></li></ul>
+                        <div class="chosen-drop"><ul class="chosen-results"><li class="active-result highlighted">Ride</li></ul></div>
+                    </div>
+                </div>
+                <div class="w100">
+                    <div class="fip-grey icons-selector"><div class="selector">
+                        <span class="selected-icon"><i class="fa fa-check"></i></span>
+                        <span class="selector-button"><i id="picker-icon" class="fip-icon-down-dir"></i></span>
+                    </div></div>
+                </div>
+            </fieldset>
+            <fieldset class="collapsed"><legend>Advanced</legend><div id="collapsed-fields">Hidden</div></fieldset>
+            <input type="submit" value="Search">
+        </form>
+    </div>
+</div>
+"""
+
+LOGIN = """
+<header id="headline"><a class="tab logo" href="#home">RUNALYZE</a></header>
+<div id="login-window" class="panel">
+    <div class="installer-window-container">
+        <form><fieldset><legend>Login</legend>
+            <div class="w50"><label for="username">Username</label><input id="username" value="Runner"></div>
+            <div class="w50"><label for="password">Password</label><input id="password" type="password"></div>
+        </fieldset><input type="submit" value="Login"></form>
+        <div id="login-panel"><a href="#register">Register</a></div>
+        <div class="installer-footer-links">Links</div>
+    </div>
+</div>
+"""
+
+CHECKS = r"""
+const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+};
+const equal = (actual, expected, message) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+        throw new Error(message + '\n' + JSON.stringify({actual, expected}));
+    }
+};
+const common = {
+    body: ['margin', 'padding', 'minWidth', 'fontFamily', 'fontSize', 'lineHeight', 'color', 'backgroundSize'],
+    '#headline': ['position', 'zIndex', 'backgroundColor', 'borderBottom', 'lineHeight'],
+    '#headline .logo': ['display', 'width', 'height', 'margin', 'backgroundPosition', 'backgroundRepeat']
+};
+const dashboard = {
+    '#desktop-tab': ['display', 'float', 'padding', 'color'],
+    '#menu-link': ['display', 'position'],
+    '#container': ['position', 'minWidth', 'paddingRight'],
+    '#panels': ['position', 'width', 'maxWidth', 'margin'],
+    '.panel': ['position', 'backgroundColor', 'margin', 'border'],
+    '.panel-heading': ['padding', 'borderBottom', 'lineHeight'],
+    '.panel-heading h1': ['display', 'fontSize', 'textTransform', 'color'],
+    '#data-browser': ['overflowX', 'overflowY'],
+    '#data-browser-inner h1': ['textAlign', 'color', 'borderBottom'],
+    '#data-browser-inner h1 .right': ['display', 'float'],
+    '#activities': ['borderCollapse', 'borderSpacing', 'margin', 'whiteSpace'],
+    '#activities th': ['padding', 'backgroundColor', 'border', 'cursor'],
+    '#activities tbody td': ['padding', 'verticalAlign'],
+    '#activities tbody tr': ['backgroundColor'],
+    '#activities .highlight': ['backgroundColor'],
+    '#statistics-nav a': ['display', 'height', 'padding', 'color', 'borderRight'],
+    'p.okay': ['padding', 'color', 'backgroundColor'],
+    '#loading': ['minHeight', 'backgroundPosition', 'backgroundRepeat'],
+    '#map': ['position', 'overflow', 'fontFamily'],
+    '.leaflet-control': ['position', 'zIndex'],
+    '.leaflet-bar a': ['width', 'height', 'lineHeight', 'backgroundColor', 'borderBottom'],
+    '.leaflet-control-layers-toggle': ['width', 'height', 'backgroundImage'],
+    '#overlay': ['display', 'position', 'backgroundColor', 'zIndex'],
+    '#ajax-outer': ['display', 'position', 'overflowY', 'zIndex'],
+    '#ajax': ['position', 'width', 'margin', 'overflowY', 'zIndex'],
+    '#close': ['position', 'top', 'right', 'borderRadius', 'backgroundColor', 'color'],
+    'fieldset': ['padding', 'borderTop'],
+    'legend': ['color', 'margin', 'cursor'],
+    'legend button': ['backgroundColor', 'fontFamily', 'color', 'padding', 'border'],
+    'fieldset .w50': ['display', 'float', 'width', 'minHeight'],
+    'fieldset label': ['display', 'float', 'width', 'fontWeight'],
+    '#distance': ['padding', 'margin', 'border', 'borderRadius', 'backgroundColor', 'fontSize'],
+    '#sport': ['padding', 'border', 'backgroundColor'],
+    'input[type=submit]': ['backgroundColor', 'color', 'padding', 'minWidth'],
+    '#collapsed-fields': ['display'],
+    '.chosen-container': ['display', 'width', 'backgroundColor', 'position'],
+    '.chosen-choices': ['backgroundColor', 'border', 'overflow'],
+    '.chosen-drop': ['position', 'left', 'width', 'zIndex', 'border'],
+    '.chosen-results .highlighted': ['display', 'backgroundColor'],
+    '.icons-selector .selector': ['width', 'height', 'border', 'borderRadius'],
+    '.icons-selector .selector-button': ['width', 'float', 'cursor']
+};
+const login = {
+    '#login-window': ['margin', 'backgroundColor', 'border'],
+    '.installer-window-container': ['padding', 'position'],
+    '#login-panel': ['position', 'width', 'borderLeft', 'borderTop', 'margin'],
+    '#login-panel a': ['display', 'lineHeight', 'borderBottom'],
+    'fieldset label': ['float', 'display', 'width'],
+    '#username': ['width', 'margin', 'padding', 'border'],
+    '.installer-footer-links': ['display', 'borderTop']
+};
+const pseudoProperties = ['content', 'fontFamily', 'fontWeight', 'fontSize', 'color', 'display', 'lineHeight'];
+const icons = [
+    ['#solid-icon', '::before', 'Font Awesome 5 Free', '900', 'public/vendor/font-awesome/webfonts/fa-solid-900.woff2'],
+    ['#regular-icon', '::before', 'Font Awesome 5 Free', '400', 'public/vendor/font-awesome/webfonts/fa-regular-400.woff2'],
+    ['#brand-icon', '::before', 'Font Awesome 5 Brands', '400', 'public/vendor/font-awesome/webfonts/fa-brands-400.woff2'],
+    ['#sport-icon', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2'],
+    ['#weather-icon', '::after', 'iconvault', '700', 'public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont.woff'],
+    ['#picker-icon', '::before', 'iconpicker', '400', 'public/vendor/fontIconPicker/css/iconpicker.woff']
+];
+const resources = new Set();
+const assetPath = (source, mode, prefix) => prefix + '/' + (
+    mode === 'legacy' ? source.slice('public/'.length) : ASSETS['build/' + source].replace(/^\/+/, '')
+);
+const styleSnapshot = (style, keys) => Object.fromEntries(keys.map(key => [key, style[key]]));
+
+async function snapshot(prefix, mode, scenario, width) {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'display:block;border:0;height:1200px;width:' + width + 'px';
+    const loaded = new Promise((resolve, reject) => {
+        frame.onload = resolve;
+        frame.onerror = reject;
+    });
+    frame.src = prefix + '/' + scenario + '-' + mode + '.html';
+    document.body.append(frame);
+    try {
+        await loaded;
+        const browser = frame.contentWindow;
+        const page = frame.contentDocument;
+        equal(browser.innerWidth, width, 'Unexpected fixture viewport');
+        const link = page.querySelector('link[rel="stylesheet"]');
+        assert(link.sheet?.cssRules.length > 0, 'Application CSS did not load: ' + link.href);
+        const stylesheet = prefix + '/' + STYLESHEETS[mode];
+        equal(new URL(link.href).pathname, stylesheet, 'Incorrect stylesheet URL');
+        resources.add(stylesheet);
+        const computed = (selector, pseudo) => browser.getComputedStyle(page.querySelector(selector), pseudo);
+        const images = [
+            ['body', 'public/assets/v2.x/img/backgrounds/runalyze.jpg'],
+            ['#headline .logo', 'public/assets/images/runalyze-header-swoosh.png']
+        ];
+        if (scenario === 'dashboard') {
+            images.push(['#loading', 'public/assets/v2.x/img/wait.gif']);
+        }
+        for (const [selector, source] of images) {
+            const background = /^url\("([^"]+)"\)$/.exec(computed(selector).backgroundImage);
+            assert(background, 'Missing background: ' + selector);
+            const url = new URL(background[1]);
+            assert(url.origin === location.origin, 'Unexpected image origin: ' + url);
+            equal(url.pathname, assetPath(source, mode, prefix), 'Incorrect background URL: ' + selector);
+            const image = new Image();
+            image.src = url.href;
+            await image.decode();
+            assert(image.naturalWidth > 0 && image.naturalHeight > 0, 'Image did not decode: ' + url);
+            resources.add(url.pathname);
+        }
+
+        const result = {};
+        if (scenario === 'dashboard') {
+            equal(computed('body').fontSize, '11px', 'Dashboard font size changed');
+            equal(computed('#panels').position, width <= 1024 ? 'static' : 'absolute', 'Panel layout changed');
+            equal(computed('#menu-link').display, width <= 800 ? 'block' : 'none', 'Mobile menu changed');
+            equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
+            equal(computed('.icons-selector .selector').width, '56px', 'FontIconPicker cascade changed');
+            equal(computed('.leaflet-control-layers-toggle').backgroundImage, 'none', 'Leaflet override changed');
+            for (const [selector, pseudo, family, weight, source] of icons) {
+                const style = computed(selector, pseudo);
+                equal(style.fontFamily.replace(/["']/g, ''), family, 'Wrong icon family: ' + selector);
+                equal(style.fontWeight, weight, 'Wrong icon weight: ' + selector);
+                assert(style.content !== 'none' && style.content !== 'normal' && style.content.length > 2,
+                    'Missing icon glyph: ' + selector);
+                const faces = await page.fonts.load(weight + ' 16px "' + family + '"', style.content.slice(1, -1));
+                assert(faces.length > 0 && faces.every(face => face.status === 'loaded'), 'Font failed to load: ' + family);
+                const expected = assetPath(source, mode, prefix);
+                assert(browser.performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname === expected),
+                    'Expected font not requested: ' + expected);
+                resources.add(expected);
+                result[selector + pseudo] = styleSnapshot(style, pseudoProperties);
+            }
+            for (const [selector, pseudo] of [['legend', '::before'], ['p.okay', '::before'],
+                ['#activities th div', '::after'], ['.leaflet-control-layers-toggle', '::before']]) {
+                result[selector + pseudo] = styleSnapshot(computed(selector, pseudo), pseudoProperties);
+            }
+        } else {
+            equal(computed('body').fontSize, '12px', 'Login font size changed');
+            equal(computed('#login-panel').position, width <= 800 ? 'static' : 'absolute', 'Login panel layout changed');
+        }
+
+        await page.fonts.ready;
+        await new Promise(resolve => browser.requestAnimationFrame(resolve));
+        for (const [selector, keys] of Object.entries({...common, ...(scenario === 'dashboard' ? dashboard : login)})) {
+            const element = page.querySelector(selector);
+            assert(element, 'Missing fixture element ' + selector);
+            const rect = element.getBoundingClientRect();
+            result[selector] = {
+                styles: styleSnapshot(browser.getComputedStyle(element), keys),
+                rect: [rect.x, rect.y, rect.width, rect.height]
+            };
+        }
+        return result;
+    } finally {
+        frame.remove();
+    }
+}
+
+async function run() {
+    try {
+        for (const scenario of ['dashboard', 'login']) {
+            for (const width of [1280, 900, 480]) {
+                const baseline = await snapshot('', 'legacy', scenario, width);
+                for (const prefix of ['', '/runalyze']) {
+                    for (const mode of ['legacy', 'vite']) {
+                        if (!prefix && mode === 'legacy') continue;
+                        const actual = await snapshot(prefix, mode, scenario, width);
+                        for (const selector of Object.keys(baseline)) {
+                            equal(actual[selector], baseline[selector],
+                                [scenario, width, prefix || '/', mode, selector].join(' '));
+                        }
+                    }
+                }
+            }
+        }
+        await report({passed: true, resources: [...resources]});
+    } catch (error) {
+        await report({error: error.stack || String(error), resources: [...resources]});
+    }
+}
+const report = result => fetch('/result', {method: 'POST', body: JSON.stringify(result)});
+run();
+"""
+
+
+def main():
+    browser = sys.argv[1]
+    manifest = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
+    assert manifest["isProd"] is True
+    entry = manifest["entryPoints"]["application"]
+    assert entry["js"] == [] and len(entry["css"]) == 1, entry
+    stylesheets = {"legacy": LEGACY_STYLESHEET, "vite": entry["css"][0].lstrip("/")}
+    assets = json.loads((PUBLIC / "build/manifest.json").read_text(encoding="utf-8"))
+
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        for prefix in ("", "runalyze"):
+            mount = directory / prefix
+            mount.mkdir(exist_ok=True)
+            for name in ("assets", "vendor", "build"):
+                (mount / name).symlink_to(PUBLIC / name, target_is_directory=True)
+            for mode, stylesheet in stylesheets.items():
+                href = "/" + (prefix + "/" if prefix else "") + stylesheet
+                for scenario, body_id, markup in (("dashboard", "home", DASHBOARD), ("login", "installer", LOGIN)):
+                    body_class = ' class="overlay"' if scenario == "dashboard" else ""
+                    (mount / f"{scenario}-{mode}.html").write_text(
+                        '<!doctype html><meta charset="utf-8">'
+                        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                        + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
+                        + f'<body id="{body_id}"{body_class}>' + markup,
+                        encoding="utf-8",
+                    )
+
+        (directory / "index.html").write_text(
+            '<!doctype html><meta charset="utf-8"><body><script>'
+            + "const STYLESHEETS = " + json.dumps(stylesheets) + ";\n"
+            + "const ASSETS = " + json.dumps(assets) + ";\n"
+            + CHECKS + "</script>",
+            encoding="utf-8",
+        )
+        report, responses = run_browser_fixture(browser, directory, "Application stylesheet")
+
+    resources = set(report["resources"])
+    assert len(resources) == 40, resources
+    assert all((resource, 200) in responses for resource in resources), (resources, responses)
+    print("Application styles, responsive layouts, icon fonts and HTTP resources match in Chromium at root and /runalyze.")
+
+
+if __name__ == "__main__":
+    main()
