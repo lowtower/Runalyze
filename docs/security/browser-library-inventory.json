@@ -29,15 +29,6 @@
       "npmPackage": "timeago"
     },
     {
-      "name": "leaflet",
-      "version": "0.7.7",
-      "path": "public/vendor/leaflet",
-      "evidence": "public/vendor/leaflet/package.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "query-planned",
-      "npmPackage": "leaflet"
-    },
-    {
       "name": "moment-duration-format",
       "version": "2.3.2",
       "path": "public/vendor/moment-duration-format",
