@@ -71,10 +71,17 @@ DASHBOARD = """
                     </div>
                 </div>
                 <div class="w100">
-                    <div class="fip-grey icons-selector"><div class="selector">
-                        <span class="selected-icon"><i class="fa fa-check"></i></span>
-                        <span class="selector-button"><i id="picker-icon" class="fip-icon-down-dir"></i></span>
-                    </div></div>
+                    <label for="sport-icon-choice">Icon</label>
+                    <select id="sport-icon-choice" name="sport[img]" data-runalyze-sport-icon required>
+                        <option value="icons8-Running" selected>icons8-Running</option>
+                        <option value="icons8-Swimming">icons8-Swimming</option>
+                    </select><details class="sport-icon-picker" data-runalyze-sport-icon-picker open>
+                        <summary aria-label="Icon: Running"><i class="icons8-Running" aria-hidden="true"></i><span>Running</span></summary>
+                        <div class="sport-icon-picker-choices">
+                            <button type="button" aria-label="Running" aria-pressed="true"><i class="icons8-Running" aria-hidden="true"></i></button>
+                            <button type="button" aria-label="Swimming" aria-pressed="false"><i class="icons8-Swimming" aria-hidden="true"></i></button>
+                        </div>
+                    </details>
                 </div>
             </fieldset>
             <fieldset class="collapsed"><legend>Advanced</legend><div id="collapsed-fields">Hidden</div></fieldset>
@@ -152,8 +159,12 @@ const dashboard = {
     '.chosen-choices': ['backgroundColor', 'border', 'overflow'],
     '.chosen-drop': ['position', 'left', 'width', 'zIndex', 'border'],
     '.chosen-results .highlighted': ['display', 'backgroundColor'],
-    '.icons-selector .selector': ['width', 'height', 'border', 'borderRadius'],
-    '.icons-selector .selector-button': ['width', 'float', 'cursor']
+    '#sport-icon-choice': ['display', 'visibility', 'padding', 'border'],
+    '.sport-icon-picker': ['display', 'maxWidth', 'marginLeft', 'verticalAlign'],
+    '.sport-icon-picker summary': ['cursor', 'color'],
+    '.sport-icon-picker-choices': ['display', 'gridTemplateColumns', 'gap', 'width', 'maxWidth'],
+    '.sport-icon-picker button': ['minHeight', 'border', 'borderRadius', 'backgroundColor', 'color'],
+    '.sport-icon-picker button[aria-pressed="true"]': ['borderColor', 'backgroundColor']
 };
 const login = {
     '#login-window': ['margin', 'backgroundColor', 'border'],
@@ -171,7 +182,7 @@ const icons = [
     ['#brand-icon', '::before', 'Font Awesome 5 Brands', '400', 'public/vendor/font-awesome/webfonts/fa-brands-400.woff2'],
     ['#sport-icon', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2'],
     ['#weather-icon', '::after', 'iconvault', '700', 'public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont.woff'],
-    ['#picker-icon', '::before', 'iconpicker', '400', 'public/vendor/fontIconPicker/css/iconpicker.woff']
+    ['.sport-icon-picker summary i', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2']
 ];
 const resources = new Set();
 const assetPath = (source, prefix) => prefix + '/' + ASSETS['build/' + source].replace(/^\/+/, '');
@@ -232,7 +243,10 @@ async function snapshot(prefix, scenario, width) {
             equal(computed('#panels').position, width <= 1024 ? 'static' : 'absolute', 'Panel layout changed');
             equal(computed('#menu-link').display, width <= 800 ? 'block' : 'none', 'Mobile menu changed');
             equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
-            equal(computed('.icons-selector .selector').width, '56px', 'FontIconPicker cascade changed');
+            assert(computed('#sport-icon-choice').display !== 'none', 'Native sport icon select is hidden');
+            equal(computed('.sport-icon-picker-choices').display, 'grid', 'Sport icon choices layout changed');
+            equal(computed('.sport-icon-picker button').minHeight, '32px', 'Sport icon button height changed');
+            equal(computed('.sport-icon-picker button[aria-pressed="true"]').backgroundColor, 'rgb(235, 253, 215)', 'Selected sport icon style changed');
             equal(computed('.leaflet-control-layers-toggle').backgroundImage, 'none', 'Leaflet override changed');
             for (const [selector, pseudo, family, weight, source] of icons) {
                 const style = computed(selector, pseudo);
@@ -333,7 +347,7 @@ def main():
         report, responses = run_browser_fixture(browser, directory, "Application stylesheet")
 
     resources = set(report["resources"])
-    assert len(resources) == 20, resources
+    assert len(resources) == 18, resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     print("Application styles, responsive layouts, icon fonts and HTTP resources match in Chromium at root and /runalyze.")
 

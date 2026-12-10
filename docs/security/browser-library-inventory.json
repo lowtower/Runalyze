@@ -11,15 +11,6 @@
       "npmPackage": "@fortawesome/fontawesome-free"
     },
     {
-      "name": "fontIconPicker",
-      "version": "2.0.0",
-      "path": "public/vendor/fontIconPicker",
-      "evidence": "public/vendor/fontIconPicker/bower.json",
-      "versionEvidence": "local metadata or source",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
-    },
-    {
       "name": "ifvisible.js",
       "version": "1.0.6",
       "path": "public/vendor/ifvisible.js",

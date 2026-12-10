@@ -113,6 +113,7 @@ try {
     const visible = selector => $(selector).is(':visible');
     equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
 
+    equal(typeof $.fn.fontIconPicker, 'undefined');
     const iconMarkup = '<label for="sport-icon">Icon</label>' +
         '<select id="sport-icon" name="sport[img]" data-runalyze-sport-icon required>' +
         '<option value="icons8-Running" selected>icons8-Running</option>' +

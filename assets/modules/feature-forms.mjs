@@ -24,7 +24,6 @@ export function createFeatureForms({ $, runalyze, browser }) {
         });
 
         initializeSportIconPickers(browser.document);
-        $(".fip-select").fontIconPicker({emptyIcon: false, hasSearch: false});
         $(".pick-a-date:not(.has-a-datepicker)").each(function () {
             const $t = $(this);
             const $locale = $("#calendar-locale");
