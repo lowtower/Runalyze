@@ -9,7 +9,6 @@ ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
 STYLESHEETS = (
     "assets/css/runalyze-style.css",
-    "assets/css/runalyze-installer.css",
 )
 CSS_URL = re.compile(
     r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)""",
@@ -68,6 +67,8 @@ def check_vite_installer():
 
 
 def main():
+    retired = PUBLIC / "assets/css/runalyze-installer.css"
+    assert not retired.exists() and not retired.is_symlink(), f"Retired installer stylesheet exists: {retired}"
     for path in STYLESHEETS:
         check_stylesheet(PUBLIC / path)
     check_vite_installer()
