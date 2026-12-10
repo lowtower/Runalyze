@@ -113,6 +113,70 @@ try {
     const visible = selector => $(selector).is(':visible');
     equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
 
+    const iconMarkup = '<label for="sport-icon">Icon</label>' +
+        '<select id="sport-icon" name="sport[img]" data-runalyze-sport-icon required>' +
+        '<option value="icons8-Running" selected>icons8-Running</option>' +
+        '<option value="icons8-Swimming">icons8-Swimming</option>' +
+        '<option value="icons8-Yoga" disabled>icons8-Yoga</option></select>';
+    const iconForm = $('<form id="sport-icons">').appendTo('#container').html(iconMarkup)[0];
+    const select = iconForm.querySelector('select');
+    let inputs = 0;
+    let changes = 0;
+    select.addEventListener('input', () => inputs++);
+    select.addEventListener('change', () => changes++);
+    initialize();
+    initialize();
+    const picker = select.nextElementSibling;
+    equal(picker.matches('details[data-runalyze-sport-icon-picker]'), true);
+    equal(iconForm.querySelectorAll('[data-runalyze-sport-icon-picker]').length, 1);
+    equal(select.labels[0].textContent, 'Icon');
+    equal(select.required, true);
+    equal(visible('#sport-icon'), true);
+    equal(new FormData(iconForm).get('sport[img]'), 'icons8-Running');
+    const summary = picker.querySelector('summary');
+    const buttons = picker.querySelectorAll('button');
+    equal(summary.getAttribute('aria-label'), 'Icon: Running');
+    equal(buttons.length, 3);
+    equal(buttons[0].getAttribute('aria-pressed'), 'true');
+    equal(buttons[1].getAttribute('aria-label'), 'Swimming');
+    equal(buttons[2].disabled, true);
+    picker.open = true;
+    buttons[1].focus();
+    buttons[1].click();
+    equal(select.value, 'icons8-Swimming');
+    equal(new FormData(iconForm).get('sport[img]'), 'icons8-Swimming');
+    equal(inputs, 1);
+    equal(changes, 1);
+    equal(buttons[0].getAttribute('aria-pressed'), 'false');
+    equal(buttons[1].getAttribute('aria-pressed'), 'true');
+    equal(summary.querySelector('i').className, 'icons8-Swimming');
+    equal(summary.getAttribute('aria-label'), 'Icon: Swimming');
+    equal(picker.open, false);
+    equal(document.activeElement, summary);
+    picker.open = true;
+    buttons[0].focus();
+    buttons[0].dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+    equal(picker.open, false);
+    equal(document.activeElement, summary);
+    equal(select.value, 'icons8-Swimming');
+    select.value = 'icons8-Running';
+    select.dispatchEvent(new Event('change', {bubbles: true}));
+    equal(summary.querySelector('i').className, 'icons8-Running');
+    equal(buttons[0].getAttribute('aria-pressed'), 'true');
+    initialize();
+    equal(iconForm.querySelectorAll('[data-runalyze-sport-icon-picker]').length, 1);
+    iconForm.innerHTML = iconMarkup;
+    initialize();
+    initialize();
+    equal(iconForm.querySelectorAll('[data-runalyze-sport-icon-picker]').length, 1);
+    const replacement = iconForm.querySelector('select');
+    const replacementPicker = replacement.nextElementSibling;
+    replacementPicker.open = true;
+    replacementPicker.querySelectorAll('button')[1].click();
+    equal(replacement.value, 'icons8-Swimming');
+    equal(new FormData(iconForm).get('sport[img]'), 'icons8-Swimming');
+    iconForm.remove();
+
     const fieldsetFixture = $('<form id="general-fieldsets">').appendTo('#container').html(
         '<fieldset id="general-a"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true"><span>Sport</span></button></legend><div>Fields</div></fieldset>' +
         '<fieldset id="general-b" class="collapsed"><legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="false">Other</button></legend></fieldset>' +
