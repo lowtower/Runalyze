@@ -1092,6 +1092,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         );
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('GMAP_PATH_PRECISION')->setValue('1'));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('GMAP_PATH_BREAK')->setValue('15'));
+        $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('TRAINING_MAP_ZOOM_ON_SCROLL')->setValue('true'));
 
         $activities = [];
         foreach ([
@@ -1138,6 +1139,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $map = json_decode((string) $window->filter('#map-routenet')->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame([$activities[1]->getId(), $activities[0]->getId()], array_column($map['routes'], 'id'));
         $this->assertSame($activities[1]->getId(), $map['activeRoute']);
+        $this->assertTrue($map['scroll']);
         $this->assertFalse($map['boundsBeforeRoutes']);
         $this->assertSame([16, 16], $map['boundsPadding']);
         $this->assertFalse($map['resizeIframe']);
