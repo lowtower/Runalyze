@@ -24,7 +24,6 @@ mkdir -p "$VENDOR_DIR"
 # name                  repo                              tag
 packages=(
   "jquery                 jquery/jquery-dist                3.6.4"
-  "tablesorter            Mottie/tablesorter                v2.31.3"
   "font-awesome           FortAwesome/Font-Awesome         5.15.4"
   "moment                 moment/moment                    2.30.1"
   "moment-timezone        moment/moment-timezone            0.6.3"
@@ -40,7 +39,6 @@ packages=(
 requirement_for() {
   case "$1" in
     jquery)                 echo "dist/jquery.js" ;;
-    tablesorter)            echo "js/jquery.tablesorter.js addons/pager/jquery.tablesorter.pager.js" ;;
     font-awesome)          echo "css/all.css" ;;
     moment)                echo "moment.js" ;;
     moment-timezone)       echo "builds/moment-timezone-with-data-1970-2030.min.js" ;;
@@ -109,8 +107,6 @@ find "$VENDOR_DIR" -name .gitignore -type f -delete
 # and lib/less/runalyze-style.less
 required=(
   jquery/dist/jquery.js
-  tablesorter/js/jquery.tablesorter.js
-  tablesorter/addons/pager/jquery.tablesorter.pager.js
   font-awesome/css/all.css
   moment/moment.js
   moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js

@@ -452,6 +452,11 @@ jobs:
             echo 'References to the retired Leaflet distribution or API remain.' >&2
             exit 1
           fi
+          test ! -e public/vendor/tablesorter
+          if git grep -IlE 'vendor/tablesorter/|tablesorter/addons/pager/jquery.tablesorter.pager.js' -- src inc plugins templates lib assets scripts public docker Dockerfile docker-compose*.yaml docker-compose*.yml ':!public/assets/js/scripts.min.js*'; then
+            echo 'References to the retired Tablesorter distribution remain.' >&2
+            exit 1
+          fi
 
       - name: Verify clean frontend build
         # Keep frontend diagnostics available when an independent PHP audit fails.
