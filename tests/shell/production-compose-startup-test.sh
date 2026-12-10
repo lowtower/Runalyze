@@ -304,6 +304,12 @@ request() {
 request 302 GET /
 grep -Eiq '^Location: /en/login[[:space:]]*$' "$tmp/headers"
 request 200 GET /en/login
+application_css="$(python3 -c 'import json; print(json.load(open("public/build/entrypoints.json"))["entryPoints"]["application"]["css"][0])')"
+grep -Fq "href=\"/${application_css#/}\"" "$tmp/body"
+if grep -Fq 'runalyze-style.css' "$tmp/body"; then
+    echo 'Retired application stylesheet link in login response.' >&2
+    exit 1
+fi
 grep -Fq 'name="_username"' "$tmp/body"
 grep -Fq 'name="_password"' "$tmp/body"
 grep -Fq 'name="_csrf_token"' "$tmp/body"
@@ -323,6 +329,10 @@ request 400 GET /en/login unexpected.example.invalid
 request 200 GET /assets/css/runalyze-style.css
 grep -Eiq '^Content-Type: text/css([;[:space:]]|$)' "$tmp/headers"
 [[ -s "$tmp/body" ]]
+
+request 200 GET "/${application_css#/}"
+grep -Eiq '^Content-Type: text/css([;[:space:]]|$)' "$tmp/headers"
+cmp "$tmp/body" "public/${application_css#/}"
 
 installer_css="$(python3 -c 'import json; print(json.load(open("public/build/entrypoints.json"))["entryPoints"]["installer"]["css"][0])')"
 request 200 GET "/${installer_css#/}"

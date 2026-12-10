@@ -121,12 +121,15 @@ command=(bash -euc '
         if (($entries["isProd"] ?? false) !== true || ($entries["devServer"] ?? null) !== null || !$scripts || !$dynamic || !$manifest) {
             throw new RuntimeException("Invalid production frontend manifests");
         }
-        $installer = $entries["entryPoints"]["installer"] ?? [];
-        $installerStyles = $installer["css"] ?? [];
-        if (($installer["js"] ?? null) !== [] || count($installerStyles) !== 1 || !str_ends_with($installerStyles[0], ".css")) {
-            throw new RuntimeException("Invalid production installer entry");
+        foreach (["installer", "application"] as $name) {
+            $entry = $entries["entryPoints"][$name] ?? [];
+            $entryStyles = $entry["css"] ?? [];
+            if (($entry["js"] ?? null) !== [] || count($entryStyles) !== 1 || !str_ends_with($entryStyles[0], ".css")) {
+                throw new RuntimeException("Invalid production CSS entry: ".$name);
+            }
+            $styles = array_merge($styles, $entryStyles);
         }
-        foreach (array_merge($scripts, $dynamic, $preload, $styles, $installerStyles, array_values($manifest)) as $path) {
+        foreach (array_merge($scripts, $dynamic, $preload, $styles, array_values($manifest)) as $path) {
             $file = "public/".ltrim($path, "/");
             if (!str_starts_with($file, "public/build/") || !is_file($file) || filesize($file) === 0 || !is_readable($file) || is_writable($file)) {
                 throw new RuntimeException("Invalid production frontend asset: ".$path);
