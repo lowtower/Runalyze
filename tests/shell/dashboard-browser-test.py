@@ -1236,7 +1236,70 @@ if (typeof window.Runalyze !== 'undefined' || typeof window.jQuery !== 'undefine
     typeof window.$ !== 'undefined') {
     throw new Error('Runtime globals must not exist before the deferred bundle');
 }
+function runtimeDependencies() {
+    const $ = window.jQuery;
+    const runalyze = window.Runalyze;
+    const leaflet = window.RunalyzeLeaflet;
+    if (window.$ !== $ || $.fn.jquery !== '4.1.0' || $.tablesorter.version !== '2.32.0'
+        || window.L.version !== '1.9.4') {
+        throw new Error('Unexpected shared vendor runtime or version');
+    }
+
+    const functions = {
+        trim: $.trim,
+        isArray: $.isArray,
+        isFunction: $.isFunction,
+        metadata: $.fn.metadata,
+        tooltip: $.fn.tooltip,
+        DatePicker: $.fn.DatePicker,
+        chosen: $.fn.chosen,
+        tablesorter: $.fn.tablesorter,
+        tablesorterPager: $.fn.tablesorterPager,
+        tablesorterAutosort: $.fn.tablesorterAutosort,
+        loadDiv: $.fn.loadDiv,
+        timeago: $.fn.timeago,
+        FineUploader: window.qq.FineUploader,
+        template: window.tmpl,
+        encodeGeohash: window.Geohash.encode,
+        decodeGeohash: window.Geohash.decode,
+        moment: window.moment,
+        timezone: window.moment.tz,
+        durationFormat: window.moment.duration.fn.format,
+        onEvery: window.ifvisible.onEvery,
+        regression: window.regression,
+        map: window.L.map,
+        layers: leaflet.getNewLayers,
+        addRoute: leaflet.Routes.addRoute
+    };
+    for (const [name, value] of Object.entries(functions)) {
+        if (typeof value !== 'function') {
+            throw new Error('Missing synchronous runtime function: ' + name);
+        }
+    }
+
+    const modules = Object.fromEntries([
+        'Common', 'Formatter', 'Tablesorter', 'Options', 'Config', 'Overlay',
+        'Panels', 'DataBrowser', 'Statistics', 'Training', 'ActivityForm',
+        'Feature', 'Notifications', 'Sport'
+    ].map(name => {
+        if (!runalyze[name]) throw new Error('Missing runtime module: ' + name);
+        return [name, runalyze[name]];
+    }));
+
+    return {
+        jQuery: $, Runalyze: runalyze, L: window.L, RunalyzeLeaflet: leaflet,
+        Routes: leaflet.Routes, ...functions, ...modules
+    };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    const dependencies = runtimeDependencies();
+    const position = window.Geohash.decode(window.Geohash.encode(50, 8, 10));
+    if (Math.abs(position.lat - 50) > 0.00001 || Math.abs(position.lon - 8) > 0.00001
+        || window.moment.tz('2025-01-01 12:00', 'Europe/Berlin').utcOffset() !== 60
+        || window.regression('linear', [[0, 1], [1, 3], [2, 5]]).equation.join(',') !== '2,1') {
+        throw new Error('Unexpected vendor calculation result');
+    }
     let inits = 0;
     let loads = 0;
     Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
@@ -1268,6 +1331,12 @@ document.addEventListener('DOMContentLoaded', () => {
             Runalyze.reinit();
             if (inits !== 1 || loads !== 2 || touchFeedbackRegistrations !== 1) {
                 throw new Error('Reinitialization repeated the bootstrap');
+            }
+            const current = runtimeDependencies();
+            for (const [name, value] of Object.entries(dependencies)) {
+                if (current[name] !== value) {
+                    throw new Error('Reinitialization replaced runtime dependency: ' + name);
+                }
             }
             document.getElementById('result').textContent = 'passed';
         } catch (error) {
