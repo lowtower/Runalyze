@@ -566,7 +566,8 @@ abstract class SumChartData
 
         foreach ($this->RawData as $dat) {
             if ($dat['timer'] >= $this->timerStart && $dat['timer'] <= $this->timerEnd) {
-                $Types[isset($Types[$dat['typeid']]) ? $dat['typeid'] : 0]['data'][$dat['timer'] - $this->timerStart] = $dat['sum'];
+                $typeId = $dat['typeid'] ?? 0;
+                $Types[isset($Types[$typeId]) ? $typeId : 0]['data'][$dat['timer'] - $this->timerStart] = $dat['sum'];
             }
         }
 
