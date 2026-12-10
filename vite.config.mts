@@ -18,8 +18,9 @@ export default defineConfig({
         },
     },
     build: {
-        // Keep existing public font/image resources as files, including small assets.
-        assetsInlineLimit: filePath => resolve(filePath).startsWith(resolve('public') + sep) ? false : undefined,
+        // Keep public and Leaflet CSS image resources as files, including small assets.
+        assetsInlineLimit: filePath => [resolve('public'), resolve('node_modules/leaflet/dist/images')]
+            .some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
         rolldownOptions: {
             output: {
@@ -29,7 +30,7 @@ export default defineConfig({
     },
     plugins: [
         {
-            name: 'runalyze:chart-dependency-notices',
+            name: 'runalyze:dependency-notices',
             apply: 'build',
             generateBundle() {
                 const files = [
@@ -38,6 +39,7 @@ export default defineConfig({
                     ['d3-time', 'LICENSE'],
                     ['d3-time-format', 'LICENSE'],
                     ['internmap', 'LICENSE'],
+                    ['leaflet', 'LICENSE'],
                 ];
                 const notices = files.map(([name, path]) => {
                     const root = 'node_modules/' + name + '/';
@@ -54,6 +56,19 @@ export default defineConfig({
                     fileName: 'third-party-notices.json',
                     source: JSON.stringify(notices, null, 2) + '\n',
                 });
+            },
+        },
+        {
+            name: 'runalyze:leaflet-marker-assets',
+            apply: 'build',
+            generateBundle() {
+                for (const name of ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png']) {
+                    this.emitFile({
+                        type: 'asset',
+                        fileName: 'leaflet/images/' + name,
+                        source: readFileSync('node_modules/leaflet/dist/images/' + name),
+                    });
+                }
             },
         },
         Symfony({

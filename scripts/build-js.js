@@ -48,7 +48,7 @@ const jsFiles = [
   'module:assets/legacy/notifications.js',
   'module:assets/legacy/sport.js',
   'lib/geohash.js',
-  'public/vendor/leaflet/dist/leaflet.js',
+  'npm:leaflet',
   'module:assets/legacy/leaflet.js',
   'lib/leaflet/runalyze.leaflet.layers.js',
   'lib/leaflet/runalyze.leaflet.routes.js',
@@ -66,8 +66,8 @@ function resolveFile(file) {
     // npm ci installs direct dependencies in the project node_modules directory.
     // Resolve the classic distribution without package exports or nested manifests.
     const root = path.resolve(__dirname, '..', 'node_modules', pkg);
-    // Use the full jQuery distribution, as in the original legacy bundle.
-    const umd = path.join(root, 'dist', pkg + (pkg === 'jquery' ? '.js' : '.min.js'));
+    // jQuery and Leaflet publish their classic browser builds as <package>.js.
+    const umd = path.join(root, 'dist', pkg + (['jquery', 'leaflet'].includes(pkg) ? '.js' : '.min.js'));
     if (!fs.existsSync(umd)) {
       throw new Error('UMD build not found for ' + pkg + ' (expected ' + umd + ')');
     }

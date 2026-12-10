@@ -25,7 +25,6 @@ mkdir -p "$VENDOR_DIR"
 packages=(
   "jquery                 jquery/jquery-dist                3.6.4"
   "tablesorter            Mottie/tablesorter                v2.31.3"
-  "leaflet                Leaflet/Leaflet                  v0.7.7"
   "font-awesome           FortAwesome/Font-Awesome         5.15.4"
   "moment                 moment/moment                    2.30.1"
   "moment-timezone        moment/moment-timezone            0.6.3"
@@ -42,7 +41,6 @@ requirement_for() {
   case "$1" in
     jquery)                 echo "dist/jquery.js" ;;
     tablesorter)            echo "js/jquery.tablesorter.js addons/pager/jquery.tablesorter.pager.js" ;;
-    leaflet)               echo "dist/leaflet.js dist/leaflet.css" ;;
     font-awesome)          echo "css/all.css" ;;
     moment)                echo "moment.js" ;;
     moment-timezone)       echo "builds/moment-timezone-with-data-1970-2030.min.js" ;;
@@ -113,8 +111,6 @@ required=(
   jquery/dist/jquery.js
   tablesorter/js/jquery.tablesorter.js
   tablesorter/addons/pager/jquery.tablesorter.pager.js
-  leaflet/dist/leaflet.js
-  leaflet/dist/leaflet.css
   font-awesome/css/all.css
   moment/moment.js
   moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js

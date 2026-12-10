@@ -11,9 +11,10 @@ APPLICATION_IMAGES = (
     "public/assets/images/runalyze-header-swoosh.png",
     "public/assets/v2.x/img/backgrounds/runalyze.jpg",
     "public/assets/v2.x/img/wait.gif",
-    "public/vendor/leaflet/dist/images/layers.png",
-    "public/vendor/leaflet/dist/images/layers-2x.png",
 )
+LEAFLET_CSS_IMAGES = ("layers.png", "layers-2x.png", "marker-icon.png")
+LEAFLET_MARKER_IMAGES = ("marker-icon.png", "marker-icon-2x.png", "marker-shadow.png")
+LEAFLET_IMAGES = ROOT / "node_modules/leaflet/dist/images"
 APPLICATION_FONTS = (
     ("public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2", "Runalyze-sports", True),
     ("public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont", "iconvault", False),
@@ -103,6 +104,21 @@ def check_vite_application(entries, manifest):
         expected[built] = fragments
 
     actual = check_css_entry(entries, "application")
+    # npm resources may not have public-source manifest keys. Match the exact
+    # installed package bytes against the generated stylesheet's local files.
+    for name in LEAFLET_CSS_IMAGES:
+        source = LEAFLET_IMAGES / name
+        matches = [
+            resource for resource in actual.keys() - expected.keys()
+            if resource.is_relative_to(PUBLIC / "build") and resource.read_bytes() == source.read_bytes()
+        ]
+        assert len(matches) == 1, f"Expected one built CSS resource for Leaflet {name}: {matches}"
+        expected[matches[0]] = {""}
+
+    for name in LEAFLET_MARKER_IMAGES:
+        built = PUBLIC / "build/leaflet/images" / name
+        assert built.read_bytes() == (LEAFLET_IMAGES / name).read_bytes(), f"Leaflet marker bytes changed: {name}"
+
     assert actual == expected, (
         f"Application CSS resource paths or fragments differ: "
         f"missing={expected.keys() - actual.keys()}, unexpected={actual.keys() - expected.keys()}, "

@@ -425,7 +425,7 @@ jobs:
           composer --no-plugins --no-scripts audit --locked --abandoned=report --format=json \
             | tee "$RUNNER_TEMP/dependency-audit/composer-all.json"
 
-      - name: Verify npm-managed jQuery migration
+      - name: Verify npm-managed browser dependencies
         if: ${{ !cancelled() }}
         id: npm-frontend-preparation
         run: |
@@ -433,12 +433,22 @@ jobs:
           node <<'NODE'
           const assert = require('node:assert/strict');
           // Read the installed manifest directly: jQuery 4 does not export package.json.
-          const installed = require('./node_modules/jquery/package.json').version;
-          assert.equal(installed, require('./package.json').dependencies.jquery);
-          assert.equal(installed, require('./package-lock.json').packages['node_modules/jquery'].version);
+          const dependencies = require('./package.json').dependencies;
+          const packages = require('./package-lock.json').packages;
+          for (const name of ['jquery', 'leaflet']) {
+              const installed = require('./node_modules/' + name + '/package.json').version;
+              assert.equal(installed, dependencies[name]);
+              assert.equal(installed, packages['node_modules/' + name].version);
+          }
+          assert.equal(dependencies.leaflet, '1.9.4');
           NODE
           if git grep -IlE 'vendor/jquery/' -- src inc plugins templates lib assets scripts public ':!public/vendor' ':!public/assets/js/scripts.min.js*'; then
             echo 'Direct references to the removed vendored jQuery directory remain.' >&2
+            exit 1
+          fi
+          test ! -e public/vendor/leaflet
+          if git grep -IlE 'vendor/leaflet/|L\.multiPolyline\(' -- src inc plugins templates lib assets scripts docker Dockerfile docker-compose*.yaml docker-compose*.yml; then
+            echo 'References to the retired Leaflet distribution or API remain.' >&2
             exit 1
           fi
 
@@ -486,7 +496,8 @@ jobs:
               ['echarts', 'licenses/LICENSE-d3'],
               ['d3-time', 'LICENSE'],
               ['d3-time-format', 'LICENSE'],
-              ['internmap', 'LICENSE']
+              ['internmap', 'LICENSE'],
+              ['leaflet', 'LICENSE']
           ]) {
               const version = lock.packages['node_modules/' + name].version;
               const entry = notices.find(entry => entry.name === name && entry.version === version && entry.path === path);

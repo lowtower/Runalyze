@@ -288,6 +288,46 @@ async function snapshot(prefix, scenario, width) {
     }
 }
 
+async function checkLeafletMarkers(prefix) {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'display:block;border:0;height:250px;width:300px';
+    const loaded = new Promise((resolve, reject) => {
+        frame.onload = resolve;
+        frame.onerror = reject;
+    });
+    frame.src = prefix + '/leaflet-markers.html';
+    document.body.append(frame);
+    try {
+        await loaded;
+        const browser = frame.contentWindow;
+        const L = browser.L;
+        equal(L.version, '1.9.4', 'Unexpected Leaflet version');
+        const map = L.map(frame.contentDocument.getElementById('marker-map')).setView([50, 8], 13);
+        try {
+            const marker = L.marker([50, 8]).addTo(map);
+            const icon = marker.getElement();
+            const shadow = map.getContainer().querySelector('img.leaflet-marker-shadow');
+            assert(icon && shadow, 'Default Leaflet marker or shadow missing');
+            const base = prefix + '/build/leaflet/images/';
+            equal(new URL(icon.src).pathname, base + (L.Browser.retina ? 'marker-icon-2x.png' : 'marker-icon.png'),
+                'Incorrect default marker URL');
+            equal(new URL(shadow.src).pathname, base + 'marker-shadow.png', 'Incorrect marker shadow URL');
+            await Promise.all([icon.decode(), shadow.decode()]);
+            for (const name of ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png']) {
+                const image = new browser.Image();
+                image.src = base + name;
+                await image.decode();
+                assert(image.naturalWidth > 0 && image.naturalHeight > 0, 'Leaflet image failed to decode: ' + name);
+                resources.add(new URL(image.src).pathname);
+            }
+        } finally {
+            map.remove();
+        }
+    } finally {
+        frame.remove();
+    }
+}
+
 async function run() {
     try {
         for (const scenario of ['dashboard', 'login']) {
@@ -300,6 +340,8 @@ async function run() {
                 }
             }
         }
+        await checkLeafletMarkers('');
+        await checkLeafletMarkers('/runalyze');
         await report({passed: true, resources: [...resources]});
     } catch (error) {
         await report({error: error.stack || String(error), resources: [...resources]});
@@ -327,6 +369,14 @@ def main():
             for name in ("assets", "vendor", "build"):
                 (mount / name).symlink_to(PUBLIC / name, target_is_directory=True)
             href = "/" + (prefix + "/" if prefix else "") + stylesheet
+            bundle = "/" + (prefix + "/" if prefix else "") + "assets/js/scripts.min.js"
+            (mount / "leaflet-markers.html").write_text(
+                '<!doctype html><meta charset="utf-8">'
+                + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
+                + f'<script defer src="{escape(bundle, quote=True)}"></script>'
+                + '<div id="marker-map" style="width:250px;height:200px"></div>',
+                encoding="utf-8",
+            )
             for scenario, body_id, markup in (("dashboard", "home", DASHBOARD), ("login", "installer", LOGIN)):
                 body_class = ' class="overlay"' if scenario == "dashboard" else ""
                 (mount / f"{scenario}.html").write_text(
@@ -347,7 +397,7 @@ def main():
         report, responses = run_browser_fixture(browser, directory, "Application stylesheet")
 
     resources = set(report["resources"])
-    assert len(resources) == 18, resources
+    assert len(resources) == 24, resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     print("Application styles, responsive layouts, icon fonts and HTTP resources match in Chromium at root and /runalyze.")
 
