@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 import { defineConfig } from 'vite';
 import Symfony from '@symfony/reprise/vite';
 
@@ -6,6 +7,7 @@ export default defineConfig({
     input: {
         app: './assets/app.js',
         installer: './assets/css/runalyze-installer.less',
+        application: './lib/less/runalyze-style.less',
     },
     experimental: {
         // CSS assets must also resolve when the application is served below the web root.
@@ -16,6 +18,8 @@ export default defineConfig({
         },
     },
     build: {
+        // Keep existing public font/image resources as files, including small assets.
+        assetsInlineLimit: filePath => resolve(filePath).startsWith(resolve('public') + sep) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
         rolldownOptions: {
             output: {
