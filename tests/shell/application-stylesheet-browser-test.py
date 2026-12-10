@@ -420,12 +420,19 @@ async function checkActivityMap(prefix) {
         assert(!map.scrollWheelZoom.enabled(), 'Configured scroll-wheel preference ignored');
 
         const initialZoom = map.getZoom();
+        let zoomFinished = false;
+        map.once('zoomend', () => { zoomFinished = true; });
         container.querySelector('.leaflet-control-zoom-in').click();
-        await waitFor(() => map.getZoom() === initialZoom + 1, 'Zoom button did not zoom');
-        await waitFor(() => !container.classList.contains('leaflet-zoom-anim'), 'Zoom animation did not finish');
+        // Leaflet updates getZoom() before its animated zoom has ended.
+        await waitFor(() => zoomFinished, 'Zoom animation did not finish');
+        equal(map.getZoom(), initialZoom + 1, 'Zoom button did not zoom');
+        assert(!map.getPane('mapPane').classList.contains('leaflet-zoom-anim'),
+            'Map pane is still blocking dragging after zoomend');
 
         map.options.inertia = false;
         const center = map.getCenter();
+        const dragEvents = [];
+        map.on('dragstart drag dragend', event => dragEvents.push(event.type));
         const rect = container.getBoundingClientRect();
         const x = rect.left + rect.width / 2;
         const y = rect.top + rect.height / 2;
@@ -445,7 +452,10 @@ async function checkActivityMap(prefix) {
         target.dispatchEvent(mouse('mousemove', 75, 35, 1));
         await new Promise(resolve => browser.requestAnimationFrame(resolve));
         target.dispatchEvent(mouse('mouseup', 75, 35, 0));
-        await waitFor(() => !map.getCenter().equals(center), 'Dragging did not pan the map');
+        await waitFor(() => dragEvents.includes('dragend'), 'Drag gesture did not finish');
+        equal(dragEvents[0], 'dragstart', 'Drag gesture did not start');
+        assert(dragEvents.includes('drag'), 'Drag gesture did not move');
+        assert(!map.getCenter().equals(center), 'Dragging did not pan the map');
 
         const pannedCenter = map.getCenter();
         const zoom = map.getZoom();
