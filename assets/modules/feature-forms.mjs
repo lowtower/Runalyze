@@ -1,4 +1,6 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
+import { initializeSportIconPickers } from './sport-icon-picker.mjs';
+
 export function createFeatureForms({ $, runalyze, browser }) {
     function initFormularElements() {
         const config = {
@@ -21,6 +23,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
             $("#"+target).change().trigger('chosen:updated');
         });
 
+        initializeSportIconPickers(browser.document);
         $(".fip-select").fontIconPicker({emptyIcon: false, hasSearch: false});
         $(".pick-a-date:not(.has-a-datepicker)").each(function () {
             const $t = $(this);
