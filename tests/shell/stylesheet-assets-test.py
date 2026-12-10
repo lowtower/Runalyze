@@ -2,13 +2,26 @@
 
 import json
 import re
-from hashlib import sha256
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
-LEGACY_APPLICATION_STYLESHEET = PUBLIC / "assets/css/runalyze-style.css"
+APPLICATION_IMAGES = (
+    "public/assets/images/runalyze-header-swoosh.png",
+    "public/assets/v2.x/img/backgrounds/runalyze.jpg",
+    "public/assets/v2.x/img/wait.gif",
+    "public/vendor/leaflet/dist/images/layers.png",
+    "public/vendor/leaflet/dist/images/layers-2x.png",
+)
+APPLICATION_FONTS = (
+    ("public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2", "Runalyze-sports", True),
+    ("public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont", "iconvault", False),
+    ("public/vendor/font-awesome/webfonts/fa-brands-400", "fontawesome", True),
+    ("public/vendor/font-awesome/webfonts/fa-regular-400", "fontawesome", True),
+    ("public/vendor/font-awesome/webfonts/fa-solid-900", "fontawesome", True),
+    ("public/vendor/fontIconPicker/css/iconpicker", "iconpicker", False),
+)
 CSS_URL = re.compile(
     r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)""",
     re.IGNORECASE,
@@ -70,35 +83,44 @@ def check_vite_installer(manifest):
     print("Vite installer CSS-only entry and logo verified")
 
 
-def resource_signatures(resources):
-    signatures = {}
-    for resource, fragments in resources.items():
-        digest = sha256(resource.read_bytes()).hexdigest()
-        for fragment in fragments:
-            label = str(resource.relative_to(ROOT)) + ("#" + fragment if fragment else "")
-            signatures.setdefault((digest, fragment), set()).add(label)
-    return signatures
+def expected_application_resources():
+    resources = {path: {""} for path in APPLICATION_IMAGES}
+    for path, svg_fragment, woff2 in APPLICATION_FONTS:
+        resources[path + ".eot"] = {"", "iefix"}
+        resources[path + ".svg"] = {svg_fragment}
+        resources[path + ".ttf"] = {""}
+        resources[path + ".woff"] = {""}
+        if woff2:
+            resources[path + ".woff2"] = {""}
+    return resources
 
 
-def check_vite_application(manifest, legacy_resources):
-    legacy = resource_signatures(legacy_resources)
-    vite = resource_signatures(check_css_entry(manifest, "application"))
-    missing = sorted(label for signature in legacy.keys() - vite.keys() for label in legacy[signature])
-    unexpected = sorted(label for signature in vite.keys() - legacy.keys() for label in vite[signature])
-    assert not missing and not unexpected, (
-        f"Application CSS resource bytes or fragments differ: missing={missing}, unexpected={unexpected}"
+def check_vite_application(entries, manifest):
+    expected = {}
+    for source, fragments in expected_application_resources().items():
+        built = (PUBLIC / manifest["build/" + source].lstrip("/")).resolve()
+        assert built.is_relative_to(PUBLIC / "build"), f"Unexpected application resource: {built}"
+        assert built.read_bytes() == (ROOT / source).read_bytes(), f"Resource bytes changed: {source}"
+        expected[built] = fragments
+
+    actual = check_css_entry(entries, "application")
+    assert actual == expected, (
+        f"Application CSS resource paths or fragments differ: "
+        f"missing={expected.keys() - actual.keys()}, unexpected={actual.keys() - expected.keys()}, "
+        f"changed={sorted(str(path) for path in expected.keys() & actual.keys() if expected[path] != actual[path])}"
     )
-    print("Vite application CSS-only entry references the same resource bytes and URL fragments as legacy CSS")
+    print("Vite application CSS-only entry references all expected original resource bytes and URL fragments")
 
 
 def main():
-    retired = PUBLIC / "assets/css/runalyze-installer.css"
-    assert not retired.exists() and not retired.is_symlink(), f"Retired installer stylesheet exists: {retired}"
-    manifest = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
-    assert manifest["isProd"] is True, "Expected production entrypoints"
-    legacy_resources = check_stylesheet(LEGACY_APPLICATION_STYLESHEET)
-    check_vite_installer(manifest)
-    check_vite_application(manifest, legacy_resources)
+    for name in ("runalyze-installer.css", "runalyze-style.css"):
+        retired = PUBLIC / "assets/css" / name
+        assert not retired.exists() and not retired.is_symlink(), f"Retired stylesheet exists: {retired}"
+    entries = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
+    manifest = json.loads((PUBLIC / "build/manifest.json").read_text(encoding="utf-8"))
+    assert entries["isProd"] is True, "Expected production entrypoints"
+    check_vite_installer(entries)
+    check_vite_application(entries, manifest)
 
 
 if __name__ == "__main__":

@@ -326,10 +326,6 @@ for path in /install /install/start /install/finish /update /update/start; do
 done
 
 request 400 GET /en/login unexpected.example.invalid
-request 200 GET /assets/css/runalyze-style.css
-grep -Eiq '^Content-Type: text/css([;[:space:]]|$)' "$tmp/headers"
-[[ -s "$tmp/body" ]]
-
 request 200 GET "/${application_css#/}"
 grep -Eiq '^Content-Type: text/css([;[:space:]]|$)' "$tmp/headers"
 cmp "$tmp/body" "public/${application_css#/}"

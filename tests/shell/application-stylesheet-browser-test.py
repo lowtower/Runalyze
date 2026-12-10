@@ -1,4 +1,4 @@
-"""Compare application stylesheet layout and resource delivery in Chromium."""
+"""Verify Vite application stylesheet layout and resource delivery in Chromium."""
 
 import json
 import sys
@@ -10,7 +10,6 @@ from stylesheet_browser_fixture import run_browser_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
-LEGACY_STYLESHEET = "assets/css/runalyze-style.css"
 
 DASHBOARD = """
 <header id="headline" class="clearfix">
@@ -175,19 +174,17 @@ const icons = [
     ['#picker-icon', '::before', 'iconpicker', '400', 'public/vendor/fontIconPicker/css/iconpicker.woff']
 ];
 const resources = new Set();
-const assetPath = (source, mode, prefix) => prefix + '/' + (
-    mode === 'legacy' ? source.slice('public/'.length) : ASSETS['build/' + source].replace(/^\/+/, '')
-);
+const assetPath = (source, prefix) => prefix + '/' + ASSETS['build/' + source].replace(/^\/+/, '');
 const styleSnapshot = (style, keys) => Object.fromEntries(keys.map(key => [key, style[key]]));
 
-async function snapshot(prefix, mode, scenario, width) {
+async function snapshot(prefix, scenario, width) {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'display:block;border:0;height:1200px;width:' + width + 'px';
     const loaded = new Promise((resolve, reject) => {
         frame.onload = resolve;
         frame.onerror = reject;
     });
-    frame.src = prefix + '/' + scenario + '-' + mode + '.html';
+    frame.src = prefix + '/' + scenario + '.html';
     document.body.append(frame);
     try {
         await loaded;
@@ -196,7 +193,7 @@ async function snapshot(prefix, mode, scenario, width) {
         equal(browser.innerWidth, width, 'Unexpected fixture viewport');
         const link = page.querySelector('link[rel="stylesheet"]');
         assert(link.sheet?.cssRules.length > 0, 'Application CSS did not load: ' + link.href);
-        const stylesheet = prefix + '/' + STYLESHEETS[mode];
+        const stylesheet = prefix + '/' + STYLESHEET;
         equal(new URL(link.href).pathname, stylesheet, 'Incorrect stylesheet URL');
         resources.add(stylesheet);
         const computed = (selector, pseudo) => browser.getComputedStyle(page.querySelector(selector), pseudo);
@@ -212,7 +209,7 @@ async function snapshot(prefix, mode, scenario, width) {
             assert(background, 'Missing background: ' + selector);
             const url = new URL(background[1]);
             assert(url.origin === location.origin, 'Unexpected image origin: ' + url);
-            equal(url.pathname, assetPath(source, mode, prefix), 'Incorrect background URL: ' + selector);
+            equal(url.pathname, assetPath(source, prefix), 'Incorrect background URL: ' + selector);
             const image = new Image();
             image.src = url.href;
             await image.decode();
@@ -223,6 +220,15 @@ async function snapshot(prefix, mode, scenario, width) {
         const result = {};
         if (scenario === 'dashboard') {
             equal(computed('body').fontSize, '11px', 'Dashboard font size changed');
+            equal(computed('body').paddingTop, '41px', 'Header spacing changed');
+            equal(computed('#headline').position, 'fixed', 'Header position changed');
+            equal(computed('#container').paddingRight, width <= 1024 ? '0px' : '344px', 'Dashboard spacing changed');
+            equal(computed('.panel').position, 'relative', 'Panel positioning changed');
+            equal(computed('#activities').borderCollapse, 'collapse', 'Table borders changed');
+            equal(computed('#overlay').display, 'block', 'Overlay visibility changed');
+            equal(computed('#ajax').position, width <= 800 ? 'fixed' : 'absolute', 'Overlay positioning changed');
+            equal(computed('.chosen-container').display, 'inline-block', 'Chosen display changed');
+            equal(computed('.chosen-drop').position, 'absolute', 'Chosen dropdown positioning changed');
             equal(computed('#panels').position, width <= 1024 ? 'static' : 'absolute', 'Panel layout changed');
             equal(computed('#menu-link').display, width <= 800 ? 'block' : 'none', 'Mobile menu changed');
             equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
@@ -236,7 +242,7 @@ async function snapshot(prefix, mode, scenario, width) {
                     'Missing icon glyph: ' + selector);
                 const faces = await page.fonts.load(weight + ' 16px "' + family + '"', style.content.slice(1, -1));
                 assert(faces.length > 0 && faces.every(face => face.status === 'loaded'), 'Font failed to load: ' + family);
-                const expected = assetPath(source, mode, prefix);
+                const expected = assetPath(source, prefix);
                 assert(browser.performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname === expected),
                     'Expected font not requested: ' + expected);
                 resources.add(expected);
@@ -272,16 +278,11 @@ async function run() {
     try {
         for (const scenario of ['dashboard', 'login']) {
             for (const width of [1280, 900, 480]) {
-                const baseline = await snapshot('', 'legacy', scenario, width);
-                for (const prefix of ['', '/runalyze']) {
-                    for (const mode of ['legacy', 'vite']) {
-                        if (!prefix && mode === 'legacy') continue;
-                        const actual = await snapshot(prefix, mode, scenario, width);
-                        for (const selector of Object.keys(baseline)) {
-                            equal(actual[selector], baseline[selector],
-                                [scenario, width, prefix || '/', mode, selector].join(' '));
-                        }
-                    }
+                const baseline = await snapshot('', scenario, width);
+                const actual = await snapshot('/runalyze', scenario, width);
+                for (const selector of Object.keys(baseline)) {
+                    equal(actual[selector], baseline[selector],
+                        [scenario, width, '/runalyze', selector].join(' '));
                 }
             }
         }
@@ -301,7 +302,7 @@ def main():
     assert manifest["isProd"] is True
     entry = manifest["entryPoints"]["application"]
     assert entry["js"] == [] and len(entry["css"]) == 1, entry
-    stylesheets = {"legacy": LEGACY_STYLESHEET, "vite": entry["css"][0].lstrip("/")}
+    stylesheet = entry["css"][0].lstrip("/")
     assets = json.loads((PUBLIC / "build/manifest.json").read_text(encoding="utf-8"))
 
     with tempfile.TemporaryDirectory() as temp:
@@ -311,21 +312,20 @@ def main():
             mount.mkdir(exist_ok=True)
             for name in ("assets", "vendor", "build"):
                 (mount / name).symlink_to(PUBLIC / name, target_is_directory=True)
-            for mode, stylesheet in stylesheets.items():
-                href = "/" + (prefix + "/" if prefix else "") + stylesheet
-                for scenario, body_id, markup in (("dashboard", "home", DASHBOARD), ("login", "installer", LOGIN)):
-                    body_class = ' class="overlay"' if scenario == "dashboard" else ""
-                    (mount / f"{scenario}-{mode}.html").write_text(
-                        '<!doctype html><meta charset="utf-8">'
-                        '<meta name="viewport" content="width=device-width, initial-scale=1">'
-                        + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
-                        + f'<body id="{body_id}"{body_class}>' + markup,
-                        encoding="utf-8",
-                    )
+            href = "/" + (prefix + "/" if prefix else "") + stylesheet
+            for scenario, body_id, markup in (("dashboard", "home", DASHBOARD), ("login", "installer", LOGIN)):
+                body_class = ' class="overlay"' if scenario == "dashboard" else ""
+                (mount / f"{scenario}.html").write_text(
+                    '<!doctype html><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                    + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
+                    + f'<body id="{body_id}"{body_class}>' + markup,
+                    encoding="utf-8",
+                )
 
         (directory / "index.html").write_text(
             '<!doctype html><meta charset="utf-8"><body><script>'
-            + "const STYLESHEETS = " + json.dumps(stylesheets) + ";\n"
+            + "const STYLESHEET = " + json.dumps(stylesheet) + ";\n"
             + "const ASSETS = " + json.dumps(assets) + ";\n"
             + CHECKS + "</script>",
             encoding="utf-8",
@@ -333,7 +333,7 @@ def main():
         report, responses = run_browser_fixture(browser, directory, "Application stylesheet")
 
     resources = set(report["resources"])
-    assert len(resources) == 40, resources
+    assert len(resources) == 20, resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     print("Application styles, responsive layouts, icon fonts and HTTP resources match in Chromium at root and /runalyze.")
 

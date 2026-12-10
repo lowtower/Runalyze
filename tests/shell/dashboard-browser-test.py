@@ -1118,9 +1118,8 @@ def run(browser, mode, *, animation=False, response_commands=False):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "dashboard.html"
-        stylesheet_path = "assets/css/runalyze-style.css"
-        if mode == "vite":
-            stylesheet_path = manifest["entryPoints"]["application"]["css"][0].lstrip("/")
+        entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        stylesheet_path = entries["entryPoints"]["application"]["css"][0].lstrip("/")
         stylesheet = (ROOT / "public" / stylesheet_path).as_uri()
         styles = f'<link rel="stylesheet" href="{stylesheet}">' if animation else ""
         checks = ANIMATION_CHECKS if animation else RESPONSE_CHECKS if response_commands else CHECKS
@@ -1233,11 +1232,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 def run_iframe_resize(browser, mode):
     bundle = "/assets/js/scripts.min.js"
-    stylesheet = "/assets/css/runalyze-style.css"
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    stylesheet = "/" + manifest["entryPoints"]["application"]["css"][0].lstrip("/")
     tags = ""
     if mode == "vite":
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        stylesheet = "/" + manifest["entryPoints"]["application"]["css"][0].lstrip("/")
         tags = "".join(
             f'<script type="module" src="/{path.lstrip("/")}"></script>'
             for path in manifest["entryPoints"]["app"]["js"]
