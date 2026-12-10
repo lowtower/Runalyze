@@ -5,15 +5,31 @@
   "entryPoints": {
     "app": {
       "js": [
-        "build/app-BuMXtwKg.js"
+        "build/app-G3hreeBO.js"
       ],
       "css": [],
       "preload": [],
       "dynamic": [
         "build/race-performance-chart-view-CyjI3cC2.js",
-        "build/climb-score-view-BPRejQ2c.js",
+        "build/climb-score-view-8y6_syRA.js",
         "build/renderer-C2WP-ha6.js"
       ]
+    },
+    "application": {
+      "js": [],
+      "css": [
+        "build/application-J0p6dpNO.css"
+      ],
+      "preload": [],
+      "dynamic": []
+    },
+    "installer": {
+      "js": [],
+      "css": [
+        "build/installer-Do0Q4qFF.css"
+      ],
+      "preload": [],
+      "dynamic": []
     }
   }
 }

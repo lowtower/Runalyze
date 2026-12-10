@@ -81,7 +81,7 @@ command=(bash -euc '
         call/perl/fittorunalyze.pl call/perl/ttbincnv \
         config/bundles.php config/services.php config/routes.php \
         docker/initialize-production-volumes.sh docker/prepare-production-database.sh \
-        docker/runalyze-entrypoint-common.sh public/index.php public/assets/css/runalyze-style.css; do
+        docker/runalyze-entrypoint-common.sh public/index.php; do
         [[ -f "$path" && -r "$path" ]] || { echo "Missing required runtime file: $path" >&2; exit 1; }
     done
     for path in plugins lib migrations templates translations; do
@@ -104,10 +104,12 @@ command=(bash -euc '
         rm "$path/image-test"
     done
     for path in public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
-        public/assets/css/runalyze-style.css public/assets/css/runalyze-installer.css \
         public/build/entrypoints.json public/build/manifest.json \
         public/build/third-party-licenses.json public/build/third-party-notices.json; do
         [[ -s "$path" && -r "$path" && ! -w "$path" ]]
+    done
+    for path in public/assets/css/runalyze-installer.css public/assets/css/runalyze-style.css; do
+        [[ ! -e "$path" && ! -L "$path" ]]
     done
     php -r '\''
         $entries = json_decode(file_get_contents("public/build/entrypoints.json"), true, flags: JSON_THROW_ON_ERROR);
@@ -119,6 +121,14 @@ command=(bash -euc '
         $styles = $app["css"] ?? [];
         if (($entries["isProd"] ?? false) !== true || ($entries["devServer"] ?? null) !== null || !$scripts || !$dynamic || !$manifest) {
             throw new RuntimeException("Invalid production frontend manifests");
+        }
+        foreach (["installer", "application"] as $name) {
+            $entry = $entries["entryPoints"][$name] ?? [];
+            $entryStyles = $entry["css"] ?? [];
+            if (($entry["js"] ?? null) !== [] || count($entryStyles) !== 1 || !str_ends_with($entryStyles[0], ".css")) {
+                throw new RuntimeException("Invalid production CSS entry: ".$name);
+            }
+            $styles = array_merge($styles, $entryStyles);
         }
         foreach (array_merge($scripts, $dynamic, $preload, $styles, array_values($manifest)) as $path) {
             $file = "public/".ltrim($path, "/");

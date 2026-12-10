@@ -128,6 +128,7 @@ try {
         }
     }
 
+    equal(window.L.version, '1.9.4');
     const leaflet = window.RunalyzeLeaflet;
     const originalLayers = leaflet.getNewLayers;
     const originalSetLeafletLayer = Runalyze.Config.setLeafletLayer;
@@ -152,9 +153,13 @@ try {
         equal(firstMap.find('.leaflet-control-zoom-full').attr('href'), '#');
         firstMap.find('.leaflet-control-zoom-full').trigger('click');
         equal(firstMap.hasClass('fullscreen'), true);
+        equal(first.getSize().x, firstMap[0].clientWidth);
+        equal(first.getSize().y, firstMap[0].clientHeight);
         equal(secondMap.hasClass('fullscreen'), false);
         firstMap.find('.leaflet-control-zoom-full').trigger('click');
         equal(firstMap.hasClass('fullscreen'), false);
+        equal(first.getSize().x, firstMap[0].clientWidth);
+        equal(first.getSize().y, firstMap[0].clientHeight);
         equal(first.scrollWheelZoom.enabled(), true);
         first.fire('baselayerchange', {name: 'Alternative'});
         equal(layerWrites.length, 0);
@@ -166,8 +171,43 @@ try {
         first.fire('mouseout');
         equal(firstMap.find('#polyline-info').length, 0);
 
-        leaflet.Routes.addRoute('fixture', {segments: [[[50, 8], [50.01, 8.01]]], autofit: false});
+        const segments = [[[50, 8], [50.01, 8.01]], [[50.02, 8.02], [50.03, 8.03]]];
+        const marker = L.marker([50, 8], {icon: leaflet.Routes.distIcon(1.2)});
+        leaflet.Routes.addRoute('fixture', {
+            segments, markertopush: [marker], autofit: false,
+            options: {color: '#123456'}
+        });
+        equal(first.hasLayer(marker), true);
+        equal(marker.options.icon.options.html, '2');
+        const route = [];
+        first.eachLayer(layer => {
+            if (typeof layer.getLatLngs === 'function' && typeof layer.getBounds === 'function' &&
+                layer.getBounds().contains(L.latLng(50, 8)) && layer.getBounds().contains(L.latLng(50.03, 8.03))) {
+                route.push(layer);
+            }
+        });
+        equal(route.length, 1);
+        equal(route[0] instanceof L.Polyline, true);
+        equal(route[0].getLatLngs().length, 2);
         equal(first.hasLayer(layers.Alternative), true);
+        leaflet.Routes.hideRoute('fixture');
+        equal(first.hasLayer(marker), false);
+        first.fire('zoomend');
+        equal(first.hasLayer(marker), false);
+        leaflet.Routes.showRoute('fixture');
+        equal(first.hasLayer(marker), true);
+
+        const initiallyHidden = L.marker([50.01, 8.01], {icon: leaflet.Routes.startIcon()});
+        leaflet.Routes.addRoute('hidden-fixture', {
+            segments, markertopush: [initiallyHidden], autofit: false, visible: false
+        });
+        equal(first.hasLayer(initiallyHidden), false);
+        first.fire('zoomend');
+        equal(first.hasLayer(initiallyHidden), false);
+        leaflet.Routes.showRoute('hidden-fixture');
+        equal(first.hasLayer(initiallyHidden), true);
+        leaflet.Routes.hideRoute('hidden-fixture');
+        equal(first.hasLayer(initiallyHidden), false);
         equal(leaflet.init('fixture-map-second'), leaflet);
         const second = leaflet.map();
         second.setView([50, 8], 13);
@@ -221,9 +261,12 @@ try {
 
         const networkConfiguration = {
             layer: 'OpenStreetMap', scroll: false,
-            bounds: [[49.9, 7.9], [50.2, 8.2]], boundsBeforeRoutes: true,
-            routes: [42, 41].map(id => ({
-                id, segments: [[[50, 8], [50.01, 8.01]]],
+            bounds: [[48.1, 8], [52.5, 13.3]], boundsBeforeRoutes: false, boundsPadding: [16, 16],
+            routes: [
+                {id: 42, segments: [[[48.1, 11.5], [48.2, 11.6]]]},
+                {id: 41, segments: [[[52.4, 8], [52.5, 13.3]]]}
+            ].map(route => ({
+                ...route,
                 routeOptions: {autofit: false, options: {color: '#FF5500'}, tooltip: '<strong>Course</strong>'}
             })),
             activeRoute: 42
@@ -239,8 +282,23 @@ try {
             Runalyze.reinit();
             const network = leaflet.map();
             equal(network.getContainer(), secondMap[0]);
-            equal(network.getBounds().contains(L.latLng(49.9, 7.9)), true);
-            equal(network.getBounds().contains(L.latLng(50.2, 8.2)), true);
+            equal(network.getBounds().contains(L.latLng(48.1, 8)), true);
+            equal(network.getBounds().contains(L.latLng(52.5, 13.3)), true);
+            const renderedRoutes = [];
+            network.eachLayer(layer => {
+                if (layer instanceof L.Polyline) renderedRoutes.push(layer);
+            });
+            equal(renderedRoutes.length, 2);
+            const size = network.getSize();
+            for (const route of renderedRoutes) {
+                for (const segment of route.getLatLngs()) {
+                    for (const position of segment) {
+                        const point = network.latLngToContainerPoint(position);
+                        equal(point.x >= 15 && point.x <= size.x - 15, true);
+                        equal(point.y >= 15 && point.y <= size.y - 15, true);
+                    }
+                }
+            }
             equal(network.scrollWheelZoom.enabled(), false);
             equal(leaflet.Routes.routeid, 42);
             equal(routeFits, 0);
@@ -1118,7 +1176,9 @@ def run(browser, mode, *, animation=False, response_commands=False):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "dashboard.html"
-        stylesheet = (ROOT / "public/assets/css/runalyze-style.css").as_uri()
+        entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        stylesheet_path = entries["entryPoints"]["application"]["css"][0].lstrip("/")
+        stylesheet = (ROOT / "public" / stylesheet_path).as_uri()
         styles = f'<link rel="stylesheet" href="{stylesheet}">' if animation else ""
         checks = ANIMATION_CHECKS if animation else RESPONSE_CHECKS if response_commands else CHECKS
         page.write_text(
@@ -1230,10 +1290,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 def run_iframe_resize(browser, mode):
     bundle = "/assets/js/scripts.min.js"
-    stylesheet = "/assets/css/runalyze-style.css"
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    stylesheet = "/" + manifest["entryPoints"]["application"]["css"][0].lstrip("/")
     tags = ""
     if mode == "vite":
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         tags = "".join(
             f'<script type="module" src="/{path.lstrip("/")}"></script>'
             for path in manifest["entryPoints"]["app"]["js"]
