@@ -419,6 +419,33 @@ async function checkActivityMap(prefix) {
             'Native map interaction disabled');
         assert(!map.scrollWheelZoom.enabled(), 'Configured scroll-wheel preference ignored');
 
+        const wheel = (element, deltaY) => {
+            const rect = element.getBoundingClientRect();
+            const x = Math.round(rect.left + rect.width / 2);
+            const y = Math.round(rect.top + rect.height / 2);
+            const target = page.elementFromPoint(x, y);
+            assert(element.contains(target), 'Wheel input target is not on the map');
+            const event = new browser.WheelEvent('wheel', {
+                bubbles: true, cancelable: true, deltaY, deltaMode: 0,
+                clientX: x, clientY: y, view: browser
+            });
+            target.dispatchEvent(event);
+            return event;
+        };
+        const assertWheelZoom = async (activeMap, deltaY) => {
+            const previous = activeMap.getZoom();
+            let finished = false;
+            activeMap.once('zoomend', () => { finished = true; });
+            assert(wheel(activeMap.getContainer(), deltaY).defaultPrevented, 'Enabled wheel event was not consumed');
+            await waitFor(() => finished, 'Wheel zoom did not finish');
+            assert(deltaY < 0 ? activeMap.getZoom() > previous : activeMap.getZoom() < previous,
+                'Wheel zoom moved in the wrong direction');
+        };
+        const disabledZoom = map.getZoom();
+        assert(!wheel(container, -120).defaultPrevented, 'Disabled wheel zoom prevented page scrolling');
+        await new Promise(resolve => browser.setTimeout(resolve, map.options.wheelDebounceTime + 300));
+        equal(map.getZoom(), disabledZoom, 'Disabled wheel changed the zoom');
+
         const initialZoom = map.getZoom();
         let zoomFinished = false;
         map.once('zoomend', () => { zoomFinished = true; });
@@ -466,6 +493,32 @@ async function checkActivityMap(prefix) {
         Runalyze.reinit();
         assert(runtime.map() === map, 'Reinit replaced the live map');
         equal(map.getZoom(), zoom, 'Reinit reset the user zoom');
+
+        runtime.enterFullscreen();
+        assert(map.scrollWheelZoom.enabled(), 'Fullscreen did not enable wheel zoom');
+        await assertWheelZoom(map, -120);
+        await assertWheelZoom(map, 120);
+        runtime.exitFullscreen();
+        assert(!map.scrollWheelZoom.enabled(), 'Fullscreen exit did not restore disabled preference');
+        assert(!wheel(container, -120).defaultPrevented, 'Fullscreen exit prevented normal scrolling');
+
+        const replacement = page.createElement('div');
+        replacement.id = container.id;
+        replacement.className = 'map';
+        replacement.style.cssText = 'width:400px;height:250px';
+        replacement.dataset.runalyzeMap = JSON.stringify({
+            ...JSON.parse(container.dataset.runalyzeMap), scroll: true
+        });
+        container.replaceWith(replacement);
+        Runalyze.reinit();
+        const enabledMap = runtime.map();
+        assert(enabledMap.getContainer() === replacement, 'Replacement map did not initialize');
+        assert(enabledMap.scrollWheelZoom.enabled(), 'Enabled preference did not reach Leaflet');
+        await assertWheelZoom(enabledMap, -120);
+        await assertWheelZoom(enabledMap, 120);
+        runtime.enterFullscreen();
+        runtime.exitFullscreen();
+        assert(enabledMap.scrollWheelZoom.enabled(), 'Fullscreen exit disabled an enabled preference');
     } finally {
         frame.remove();
     }
