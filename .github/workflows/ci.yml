@@ -520,6 +520,20 @@ jobs:
               && entry.version === lock.packages['node_modules/tablesorter'].version && entry.path === 'MIT');
           assert.ok(tablesorter?.text?.trim(), 'Missing Tablesorter MIT license');
           assert.equal(tablesorter.text, readFileSync('assets/licenses/tablesorter-MIT.txt', 'utf8'));
+          const inventory = require('./docs/security/browser-library-inventory.json');
+          for (const [name, path] of [
+              ['moment', 'LICENSE'],
+              ['moment-timezone', 'LICENSE'],
+              ['moment-duration-format', 'LICENSE'],
+              ['timeago', 'LICENSE.txt']
+          ]) {
+              const component = inventory.components.find(entry => entry.name === name);
+              assert.ok(component?.version, 'Missing vendor version evidence: ' + name);
+              const notice = notices.find(entry => entry.name === name
+                  && entry.version === component.version && entry.path === path);
+              assert.ok(notice?.text?.trim(), 'Missing retained vendor license: ' + name);
+              assert.equal(notice.text, readFileSync(component.path + '/' + path, 'utf8'));
+          }
           NODE
           if git grep -IlE 'vendor/d3(/|-collection/|-selection/|-tip/)' -- src inc plugins templates lib assets scripts public ':!public/assets/js/scripts.min.js*'; then
             echo 'Direct references to retired vendored D3 directories remain.' >&2

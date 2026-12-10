@@ -15,6 +15,7 @@ import './legacy/tablesorter.js';
 import './legacy/options.js';
 import './legacy/config.js';
 import './legacy/sport.js';
+import './runtime/time.js';
 import { registerSettingsUiLifecycle } from './modules/settings-ui-lifecycle.mjs';
 
 registerSettingsUiLifecycle();

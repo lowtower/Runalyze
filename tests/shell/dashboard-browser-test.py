@@ -1615,6 +1615,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(typeof runtime.Config.setLeafletLayer, 'function', 'Configuration API');
         equal(typeof $.fn.loadDiv, 'function', 'AJAX fragment API');
 
+        const moment = window.moment;
+        const timezone = moment.tz;
+        const durationFormat = moment.duration.fn.format;
+        const setup = window.momentDurationFormatSetup;
+        const timeago = $.fn.timeago;
+        equal(moment.version, '2.31.0', 'Moment version');
+        equal(timezone.version, '0.6.6', 'Timezone version');
+        equal(typeof durationFormat, 'function', 'Duration format installed on shared Moment');
+        equal(typeof setup, 'function', 'Duration format setup compatibility');
+        equal(moment.tz('2025-01-15 12:00', 'Europe/Berlin').utcOffset(), 60, 'Winter offset');
+        equal(moment.tz('2025-07-15 12:00', 'Europe/Berlin').utcOffset(), 120, 'Summer offset');
+        equal(moment.tz('2025-01-15 12:00', 'Asia/Kathmandu').utcOffset(), 345, 'Fractional offset');
+        equal(moment.duration(3723, 'seconds').format('h:mm:ss'), '1:02:03', 'Duration formatting');
+        equal(runtime.Formatter.formatRaceDuration(3723), '1:02:03', 'Runalyze race duration');
+        equal(typeof timeago, 'function', 'Timeago installed on shared jQuery');
+        equal($.timeago.inWords(5 * 60000), '5 minutes ago', 'Relative time formatting');
+        const previousRefresh = $.timeago.settings.refreshMillis;
+        $.timeago.settings.refreshMillis = 0;
+        const time = $('<time class="timeago">Original time</time>').attr(
+            'datetime', new Date(Date.now() - 5 * 60000).toISOString()
+        ).appendTo(document.body);
+        time.timeago();
+        equal(time.text(), '5 minutes ago', 'Timeago rendered timestamp');
+        time.timeago('update', new Date(Date.now() - 10 * 60000));
+        equal(time.text(), '10 minutes ago', 'Timeago updated timestamp');
+        time.timeago('dispose').remove();
+        $.timeago.settings.refreshMillis = previousRefresh;
+
         let initCount = 0;
         let loadCount = 0;
         runtime.addInitHook('fixture-init', () => initCount++);
@@ -1642,6 +1670,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.jQuery, $, 'jQuery identity after AJAX');
         equal(runtime.Options, options, 'Options identity after AJAX');
         equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
+        equal(window.moment, moment, 'Moment identity after AJAX');
+        equal(moment.tz, timezone, 'Timezone identity after AJAX');
+        equal(moment.duration.fn.format, durationFormat, 'Duration format identity after AJAX');
+        equal(window.momentDurationFormatSetup, setup, 'Duration setup identity after AJAX');
+        equal($.fn.timeago, timeago, 'Timeago identity after AJAX');
         equal(typeof window.qq, 'undefined', 'Classic uploader not loaded');
         equal(typeof window.L, 'undefined', 'Classic Leaflet not loaded');
         await finish({passed: true});

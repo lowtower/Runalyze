@@ -10,6 +10,20 @@ export default defineConfig({
         installer: './assets/css/runalyze-installer.less',
         application: './lib/less/runalyze-style.less',
     },
+    resolve: {
+        // The retained UMD extensions require the same Moment instance as the application.
+        // Resolve exact package names to the existing distributions until their separate upgrade.
+        alias: [
+            { find: /^moment$/, replacement: resolve('public/vendor/moment/moment.js') },
+            { find: /^moment-timezone$/, replacement: resolve('public/vendor/moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js') },
+            { find: /^moment-duration-format$/, replacement: resolve('public/vendor/moment-duration-format/lib/moment-duration-format.js') },
+            { find: /^timeago$/, replacement: resolve('public/vendor/jquery-timeago/jquery.timeago.js') },
+        ],
+    },
+    optimizeDeps: {
+        // These CommonJS/UMD distributions are outside node_modules and need dev pre-bundling.
+        include: ['moment', 'moment-timezone', 'moment-duration-format', 'timeago'],
+    },
     experimental: {
         // CSS assets must also resolve when the application is served below the web root.
         renderBuiltUrl(_filename, { hostType }) {
@@ -54,6 +68,23 @@ export default defineConfig({
 
                     return { name, version, path, text };
                 });
+                const inventory = JSON.parse(readFileSync('docs/security/browser-library-inventory.json', 'utf8'));
+                for (const [name, path] of [
+                    ['moment', 'LICENSE'],
+                    ['moment-timezone', 'LICENSE'],
+                    ['moment-duration-format', 'LICENSE'],
+                    ['timeago', 'LICENSE.txt'],
+                ]) {
+                    const component = inventory.components.find(entry => entry.name === name);
+                    if (!component?.version) {
+                        throw new Error('Missing vendor version evidence: ' + name);
+                    }
+                    const text = readFileSync(component.path + '/' + path, 'utf8');
+                    if (!text.trim()) {
+                        throw new Error('Empty vendor notice: ' + component.path + '/' + path);
+                    }
+                    notices.push({ name, version: component.version, path, text });
+                }
                 this.emitFile({
                     type: 'asset',
                     fileName: 'third-party-notices.json',
