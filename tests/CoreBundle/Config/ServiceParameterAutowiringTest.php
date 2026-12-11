@@ -33,6 +33,7 @@ final class ServiceParameterAutowiringTest extends TestCase
             ->setPublic(true);
         $container->compile(true);
 
+        // @phpstan-ignore symfonyContainer.privateService (This isolated container explicitly registers the service as public.)
         $locales = $container->get(SupportedLocales::class);
         $this->assertInstanceOf(SupportedLocales::class, $locales);
         $this->assertSame(['en', 'de'], $locales->getCodes());
@@ -51,6 +52,7 @@ final class ServiceParameterAutowiringTest extends TestCase
             ->setPublic(true);
         $container->compile(true);
 
+        // @phpstan-ignore symfonyContainer.privateService (This isolated container explicitly registers the service as public.)
         $generator = $container->get(UnsubscribeHashGenerator::class);
         $this->assertInstanceOf(UnsubscribeHashGenerator::class, $generator);
         $this->assertSame(hash_hmac('sha256', 'alice', 'test-secret'), $generator->generate('alice'));
@@ -67,6 +69,7 @@ final class ServiceParameterAutowiringTest extends TestCase
             ->setArgument('$SilentExceptions', true);
         $container->compile(true);
 
+        // @phpstan-ignore symfonyContainer.privateService (This isolated container explicitly registers the service as public.)
         $lookup = $container->get(TimezoneLookup::class);
         $this->assertInstanceOf(TimezoneLookup::class, $lookup);
         $this->assertFalse($lookup->isPossible());
