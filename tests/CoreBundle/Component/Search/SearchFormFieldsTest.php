@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Search;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -15,6 +16,59 @@ use Runalyze\Translation\TranslatorRegistry;
 #[Group('default')]
 final class SearchFormFieldsTest extends TestCase
 {
+    /**
+     * @param array<string, string> $expectedUnits
+     */
+    #[DataProvider('unitSystems')]
+    public function testFieldsUseAccountSpecificUnits(string $system, string $temperature, string $energy, array $expectedUnits): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => $system,
+            'general.TEMPERATURE_UNIT' => $temperature,
+            'general.ENERGY_UNIT' => $energy,
+            'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
+        ]);
+
+        $fields = new SearchFormFields($configuration, [
+            'sport' => [],
+            'type' => [],
+            'equipment' => [],
+            'tag' => [],
+        ], [], $translator)->fields();
+
+        $units = array_column($fields, 'unit', 'name');
+        foreach ($expectedUnits as $name => $unit) {
+            $this->assertSame($unit, $units[$name]);
+        }
+
+        $this->assertArrayHasKey('vo2max', $fields[2]['byOptions']);
+        $this->assertArrayNotHasKey('vo2max_with_elevation', $fields[2]['byOptions']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, array<string, string>}>
+     */
+    public static function unitSystems(): iterable
+    {
+        yield 'metric' => ['metric', '°C', 'kcal', [
+            'distance' => 'km',
+            'elevation' => 'm',
+            'stride_length' => 'm',
+            'temperature' => '°C',
+            'kcal' => 'kcal',
+            'wind_speed' => 'km/h',
+        ]];
+        yield 'imperial' => ['imperial', '°F', 'kJ', [
+            'distance' => 'mi',
+            'elevation' => 'ft',
+            'stride_length' => 'ft',
+            'temperature' => '°F',
+            'kcal' => 'kJ',
+            'wind_speed' => 'mph',
+        ]];
+    }
+
     public function testFieldsPreserveSelectionsAndLabelsWithoutRegistry(): void
     {
         $translator = new FakeTranslator();

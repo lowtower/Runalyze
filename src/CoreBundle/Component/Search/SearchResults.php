@@ -2,23 +2,20 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Result;
 use Icon;
+use LogicException;
 use PDO;
-use PDOforRunalyze;
-use PDOStatement;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\Elevation;
-use Runalyze\Activity\Energy;
-use Runalyze\Activity\StrideLength;
-use Runalyze\Activity\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Data\Weather\WindSpeed;
 use Runalyze\Dataset\Configuration as DatasetConfiguration;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Query as DatasetQuery;
+use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity\Entity;
 use Runalyze\Util\LocalTime;
 use Runalyze\View\Dataset\Table;
@@ -28,10 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Runs the activity search and prepares the results table data for
  * templates/my/search_results.html.twig, replacing the legacy
- * SearchResults class. Query construction (conditions, order, limit) is
- * kept as it was, rendering of the dataset cells is still delegated to the
- * legacy dataset view. Must only be used after the legacy environment has
- * been bootstrapped (i.e. after constructing a Frontend instance).
+ * SearchResults class. Search statements use DBAL; dataset projection and
+ * rendering still use the legacy dataset view.
  */
 class SearchResults
 {
@@ -170,7 +165,7 @@ class SearchResults
      * @param array<string, mixed> $filters
      */
     public function __construct(
-        private readonly PDOforRunalyze $db,
+        private readonly Connection $db,
         private readonly RunalyzeConfigurationList $configuration,
         private readonly int $accountId,
         private readonly array $filters,
@@ -178,7 +173,7 @@ class SearchResults
         private int $page = 0,
         private readonly bool $withResults = true
     ) {
-        $this->resultsPerPage = (isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage'])) ? $this->filters['resultsPerPage'] : 20;
+        $this->resultsPerPage = isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage']) ? max(1, (int) $this->filters['resultsPerPage']) : 20;
 
         if ($this->withResults) {
             $this->initDataset();
@@ -186,10 +181,18 @@ class SearchResults
         }
     }
 
+    /**
+     * @throws LogicException if the remaining legacy dataset view cannot use the native connection
+     */
     private function initDataset(): void
     {
-        $this->datasetConfig = new DatasetConfiguration($this->db, $this->accountId, translator: $this->translator);
-        $this->datasetQuery = new DatasetQuery($this->datasetConfig, $this->db, $this->accountId, $this->translator);
+        $pdo = $this->db->getNativeConnection();
+        if (! $pdo instanceof PDO) {
+            throw new LogicException('The legacy dataset view requires a PDO connection.');
+        }
+
+        $this->datasetConfig = new DatasetConfiguration($pdo, $this->accountId, translator: $this->translator);
+        $this->datasetQuery = new DatasetQuery($this->datasetConfig, $pdo, $this->accountId, $this->translator);
 
         $this->datasetConfig->activateAllKeys();
     }
@@ -201,10 +204,10 @@ class SearchResults
         ];
         $where = $this->getWhere($parameters);
 
-        $this->totalNumberOfTrainings = $this->executeSearch(
-            'SELECT COUNT(*) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1',
+        $this->totalNumberOfTrainings = (int) $this->executeSearch(
+            'SELECT COUNT(DISTINCT `t`.`id`) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1',
             $parameters
-        )->fetchColumn();
+        )->fetchOne();
 
         if (($this->page - 1) * $this->resultsPerPage > $this->totalNumberOfTrainings) {
             $this->page--;
@@ -227,23 +230,23 @@ class SearchResults
             . $this->datasetQuery->queryToGroupByActivity()
             . $this->getOrder() . $this->getLimit(),
             $parameters
-        )->fetchAll();
+        )->fetchAllAssociative();
     }
 
     /**
-     * @param array<string, int> $parameters
+     * @param array<string, int|float|string> $parameters
      */
-    private function executeSearch(string $sql, array $parameters): PDOStatement
+    private function executeSearch(string $sql, array $parameters): Result
     {
-        $statement = $this->db->prepare($sql);
-
+        $types = [];
         foreach ($parameters as $name => $value) {
-            $statement->bindValue($name, $value, PDO::PARAM_INT);
+            $types[$name] = is_int($value) ? ParameterType::INTEGER : ParameterType::STRING;
+            if (is_float($value)) {
+                $parameters[$name] = (string) $value;
+            }
         }
 
-        $statement->execute();
-
-        return $statement;
+        return $this->db->executeQuery($sql, $parameters, $types);
     }
 
     private function columnFromRaceResultIfRequired(): string
@@ -265,7 +268,7 @@ class SearchResults
     }
 
     /**
-     * @param array<string, int> $parameters
+     * @param array<string, int|float|string> $parameters
      */
     private function getWhere(array &$parameters): string
     {
@@ -276,21 +279,24 @@ class SearchResults
         foreach ($this->allowedKeys as $key) {
             if (isset($this->filters[$key])) {
                 if (is_array($this->filters[$key])) {
-                    $this->addConditionForArray($key, $conditions);
-                } elseif ((string) $this->filters[$key] !== '') {
-                    $this->addConditionFor($key, $conditions);
+                    $this->addConditionForArray($key, $conditions, $parameters);
+                } elseif (is_scalar($this->filters[$key]) && (string) $this->filters[$key] !== '') {
+                    $this->addConditionFor($key, $conditions, $parameters);
                 }
             }
         }
 
         $this->addConditionsForOrder($conditions);
 
-        return $this->getEquipmentCondition() . $this->getTagCondition() . ' WHERE ' . implode(' AND ', array_unique($conditions));
+        $this->addAssociationCondition('equipmentid', 'activity_equipment', $conditions, $parameters);
+        $this->addAssociationCondition('tagid', 'activity_tag', $conditions, $parameters);
+
+        return ' WHERE ' . implode(' AND ', array_unique($conditions));
     }
 
     /**
      * @param string[] $conditions
-     * @param array<string, int> $parameters
+     * @param array<string, int|float|string> $parameters
      */
     private function addSpecialConditions(array &$conditions, array &$parameters): void
     {
@@ -303,11 +309,11 @@ class SearchResults
         }
 
         if (isset($this->filters['pace']) && $this->filters['pace'] != '') {
-            $this->addPaceCondition($conditions);
+            $this->addPaceCondition($conditions, $parameters);
         }
 
         if (isset($this->filters['gradient']) && $this->filters['gradient'] != '') {
-            $this->addGradientCondition($conditions);
+            $this->addGradientCondition($conditions, $parameters);
         }
 
         if (isset($this->filters['is_race']) && $this->filters['is_race'] != '') {
@@ -317,26 +323,40 @@ class SearchResults
 
     /**
      * @param string[] $conditions
+     * @param array<string, int|float|string> $parameters
      */
-    private function addPaceCondition(array &$conditions): void
+    private function addPaceCondition(array &$conditions, array &$parameters): void
     {
-        $value = (int) round(new Duration($this->filters['pace'])->seconds());
+        if (! is_scalar($this->filters['pace'])) {
+            $conditions[] = '1 = 0';
+
+            return;
+        }
+
+        $parameters['pace'] = (int) round(new Duration((string) $this->filters['pace'])->seconds());
         $sign = $this->signForKey('pace');
 
         $conditions[] = '`t`.`distance` > 0';
-        $conditions[] = ($sign === '=' ? 'ROUND(`t`.`s`/`t`.`distance`)' : '`t`.`s`/`t`.`distance`') . ' ' . $sign . ' ' . $this->db->escape($value);
+        $conditions[] = ($sign === '=' ? 'ROUND(`t`.`s`/`t`.`distance`)' : '`t`.`s`/`t`.`distance`') . ' ' . $sign . ' :pace';
     }
 
     /**
      * @param string[] $conditions
+     * @param array<string, int|float|string> $parameters
      */
-    private function addGradientCondition(array &$conditions): void
+    private function addGradientCondition(array &$conditions, array &$parameters): void
     {
-        $value = 10 * (float) str_replace(',', '.', $this->filters['gradient']);
+        if (! is_scalar($this->filters['gradient'])) {
+            $conditions[] = '1 = 0';
+
+            return;
+        }
+
+        $parameters['gradient'] = 10 * (float) str_replace(',', '.', (string) $this->filters['gradient']);
 
         $conditions[] = '`t`.`distance` > 0';
         $conditions[] = '`t`.`elevation` > 0';
-        $conditions[] = '`t`.`elevation`/`t`.`distance` ' . $this->signForKey('gradient') . ' ' . $this->db->escape($value);
+        $conditions[] = '`t`.`elevation`/`t`.`distance` ' . $this->signForKey('gradient') . ' :gradient';
     }
 
     /**
@@ -352,88 +372,73 @@ class SearchResults
     }
 
     /**
-     * Add condition for array from select box
-     *
      * @param string[] $conditions
+     * @param array<string, int|float|string> $parameters
      */
-    private function addConditionForArray(string $key, array &$conditions): void
+    private function addConditionForArray(string $key, array &$conditions, array &$parameters): void
     {
-        $array = array_map(
-            fn ($value): int => (int) $value,
-            $this->filters[$key]
-        );
-
-        $conditions[] = '`t`.`' . $key . '` IN(' . implode(',', $array) . ')';
+        $placeholders = $this->bindIntegerList($this->filters[$key], 'filter_' . $key, $parameters);
+        $conditions[] = $placeholders === '' ? '1 = 0' : '`t`.`' . $key . '` IN (' . $placeholders . ')';
     }
 
     /**
-     * Add condition for single value
-     *
      * @param string[] $conditions
+     * @param array<string, int|float|string> $parameters
      */
-    private function addConditionFor(string $key, array &$conditions): void
+    private function addConditionFor(string $key, array &$conditions, array &$parameters): void
     {
-        $sign = (isset($this->filters['opt'][$key])) ? $this->signFor($this->filters['opt'][$key]) : '=';
-
-        $value = $this->filters[$key];
-        if ($key === 's') {
-            $value = new Duration($value)->seconds();
-        }
+        $sign = $this->signForKey($key);
+        $value = (string) $this->filters[$key];
+        $name = 'filter_' . $key;
 
         if ($sign === ' LIKE ') {
-            $conditions[] = '`t`.`' . $key . '` ' . $sign . ' "%' . $this->db->escape($value, false) . '%"';
+            $parameters[$name] = '%' . $value . '%';
+        } elseif (in_array($key, ['route', 'title', 'partner', 'notes'], true)) {
+            $parameters[$name] = $value;
         } else {
-            $value = $this->transformValueForDatabase($key, $value);
+            if ($key === 's') {
+                $value = new Duration($value)->seconds();
+            } else {
+                $value = str_replace(',', '.', $value);
+                if (! is_numeric($value)) {
+                    $conditions[] = '1 = 0';
 
-            $conditions[] = '`t`.`' . $key . '` ' . $sign . ' ' . $this->db->escape($value);
-
-            if ($sign === '<' || $sign === '<=') {
-                if (in_array($key, $this->keysThatShouldIgnoreZero)) {
-                    $conditions[] = '`t`.`' . $key . '` != 0';
-                } elseif (in_array($key, $this->keysThatShouldIgnoreNull)) {
-                    $conditions[] = '`t`.`' . $key . '` IS NOT NULL';
+                    return;
                 }
+            }
+
+            $parameters[$name] = $this->transformValueForDatabase($key, $value + 0);
+        }
+
+        $conditions[] = '`t`.`' . $key . '` ' . $sign . ' :' . $name;
+
+        if ($sign === '<' || $sign === '<=') {
+            if (in_array($key, $this->keysThatShouldIgnoreZero, true)) {
+                $conditions[] = '`t`.`' . $key . '` != 0';
+            } elseif (in_array($key, $this->keysThatShouldIgnoreNull, true)) {
+                $conditions[] = '`t`.`' . $key . '` IS NOT NULL';
             }
         }
     }
 
-    private function transformValueForDatabase(string $key, mixed $value): float|int
+    private function transformValueForDatabase(string $key, float|int $value): float|int
     {
-        if (in_array($key, ['distance', 'vertical_oscillation', 'vertical_ratio', 'stride_length', 'groundcontact_balance', 'fit_training_effect', 'fit_anaerobic_training_effect', 'kcal'], true)) {
-            $value = (float) str_replace(',', '.', $value);
-        }
+        $units = $this->configuration->getUnitSystem();
 
-        if ($key === 'elevation') {
-            $value = new Elevation(translator: $this->translator)->setInPreferredUnit($value)
-                ->meter();
-        } elseif ($key === 'distance') {
-            $value = new Distance(translator: $this->translator)->setInPreferredUnit($value)
-                ->kilometer();
-        } elseif ($key === 'percentage_hilly') {
-            $value *= 0.01;
-        } elseif ($key === 'vertical_oscillation' || $key === 'vertical_ratio') {
-            $value *= 10;
-        } elseif ($key === 'groundcontact_balance') {
-            $value *= 100;
-        } elseif ($key === 'stride_length') {
-            $value = new StrideLength(translator: $this->translator)->setInPreferredUnit($value)
-                ->cm();
-        } elseif ($key === 'temperature') {
-            $value = new Temperature(translator: $this->translator)->setInPreferredUnit($value)
-                ->celsius();
-        } elseif ($key === 'wind_speed') {
-            $value = new WindSpeed(translator: $this->translator)->setInPreferredUnit($value)
-                ->value();
-        } elseif (($key === 'vo2max' || $key === 'vo2max_with_elevation')) {
-            $value /= $this->configuration->getVO2maxCorrectionFactor();
-        } elseif ($key === 'kcal') {
-            $value = new Energy(translator: $this->translator)->setInPreferredUnit($value)
-                ->kcal();
-        } elseif ($key === 'fit_recovery_time') {
-            $value *= 60;
-        }
-
-        return $value;
+        return match ($key) {
+            'distance' => (float) $units->getDistanceUnit()->toBaseUnit($value),
+            'elevation' => (int) round(1000 * (float) $units->getElevationUnit()->toBaseUnit($value)),
+            'stride_length' => (int) round(100000 * (float) $units->getStrideLengthUnit()->toBaseUnit($value)),
+            'temperature' => round((float) $units->getTemperatureUnit()->toBaseUnit($value), 2),
+            'wind_speed' => $value == 0 ? 0.0 : new KilometerPerHour()->fromBaseUnit($units->getWindSpeedUnit()->toBaseUnit($value)),
+            'kcal' => (int) round((float) $units->getEnergyUnit()->toBaseUnit($value)),
+            'percentage_hilly' => $value * 0.01,
+            'vertical_oscillation', 'vertical_ratio' => $value * 10,
+            'groundcontact_balance' => $value * 100,
+            'vo2max', 'vo2max_with_elevation' => $value / $this->configuration->getVO2maxCorrectionFactor(),
+            'fit_recovery_time' => $value * 60,
+            default => $value,
+        };
     }
 
     private function signForKey(string $key): string
@@ -447,10 +452,8 @@ class SearchResults
 
     /**
      * Equality sign
-     *
-     * @param mixed $postSign
      */
-    private function signFor($postSign): string
+    private function signFor(mixed $postSign): string
     {
         return match ($postSign) {
             'is' => '=',
@@ -466,7 +469,7 @@ class SearchResults
 
     /**
      * @param string[] $conditions
-     * @param array<string, int> $parameters
+     * @param array<string, int|float|string> $parameters
      */
     private function addTimeRangeCondition(array &$conditions, array &$parameters): void
     {
@@ -514,7 +517,7 @@ class SearchResults
 
     /**
      * @param string[] $conditions
-     * @param array<string, int> $parameters
+     * @param array<string, int|float|string> $parameters
      */
     private function addSportCondition(array &$conditions, array &$parameters): void
     {
@@ -527,56 +530,45 @@ class SearchResults
             return;
         }
 
-        if ($sportIds === []) {
-            $conditions[] = '1 = 0';
+        $placeholders = $this->bindIntegerList($sportIds, 'sportId', $parameters);
+        $conditions[] = $placeholders === '' ? '1 = 0' : '`t`.`sportid` IN (' . $placeholders . ')';
+    }
 
+    /**
+     * @param array<mixed> $values
+     * @param array<string, int|float|string> $parameters
+     */
+    private function bindIntegerList(array $values, string $prefix, array &$parameters): string
+    {
+        $placeholders = [];
+        foreach (array_values($values) as $index => $value) {
+            if (! is_scalar($value)) {
+                continue;
+            }
+
+            $name = $prefix . $index;
+            $placeholders[] = ':' . $name;
+            $parameters[$name] = (int) $value;
+        }
+
+        return implode(', ', $placeholders);
+    }
+
+    /**
+     * @param string[] $conditions
+     * @param array<string, int|float|string> $parameters
+     */
+    private function addAssociationCondition(string $key, string $table, array &$conditions, array &$parameters): void
+    {
+        if (! isset($this->filters[$key])) {
             return;
         }
 
-        $placeholders = [];
-        foreach (array_values($sportIds) as $index => $sportId) {
-            $name = 'sportId' . $index;
-            $placeholders[] = ':' . $name;
-            $parameters[$name] = (int) $sportId;
-        }
-
-        $conditions[] = '`t`.`sportid` IN (' . implode(', ', $placeholders) . ')';
-    }
-
-    private function getEquipmentCondition(): string
-    {
-        if (! isset($this->filters['equipmentid'])) {
-            return '';
-        }
-
-        if (is_array($this->filters['equipmentid'])) {
-            $array = array_map(
-                fn ($value): int => (int) $value,
-                $this->filters['equipmentid']
-            );
-
-            return 'INNER JOIN (SELECT `ae`.`activityid` FROM `' . PREFIX . 'activity_equipment` AS `ae` WHERE `ae`.`equipmentid` IN(' . implode(',', $array) . ')) AS `suba` ON `suba`.`activityid` = `t`.`id`';
-        }
-
-        return 'INNER JOIN `' . PREFIX . 'activity_equipment` AS `ae` ON `ae`.`activityid` = `t`.`id` AND `ae`.`equipmentid`="' . (int) $this->filters['equipmentid'] . '"';
-    }
-
-    private function getTagCondition(): string
-    {
-        if (! isset($this->filters['tagid'])) {
-            return '';
-        }
-
-        if (is_array($this->filters['tagid'])) {
-            $array = array_map(
-                fn ($value): int => (int) $value,
-                $this->filters['tagid']
-            );
-
-            return 'INNER JOIN (SELECT `at`.`activityid` FROM `' . PREFIX . 'activity_tag` AS `at` WHERE `at`.`tagid` IN(' . implode(',', $array) . ')) AS `subb` ON `subb`.`activityid` = `t`.`id`';
-        }
-
-        return 'INNER JOIN `' . PREFIX . 'activity_tag` AS `at` ON `at`.`activityid` = `t`.`id` AND `at`.`tagid`="' . (int) $this->filters['tagid'] . '"';
+        $values = is_array($this->filters[$key]) ? $this->filters[$key] : [$this->filters[$key]];
+        $placeholders = $this->bindIntegerList($values, $key, $parameters);
+        $conditions[] = $placeholders === ''
+            ? '1 = 0'
+            : 'EXISTS (SELECT 1 FROM `' . PREFIX . $table . '` AS `association` WHERE `association`.`activityid` = `t`.`id` AND `association`.`' . $key . '` IN (' . $placeholders . '))';
     }
 
     private function getOrder(): string
