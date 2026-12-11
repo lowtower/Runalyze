@@ -17,7 +17,7 @@ final class TwigConfigurationSmokeTest extends KernelTestCase
     {
         self::bootKernel();
 
-        $twig = self::getContainer()->get('twig');
+        $twig = self::getContainer()->get(Environment::class);
         $this->assertInstanceOf(Environment::class, $twig);
 
         $locales = self::getContainer()->getParameter('locales');
@@ -29,7 +29,7 @@ final class TwigConfigurationSmokeTest extends KernelTestCase
     {
         self::bootKernel();
 
-        $twig = self::getContainer()->get('twig');
+        $twig = self::getContainer()->get(Environment::class);
         $this->assertInstanceOf(Environment::class, $twig);
 
         foreach (['automaticReloadCommand', 'configVar', 'config', 'unitSystem', 'value', 'distance', 'elevation', 'strideLength', 'energy', 'heartRate', 'heartRatePercentMaximum', 'heartRateComparison', 'pace', 'paceComparison', 'temperature', 'weight', 'vo2max', 'vo2maxFor', 'chart_unit'] as $name) {
