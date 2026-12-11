@@ -7,9 +7,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 use DateTime;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Events;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\EntityListener\EquipmentUpdateSubscriber;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 
@@ -31,6 +33,16 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
         $this->TrainingRepository = $this->getEntityManager()
             ->getRepository(Training::class);
         $this->Account = $this->getDefaultAccount();
+    }
+
+    public function testEquipmentUpdateListenerIsRegisteredOnce(): void
+    {
+        $listeners = $this->getEntityManager()->getEventManager()->getListeners(Events::onFlush);
+
+        $this->assertCount(1, array_filter(
+            $listeners,
+            static fn (object $listener): bool => $listener instanceof EquipmentUpdateSubscriber
+        ));
     }
 
     public function testEmptyDatabase(): void

@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\EntityListener;
 
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\PersistentCollection;
@@ -9,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 
+#[AsDoctrineListener(event: 'onFlush', connection: 'default')]
 class EquipmentUpdateSubscriber
 {
     protected EquipmentRepository $EquipmentRepository;
