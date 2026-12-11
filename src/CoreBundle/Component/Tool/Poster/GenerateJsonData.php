@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Model;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 
 class GenerateJsonData
@@ -17,6 +18,7 @@ class GenerateJsonData
     public function __construct(
         protected TrainingRepository $TrainingRepository,
         protected RaceresultRepository $RaceresultRepository,
+        #[Autowire(param: 'kernel.project_dir')]
         protected string $projectDir
     ) {}
 
