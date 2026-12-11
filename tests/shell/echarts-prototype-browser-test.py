@@ -358,10 +358,23 @@ def main():
         directory = Path(temp)
         bundle = directory / "prototype.js"
         subprocess.run(
-            [str(ROOT / "node_modules/.bin/esbuild"),
-             str(ROOT / "tests/shell/echarts-prototype.mjs"),
-             "--bundle", "--format=esm", "--platform=browser", "--minify",
-             "--outfile=" + str(bundle)],
+            ["node", "--input-type=module", "-e", """
+                import { build } from 'vite';
+                await build({
+                    configFile: false,
+                    publicDir: false,
+                    build: {
+                        outDir: process.argv[1],
+                        emptyOutDir: true,
+                        minify: true,
+                        lib: {
+                            entry: 'tests/shell/echarts-prototype.mjs',
+                            formats: ['es'],
+                            fileName: () => 'prototype.js',
+                        },
+                    },
+                });
+            """, str(directory)],
             cwd=ROOT, check=True,
         )
         page = directory / "prototype.html"
