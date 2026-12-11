@@ -25,7 +25,7 @@ final class ServiceParameterAutowiringTest extends TestCase
         $container->register(SupportedLocales::class)
             ->setAutowired(true)
             ->setPublic(true);
-        $container->compile();
+        $container->compile(true);
 
         $locales = $container->get(SupportedLocales::class);
         $this->assertInstanceOf(SupportedLocales::class, $locales);
@@ -40,7 +40,7 @@ final class ServiceParameterAutowiringTest extends TestCase
         $container->register(UnsubscribeHashGenerator::class)
             ->setAutowired(true)
             ->setPublic(true);
-        $container->compile();
+        $container->compile(true);
 
         $generator = $container->get(UnsubscribeHashGenerator::class);
         $this->assertInstanceOf(UnsubscribeHashGenerator::class, $generator);
@@ -56,7 +56,7 @@ final class ServiceParameterAutowiringTest extends TestCase
             ->setAutowired(true)
             ->setPublic(true)
             ->setArgument('$SilentExceptions', true);
-        $container->compile();
+        $container->compile(true);
 
         $lookup = $container->get(TimezoneLookup::class);
         $this->assertInstanceOf(TimezoneLookup::class, $lookup);
