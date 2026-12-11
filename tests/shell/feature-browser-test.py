@@ -4,6 +4,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from email import policy
+from email.parser import BytesParser
+
+from stylesheet_browser_fixture import run_browser_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -577,6 +581,7 @@ try {
     const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-import-url="/fixture/import" data-upload-error="Upload failed"><div id="file-upload">Upload</div><p data-upload-unsupported hidden>Unsupported</p></div>';
     const originalUploader = window.qq.FineUploaderBasic;
     const originalSupport = window.qq.supportedFeatures.ajaxUploading;
+    equal(originalSupport, true);
     const uploaders = [];
     window.qq.FineUploaderBasic = function (options) { uploaders.push(options); };
     window.qq.supportedFeatures.ajaxUploading = true;
@@ -708,6 +713,7 @@ try {
     window.qq.supportedFeatures.ajaxUploading = originalSupport;
     $('#ajax').html(uploadMarkup);
     initialize();
+    equal($('#upload-container [data-upload-unsupported]').prop('hidden'), true);
     equal($('#file-upload input[type=file]').length, 1);
     initialize();
     equal($('#file-upload input[type=file]').length, 1);
@@ -880,9 +886,133 @@ document.getElementById('legacy-bundle')?.addEventListener('load', () => {
             raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
+
+UPLOAD_HTTP_CHECKS = r"""
+const report = result => fetch('/result', {method: 'POST', body: JSON.stringify(result)});
+const assert = (condition, message) => {
+    if (!condition) throw new Error(message);
+};
+const waitFor = async (condition, message) => {
+    const deadline = performance.now() + 10000;
+    while (performance.now() < deadline) {
+        if (condition()) return;
+        await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    throw new Error(message);
+};
+document.addEventListener('DOMContentLoaded', () => {
+    jQuery(async () => {
+        try {
+            const $ = window.jQuery;
+            $.fx.off = true;
+            assert(Runalyze.isReady(), 'Bootstrap not ready');
+            assert(typeof window.Pace?.start === 'function', 'Pace not loaded');
+            assert(window.qq.isXhrUploadSupported(), 'Live XHR upload detection failed');
+            assert(window.qq.supportedFeatures.ajaxUploading === true,
+                'Cached FineUploader support: ' + JSON.stringify(window.qq.supportedFeatures));
+            Runalyze.Overlay.load('fixture/upload-form', {size: 'small'});
+            await waitFor(() => document.querySelector('#file-upload input[type=file]'),
+                'Real upload input missing after AJAX');
+            const warning = document.querySelector('[data-upload-unsupported]');
+            assert(warning.hidden && getComputedStyle(warning).display === 'none',
+                'Unsupported browser warning visible');
+            Runalyze.reinit();
+            assert(document.querySelectorAll('#file-upload input[type=file]').length === 1,
+                'Duplicate upload input');
+            const input = document.querySelector('#file-upload input[type=file]');
+            assert(input.multiple && !input.disabled, 'File input not enabled for activity upload');
+            const transfer = new DataTransfer();
+            transfer.items.add(new File(['runalyze upload fixture'], 'activity.fit',
+                {type: 'application/octet-stream'}));
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('change', {bubbles: true}));
+            await waitFor(() => document.querySelector('#fixture-imported'),
+                'Upload did not complete and navigate to import');
+            const importUrl = new URL('fixture/import?file=activity.fit', document.baseURI).href;
+            assert(performance.getEntriesByType('resource').filter(entry => entry.name === importUrl).length === 1,
+                'Expected one import request with the uploaded filename');
+            await report({passed: true});
+        } catch (error) {
+            await report({error: error.stack || String(error)});
+        }
+    });
+});
+"""
+
+
+def run_http_upload(browser, entry, prefix):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"][entry]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{prefix}/{path.lstrip("/")}"></script>'
+        for path in scripts
+    )
+    classic = f'<script defer src="{prefix}/assets/js/scripts.min.js"></script>' if entry == "app" else ""
+    uploaded = []
+
+    def upload(headers, body):
+        message = BytesParser(policy=policy.default).parsebytes(
+            b"Content-Type: " + headers["Content-Type"].encode("ascii") + b"\r\nMIME-Version: 1.0\r\n\r\n" + body
+        )
+        for part in message.iter_parts():
+            if part.get_param("name", header="content-disposition") == "qqfile":
+                uploaded.append((part.get_filename(), part.get_payload(decode=True)))
+        return 200, "application/json", b'{"success":true}'
+
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        mount = directory / prefix.lstrip("/")
+        mount.mkdir(exist_ok=True)
+        for name in ("build", "assets", "vendor"):
+            (mount / name).symlink_to(ROOT / "public" / name, target_is_directory=True)
+        fixture = mount / "fixture"
+        fixture.mkdir()
+        (fixture / "upload-form").write_text(
+            '<div id="upload-container" data-runalyze-activity-upload '
+            'data-upload-endpoint="fixture/upload" data-import-url="fixture/import" '
+            'data-upload-error="Upload failed">'
+            '<div id="file-upload" class="c button">Upload</div>'
+            '<p class="error" data-upload-unsupported hidden>Unsupported</p></div>',
+            encoding="utf-8",
+        )
+        (fixture / "import").write_text('<p id="fixture-imported">Imported</p>', encoding="utf-8")
+        stylesheet = manifest["entryPoints"]["application"]["css"][0].lstrip("/")
+        (mount / "upload.html").write_text(
+            '<!doctype html><meta charset="utf-8">'
+            + f'<base href="{prefix}/">'
+            + f'<link rel="stylesheet" href="{prefix}/{stylesheet}">'
+            + '<script data-pace-options=\'{"ajax":{"ignoreURLs":["_internal/notifications","_wdt/"]},"document":true}\' '
+            + f'src="{prefix}/vendor/pace/pace.min.js"></script>'
+            + classic + tags
+            + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="false"></div>'
+            + '<div id="container"></div>'
+            + '<script>' + UPLOAD_HTTP_CHECKS + '</script>',
+            encoding="utf-8",
+        )
+        (directory / "index.html").write_text(
+            f'<!doctype html><meta http-equiv="refresh" content="0;url={prefix}/upload.html">',
+            encoding="utf-8",
+        )
+        _, responses = run_browser_fixture(
+            browser, directory, f"Real activity upload ({entry}, {prefix or '/'})",
+            post_handlers={prefix + "/fixture/upload": upload},
+        )
+        assert uploaded == [("activity.fit", b"runalyze upload fixture")], uploaded
+        assert (prefix + "/fixture/upload-form", 200) in responses, responses
+        assert (prefix + "/fixture/import", 200) in responses, responses
+        assert (prefix + "/vendor/pace/pace.min.js", 200) in responses, responses
+        if entry == "runtime-full":
+            assert not any("scripts.min.js" in path for path, _ in responses), responses
+    print(f"Real multipart activity upload passed ({entry}, {prefix or '/'}).")
+
+
 if __name__ == "__main__":
     for mode in ("legacy", "standalone"):
         run_widgets(sys.argv[1], mode)
     for mode in ("legacy", "vite", "standalone"):
         run(sys.argv[1], mode)
     print("Feature passed in Chromium in all three modes; vendor widgets passed in classic and standalone Vite.")
+    for entry in ("app", "runtime-full"):
+        for prefix in ("", "/runalyze"):
+            run_http_upload(sys.argv[1], entry, prefix)
