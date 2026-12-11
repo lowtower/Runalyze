@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
 use DB;
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
@@ -223,7 +223,7 @@ class ToolsController extends AbstractController
             $unitSystem = $this->configurationManager
                 ->getList($account)
                 ->getUnitSystem();
-            /** @var EntityManager $entityManager */
+            /** @var EntityManagerInterface $entityManager */
             $entityManager = $this->doctrine
                 ->getManager();
             $query = new AnovaDataQuery($data, $this->translator);

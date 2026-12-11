@@ -6,7 +6,7 @@ namespace Runalyze\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\FlatOrHillyAnalyzer;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -19,7 +19,7 @@ class Version20170615090403 extends AbstractMigration
     public function __construct(
         Connection $connection,
         LoggerInterface $logger,
-        private readonly EntityManager $EntityManager,
+        private readonly EntityManagerInterface $EntityManager,
         private readonly ClimbScoreCalculator $climbScoreCalculator
     ) {
         parent::__construct($connection, $logger);
@@ -32,7 +32,6 @@ class Version20170615090403 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        /** @var EntityManager $em */
         $em = $this->EntityManager;
 
         $repo = $em->getRepository(\Runalyze\Bundle\CoreBundle\Entity\Training::class);
@@ -110,7 +109,7 @@ class Version20170615090403 extends AbstractMigration
         }
     }
 
-    protected function getNumberOfLockedRoutes(EntityManager $em): int
+    protected function getNumberOfLockedRoutes(EntityManagerInterface $em): int
     {
         return (int) $em->createQueryBuilder()
             ->select('count(r.id)')

@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Type as TypeEntity;
@@ -21,7 +21,7 @@ class Type implements QueryGroupInterface
     /**
      * @return array<int|string, string>
      */
-    public function loadAllGroups(EntityManager $entityManager, Account $account, AnovaData $anovaData): array
+    public function loadAllGroups(EntityManagerInterface $entityManager, Account $account, AnovaData $anovaData): array
     {
         $groups = [];
         $sports = $anovaData->getSport();

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryGroup;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Sport as SportQueryGroup;
@@ -69,7 +69,7 @@ final class SportQueryGroupTest extends TestCase
                 return [$running, $cycling, $swimming];
             });
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getRepository')
             ->willReturnCallback(function (string $className) use ($sportRepository): SportRepository {
                 $this->assertSame(Sport::class, $className);
@@ -100,7 +100,7 @@ final class SportQueryGroupTest extends TestCase
         $sportRepository->method('findAllFor')
             ->willReturn([$sport]);
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getRepository')
             ->willReturn($sportRepository);
 
