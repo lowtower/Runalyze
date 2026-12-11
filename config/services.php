@@ -18,22 +18,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
-use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
-use Runalyze\Bundle\CoreBundle\EntityListener\EquipmentUpdateSubscriber;
-use Runalyze\Bundle\CoreBundle\EntityListener\RaceResultListener;
-use Runalyze\Bundle\CoreBundle\EntityListener\RouteListener;
-use Runalyze\Bundle\CoreBundle\EntityListener\UserListener;
-use Runalyze\Bundle\CoreBundle\EventListener\AccountLastActionListener;
-use Runalyze\Bundle\CoreBundle\EventListener\ConsoleExceptionListener;
-use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
-use Runalyze\Bundle\CoreBundle\EventListener\MaintenanceListener;
-use Runalyze\Bundle\CoreBundle\EventListener\RecalculationTasksPerformerListener;
-use Runalyze\Bundle\CoreBundle\EventListener\TablePrefixSubscriber;
-use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
-use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
-use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
-use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
@@ -46,20 +31,10 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
-use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
-use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
-use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
-use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
@@ -251,29 +226,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(AccountValueResolver::class);
 
-    $services->set(AccountLastActionListener::class);
-
-    $services->set(ConsoleExceptionListener::class);
-
-    $services->set(LocaleListener::class);
-
-    $services->set(MaintenanceListener::class);
-
-    $services->set(RecalculationTasksPerformerListener::class);
-
-    $services->set(UserLocaleListener::class);
+    $services->load('Runalyze\Bundle\CoreBundle\EventListener\\', __DIR__ . '/../src/CoreBundle/EventListener/*.php')
+        ->exclude(__DIR__ . '/../src/CoreBundle/EventListener/{ConsoleErrorStatusListener.php,SecurityExceptionListener.php,SwitchUserListener.php,WorkerReadinessListener.php}');
 
     $services->set(UserLocaleSynchronizer::class);
 
     $services->set(SupportedLocales::class);
 
-    $services->set(UserTimezoneListener::class);
-
     $services->set(Sha256SaltedEncoder::class);
 
     $services->set(UnsubscribeHashGenerator::class);
-
-    $services->set(TablePrefixSubscriber::class);
 
     $services->set(AccountChecker::class);
 
@@ -293,15 +255,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         $services->set(LoadAccountData::class);
     }
 
-    $services->set(ActivityListener::class);
-
-    $services->set(RaceResultListener::class);
-
-    $services->set(RouteListener::class);
-
-    $services->set(UserListener::class);
-
-    $services->set(EquipmentUpdateSubscriber::class);
+    $services->load('Runalyze\Bundle\CoreBundle\EntityListener\\', __DIR__ . '/../src/CoreBundle/EntityListener/*.php');
 
     $services->load('Runalyze\Bundle\CoreBundle\Form\\', __DIR__ . '/../src/CoreBundle/Form/**/*Type.php');
 
@@ -322,9 +276,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(LegacyTranslationScope::class);
 
-    $services->set(ConfigurationManager::class);
-
-    $services->set(ConfigurationUpdater::class);
+    $services->load('Runalyze\Bundle\CoreBundle\Services\Configuration\\', __DIR__ . '/../src/CoreBundle/Services/Configuration/*.php');
 
     $services->set(RecalculationManager::class);
 
@@ -394,11 +346,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         $services->set(WorkerReadinessListener::class);
     }
 
-    $services->set(BackupGenerationMessageHandler::class);
+    $services->load('Runalyze\Bundle\CoreBundle\MessageHandler\\', __DIR__ . '/../src/CoreBundle/MessageHandler/*.php');
 
     $services->set(PosterGenerationStateResolver::class);
-
-    $services->set(PosterGenerationMessageHandler::class);
 
     $services->set(Feed::class);
 
@@ -411,17 +361,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TtbinConverter::class)
         ->arg('$PathToConverter', '%kernel.project_dir%/%app.ttbin_path%');
 
-    $services->set(ActivityContextAdapterFactory::class);
-
-    $services->set(ActivityDataContainerToActivityContextConverter::class);
-
-    $services->set(WeatherForecast::class);
-
-    $services->set(FileImporter::class);
-
-    $services->set(ActivityDataContainerFilter::class);
-
-    $services->set(ActivityCache::class);
+    $services->load('Runalyze\Bundle\CoreBundle\Services\Import\\', __DIR__ . '/../src/CoreBundle/Services/Import/*.php')
+        ->exclude(__DIR__ . '/../src/CoreBundle/Services/Import/{FileImportResult.php,FileImportResultCollection.php,TimezoneLookup.php,TimezoneLookupException.php,WeatherDataToActivityConverter.php}');
 
     $services->set(DarkSky::class)
         ->arg('$ApiKey', '%app.darksky_api_key%');
@@ -437,8 +378,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(DatabaseCache::class);
 
-    $services->set(GeoTiffReader::class);
-
     $services->set(GeoTiff::class)
         ->arg('$Reader', service(GeoTiffReader::class));
 
@@ -446,8 +385,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$GeonamesUsername', '%app.geonames_username%');
 
     $services->set(GoogleMaps::class);
-
-    $services->set(ElevationCorrection::class);
 
     $services->set(RouteNameEvalFactory::class);
 
