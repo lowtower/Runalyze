@@ -303,12 +303,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(UserListener::class);
 
-    $services->set(EquipmentUpdateSubscriber::class)
-        ->tag('doctrine.event_listener', [
-            'event' => 'onFlush',
-            'connection' => 'default',
-            'lazy' => true,
-        ]);
+    $services->set(EquipmentUpdateSubscriber::class);
 
     $services->load('Runalyze\Bundle\CoreBundle\Form\\', __DIR__ . '/../src/CoreBundle/Form/**/*Type.php');
 
@@ -389,14 +384,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->alias(AbstractWeightUnit::class . ' $weightUnit', 'app.unit_system.weight');
 
-    $containerConfigurator->extension('twig', [
-        'globals' => [
-            'locales' => '%locales%',
-        ],
-    ]);
-
-    $services->load('Runalyze\Bundle\CoreBundle\Twig\\', __DIR__ . '/../src/CoreBundle/Twig/*Extension.php')
-        ->tag('twig.attribute_extension');
+    $services->load('Runalyze\Bundle\CoreBundle\Twig\\', __DIR__ . '/../src/CoreBundle/Twig/*Extension.php');
 
     $services->set(GenerateJsonData::class);
 
