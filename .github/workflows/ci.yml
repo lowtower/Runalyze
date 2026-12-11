@@ -468,6 +468,7 @@ jobs:
         # Keep frontend diagnostics available when an independent PHP audit fails.
         if: ${{ !cancelled() && steps.npm-frontend-preparation.outcome == 'success' }}
         run: |
+          test ! -e scripts/fetch-vendor.sh && test ! -L scripts/fetch-vendor.sh
           for path in scripts/build-js.js assets/legacy/leaflet.js assets/js/polyfill.js \
             public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map; do
             test ! -e "$path" && test ! -L "$path" || { echo "Retired classic build file: $path" >&2; exit 1; }

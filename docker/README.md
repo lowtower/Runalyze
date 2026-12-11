@@ -92,6 +92,8 @@ docker compose exec app runuser -u www-data -- test ! -w /var/www/html/public/in
 
 All commands should succeed (exit status zero). If the last two checks fail, inspect existing source-file permissions and ACLs before proceeding. The frontend build and developer CLI commands may still write generated assets using their own user identity.
 
+See the [frontend build documentation](../docs/frontend-build.md) for rebuilding committed Vite assets and restoring tracked vendor files.
+
 ## Production image tools
 
 The `full` image target is development-only. Production builds use `app`, `worker`, `worker-poster` or `worker-garmin`. Both PHP image families still use Composer and Git at build time because several dependencies are installed from Git repositories. After production autoload generation, the build removes Composer, Git, the extension-installer executable, Composer caches and Git metadata in `vendor/`. The build fails if any of the three build-tool commands is still available. Editors, ACL tooling and interactive shell customizations are installed/configured only in the development app.
