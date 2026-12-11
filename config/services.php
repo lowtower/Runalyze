@@ -482,35 +482,23 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->load('Runalyze\Bundle\CoreBundle\Twig\\', __DIR__ . '/../src/CoreBundle/Twig/*Extension.php')
         ->tag('twig.attribute_extension');
 
-    $services->set(GenerateJsonData::class)
-        ->arg('$projectDir', '%kernel.project_dir%');
+    $services->set(GenerateJsonData::class);
 
-    $services->set(GeneratePoster::class)
-        ->arg('$projectDir', '%kernel.project_dir%')
-        ->arg('$Python3Path', '%app.python3_path%');
+    $services->set(GeneratePoster::class);
 
-    $services->set(Availability::class)
-        ->arg('$RsvgPath', '%app.rsvg_path%')
-        ->arg('$InkscapePath', '%app.inkscape_path%')
-        ->arg('$Python3Path', '%app.python3_path%');
+    $services->set(Availability::class);
 
-    $services->set(FileHandler::class)
-        ->arg('$DataDir', '%app.data_directory%');
+    $services->set(FileHandler::class);
 
     if ($containerConfigurator->env() === 'prod') {
         $services->set(WorkerReadinessListener::class);
     }
 
-    $services->set(BackupGenerationMessageHandler::class)
-        ->arg('$dataDirectory', '%app.data_directory%')
-        ->arg('$databasePrefix', '%app.database_prefix%')
-        ->arg('$runalyzeVersion', '%RUNALYZE_VERSION%');
+    $services->set(BackupGenerationMessageHandler::class);
 
     $services->set(PosterGenerationStateResolver::class);
 
-    $services->set(PosterGenerationMessageHandler::class)
-        ->arg('$dataDirectory', '%app.data_directory%')
-        ->arg('$rsvgPath', '%app.rsvg_path%');
+    $services->set(PosterGenerationMessageHandler::class);
 
     $services->set(Feed::class);
 

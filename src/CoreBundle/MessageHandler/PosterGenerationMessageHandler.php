@@ -24,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use RuntimeException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -48,7 +49,9 @@ class PosterGenerationMessageHandler
         private readonly FileHandler $fileHandler,
         private readonly AccountMailer $accountMailer,
         private readonly PosterGenerationStateResolver $stateResolver,
+        #[Autowire(param: 'app.data_directory')]
         string $dataDirectory,
+        #[Autowire(param: 'app.rsvg_path')]
         private readonly string $rsvgPath
     ) {
         $realDataDirectory = realpath($dataDirectory);

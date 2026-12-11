@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Config;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
@@ -77,5 +79,27 @@ final class ServiceParameterAutowiringTest extends TestCase
         $lookup->silentExceptions(false);
         $this->expectException(TimezoneLookupException::class);
         $lookup->isPossible();
+    }
+
+    public function testPosterServicesUseConfiguredPaths(): void
+    {
+        $container = new ContainerBuilder();
+        $container->setParameter('app.rsvg_path', '/configured/rsvg-convert');
+        $container->setParameter('app.inkscape_path', '/configured/inkscape');
+        $container->setParameter('app.python3_path', '/configured/python3');
+        $container->setParameter('app.data_directory', '/configured/data');
+        $container->register(Availability::class)
+            ->setAutowired(true)
+            ->setPublic(true);
+        $container->register(FileHandler::class)
+            ->setAutowired(true)
+            ->setPublic(true);
+        $container->compile(true);
+
+        $availability = $container->getDefinition(Availability::class);
+        $this->assertSame('/configured/rsvg-convert', $availability->getArgument(0));
+        $this->assertSame('/configured/inkscape', $availability->getArgument(1));
+        $this->assertSame('/configured/python3', $availability->getArgument(2));
+        $this->assertSame('/configured/data', $container->getDefinition(FileHandler::class)->getArgument(0));
     }
 }
