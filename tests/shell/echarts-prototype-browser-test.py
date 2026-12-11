@@ -216,10 +216,10 @@ try {
 """
 
 
-def check_production_lifecycle(browser, scenario, entry_name, prefix):
+def check_production_lifecycle(browser, scenario, prefix):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
-    entry = manifest["entryPoints"][entry_name]
+    entry = manifest["entryPoints"]["runtime-full"]
     scripts = entry["js"]
     # Reprise 1.5.1 lists direct dynamic imports, not imports of shared chunks.
     # Discover the emitted files; the HTTP assertions below verify actual lazy loading.
@@ -283,7 +283,6 @@ def check_production_lifecycle(browser, scenario, entry_name, prefix):
         entrypoints = "const APP_ENTRYPOINTS = " + json.dumps([prefix + "/" + path.lstrip("/") for path in scripts]) + ";\n"
         (mount / "index.html").write_text(
             '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
-            + (f'<script defer src="{prefix}/assets/js/scripts.min.js"></script>' if entry_name == "app" else "")
             + '<script type="module">'  + entrypoints + PRODUCTION_SETUP + checks + '</script>',
             encoding="utf-8",
         )
@@ -327,14 +326,13 @@ def check_production_lifecycle(browser, scenario, entry_name, prefix):
                for path, status in build_responses), build_responses
     if prefix:
         assert not any(path.startswith("/build/") or path.startswith("/assets/") for path in requests), requests
-    if entry_name == "runtime-full":
-        assert not any("scripts.min.js" in path for path in requests), requests
+    assert not any("scripts.min.js" in path for path in requests), requests
     if scenario == "echarts":
         assert requests.count(renderer) == 1, requests
         assert requests.index(prefix + "/before-chart.txt") < requests.index(renderer), requests
         assert not any(Path(path).name.startswith(("d3-plot-", "climb-score-view-", "race-performance-chart-view-"))
                        for path in requests), requests
-        print(f"Production Vite lazy chart checks passed ({entry_name}, {prefix or '/'}).")
+        print(f"Production Vite lazy chart checks passed ({prefix or '/'}).")
     else:
         assert requests.count(d3_shared) == 1, requests
         assert requests.count(climb_renderer) == requests.count(race_renderer) == 1, requests
@@ -343,27 +341,34 @@ def check_production_lifecycle(browser, scenario, entry_name, prefix):
         assert requests.index(prefix + "/before-chart.txt") < requests.index(d3_shared), requests
         assert requests.index(prefix + "/before-race.txt") < requests.index(prefix + "/races.json") < requests.index(race_renderer), requests
         assert renderer not in requests, requests
-        print(f"Production Vite D3 lazy chart checks passed ({entry_name}, {prefix or '/'}).")
+        print(f"Production Vite D3 lazy chart checks passed ({prefix or '/'}).")
 
 
 def main():
     browser = sys.argv[1]
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    assert manifest["isProd"] is True
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         bundle = directory / "prototype.js"
         subprocess.run(
             [str(ROOT / "node_modules/.bin/esbuild"),
              str(ROOT / "tests/shell/echarts-prototype.mjs"),
-             "--bundle", "--format=iife", "--platform=browser", "--minify",
+             "--bundle", "--format=esm", "--platform=browser", "--minify",
              "--outfile=" + str(bundle)],
             cwd=ROOT, check=True,
         )
         page = directory / "prototype.html"
-        legacy = (ROOT / "public/assets/js/scripts.min.js").as_uri()
         page.write_text(
             '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
-            + f'<script defer src="{legacy}"></script>'
-            + f'<script defer src="{bundle.as_uri()}"></script>',
+            + tags
+            + f'<script type="module" src="{bundle.as_uri()}"></script>',
             encoding="utf-8",
         )
         completed = subprocess.run(
@@ -382,10 +387,9 @@ def main():
         print("ECharts prototype (milliseconds; informational, not a performance gate):")
         print(json.dumps(result["timings"], indent=2))
         print(f"Test-only minified bundle: {bundle.stat().st_size} bytes")
-    for entry_name in ("app", "runtime-full"):
-        for prefix in ("", "/runalyze"):
-            check_production_lifecycle(browser, 'echarts', entry_name, prefix)
-            check_production_lifecycle(browser, 'd3', entry_name, prefix)
+    for prefix in ("", "/runalyze"):
+        check_production_lifecycle(browser, 'echarts', prefix)
+        check_production_lifecycle(browser, 'd3', prefix)
 
 
 if __name__ == "__main__":
