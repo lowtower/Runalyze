@@ -2,10 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Result;
 use Icon;
+use LogicException;
 use PDO;
-use PDOforRunalyze;
-use PDOStatement;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -23,10 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Runs the activity search and prepares the results table data for
  * templates/my/search_results.html.twig, replacing the legacy
- * SearchResults class. Query construction (conditions, order, limit) is
- * kept as it was, rendering of the dataset cells is still delegated to the
- * legacy dataset view. Must only be used after the legacy environment has
- * been bootstrapped (i.e. after constructing a Frontend instance).
+ * SearchResults class. Search statements use DBAL; dataset projection and
+ * rendering still use the legacy dataset view.
  */
 class SearchResults
 {
@@ -165,7 +165,7 @@ class SearchResults
      * @param array<string, mixed> $filters
      */
     public function __construct(
-        private readonly PDOforRunalyze $db,
+        private readonly Connection $db,
         private readonly RunalyzeConfigurationList $configuration,
         private readonly int $accountId,
         private readonly array $filters,
@@ -181,10 +181,18 @@ class SearchResults
         }
     }
 
+    /**
+     * @throws LogicException if the remaining legacy dataset view cannot use the native connection
+     */
     private function initDataset(): void
     {
-        $this->datasetConfig = new DatasetConfiguration($this->db, $this->accountId, translator: $this->translator);
-        $this->datasetQuery = new DatasetQuery($this->datasetConfig, $this->db, $this->accountId, $this->translator);
+        $pdo = $this->db->getNativeConnection();
+        if (! $pdo instanceof PDO) {
+            throw new LogicException('The legacy dataset view requires a PDO connection.');
+        }
+
+        $this->datasetConfig = new DatasetConfiguration($pdo, $this->accountId, translator: $this->translator);
+        $this->datasetQuery = new DatasetQuery($this->datasetConfig, $pdo, $this->accountId, $this->translator);
 
         $this->datasetConfig->activateAllKeys();
     }
@@ -196,10 +204,10 @@ class SearchResults
         ];
         $where = $this->getWhere($parameters);
 
-        $this->totalNumberOfTrainings = $this->executeSearch(
+        $this->totalNumberOfTrainings = (int) $this->executeSearch(
             'SELECT COUNT(DISTINCT `t`.`id`) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1',
             $parameters
-        )->fetchColumn();
+        )->fetchOne();
 
         if (($this->page - 1) * $this->resultsPerPage > $this->totalNumberOfTrainings) {
             $this->page--;
@@ -222,23 +230,23 @@ class SearchResults
             . $this->datasetQuery->queryToGroupByActivity()
             . $this->getOrder() . $this->getLimit(),
             $parameters
-        )->fetchAll();
+        )->fetchAllAssociative();
     }
 
     /**
      * @param array<string, int|float|string> $parameters
      */
-    private function executeSearch(string $sql, array $parameters): PDOStatement
+    private function executeSearch(string $sql, array $parameters): Result
     {
-        $statement = $this->db->prepare($sql);
-
+        $types = [];
         foreach ($parameters as $name => $value) {
-            $statement->bindValue($name, is_int($value) ? $value : (string) $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            $types[$name] = is_int($value) ? ParameterType::INTEGER : ParameterType::STRING;
+            if (is_float($value)) {
+                $parameters[$name] = (string) $value;
+            }
         }
 
-        $statement->execute();
-
-        return $statement;
+        return $this->db->executeQuery($sql, $parameters, $types);
     }
 
     private function columnFromRaceResultIfRequired(): string
