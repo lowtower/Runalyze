@@ -6,6 +6,7 @@ use GuzzleHttp\Client;
 use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
@@ -280,6 +281,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(AccountChecker::class);
 
     $services->set(AccountMailer::class);
+
+    $services->set(FirstAdministrator::class);
 
     $services->set(Registration::class);
 

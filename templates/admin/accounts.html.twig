@@ -1,0 +1,68 @@
+{% extends "base_logged_in.twig" %}
+{% import "admin/_account_fields.html.twig" as fields %}
+
+{% set page_title = 'Administration'|trans %}
+
+{% block content %}
+    <div class="panel-heading">
+        <h1>{% trans %}Administration{% endtrans %} · {% trans %}Accounts{% endtrans %}</h1>
+    </div>
+
+    <div class="panel-content">
+        <form action="{{ path('admin_accounts') }}" method="get">
+            <label for="account-search">{% trans %}Username or email{% endtrans %}</label>
+            <input id="account-search" type="search" name="q" value="{{ filters.q }}" maxlength="100">
+            <label for="account-role">{% trans %}Role{% endtrans %}</label>
+            <select id="account-role" name="role">
+                <option value="">{% trans %}All roles{% endtrans %}</option>
+                <option value="admin"{% if filters.role == 'admin' %} selected{% endif %}>{% trans %}Administrator{% endtrans %}</option>
+                <option value="user"{% if filters.role == 'user' %} selected{% endif %}>{% trans %}User{% endtrans %}</option>
+            </select>
+            <label for="account-status">{% trans %}Status{% endtrans %}</label>
+            <select id="account-status" name="status">
+                <option value="">{% trans %}All statuses{% endtrans %}</option>
+                <option value="active"{% if filters.status == 'active' %} selected{% endif %}>{% trans %}Active{% endtrans %}</option>
+                <option value="pending"{% if filters.status == 'pending' %} selected{% endif %}>{% trans %}Pending activation{% endtrans %}</option>
+            </select>
+            <button type="submit">{% trans %}Search{% endtrans %}</button>
+        </form>
+
+        {% if accounts is empty %}
+            <p>{% trans %}No accounts match your search.{% endtrans %}</p>
+        {% else %}
+            <table class="fullwidth zebra-style">
+                <thead>
+                    <tr>
+                        <th scope="col">{% trans %}Username{% endtrans %}</th>
+                        <th scope="col">{% trans %}Role{% endtrans %}</th>
+                        <th scope="col">{% trans %}Status{% endtrans %}</th>
+                        <th scope="col">{% trans %}Registered{% endtrans %}</th>
+                        <th scope="col">{% trans %}Last access{% endtrans %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for account in accounts %}
+                        <tr>
+                            <td><a href="{{ path('admin_account', {id: account.id}) }}">{{ account.username }}</a></td>
+                            <td>{{ fields.role(account.role) }}</td>
+                            <td>{{ fields.status(account.activated) }}</td>
+                            <td>{{ fields.date(account.registerdate) }}</td>
+                            <td>{{ fields.date(account.lastaction) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if page > 1 or hasNextPage %}
+            <nav aria-label="{{ 'Account pages'|trans }}">
+                {% if page > 1 %}
+                    <a href="{{ path('admin_accounts', filters|merge({page: page - 1})) }}">{% trans %}Previous page{% endtrans %}</a>
+                {% endif %}
+                {% if hasNextPage %}
+                    <a href="{{ path('admin_accounts', filters|merge({page: page + 1})) }}">{% trans %}Next page{% endtrans %}</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </div>
+{% endblock %}

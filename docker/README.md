@@ -221,16 +221,19 @@ The Docker CI tests use fresh named volumes, seed fixtures, rerun initialization
 
 The `database-check` service runs as www-data with the application database credentials, after volume initialization and MariaDB/Redis health checks. It is a startup gate, not an automatic migration job. It checks the required installer tables, Messenger table and Doctrine migration history using the existing Symfony console command. A new, partial or outdated schema blocks app and worker startup. It does not validate every column, index or constraint.
 
-Use a dedicated empty database for a fresh installation. Provision data and build the images first, then use an explicit Compose command (shown for Docker):
+Use a dedicated empty database for a fresh installation. Choose an administrator username and email. Place the password in a private file that the install container can read as `www-data`. Mount it only for the one-shot installation. The administrator signs in with the normal login as soon as setup completes, including when public registration and mail delivery are disabled. After provisioning data and building the images, run:
 
 ```sh
 docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml up -d db redis
 docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm --no-deps volume-init
-docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm database-check bash docker/prepare-production-database.sh install
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml run --rm \
+  -e RUNALYZE_ADMIN_USERNAME=operator -e RUNALYZE_ADMIN_EMAIL=operator@example.org \
+  -v /absolute/path/to/admin-password:/run/secrets/runalyze_admin_password:ro \
+  database-check bash docker/prepare-production-database.sh install
 docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml up -d
 ```
 
-The install action refuses any database containing tables or views, even if they are unrelated to the configured prefix. It uses the existing `runalyze:install:database` command, which imports the current baseline SQL and records the migrations as executed. No web installer or writable source checkout is required. The filesystem installer is intentionally not invoked. The Messenger transports are set up explicitly and the resulting schema/migration history is checked before returning success.
+The install action validates the administrator credentials before preparing the schema. On an empty database, it imports the baseline SQL, records the migrations and configures Messenger. The same command can resume pending administrator setup after the schema has been prepared. The startup gate reports a pending first administrator until setup is complete. A repeated install after completion preserves the existing database and administrator credentials.
 
 For upgrades, back up the database and application volumes, stop **all** application services and workers, build the release images, review pending migrations, provision volumes, then explicitly run:
 
@@ -241,6 +244,17 @@ docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml ru
 The migrate action refuses missing or empty migration history; it uses Doctrine migrations, not schema:update or baseline SQL. Unregistered executed migration versions are rejected. The database user requires DDL privileges for these operations; a separate least-privilege migration account remains a possible improvement. Do not run installation/migration concurrently with other maintenance commands or live application processes. MariaDB DDL is not fully transactional: if installation or migration fails, inspect the database and restore the backup or repair explicitly rather than automatically retrying installation on a partially populated database. The web setup/update routes remain disabled. The default check service can be rerun before starting app/worker containers, but is not continuous schema monitoring.
 
 CI tests the actual production app image against an isolated temporary MariaDB service: fresh database rejection by the gate, partial install rejection, explicit installation, repeated install rejection, migration of an already current schema, preservation of a fixture row and refusal of missing migration history. A real upgrade from an older supported release remains separate validation work. HTTP and representative queue integration are covered by the smoke checks below.
+
+### Administrator access for existing installations
+
+To grant administrator access to an existing activated account, give its username to the console command from the installation directory. For an existing Compose deployment with a running app:
+
+```sh
+docker compose --env-file .env.compose.prod.local -f docker-compose.prod.yaml exec --user www-data app \
+  php bin/console --env=prod runalyze:admin:promote operator
+```
+
+On an installation that uses the browser installer, put a randomly generated setup key of at least 32 characters in a private file readable by PHP. Configure `UPDATE_DISABLED=no` and set `INSTALL_SETUP_SECRET_FILE` to that file in `.env.local`. Open `/install` and provide the setup key, username, email and password. Once setup completes, remove the key and switch `UPDATE_DISABLED` back to `yes`.
 
 ### Production runtime restrictions
 
@@ -275,7 +289,10 @@ prod=(docker compose --env-file .env.compose.prod.local -f docker-compose.prod.y
 "${prod[@]}" up -d --wait --wait-timeout 180 db redis
 "${prod[@]}" run --rm --no-deps --pull never volume-init
 # Fresh empty database only:
-"${prod[@]}" run --rm --no-deps --pull never database-check bash docker/prepare-production-database.sh install
+"${prod[@]}" run --rm --no-deps --pull never \
+  -e RUNALYZE_ADMIN_USERNAME=operator -e RUNALYZE_ADMIN_EMAIL=operator@example.org \
+  -v /absolute/path/to/admin-password:/run/secrets/runalyze_admin_password:ro \
+  database-check bash docker/prepare-production-database.sh install
 "${prod[@]}" up -d --no-build --pull never
 "${prod[@]}" ps -a
 ```

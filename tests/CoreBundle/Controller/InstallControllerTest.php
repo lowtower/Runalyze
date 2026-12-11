@@ -47,58 +47,16 @@ final class InstallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(404, $this->Client);
     }
 
-    public function testStartActionRedirectsToInstallWhenInstallationIsNotYetKnownToBePossible(): void
+    public function testStartActionRequiresPost(): void
     {
         $this->Client->request('GET', '/install/start');
 
-        $this->assertStatusCode(302, $this->Client);
-        $this->assertSame('/install', $this->Client->getResponse()->headers->get('Location'));
-    }
-
-    public function testStartActionRedirectsToInstallWhenInstallationWasPreviouslyDeterminedNotPossible(): void
-    {
-        $this->createSessionWithAttributes([
-            'installer/possible' => false,
-        ]);
-
-        $this->Client->request('GET', '/install/start');
-
-        $this->assertStatusCode(302, $this->Client);
-        $this->assertSame('/install', $this->Client->getResponse()->headers->get('Location'));
-    }
-
-    public function testStartActionRedirectsToInstallWhenOnlySuccessfulFlagIsSet(): void
-    {
-        $this->createSessionWithAttributes([
-            'installer/successful' => true,
-        ]);
-
-        $this->Client->request('GET', '/install/start');
-
-        $this->assertStatusCode(302, $this->Client);
-        $this->assertSame('/install', $this->Client->getResponse()->headers->get('Location'));
-    }
-
-    public function testStartActionRedirectsToFinishWhenInstallationWasAlreadySuccessful(): void
-    {
-        $this->createSessionWithAttributes([
-            'installer/possible' => true,
-            'installer/successful' => true,
-        ]);
-
-        $this->Client->request('GET', '/install/start');
-
-        $this->assertStatusCode(302, $this->Client);
-        $this->assertSame('/install/finish', $this->Client->getResponse()->headers->get('Location'));
+        $this->assertStatusCode(405, $this->Client);
     }
 
     public function testStartActionIsNotReachableWhenApplicationIsAlreadyInstalled(): void
     {
-        $this->createSessionWithAttributes([
-            'installer/possible' => true,
-        ]);
-
-        $this->Client->request('GET', '/install/start');
+        $this->Client->request('POST', '/install/start');
 
         $this->assertStatusCode(404, $this->Client);
     }
@@ -125,6 +83,7 @@ final class InstallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/build/installer-"][href$=".css"]'));
         $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
         $this->assertCount(0, $page->filter('script'));
+        $this->assertCount(1, $page->filter('a[href$="/login"]'));
     }
 
     public function testFinishActionIsShownWithoutOutputWhenNoOutputWasRecorded(): void
