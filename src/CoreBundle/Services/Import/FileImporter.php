@@ -20,6 +20,7 @@ use Runalyze\Parser\Activity\FileExtensionToParserMapping;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\FileNameAwareParserInterface;
 use Runalyze\Parser\Common\FileTypeConverterInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -50,6 +51,7 @@ class FileImporter implements LoggerAwareInterface
         FitConverter $fitConverter,
         TtbinConverter $ttbinConverter,
         private readonly TranslatorInterface $translator,
+        #[Autowire('%app.data_directory%/import/activity/failed')]
         protected ?string $DirectoryForFailedImports = null,
         #[WithMonologChannel('activity_uploads')]
         ?LoggerInterface $logger = null
