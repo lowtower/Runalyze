@@ -17,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[\Symfony\Component\Messenger\Attribute\AsMessageHandler]
 class BackupGenerationMessageHandler
@@ -28,8 +29,11 @@ class BackupGenerationMessageHandler
         private readonly NotificationRepository $notificationRepository,
         private readonly Connection $connection,
         private readonly AccountMailer $accountMailer,
+        #[Autowire(param: 'app.data_directory')]
         string $dataDirectory,
+        #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
+        #[Autowire(param: 'RUNALYZE_VERSION')]
         private readonly string $runalyzeVersion
     ) {
         $this->dataDirectory = realpath($dataDirectory);
