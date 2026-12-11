@@ -120,18 +120,18 @@ class Table
         return '<table class="fullwidth zebra-style zebra-blue" id="' . self::CSS_ID . '" data-runalyze-tablesorter style="width: 100%">'
                 . '<thead>'
                     . '<tr>'
-                        . '<th class="{sorter: \'order\'}">#</th>'
-                        . ($this->showIntensity ? '<th class="{sorter: \'type\'}">' . $this->translator->trans('Type') . '</th>' : '')
-                        . '<th class="{sorter: \'distance\'}">' . $this->translator->trans('Distance') . '</th>'
-                        . '<th class="{sorter: \'resulttime\'}">' . $this->translator->trans('Time') . '</th>'
-                        . '<th class="{sorter: \'distance\'}">' . $this->translator->trans('Lap') . '</th>'
-                        . '<th class="{sorter: \'resulttime\'}">' . $this->translator->trans('Duration') . '</th>'
+                        . '<th data-sorter="order">#</th>'
+                        . ($this->showIntensity ? '<th data-sorter="type">' . $this->translator->trans('Type') . '</th>' : '')
+                        . '<th data-sorter="distance">' . $this->translator->trans('Distance') . '</th>'
+                        . '<th data-sorter="resulttime">' . $this->translator->trans('Time') . '</th>'
+                        . '<th data-sorter="distance">' . $this->translator->trans('Lap') . '</th>'
+                        . '<th data-sorter="resulttime">' . $this->translator->trans('Duration') . '</th>'
                         . ($this->DemandedTime->isZero() ? '' : '<th>' . $this->translator->trans('Diff.') . '</th>')
                         . '<th>' . ($this->paceFormatter->isTimeFormat() ? $this->translator->trans('Pace') : $this->translator->trans('Speed')) . '</th>'
                         . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<th>' . $this->translator->trans('Diff.') . '</th>')
                         . '<th>' . $this->translator->trans('avg.') . ' ' . $this->translator->trans('HR') . '</th>'
                         . '<th>' . $this->translator->trans('max.') . ' ' . $this->translator->trans('HR') . '</th>'
-                        . '<th class="{sorter: false}">' . $this->translator->trans('elevation') . '</th>'
+                        . '<th data-sorter="false">' . $this->translator->trans('elevation') . '</th>'
                         . $this->tableHeaderForAdditionalKeys()
                         . $this->tableHeaderForSplitsAdditional()
                     . '</tr>'

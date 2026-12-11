@@ -22,6 +22,7 @@ use Runalyze\Parser\Common\FileNameAwareParserInterface;
 use Runalyze\Parser\Common\FileTypeConverterInterface;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class FileImporter implements LoggerAwareInterface
 {
@@ -48,6 +49,7 @@ class FileImporter implements LoggerAwareInterface
     public function __construct(
         FitConverter $fitConverter,
         TtbinConverter $ttbinConverter,
+        private readonly TranslatorInterface $translator,
         protected ?string $DirectoryForFailedImports = null,
         #[WithMonologChannel('activity_uploads')]
         ?LoggerInterface $logger = null
@@ -259,7 +261,7 @@ class FileImporter implements LoggerAwareInterface
         }
 
         /** @var ParserInterface $parser */
-        $parser = new $parserClass();
+        $parser = new $parserClass($this->translator);
         $this->letParserParseFile($parser, $fileName);
 
         $container = [];

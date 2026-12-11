@@ -16,11 +16,11 @@ class Kml extends AbstractMultipleParserWithSubParser implements FileContentAwar
     public function parse(): void
     {
         if ($this->isTomTomFile()) {
-            $this->useSubParser(new KmlExtended());
+            $this->useSubParser(new KmlExtended($this->translator));
         } elseif ($this->isNamespacedFile()) {
-            $this->useSubParser(new KmlGoogle('kml'));
+            $this->useSubParser(new KmlGoogle('kml', $this->translator));
         } elseif ($this->isDefaultFile()) {
-            $this->useSubParser(new KmlGoogle());
+            $this->useSubParser(new KmlGoogle(translator: $this->translator));
         } else {
             throw new UnsupportedFileException('Kml file is not from TomTom or Google or does not contain any coordinates.');
         }

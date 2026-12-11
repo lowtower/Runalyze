@@ -11,6 +11,7 @@ use Runalyze\Parser\Activity\Common\PauseDetectionCapableParserInterface;
 use Runalyze\Parser\Activity\Common\PauseDetectionCapableTrait;
 use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;
 use SimpleXMLElement;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableParserInterface
 {
@@ -52,9 +53,11 @@ class TcxActivity extends AbstractSingleParser implements PauseDetectionCapableP
      */
     protected int $PauseDuration = 0;
 
-    public function __construct(SimpleXMLElement $activity)
-    {
-        parent::__construct();
+    public function __construct(
+        SimpleXMLElement $activity,
+        ?TranslatorInterface $translator = null
+    ) {
+        parent::__construct($translator);
 
         $this->checkThatActivityXmlIsValid($activity);
 

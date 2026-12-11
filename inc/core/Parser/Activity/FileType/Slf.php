@@ -16,9 +16,9 @@ class Slf extends AbstractMultipleParserWithSubParser implements FileContentAwar
     public function parse(): void
     {
         if ($this->isSlf3()) {
-            $this->useSubParser(new Slf3());
+            $this->useSubParser(new Slf3($this->translator));
         } elseif ($this->isSlf4()) {
-            $this->useSubParser(new Slf4());
+            $this->useSubParser(new Slf4($this->translator));
         } else {
             throw new UnsupportedFileException();
         }

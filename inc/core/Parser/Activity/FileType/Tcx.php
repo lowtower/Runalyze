@@ -67,14 +67,14 @@ class Tcx extends AbstractMultipleParser implements FileContentAwareParserInterf
     {
         if (isset($this->Xml->Courses->Course)) {
             foreach ($this->Xml->Courses->Course as $course) {
-                $this->parseSingleActivityWith(new TcxCourse($course));
+                $this->parseSingleActivityWith(new TcxCourse($course, $this->translator));
             }
         }
     }
 
     protected function parseSingleActivity(SimpleXMLElement $activity)
     {
-        $parser = $this->IsFromRuntastic ? new TcxActivityRuntastic($activity) : new TcxActivity($activity);
+        $parser = $this->IsFromRuntastic ? new TcxActivityRuntastic($activity, $this->translator) : new TcxActivity($activity, $this->translator);
 
         $this->parseSingleActivityWith($parser);
     }

@@ -545,6 +545,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $page->filter('template[data-runalyze-command="set-overlay-big-size"]'));
+        $this->assertSame(
+            ['germandate', 'distance'],
+            $page->filter('#vo2maxAnalysisTable th[data-sorter]')->extract(['data-sorter'])
+        );
 
         $fragment = $client->xmlHttpRequest('GET', '/my/tools/vo2max-analysis');
 

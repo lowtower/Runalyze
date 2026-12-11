@@ -1,4 +1,4 @@
-"""Characterize the activity form in Chromium using the committed legacy bundle."""
+"""Verify activity form APIs and lifecycle with the production Vite runtime."""
 import json
 import os
 import subprocess
@@ -430,43 +430,44 @@ try {
 
 def main():
     browser = sys.argv[1]
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    assert manifest["isProd"] is True
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
     initializer = (ROOT / "assets/modules/activity-form-initializer.mjs").as_uri()
     for timezone in ("UTC", "Europe/Berlin", "America/New_York"):
-        for mode in ("legacy", "module"):
-            run(browser, bundle, module, initializer, mode, timezone)
-        run_deferred(browser, bundle, timezone)
-    print("Activity form browser characterization passed in both modes and Vite lifecycle across three timezones.")
+        for mode in ("global-api", "module"):
+            run(browser, tags, module, initializer, mode, timezone)
+        run_deferred(browser, tags, timezone)
+    print("Activity form global API, module factory and Vite lifecycle passed across three timezones.")
 
 
-def run(browser, bundle, module, initializer, mode, timezone):
+def run(browser, tags, module, initializer, mode, timezone):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "activity.html"
         setup = (
             f'<script type="module">import {{ createActivityForm }} from "{module}";'
             f'import {{ initializeActivityForm }} from "{initializer}";'
+            + "document.getElementById('activity').setAttribute('data-activity-form', 'true');"
             + ('window.activityFormUnderTest = createActivityForm();' if mode == "module" else "")
             + f'{SCRIPT}</script>'
         )
         page.write_text(
-            FIXTURE + f'<script>window.expectedTimezone = "{timezone}";</script>'
-            + f'<script src="{bundle}"></script>' + setup,
+            FIXTURE.replace(' data-activity-form="true"', '', 1)
+            + f'<script>window.expectedTimezone = "{timezone}";</script>'
+            + tags + setup,
             encoding="utf-8",
         )
         assert_browser(browser, directory, page, timezone, mode)
 
 
-def run_deferred(browser, bundle, timezone):
-    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-    assert manifest["isProd"] is True
-    scripts = manifest["entryPoints"]["app"]["js"]
-    assert scripts
-    tags = "".join(
-        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-        for path in scripts
-    )
+def run_deferred(browser, tags, timezone):
     fixture = FIXTURE.replace('<form id="activity"', '<div id="activity-fixture"><form id="activity"').replace(
         '</form>', '</form></div>'
     )
@@ -474,8 +475,7 @@ def run_deferred(browser, bundle, timezone):
         directory = Path(temp)
         page = directory / "activity-deferred.html"
         page.write_text(
-            fixture + f'<script defer src="{bundle}"></script>'
-            + tags
+            fixture + tags
             + """<script>
 const originalForm = document.getElementById('activity').outerHTML;
 document.addEventListener('DOMContentLoaded', () => {
@@ -487,6 +487,8 @@ document.addEventListener('DOMContentLoaded', () => {
         equal(typeof window.__runalyzeQueueFlush, 'undefined');
         equal(typeof window.__runalyzeShimFlushed, 'undefined');
         equal(typeof Runalyze.initializeActivityForm, 'undefined');
+        // The unmarked page must initialize before DOMContentLoaded, without Runalyze.init/reinit.
+        equal(Runalyze.isReady(), false);
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
 
@@ -863,7 +865,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>""",
             encoding="utf-8",
         )
-        assert_browser(browser, directory, page, timezone, "vite-lifecycle")
+        assert_browser(browser, directory, page, timezone, "Vite lifecycle")
 
 
 def assert_browser(browser, directory, page, timezone, mode):

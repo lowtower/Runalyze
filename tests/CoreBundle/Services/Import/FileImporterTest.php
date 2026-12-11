@@ -6,24 +6,50 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Services\Import;
 
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
+use Runalyze\Import\Exception\UnsupportedFileException;
+use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use ZipArchive;
 
 final class FileImporterTest extends \PHPUnit\Framework\TestCase
 {
     protected FileImporter $Importer;
 
+    private ?TranslatorInterface $previousTranslator = null;
+
     protected function setUp(): void
     {
+        $this->previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
+        TranslatorRegistry::reset();
+
         $this->Importer = new FileImporter(
-            new FitConverter('', ''),
-            new TtbinConverter('')
+            new FitConverter(PERL_PATH, TESTS_ROOT . '/../call/perl/fittorunalyze.pl'),
+            new TtbinConverter(''),
+            new FakeTranslator()
         );
         $this->Importer->disableFileDeletion();
     }
 
-    protected function setLoggerToImporter(): \Monolog\Handler\TestHandler
+    protected function tearDown(): void
+    {
+        TranslatorRegistry::reset();
+
+        if ($this->previousTranslator instanceof TranslatorInterface) {
+            TranslatorRegistry::set($this->previousTranslator);
+        }
+
+        parent::tearDown();
+    }
+
+    protected function setLoggerToImporter(): TestHandler
     {
         $handler = new TestHandler();
 
@@ -85,5 +111,118 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $this->assertNotEmpty($container->ContinuousData->Longitude);
         $this->assertNotEmpty($container->ContinuousData->HeartRate);
         $this->assertNotEmpty($container->ContinuousData->Time);
+        $this->assertFalse(TranslatorRegistry::has());
+    }
+
+    #[Group('import')]
+    public function testImportsAllFitSessionsWithoutRegisteredTranslator(): void
+    {
+        $path = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true) . '.fit';
+        copy(TESTS_ROOT . '/testfiles/fit/Multisession.fit', $path);
+
+        try {
+            $results = $this->Importer->importSingleFile($path);
+
+            $this->assertCount(1, $results);
+            $this->assertFalse($results[0]->isFailed());
+            $this->assertSame(2, $results->getTotalNumberOfActivities());
+            $this->assertEqualsWithDelta(4.111, $results[0]->getContainer(0)->ActivityData->Distance, 0.001);
+            $this->assertEqualsWithDelta(3.746, $results[0]->getContainer(1)->ActivityData->Distance, 0.001);
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            unlink($path);
+            if (is_file($path . 'temp')) {
+                unlink($path . 'temp');
+            }
+        }
+    }
+
+    #[Group('import')]
+    #[DataProvider('provideXmlFiles')]
+    public function testImportsRecognizedXmlFormatsWithoutRegisteredTranslator(string $fixture, float $distance): void
+    {
+        $path = TESTS_ROOT . '/testfiles/' . $fixture;
+        $results = $this->Importer->importSingleFile($path);
+
+        $this->assertCount(1, $results);
+        $this->assertFalse($results[0]->isFailed());
+        $this->assertSame(1, $results->getTotalNumberOfActivities());
+
+        $container = $results[0]->getContainer(0);
+        $this->assertInstanceOf(ActivityDataContainer::class, $container);
+        $this->assertEqualsWithDelta($distance, $container->ActivityData->Distance, 0.001);
+        $this->assertSame(basename($fixture), $container->Metadata->getUploadedFilename());
+        $this->assertFalse(TranslatorRegistry::has());
+    }
+
+    /**
+     * @return iterable<string, array{string, float}>
+     */
+    public static function provideXmlFiles(): iterable
+    {
+        yield 'Polar' => ['xml/Polar.xml', 6.6];
+        yield 'Suunto' => ['xml/Suunto-Ambit-reduced.xml', 0.264];
+    }
+
+    #[Group('import')]
+    public function testRejectsRunningAheadXmlWithoutRegisteredTranslator(): void
+    {
+        $path = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true) . '.xml';
+        $handler = $this->setLoggerToImporter();
+        file_put_contents($path, '<RunningAHEADLog/>');
+
+        try {
+            $results = $this->Importer->importSingleFile($path);
+
+            $this->assertCount(1, $results);
+            $this->assertSame(0, $results->getTotalNumberOfActivities());
+            $this->assertTrue($results[0]->isFailed());
+            $exception = $results[0]->getException();
+            $this->assertInstanceOf(UnsupportedFileException::class, $exception);
+            $this->assertSame('Support for xml-files from RunningAHEAD has been dropped.', $exception->getMessage());
+            $this->assertTrue($handler->hasErrorThatContains(basename($path)));
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Group('import')]
+    public function testImportsZipWithFitAndGpxWithoutRegisteredTranslator(): void
+    {
+        $directory = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true);
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($directory);
+
+        $path = $directory . '/activities.zip';
+
+        try {
+            $archive = new ZipArchive();
+            $this->assertTrue($archive->open($path, ZipArchive::CREATE | ZipArchive::EXCL));
+            $this->assertTrue($archive->addFile(TESTS_ROOT . '/testfiles/fit/Multisession.fit', 'activity.fit'));
+            $this->assertTrue($archive->addFile(TESTS_ROOT . '/testfiles/gpx/standard.gpx', 'route.gpx'));
+            $this->assertTrue($archive->close());
+            $this->Importer->disableFileDeletion(false);
+
+            $results = $this->Importer->importSingleFile($path);
+
+            $this->assertCount(2, $results);
+            $this->assertSame(3, $results->getTotalNumberOfActivities());
+            $this->assertFalse($results[0]->isFailed());
+            $this->assertFalse($results[1]->isFailed());
+            $this->assertSame(2, $results[0]->getNumberOfActivities());
+            $this->assertSame(1, $results[1]->getNumberOfActivities());
+            $this->assertSame($path, $results[0]->getOriginalFileName());
+            $this->assertSame($path, $results[1]->getOriginalFileName());
+            $this->assertSame($path . '.activity.fittemp', $results[0]->getFileName());
+            $this->assertSame($path . '.route.gpx', $results[1]->getFileName());
+            $this->assertFileDoesNotExist($path);
+            $this->assertFileDoesNotExist($path . '.activity.fit');
+            $this->assertFileDoesNotExist($path . '.activity.fittemp');
+            $this->assertFileDoesNotExist($path . '.route.gpx');
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $filesystem->remove($directory);
+        }
     }
 }

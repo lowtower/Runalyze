@@ -9,7 +9,7 @@ from time import monotonic
 from urllib.parse import urlsplit
 
 
-def run_browser_fixture(browser, directory, label):
+def run_browser_fixture(browser, directory, label, *, post_handlers=None):
     responses = []
     reports = []
     finished = Event()
@@ -21,6 +21,16 @@ def run_browser_fixture(browser, directory, label):
             super().send_response(code, message)
 
         def do_POST(self):
+            handler = (post_handlers or {}).get(urlsplit(self.path).path)
+            if handler is not None:
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                status, content_type, response = handler(self.headers, body)
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(response)))
+                self.end_headers()
+                self.wfile.write(response)
+                return
             if self.path != "/result":
                 self.send_error(404)
                 return

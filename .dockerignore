@@ -27,7 +27,7 @@ config/secrets/*/*.decrypt.private.php
 auth.json
 
 # frontend build tooling is not used inside the images (the PHP images serve
-# the committed build outputs in public/assets; the npm/esbuild build runs in
+# the committed Vite build outputs in public/build; the frontend build runs in
 # the dedicated frontend container)
 package.json
 package-lock.json

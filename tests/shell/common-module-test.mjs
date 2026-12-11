@@ -14,24 +14,6 @@ function read(path) {
     return readFileSync(new URL(path, root), 'utf8');
 }
 
-function legacyCommonAndFormatter() {
-    const source = JSON.parse(read('public/assets/js/scripts.min.js.map')).sourcesContent[0];
-    const chunks = source.split(/^\/\/ ---- (.+) ----\n/gm);
-    const commonIndex = chunks.indexOf('module:assets/legacy/common.js');
-    const formatterIndex = chunks.indexOf('module:assets/legacy/formatter.js');
-    assert.ok(commonIndex > 0, 'Compiled Common adapter is missing');
-    assert.ok(formatterIndex > commonIndex, 'Compiled Formatter adapter must follow Common');
-    const adapter = chunks[commonIndex + 1];
-    const formatterAdapter = chunks[formatterIndex + 1];
-    const context = vm.createContext({Runalyze: {}, jQuery: {}});
-    context.window = context;
-    vm.runInContext(adapter, context);
-    vm.runInContext(formatterAdapter, context);
-    assert.equal(context.moment, undefined);
-    loadMoment(context);
-    return context;
-}
-
 function checkDates(api) {
     assert.equal(api.parseDate('2025-02-13').getFullYear(), 2025);
     assert.equal(api.parseDate('13.02.2025', 'dd.mm.yyyy').getMonth(), 1);
@@ -105,18 +87,34 @@ test('standalone module parses and formats durations independently of timezone',
     checkDurations(common);
 });
 
-test('compiled legacy adapter preserves synchronous Common and Formatter access', () => {
-    const context = legacyCommonAndFormatter();
-    const legacy = context.Runalyze;
-    checkFormatter(legacy.Formatter, context.moment);
-    assert.deepEqual(Object.keys(legacy.Common), ['parseDate', 'stringToSeconds', 'secondsToString']);
-    checkDates(legacy.Common);
-    checkDurations(legacy.Common);
-    assert.equal(legacy.Formatter.formatPace(300, 0, true), '5:00min/km');
-    assert.equal(legacy.Formatter.formatPace(300, 6, true), '12.0km/h');
-    assert.equal(legacy.Formatter.formatPace(599.5, 0, true), '10:00min/km');
-    legacy.Common.secondsToString = () => 'custom';
-    assert.equal(legacy.Formatter.formatPace(300, 0, false), 'custom');
+test('runtime adapters preserve synchronous Common and Formatter access', async () => {
+    const context = vm.createContext({Runalyze: {}, jQuery: {}});
+    context.window = context;
+    const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    globalThis.window = context;
+    try {
+        await import('../../assets/legacy/common.js');
+        const runtime = context.Runalyze;
+        assert.deepEqual(Object.keys(runtime.Common), ['parseDate', 'stringToSeconds', 'secondsToString']);
+        await import('../../assets/legacy/formatter.js');
+        assert.equal(context.moment, undefined);
+        assert.equal(runtime.Formatter.formatPace(300, 0, false), '5:00');
+        loadMoment(context);
+        checkFormatter(runtime.Formatter, context.moment);
+        checkDates(runtime.Common);
+        checkDurations(runtime.Common);
+        assert.equal(runtime.Formatter.formatPace(300, 0, true), '5:00min/km');
+        assert.equal(runtime.Formatter.formatPace(300, 6, true), '12.0km/h');
+        assert.equal(runtime.Formatter.formatPace(599.5, 0, true), '10:00min/km');
+        runtime.Common.secondsToString = () => 'custom';
+        assert.equal(runtime.Formatter.formatPace(300, 0, false), 'custom');
+    } finally {
+        if (previousWindow) {
+            Object.defineProperty(globalThis, 'window', previousWindow);
+        } else {
+            delete globalThis.window;
+        }
+    }
 });
 
 function loadMoment(context) {

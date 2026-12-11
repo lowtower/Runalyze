@@ -16,9 +16,9 @@ class Xml extends AbstractMultipleParserWithSubParser implements FileContentAwar
     public function parse(): void
     {
         if ($this->isPolarFile()) {
-            $this->useSubParser(new XmlPolar());
+            $this->useSubParser(new XmlPolar($this->translator));
         } elseif ($this->isSuuntoFile()) {
-            $this->useSubParser(new XmlSuunto());
+            $this->useSubParser(new XmlSuunto($this->translator));
         } elseif ($this->isRunningAheadFile()) {
             throw new UnsupportedFileException('Support for xml-files from RunningAHEAD has been dropped.');
         } else {

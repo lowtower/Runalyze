@@ -8,14 +8,17 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use SimpleXMLElement;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class LogbookActivity extends AbstractSingleParser
 {
     protected \SimpleXMLElement $Xml;
 
-    public function __construct(SimpleXMLElement $activity)
-    {
-        parent::__construct();
+    public function __construct(
+        SimpleXMLElement $activity,
+        ?TranslatorInterface $translator = null
+    ) {
+        parent::__construct($translator);
 
         $this->checkThatActivityXmlIsValid($activity);
 
