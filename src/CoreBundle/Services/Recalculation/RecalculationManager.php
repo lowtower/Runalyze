@@ -11,7 +11,9 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\MarathonShapeCalculat
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\StartTimeCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
+use Symfony\Component\DependencyInjection\Attribute\Lazy;
 
+#[Lazy]
 class RecalculationManager
 {
     protected RecalculationTaskCollection $Tasks;

@@ -326,11 +326,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(ConfigurationManager::class);
 
-    $services->set(ConfigurationUpdater::class)
-        ->lazy(true);
+    $services->set(ConfigurationUpdater::class);
 
-    $services->set(RecalculationManager::class)
-        ->lazy(true);
+    $services->set(RecalculationManager::class);
 
     $services->set(SportSelectionFactory::class);
 
