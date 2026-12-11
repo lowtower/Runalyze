@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Smoke;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\HttpKernel\EventListener\LocaleAwareListener;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -46,7 +47,7 @@ final class EventSubscribersTest extends KernelTestCase
     public function testNarrowCounts(): void
     {
         $this->assertCount(
-            11,
+            12,
             $this->eventDispatcher->getListeners(KernelEvents::RESPONSE)
         );
 
@@ -54,6 +55,16 @@ final class EventSubscribersTest extends KernelTestCase
             13,
             $this->eventDispatcher->getListeners(KernelEvents::REQUEST)
         );
+
+        $priorities = [];
+
+        foreach ($this->eventDispatcher->getListeners(KernelEvents::RESPONSE) as $listener) {
+            if (is_array($listener) && $listener[0] instanceof LocaleAwareListener && $listener[1] === 'onKernelResponse') {
+                $priorities[] = $this->eventDispatcher->getListenerPriority(KernelEvents::RESPONSE, $listener);
+            }
+        }
+
+        $this->assertSame([-255], $priorities);
     }
 
     public function testControllerBuild(): void

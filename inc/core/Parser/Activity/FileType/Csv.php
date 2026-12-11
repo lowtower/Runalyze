@@ -16,9 +16,9 @@ class Csv extends AbstractMultipleParserWithSubParser implements FileContentAwar
     public function parse(): void
     {
         if ($this->isEpsonFile()) {
-            $this->useSubParser(new CsvEpson());
+            $this->useSubParser(new CsvEpson($this->translator));
         } elseif ($this->isWahooFile()) {
-            $this->useSubParser(new CsvWahoo());
+            $this->useSubParser(new CsvWahoo($this->translator));
         } else {
             throw new UnsupportedFileException();
         }

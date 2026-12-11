@@ -6,6 +6,7 @@ use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\NullLogger;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 abstract class AbstractMultipleParser implements ParserInterface, LoggerAwareInterface
 {
@@ -16,8 +17,9 @@ abstract class AbstractMultipleParser implements ParserInterface, LoggerAwareInt
      */
     protected array $Container = [];
 
-    public function __construct()
-    {
+    public function __construct(
+        protected readonly ?TranslatorInterface $translator = null
+    ) {
         $this->setLogger(new NullLogger());
     }
 

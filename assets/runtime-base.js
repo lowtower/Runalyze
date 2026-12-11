@@ -1,0 +1,15 @@
+import './runtime/jquery.js';
+import './js/jquery-legacy-compat.js';
+import 'tablesorter/dist/js/jquery.tablesorter.js';
+import 'tablesorter/dist/js/extras/jquery.tablesorter.pager.min.js';
+import '../lib/bootstrap-tooltip.js';
+import '../lib/fineuploader-3.5.0.min.js';
+import '../lib/jquery.datepicker.js';
+import '../lib/jquery.chosen.min.js';
+import './legacy/runalyze-core.js';
+import './legacy/load-div.js';
+import './legacy/common.js';
+import './legacy/formatter.js';
+import './legacy/tablesorter.js';
+import './legacy/options.js';
+import './legacy/config.js';

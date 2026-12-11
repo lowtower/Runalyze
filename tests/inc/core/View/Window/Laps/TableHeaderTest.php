@@ -14,6 +14,7 @@ use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Profile\Sport\SportProfile;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Tests for the "Pace"/"Speed" column header in Runalyze\View\Window\Laps\Table.
@@ -25,11 +26,11 @@ final class TableHeaderTest extends TestCase
      * Creates a Table instance with a given pace unit, without
      * requiring a fully populated Laps object.
      */
-    private function createTable(AbstractPaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING): Table
+    private function createTable(AbstractPaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING, bool $showIntensity = false): Table
     {
         $laps = $this->createStub(Laps::class);
         $laps->method('hasMoreThanActiveOrRestLaps')
-            ->willReturn(false);
+            ->willReturn($showIntensity);
         $laps->method('objects')
             ->willReturn([]);
         $laps->method('num')
@@ -57,6 +58,18 @@ final class TableHeaderTest extends TestCase
 
         $this->assertStringContainsString('data-runalyze-visibility-target="#rounds-info-window tr.unimportant" checked', $markup);
         $this->assertStringNotContainsString('<script', $markup);
+    }
+
+    public function testHeadersUseDeclarativeSortingOptions(): void
+    {
+        $header = $this->renderHeader($this->createTable(new SecondsPerKilometer(), showIntensity: true));
+        $crawler = new Crawler($header);
+
+        $this->assertSame(
+            ['order', 'type', 'distance', 'resulttime', 'distance', 'resulttime', 'false'],
+            $crawler->filter('th[data-sorter]')->extract(['data-sorter'])
+        );
+        $this->assertCount(0, $crawler->filter('th[class*="{sorter:"]'));
     }
 
     public function testHeaderShowsPaceLabelForTimeFormatUnit(): void

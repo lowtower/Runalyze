@@ -25,7 +25,7 @@ class XmlPolar extends AbstractMultipleParser implements FileContentAwareParserI
 
     protected function parseSingleExercise(SimpleXMLElement $exercise)
     {
-        $activityParser = new XmlPolarExercise($exercise);
+        $activityParser = new XmlPolarExercise($exercise, $this->translator);
         $activityParser->setLogger($this->logger);
         $activityParser->parse();
 
