@@ -101,17 +101,22 @@ try {
         weekMin: 'wk'
     }));
     Runalyze.reloadContent = () => { reloads++; };
-    if (mode === 'vite') {
+    if (mode !== 'legacy') {
         Runalyze.init();
     } else {
         $('<div id="ajax"></div>').appendTo('body');
     }
     $('#ajax').html('<form class="ajax" id="feature-form" action="/save"><input name="name" value="run"><input type="submit"></form>');
-    const initialize = () => mode === 'vite' ? Runalyze.reinit() : Runalyze.Feature.init();
+    const initialize = () => mode !== 'legacy' ? Runalyze.reinit() : Runalyze.Feature.init();
     initialize();
     initialize();
     const visible = selector => $(selector).is(':visible');
-    equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
+    if (mode !== 'standalone') {
+        equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
+    }
+    const feature = Runalyze.Feature;
+    initialize();
+    equal(Runalyze.Feature, feature);
 
     equal(typeof $.fn.fontIconPicker, 'undefined');
     const iconMarkup = '<label for="sport-icon">Icon</label>' +
@@ -840,20 +845,20 @@ def run_widgets(browser, mode):
 def run(browser, mode):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
     tags = ""
-    if mode == "vite":
+    if mode in ("vite", "standalone"):
         manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         tags = "".join(
             f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in manifest["entryPoints"]["app"]["js"]
+            for path in manifest["entryPoints"]["runtime-full" if mode == "standalone" else "app"]["js"]
         )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "feature.html"
         page.write_text(
-            FIXTURE + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
+            FIXTURE + ("" if mode == "standalone" else f'<script id="legacy-bundle" defer src="{bundle}"></script>')
             + """<script>
 window.featureHookRegistrations = 0;
-document.getElementById('legacy-bundle').addEventListener('load', () => {
+document.getElementById('legacy-bundle')?.addEventListener('load', () => {
     const addLoadHook = Runalyze.addLoadHook;
     Runalyze.addLoadHook = function (key, hook) {
         if (key === 'init-feature') window.featureHookRegistrations++;
@@ -878,6 +883,6 @@ document.getElementById('legacy-bundle').addEventListener('load', () => {
 if __name__ == "__main__":
     for mode in ("legacy", "standalone"):
         run_widgets(sys.argv[1], mode)
-    for mode in ("legacy", "vite"):
+    for mode in ("legacy", "vite", "standalone"):
         run(sys.argv[1], mode)
-    print("Feature passed in Chromium in both modes; vendor widgets passed in classic and standalone Vite.")
+    print("Feature passed in Chromium in all three modes; vendor widgets passed in classic and standalone Vite.")

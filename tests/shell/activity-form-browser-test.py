@@ -436,7 +436,8 @@ def main():
     for timezone in ("UTC", "Europe/Berlin", "America/New_York"):
         for mode in ("legacy", "module"):
             run(browser, bundle, module, initializer, mode, timezone)
-        run_deferred(browser, bundle, timezone)
+        for entry in ("app", "runtime-full"):
+            run_deferred(browser, bundle, timezone, entry)
     print("Activity form browser characterization passed in both modes and Vite lifecycle across three timezones.")
 
 
@@ -458,10 +459,10 @@ def run(browser, bundle, module, initializer, mode, timezone):
         assert_browser(browser, directory, page, timezone, mode)
 
 
-def run_deferred(browser, bundle, timezone):
+def run_deferred(browser, bundle, timezone, entry):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
-    scripts = manifest["entryPoints"]["app"]["js"]
+    scripts = manifest["entryPoints"][entry]["js"]
     assert scripts
     tags = "".join(
         f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
@@ -474,7 +475,7 @@ def run_deferred(browser, bundle, timezone):
         directory = Path(temp)
         page = directory / "activity-deferred.html"
         page.write_text(
-            fixture + f'<script defer src="{bundle}"></script>'
+            fixture + (f'<script defer src="{bundle}"></script>' if entry == "app" else "")
             + tags
             + """<script>
 const originalForm = document.getElementById('activity').outerHTML;
@@ -863,7 +864,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>""",
             encoding="utf-8",
         )
-        assert_browser(browser, directory, page, timezone, "vite-lifecycle")
+        assert_browser(browser, directory, page, timezone, entry + "-lifecycle")
 
 
 def assert_browser(browser, directory, page, timezone, mode):

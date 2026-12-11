@@ -1168,12 +1168,13 @@ try {
 
 def run(browser, mode, *, animation=False, response_commands=False):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    classic = "" if mode == "standalone" else f'<script defer src="{bundle}"></script>'
     tags = ""
-    if mode == "vite":
+    if mode in ("vite", "standalone"):
         manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         tags = "".join(
             f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in manifest["entryPoints"]["app"]["js"]
+            for path in manifest["entryPoints"]["runtime-full" if mode == "standalone" else "app"]["js"]
         )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
@@ -1184,7 +1185,7 @@ def run(browser, mode, *, animation=False, response_commands=False):
         styles = f'<link rel="stylesheet" href="{stylesheet}">' if animation else ""
         checks = ANIMATION_CHECKS if animation else RESPONSE_CHECKS if response_commands else CHECKS
         page.write_text(
-            FIXTURE + styles + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
+            FIXTURE + styles + classic
             + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
             + "const mode = " + json.dumps(mode) + ";" + checks + "});</script>",
@@ -1204,12 +1205,13 @@ def run(browser, mode, *, animation=False, response_commands=False):
 
 def run_bootstrap(browser, mode, standalone):
     bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    classic = "" if mode == "standalone" else f'<script defer src="{bundle}"></script>'
     tags = ""
-    if mode == "vite":
+    if mode in ("vite", "standalone"):
         manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         tags = "".join(
             f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in manifest["entryPoints"]["app"]["js"]
+            for path in manifest["entryPoints"]["runtime-full" if mode == "standalone" else "app"]["js"]
         )
     markup = '<div id="standalone-content">Content</div>' if standalone else '<div id="container">Dashboard</div>'
     shared = "true" if standalone else "false"
@@ -1218,7 +1220,7 @@ def run_bootstrap(browser, mode, standalone):
         page = directory / "bootstrap.html"
         page.write_text(
             '<!doctype html><meta charset="utf-8">'
-            + f'<script defer src="{bundle}"></script>' + tags
+            + classic + tags
             + f'<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="{shared}"></div>'
             + markup + '<pre id="result">pending</pre>'
             + "<script>const standalone = " + json.dumps(standalone) + ";"
@@ -1366,11 +1368,12 @@ def run_iframe_resize(browser, mode):
     bundle = "/assets/js/scripts.min.js"
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     stylesheet = "/" + manifest["entryPoints"]["application"]["css"][0].lstrip("/")
+    classic = "" if mode == "standalone" else f'<script defer src="{bundle}"></script>'
     tags = ""
-    if mode == "vite":
+    if mode in ("vite", "standalone"):
         tags = "".join(
             f'<script type="module" src="/{path.lstrip("/")}"></script>'
-            for path in manifest["entryPoints"]["app"]["js"]
+            for path in manifest["entryPoints"]["runtime-full" if mode == "standalone" else "app"]["js"]
         )
     configuration = json.dumps({
         "layer": "OpenStreetMap",
@@ -1407,7 +1410,7 @@ def run_iframe_resize(browser, mode):
         child.write_text(
             '<!doctype html><meta charset="utf-8">'
             + f'<link rel="stylesheet" href="{stylesheet}">'
-            + f'<script defer src="{bundle}"></script>' + tags
+            + classic + tags
             + '<body id="shared-iframe">'
             + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="true"></div>'
             + '<div id="statistics-inner" class="panel" style="width:97%;margin:0 auto;">'
@@ -1777,11 +1780,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 if __name__ == "__main__":
     for prefix in ("", "/runalyze"):
         run_vite_foundation(sys.argv[1], prefix)
-    for mode in ("legacy", "vite"):
+    for mode in ("legacy", "vite", "standalone"):
         run(sys.argv[1], mode)
         run(sys.argv[1], mode, animation=True)
         run(sys.argv[1], mode, response_commands=True)
         run_bootstrap(sys.argv[1], mode, standalone=False)
         run_bootstrap(sys.argv[1], mode, standalone=True)
         run_iframe_resize(sys.argv[1], mode)
-    print("Dashboard, response commands, overlay animations and shared iframe resize passed in Chromium in both modes.")
+    print("Dashboard, response commands, overlay animations and shared iframe resize passed in Chromium in all three modes.")

@@ -323,7 +323,8 @@ def main():
     module = (ROOT / "assets/modules/notifications.mjs").as_uri()
     for mode in ("legacy", "module"):
         run(browser, bundle, module, mode)
-    run_lifecycle(browser, bundle)
+    for entry in ("app", "runtime-full"):
+        run_lifecycle(browser, bundle, entry)
     print("Notification read requests and polling passed in Chromium in both modes and Vite lifecycle.")
 
 
@@ -358,10 +359,10 @@ window.notificationsUnderTest = createNotifications({
 
 
 
-def run_lifecycle(browser, bundle):
+def run_lifecycle(browser, bundle, entry):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
-    scripts = manifest["entryPoints"]["app"]["js"]
+    scripts = manifest["entryPoints"][entry]["js"]
     assert scripts
     tags = "".join(
         f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
@@ -379,7 +380,7 @@ def run_lifecycle(browser, bundle):
         directory = Path(temp)
         page = directory / "notifications-lifecycle.html"
         page.write_text(
-            fixture + f'<script defer src="{bundle}"></script>' + tags + """<script>
+            fixture + (f'<script defer src="{bundle}"></script>' if entry == "app" else "") + tags + """<script>
 document.addEventListener('DOMContentLoaded', () => {
     try {
         const $ = window.jQuery;
@@ -460,7 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError("vite-lifecycle\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError(entry + "-lifecycle\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":

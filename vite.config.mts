@@ -7,6 +7,7 @@ export default defineConfig({
     input: {
         app: './assets/app.js',
         'runtime-foundation': './assets/runtime-foundation.js',
+        'runtime-full': './assets/runtime-full.js',
         installer: './assets/css/runalyze-installer.less',
         application: './lib/less/runalyze-style.less',
     },

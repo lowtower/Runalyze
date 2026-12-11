@@ -216,10 +216,10 @@ try {
 """
 
 
-def check_production_lifecycle(browser, scenario):
+def check_production_lifecycle(browser, scenario, entry_name):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
-    entry = manifest["entryPoints"]["app"]
+    entry = manifest["entryPoints"][entry_name]
     scripts = entry["js"]
     renderers = [path for path in entry["dynamic"] if Path(path).name.startswith("renderer-")]
     assert len(renderers) == 1, entry
@@ -266,8 +266,8 @@ def check_production_lifecycle(browser, scenario):
         entrypoints = "const APP_ENTRYPOINTS = " + json.dumps(["/" + path.lstrip("/") for path in scripts]) + ";\n"
         (directory / "index.html").write_text(
             '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
-            '<script defer src="/assets/js/scripts.min.js"></script>'
-            '<script type="module">'  + entrypoints + PRODUCTION_SETUP + checks + '</script>',
+            + ('<script defer src="/assets/js/scripts.min.js"></script>' if entry_name == "app" else "")
+            + '<script type="module">'  + entrypoints + PRODUCTION_SETUP + checks + '</script>',
             encoding="utf-8",
         )
         with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
@@ -303,6 +303,8 @@ def check_production_lifecycle(browser, scenario):
                 server.shutdown()
                 thread.join()
 
+    if entry_name == "runtime-full":
+        assert not any("scripts.min.js" in path for path in requests), requests
     if scenario == "echarts":
         assert requests.count(renderer) == 1, requests
         assert requests.index("/before-chart.txt") < requests.index(renderer), requests
@@ -357,8 +359,9 @@ def main():
         print("ECharts prototype (milliseconds; informational, not a performance gate):")
         print(json.dumps(result["timings"], indent=2))
         print(f"Test-only minified bundle: {bundle.stat().st_size} bytes")
-    check_production_lifecycle(browser, 'echarts')
-    check_production_lifecycle(browser, 'd3')
+    for entry_name in ("app", "runtime-full"):
+        check_production_lifecycle(browser, 'echarts', entry_name)
+        check_production_lifecycle(browser, 'd3', entry_name)
 
 
 if __name__ == "__main__":
