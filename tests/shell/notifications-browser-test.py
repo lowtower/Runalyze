@@ -1,4 +1,4 @@
-"""Verify notifications in Chromium against the legacy adapter and ES module."""
+"""Verify notification APIs and lifecycle with the production Vite runtime."""
 import json
 import subprocess
 import sys
@@ -319,16 +319,22 @@ try {
 
 def main():
     browser = sys.argv[1]
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    assert manifest["isProd"] is True
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     module = (ROOT / "assets/modules/notifications.mjs").as_uri()
-    for mode in ("legacy", "module"):
-        run(browser, bundle, module, mode)
-    for entry in ("app", "runtime-full"):
-        run_lifecycle(browser, bundle, entry)
-    print("Notification read requests and polling passed in Chromium in both modes and Vite lifecycle.")
+    for mode in ("global-api", "module"):
+        run(browser, tags, module, mode)
+    run_lifecycle(browser, tags)
+    print("Notification read requests and polling passed for the global API, module factory and Vite lifecycle.")
 
 
-def run(browser, bundle, module, mode):
+def run(browser, tags, module, mode):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "notifications.html"
@@ -347,7 +353,7 @@ window.notificationsUnderTest = createNotifications({
 """ if mode == "module" else "")
             + f'{SCRIPT}</script>'
         )
-        page.write_text(FIXTURE + f'<script src="{bundle}"></script>' + setup, encoding="utf-8")
+        page.write_text(FIXTURE + tags + setup, encoding="utf-8")
         completed = subprocess.run(
             [browser, "--headless", "--disable-gpu", "--no-sandbox",
              "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
@@ -359,15 +365,7 @@ window.notificationsUnderTest = createNotifications({
 
 
 
-def run_lifecycle(browser, bundle, entry):
-    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-    assert manifest["isProd"] is True
-    scripts = manifest["entryPoints"][entry]["js"]
-    assert scripts
-    tags = "".join(
-        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-        for path in scripts
-    )
+def run_lifecycle(browser, tags):
     fixture = FIXTURE.replace(
         '<div id="new-notifications-menu">',
         '<div id="new-notifications-menu" data-notifications-since="1">'
@@ -380,7 +378,7 @@ def run_lifecycle(browser, bundle, entry):
         directory = Path(temp)
         page = directory / "notifications-lifecycle.html"
         page.write_text(
-            fixture + (f'<script defer src="{bundle}"></script>' if entry == "app" else "") + tags + """<script>
+            fixture + tags + """<script>
 document.addEventListener('DOMContentLoaded', () => {
     try {
         const $ = window.jQuery;
@@ -461,7 +459,7 @@ document.addEventListener('DOMContentLoaded', () => {
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(entry + "-lifecycle\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite lifecycle\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":
