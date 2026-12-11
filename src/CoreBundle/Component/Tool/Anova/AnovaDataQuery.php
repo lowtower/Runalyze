@@ -3,7 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Anova;
 
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
@@ -38,7 +38,7 @@ class AnovaDataQuery
         $this->QueryValue = QueryValues::get($this->AnovaData->getValueToLookAt());
     }
 
-    public function loadAllGroups(EntityManager $entityManager, Account $account): void
+    public function loadAllGroups(EntityManagerInterface $entityManager, Account $account): void
     {
         $this->Groups = [];
         $groups = $this->QueryGroup->loadAllGroups($entityManager, $account, $this->AnovaData);
