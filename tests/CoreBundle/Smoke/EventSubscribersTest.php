@@ -56,12 +56,15 @@ final class EventSubscribersTest extends KernelTestCase
             $this->eventDispatcher->getListeners(KernelEvents::REQUEST)
         );
 
-        $listener = self::getContainer()->get('locale_aware_listener');
-        $this->assertInstanceOf(LocaleAwareListener::class, $listener);
-        $this->assertSame(
-            -255,
-            $this->eventDispatcher->getListenerPriority(KernelEvents::RESPONSE, [$listener, 'onKernelResponse'])
-        );
+        $priorities = [];
+
+        foreach ($this->eventDispatcher->getListeners(KernelEvents::RESPONSE) as $listener) {
+            if (is_array($listener) && $listener[0] instanceof LocaleAwareListener && $listener[1] === 'onKernelResponse') {
+                $priorities[] = $this->eventDispatcher->getListenerPriority(KernelEvents::RESPONSE, $listener);
+            }
+        }
+
+        $this->assertSame([-255], $priorities);
     }
 
     public function testControllerBuild(): void
