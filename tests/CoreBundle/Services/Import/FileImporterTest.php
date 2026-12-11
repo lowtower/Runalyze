@@ -36,7 +36,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     {
         TranslatorRegistry::reset();
 
-        if ($this->previousTranslator !== null) {
+        if ($this->previousTranslator instanceof TranslatorInterface) {
             TranslatorRegistry::set($this->previousTranslator);
         }
 

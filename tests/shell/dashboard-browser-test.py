@@ -1426,17 +1426,19 @@ const equal = (actual, expected) => {
     if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
 };
 window.addEventListener('error', event => report({error: event.message}));
+// Install instrumentation before the first load hooks, even when jQuery's
+// ready callback runs before DOMContentLoaded in the hybrid fixture.
+const fits = [];
+document.addEventListener('runalyze:before-load-hooks', () => {
+    const runtime = window.RunalyzeLeaflet;
+    runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
+    const fitTo = runtime.Routes.fitTo;
+    runtime.Routes.fitTo = function (id) {
+        fits.push(id);
+        return fitTo.call(this, id);
+    };
+}, {once: true});
 document.addEventListener('DOMContentLoaded', () => {
-    let fits = [];
-    Runalyze.addInitHook('fixture-iframe-layers', () => {
-        const runtime = window.RunalyzeLeaflet;
-        runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
-        const fitTo = runtime.Routes.fitTo;
-        runtime.Routes.fitTo = function (id) {
-            fits.push(id);
-            return fitTo.call(this, id);
-        };
-    });
     jQuery(function () {
         try {
             const runtime = window.RunalyzeLeaflet;
@@ -1463,7 +1465,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const initialHeight = height();
             if (initialHeight <= 0) throw new Error('Map has no height');
             const initialFits = fits.length;
-            if (initialFits < 2) throw new Error('Initial iframe resize did not fit the active route');
+            if (initialFits < 2) {
+                throw new Error('Initial iframe resize did not fit the active route: ' + JSON.stringify(fits));
+            }
+            equal(fits.every(id => id === 0), true);
 
             Runalyze.reinit();
             equal(fits.length, initialFits);

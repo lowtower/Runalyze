@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -183,7 +184,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
-            if ($previousTranslator !== null) {
+            if ($previousTranslator instanceof TranslatorInterface) {
                 TranslatorRegistry::set($previousTranslator);
             } else {
                 TranslatorRegistry::reset();
