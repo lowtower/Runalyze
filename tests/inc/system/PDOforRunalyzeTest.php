@@ -180,7 +180,7 @@ final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
                 if ($outcome === 'success') {
                     $this->assertIsInt($result);
                 } else {
-                    $this->assertSame(false, $result);
+                    $this->assertFalse($result);
                     $this->assertSame('false', $outcome);
                 }
             } catch (PDOException $exception) {
