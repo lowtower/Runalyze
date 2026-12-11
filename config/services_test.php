@@ -6,9 +6,11 @@ use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
-    $containerConfigurator->services()
-        ->alias('test.registration', Registration::class)
+    $services = $containerConfigurator->services();
+    $services->defaults()
         ->public();
+
+    $services->alias('test.registration', Registration::class);
 
     $parameters = $containerConfigurator->parameters();
 
