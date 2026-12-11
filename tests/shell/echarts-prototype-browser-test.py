@@ -221,12 +221,21 @@ def check_production_lifecycle(browser, scenario, entry_name):
     assert manifest["isProd"] is True
     entry = manifest["entryPoints"][entry_name]
     scripts = entry["js"]
-    renderers = [path for path in entry["dynamic"] if Path(path).name.startswith("renderer-")]
-    assert len(renderers) == 1, entry
-    renderer = "/" + renderers[0].lstrip("/")
-    dynamic = ["/" + path.lstrip("/") for path in entry["dynamic"]]
-    climb_renderer = next(path for path in dynamic if Path(path).name.startswith("climb-score-view-"))
-    race_renderer = next(path for path in dynamic if Path(path).name.startswith("race-performance-chart-view-"))
+    # Reprise 1.5.1 lists direct dynamic imports, not imports of shared chunks.
+    # Discover the emitted files; the HTTP assertions below verify actual lazy loading.
+    def emitted_chunk(name):
+        matches = sorted((ROOT / "public/build").glob(f"{name}-*.js"))
+        assert len(matches) == 1, (name, matches)
+        return "/" + matches[0].relative_to(ROOT / "public").as_posix()
+
+    renderer = emitted_chunk("renderer")
+    climb_renderer = emitted_chunk("climb-score-view")
+    race_renderer = emitted_chunk("race-performance-chart-view")
+    d3_shared = emitted_chunk("d3-plot")
+    lazy_chunks = {renderer, climb_renderer, race_renderer, d3_shared}
+    eager_chunks = {"/" + path.lstrip("/") for path in entry["js"] + entry["preload"]}
+    assert scripts and lazy_chunks.isdisjoint(eager_chunks), entry
+    assert all((ROOT / "public" / path.lstrip("/")).is_file() for path in entry["dynamic"]), entry
     requests = []
     reports = []
     finished = Event()
@@ -303,6 +312,7 @@ def check_production_lifecycle(browser, scenario, entry_name):
                 server.shutdown()
                 thread.join()
 
+    assert all(requests.count("/" + path.lstrip("/")) == 1 for path in scripts), requests
     if entry_name == "runtime-full":
         assert not any("scripts.min.js" in path for path in requests), requests
     if scenario == "echarts":
@@ -312,12 +322,11 @@ def check_production_lifecycle(browser, scenario, entry_name):
                        for path in requests), requests
         print("Production Vite lazy chart loading, tab selection, resize and replacement checks passed.")
     else:
-        shared = [path for path in requests if Path(path).name.startswith("d3-plot-")]
-        assert len(shared) == 1, requests
+        assert requests.count(d3_shared) == 1, requests
         assert requests.count(climb_renderer) == requests.count(race_renderer) == 1, requests
         assert requests.count("/races.json") == 1, requests
         assert requests.index("/before-chart.txt") < requests.index(climb_renderer), requests
-        assert requests.index("/before-chart.txt") < requests.index(shared[0]), requests
+        assert requests.index("/before-chart.txt") < requests.index(d3_shared), requests
         assert requests.index("/before-race.txt") < requests.index("/races.json") < requests.index(race_renderer), requests
         assert renderer not in requests, requests
         print("Production Vite D3 lazy loading, shared module identity and load-hook checks passed.")
