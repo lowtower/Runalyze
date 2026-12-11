@@ -19,8 +19,14 @@ final class ServiceParameterAutowiringTest extends TestCase
     {
         $container = new ContainerBuilder();
         $container->setParameter('locales', [
-            'en' => ['name' => 'English', 'locale' => 'en_US'],
-            'de' => ['name' => 'Deutsch', 'locale' => 'de_DE'],
+            'en' => [
+                'name' => 'English',
+                'locale' => 'en_US',
+            ],
+            'de' => [
+                'name' => 'Deutsch',
+                'locale' => 'de_DE',
+            ],
         ]);
         $container->register(SupportedLocales::class)
             ->setAutowired(true)
@@ -30,7 +36,10 @@ final class ServiceParameterAutowiringTest extends TestCase
         $locales = $container->get(SupportedLocales::class);
         $this->assertInstanceOf(SupportedLocales::class, $locales);
         $this->assertSame(['en', 'de'], $locales->getCodes());
-        $this->assertSame(['English' => 'en', 'Deutsch' => 'de'], $locales->getChoices());
+        $this->assertSame([
+            'English' => 'en',
+            'Deutsch' => 'de',
+        ], $locales->getChoices());
     }
 
     public function testConfiguredApplicationSecretIsAutowired(): void
