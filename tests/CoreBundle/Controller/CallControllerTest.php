@@ -140,6 +140,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $dataset = 'INSERT INTO ' . PREFIX . 'dataset (keyid, accountid, position) VALUES (?, ?, ?)';
             $db->executeStatement($dataset, [Keys::SHARED_LINK, $accountId, 1]);
             $db->executeStatement($dataset, [Keys::SETTING, $accountId, 2]);
+
             $training = 'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)';
             $db->executeStatement($training, [$publicId, $accountId, $sportId, $time, 1]);
             $db->executeStatement($training, [$privateId, $accountId, $sportId, $time, 0]);
