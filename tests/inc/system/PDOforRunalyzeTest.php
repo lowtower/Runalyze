@@ -158,6 +158,52 @@ final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
         $this->object->exec('DELETE FROM `runalyze_training`');
     }
 
+    #[\PHPUnit\Framework\Attributes\DataProvider('insertAccountScopeCases')]
+    public function testInsertPreservesAccountScope(bool $scopeEnabled, string $outcome): void
+    {
+        $this->object->exec('INSERT INTO `runalyze_training` (`id`, `s`, `accountid`, `sportid`, `time`) VALUES(1, 100, 0, 0, 1477843525), (2, 200, 1, 0, 1477843525)');
+        $previousErrorMode = $this->object->getAttribute(PDO::ATTR_ERRMODE);
+
+        if ($scopeEnabled) {
+            $this->object->startAddingAccountID();
+        }
+
+        try {
+            if ($outcome === 'false') {
+                $this->object->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
+            } else {
+                $this->object->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            }
+
+            try {
+                $result = $this->object->insert('training', ['id', 's', 'sportid', 'time'], [$outcome === 'success' ? 3 : 1, 300, 0, 1477843525]);
+                $this->assertSame($outcome === 'success' ? 3 : false, $result);
+                $this->assertNotSame('exception', $outcome);
+            } catch (PDOException $exception) {
+                $this->assertSame('exception', $outcome);
+                $this->assertSame('23000', (string) $exception->getCode());
+            }
+
+            $expectedCount = ($scopeEnabled ? 1 : 2) + ($outcome === 'success' ? 1 : 0);
+            $this->assertSame($expectedCount, (int) $this->object->query('SELECT COUNT(*) FROM `runalyze_training`')->fetchColumn());
+        } finally {
+            $this->object->setAttribute(PDO::ATTR_ERRMODE, $previousErrorMode);
+            $this->object->stopAddingAccountID();
+        }
+    }
+
+    /**
+     * @return iterable<string, array{bool, string}>
+     */
+    public static function insertAccountScopeCases(): iterable
+    {
+        foreach ([true, false] as $enabled) {
+            foreach (['success', 'false', 'exception'] as $outcome) {
+                yield ($enabled ? 'enabled' : 'disabled') . ' ' . $outcome => [$enabled, $outcome];
+            }
+        }
+    }
+
     public function testEscape(): void
     {
         $this->assertEquals('NULL', $this->object->escape(null));
