@@ -9,21 +9,41 @@ use Monolog\Logger;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class FileImporterTest extends \PHPUnit\Framework\TestCase
 {
     protected FileImporter $Importer;
 
+    private ?TranslatorInterface $previousTranslator = null;
+
     protected function setUp(): void
     {
+        $this->previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
+        TranslatorRegistry::reset();
+
         $this->Importer = new FileImporter(
-            new FitConverter('', ''),
-            new TtbinConverter('')
+            new FitConverter(PERL_PATH, TESTS_ROOT . '/../call/perl/fittorunalyze.pl'),
+            new TtbinConverter(''),
+            new FakeTranslator()
         );
         $this->Importer->disableFileDeletion();
     }
 
-    protected function setLoggerToImporter(): \Monolog\Handler\TestHandler
+    protected function tearDown(): void
+    {
+        TranslatorRegistry::reset();
+
+        if ($this->previousTranslator !== null) {
+            TranslatorRegistry::set($this->previousTranslator);
+        }
+
+        parent::tearDown();
+    }
+
+    protected function setLoggerToImporter(): TestHandler
     {
         $handler = new TestHandler();
 
@@ -85,5 +105,29 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $this->assertNotEmpty($container->ContinuousData->Longitude);
         $this->assertNotEmpty($container->ContinuousData->HeartRate);
         $this->assertNotEmpty($container->ContinuousData->Time);
+        $this->assertFalse(TranslatorRegistry::has());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('import')]
+    public function testImportsAllFitSessionsWithoutRegisteredTranslator(): void
+    {
+        $path = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true) . '.fit';
+        copy(TESTS_ROOT . '/testfiles/fit/Multisession.fit', $path);
+
+        try {
+            $results = $this->Importer->importSingleFile($path);
+
+            $this->assertCount(1, $results);
+            $this->assertFalse($results[0]->isFailed());
+            $this->assertSame(2, $results->getTotalNumberOfActivities());
+            $this->assertEqualsWithDelta(4.111, $results[0]->getContainer(0)->ActivityData->Distance, 0.001);
+            $this->assertEqualsWithDelta(3.746, $results[0]->getContainer(1)->ActivityData->Distance, 0.001);
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            unlink($path);
+            if (is_file($path . 'temp')) {
+                unlink($path . 'temp');
+            }
+        }
     }
 }

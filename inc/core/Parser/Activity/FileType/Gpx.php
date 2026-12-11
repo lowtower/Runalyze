@@ -23,7 +23,7 @@ class Gpx extends AbstractMultipleParser implements FileContentAwareParserInterf
 
     protected function parseSingleTrack(SimpleXMLElement $track): ActivityDataContainer
     {
-        $parser = new GpxTrack($track);
+        $parser = new GpxTrack($track, $this->translator);
         $parser->setLogger($this->logger);
 
         if (isset($this->Xml['creator']) && $this->Xml['creator'] == 'GPS Master') {
