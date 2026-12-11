@@ -41,6 +41,12 @@ CREATE TABLE IF NOT EXISTS `runalyze_account` (
   `birthyear` int(4) unsigned DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
+CREATE TABLE IF NOT EXISTS `runalyze_installation` (
+  `id` INT NOT NULL,
+  `pending` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
 --
 -- Trigger `runalyze_account`
 --

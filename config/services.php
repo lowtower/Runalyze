@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
@@ -249,6 +250,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     // Each registration holds the new account and its default sports and equipment.
     $services->set(Registration::class)->share(false);
+
+    $services->set(FirstAdministrator::class);
 
     $services->set(QueryGroupFactory::class);
 
