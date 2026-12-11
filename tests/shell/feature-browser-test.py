@@ -916,6 +916,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const warning = document.querySelector('[data-upload-unsupported]');
             assert(warning.hidden && getComputedStyle(warning).display === 'none',
                 'Unsupported browser warning visible');
+            warning.hidden = false;
+            assert(getComputedStyle(warning).display !== 'none',
+                'Unsupported browser warning cannot be displayed');
+            warning.hidden = true;
             Runalyze.reinit();
             assert(document.querySelectorAll('#file-upload input[type=file]').length === 1,
                 'Duplicate upload input');
