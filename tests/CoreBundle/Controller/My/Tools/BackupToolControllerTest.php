@@ -156,6 +156,14 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeAuthenticatedClient();
         $client->request('GET', '/my/tools/backup/download/' . rawurlencode('../../other.sql.gz'));
 
+        $this->assertStatusCode(404, $client);
+    }
+
+    public function testDownloadBackupActionRejectsNestedFilename(): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $client->request('GET', '/my/tools/backup/download/' . rawurlencode('nested/other.sql.gz'));
+
         $this->assertStatusCode(403, $client);
     }
 
