@@ -173,7 +173,7 @@ class SearchResults
         private int $page = 0,
         private readonly bool $withResults = true
     ) {
-        $this->resultsPerPage = (isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage'])) ? $this->filters['resultsPerPage'] : 20;
+        $this->resultsPerPage = isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage']) ? max(1, (int) $this->filters['resultsPerPage']) : 20;
 
         if ($this->withResults) {
             $this->initDataset();
