@@ -363,6 +363,7 @@ def main():
                 await build({
                     configFile: false,
                     publicDir: false,
+                    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
                     build: {
                         outDir: process.argv[1],
                         emptyOutDir: true,
@@ -380,6 +381,21 @@ def main():
         page = directory / "prototype.html"
         page.write_text(
             '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
+            + """<script>
+                const reportError = message => {
+                    const result = document.getElementById('result');
+                    if (result.textContent === 'pending') {
+                        result.textContent = JSON.stringify({error: String(message)});
+                    }
+                };
+                window.addEventListener('error', event => {
+                    reportError(event.error?.stack || event.message
+                        || 'Failed to load ' + (event.target.src || event.target.tagName));
+                }, true);
+                window.addEventListener('unhandledrejection', event => {
+                    reportError(event.reason?.stack || event.reason);
+                });
+            </script>"""
             + tags
             + f'<script type="module" src="{bundle.as_uri()}"></script>',
             encoding="utf-8",
@@ -392,9 +408,14 @@ def main():
         )
         parser = ResultParser()
         parser.feed(completed.stdout)
-        result = json.loads(parser.result)
+        try:
+            result = json.loads(parser.result)
+        except json.JSONDecodeError as error:
+            raise AssertionError(
+                f"Invalid prototype result: {parser.result!r}\n{completed.stdout}\n{completed.stderr}"
+            ) from error
         if "error" in result:
-            raise AssertionError(result["error"])
+            raise AssertionError(result["error"] + "\n" + completed.stderr)
         if [row["count"] for row in result["timings"]] != [10000, 100000]:
             raise AssertionError(result)
         print("ECharts prototype (milliseconds; informational, not a performance gate):")
