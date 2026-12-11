@@ -1,5 +1,5 @@
 {
-  "build/app.js": "/build/app-B4UZOFds.js",
+  "build/app.js": "/build/app-Bhs06wjX.js",
   "build/application.css": "/build/application-J0p6dpNO.css",
   "build/installer.css": "/build/installer-Do0Q4qFF.css",
   "build/leaflet/images/marker-icon-2x.png": "/build/leaflet/images/marker-icon-2x.png",
@@ -38,6 +38,7 @@
   "build/public/vendor/font-awesome/webfonts/fa-solid-900.ttf": "/build/fa-solid-900-BXoc9R2_.ttf",
   "build/public/vendor/font-awesome/webfonts/fa-solid-900.woff": "/build/fa-solid-900-Bghw3VYy.woff",
   "build/public/vendor/font-awesome/webfonts/fa-solid-900.woff2": "/build/fa-solid-900-Bjzaba_R.woff2",
-  "build/runtime-foundation.js": "/build/runtime-foundation-COrGOOzT.js",
+  "build/runtime-foundation.js": "/build/runtime-foundation-CagzjTh2.js",
+  "build/runtime-full.js": "/build/runtime-full-Bqf4k_hj.js",
   "build/third-party-notices.json": "/build/third-party-notices.json"
 }
