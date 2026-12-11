@@ -212,7 +212,7 @@ try {
 
 def run(browser):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-    scripts = manifest["entryPoints"]["runtime-foundation"]["js"]
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
         f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'

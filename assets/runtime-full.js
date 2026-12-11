@@ -1,4 +1,4 @@
-// Full runtime qualification entry. The existing app entry remains available for hybrid consumers.
+// Complete application runtime entry.
 import './runtime-base.js';
 import './legacy/overlay.js';
 import './legacy/panels.js';

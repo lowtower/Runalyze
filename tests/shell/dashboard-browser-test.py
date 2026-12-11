@@ -1559,10 +1559,11 @@ frame.src = 'shared-iframe.html';
                 thread.join()
 
 
-def run_vite_foundation(browser, prefix):
+def run_vite_runtime(browser, prefix):
     public = ROOT / "public"
     manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
-    entry = manifest["entryPoints"]["runtime-foundation"]
+    assert set(manifest["entryPoints"]) == {"application", "installer", "runtime-full"}, manifest
+    entry = manifest["entryPoints"]["runtime-full"]
     assert entry["js"] and not entry["css"], entry
     tags = "".join(
         f'<script type="module" src="{prefix}/{path.lstrip("/")}"></script>'
@@ -1577,7 +1578,7 @@ def run_vite_foundation(browser, prefix):
             '<div><p id="replacement">Loaded with native Vite runtime</p></div>',
             encoding="utf-8",
         )
-        (mount / "foundation.html").write_text(
+        (mount / "runtime.html").write_text(
             '<!doctype html><meta charset="utf-8">'
             + tags
             + '<div hidden data-runalyze-options data-shared-view="true" '
@@ -1765,10 +1766,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         )
         (directory / "index.html").write_text(
             '<!doctype html><meta charset="utf-8">'
-            + f'<iframe src="{prefix}/foundation.html"></iframe>',
+            + f'<iframe src="{prefix}/runtime.html"></iframe>',
             encoding="utf-8",
         )
-        _, responses = run_browser_fixture(browser, directory, f"Vite runtime foundation {prefix or '/'}")
+        _, responses = run_browser_fixture(browser, directory, f"Vite runtime {prefix or '/'}")
 
     assert (f"{prefix}/fragment.html", 200) in responses, responses
     assert all((f"{prefix}/{path.lstrip('/')}", 200) in responses for path in entry["js"]), responses
@@ -1777,7 +1778,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 if __name__ == "__main__":
     for prefix in ("", "/runalyze"):
-        run_vite_foundation(sys.argv[1], prefix)
+        run_vite_runtime(sys.argv[1], prefix)
     run(sys.argv[1])
     run(sys.argv[1], animation=True)
     run(sys.argv[1], response_commands=True)

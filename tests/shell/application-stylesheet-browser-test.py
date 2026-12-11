@@ -622,7 +622,7 @@ def run(browser):
                 (mount / name).symlink_to(PUBLIC / name, target_is_directory=True)
             href = "/" + (prefix + "/" if prefix else "") + stylesheet
             base = "/" + (prefix + "/" if prefix else "")
-            scripts = manifest["entryPoints"]["runtime-foundation"]["js"]
+            scripts = manifest["entryPoints"]["runtime-full"]["js"]
             assert scripts
             tags = "".join(
                 f'<script type="module" src="{escape(base + path.lstrip("/"), quote=True)}"></script>'
@@ -671,7 +671,7 @@ def run(browser):
     for prefix in ("", "/runalyze"):
         assert all(
             (f"{prefix}/{path.lstrip('/')}", 200) in responses
-            for path in manifest["entryPoints"]["runtime-foundation"]["js"]
+            for path in manifest["entryPoints"]["runtime-full"]["js"]
         ), responses
     print("Application styles, map interactions and HTTP resources verified with Vite at root and /runalyze.")
 
