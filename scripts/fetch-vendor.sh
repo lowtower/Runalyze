@@ -3,8 +3,8 @@
 # Fetches the frontend vendor packages into public/vendor.
 #
 # These files used to be installed by bower (.bowrrc: directory public/vendor).
-# They are committed build inputs now (scripts/build-js.js and the LESS
-# sources read them directly), so this script is only needed to bootstrap a
+# They are committed build inputs now (Vite runtime and LESS sources read
+# them directly), so this script is only needed to bootstrap a
 # checkout where files are missing - e.g. after a rebase wiped untracked
 # files, or for a fresh clone.
 #
@@ -23,7 +23,6 @@ mkdir -p "$VENDOR_DIR"
 
 # name                  repo                              tag
 packages=(
-  "jquery                 jquery/jquery-dist                3.6.4"
   "font-awesome           FortAwesome/Font-Awesome         5.15.4"
   "moment                 moment/moment                    2.30.1"
   "moment-timezone        moment/moment-timezone            0.6.3"
@@ -35,10 +34,9 @@ packages=(
 )
 
 # Build inputs that each package must provide (space separated, relative to
-# the package directory). Mirrors scripts/build-js.js and the LESS imports.
+# the package directory). Mirrors the Vite runtime and LESS imports.
 requirement_for() {
   case "$1" in
-    jquery)                 echo "dist/jquery.js" ;;
     font-awesome)          echo "css/all.css" ;;
     moment)                echo "moment.js" ;;
     moment-timezone)       echo "builds/moment-timezone-with-data-1970-2030.min.js" ;;
@@ -103,10 +101,8 @@ done
 # rules into this repository (everything under public/vendor is tracked).
 find "$VENDOR_DIR" -name .gitignore -type f -delete
 
-# Final verification of every build input referenced by scripts/build-js.js
-# and lib/less/runalyze-style.less
+# Final verification of the retained vendor inputs.
 required=(
-  jquery/dist/jquery.js
   font-awesome/css/all.css
   moment/moment.js
   moment-timezone/builds/moment-timezone-with-data-1970-2030.min.js

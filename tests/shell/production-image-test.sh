@@ -103,12 +103,12 @@ command=(bash -euc '
         touch "$path/image-test"
         rm "$path/image-test"
     done
-    for path in public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
-        public/build/entrypoints.json public/build/manifest.json \
+    for path in public/build/entrypoints.json public/build/manifest.json \
         public/build/third-party-licenses.json public/build/third-party-notices.json; do
         [[ -s "$path" && -r "$path" && ! -w "$path" ]]
     done
-    for path in public/assets/css/runalyze-installer.css public/assets/css/runalyze-style.css; do
+    for path in public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
+        public/assets/css/runalyze-installer.css public/assets/css/runalyze-style.css; do
         [[ ! -e "$path" && ! -L "$path" ]]
     done
     php -r '\''
