@@ -193,6 +193,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $directory = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true);
         $filesystem = new Filesystem();
         $filesystem->mkdir($directory);
+
         $path = $directory . '/activities.zip';
 
         try {
