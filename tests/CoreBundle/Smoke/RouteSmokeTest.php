@@ -144,7 +144,9 @@ final class RouteSmokeTest extends WebTestCase
         // the installer is one-shot: on an instance that already has accounts,
         // /install answers with 404 (see InstallController)
         yield ['install', '/install', 'GET', 404, false];
-        yield ['install_start', '/install/start', 'GET', 302, false];
+        // Starting installation requires POST and is unavailable on an existing instance.
+        yield ['install_start_get', '/install/start', 'GET', 405, false];
+        yield ['install_start', '/install/start', 'POST', 404, false];
         yield ['install_finish', '/install/finish', 'GET', 302, false];
         yield ['internal-data-race-results-all', '/_internal/data/race-results/all', 'GET', 302, true];
         // Notification write routes require CSRF tokens and are covered by NotificationsControllerTest.
