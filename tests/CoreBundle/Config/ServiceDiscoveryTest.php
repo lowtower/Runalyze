@@ -36,9 +36,11 @@ use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
+use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 
 #[Group('default')]
 final class ServiceDiscoveryTest extends TestCase
@@ -122,5 +124,9 @@ final class ServiceDiscoveryTest extends TestCase
         $this->assertEqualsCanonicalizing($expected, $actual);
         $this->assertSame($environment !== 'prod', $container->hasDefinition(LoadAccountData::class));
         $this->assertTrue($container->getDefinition(TimezoneLookup::class)->getArgument('$SilentExceptions'));
+
+        $reader = $container->getDefinition(GeoTiff::class)->getArgument('$Reader');
+        $this->assertInstanceOf(Reference::class, $reader);
+        $this->assertSame(GeoTiffReader::class, (string) $reader);
     }
 }
