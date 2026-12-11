@@ -6,7 +6,7 @@ namespace Runalyze\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -37,7 +37,7 @@ class Version20171104230424 extends AbstractMigration
     public function __construct(
         Connection $connection,
         LoggerInterface $logger,
-        private readonly EntityManager $EntityManager
+        private readonly EntityManagerInterface $EntityManager
     ) {
         parent::__construct($connection, $logger);
     }
@@ -49,7 +49,6 @@ class Version20171104230424 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        /** @var EntityManager $em */
         $em = $this->EntityManager;
 
         $this->NegativeTimeStepFilter = new NegativeTimeStepFilter();
@@ -223,7 +222,7 @@ class Version20171104230424 extends AbstractMigration
         }
     }
 
-    protected function getNumberOfLockedRoutes(EntityManager $em): int
+    protected function getNumberOfLockedRoutes(EntityManagerInterface $em): int
     {
         return (int) $em->createQueryBuilder()
             ->select('count(r.id)')
@@ -233,7 +232,7 @@ class Version20171104230424 extends AbstractMigration
             ->getSingleScalarResult();
     }
 
-    protected function getNumberOfLockedTrackData(EntityManager $em): int
+    protected function getNumberOfLockedTrackData(EntityManagerInterface $em): int
     {
         return (int) $em->createQueryBuilder()
             ->select('count(t.activity)')

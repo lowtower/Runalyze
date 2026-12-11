@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryGroup;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Type as TypeQueryGroup;
@@ -84,7 +84,7 @@ final class TypeQueryGroupTest extends TestCase
                 return [$easyRun, $intervalRun, $roadRide];
             });
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getRepository')
             ->willReturnCallback(function (string $className) use ($typeRepository): TypeRepository {
                 $this->assertSame(Type::class, $className);
@@ -123,7 +123,7 @@ final class TypeQueryGroupTest extends TestCase
         $typeRepository->method('findAllFor')
             ->willReturn([$roadRide]);
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getRepository')
             ->willReturn($typeRepository);
 

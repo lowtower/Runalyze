@@ -6,7 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Smoke;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\DependencyFactory;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
+use ReflectionProperty;
 use Runalyze\Migrations\Version20161224173160;
 use Runalyze\Migrations\Version20170615090403;
 use Runalyze\Migrations\Version20171104230424;
@@ -23,9 +25,14 @@ final class MigrationServiceSmokeTest extends KernelTestCase
         $this->assertInstanceOf(DependencyFactory::class, $dependencyFactory);
         $factory = $dependencyFactory->getMigrationFactory();
 
-        $this->assertInstanceOf(Version20161224173160::class, $factory->createVersion(Version20161224173160::class));
-        $this->assertInstanceOf(Version20170615090403::class, $factory->createVersion(Version20170615090403::class));
-        $this->assertInstanceOf(Version20171104230424::class, $factory->createVersion(Version20171104230424::class));
+        $manager = self::getContainer()->get('doctrine')->getManager();
+        $this->assertInstanceOf(EntityManagerInterface::class, $manager);
+
+        foreach ([Version20161224173160::class, Version20170615090403::class, Version20171104230424::class] as $migrationClass) {
+            $migration = $factory->createVersion($migrationClass);
+            $this->assertInstanceOf($migrationClass, $migration);
+            $this->assertSame($manager, new ReflectionProperty($migrationClass, 'EntityManager')->getValue($migration));
+        }
     }
 
     public function testHistoricalNoOpDownMethodsDoNotQueueSql(): void

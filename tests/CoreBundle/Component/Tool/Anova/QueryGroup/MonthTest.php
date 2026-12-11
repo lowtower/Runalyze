@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryGroup;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Month;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -37,7 +37,7 @@ final class MonthTest extends TestCase
         $anovaData->method('getDateTo')
             ->willReturn(new \DateTime('2024-07-10'));
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $account = $this->createStub(Account::class);
 
         $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($entityManager, $account, $anovaData);
@@ -53,7 +53,7 @@ final class MonthTest extends TestCase
         $anovaData->method('getDateTo')
             ->willReturn(new \DateTime('2025-03-20'));
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $account = $this->createStub(Account::class);
 
         $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($entityManager, $account, $anovaData);
@@ -69,7 +69,7 @@ final class MonthTest extends TestCase
         $anovaData->method('getDateTo')
             ->willReturn(new \DateTime('2025-01-01'));
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $account = $this->createStub(Account::class);
 
         $result = new Month(new \Runalyze\Tests\Fake\FakeTranslator())->loadAllGroups($entityManager, $account, $anovaData);

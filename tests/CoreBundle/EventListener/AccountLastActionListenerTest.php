@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\EventListener;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -23,7 +23,7 @@ final class AccountLastActionListenerTest extends TestCase
         $storage = $this->createMock(TokenStorageInterface::class);
         $storage->expects($this->never())->method('getToken');
 
-        $manager = $this->createMock(EntityManager::class);
+        $manager = $this->createMock(EntityManagerInterface::class);
         $manager->expects($this->never())->method('flush');
 
         new AccountLastActionListener($storage, $manager)->onCoreController($this->event(HttpKernelInterface::SUB_REQUEST));
@@ -34,7 +34,7 @@ final class AccountLastActionListenerTest extends TestCase
         $storage = $this->createMock(TokenStorageInterface::class);
         $storage->expects($this->once())->method('getToken')->willReturn(null);
 
-        $manager = $this->createMock(EntityManager::class);
+        $manager = $this->createMock(EntityManagerInterface::class);
         $manager->expects($this->never())->method('flush');
 
         new AccountLastActionListener($storage, $manager)->onCoreController($this->event(HttpKernelInterface::MAIN_REQUEST));
@@ -46,7 +46,7 @@ final class AccountLastActionListenerTest extends TestCase
         $account->setLastAction(time() - 3600);
 
         $storage = $this->storageFor($account);
-        $manager = $this->createMock(EntityManager::class);
+        $manager = $this->createMock(EntityManagerInterface::class);
         $manager->expects($this->once())->method('flush');
 
         new AccountLastActionListener($storage, $manager)->onCoreController($this->event(HttpKernelInterface::MAIN_REQUEST));
@@ -61,7 +61,7 @@ final class AccountLastActionListenerTest extends TestCase
         $account->setLastAction($lastAction);
 
         $storage = $this->storageFor($account);
-        $manager = $this->createMock(EntityManager::class);
+        $manager = $this->createMock(EntityManagerInterface::class);
         $manager->expects($this->never())->method('flush');
 
         new AccountLastActionListener($storage, $manager)->onCoreController($this->event(HttpKernelInterface::MAIN_REQUEST));

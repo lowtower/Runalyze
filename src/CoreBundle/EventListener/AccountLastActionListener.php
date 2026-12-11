@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\EventListener;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
@@ -15,7 +15,7 @@ class AccountLastActionListener
 {
     public function __construct(
         private readonly TokenStorageInterface $token,
-        private readonly EntityManager $em
+        private readonly EntityManagerInterface $em
     ) {}
 
     /**

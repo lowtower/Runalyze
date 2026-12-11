@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryGroup;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -136,7 +136,7 @@ final class EquipmentTypeQueryGroupTest extends TestCase
             ->with(5, $account)
             ->willReturn([$shoe1, $shoe2]);
 
-        $entityManager = $this->createMock(EntityManager::class);
+        $entityManager = $this->createMock(EntityManagerInterface::class);
         $entityManager->expects($this->once())
             ->method('getRepository')
             ->with(Equipment::class)
@@ -160,7 +160,7 @@ final class EquipmentTypeQueryGroupTest extends TestCase
         $equipmentRepository->method('findForTypeId')
             ->willReturn([]);
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('getRepository')
             ->willReturn($equipmentRepository);
 

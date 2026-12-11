@@ -6,7 +6,7 @@ namespace Runalyze\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Calculation\Route\GeohashLine;
 use Doctrine\DBAL\Connection;
@@ -17,7 +17,7 @@ class Version20161224173160 extends AbstractMigration
     public function __construct(
         Connection $connection,
         LoggerInterface $logger,
-        private readonly EntityManager $EntityManager
+        private readonly EntityManagerInterface $EntityManager
     ) {
         parent::__construct($connection, $logger);
     }
@@ -34,7 +34,6 @@ class Version20161224173160 extends AbstractMigration
 
     public function up(Schema $schema): void
     {
-        /** @var EntityManager $em */
         $em = $this->EntityManager;
 
         $repo = $em->getRepository(Route::class);
