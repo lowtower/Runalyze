@@ -319,7 +319,7 @@ final class SearchResultsTest extends KernelTestCase
             'opt' => ['title' => 'eq'],
         ]));
         $this->assertSame([$id], $this->searchIds([
-            'title' => 'Runner\'s%tempo',
+            'title' => "Runner's%tempo",
             'opt' => ['title' => 'like'],
         ]));
         $this->assertSame([], $this->searchIds([
