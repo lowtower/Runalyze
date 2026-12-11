@@ -162,20 +162,20 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     private function assertApplicationAssets(Crawler $page, string $basePath = ''): void
     {
         $stylesheet = 'link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]';
-        $legacyScript = 'script[defer][src^="' . $basePath . '/assets/js/scripts.min.js"]';
-        $moduleScript = 'script[type="module"][src^="' . $basePath . '/build/app-"][src$=".js"]';
+        $moduleScript = 'script[type="module"][src^="' . $basePath . '/build/runtime-full-"][src$=".js"]';
 
         $this->assertCount(1, $page->filter($stylesheet));
         $this->assertCount(0, $page->filter('link[href*="runalyze-style.css"]'));
         $this->assertCount(0, $page->filter('link[href*="/build/installer-"]'));
-        $this->assertCount(1, $page->filter($legacyScript));
+        $this->assertCount(0, $page->filter('script[src*="scripts.min.js"]'));
+        $this->assertCount(0, $page->filter('script[src*="/build/app-"], script[src*="/build/runtime-foundation-"]'));
         $this->assertCount(1, $page->filter($moduleScript));
 
-        $assets = $page->filter($stylesheet . ', ' . $legacyScript . ', ' . $moduleScript);
-        $this->assertCount(3, $assets);
+        $assets = $page->filter($stylesheet . ', ' . $moduleScript);
+        $this->assertCount(2, $assets);
         $this->assertSame('link', $assets->eq(0)->nodeName());
-        $this->assertStringContainsString('/assets/js/scripts.min.js', (string) $assets->eq(1)->attr('src'));
-        $this->assertSame('module', $assets->eq(2)->attr('type'));
+        $this->assertSame('module', $assets->eq(1)->attr('type'));
+        $this->assertCount(1, $page->filter('script[type="module"][src]'));
     }
 
     public function testLoginActionRendersTheLoginFormWhenNotAuthenticated(): void

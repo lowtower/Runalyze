@@ -42,7 +42,6 @@
         <title>{{ page_title|default('RUNALYZE') }}</title>
 
         {% block html_head_scripts %}
-            <script defer src="{{ asset('assets/js/scripts.min.js') }}?v={{ RUNALYZE_VERSION }}"></script>
             {% include '_include/reprise_entry_tags.html.twig' %}
         {% endblock %}
 
