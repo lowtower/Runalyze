@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
 final readonly class SupportedLocales
 {
     /**
      * @param array<string, array{name: string, locale: string}> $locales
      */
     public function __construct(
+        #[Autowire(param: 'locales')]
         private array $locales
     ) {}
 

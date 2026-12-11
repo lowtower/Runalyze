@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Poster;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use SplFileInfo;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 class FileHandler
 {
     public function __construct(
+        #[Autowire(param: 'app.data_directory')]
         protected string $DataDir
     ) {}
 
