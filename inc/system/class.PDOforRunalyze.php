@@ -150,7 +150,6 @@ class PDOforRunalyze extends PDO
     {
         $table = str_replace(PREFIX, '', $table);
 
-        // TODO: TEST IT!
         if (! in_array($table, ['account', 'plugin_conf', 'equipment_sport', 'equipment_to_sport'], true) && ! in_array('accountid', $columns)) {
             $columns[] = 'accountid';
             $values[] = $this->accountID;
@@ -163,15 +162,18 @@ class PDOforRunalyze extends PDO
         $columns = implode(', ', $columns);
         $values = implode(', ', self::escape($values));
 
+        $previousAddsAccountID = $this->addsAccountID;
         $this->stopAddingAccountID();
-        if (! $this->query('INSERT INTO `' . PREFIX . $table . '` (' . $columns . ') VALUES(' . $values . ')')) {
-            $this->startAddingAccountID();
-            return false;
+
+        try {
+            if (! $this->query('INSERT INTO `' . PREFIX . $table . '` (' . $columns . ') VALUES(' . $values . ')')) {
+                return false;
+            }
+
+            return (int) $this->lastInsertId();
+        } finally {
+            $this->addsAccountID = $previousAddsAccountID;
         }
-
-        $this->startAddingAccountID();
-
-        return (int) $this->lastInsertId();
     }
 
     /**
