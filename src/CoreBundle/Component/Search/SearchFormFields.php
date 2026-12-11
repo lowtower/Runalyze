@@ -185,7 +185,7 @@ class SearchFormFields
             Keys::TRIMP,
             Keys::RPE,
             Keys::ENERGY,
-            Keys::VO2MAX_VALUE,
+            ['vo2max', Keys::get(Keys::VO2MAX_VALUE, $this->translator)->label()],
             Keys::POWER,
             Keys::CADENCE,
             Keys::STRIDE_LENGTH,
