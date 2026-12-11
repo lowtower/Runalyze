@@ -299,18 +299,15 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(UserLocaleSynchronizer::class);
 
-    $services->set(SupportedLocales::class)
-        ->arg('$locales', '%locales%');
+    $services->set(SupportedLocales::class);
 
     $services->set(UserTimezoneListener::class);
 
     $services->set(Sha256SaltedEncoder::class);
 
-    $services->set(UnsubscribeHashGenerator::class)
-        ->arg('$appSecret', '%app.secret%');
+    $services->set(UnsubscribeHashGenerator::class);
 
-    $services->set(TablePrefixSubscriber::class)
-        ->arg('$prefix', '%app.database_prefix%');
+    $services->set(TablePrefixSubscriber::class);
 
     $services->set(AccountChecker::class);
 
@@ -324,8 +321,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(SearchFormOptions::class);
 
-    $services->set(LegacyCache::class)
-        ->arg('$path', '%app.data_directory%');
+    $services->set(LegacyCache::class);
 
     if (in_array($containerConfigurator->env(), ['dev', 'test', 'test_empty'], true)) {
         $services->set(LoadAccountData::class);
@@ -533,8 +529,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(WeatherForecast::class);
 
-    $services->set(FileImporter::class)
-        ->arg('$DirectoryForFailedImports', '%app.data_directory%/import/activity/failed');
+    $services->set(FileImporter::class);
 
     $services->set(ActivityDataContainerFilter::class);
 
@@ -556,8 +551,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(DatabaseCache::class);
 
-    $services->set(GeoTiffReader::class)
-        ->arg('$directory', '%app.data_directory%/srtm');
+    $services->set(GeoTiffReader::class);
 
     $services->set(GeoTiff::class)
         ->arg('$Reader', service(GeoTiffReader::class));
@@ -576,14 +570,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$Proxy', '%app.osm_overpass_proxy%');
 
     $services->set(TimezoneLookup::class)
-        ->arg('$PathToTimeZoneDatabase', '%app.data_directory%/timezone.sqlite')
-        ->arg('$SpatialiteExtensionName', '%app.sqlite_mod_spatialite%')
         ->arg('$SilentExceptions', true);
 
     $services->set(SessionRequestProcessor::class);
 
-    $services->set(DisposableDomainProvider::class)
-        ->arg('$projectDir', '%kernel.project_dir%');
+    $services->set(DisposableDomainProvider::class);
 
     $services->load('Runalyze\\Bundle\\CoreBundle\\Validator\\Constraints\\', __DIR__ . '/../src/CoreBundle/Validator/Constraints/*Validator.php');
 };

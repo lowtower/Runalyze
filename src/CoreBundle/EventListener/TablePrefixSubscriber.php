@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\EventListener;
 use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\ManyToManyOwningSideMapping;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * @author https://github.com/avanzu/Symfony-Doctrine-Prefix-Bundle/blob/master/Subscriber/TablePrefixSubscriber.php
@@ -14,8 +15,10 @@ class TablePrefixSubscriber
 {
     protected string $prefix;
 
-    public function __construct(?string $prefix = '')
-    {
+    public function __construct(
+        #[Autowire(param: 'app.database_prefix')]
+        ?string $prefix = ''
+    ) {
         $this->prefix = (string) $prefix;
     }
 
