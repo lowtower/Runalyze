@@ -1419,8 +1419,8 @@ const equal = (actual, expected) => {
     if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
 };
 window.addEventListener('error', event => report({error: event.message}));
-// Install instrumentation before the first load hooks, even when jQuery's
-// ready callback runs before DOMContentLoaded in the hybrid fixture.
+// Install instrumentation before the first load hooks without relying on
+// the relative timing of jQuery ready and DOMContentLoaded.
 const fits = [];
 document.addEventListener('runalyze:before-load-hooks', () => {
     const runtime = window.RunalyzeLeaflet;
