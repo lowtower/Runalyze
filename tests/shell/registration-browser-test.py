@@ -77,7 +77,7 @@ def main():
     browser = sys.argv[1]
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
-    scripts = manifest["entryPoints"]["app"]["js"]
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
         f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
