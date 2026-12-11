@@ -316,15 +316,21 @@ final class SearchResultsTest extends KernelTestCase
 
         $this->assertSame([$id], $this->searchIds([
             'title' => $title,
-            'opt' => ['title' => 'eq'],
+            'opt' => [
+                'title' => 'eq',
+            ],
         ]));
         $this->assertSame([$id], $this->searchIds([
             'title' => "Runner's%tempo",
-            'opt' => ['title' => 'like'],
+            'opt' => [
+                'title' => 'like',
+            ],
         ]));
         $this->assertSame([], $this->searchIds([
             'title' => '" OR 1=1 -- ',
-            'opt' => ['title' => 'like'],
+            'opt' => [
+                'title' => 'like',
+            ],
         ]));
     }
 
@@ -342,13 +348,19 @@ final class SearchResultsTest extends KernelTestCase
         $this->assertSame([$ids[2], $ids[1]], $this->searchIds([
             'distance' => '1,5',
             'typeid' => [12, 13],
-            'opt' => ['distance' => 'ge'],
+            'opt' => [
+                'distance' => 'ge',
+            ],
         ]));
         $this->assertSame([$ids[1]], $this->searchIds([
             'distance' => '1,75',
-            'opt' => ['distance' => 'eq'],
+            'opt' => [
+                'distance' => 'eq',
+            ],
         ]));
-        $this->assertSame([], $this->searchIds(['typeid' => []]));
+        $this->assertSame([], $this->searchIds([
+            'typeid' => [],
+        ]));
     }
 
     public function testNumericThresholdsUseAccountUnits(): void
@@ -376,7 +388,9 @@ final class SearchResultsTest extends KernelTestCase
         ] as $key => $value) {
             $this->assertSame([$matchingId], $this->searchIds([
                 $key => $value,
-                'opt' => [$key => 'ge'],
+                'opt' => [
+                    $key => 'ge',
+                ],
             ], $configuration), $key);
         }
     }
@@ -443,9 +457,15 @@ final class SearchResultsTest extends KernelTestCase
             'equipmentid' => $equipmentIds[0],
             'tagid' => $tagIds[0],
         ]));
-        $this->assertSame([$equipmentOnlyId, $matchingId], $this->searchIds(['equipmentid' => $equipmentIds]));
-        $this->assertSame([], $this->searchIds(['equipmentid' => []]));
-        $this->assertSame([], $this->searchIds(['tagid' => []]));
+        $this->assertSame([$equipmentOnlyId, $matchingId], $this->searchIds([
+            'equipmentid' => $equipmentIds,
+        ]));
+        $this->assertSame([], $this->searchIds([
+            'equipmentid' => [],
+        ]));
+        $this->assertSame([], $this->searchIds([
+            'tagid' => [],
+        ]));
     }
 
     /**
