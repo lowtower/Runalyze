@@ -18,7 +18,7 @@ final class InstallAdminCommand extends Command
 {
     public function __construct(
         private readonly FirstAdministrator $firstAdministrator,
-        #[Autowire('%app.locale%')]
+        #[Autowire(param: 'app.locale')]
         private readonly string $locale,
     ) {
         parent::__construct();
@@ -50,7 +50,7 @@ final class InstallAdminCommand extends Command
             return Command::INVALID;
         }
 
-        $account = (new Account())
+        $account = new Account()
             ->setUsername(trim($username))
             ->setMail(trim($email))
             ->setPlainPassword(preg_replace('/\\r?\\n\\z/', '', $password) ?? $password);

@@ -26,7 +26,7 @@ final class AdminController extends AbstractController
     ) {}
 
     #[Route('', name: 'admin_overview', methods: ['GET'])]
-    public function overview(): Response
+    public function overview(): \Symfony\Component\HttpFoundation\RedirectResponse
     {
         return $this->redirectToRoute('admin_accounts');
     }
