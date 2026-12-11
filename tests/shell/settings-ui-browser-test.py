@@ -202,7 +202,8 @@ try {
     equal(Runalyze.Tablesorter, tablesorter);
     if (standalone) {
         equal(typeof window.qq.FineUploaderBasic, 'function');
-        equal(typeof window.L, 'undefined');
+        equal(window.L.version, '1.9.4');
+        equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
     }
     document.getElementById('result').textContent = 'passed';
 } catch (error) {

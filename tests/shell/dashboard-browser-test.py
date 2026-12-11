@@ -1751,7 +1751,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.Geohash, geohash, 'Geohash identity after AJAX');
         equal(window.regression, regression, 'Regression identity after AJAX');
         equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
-        equal(typeof window.L, 'undefined', 'Classic Leaflet not loaded');
+        equal(window.L.version, '1.9.4', 'Leaflet version');
+        equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function', 'Route API');
+        equal(typeof window.RunalyzeLeaflet.getNewLayers, 'function', 'Layer API');
         await finish({passed: true});
     } catch (error) {
         await finish({error: error.stack || String(error)});
