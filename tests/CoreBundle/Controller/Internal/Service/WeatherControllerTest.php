@@ -7,6 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Internal\Service;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Weathercache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
+use Runalyze\Profile\Weather\WeatherConditionProfile;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -122,6 +124,39 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
             'With empty API keys in the test environment, both external strategies must report '
             . '"not_possible" and the cache strategy must be filtered out entirely.'
         );
+    }
+
+    public function testFetchWeatherDataActionReturnsCachedWeatherData(): void
+    {
+        $cache = new Weathercache()
+            ->setGeohash('u1xjn3n74zxv')
+            ->setTime(1234567890)
+            ->setTemperature(10)
+            ->setWindSpeed(25)
+            ->setWindDeg(302)
+            ->setHumidity(86)
+            ->setPressure(1033)
+            ->setWeatherid(WeatherConditionProfile::CLOUDY)
+            ->setWeatherSource(WeatherSourceProfile::OPEN_WEATHER_MAP);
+
+        $this->getEntityManager()->persist($cache);
+        $this->getEntityManager()->flush();
+        $this->getEntityManager()->clear();
+
+        $data = $this->requestWeatherData($this->Account, [
+            'geohash' => 'u1xjn3n74zxv',
+            'time' => '1234567890',
+        ]);
+
+        $this->assertFalse($data['empty']);
+        $this->assertSame(WeatherSourceProfile::OPEN_WEATHER_MAP, $data['source']['id']);
+        $this->assertSame(WeatherConditionProfile::CLOUDY, $data['weatherid']);
+        $this->assertSame(10, $data['temperature']);
+        $this->assertSame(25, $data['wind_speed']);
+        $this->assertSame(302, $data['wind_deg']);
+        $this->assertSame(86, $data['humidity']);
+        $this->assertSame(1033, $data['pressure']);
+        $this->assertArrayNotHasKey('sources', $data);
     }
 
     public function testFetchWeatherDataActionIgnoresInvalidDateQueryParameterInsteadOfFailing(): void
