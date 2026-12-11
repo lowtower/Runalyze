@@ -54,6 +54,13 @@ final class RegistrationTest extends KernelTestCase
         $this->AccountRepository = $accountRepository;
     }
 
+    public function testContainerRegistrationUsesDefaultObjectManager(): void
+    {
+        $registration = self::getContainer()->get(Registration::class);
+        $this->assertInstanceOf(Registration::class, $registration);
+        $this->assertSame($this->EntityManager, new ReflectionProperty(Registration::class, 'em')->getValue($registration));
+    }
+
     public function testThatRegistrationProcessWorks(): void
     {
         $registration = $this->createRegistration();
