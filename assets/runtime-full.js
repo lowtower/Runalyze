@@ -9,4 +9,7 @@ import './legacy/activity-form.js';
 import './legacy/feature.js';
 import './legacy/notifications.js';
 import './runtime-maps-and-vendors.js';
-import './app.js';
+import { registerApplicationLifecycle } from './modules/application-lifecycle.mjs';
+
+// Static imports may be moved into shared chunks. Register only after the runtime is ready.
+registerApplicationLifecycle();

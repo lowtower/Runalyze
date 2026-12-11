@@ -488,6 +488,8 @@ document.addEventListener('DOMContentLoaded', () => {
         equal(typeof window.__runalyzeQueueFlush, 'undefined');
         equal(typeof window.__runalyzeShimFlushed, 'undefined');
         equal(typeof Runalyze.initializeActivityForm, 'undefined');
+        // The unmarked page must initialize before DOMContentLoaded, without Runalyze.init/reinit.
+        equal(Runalyze.isReady(), false);
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
 
