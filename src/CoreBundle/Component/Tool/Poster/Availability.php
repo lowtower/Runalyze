@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Poster;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 
 class Availability
@@ -12,8 +13,11 @@ class Availability
      * @param string $Python3Path absolute path of Python3
      */
     public function __construct(
+        #[Autowire(param: 'app.rsvg_path')]
         protected string $RsvgPath,
+        #[Autowire(param: 'app.inkscape_path')]
         protected string $InkscapePath,
+        #[Autowire(param: 'app.python3_path')]
         protected string $Python3Path
     ) {}
 
