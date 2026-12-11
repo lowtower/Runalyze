@@ -1,0 +1,26 @@
+{% extends "base_logged_in.twig" %}
+{% import "admin/_account_fields.html.twig" as fields %}
+
+{% set page_title = account.username %}
+
+{% block content %}
+    <div class="panel-heading">
+        <h1>{{ account.username }}</h1>
+    </div>
+
+    <div class="panel-content">
+        <p><a href="{{ path('admin_accounts') }}">{% trans %}Back to accounts{% endtrans %}</a></p>
+        <dl>
+            <dt>{% trans %}Email{% endtrans %}</dt>
+            <dd>{{ account.mail }}</dd>
+            <dt>{% trans %}Role{% endtrans %}</dt>
+            <dd>{{ fields.role(account.role) }}</dd>
+            <dt>{% trans %}Status{% endtrans %}</dt>
+            <dd>{{ fields.status(account.activated) }}</dd>
+            <dt>{% trans %}Registered{% endtrans %}</dt>
+            <dd>{{ fields.date(account.registerdate) }}</dd>
+            <dt>{% trans %}Last access{% endtrans %}</dt>
+            <dd>{{ fields.date(account.lastaction) }}</dd>
+        </dl>
+    </div>
+{% endblock %}

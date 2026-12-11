@@ -10,7 +10,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'toolbar' => true,
         ]);
         $containerConfigurator->extension('framework', [
-            'profiler' => true,
+            'profiler' => [
+                'collect_parameter' => '_runalyze_profile',
+            ],
         ]);
     }
 

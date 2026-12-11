@@ -4,6 +4,8 @@ set -euo pipefail
 image="${1:?Specify the production app image}"
 name="runalyze-db-test-$$"
 tmp="$(mktemp -d)"
+printf '%s\n' 'fixture-only-admin-password' > "$tmp/admin-password"
+chmod 644 "$tmp/admin-password"
 cleanup() {
     docker rm -f -v "$name" >/dev/null 2>&1 || true
     docker network rm "$name" >/dev/null 2>&1 || true
@@ -31,6 +33,8 @@ maintenance() {
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
         --mount type=volume,target=/var/www/html/data \
         --mount type=volume,target=/var/www/html/var \
+        --mount "type=bind,src=$tmp/admin-password,dst=/run/secrets/runalyze_admin_password,readonly" \
+        -e RUNALYZE_ADMIN_USERNAME=operator -e RUNALYZE_ADMIN_EMAIL=operator@example.org \
         -e APP_ENV=prod -e APP_DEBUG=0 -e UPDATE_DISABLED=yes -e MAIL_LOCALDOMAIN=https://runalyze.example.invalid \
         -e APP_SECRET=fixture-secret-not-for-real-use-0123456789 \
         -e DATABASE_HOST=db -e DATABASE_PORT=3306 \
@@ -66,8 +70,12 @@ expect_failure install 'Installation requires an entirely empty database'
 query 'DROP TABLE partial_install'
 
 maintenance install
+[[ "$(query "SELECT COUNT(*) FROM runalyze_account WHERE username = 'operator' AND role = 2 AND activation_hash IS NULL")" == 1 ]]
+admin_hash="$(query "SELECT password FROM runalyze_account WHERE username = 'operator'")"
+[[ -n "$admin_hash" && "$admin_hash" != 'fixture-only-admin-password' ]]
 maintenance check
 expect_failure install 'Installation requires an entirely empty database'
+[[ "$(query "SELECT password FROM runalyze_account WHERE username = 'operator'")" == "$admin_hash" ]]
 
 query 'CREATE TABLE deployment_fixture (id INT PRIMARY KEY); INSERT INTO deployment_fixture VALUES (42)'
 maintenance migrate
