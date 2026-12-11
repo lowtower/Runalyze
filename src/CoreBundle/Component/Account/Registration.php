@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Account;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
 use Doctrine\Persistence\ObjectRepository;
 use Exception;
@@ -19,6 +20,7 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Sport\SportProfile;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -37,6 +39,7 @@ class Registration
     private ?EquipmentType $equipmentTypeBikes = null;
 
     public function __construct(
+        #[Autowire(service: EntityManagerInterface::class)]
         protected ObjectManager $em,
         protected UserPasswordHasherInterface $passwordHasher,
         private readonly TranslatorInterface $translator

@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use Doctrine\ORM\EntityManager;
-use Doctrine\Persistence\ObjectManager;
 use GuzzleHttp\Client;
 use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
@@ -279,9 +277,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ClimbFinder::class);
     $services->set(ClimbScoreCalculator::class);
     $services->set(FietsIndex::class);
-
-    $services->alias(EntityManager::class, 'doctrine.orm.default_entity_manager');
-    $services->alias(ObjectManager::class, 'doctrine.orm.default_entity_manager');
 
     $services->set(AccountValueResolver::class);
 

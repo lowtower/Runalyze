@@ -2,9 +2,16 @@
 
 declare(strict_types=1);
 
+use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
+    $services = $containerConfigurator->services();
+    $services->defaults()
+        ->public();
+
+    $services->alias('test.registration', Registration::class);
+
     $parameters = $containerConfigurator->parameters();
 
     $parameters->set('app.database_host', '%env(string:DB_TEST_HOST)%');

@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova;
 
 use DateTime;
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
@@ -94,7 +94,7 @@ final class AnovaDataQueryTest extends TestCase
 
         try {
             $query = new AnovaDataQuery($anovaData, $translator);
-            $query->loadAllGroups($this->createStub(EntityManager::class), $this->createStub(Account::class));
+            $query->loadAllGroups($this->createStub(EntityManagerInterface::class), $this->createStub(Account::class));
 
             $this->assertSame([
                 3 => [
@@ -131,7 +131,7 @@ final class AnovaDataQueryTest extends TestCase
         $query = new AnovaDataQuery($this->createAnovaDataMock(), new FakeTranslator());
 
         $queryGroupMock = $this->createMock(QueryGroupInterface::class);
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $account = $this->createStub(Account::class);
         $anovaData = $this->getProtectedProperty($query, 'AnovaData');
 
@@ -179,7 +179,7 @@ final class AnovaDataQueryTest extends TestCase
             ]);
         $this->setProtectedProperty($query, 'QueryGroup', $queryGroupStub);
 
-        $query->loadAllGroups($this->createStub(EntityManager::class), $this->createStub(Account::class));
+        $query->loadAllGroups($this->createStub(EntityManagerInterface::class), $this->createStub(Account::class));
 
         $this->assertSame([
             1 => [

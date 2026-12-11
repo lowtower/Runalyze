@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Activity;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -17,13 +17,13 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
 #[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 final class DataSeriesRemoverTest extends TestCase
 {
-    private EntityManager&MockObject $EntityManagerMock;
+    private EntityManagerInterface&MockObject $EntityManagerMock;
 
     private DataSeriesRemover $Remover;
 
     protected function setUp(): void
     {
-        $this->EntityManagerMock = $this->createMock(EntityManager::class);
+        $this->EntityManagerMock = $this->createMock(EntityManagerInterface::class);
         $this->Remover = new DataSeriesRemover($this->EntityManagerMock);
     }
 
