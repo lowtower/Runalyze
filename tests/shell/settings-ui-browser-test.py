@@ -200,11 +200,9 @@ try {
     equal($.fn.tablesorterPager, pager);
     equal(Runalyze.Sport, sport);
     equal(Runalyze.Tablesorter, tablesorter);
-    if (standalone) {
-        equal(typeof window.qq.FineUploaderBasic, 'function');
-        equal(window.L.version, '1.9.4');
-        equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
-    }
+    equal(typeof window.qq.FineUploaderBasic, 'function');
+    equal(window.L.version, '1.9.4');
+    equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
@@ -212,39 +210,23 @@ try {
 """
 
 
-def run(browser, mode):
-    standalone = mode == "standalone"
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    classic = "" if standalone else f'<script defer src="{bundle}"></script>'
-    if mode in ("vite", "standalone"):
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        entry = "runtime-foundation" if standalone else "app"
-        scripts = manifest["entryPoints"][entry]["js"]
-        assert scripts, entry
-        tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in scripts
-        )
-        setup = """
+def run(browser):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"]["runtime-foundation"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
+    setup = """
 const initialize = () => Runalyze.isReady() ? Runalyze.reinit() : Runalyze.init();
-"""
-    else:
-        tags = ""
-        setup = """
-const initialize = () => {
-    Runalyze.Sport.init(document);
-    $('[data-runalyze-tablesorter]').tablesorterAutosort();
-    $(document).find('.legacy-sortable:first, #legacy-second').tablesorterAutosort(true);
-    $('#paged').tablesorterWithPager(undefined, document.getElementById('pager'));
-};
 """
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "settings-ui.html"
         page.write_text(
-            FIXTURE + classic + tags
+            FIXTURE + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
-            + "const standalone = " + json.dumps(standalone) + ";"
             + setup + CHECKS + "});</script>",
             encoding="utf-8",
         )
@@ -255,10 +237,9 @@ const initialize = () => {
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite settings UI\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":
-    for mode in ("legacy", "vite", "standalone"):
-        run(sys.argv[1], mode)
-    print("Options, Sport and Tablesorter passed in Chromium in all three modes.")
+    run(sys.argv[1])
+    print("Options, Sport and Tablesorter passed with Vite.")

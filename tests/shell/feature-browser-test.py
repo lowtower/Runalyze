@@ -105,19 +105,12 @@ try {
         weekMin: 'wk'
     }));
     Runalyze.reloadContent = () => { reloads++; };
-    if (mode !== 'legacy') {
-        Runalyze.init();
-    } else {
-        $('<div id="ajax"></div>').appendTo('body');
-    }
+    Runalyze.init();
     $('#ajax').html('<form class="ajax" id="feature-form" action="/save"><input name="name" value="run"><input type="submit"></form>');
-    const initialize = () => mode !== 'legacy' ? Runalyze.reinit() : Runalyze.Feature.init();
+    const initialize = () => Runalyze.reinit();
     initialize();
     initialize();
     const visible = selector => $(selector).is(':visible');
-    if (mode !== 'standalone') {
-        equal(window.featureHookRegistrations, mode === 'vite' ? 1 : 0);
-    }
     const feature = Runalyze.Feature;
     initialize();
     equal(Runalyze.Feature, feature);
@@ -803,11 +796,9 @@ try {
     equal($.fn.DatePicker, datePicker);
     equal($.fn.tooltip, tooltip);
     equal(window.jQuery, $);
-    if (standalone) {
-        equal(typeof window.qq.FineUploaderBasic, 'function');
-        equal(window.L.version, '1.9.4');
-        equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
-    }
+    equal(typeof window.qq.FineUploaderBasic, 'function');
+    equal(window.L.version, '1.9.4');
+    equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
@@ -815,26 +806,20 @@ try {
 """
 
 
-def run_widgets(browser, mode):
-    standalone = mode == "standalone"
-    if standalone:
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        scripts = manifest["entryPoints"]["runtime-foundation"]["js"]
-        assert scripts
-        tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in scripts
-        )
-    else:
-        bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-        tags = f'<script defer src="{bundle}"></script>'
+def run_widgets(browser):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"]["runtime-foundation"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "widgets.html"
         page.write_text(
             FIXTURE + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
-            + "const standalone = " + json.dumps(standalone) + ";"
             + WIDGET_CHECKS + "});</script>",
             encoding="utf-8",
         )
@@ -845,35 +830,24 @@ def run_widgets(browser, mode):
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + " widgets\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite widgets\n" + completed.stdout + "\n" + completed.stderr)
 
 
-def run(browser, mode):
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    tags = ""
-    if mode in ("vite", "standalone"):
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in manifest["entryPoints"]["runtime-full" if mode == "standalone" else "app"]["js"]
-        )
+def run(browser):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "feature.html"
         page.write_text(
-            FIXTURE + ("" if mode == "standalone" else f'<script id="legacy-bundle" defer src="{bundle}"></script>')
-            + """<script>
-window.featureHookRegistrations = 0;
-document.getElementById('legacy-bundle')?.addEventListener('load', () => {
-    const addLoadHook = Runalyze.addLoadHook;
-    Runalyze.addLoadHook = function (key, hook) {
-        if (key === 'init-feature') window.featureHookRegistrations++;
-        return addLoadHook.call(this, key, hook);
-    };
-});
-</script>""" + tags
+            FIXTURE + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
-            + "const mode = " + json.dumps(mode) + ";" + CHECKS + "});</script>",
+            + CHECKS + "});</script>",
             encoding="utf-8",
         )
         completed = subprocess.run(
@@ -883,7 +857,7 @@ document.getElementById('legacy-bundle')?.addEventListener('load', () => {
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite feature\n" + completed.stdout + "\n" + completed.stderr)
 
 
 
@@ -944,15 +918,14 @@ document.addEventListener('DOMContentLoaded', () => {
 """
 
 
-def run_http_upload(browser, entry, prefix):
+def run_http_upload(browser, prefix):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-    scripts = manifest["entryPoints"][entry]["js"]
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
         f'<script type="module" src="{prefix}/{path.lstrip("/")}"></script>'
         for path in scripts
     )
-    classic = f'<script defer src="{prefix}/assets/js/scripts.min.js"></script>' if entry == "app" else ""
     uploaded = []
 
     def upload(headers, body):
@@ -988,7 +961,7 @@ def run_http_upload(browser, entry, prefix):
             + f'<link rel="stylesheet" href="{prefix}/{stylesheet}">'
             + '<script data-pace-options=\'{"ajax":{"ignoreURLs":["_internal/notifications","_wdt/"]},"document":true}\' '
             + f'src="{prefix}/vendor/pace/pace.min.js"></script>'
-            + classic + tags
+            + tags
             + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="false"></div>'
             + '<div id="container"></div>'
             + '<script>' + UPLOAD_HTTP_CHECKS + '</script>',
@@ -999,24 +972,20 @@ def run_http_upload(browser, entry, prefix):
             encoding="utf-8",
         )
         _, responses = run_browser_fixture(
-            browser, directory, f"Real activity upload ({entry}, {prefix or '/'})",
+            browser, directory, f"Real activity upload (Vite, {prefix or '/'})",
             post_handlers={prefix + "/fixture/upload": upload},
         )
         assert uploaded == [("activity.fit", b"runalyze upload fixture")], uploaded
         assert (prefix + "/fixture/upload-form", 200) in responses, responses
         assert (prefix + "/fixture/import", 200) in responses, responses
         assert (prefix + "/vendor/pace/pace.min.js", 200) in responses, responses
-        if entry == "runtime-full":
-            assert not any("scripts.min.js" in path for path, _ in responses), responses
-    print(f"Real multipart activity upload passed ({entry}, {prefix or '/'}).")
+        assert not any("scripts.min.js" in path for path, _ in responses), responses
+    print(f"Real multipart activity upload passed (Vite, {prefix or '/'}).")
 
 
 if __name__ == "__main__":
-    for mode in ("legacy", "standalone"):
-        run_widgets(sys.argv[1], mode)
-    for mode in ("legacy", "vite", "standalone"):
-        run(sys.argv[1], mode)
-    print("Feature passed in Chromium in all three modes; vendor widgets passed in classic and standalone Vite.")
-    for entry in ("app", "runtime-full"):
-        for prefix in ("", "/runalyze"):
-            run_http_upload(sys.argv[1], entry, prefix)
+    run_widgets(sys.argv[1])
+    run(sys.argv[1])
+    print("Feature and vendor widgets passed with Vite.")
+    for prefix in ("", "/runalyze"):
+        run_http_upload(sys.argv[1], prefix)

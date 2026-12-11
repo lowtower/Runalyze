@@ -347,7 +347,7 @@ async function checkLeafletMarkers(prefix) {
                 ['marker-icon.png', defaults.iconUrl],
                 ['marker-icon-2x.png', defaults.iconRetinaUrl],
                 ['marker-shadow.png', defaults.shadowUrl]
-            ].map(([name, url]) => [name, STANDALONE ? new URL(url, frame.contentDocument.baseURI).pathname : base + name]));
+            ].map(([name, url]) => [name, new URL(url, frame.contentDocument.baseURI).pathname]));
             equal(new URL(icon.src).pathname, urls[L.Browser.retina ? 'marker-icon-2x.png' : 'marker-icon.png'],
                 'Incorrect default marker URL');
             equal(new URL(shadow.src).pathname, urls['marker-shadow.png'], 'Incorrect marker shadow URL');
@@ -605,7 +605,7 @@ run();
 """
 
 
-def run(browser, standalone):
+def run(browser):
     manifest = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
     assert manifest["isProd"] is True
     entry = manifest["entryPoints"]["application"]
@@ -622,16 +622,12 @@ def run(browser, standalone):
                 (mount / name).symlink_to(PUBLIC / name, target_is_directory=True)
             href = "/" + (prefix + "/" if prefix else "") + stylesheet
             base = "/" + (prefix + "/" if prefix else "")
-            if standalone:
-                scripts = manifest["entryPoints"]["runtime-foundation"]["js"]
-                assert scripts
-                tags = "".join(
-                    f'<script type="module" src="{escape(base + path.lstrip("/"), quote=True)}"></script>'
-                    for path in scripts
-                )
-            else:
-                bundle = base + "assets/js/scripts.min.js"
-                tags = f'<script defer src="{escape(bundle, quote=True)}"></script>'
+            scripts = manifest["entryPoints"]["runtime-foundation"]["js"]
+            assert scripts
+            tags = "".join(
+                f'<script type="module" src="{escape(base + path.lstrip("/"), quote=True)}"></script>'
+                for path in scripts
+            )
             (mount / "leaflet-markers.html").write_text(
                 '<!doctype html><meta charset="utf-8">'
                 + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
@@ -658,12 +654,10 @@ def run(browser, standalone):
             '<!doctype html><meta charset="utf-8"><body><script>'
             + "const STYLESHEET = " + json.dumps(stylesheet) + ";\n"
             + "const ASSETS = " + json.dumps(assets) + ";\n"
-            + "const STANDALONE = " + json.dumps(standalone) + ";\n"
             + CHECKS + "</script>",
             encoding="utf-8",
         )
-        mode = "standalone" if standalone else "classic"
-        report, responses = run_browser_fixture(browser, directory, f"Application stylesheet ({mode})")
+        report, responses = run_browser_fixture(browser, directory, "Application stylesheet (Vite)")
 
     resources = set(report["resources"])
     assert len(resources) == 24, resources
@@ -673,16 +667,14 @@ def run(browser, standalone):
     for url, name in markers.items():
         relative = url.removeprefix("/runalyze").lstrip("/")
         assert (PUBLIC / relative).read_bytes() == (ROOT / "node_modules/leaflet/dist/images" / name).read_bytes(), url
-    if standalone:
-        assert not any("scripts.min.js" in path for path, _ in responses), responses
-        for prefix in ("", "/runalyze"):
-            assert all(
-                (f"{prefix}/{path.lstrip('/')}", 200) in responses
-                for path in manifest["entryPoints"]["runtime-foundation"]["js"]
-            ), responses
-    print(f"Application styles, map interactions and HTTP resources verified in {mode} mode at root and /runalyze.")
+    assert not any("scripts.min.js" in path for path, _ in responses), responses
+    for prefix in ("", "/runalyze"):
+        assert all(
+            (f"{prefix}/{path.lstrip('/')}", 200) in responses
+            for path in manifest["entryPoints"]["runtime-foundation"]["js"]
+        ), responses
+    print("Application styles, map interactions and HTTP resources verified with Vite at root and /runalyze.")
 
 
 if __name__ == "__main__":
-    for standalone in (False, True):
-        run(sys.argv[1], standalone)
+    run(sys.argv[1])

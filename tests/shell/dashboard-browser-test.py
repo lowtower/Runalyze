@@ -1166,16 +1166,14 @@ try {
 }
 """
 
-def run(browser, mode, *, animation=False, response_commands=False):
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    classic = "" if mode == "standalone" else f'<script defer src="{bundle}"></script>'
-    tags = ""
-    if mode in ("vite", "standalone"):
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in manifest["entryPoints"]["runtime-full" if mode == "standalone" else "app"]["js"]
-        )
+def run(browser, *, animation=False, response_commands=False):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "dashboard.html"
@@ -1185,10 +1183,9 @@ def run(browser, mode, *, animation=False, response_commands=False):
         styles = f'<link rel="stylesheet" href="{stylesheet}">' if animation else ""
         checks = ANIMATION_CHECKS if animation else RESPONSE_CHECKS if response_commands else CHECKS
         page.write_text(
-            FIXTURE + styles + classic
-            + tags
+            FIXTURE + styles + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
-            + "const mode = " + json.dumps(mode) + ";" + checks + "});</script>",
+            + checks + "});</script>",
             encoding="utf-8",
         )
         completed = subprocess.run(
@@ -1200,19 +1197,17 @@ def run(browser, mode, *, animation=False, response_commands=False):
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
             scenario = " overlay animation" if animation else " response commands" if response_commands else ""
-            raise AssertionError(mode + scenario + "\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite runtime" + scenario + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
-def run_bootstrap(browser, mode, standalone):
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    classic = "" if mode == "standalone" else f'<script defer src="{bundle}"></script>'
-    tags = ""
-    if mode in ("vite", "standalone"):
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in manifest["entryPoints"]["runtime-full" if mode == "standalone" else "app"]["js"]
-        )
+def run_bootstrap(browser, standalone):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     markup = '<div id="standalone-content">Content</div>' if standalone else '<div id="container">Dashboard</div>'
     shared = "true" if standalone else "false"
     with tempfile.TemporaryDirectory() as temp:
@@ -1220,7 +1215,7 @@ def run_bootstrap(browser, mode, standalone):
         page = directory / "bootstrap.html"
         page.write_text(
             '<!doctype html><meta charset="utf-8">'
-            + classic + tags
+            + tags
             + f'<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="{shared}"></div>'
             + markup + '<pre id="result">pending</pre>'
             + "<script>const standalone = " + json.dumps(standalone) + ";"
@@ -1361,20 +1356,18 @@ document.addEventListener('DOMContentLoaded', () => {
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + " bootstrap\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite runtime bootstrap\n" + completed.stdout + "\n" + completed.stderr)
 
 
-def run_iframe_resize(browser, mode):
-    bundle = "/assets/js/scripts.min.js"
+def run_iframe_resize(browser):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     stylesheet = "/" + manifest["entryPoints"]["application"]["css"][0].lstrip("/")
-    classic = "" if mode == "standalone" else f'<script defer src="{bundle}"></script>'
-    tags = ""
-    if mode in ("vite", "standalone"):
-        tags = "".join(
-            f'<script type="module" src="/{path.lstrip("/")}"></script>'
-            for path in manifest["entryPoints"]["runtime-full" if mode == "standalone" else "app"]["js"]
-        )
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="/{path.lstrip("/")}"></script>'
+        for path in scripts
+    )
     configuration = json.dumps({
         "layer": "OpenStreetMap",
         "scroll": False,
@@ -1410,7 +1403,7 @@ def run_iframe_resize(browser, mode):
         child.write_text(
             '<!doctype html><meta charset="utf-8">'
             + f'<link rel="stylesheet" href="{stylesheet}">'
-            + classic + tags
+            + tags
             + '<body id="shared-iframe">'
             + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="true"></div>'
             + '<div id="statistics-inner" class="panel" style="width:97%;margin:0 auto;">'
@@ -1560,7 +1553,7 @@ frame.src = 'shared-iframe.html';
                                 process.wait()
                     if reports != [{"stage": "waiting for native iframe resize"}, {"passed": True}]:
                         log.seek(0)
-                        raise AssertionError(f"{mode} iframe resize: {reports}\n{log.read()}")
+                        raise AssertionError(f"Vite runtime iframe resize: {reports}\n{log.read()}")
             finally:
                 server.shutdown()
                 thread.join()
@@ -1785,11 +1778,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 if __name__ == "__main__":
     for prefix in ("", "/runalyze"):
         run_vite_foundation(sys.argv[1], prefix)
-    for mode in ("legacy", "vite", "standalone"):
-        run(sys.argv[1], mode)
-        run(sys.argv[1], mode, animation=True)
-        run(sys.argv[1], mode, response_commands=True)
-        run_bootstrap(sys.argv[1], mode, standalone=False)
-        run_bootstrap(sys.argv[1], mode, standalone=True)
-        run_iframe_resize(sys.argv[1], mode)
-    print("Dashboard, response commands, overlay animations and shared iframe resize passed in Chromium in all three modes.")
+    run(sys.argv[1])
+    run(sys.argv[1], animation=True)
+    run(sys.argv[1], response_commands=True)
+    run_bootstrap(sys.argv[1], standalone=False)
+    run_bootstrap(sys.argv[1], standalone=True)
+    run_iframe_resize(sys.argv[1])
+    print("Dashboard, response commands, overlay animations and shared iframe resize passed with the Vite runtime.")
