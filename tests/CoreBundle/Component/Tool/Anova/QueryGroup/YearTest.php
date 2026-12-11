@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryGroup;
 
-use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Year;
@@ -38,7 +38,7 @@ final class YearTest extends TestCase
         $anovaData->method('getDateTo')
             ->willReturn(new \DateTime('2024-01-01'));
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $account = $this->createStub(Account::class);
 
         $result = new Year()->loadAllGroups($entityManager, $account, $anovaData);
@@ -58,7 +58,7 @@ final class YearTest extends TestCase
         $anovaData->method('getDateTo')
             ->willReturn(new \DateTime('2024-12-31'));
 
-        $entityManager = $this->createStub(EntityManager::class);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
         $account = $this->createStub(Account::class);
 
         $result = new Year()->loadAllGroups($entityManager, $account, $anovaData);

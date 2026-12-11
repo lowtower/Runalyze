@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
 class TimezoneLookup
 {
     /**
@@ -15,7 +17,9 @@ class TimezoneLookup
      * @param string $PathToTimeZoneDatabase absolute path to database
      */
     public function __construct(
+        #[Autowire('%app.data_directory%/timezone.sqlite')]
         protected string $PathToTimeZoneDatabase,
+        #[Autowire(param: 'app.sqlite_mod_spatialite')]
         protected string $SpatialiteExtensionName,
         protected bool $SilentExceptions = false
     ) {}

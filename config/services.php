@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use Doctrine\ORM\EntityManager;
-use Doctrine\Persistence\ObjectManager;
 use GuzzleHttp\Client;
 use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
@@ -280,9 +278,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(ClimbScoreCalculator::class);
     $services->set(FietsIndex::class);
 
-    $services->alias(EntityManager::class, 'doctrine.orm.default_entity_manager');
-    $services->alias(ObjectManager::class, 'doctrine.orm.default_entity_manager');
-
     $services->set(AccountValueResolver::class);
 
     $services->set(AccountLastActionListener::class);
@@ -299,18 +294,15 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(UserLocaleSynchronizer::class);
 
-    $services->set(SupportedLocales::class)
-        ->arg('$locales', '%locales%');
+    $services->set(SupportedLocales::class);
 
     $services->set(UserTimezoneListener::class);
 
     $services->set(Sha256SaltedEncoder::class);
 
-    $services->set(UnsubscribeHashGenerator::class)
-        ->arg('$appSecret', '%app.secret%');
+    $services->set(UnsubscribeHashGenerator::class);
 
-    $services->set(TablePrefixSubscriber::class)
-        ->arg('$prefix', '%app.database_prefix%');
+    $services->set(TablePrefixSubscriber::class);
 
     $services->set(AccountChecker::class);
 
@@ -324,8 +316,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(SearchFormOptions::class);
 
-    $services->set(LegacyCache::class)
-        ->arg('$path', '%app.data_directory%');
+    $services->set(LegacyCache::class);
 
     if (in_array($containerConfigurator->env(), ['dev', 'test', 'test_empty'], true)) {
         $services->set(LoadAccountData::class);
@@ -486,35 +477,23 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->load('Runalyze\Bundle\CoreBundle\Twig\\', __DIR__ . '/../src/CoreBundle/Twig/*Extension.php')
         ->tag('twig.attribute_extension');
 
-    $services->set(GenerateJsonData::class)
-        ->arg('$projectDir', '%kernel.project_dir%');
+    $services->set(GenerateJsonData::class);
 
-    $services->set(GeneratePoster::class)
-        ->arg('$projectDir', '%kernel.project_dir%')
-        ->arg('$Python3Path', '%app.python3_path%');
+    $services->set(GeneratePoster::class);
 
-    $services->set(Availability::class)
-        ->arg('$RsvgPath', '%app.rsvg_path%')
-        ->arg('$InkscapePath', '%app.inkscape_path%')
-        ->arg('$Python3Path', '%app.python3_path%');
+    $services->set(Availability::class);
 
-    $services->set(FileHandler::class)
-        ->arg('$DataDir', '%app.data_directory%');
+    $services->set(FileHandler::class);
 
     if ($containerConfigurator->env() === 'prod') {
         $services->set(WorkerReadinessListener::class);
     }
 
-    $services->set(BackupGenerationMessageHandler::class)
-        ->arg('$dataDirectory', '%app.data_directory%')
-        ->arg('$databasePrefix', '%app.database_prefix%')
-        ->arg('$runalyzeVersion', '%RUNALYZE_VERSION%');
+    $services->set(BackupGenerationMessageHandler::class);
 
     $services->set(PosterGenerationStateResolver::class);
 
-    $services->set(PosterGenerationMessageHandler::class)
-        ->arg('$dataDirectory', '%app.data_directory%')
-        ->arg('$rsvgPath', '%app.rsvg_path%');
+    $services->set(PosterGenerationMessageHandler::class);
 
     $services->set(Feed::class);
 
@@ -533,8 +512,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(WeatherForecast::class);
 
-    $services->set(FileImporter::class)
-        ->arg('$DirectoryForFailedImports', '%app.data_directory%/import/activity/failed');
+    $services->set(FileImporter::class);
 
     $services->set(ActivityDataContainerFilter::class);
 
@@ -556,8 +534,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(DatabaseCache::class);
 
-    $services->set(GeoTiffReader::class)
-        ->arg('$directory', '%app.data_directory%/srtm');
+    $services->set(GeoTiffReader::class);
 
     $services->set(GeoTiff::class)
         ->arg('$Reader', service(GeoTiffReader::class));
@@ -576,14 +553,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$Proxy', '%app.osm_overpass_proxy%');
 
     $services->set(TimezoneLookup::class)
-        ->arg('$PathToTimeZoneDatabase', '%app.data_directory%/timezone.sqlite')
-        ->arg('$SpatialiteExtensionName', '%app.sqlite_mod_spatialite%')
         ->arg('$SilentExceptions', true);
 
     $services->set(SessionRequestProcessor::class);
 
-    $services->set(DisposableDomainProvider::class)
-        ->arg('$projectDir', '%kernel.project_dir%');
+    $services->set(DisposableDomainProvider::class);
 
     $services->load('Runalyze\\Bundle\\CoreBundle\\Validator\\Constraints\\', __DIR__ . '/../src/CoreBundle/Validator/Constraints/*Validator.php');
 };

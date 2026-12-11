@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
 class UnsubscribeHashGenerator
 {
     public function __construct(
+        #[Autowire(param: 'app.secret')]
         private readonly string $appSecret
     ) {}
 

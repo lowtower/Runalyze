@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class LegacyCache
 {
@@ -21,8 +22,10 @@ class LegacyCache
 
     private readonly ExtendedCacheItemPoolInterface $cache;
 
-    public function __construct(string $path)
-    {
+    public function __construct(
+        #[Autowire(param: 'app.data_directory')]
+        string $path
+    ) {
         if (! isset(self::$sharedPools[$path])) {
             CacheManager::setDefaultConfig(
                 new ConfigurationOption([
