@@ -37,7 +37,6 @@ use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
-use Runalyze\Bundle\CoreBundle\Repository\WeathercacheRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
@@ -92,7 +91,6 @@ use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEvalFactory;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEvalOsm;
-use Runalyze\Service\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Service\WeatherForecast\Strategy\DarkSky;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
@@ -436,8 +434,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(MeteostatNet::class)
         ->arg('$ApiKey', '%app.meteostatnet_api_key%')
         ->arg('$Proxy', '%app.weather_proxy%');
-
-    $services->alias(DatabaseCacheInterface::class, WeathercacheRepository::class);
 
     $services->set(DatabaseCache::class);
 
