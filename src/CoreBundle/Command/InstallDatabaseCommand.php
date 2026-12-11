@@ -72,6 +72,7 @@ class InstallDatabaseCommand extends Command
         $output->writeln('  <info>Database has been successfully initialized.</info>');
 
         $output->writeln('');
+
         $exitCode = $this->addAllMigrationsToDatabase();
         if ($exitCode !== Command::SUCCESS) {
             $output->writeln('<error>Could not record the migration history.</error>');

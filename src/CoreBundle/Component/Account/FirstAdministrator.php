@@ -20,7 +20,7 @@ final readonly class FirstAdministrator
         private AccountRepository $accounts,
         private Registration $registration,
         private ValidatorInterface $validator,
-        #[Autowire('%app.database_prefix%')]
+        #[Autowire(param: 'app.database_prefix')]
         private string $databasePrefix,
         #[Autowire('%env(default::trim:file:INSTALL_SETUP_SECRET_FILE)%')]
         #[SensitiveParameter]
@@ -31,7 +31,7 @@ final readonly class FirstAdministrator
     {
         $schema = $this->entityManager->getConnection()->createSchemaManager();
 
-        return $schema->listTableNames() === [] && $schema->listViews() === [];
+        return $schema->listTableNames() === [] && $schema->introspectViews() === [];
     }
 
     public function isPending(): bool
@@ -106,6 +106,7 @@ final readonly class FirstAdministrator
             $this->registration->setAccount($account);
             $this->registration->setLocale($locale);
             $this->registration->setPassword($account->getPlainPassword());
+
             $account->setPlainPassword('');
             $this->registration->registerAccount();
 

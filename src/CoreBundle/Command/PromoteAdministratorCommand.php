@@ -30,7 +30,7 @@ final class PromoteAdministratorCommand extends Command
     {
         $username = $input->getArgument('username');
         $account = is_string($username) ? $this->accounts->findForUsername($username) : null;
-        if ($account === null || ! $account->isEnabled()) {
+        if (! $account instanceof \Runalyze\Bundle\CoreBundle\Entity\Account || ! $account->isEnabled()) {
             $output->writeln('<error>Choose an existing activated account.</error>');
 
             return Command::FAILURE;

@@ -131,8 +131,10 @@ final class InstallController extends AbstractController
     {
         $app = new Application($this->kernel);
         $app->setAutoExit(false);
+
         $input = new StringInput($commandLine);
         $input->setInteractive(false);
+
         $previousShellVerbosity = getenv('SHELL_VERBOSITY');
         putenv('SHELL_VERBOSITY=0');
 
