@@ -85,7 +85,7 @@ try {
         }));
         return element;
     };
-    const response = await fetch('/before-chart.txt');
+    const response = await fetch('before-chart.txt');
     assert(response.ok, 'Fixture marker request failed');
     const visible = makeChart();
     let element = makeChart();
@@ -134,7 +134,7 @@ try {
     await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
     Runalyze.init();
     jQuery.fx.off = true;
-    const marker = await fetch('/before-chart.txt');
+    const marker = await fetch('before-chart.txt');
     assert(marker.ok, 'Fixture marker request failed');
 
     const climb = document.createElement('section');
@@ -165,7 +165,7 @@ try {
     row.click();
     assert(climb.querySelector('tr.climb-profile svg path.area'), 'Missing expanded climb gradient');
 
-    const next = await fetch('/before-race.txt');
+    const next = await fetch('before-race.txt');
     assert(next.ok, 'Race marker request failed');
     const race = document.createElement('section');
     race.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
@@ -173,7 +173,7 @@ try {
         + '<select data-runalyze-race-year><option value="all">All</option><option value="2025">2025</option></select>'
         + '<div data-runalyze-race-plot class="loading"></div>';
     race.setAttribute('data-runalyze-race-performance', JSON.stringify({
-        url: '/races.json', sportId: 1,
+        url: 'races.json', sportId: 1,
         mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
         ageStandardTimes: [60, 1200, 2500], ageStandardVO2max: [null, 50, 48],
         ageStandardLabel: 'Age standard', noDataMessage: 'No races', errorMessage: 'Error'
@@ -216,7 +216,7 @@ try {
 """
 
 
-def check_production_lifecycle(browser, scenario, entry_name):
+def check_production_lifecycle(browser, scenario, entry_name, prefix):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
     entry = manifest["entryPoints"][entry_name]
@@ -226,17 +226,18 @@ def check_production_lifecycle(browser, scenario, entry_name):
     def emitted_chunk(name):
         matches = sorted((ROOT / "public/build").glob(f"{name}-*.js"))
         assert len(matches) == 1, (name, matches)
-        return "/" + matches[0].relative_to(ROOT / "public").as_posix()
+        return prefix + "/" + matches[0].relative_to(ROOT / "public").as_posix()
 
     renderer = emitted_chunk("renderer")
     climb_renderer = emitted_chunk("climb-score-view")
     race_renderer = emitted_chunk("race-performance-chart-view")
     d3_shared = emitted_chunk("d3-plot")
     lazy_chunks = {renderer, climb_renderer, race_renderer, d3_shared}
-    eager_chunks = {"/" + path.lstrip("/") for path in entry["js"] + entry["preload"]}
+    eager_chunks = {prefix + "/" + path.lstrip("/") for path in entry["js"] + entry["preload"]}
     assert scripts and lazy_chunks.isdisjoint(eager_chunks), entry
     assert all((ROOT / "public" / path.lstrip("/")).is_file() for path in entry["dynamic"]), entry
     requests = []
+    responses = []
     reports = []
     finished = Event()
 
@@ -244,6 +245,11 @@ def check_production_lifecycle(browser, scenario, entry_name):
         def do_GET(self):
             requests.append(self.path)
             super().do_GET()
+
+        def send_response(self, code, message=None):
+            if self.command == "GET":
+                responses.append((self.path, code))
+            super().send_response(code, message)
 
         def do_POST(self):
             if self.path != "/result":
@@ -259,11 +265,13 @@ def check_production_lifecycle(browser, scenario, entry_name):
 
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
-        (directory / "assets").symlink_to(ROOT / "public/assets", target_is_directory=True)
-        (directory / "before-chart.txt").write_text("ready", encoding="utf-8")
-        (directory / "before-race.txt").write_text("ready", encoding="utf-8")
-        (directory / "races.json").write_text(json.dumps([
+        mount = directory / prefix.lstrip("/")
+        mount.mkdir(exist_ok=True)
+        (mount / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        (mount / "assets").symlink_to(ROOT / "public/assets", target_is_directory=True)
+        (mount / "before-chart.txt").write_text("ready", encoding="utf-8")
+        (mount / "before-race.txt").write_text("ready", encoding="utf-8")
+        (mount / "races.json").write_text(json.dumps([
             {"sport_id": 1, "distance": distance, "duration": duration, "date": date,
              "name": "Race", "age_grade": 0.75, "vo2max_by_time": 42, "is_fun": False}
             for distance, duration, date in [
@@ -272,10 +280,10 @@ def check_production_lifecycle(browser, scenario, entry_name):
             ]
         ]), encoding="utf-8")
         checks = ECHARTS_CHECKS if scenario == "echarts" else D3_CHECKS
-        entrypoints = "const APP_ENTRYPOINTS = " + json.dumps(["/" + path.lstrip("/") for path in scripts]) + ";\n"
-        (directory / "index.html").write_text(
+        entrypoints = "const APP_ENTRYPOINTS = " + json.dumps([prefix + "/" + path.lstrip("/") for path in scripts]) + ";\n"
+        (mount / "index.html").write_text(
             '<!doctype html><meta charset="utf-8"><body><pre id="result">pending</pre>'
-            + ('<script defer src="/assets/js/scripts.min.js"></script>' if entry_name == "app" else "")
+            + (f'<script defer src="{prefix}/assets/js/scripts.min.js"></script>' if entry_name == "app" else "")
             + '<script type="module">'  + entrypoints + PRODUCTION_SETUP + checks + '</script>',
             encoding="utf-8",
         )
@@ -287,7 +295,7 @@ def check_production_lifecycle(browser, scenario, entry_name):
                     process = subprocess.Popen(
                         [browser, "--headless", "--disable-gpu", "--no-sandbox",
                          "--user-data-dir=" + str(directory / "profile"),
-                         f"http://127.0.0.1:{server.server_port}/index.html"],
+                         f"http://127.0.0.1:{server.server_port}{prefix}/index.html"],
                         stdout=log, stderr=subprocess.STDOUT,
                     )
                     try:
@@ -312,24 +320,30 @@ def check_production_lifecycle(browser, scenario, entry_name):
                 server.shutdown()
                 thread.join()
 
-    assert all(requests.count("/" + path.lstrip("/")) == 1 for path in scripts), requests
+    assert all(requests.count(prefix + "/" + path.lstrip("/")) == 1 for path in scripts), requests
+    build_responses = [(path, status) for path, status in responses if "/build/" in path]
+    assert build_responses, responses
+    assert all(path.startswith(prefix + "/build/") and status == 200
+               for path, status in build_responses), build_responses
+    if prefix:
+        assert not any(path.startswith("/build/") or path.startswith("/assets/") for path in requests), requests
     if entry_name == "runtime-full":
         assert not any("scripts.min.js" in path for path in requests), requests
     if scenario == "echarts":
         assert requests.count(renderer) == 1, requests
-        assert requests.index("/before-chart.txt") < requests.index(renderer), requests
+        assert requests.index(prefix + "/before-chart.txt") < requests.index(renderer), requests
         assert not any(Path(path).name.startswith(("d3-plot-", "climb-score-view-", "race-performance-chart-view-"))
                        for path in requests), requests
-        print("Production Vite lazy chart loading, tab selection, resize and replacement checks passed.")
+        print(f"Production Vite lazy chart checks passed ({entry_name}, {prefix or '/'}).")
     else:
         assert requests.count(d3_shared) == 1, requests
         assert requests.count(climb_renderer) == requests.count(race_renderer) == 1, requests
-        assert requests.count("/races.json") == 1, requests
-        assert requests.index("/before-chart.txt") < requests.index(climb_renderer), requests
-        assert requests.index("/before-chart.txt") < requests.index(d3_shared), requests
-        assert requests.index("/before-race.txt") < requests.index("/races.json") < requests.index(race_renderer), requests
+        assert requests.count(prefix + "/races.json") == 1, requests
+        assert requests.index(prefix + "/before-chart.txt") < requests.index(climb_renderer), requests
+        assert requests.index(prefix + "/before-chart.txt") < requests.index(d3_shared), requests
+        assert requests.index(prefix + "/before-race.txt") < requests.index(prefix + "/races.json") < requests.index(race_renderer), requests
         assert renderer not in requests, requests
-        print("Production Vite D3 lazy loading, shared module identity and load-hook checks passed.")
+        print(f"Production Vite D3 lazy chart checks passed ({entry_name}, {prefix or '/'}).")
 
 
 def main():
@@ -369,8 +383,9 @@ def main():
         print(json.dumps(result["timings"], indent=2))
         print(f"Test-only minified bundle: {bundle.stat().st_size} bytes")
     for entry_name in ("app", "runtime-full"):
-        check_production_lifecycle(browser, 'echarts', entry_name)
-        check_production_lifecycle(browser, 'd3', entry_name)
+        for prefix in ("", "/runalyze"):
+            check_production_lifecycle(browser, 'echarts', entry_name, prefix)
+            check_production_lifecycle(browser, 'd3', entry_name, prefix)
 
 
 if __name__ == "__main__":

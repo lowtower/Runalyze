@@ -29,10 +29,10 @@ export default defineConfig({
         include: ['moment', 'moment-timezone', 'moment-duration-format', 'timeago', 'runalyze-geohash', 'ifvisible.js', 'regression'],
     },
     experimental: {
-        // CSS and imported marker assets must resolve below the web root as well.
-        renderBuiltUrl(filename, { hostType, type }) {
-            if (hostType === 'css' || (hostType === 'js' && type === 'asset'
-                && /(?:^|\/)marker-(?:icon(?:-2x)?|shadow)(?:-[^/]+)?\.png$/.test(filename))) {
+        // CSS, imported assets and dynamic-import preloads must resolve relative
+        // to their host file, including when the application is mounted below the web root.
+        renderBuiltUrl(_filename, { hostType, type }) {
+            if (hostType === 'css' || (hostType === 'js' && type === 'asset')) {
                 return { relative: true };
             }
         },
