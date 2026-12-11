@@ -9,6 +9,8 @@ from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
 
+from stylesheet_browser_fixture import run_browser_fixture
+
 ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
@@ -1164,15 +1166,14 @@ try {
 }
 """
 
-def run(browser, mode, *, animation=False, response_commands=False):
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    tags = ""
-    if mode == "vite":
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in manifest["entryPoints"]["app"]["js"]
-        )
+def run(browser, *, animation=False, response_commands=False):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "dashboard.html"
@@ -1182,10 +1183,9 @@ def run(browser, mode, *, animation=False, response_commands=False):
         styles = f'<link rel="stylesheet" href="{stylesheet}">' if animation else ""
         checks = ANIMATION_CHECKS if animation else RESPONSE_CHECKS if response_commands else CHECKS
         page.write_text(
-            FIXTURE + styles + f'<script id="legacy-bundle" defer src="{bundle}"></script>'
-            + tags
+            FIXTURE + styles + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
-            + "const mode = " + json.dumps(mode) + ";" + checks + "});</script>",
+            + checks + "});</script>",
             encoding="utf-8",
         )
         completed = subprocess.run(
@@ -1197,18 +1197,17 @@ def run(browser, mode, *, animation=False, response_commands=False):
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
             scenario = " overlay animation" if animation else " response commands" if response_commands else ""
-            raise AssertionError(mode + scenario + "\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite runtime" + scenario + "\n" + completed.stdout + "\n" + completed.stderr)
 
 
-def run_bootstrap(browser, mode, standalone):
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    tags = ""
-    if mode == "vite":
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in manifest["entryPoints"]["app"]["js"]
-        )
+def run_bootstrap(browser, standalone):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
     markup = '<div id="standalone-content">Content</div>' if standalone else '<div id="container">Dashboard</div>'
     shared = "true" if standalone else "false"
     with tempfile.TemporaryDirectory() as temp:
@@ -1216,7 +1215,7 @@ def run_bootstrap(browser, mode, standalone):
         page = directory / "bootstrap.html"
         page.write_text(
             '<!doctype html><meta charset="utf-8">'
-            + f'<script defer src="{bundle}"></script>' + tags
+            + tags
             + f'<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="{shared}"></div>'
             + markup + '<pre id="result">pending</pre>'
             + "<script>const standalone = " + json.dumps(standalone) + ";"
@@ -1236,7 +1235,73 @@ if (typeof window.Runalyze !== 'undefined' || typeof window.jQuery !== 'undefine
     typeof window.$ !== 'undefined') {
     throw new Error('Runtime globals must not exist before the deferred bundle');
 }
+function runtimeDependencies() {
+    const $ = window.jQuery;
+    const runalyze = window.Runalyze;
+    const leaflet = window.RunalyzeLeaflet;
+    if (window.$ !== $ || $.fn.jquery !== '4.1.0' || $.tablesorter.version !== '2.32.0'
+        || window.L.version !== '1.9.4') {
+        throw new Error('Unexpected shared vendor runtime or version');
+    }
+
+    if (typeof $.metadata !== 'undefined' || typeof $.fn.metadata !== 'undefined') {
+        throw new Error('Retired Metadata plugin is still installed');
+    }
+
+    const functions = {
+        trim: $.trim,
+        isArray: $.isArray,
+        isFunction: $.isFunction,
+        tooltip: $.fn.tooltip,
+        DatePicker: $.fn.DatePicker,
+        chosen: $.fn.chosen,
+        tablesorter: $.fn.tablesorter,
+        tablesorterPager: $.fn.tablesorterPager,
+        tablesorterAutosort: $.fn.tablesorterAutosort,
+        loadDiv: $.fn.loadDiv,
+        timeago: $.fn.timeago,
+        FineUploader: window.qq.FineUploader,
+        template: window.tmpl,
+        encodeGeohash: window.Geohash.encode,
+        decodeGeohash: window.Geohash.decode,
+        moment: window.moment,
+        timezone: window.moment.tz,
+        durationFormat: window.moment.duration.fn.format,
+        onEvery: window.ifvisible.onEvery,
+        regression: window.regression,
+        map: window.L.map,
+        layers: leaflet.getNewLayers,
+        addRoute: leaflet.Routes.addRoute
+    };
+    for (const [name, value] of Object.entries(functions)) {
+        if (typeof value !== 'function') {
+            throw new Error('Missing synchronous runtime function: ' + name);
+        }
+    }
+
+    const modules = Object.fromEntries([
+        'Common', 'Formatter', 'Tablesorter', 'Options', 'Config', 'Overlay',
+        'Panels', 'DataBrowser', 'Statistics', 'Training', 'ActivityForm',
+        'Feature', 'Notifications', 'Sport'
+    ].map(name => {
+        if (!runalyze[name]) throw new Error('Missing runtime module: ' + name);
+        return [name, runalyze[name]];
+    }));
+
+    return {
+        jQuery: $, Runalyze: runalyze, L: window.L, RunalyzeLeaflet: leaflet,
+        Routes: leaflet.Routes, ...functions, ...modules
+    };
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    const dependencies = runtimeDependencies();
+    const position = window.Geohash.decode(window.Geohash.encode(50, 8, 10));
+    if (Math.abs(position.lat - 50) > 0.00001 || Math.abs(position.lon - 8) > 0.00001
+        || window.moment.tz('2025-01-01 12:00', 'Europe/Berlin').utcOffset() !== 60
+        || window.regression('linear', [[0, 1], [1, 3], [2, 5]]).equation.join(',') !== '2,1') {
+        throw new Error('Unexpected vendor calculation result');
+    }
     let inits = 0;
     let loads = 0;
     Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
@@ -1269,6 +1334,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (inits !== 1 || loads !== 2 || touchFeedbackRegistrations !== 1) {
                 throw new Error('Reinitialization repeated the bootstrap');
             }
+            const current = runtimeDependencies();
+            for (const [name, value] of Object.entries(dependencies)) {
+                if (current[name] !== value) {
+                    throw new Error('Reinitialization replaced runtime dependency: ' + name);
+                }
+            }
             document.getElementById('result').textContent = 'passed';
         } catch (error) {
             document.getElementById('result').textContent = error.stack || String(error);
@@ -1285,19 +1356,18 @@ document.addEventListener('DOMContentLoaded', () => {
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + " bootstrap\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite runtime bootstrap\n" + completed.stdout + "\n" + completed.stderr)
 
 
-def run_iframe_resize(browser, mode):
-    bundle = "/assets/js/scripts.min.js"
+def run_iframe_resize(browser):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     stylesheet = "/" + manifest["entryPoints"]["application"]["css"][0].lstrip("/")
-    tags = ""
-    if mode == "vite":
-        tags = "".join(
-            f'<script type="module" src="/{path.lstrip("/")}"></script>'
-            for path in manifest["entryPoints"]["app"]["js"]
-        )
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="/{path.lstrip("/")}"></script>'
+        for path in scripts
+    )
     configuration = json.dumps({
         "layer": "OpenStreetMap",
         "scroll": False,
@@ -1333,7 +1403,7 @@ def run_iframe_resize(browser, mode):
         child.write_text(
             '<!doctype html><meta charset="utf-8">'
             + f'<link rel="stylesheet" href="{stylesheet}">'
-            + f'<script defer src="{bundle}"></script>' + tags
+            + tags
             + '<body id="shared-iframe">'
             + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="true"></div>'
             + '<div id="statistics-inner" class="panel" style="width:97%;margin:0 auto;">'
@@ -1349,17 +1419,19 @@ const equal = (actual, expected) => {
     if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
 };
 window.addEventListener('error', event => report({error: event.message}));
+// Install instrumentation before the first load hooks without relying on
+// the relative timing of jQuery ready and DOMContentLoaded.
+const fits = [];
+document.addEventListener('runalyze:before-load-hooks', () => {
+    const runtime = window.RunalyzeLeaflet;
+    runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
+    const fitTo = runtime.Routes.fitTo;
+    runtime.Routes.fitTo = function (id) {
+        fits.push(id);
+        return fitTo.call(this, id);
+    };
+}, {once: true});
 document.addEventListener('DOMContentLoaded', () => {
-    let fits = [];
-    Runalyze.addInitHook('fixture-iframe-layers', () => {
-        const runtime = window.RunalyzeLeaflet;
-        runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
-        const fitTo = runtime.Routes.fitTo;
-        runtime.Routes.fitTo = function (id) {
-            fits.push(id);
-            return fitTo.call(this, id);
-        };
-    });
     jQuery(function () {
         try {
             const runtime = window.RunalyzeLeaflet;
@@ -1386,7 +1458,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const initialHeight = height();
             if (initialHeight <= 0) throw new Error('Map has no height');
             const initialFits = fits.length;
-            if (initialFits < 2) throw new Error('Initial iframe resize did not fit the active route');
+            if (initialFits < 2) {
+                throw new Error('Initial iframe resize did not fit the active route: ' + JSON.stringify(fits));
+            }
+            equal(fits.every(id => id === 0), true);
 
             Runalyze.reinit();
             equal(fits.length, initialFits);
@@ -1478,18 +1553,236 @@ frame.src = 'shared-iframe.html';
                                 process.wait()
                     if reports != [{"stage": "waiting for native iframe resize"}, {"passed": True}]:
                         log.seek(0)
-                        raise AssertionError(f"{mode} iframe resize: {reports}\n{log.read()}")
+                        raise AssertionError(f"Vite runtime iframe resize: {reports}\n{log.read()}")
             finally:
                 server.shutdown()
                 thread.join()
 
 
+def run_vite_runtime(browser, prefix):
+    public = ROOT / "public"
+    manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
+    assert set(manifest["entryPoints"]) == {"application", "installer", "runtime-full"}, manifest
+    entry = manifest["entryPoints"]["runtime-full"]
+    assert entry["js"] and not entry["css"], entry
+    tags = "".join(
+        f'<script type="module" src="{prefix}/{path.lstrip("/")}"></script>'
+        for path in entry["js"]
+    )
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        mount = directory / prefix.lstrip("/")
+        mount.mkdir(exist_ok=True)
+        (mount / "build").symlink_to(public / "build", target_is_directory=True)
+        (mount / "fragment.html").write_text(
+            '<div><p id="replacement">Loaded with native Vite runtime</p></div>',
+            encoding="utf-8",
+        )
+        (mount / "runtime.html").write_text(
+            '<!doctype html><meta charset="utf-8">'
+            + tags
+            + '<div hidden data-runalyze-options data-shared-view="true" '
+            + 'data-nokia-app-id="test-app" data-nokia-token="a&amp;b"></div>'
+            + '<div id="target">Initial content</div>'
+            + """
+<script>
+const report = result => fetch('/result', {method: 'POST', body: JSON.stringify(result)});
+const equal = (actual, expected, message) => {
+    if (actual !== expected) throw new Error(message + ': ' + JSON.stringify({actual, expected}));
+};
+let reported = false;
+const finish = result => {
+    if (!reported) {
+        reported = true;
+        return report(result);
+    }
+};
+window.addEventListener('error', event => finish({error: event.message || 'Script load failed'}));
+window.addEventListener('unhandledrejection', event => finish({error: String(event.reason)}));
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const $ = window.jQuery;
+        const runtime = window.Runalyze;
+        equal(window.$, $, 'Shared jQuery instance');
+        equal($.fn.jquery, '4.1.0', 'jQuery version');
+        equal(typeof $.ajax, 'function', 'Full jQuery AJAX distribution');
+        equal($.trim('  test  '), 'test', 'Compatibility trim');
+        equal($.isArray([]), true, 'Compatibility isArray');
+        equal($.isFunction(() => {}), true, 'Compatibility isFunction');
+        equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
+        equal(runtime.Options.isSharedView(), true, 'Declarative shared view');
+        equal(runtime.Options.nokiaAuth().token, 'a&b', 'Declarative option decoding');
+        equal(runtime.Common.stringToSeconds('1:02:03'), 3723, 'Common duration');
+        equal(runtime.Formatter.formatPace(300, 0, false), '5:00', 'Formatter pace');
+        equal(typeof runtime.Config.setLeafletLayer, 'function', 'Configuration API');
+        equal(typeof $.fn.loadDiv, 'function', 'AJAX fragment API');
+
+        const moment = window.moment;
+        const timezone = moment.tz;
+        const durationFormat = moment.duration.fn.format;
+        const setup = window.momentDurationFormatSetup;
+        const timeago = $.fn.timeago;
+        equal(moment.version, '2.31.0', 'Moment version');
+        equal(timezone.version, '0.6.6', 'Timezone version');
+        equal(typeof durationFormat, 'function', 'Duration format installed on shared Moment');
+        equal(typeof setup, 'function', 'Duration format setup compatibility');
+        equal(moment.tz('2025-01-15 12:00', 'Europe/Berlin').utcOffset(), 60, 'Winter offset');
+        equal(moment.tz('2025-07-15 12:00', 'Europe/Berlin').utcOffset(), 120, 'Summer offset');
+        equal(moment.tz('2025-01-15 12:00', 'Asia/Kathmandu').utcOffset(), 345, 'Fractional offset');
+        equal(moment.duration(3723, 'seconds').format('h:mm:ss'), '1:02:03', 'Duration formatting');
+        equal(runtime.Formatter.formatRaceDuration(3723), '1:02:03', 'Runalyze race duration');
+        equal(typeof timeago, 'function', 'Timeago installed on shared jQuery');
+        equal($.timeago.inWords(5 * 60000), '5 minutes ago', 'Relative time formatting');
+        const previousRefresh = $.timeago.settings.refreshMillis;
+        $.timeago.settings.refreshMillis = 0;
+        const time = $('<time class="timeago">Original time</time>').attr(
+            'datetime', new Date(Date.now() - 5 * 60000).toISOString()
+        ).appendTo(document.body);
+        time.timeago();
+        equal(time.text(), '5 minutes ago', 'Timeago rendered timestamp');
+        time.timeago('update', new Date(Date.now() - 10 * 60000));
+        equal(time.text(), '10 minutes ago', 'Timeago updated timestamp');
+        time.timeago('dispose').remove();
+        $.timeago.settings.refreshMillis = previousRefresh;
+
+        const qq = window.qq;
+        const uploaderConstructor = qq.FineUploaderBasic;
+        equal(typeof uploaderConstructor, 'function', 'FineUploader basic API');
+        equal(qq.supportedFeatures.ajaxUploading, true, 'Modern upload support');
+        equal(qq.parseJson('{"success":true}').success, true, 'JSON response parsed');
+        let rejectedInvalidJson = false;
+        try {
+            qq.parseJson('{success:true}');
+        } catch (error) {
+            rejectedInvalidJson = error instanceof SyntaxError;
+        }
+        equal(rejectedInvalidJson, true, 'Reject non-JSON object literals');
+        const button = $('<div>').appendTo(document.body);
+        const accepted = [];
+        const rejected = [];
+        const uploader = new uploaderConstructor({
+            button: button[0],
+            autoUpload: false,
+            multiple: false,
+            validation: {allowedExtensions: ['fit']},
+            callbacks: {
+                onSubmitted(id, name) { accepted.push({id, name}); },
+                onError(id, name) { rejected.push(name); }
+            }
+        });
+        equal(button.find('input[type=file]').length, 1, 'Real upload input');
+        equal(button.find('input[type=file]').prop('multiple'), false, 'Single file input');
+        uploader.addFiles(new File(['fixture'], 'activity.fit'));
+        uploader.addFiles(new File(['fixture'], 'activity.txt'));
+        equal(accepted.length, 1, 'Accepted file count');
+        equal(accepted[0].name, 'activity.fit', 'Accepted filename');
+        equal(uploader.getSize(accepted[0].id), 7, 'Accepted file size');
+        equal(rejected.join(','), 'activity.txt', 'Rejected extension');
+        equal(uploader.getInProgress(), 0, 'No upload started');
+        uploader.reset();
+        equal(button.find('input[type=file]').length, 1, 'Upload input after reset');
+        button.remove();
+
+        const geohash = window.Geohash;
+        equal(geohash.encode(52.205, 0.119, 7), 'u120fxw', 'Known geohash');
+        const hash = geohash.encode(50, 8, 10);
+        const position = geohash.decode(hash);
+        equal(Math.abs(position.lat - 50) < 0.00001, true, 'Latitude roundtrip');
+        equal(Math.abs(position.lon - 8) < 0.00001, true, 'Longitude roundtrip');
+        const bounds = geohash.bounds(hash);
+        equal(bounds.sw.lat <= 50 && bounds.ne.lat >= 50, true, 'Geohash latitude bounds');
+        equal(Object.keys(geohash.neighbours(hash)).length, 8, 'Geohash neighbours');
+        const regression = window.regression;
+        const line = regression('linear', [[0, 1], [1, 3], [2, 5]]);
+        equal(line.equation.join(','), '2,1', 'Linear regression');
+        equal(line.r2, 1, 'Linear regression fit');
+        equal(JSON.stringify(line.points), '[[0,1],[1,3],[2,5]]', 'Regression points');
+
+        const ifvisible = window.ifvisible;
+        const states = [];
+        const listener = event => states.push(event.status);
+        ifvisible.on('statusChanged', listener);
+        ifvisible.idle();
+        equal(ifvisible.now('idle'), true, 'Idle state');
+        ifvisible.wakeup();
+        equal(ifvisible.now('active'), true, 'Active state');
+        equal(states.join(','), 'idle,active', 'Visibility events');
+        ifvisible.off('statusChanged', listener);
+        ifvisible.idle().wakeup();
+        equal(states.join(','), 'idle,active', 'Removed listener');
+        const timer = ifvisible.onEvery(60, () => {});
+        for (const method of ['pause', 'resume', 'stop']) {
+            equal(typeof timer[method], 'function', 'Visibility timer ' + method);
+            timer[method]();
+        }
+
+        let initCount = 0;
+        let loadCount = 0;
+        runtime.addInitHook('fixture-init', () => initCount++);
+        runtime.addLoadHook('fixture-load', () => loadCount++);
+        runtime.init();
+        equal(runtime.isReady(), true, 'Runtime initialized');
+        equal(initCount, 1, 'Initial hook count');
+        equal(loadCount, 1, 'Initial load hook count');
+
+        $.fx.off = true;
+        const loadDiv = $.fn.loadDiv;
+        const options = runtime.Options;
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Fragment callback timed out')), 5000);
+            $('#target').loadDiv('fragment.html #replacement', null, {success: () => {
+                clearTimeout(timeout);
+                resolve();
+            }});
+        });
+        equal($('#target #replacement').text(), 'Loaded with native Vite runtime', 'AJAX content');
+        equal($('#target').hasClass('loading'), false, 'Loading state cleared');
+        equal(initCount, 1, 'AJAX does not repeat init hooks');
+        equal(loadCount, 2, 'AJAX runs load hooks');
+        equal(window.Runalyze, runtime, 'Runtime identity after AJAX');
+        equal(window.jQuery, $, 'jQuery identity after AJAX');
+        equal(runtime.Options, options, 'Options identity after AJAX');
+        equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
+        equal(window.moment, moment, 'Moment identity after AJAX');
+        equal(moment.tz, timezone, 'Timezone identity after AJAX');
+        equal(moment.duration.fn.format, durationFormat, 'Duration format identity after AJAX');
+        equal(window.momentDurationFormatSetup, setup, 'Duration setup identity after AJAX');
+        equal($.fn.timeago, timeago, 'Timeago identity after AJAX');
+        equal(window.qq, qq, 'Uploader identity after AJAX');
+        equal(qq.FineUploaderBasic, uploaderConstructor, 'Uploader constructor identity after AJAX');
+        equal(window.Geohash, geohash, 'Geohash identity after AJAX');
+        equal(window.regression, regression, 'Regression identity after AJAX');
+        equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
+        equal(window.L.version, '1.9.4', 'Leaflet version');
+        equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function', 'Route API');
+        equal(typeof window.RunalyzeLeaflet.getNewLayers, 'function', 'Layer API');
+        await finish({passed: true});
+    } catch (error) {
+        await finish({error: error.stack || String(error)});
+    }
+});
+</script>""",
+            encoding="utf-8",
+        )
+        (directory / "index.html").write_text(
+            '<!doctype html><meta charset="utf-8">'
+            + f'<iframe src="{prefix}/runtime.html"></iframe>',
+            encoding="utf-8",
+        )
+        _, responses = run_browser_fixture(browser, directory, f"Vite runtime {prefix or '/'}")
+
+    assert (f"{prefix}/fragment.html", 200) in responses, responses
+    assert all((f"{prefix}/{path.lstrip('/')}", 200) in responses for path in entry["js"]), responses
+    assert not any("scripts.min.js" in path for path, _ in responses), responses
+
+
 if __name__ == "__main__":
-    for mode in ("legacy", "vite"):
-        run(sys.argv[1], mode)
-        run(sys.argv[1], mode, animation=True)
-        run(sys.argv[1], mode, response_commands=True)
-        run_bootstrap(sys.argv[1], mode, standalone=False)
-        run_bootstrap(sys.argv[1], mode, standalone=True)
-        run_iframe_resize(sys.argv[1], mode)
-    print("Dashboard, response commands, overlay animations and shared iframe resize passed in Chromium in both modes.")
+    for prefix in ("", "/runalyze"):
+        run_vite_runtime(sys.argv[1], prefix)
+    run(sys.argv[1])
+    run(sys.argv[1], animation=True)
+    run(sys.argv[1], response_commands=True)
+    run_bootstrap(sys.argv[1], standalone=False)
+    run_bootstrap(sys.argv[1], standalone=True)
+    run_iframe_resize(sys.argv[1])
+    print("Dashboard, response commands, overlay animations and shared iframe resize passed with the Vite runtime.")

@@ -1,9 +1,7 @@
 {#
-    Reprise entry tags for the module entry "app".
+    Reprise entry tags for the complete application runtime.
 
     Included by templates/base.html.twig for full page loads.
     Application styles are rendered separately in the html_head_styles block.
 #}
-{% if reprise_entry_exists('app') %}
-    {{ reprise_entry_script_tags('app') }}
-{% endif %}
+{{ reprise_entry_script_tags('runtime-full') }}

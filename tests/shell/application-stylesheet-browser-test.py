@@ -185,6 +185,7 @@ const icons = [
     ['.sport-icon-picker summary i', '::before', 'Runalyze-sports', '400', 'public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2.woff2']
 ];
 const resources = new Set();
+const markerResources = {};
 const assetPath = (source, prefix) => prefix + '/' + ASSETS['build/' + source].replace(/^\/+/, '');
 const styleSnapshot = (style, keys) => Object.fromEntries(keys.map(key => [key, style[key]]));
 
@@ -341,16 +342,24 @@ async function checkLeafletMarkers(prefix) {
             const shadow = map.getContainer().querySelector('img.leaflet-marker-shadow');
             assert(icon && shadow, 'Default Leaflet marker or shadow missing');
             const base = prefix + '/build/leaflet/images/';
-            equal(new URL(icon.src).pathname, base + (L.Browser.retina ? 'marker-icon-2x.png' : 'marker-icon.png'),
+            const defaults = L.Icon.Default.prototype.options;
+            const urls = Object.fromEntries([
+                ['marker-icon.png', defaults.iconUrl],
+                ['marker-icon-2x.png', defaults.iconRetinaUrl],
+                ['marker-shadow.png', defaults.shadowUrl]
+            ].map(([name, url]) => [name, new URL(url, frame.contentDocument.baseURI).pathname]));
+            equal(new URL(icon.src).pathname, urls[L.Browser.retina ? 'marker-icon-2x.png' : 'marker-icon.png'],
                 'Incorrect default marker URL');
-            equal(new URL(shadow.src).pathname, base + 'marker-shadow.png', 'Incorrect marker shadow URL');
+            equal(new URL(shadow.src).pathname, urls['marker-shadow.png'], 'Incorrect marker shadow URL');
             await Promise.all([icon.decode(), shadow.decode()]);
-            for (const name of ['marker-icon.png', 'marker-icon-2x.png', 'marker-shadow.png']) {
+            for (const [name, url] of Object.entries(urls)) {
+                assert(url.startsWith(prefix + '/build/'), 'Marker outside the mounted build directory: ' + url);
                 const image = new browser.Image();
-                image.src = base + name;
+                image.src = url;
                 await image.decode();
                 assert(image.naturalWidth > 0 && image.naturalHeight > 0, 'Leaflet image failed to decode: ' + name);
-                resources.add(new URL(image.src).pathname);
+                resources.add(url);
+                markerResources[url] = name;
             }
         } finally {
             map.remove();
@@ -384,7 +393,8 @@ async function checkActivityMap(prefix) {
         const positions = [[50, 8], [50.025, 8.035]];
         container.dataset.runalyzeMap = JSON.stringify({
             layer: 'OpenStreetMap', scroll: false, bounds: [],
-            routes: [{id: 42, segments: [positions]}], activeRoute: 42
+            routes: [{id: 42, segments: [positions], routeOptions: {tooltip: '<strong>Course</strong>'}}],
+            activeRoute: 42
         });
         host.append(container);
         page.body.append(host);
@@ -414,6 +424,23 @@ async function checkActivityMap(prefix) {
         assert(routePath, 'Route SVG path missing');
         const routeBox = routePath.getBBox();
         assert(routeBox.width > 20 && routeBox.height > 20, 'Route collapsed to a point');
+
+        const leaflet = browser.L;
+        const routes = runtime.Routes;
+        const originalEvent = {clientX: 100, clientY: 100};
+        const hover = {latlng: leaflet.latLng(positions[0]), originalEvent};
+        const polylines = [];
+        map.eachLayer(layer => { if (layer instanceof leaflet.Polyline) polylines.push(layer); });
+        equal(polylines.length, 1, 'Expected one route');
+        map.fire('mouseover', hover);
+        polylines[0].fire('mouseover', hover);
+        equal(container.querySelector('#polyline-info .tooltip-inner').textContent, 'Course', 'Route hover tooltip');
+        map.fire('mousemove', hover);
+        equal(container.querySelector('#polyline-info .tooltip-inner').textContent, 'Course', 'Route move tooltip');
+        polylines[0].fire('mouseout', hover);
+        equal(container.querySelector('#polyline-info').classList.contains('in'), false, 'Route tooltip not hidden');
+        map.fire('mouseout', hover);
+        assert(!Object.hasOwn(browser, 'txt'), 'Route tooltip leaked a global variable');
 
         assert(map.dragging.enabled() && map.doubleClickZoom.enabled() && map.keyboard.enabled(),
             'Native map interaction disabled');
@@ -519,6 +546,34 @@ async function checkActivityMap(prefix) {
         runtime.enterFullscreen();
         runtime.exitFullscreen();
         assert(enabledMap.scrollWheelZoom.enabled(), 'Fullscreen exit disabled an enabled preference');
+        equal(browser.L === leaflet && browser.RunalyzeLeaflet === runtime && runtime.Routes === routes,
+            true, 'Map replacement changed the Leaflet runtime');
+
+        const network = page.createElement('div');
+        network.id = 'route-network';
+        network.className = 'map';
+        network.style.cssText = 'width:400px;height:250px';
+        const networkPositions = [[[48.1, 11.5], [48.2, 11.6]], [[52.4, 8], [52.5, 13.3]]];
+        network.dataset.runalyzeMap = JSON.stringify({
+            layer: 'OpenStreetMap', scroll: true, bounds: [[48.1, 8], [52.5, 13.3]],
+            boundsBeforeRoutes: false, boundsPadding: [16, 16],
+            routes: networkPositions.map((segment, id) => ({
+                id, segments: [segment], routeOptions: {autofit: false}
+            }))
+        });
+        replacement.replaceWith(network);
+        Runalyze.reinit();
+        const networkMap = runtime.map();
+        assert(networkMap.getContainer() === network, 'Route network did not initialize');
+        let routeCount = 0;
+        networkMap.eachLayer(layer => { if (layer instanceof leaflet.Polyline) routeCount++; });
+        equal(routeCount, 2, 'Expected two network routes');
+        const networkSize = networkMap.getSize();
+        for (const position of networkPositions.flat()) {
+            const point = networkMap.latLngToContainerPoint(position);
+            assert(point.x >= 15 && point.x <= networkSize.x - 15
+                && point.y >= 15 && point.y <= networkSize.y - 15, 'Network route outside padded viewport');
+        }
     } finally {
         frame.remove();
     }
@@ -540,7 +595,7 @@ async function run() {
         await checkLeafletMarkers('/runalyze');
         await checkActivityMap('');
         await checkActivityMap('/runalyze');
-        await report({passed: true, resources: [...resources]});
+        await report({passed: true, resources: [...resources], markerResources});
     } catch (error) {
         await report({error: error.stack || String(error), resources: [...resources]});
     }
@@ -550,8 +605,7 @@ run();
 """
 
 
-def main():
-    browser = sys.argv[1]
+def run(browser):
     manifest = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
     assert manifest["isProd"] is True
     entry = manifest["entryPoints"]["application"]
@@ -567,11 +621,17 @@ def main():
             for name in ("assets", "vendor", "build"):
                 (mount / name).symlink_to(PUBLIC / name, target_is_directory=True)
             href = "/" + (prefix + "/" if prefix else "") + stylesheet
-            bundle = "/" + (prefix + "/" if prefix else "") + "assets/js/scripts.min.js"
+            base = "/" + (prefix + "/" if prefix else "")
+            scripts = manifest["entryPoints"]["runtime-full"]["js"]
+            assert scripts
+            tags = "".join(
+                f'<script type="module" src="{escape(base + path.lstrip("/"), quote=True)}"></script>'
+                for path in scripts
+            )
             (mount / "leaflet-markers.html").write_text(
                 '<!doctype html><meta charset="utf-8">'
                 + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
-                + f'<script defer src="{escape(bundle, quote=True)}"></script>'
+                + tags
                 + '<div class="panel" style="width:250px">'
                 + '<div class="panel-heading"><div class="panel-menu" id="marker-menu">'
                 + '<ul><li class="with-submenu"><span class="link">Sport</span>'
@@ -597,13 +657,24 @@ def main():
             + CHECKS + "</script>",
             encoding="utf-8",
         )
-        report, responses = run_browser_fixture(browser, directory, "Application stylesheet")
+        report, responses = run_browser_fixture(browser, directory, "Application stylesheet (Vite)")
 
     resources = set(report["resources"])
     assert len(resources) == 24, resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
-    print("Application styles, responsive layouts, icon fonts and HTTP resources match in Chromium at root and /runalyze.")
+    markers = report["markerResources"]
+    assert len(markers) == 6, markers
+    for url, name in markers.items():
+        relative = url.removeprefix("/runalyze").lstrip("/")
+        assert (PUBLIC / relative).read_bytes() == (ROOT / "node_modules/leaflet/dist/images" / name).read_bytes(), url
+    assert not any("scripts.min.js" in path for path, _ in responses), responses
+    for prefix in ("", "/runalyze"):
+        assert all(
+            (f"{prefix}/{path.lstrip('/')}", 200) in responses
+            for path in manifest["entryPoints"]["runtime-full"]["js"]
+        ), responses
+    print("Application styles, map interactions and HTTP resources verified with Vite at root and /runalyze.")
 
 
 if __name__ == "__main__":
-    main()
+    run(sys.argv[1])

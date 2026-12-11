@@ -1546,6 +1546,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Spring <race>', $dashboard->filter('#pb-table a.training')->text());
         $this->assertCount(3, $dashboard->filter('#all-competitions-table a.training'));
+        $this->assertSame(
+            ['false', 'false', 'false', 'false', 'false', 'germandate', 'distance', 'resulttime', 'temperature', 'false'],
+            $dashboard->filter('#all-competitions-table th[data-sorter]')->extract(['data-sorter'])
+        );
         $this->assertStringContainsString('Age grade', $dashboard->filter('#pb-table thead')->text());
         $grade = new Lookup(new FemaleTable(), 40)->getAgeGrade(10.0, 3200);
         $this->assertSame(number_format(100 * $grade->getPerformance(), 2) . ' %', $dashboard->filter('#pb-table tbody td[rel="tooltip"]')->text());

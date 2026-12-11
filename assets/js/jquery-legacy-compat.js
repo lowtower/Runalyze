@@ -1,4 +1,4 @@
-/* Temporary jQuery 4 compatibility for the retained Chosen, Metadata and
+/* Temporary jQuery 4 compatibility for the retained Chosen and
  * Tablesorter plugins. Remove when these vendor consumers are retired or
  * upgraded. New application code should use native JavaScript equivalents.
  */

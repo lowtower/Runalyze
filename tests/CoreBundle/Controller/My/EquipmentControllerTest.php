@@ -166,9 +166,14 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $this->EquipmentTypeRepository->save($equipmentType);
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/category/' . $equipmentType->getId() . '/table');
+        $crawler = $client->request('GET', '/my/equipment/category/' . $equipmentType->getId() . '/table');
 
         $this->assertStatusCode(200, $client);
+        $this->assertSame(
+            ['false', 'x', 'germandate', 'distance-en', 'distance-en', 'resulttime', 'distance-en'],
+            $crawler->filter('#list-of-all-equipment th[data-sorter]')->extract(['data-sorter'])
+        );
+        $this->assertCount(3, $crawler->filter('#list-of-all-equipment th.small[data-sorter]'));
     }
 
     public function testTypeAddActionSavesValidSubmissionAndRedirectsToEdit(): void

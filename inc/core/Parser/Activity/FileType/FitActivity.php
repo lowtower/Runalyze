@@ -13,6 +13,7 @@ use Runalyze\Parser\Activity\Common\StrtotimeWithLocalTimezoneOffsetTrait;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Profile\Sport\Mapping\FitSdkMapping;
 use Runalyze\Profile\Sport\SportProfile;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class FitActivity extends AbstractSingleParser
 {
@@ -203,9 +204,9 @@ class FitActivity extends AbstractSingleParser
 
     protected FitWorkoutStep $fitWorkoutStep;
 
-    public function __construct()
+    public function __construct(?TranslatorInterface $translator = null)
     {
-        parent::__construct();
+        parent::__construct($translator);
         $this->fitSplitsAdditionals = new FitSplitsAdditionals();
         $this->fitWorkoutStep = new FitWorkoutStep();
     }

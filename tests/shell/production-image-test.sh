@@ -103,23 +103,28 @@ command=(bash -euc '
         touch "$path/image-test"
         rm "$path/image-test"
     done
-    for path in public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
-        public/build/entrypoints.json public/build/manifest.json \
+    for path in public/build/entrypoints.json public/build/manifest.json \
         public/build/third-party-licenses.json public/build/third-party-notices.json; do
         [[ -s "$path" && -r "$path" && ! -w "$path" ]]
     done
-    for path in public/assets/css/runalyze-installer.css public/assets/css/runalyze-style.css; do
+    for path in public/assets/js/scripts.min.js public/assets/js/scripts.min.js.map \
+        public/assets/css/runalyze-installer.css public/assets/css/runalyze-style.css; do
         [[ ! -e "$path" && ! -L "$path" ]]
     done
     php -r '\''
         $entries = json_decode(file_get_contents("public/build/entrypoints.json"), true, flags: JSON_THROW_ON_ERROR);
         $manifest = json_decode(file_get_contents("public/build/manifest.json"), true, flags: JSON_THROW_ON_ERROR);
-        $app = $entries["entryPoints"]["app"] ?? [];
+        $names = array_keys($entries["entryPoints"] ?? []);
+        sort($names);
+        if ($names !== ["application", "installer", "runtime-full"]) {
+            throw new RuntimeException("Unexpected production frontend entrypoints");
+        }
+        $app = $entries["entryPoints"]["runtime-full"] ?? [];
         $scripts = $app["js"] ?? [];
         $dynamic = $app["dynamic"] ?? [];
         $preload = $app["preload"] ?? [];
         $styles = $app["css"] ?? [];
-        if (($entries["isProd"] ?? false) !== true || ($entries["devServer"] ?? null) !== null || !$scripts || !$dynamic || !$manifest) {
+        if (($entries["isProd"] ?? false) !== true || ($entries["devServer"] ?? null) !== null || !$scripts || !$manifest) {
             throw new RuntimeException("Invalid production frontend manifests");
         }
         foreach (["installer", "application"] as $name) {
@@ -130,7 +135,18 @@ command=(bash -euc '
             }
             $styles = array_merge($styles, $entryStyles);
         }
-        foreach (array_merge($scripts, $dynamic, $preload, $styles, array_values($manifest)) as $path) {
+        $lazy = [];
+        foreach (["renderer", "climb-score-view", "race-performance-chart-view", "d3-plot"] as $name) {
+            $matches = glob("public/build/".$name."-*.js");
+            if (count($matches) !== 1) {
+                throw new RuntimeException("Missing or duplicate lazy chart chunk: ".$name);
+            }
+            $lazy[] = substr($matches[0], strlen("public/"));
+        }
+        if (array_intersect($lazy, array_map(fn ($path) => ltrim($path, "/"), array_merge($scripts, $preload)))) {
+            throw new RuntimeException("Lazy chart chunks must not be eager entrypoint assets");
+        }
+        foreach (array_merge($scripts, $dynamic, $preload, $styles, $lazy, array_values($manifest)) as $path) {
             $file = "public/".ltrim($path, "/");
             if (!str_starts_with($file, "public/build/") || !is_file($file) || filesize($file) === 0 || !is_readable($file) || is_writable($file)) {
                 throw new RuntimeException("Invalid production frontend asset: ".$path);

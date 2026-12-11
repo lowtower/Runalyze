@@ -36,6 +36,14 @@ FIXTURE = """
             <tr data-row="medium"><td>1,2 km</td><td>1:00:00</td></tr>
         </tbody>
     </table>
+    <table id="native-sort-options" data-runalyze-tablesorter data-sortlist="[[1,0]]">
+        <thead><tr><th data-sorter="false">Action</th><th class="small" data-sorter="germandate">Date</th></tr></thead>
+        <tbody>
+            <tr data-row="latest"><td>A</td><td>01.02.2025</td></tr>
+            <tr data-row="earliest"><td>B</td><td>31.12.2024</td></tr>
+            <tr data-row="middle"><td>C</td><td>13.01.2025</td></tr>
+        </tbody>
+    </table>
     <table id="legacy-first" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
         <tbody><tr><td>12</td></tr><tr><td>2</td></tr></tbody></table>
     <table id="legacy-second" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
@@ -62,7 +70,15 @@ try {
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
+    equal(window.$, $);
+    equal($.fn.jquery, '4.1.0');
     equal($.tablesorter.version, '2.32.0');
+    equal(typeof $.metadata, 'undefined');
+    equal(typeof $.fn.metadata, 'undefined');
+    const sorter = $.tablesorter;
+    const pager = $.fn.tablesorterPager;
+    const sport = Runalyze.Sport;
+    const tablesorter = Runalyze.Tablesorter;
     equal(typeof $.fn.tablesorterPager, 'function');
     const options = Runalyze.Options;
     equal(options.isSharedView(), true);
@@ -127,6 +143,20 @@ try {
     equal(unitOrder(), 'short,medium,long');
 
     equal($('#legacy-first')[0].hasInitialized, true);
+    const nativeTable = $('#native-sort-options');
+    const nativeOrder = () => nativeTable.find('tbody tr').map(function () {
+        return this.dataset.row;
+    }).get().join(',');
+    equal(nativeTable[0].hasInitialized, true);
+    equal(nativeTable.find('th').first()[0].sortDisabled, true);
+    equal(nativeTable.find('th').first().attr('aria-disabled'), 'true');
+    equal(nativeTable.find('th').last().hasClass('small'), true);
+    equal(nativeOrder(), 'earliest,middle,latest');
+    nativeTable.find('th').first().trigger('click');
+    equal(nativeOrder(), 'earliest,middle,latest');
+    nativeTable.trigger('sorton', [[[1, 1]]]);
+    equal(nativeOrder(), 'latest,middle,earliest');
+
     equal($('#legacy-second')[0].hasInitialized, true);
     $('#legacy-second').trigger('sorton', [[[0, 0]]]);
     equal($('#legacy-second tbody tr').first().text(), '1');
@@ -164,6 +194,15 @@ try {
     equal(parser('x')('42x'), '42');
     equal(parser('order')('(2.)'), '999992');
     equal(new Date(parser('germandate')('13.02.2025')).getDate(), 13);
+    equal(window.jQuery, $);
+    equal(window.$, $);
+    equal($.tablesorter, sorter);
+    equal($.fn.tablesorterPager, pager);
+    equal(Runalyze.Sport, sport);
+    equal(Runalyze.Tablesorter, tablesorter);
+    equal(typeof window.qq.FineUploaderBasic, 'function');
+    equal(window.L.version, '1.9.4');
+    equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
@@ -171,33 +210,22 @@ try {
 """
 
 
-def run(browser, mode):
-    bundle = (ROOT / "public/assets/js/scripts.min.js").as_uri()
-    if mode == "vite":
-        manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        scripts = manifest["entryPoints"]["app"]["js"]
-        tags = "".join(
-            f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
-            for path in scripts
-        )
-        setup = """
+def run(browser):
+    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+    scripts = manifest["entryPoints"]["runtime-full"]["js"]
+    assert scripts
+    tags = "".join(
+        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        for path in scripts
+    )
+    setup = """
 const initialize = () => Runalyze.isReady() ? Runalyze.reinit() : Runalyze.init();
-"""
-    else:
-        tags = ""
-        setup = """
-const initialize = () => {
-    Runalyze.Sport.init(document);
-    $('[data-runalyze-tablesorter]').tablesorterAutosort();
-    $(document).find('.legacy-sortable:first, #legacy-second').tablesorterAutosort(true);
-    $('#paged').tablesorterWithPager(undefined, document.getElementById('pager'));
-};
 """
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "settings-ui.html"
         page.write_text(
-            FIXTURE + f'<script defer src="{bundle}"></script>' + tags
+            FIXTURE + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
             + setup + CHECKS + "});</script>",
             encoding="utf-8",
@@ -209,10 +237,9 @@ const initialize = () => {
             capture_output=True, text=True, timeout=60, check=True,
         )
         if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(mode + "\n" + completed.stdout + "\n" + completed.stderr)
+            raise AssertionError("Vite settings UI\n" + completed.stdout + "\n" + completed.stderr)
 
 
 if __name__ == "__main__":
-    for mode in ("legacy", "vite"):
-        run(sys.argv[1], mode)
-    print("Options, Sport and Tablesorter passed in Chromium in both modes.")
+    run(sys.argv[1])
+    print("Options, Sport and Tablesorter passed with Vite.")

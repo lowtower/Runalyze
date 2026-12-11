@@ -29,7 +29,7 @@ class Fitlog extends AbstractMultipleParser implements FileContentAwareParserInt
 
     protected function parseSingleActivity(SimpleXMLElement $activity)
     {
-        $activityParser = new FitlogActivity($activity);
+        $activityParser = new FitlogActivity($activity, $this->translator);
         $activityParser->setLogger($this->logger);
         $activityParser->parse();
 

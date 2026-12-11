@@ -6,6 +6,7 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use SimpleXMLElement;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class GpxTrack extends AbstractSingleParser
 {
@@ -51,9 +52,11 @@ class GpxTrack extends AbstractSingleParser
      */
     protected $LastValidHeartRate;
 
-    public function __construct(SimpleXMLElement $track)
-    {
-        parent::__construct();
+    public function __construct(
+        SimpleXMLElement $track,
+        ?TranslatorInterface $translator = null
+    ) {
+        parent::__construct($translator);
 
         $this->checkThatActivityXmlIsValid($track);
 

@@ -35,7 +35,8 @@
       "evidence": "public/vendor/moment-duration-format/package.json",
       "versionEvidence": "local metadata or source",
       "advisoryStatus": "query-planned",
-      "npmPackage": "moment-duration-format"
+      "npmPackage": "moment-duration-format",
+      "advisoryNote": "Package metadata declares 2.3.2; the loaded lib/moment-duration-format.js header declares 2.2.2. Retained distribution identity requires separate upstream verification before a version or advisory conclusion."
     },
     {
       "name": "moment-timezone",
@@ -115,15 +116,6 @@
       "version": null,
       "path": "lib/jquery.datepicker.js",
       "evidence": "lib/jquery.datepicker.js",
-      "versionEvidence": "unresolved",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
-    },
-    {
-      "name": "jquery-metadata",
-      "version": null,
-      "path": "lib/jquery.metadata.js",
-      "evidence": "lib/jquery.metadata.js",
       "versionEvidence": "unresolved",
       "advisoryStatus": "unresolved-identity-or-version",
       "npmPackage": null
