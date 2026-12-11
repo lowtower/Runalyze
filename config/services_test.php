@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Controller\My\SearchController;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
     $services = $containerConfigurator->services();
@@ -11,6 +14,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->public();
 
     $services->alias('test.registration', Registration::class);
+
+    $services->get(SearchController::class)
+        ->arg('$searchConnection', service('doctrine.dbal.unittest_connection'));
 
     $parameters = $containerConfigurator->parameters();
 

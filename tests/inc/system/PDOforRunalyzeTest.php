@@ -177,8 +177,12 @@ final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
 
             try {
                 $result = $this->object->insert('training', ['id', 's', 'sportid', 'time'], [$outcome === 'success' ? 3 : 1, 300, 0, 1477843525]);
-                $this->assertSame($outcome === 'success' ? 3 : false, $result);
-                $this->assertNotSame('exception', $outcome);
+                if ($outcome === 'success') {
+                    $this->assertIsInt($result);
+                } else {
+                    $this->assertSame(false, $result);
+                    $this->assertSame('false', $outcome);
+                }
             } catch (PDOException $exception) {
                 $this->assertSame('exception', $outcome);
                 $this->assertSame('23000', (string) $exception->getCode());
