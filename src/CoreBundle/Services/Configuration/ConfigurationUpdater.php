@@ -4,7 +4,9 @@ namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
+use Symfony\Component\DependencyInjection\Attribute\Lazy;
 
+#[Lazy]
 class ConfigurationUpdater
 {
     public function __construct(

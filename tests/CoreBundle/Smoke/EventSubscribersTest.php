@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Smoke;
 
+use ReflectionClass;
+use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\EventListener\RecalculationTasksPerformerListener;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -65,6 +71,36 @@ final class EventSubscribersTest extends KernelTestCase
         }
 
         $this->assertSame([-255], $priorities);
+    }
+
+    public function testRecalculationServicesRemainLazyInTheApplicationContainer(): void
+    {
+        $listener = null;
+
+        foreach ($this->eventDispatcher->getListeners(KernelEvents::TERMINATE) as $candidate) {
+            if (is_array($candidate) && $candidate[0] instanceof RecalculationTasksPerformerListener) {
+                $listener = $candidate[0];
+                break;
+            }
+        }
+
+        $this->assertInstanceOf(RecalculationTasksPerformerListener::class, $listener);
+
+        $manager = new ReflectionProperty(RecalculationTasksPerformerListener::class, 'Manager')->getValue($listener);
+        $this->assertInstanceOf(RecalculationManager::class, $manager);
+
+        $reflection = new ReflectionClass($manager);
+        $this->assertTrue($reflection->isUninitializedLazyObject($manager));
+
+        $listener->onTerminate();
+
+        $this->assertTrue($reflection->isUninitializedLazyObject($manager));
+        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor(new Account()));
+        $this->assertFalse($reflection->isUninitializedLazyObject($manager));
+
+        $updater = new ReflectionProperty(RecalculationManager::class, 'ConfigurationUpdater')->getValue($manager);
+        $this->assertInstanceOf(ConfigurationUpdater::class, $updater);
+        $this->assertTrue(new ReflectionClass($updater)->isUninitializedLazyObject($updater));
     }
 
     public function testControllerBuild(): void
