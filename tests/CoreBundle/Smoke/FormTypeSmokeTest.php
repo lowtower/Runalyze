@@ -4,65 +4,54 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Smoke;
 
+use PHPUnit\Framework\Attributes\Group;
+use ReflectionClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Form\Extension\DependencyInjection\DependencyInjectionExtension;
+use Symfony\Component\Form\FormExtensionInterface;
+use Symfony\Component\Form\FormRegistryInterface;
+use Symfony\Component\Form\FormTypeInterface;
 
-#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
+#[Group('requiresKernel')]
 final class FormTypeSmokeTest extends KernelTestCase
 {
-    private string $formDir = __DIR__ . '/../../../src/CoreBundle/Form/';
-
-    private string $fullClassNamespace = 'Runalyze\\Bundle\\CoreBundle\\Form\\';
-
-    public function testAllFormTypesInstantiateCorrectly(): void
+    public function testAllConcreteFormTypesAreRegisteredInTheContainer(): void
     {
-        $formTypeClasses = [];
+        self::bootKernel();
 
-        if (is_dir($this->formDir)) {
-            foreach (new \RecursiveIteratorIterator(
-                new \RecursiveDirectoryIterator($this->formDir, \RecursiveDirectoryIterator::SKIP_DOTS)
-            ) as $file) {
-                if ($file->getExtension() !== 'php') {
-                    continue;
-                }
+        $registry = self::getContainer()->get(FormRegistryInterface::class);
+        $this->assertInstanceOf(FormRegistryInterface::class, $registry);
 
-                $class = $file->getBasename('.php');
-                $fullClass = $this->fullClassNamespace . $class;
-
-                if (class_exists($fullClass)) {
-                    $reflection = new \ReflectionClass($fullClass);
-
-                    if ($reflection->isAbstract()) {
-                        continue;
-                    }
-
-                    if ($reflection->isSubclassOf(AbstractType::class)) {
-                        $formTypeClasses[] = $fullClass;
-                    }
-                }
-            }
-        }
-
-        $this->assertGreaterThan(
-            0,
-            count($formTypeClasses),
-            'No form types found in src/Form/'
+        $extension = array_find(
+            $registry->getExtensions(),
+            static fn (FormExtensionInterface $extension): bool => $extension instanceof DependencyInjectionExtension
         );
+        $this->assertInstanceOf(DependencyInjectionExtension::class, $extension);
 
-        foreach ($formTypeClasses as $formTypeClass) {
-            if (! self::getContainer()->has($formTypeClass)) {
+        $files = new Finder()
+            ->files()
+            ->in(__DIR__ . '/../../../src/CoreBundle/Form')
+            ->name('*.php');
+
+        $count = 0;
+
+        foreach ($files as $file) {
+            $class = 'Runalyze\\Bundle\\CoreBundle\\Form\\' . str_replace(DIRECTORY_SEPARATOR, '\\', substr($file->getRelativePathname(), 0, -4));
+
+            if (! is_subclass_of($class, FormTypeInterface::class) || new ReflectionClass($class)->isAbstract()) {
                 continue;
             }
 
-            $formType = self::getContainer()->get($formTypeClass);
-            $this->assertInstanceOf(
-                AbstractType::class,
-                $formType,
-                "Service {$formTypeClass} is not a valid FormType"
-            );
+            $this->assertTrue($extension->hasType($class), $class);
+            $type = $extension->getType($class);
+            $this->assertInstanceOf($class, $type);
+            $this->assertSame($type, $registry->getType($class)->getInnerType(), $class);
+            $this->assertNotSame('', $type->getBlockPrefix(), $class);
 
-            $blockPrefix = $formType->getBlockPrefix();
-            $this->assertIsString($blockPrefix);
+            ++$count;
         }
+
+        $this->assertGreaterThan(0, $count);
     }
 }
