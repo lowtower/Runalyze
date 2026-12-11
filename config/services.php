@@ -32,33 +32,6 @@ use Runalyze\Bundle\CoreBundle\EventListener\TablePrefixSubscriber;
 use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
 use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
-use Runalyze\Bundle\CoreBundle\Form\ActivityType;
-use Runalyze\Bundle\CoreBundle\Form\BodyValuesType;
-use Runalyze\Bundle\CoreBundle\Form\EquipmentCategoryType;
-use Runalyze\Bundle\CoreBundle\Form\EquipmentType;
-use Runalyze\Bundle\CoreBundle\Form\MultiImporterType;
-use Runalyze\Bundle\CoreBundle\Form\RaceResultType;
-use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
-use Runalyze\Bundle\CoreBundle\Form\Settings\SportType;
-use Runalyze\Bundle\CoreBundle\Form\Settings\SportTypeType;
-use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaType;
-use Runalyze\Bundle\CoreBundle\Form\Tools\PosterType;
-use Runalyze\Bundle\CoreBundle\Form\Tools\TrendAnalysis\TrendAnalysisType;
-use Runalyze\Bundle\CoreBundle\Form\Type\ActivityEquipmentType;
-use Runalyze\Bundle\CoreBundle\Form\Type\ActivityLapIntensityChoiceType;
-use Runalyze\Bundle\CoreBundle\Form\Type\ActivityTypeChoiceType;
-use Runalyze\Bundle\CoreBundle\Form\Type\DistanceType;
-use Runalyze\Bundle\CoreBundle\Form\Type\ElevationType;
-use Runalyze\Bundle\CoreBundle\Form\Type\EnergyKcalType;
-use Runalyze\Bundle\CoreBundle\Form\Type\EnergyType;
-use Runalyze\Bundle\CoreBundle\Form\Type\HrZoneBoundType;
-use Runalyze\Bundle\CoreBundle\Form\Type\PowerType;
-use Runalyze\Bundle\CoreBundle\Form\Type\RpeType;
-use Runalyze\Bundle\CoreBundle\Form\Type\SportChoiceType;
-use Runalyze\Bundle\CoreBundle\Form\Type\TemperatureType;
-use Runalyze\Bundle\CoreBundle\Form\Type\WeatherConditionType;
-use Runalyze\Bundle\CoreBundle\Form\Type\WeightType;
-use Runalyze\Bundle\CoreBundle\Form\Type\WindSpeedType;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
@@ -337,59 +310,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'lazy' => true,
         ]);
 
-    $services->set(ActivityType::class);
-
-    $services->set(BodyValuesType::class);
-
-    $services->set(EquipmentCategoryType::class);
-
-    $services->set(EquipmentType::class);
-
-    $services->set(MultiImporterType::class);
-
-    $services->set(RaceResultType::class);
-
-    $services->set(AccountType::class);
-
-    $services->set(SportType::class);
-
-    $services->set(SportTypeType::class);
-
-    $services->set(AnovaType::class);
-
-    $services->set(PosterType::class);
-
-    $services->set(TrendAnalysisType::class);
-
-    $services->set(ActivityEquipmentType::class);
-
-    $services->set(ActivityLapIntensityChoiceType::class);
-
-    $services->set(ActivityTypeChoiceType::class);
-
-    $services->set(DistanceType::class);
-
-    $services->set(ElevationType::class);
-
-    $services->set(EnergyKcalType::class);
-
-    $services->set(EnergyType::class);
-
-    $services->set(HrZoneBoundType::class);
-
-    $services->set(PowerType::class);
-
-    $services->set(RpeType::class);
-
-    $services->set(SportChoiceType::class);
-
-    $services->set(TemperatureType::class);
-
-    $services->set(WeatherConditionType::class);
-
-    $services->set(WeightType::class);
-
-    $services->set(WindSpeedType::class);
+    $services->load('Runalyze\Bundle\CoreBundle\Form\\', __DIR__ . '/../src/CoreBundle/Form/**/*Type.php');
 
     $services->set(AutomaticReloadFlagSetter::class);
 
