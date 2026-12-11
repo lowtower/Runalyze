@@ -3,17 +3,6 @@
   "devServer": null,
   "publicPath": "/build/",
   "entryPoints": {
-    "app": {
-      "js": [
-        "build/app-DhEKWP4L.js"
-      ],
-      "css": [],
-      "preload": [
-        "build/application-lifecycle-jMOXz735.js",
-        "build/common-CNvwVAo3.js"
-      ],
-      "dynamic": []
-    },
     "application": {
       "js": [],
       "css": [
@@ -30,28 +19,17 @@
       "preload": [],
       "dynamic": []
     },
-    "runtime-foundation": {
-      "js": [
-        "build/runtime-foundation-CagzjTh2.js"
-      ],
-      "css": [],
-      "preload": [
-        "build/runtime-maps-and-vendors-DQ3_fcFa.js",
-        "build/common-CNvwVAo3.js"
-      ],
-      "dynamic": []
-    },
     "runtime-full": {
       "js": [
-        "build/runtime-full-DAqh3Wx-.js"
+        "build/runtime-full-Dd6I-XgT.js"
       ],
       "css": [],
-      "preload": [
-        "build/runtime-maps-and-vendors-DQ3_fcFa.js",
-        "build/common-CNvwVAo3.js",
-        "build/application-lifecycle-jMOXz735.js"
-      ],
-      "dynamic": []
+      "preload": [],
+      "dynamic": [
+        "build/race-performance-chart-view-COytyzL1.js",
+        "build/climb-score-view-GubTQzdS.js",
+        "build/renderer-MoFYChyU.js"
+      ]
     }
   }
 }
