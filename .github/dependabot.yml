@@ -16,7 +16,9 @@ updates:
         patterns:
           - "*"
 
-  # PHP dependencies.
+  # PHP dependencies. The framework minor is pinned in composer.json and
+  # enforced for transitive packages by CI. Do not ignore all symfony/*
+  # minor updates: independently versioned packages need their own updates.
   - package-ecosystem: composer
     directory: /
     schedule:
