@@ -35,20 +35,21 @@ final readonly class DataBrowserFactory
             throw new InvalidArgumentException('Cannot create a data browser for an account without an ID.');
         }
 
-        $configuration = $this->configurationLoader->load($accountId, isShared: $athleteUrl !== null);
+        $configuration = $this->configurationManager->getList($account);
+        $datasetConfiguration = $this->configurationLoader->load($accountId, isShared: $athleteUrl !== null);
         $datasetQuery = new DatasetQuery(
             $this->connection,
-            $configuration,
+            $datasetConfiguration,
             $accountId,
             $this->translator,
             $this->databasePrefix,
-            $this->configurationManager->getList($account)->useVO2maxCorrectionForElevation()
+            $configuration->useVO2maxCorrectionForElevation()
         );
 
         if ($athleteUrl !== null) {
-            return new DataBrowserShared($accountId, $query, $showPrivateActivities, $athleteUrl, $this->translator, $datasetQuery);
+            return new DataBrowserShared($accountId, $query, $showPrivateActivities, $athleteUrl, $this->translator, $datasetQuery, $configuration);
         }
 
-        return new DataBrowser($accountId, $query, translator: $this->translator, datasetQuery: $datasetQuery);
+        return new DataBrowser($accountId, $query, translator: $this->translator, datasetQuery: $datasetQuery, configuration: $configuration);
     }
 }

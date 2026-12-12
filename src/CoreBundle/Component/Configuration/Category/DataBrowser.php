@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\DataBrowser as LegacyDataBrowser;
+use Runalyze\Parameter\Application\DataBrowserMode;
 
 /**
  * @extends AbstractCategory<LegacyDataBrowser>
@@ -23,6 +24,31 @@ class DataBrowser extends AbstractCategory
             'DB_SHOW_ACTIVE_DAYS_ONLY' => 'false',
             'DB_REVERSE_MODE' => 'false',
         ];
+    }
+
+    public function showMonth(): bool
+    {
+        return $this->Variables['DB_DISPLAY_MODE'] === DataBrowserMode::MONTH;
+    }
+
+    public function showLabels(): bool
+    {
+        return $this->Variables['DB_SHOW_DATASET_LABELS'] === 'true';
+    }
+
+    public function showCreateLink(): bool
+    {
+        return $this->Variables['DB_SHOW_CREATELINK_FOR_DAYS'] === 'true';
+    }
+
+    public function showActiveDaysOnly(): bool
+    {
+        return $this->Variables['DB_SHOW_ACTIVE_DAYS_ONLY'] === 'true';
+    }
+
+    public function reverseMode(): bool
+    {
+        return $this->Variables['DB_REVERSE_MODE'] === 'true';
     }
 
     protected function getLegacyCategoryName(): string

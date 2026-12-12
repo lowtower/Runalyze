@@ -7,6 +7,7 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
@@ -15,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Dataset;
 use Runalyze\Model\Factory;
+use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
@@ -99,7 +101,7 @@ class DataBrowser
 
     protected AbstractDatasetQuery $DatasetQuery;
 
-    protected \Runalyze\Model\Factory $Factory;
+    protected Factory $Factory;
 
     /**
      * Dataset table used to render the additional columns, set by templateData()
@@ -124,6 +126,8 @@ class DataBrowser
 
     private readonly TranslatorInterface $translator;
 
+    private readonly ?WeekStart $weekStart;
+
     /**
      * @param array<string, mixed> $query
      */
@@ -132,10 +136,12 @@ class DataBrowser
         protected readonly array $query,
         ?string $athleteUrl = null,
         ?TranslatorInterface $translator = null,
-        private readonly ?DatasetQuery $datasetQuery = null
+        private readonly ?DatasetQuery $datasetQuery = null,
+        private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl);
+        $this->weekStart = $configuration?->getGeneral()->getWeekStart();
+        $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl, $this->weekStart);
         $this->initInternalObjects();
         $this->initTimestamps();
         $this->initSports(); // #TSC
@@ -166,14 +172,14 @@ class DataBrowser
         $start = $this->query['start'] ?? null;
         $end = $this->query['end'] ?? null;
         if (! is_numeric($start) || ! is_numeric($end)) {
-            $Mode = Configuration::DataBrowser($this->translator)->mode();
+            $showMonth = $this->configuration?->getDataBrowser()->showMonth() ?? Configuration::DataBrowser($this->translator)->mode()->showMonth();
 
-            if ($Mode->showMonth()) {
+            if ($showMonth) {
                 $this->TimestampStart = LocalTime::fromString('first day of this month 00:00:00')->getTimestamp();
                 $this->TimestampEnd = LocalTime::fromString('last day of this month 23:59:59')->getTimestamp();
             } else {
-                $this->TimestampStart = new LocalTime(translator: $this->translator)->weekstart();
-                $this->TimestampEnd = new LocalTime(translator: $this->translator)->weekend();
+                $this->TimestampStart = new LocalTime(translator: $this->translator)->weekstart(weekStart: $this->weekStart);
+                $this->TimestampEnd = new LocalTime(translator: $this->translator)->weekend(weekStart: $this->weekStart);
             }
         } else {
             $this->TimestampStart = (int) $start;
@@ -223,7 +229,7 @@ class DataBrowser
             $this->AllDaysEmpty = false;
         }
 
-        if (\Runalyze\Configuration::DataBrowser($this->translator)->reverseMode()) {
+        if ($this->configuration?->getDataBrowser()->reverseMode() ?? Configuration::DataBrowser($this->translator)->reverseMode()) {
             $this->Days = array_reverse($this->Days);
         }
     }
@@ -267,7 +273,7 @@ class DataBrowser
      */
     public function templateData(?SharedActivityUrlGenerator $sharedActivityUrls = null): array
     {
-        $showActiveDaysOnly = Configuration::DataBrowser($this->translator)->showActiveDaysOnly();
+        $showActiveDaysOnly = $this->configuration?->getDataBrowser()->showActiveDaysOnly() ?? Configuration::DataBrowser($this->translator)->showActiveDaysOnly();
 
         $Table = new View\Dataset\Table($this->DatasetConfig, $this->translator);
         $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator);
@@ -289,7 +295,7 @@ class DataBrowser
 
         foreach ($this->Days as $i => $day) {
             $trClass = '';
-            $week = Configuration::General($this->translator)->weekStart()->phpWeek($day['date'], true);
+            $week = $this->getWeekStart()->phpWeek($day['date'], true);
             $month = (int) LocalTime::date('n', $day['date']);
 
             if ($i > 0 && $week != $currentWeek) {
@@ -376,7 +382,7 @@ class DataBrowser
             'timestamp_end' => $this->TimestampEnd,
             'locale_json' => $this->calendarLocaleJson(),
             'year_links' => $this->yearLinksData(),
-            'show_labels' => Configuration::DataBrowser($this->translator)->showLabels(),
+            'show_labels' => $this->configuration?->getDataBrowser()->showLabels() ?? Configuration::DataBrowser($this->translator)->showLabels(),
             'column_labels_html' => $Table->codeForColumnLabels(),
             'additional_columns' => $this->AdditionalColumns,
             'days' => $days,
@@ -463,7 +469,12 @@ class DataBrowser
 
         return $this->navigationLinker->monthLink(Time::month($this->translator, $timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
             . $this->navigationLinker->yearLink($timeForLinks->format('Y'), $timestampForLinks, $this->SportId) . ', '
-            . $this->navigationLinker->weekLink(Configuration::General($this->translator)->weekStart()->phpWeek($timestampForLinks, true) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
+            . $this->navigationLinker->weekLink($this->getWeekStart()->phpWeek($timestampForLinks, true) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
+    }
+
+    private function getWeekStart(): WeekStart
+    {
+        return $this->weekStart ?? Configuration::General($this->translator)->weekStart();
     }
 
     public function displayTitle(): void
@@ -722,7 +733,7 @@ class DataBrowser
         $addLink = '';
         $weekDay = Time::weekday($this->translator, $localTime->format('w'), true);
 
-        if (Configuration::DataBrowser($this->translator)->showCreateLink() && ! $this->isShared) {
+        if (($this->configuration?->getDataBrowser()->showCreateLink() ?? Configuration::DataBrowser($this->translator)->showCreateLink()) && ! $this->isShared) {
             $addLink = $this->getAddLinkForDate($localTime->toServerTimestamp());
         }
 
