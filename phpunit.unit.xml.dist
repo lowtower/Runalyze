@@ -18,6 +18,7 @@
             <file>tests/CoreBundle/Component/Search/SearchFormFieldsTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
+            <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
@@ -34,6 +35,7 @@
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
             <file>src/CoreBundle/Component/Search/SearchFormFields.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
+            <file>src/CoreBundle/Services/Dashboard/DataBrowserFactory.php</file>
             <directory suffix=".php">inc/core/Calculation/Math</directory>
             <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
             <directory suffix=".php">inc/core/Metrics/Distance/Unit</directory>
