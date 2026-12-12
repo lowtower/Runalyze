@@ -398,11 +398,26 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $ownerTime = gmmktime(12, 0, 0, 6, 15, $year);
         $viewer = $this->getDefaultAccount();
         $viewerTime = gmmktime(12, 0, 0, 6, 15, $year + 1);
-        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setTrimp(42)->setPublic(true));
-        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setTrimp(100)->setPublic(false));
-        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime(gmmktime(12, 0, 0, 6, 15, $year - 1))->setS(1800.0)->setDistance(5.0)->setTrimp(100)->setPublic(false));
+        $publicActivity = new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setPublic(true);
+        $privateActivity = new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setPublic(false);
+        $olderPrivateActivity = new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime(gmmktime(12, 0, 0, 6, 15, $year - 1))->setS(1800.0)->setDistance(5.0)->setPublic(false);
+        $em->persist($publicActivity);
+        $em->persist($privateActivity);
+        $em->persist($olderPrivateActivity);
         $em->persist($this->getActivityForDefaultAccount($viewerTime));
         $em->flush();
+
+        $publicActivity->setTrimp(42);
+        $privateActivity->setTrimp(100);
+        $olderPrivateActivity->setTrimp(100);
+        $em->flush();
+
+        $em->refresh($publicActivity);
+        $em->refresh($privateActivity);
+        $em->refresh($olderPrivateActivity);
+        $this->assertSame(42, $publicActivity->getTrimp());
+        $this->assertSame(100, $privateActivity->getTrimp());
+        $this->assertSame(100, $olderPrivateActivity->getTrimp());
         $this->loginClient($this->Client, $viewer, 'default');
         $query = '?type=week&y=' . $year . '&sportid=' . $sport . '&group=types&analysis=trimp';
         $crawler = $this->Client->request('GET', $url . $query, server: [
