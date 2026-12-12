@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
+use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ElevationMethod;
 
 /**
@@ -35,6 +36,19 @@ class ActivityView extends AbstractCategory
             'ELEVATION_METHOD' => 'treshold',
             'ELEVATION_TRESHOLD' => '3',
         ];
+    }
+
+    public function showMapFirst(): bool
+    {
+        return $this->Variables['TRAINING_MAP_SHOW_FIRST'] == 'true';
+    }
+
+    public function getPlotMode(): ActivityPlotMode
+    {
+        $mode = new ActivityPlotMode($this->translator);
+        $mode->set($this->Variables['TRAINING_PLOT_MODE']);
+
+        return $mode;
     }
 
     public function getDecimals(): int

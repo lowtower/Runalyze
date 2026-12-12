@@ -25,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
-use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\View\Activity\Context;
@@ -122,7 +121,7 @@ class ViewController extends AbstractController
             new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
             $owner = $activity->getAccount();
-            $context = new Context($activity->getId(), $owner->getId(), ageGradeLookup: $ageGradeLookup->getLookup($owner), translator: $this->translator);
+            $context = new Context($activity->getId(), $owner->getId(), ageGradeLookup: $ageGradeLookup->getLookup($owner), translator: $this->translator, configuration: $this->configurationManager->getList($owner));
             $repository = $this->getTrainingRepository();
             $view = new TrainingView(
                 $context,
@@ -187,7 +186,7 @@ class ViewController extends AbstractController
         $this->checkThatEntityBelongsToActivity($activity, $account);
 
         $configList = $this->configurationManager
-            ->getList();
+            ->getList($activity->getAccount());
         $activityContext = $this->activityContextFactory
             ->getContext($activity);
 
@@ -208,7 +207,7 @@ class ViewController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-        $context = new Context($id, $account->getId(), translator: $this->translator);
+        $context = new Context($id, $account->getId(), translator: $this->translator, configuration: $this->configurationManager->getList($account));
 
         if (! $context->hasTrackdata()) {
             return $this->render('activity/tool/not_possible.html.twig');
@@ -255,16 +254,17 @@ class ViewController extends AbstractController
         }
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-        $context = new Context($id, $account->getId(), translator: $this->translator);
+        $context = new Context($id, $account->getId(), translator: $this->translator, configuration: $this->configurationManager->getList($account));
 
         if (! $context->hasRoute()) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
+        $configuration = $this->configurationManager->getList($account);
         $plot = $terrainCharts->createAlgorithms(
             $context,
-            Configuration::General($this->translator)->distanceUnitSystem(),
-            Configuration::ActivityView($this->translator)->elevationMinDiff()
+            $configuration->getGeneral()->getDistanceUnitSystem(),
+            $configuration->getActivityView()->getElevationCalculationThreshold()
         );
         $plotHtml = $this->renderView('activity/training_view/plot.html.twig', $plot->templateData());
 

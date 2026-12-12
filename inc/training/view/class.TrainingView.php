@@ -51,7 +51,7 @@ class TrainingView
             return;
         }
 
-        $Linker = new Linker($this->Context->activity(), $this->translator);
+        $Linker = new Linker($this->Context->activity(), $this->translator, $this->Context->configuration()?->getGeneral()->getWeekStart());
         $this->initExportLinks();
         $this->initToolsLinks();
         $this->initEditLinks($Linker);
@@ -145,15 +145,19 @@ class TrainingView
         $this->ToolbarLinks[] = '</ul></li>';
     }
 
-    protected function initSections()
+    protected function initSections(): void
     {
-        if (Configuration::ActivityView($this->translator)->mapFirst() && Configuration::ActivityView($this->translator)->plotMode()->showCollection()) {
+        $activityView = $this->Context->configuration()?->getActivityView();
+        $mapFirst = $activityView?->showMapFirst() ?? Configuration::ActivityView($this->translator)->mapFirst();
+        $plotMode = $activityView?->getPlotMode() ?? Configuration::ActivityView($this->translator)->plotMode();
+
+        if ($mapFirst && $plotMode->showCollection()) {
             $this->Sections[] = new SectionComposite($this->Context, $this->translator);
             $this->Sections[] = new SectionLaps($this->Context, $this->translator);
         } else {
             $this->Sections[] = new SectionOverview($this->Context, $this->translator);
 
-            if (Configuration::ActivityView($this->translator)->mapFirst()) {
+            if ($mapFirst) {
                 $this->Sections[] = new SectionRouteOnlyMap($this->Context, $this->translator);
             } else {
                 $this->Sections[] = new SectionLaps($this->Context, $this->translator);
@@ -161,11 +165,11 @@ class TrainingView
 
             $this->Sections[] = new SectionSwimLane($this->Context, $this->translator);
 
-            if (Configuration::ActivityView($this->translator)->plotMode()->showSeperated()) {
+            if ($plotMode->showSeperated()) {
                 $this->Sections[] = new SectionHeartrate($this->Context, $this->translator);
                 $this->Sections[] = new SectionPace($this->Context, $this->translator);
 
-                if (Configuration::ActivityView($this->translator)->mapFirst()) {
+                if ($mapFirst) {
                     $this->Sections[] = new SectionRouteOnlyElevation($this->Context, $this->translator);
                 } else {
                     $this->Sections[] = new SectionRoute($this->Context, $this->translator);
@@ -173,20 +177,20 @@ class TrainingView
             } else {
                 $this->Sections[] = new SectionComposite($this->Context, $this->translator);
 
-                if (Configuration::ActivityView($this->translator)->plotMode()->showPaceAndHR()) {
-                    if (Configuration::ActivityView($this->translator)->mapFirst()) {
+                if ($plotMode->showPaceAndHR()) {
+                    if ($mapFirst) {
                         $this->Sections[] = new SectionRouteOnlyElevation($this->Context, $this->translator);
                     } else {
                         $this->Sections[] = new SectionRoute($this->Context, $this->translator);
                     }
                 } else {
-                    if (! Configuration::ActivityView($this->translator)->mapFirst()) {
+                    if (! $mapFirst) {
                         $this->Sections[] = new SectionRouteOnlyMap($this->Context, $this->translator);
                     }
                 }
             }
 
-            if (Configuration::ActivityView($this->translator)->mapFirst()) {
+            if ($mapFirst) {
                 $this->Sections[] = new SectionLaps($this->Context, $this->translator);
             }
         }
