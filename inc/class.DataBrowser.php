@@ -10,7 +10,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
@@ -20,7 +22,6 @@ use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
-use Runalyze\View;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -101,12 +102,12 @@ class DataBrowser
 
     protected AbstractDatasetQuery $DatasetQuery;
 
-    protected Factory $Factory;
+    protected ?Factory $Factory = null;
 
     /**
      * Dataset table used to render the additional columns, set by templateData()
      */
-    protected ?View\Dataset\Table $Table = null;
+    protected ?DatasetTable $Table = null;
 
     protected ?Dataset\Context $Context = null;
 
@@ -137,7 +138,8 @@ class DataBrowser
         ?string $athleteUrl = null,
         ?TranslatorInterface $translator = null,
         private readonly ?DatasetQuery $datasetQuery = null,
-        private readonly ?RunalyzeConfigurationList $configuration = null
+        private readonly ?RunalyzeConfigurationList $configuration = null,
+        private readonly ?DatasetMetadataProvider $metadata = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->weekStart = $configuration?->getGeneral()->getWeekStart();
@@ -160,8 +162,6 @@ class DataBrowser
         }
 
         $this->DatasetQuery->setAdditionalColumns(['is_public']);
-
-        $this->Factory = new Factory($this->accountId, $this->translator);
     }
 
     /**
@@ -275,8 +275,8 @@ class DataBrowser
     {
         $showActiveDaysOnly = $this->configuration?->getDataBrowser()->showActiveDaysOnly() ?? Configuration::DataBrowser($this->translator)->showActiveDaysOnly();
 
-        $Table = new View\Dataset\Table($this->DatasetConfig, $this->translator);
-        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator);
+        $Table = new DatasetTable($this->DatasetConfig, $this->translator);
+        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator, metadata: $this->metadata);
 
         $this->Table = $Table;
         $this->Context = $Context;
@@ -355,7 +355,7 @@ class DataBrowser
         $summaryRows = [];
 
         foreach ($this->DatasetQuery->fetchSummaryForAllSport($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $data) {
-            $Sport = $this->Factory->sport((int) $data['sportid']);
+            $Sport = $Context->metadata()->sport((int) $data['sportid']);
             $Context->setActivityData($data);
             $num = (int) ($data['num'] ?? 0);
 
@@ -396,7 +396,7 @@ class DataBrowser
     /**
      * @param list<array<string, mixed>> $shorts
      */
-    private function shortLinksHtml(array $shorts, View\Dataset\Table $table, Dataset\Context $context): string
+    private function shortLinksHtml(array $shorts, DatasetTable $table, Dataset\Context $context): string
     {
         $html = '';
 
@@ -540,7 +540,7 @@ class DataBrowser
 
     public function getFactory(): Factory
     {
-        return $this->Factory;
+        return $this->Factory ??= new Factory($this->accountId, $this->translator);
     }
 
     public function getSportId(): ?int

@@ -12,20 +12,21 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Dataset\Context;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity\Entity;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Dataset\Table;
 use Runalyze\View\Icon as DatasetIcon;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Runs the activity search and prepares the results table data for
  * templates/my/search_results.html.twig, replacing the legacy
- * SearchResults class. Search statements and dataset configuration use DBAL; rendering still
- * uses the legacy dataset view.
+ * SearchResults class. Search statements, dataset configuration and metadata use DBAL;
+ * individual dataset keys still use the legacy value formatters.
  */
 class SearchResults
 {
@@ -663,7 +664,7 @@ class SearchResults
             ];
         }
 
-        $table = new Table($this->datasetConfig, $this->translator);
+        $table = new DatasetTable($this->datasetConfig, $this->translator);
 
         return [
             'withResults' => true,
@@ -681,10 +682,11 @@ class SearchResults
     /**
      * @return list<array{dateLink: string, cells: string}>
      */
-    private function rowsForTemplate(Table $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
+    private function rowsForTemplate(DatasetTable $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
     {
         $rows = [];
-        $context = new Context(new Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, translator: $this->translator);
+        $metadata = new DbalDatasetMetadata($this->db, $this->accountId, PREFIX);
+        $context = new Context(new Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, translator: $this->translator, metadata: $metadata);
 
         foreach ($this->trainings as $training) {
             $context->setActivityData($training);

@@ -19,6 +19,7 @@
             <file>tests/CoreBundle/Component/Search/SearchFormFieldsTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
             <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>

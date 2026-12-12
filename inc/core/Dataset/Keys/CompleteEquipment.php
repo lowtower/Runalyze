@@ -56,11 +56,11 @@ class CompleteEquipment extends AbstractEquipment
     {
         if ($context->hasData(parent::CONCAT_EQUIPMENT_KEY) && $context->data(parent::CONCAT_EQUIPMENT_KEY) != '') {
             $ids = explode(',', $context->data(parent::CONCAT_EQUIPMENT_KEY));
-            $Factory = $context->factory();
+            $metadata = $context->metadata();
             $names = [];
 
             foreach (array_unique($ids) as $id) {
-                $names[] = $Factory->equipment((int) $id)->name();
+                $names[] = $metadata->equipment((int) $id)->name();
             }
 
             $Icon = new \Runalyze\View\Icon('fa-cubes');

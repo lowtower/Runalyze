@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -46,10 +47,12 @@ final readonly class DataBrowserFactory
             $configuration->useVO2maxCorrectionForElevation()
         );
 
+        $metadata = new DbalDatasetMetadata($this->connection, $accountId, $this->databasePrefix);
+
         if ($athleteUrl !== null) {
-            return new DataBrowserShared($accountId, $query, $showPrivateActivities, $athleteUrl, $this->translator, $datasetQuery, $configuration);
+            return new DataBrowserShared($accountId, $query, $showPrivateActivities, $athleteUrl, $this->translator, $datasetQuery, $configuration, $metadata);
         }
 
-        return new DataBrowser($accountId, $query, translator: $this->translator, datasetQuery: $datasetQuery, configuration: $configuration);
+        return new DataBrowser($accountId, $query, translator: $this->translator, datasetQuery: $datasetQuery, configuration: $configuration, metadata: $metadata);
     }
 }
