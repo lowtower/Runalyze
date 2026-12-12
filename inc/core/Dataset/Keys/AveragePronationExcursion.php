@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
 
 class AveragePronationExcursion extends AbstractKey
@@ -29,7 +29,7 @@ class AveragePronationExcursion extends AbstractKey
         return $this->translator->trans('Pronation');
     }
 
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->pronationExcursion();

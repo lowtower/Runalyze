@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
 use Runalyze\View\Stresscolor;
 
@@ -48,7 +48,7 @@ class Distance extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if ($context->hasData(self::KEY_DISTANCE_COMPARISON)) {
             return $context->dataview()

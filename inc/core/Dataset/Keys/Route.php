@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: Route
@@ -45,11 +45,11 @@ class Route extends AbstractKey
     /**
      * @return array array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
-    public function joinDefinition(): array
+    public function joinDefinition(?string $tablePrefix = null): array
     {
         return [
             'column' => self::ROUTE_NAME_KEY,
-            'join' => 'LEFT JOIN `' . PREFIX . 'route` AS `route` ON `t`.`routeid` = `route`.id',
+            'join' => 'LEFT JOIN `' . ($tablePrefix ?? PREFIX) . 'route` AS `route` ON `t`.`routeid` = `route`.id',
             'field' => '`route`.`name` AS `' . self::ROUTE_NAME_KEY . '`',
         ];
     }
@@ -76,7 +76,7 @@ class Route extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if ($context->hasData(self::ROUTE_NAME_KEY) && $context->data(self::ROUTE_NAME_KEY) != '') {
             return \Helper::Cut(

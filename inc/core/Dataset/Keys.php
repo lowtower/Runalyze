@@ -172,13 +172,14 @@ final class Keys extends AbstractEnum
     }
 
     /**
-     * Get key
+     * Get a key. Explicit translators never use the legacy instance cache.
      * @param int $keyid int from internal enum
      * @return \Runalyze\Dataset\Keys\AbstractKey
      * @throws \InvalidArgumentException
      */
     public static function get(int|string $keyid, ?TranslatorInterface $translator = null)
     {
+        $useCache = ! $translator instanceof TranslatorInterface && self::$KeepInstances;
         $translator ??= TranslatorRegistry::translator();
 
         if (self::$ClassNames === null) {
@@ -191,7 +192,7 @@ final class Keys extends AbstractEnum
 
         $className = 'Runalyze\\Dataset\\Keys\\' . self::$ClassNames[$keyid];
 
-        if (self::$KeepInstances) {
+        if ($useCache) {
             self::$Instances[$keyid] ??= new $className($translator);
             return self::$Instances[$keyid];
         }

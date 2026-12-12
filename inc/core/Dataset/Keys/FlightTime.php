@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 class FlightTime extends AbstractKey
 {
@@ -23,7 +23,7 @@ class FlightTime extends AbstractKey
         return $this->translator->trans('Flight time');
     }
 
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->flightTime();

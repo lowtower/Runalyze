@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Controller\My\SearchController;
+use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -17,6 +19,12 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->get(SearchController::class)
         ->arg('$searchConnection', service('doctrine.dbal.unittest_connection'));
+    $services->get(DatasetConfigurationLoader::class)
+        ->arg('$connection', service('doctrine.dbal.unittest_connection'))
+        ->arg('$tablePrefix', '%database_prefix.unittest%');
+    $services->get(DataBrowserFactory::class)
+        ->arg('$connection', service('doctrine.dbal.unittest_connection'))
+        ->arg('$databasePrefix', '%database_prefix.unittest%');
 
     $parameters = $containerConfigurator->parameters();
 

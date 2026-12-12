@@ -22,11 +22,11 @@ class EffectiveVO2maxCorrector
     }
 
     /**
-     * @param float $factor static factor is used by default
+     * @param float|null $factor Null selects the legacy global factor.
      */
     public function __construct(?float $factor = null)
     {
-        $this->Factor = $factor ?: self::$GlobalFactor;
+        $this->Factor = $factor ?? self::$GlobalFactor;
     }
 
     public function factor(): float

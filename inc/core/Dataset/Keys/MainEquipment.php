@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use SearchLink;
 
 /**
@@ -54,17 +54,17 @@ class MainEquipment extends AbstractEquipment
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if ($context->hasData(parent::CONCAT_EQUIPMENT_KEY) && $context->data(parent::CONCAT_EQUIPMENT_KEY) != '') {
             $ids = explode(',', $context->data(parent::CONCAT_EQUIPMENT_KEY));
-            $Factory = $context->factory();
+            $metadata = $context->metadata();
             $mainTypeID = $context->sport()
                 ->mainEquipmentTypeID();
             $names = [];
 
             foreach (array_unique($ids) as $id) {
-                $Equipment = $Factory->equipment((int) $id);
+                $Equipment = $metadata->equipment((int) $id);
 
                 if ($Equipment->typeid() === $mainTypeID) {
                     $names[] = $context->isShared() ? $Equipment->name() : SearchLink::to('equipmentid', (int) $id, $Equipment->name());

@@ -31,11 +31,12 @@ class HeartRate
     public function __construct(
         ?float $value,
         protected ?Athlete $Athlete = null,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        ?HeartRateUnit $preferredUnit = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->setBPM($value);
-        $this->PreferredUnit = Configuration::General($this->translator)->heartRateUnit();
+        $this->PreferredUnit = $preferredUnit ?? Configuration::General($this->translator)->heartRateUnit();
     }
 
     public function setBPM(?float $value): void

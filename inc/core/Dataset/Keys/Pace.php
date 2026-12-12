@@ -8,7 +8,7 @@
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
@@ -75,7 +75,7 @@ class Pace extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         $pace = $this->secondsPerKilometer($context);
         if ($pace === null) {
@@ -103,7 +103,7 @@ class Pace extends AbstractKey
         return 'small';
     }
 
-    private function secondsPerKilometer(Context $context): ?int
+    private function secondsPerKilometer(DatasetContext $context): ?int
     {
         $activity = $context->activity();
         $distance = $activity->distance();
@@ -124,7 +124,7 @@ class Pace extends AbstractKey
      * #TSC
      * @return ?array with key "class" and "style"
      */
-    public function valueDependendCssStyle(Context $context): ?array
+    public function valueDependendCssStyle(DatasetContext $context): ?array
     {
         if (! $context->hasSport()) {
             return null;

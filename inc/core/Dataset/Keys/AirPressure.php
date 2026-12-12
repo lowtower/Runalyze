@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: AirPressure
@@ -52,19 +52,15 @@ class AirPressure extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
+        $weather = $context->weather();
+
         if (
-            ! $context->activity()
-                ->weather()
-                ->pressure()
-                ->isUnknown()
+            ! $weather->pressure()->isUnknown()
             && (! $context->hasSport() || $context->sport()->isOutside())
         ) {
-            return $context->activity()
-                ->weather()
-                ->pressure()
-                ->string();
+            return $weather->pressure()->string();
         }
 
         return '';

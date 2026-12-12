@@ -7,7 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
+use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Util\LocalTime;
 
 #[Group('default')]
 final class DataBrowserLinkerTest extends TestCase
@@ -29,6 +31,24 @@ final class DataBrowserLinkerTest extends TestCase
         $this->assertSame(
             '<a class="ajax" href="/athlete/example?start=100&amp;end=200" target="publicList" rel="">Week</a>',
             $markup
+        );
+    }
+
+    public function testWeekLinksUseExplicitWeekStartAcrossYearBoundary(): void
+    {
+        $translator = new FakeTranslator();
+        $time = LocalTime::fromString('2024-01-01 12:00:00')->getTimestamp();
+
+        $sunday = new DataBrowserLinker($translator, '/athlete/example', new WeekStart(WeekStart::SUNDAY, $translator));
+        $monday = new DataBrowserLinker($translator, weekStart: new WeekStart(WeekStart::MONDAY, $translator));
+
+        $this->assertStringContainsString(
+            '?start=' . LocalTime::fromString('2023-12-31 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-06 23:59:50')->getTimestamp(),
+            $sunday->weekLink('Week', $time, false)
+        );
+        $this->assertStringContainsString(
+            '?start=' . LocalTime::fromString('2024-01-01 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-07 23:59:50')->getTimestamp(),
+            $monday->weekLink('Week', $time, false)
         );
     }
 

@@ -54,13 +54,14 @@ class HeatIndex implements ValueInterface
 
     public function setFrom(Temperature $temperature, Humidity $humidity): void
     {
+        $this->HeatIndexTemperature = clone $temperature;
+
         if ($temperature->value() !== null && ! $humidity->isUnknown()) {
-            $this->HeatIndexTemperature = clone $temperature;
             $this->HeatIndexTemperature->setFahrenheit(
                 $this->calculateHeatIndexFor($temperature->fahrenheit(), (int) $humidity->value())
             );
         } else {
-            $this->setUnknown();
+            $this->HeatIndexTemperature->set(null);
         }
     }
 
