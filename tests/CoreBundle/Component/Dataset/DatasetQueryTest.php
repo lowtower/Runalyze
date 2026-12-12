@@ -69,19 +69,19 @@ final class DatasetQueryTest extends KernelTestCase
         $query = $this->query();
         $end = self::START + 86399;
 
-        $this->assertSame([$publicId, $privateId], array_map('intval', array_column($query->fetchActivities(self::START, $end, self::SPORT_ID), 'id')));
+        $this->assertSame([$publicId, $privateId], array_map(intval(...), array_column($query->fetchActivities(self::START, $end, self::SPORT_ID), 'id')));
         $summary = $query->fetchSummaryForSport(self::SPORT_ID, self::START, $end);
         $this->assertIsArray($summary);
         $this->assertSame(2, (int) $summary['num']);
-        $this->assertSame(900.0, (float) $summary['s']);
-        $this->assertSame(300.0, (float) $summary[Pace::DURATION_SUM_WITH_DISTANCE_KEY]);
+        $this->assertEqualsWithDelta(900.0, (float) $summary['s'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(300.0, (float) $summary[Pace::DURATION_SUM_WITH_DISTANCE_KEY], PHP_FLOAT_EPSILON);
 
         $query->showOnlyPublicActivities();
-        $this->assertSame([$publicId], array_map('intval', array_column($query->fetchActivities(self::START, $end, self::SPORT_ID), 'id')));
+        $this->assertSame([$publicId], array_map(intval(...), array_column($query->fetchActivities(self::START, $end, self::SPORT_ID), 'id')));
         $summaries = $query->fetchSummaryForAllSport(self::START, $end, self::SPORT_ID);
         $this->assertCount(1, $summaries);
         $this->assertSame(1, (int) $summaries[0]['num']);
-        $this->assertSame(300.0, (float) $summaries[0]['s']);
+        $this->assertEqualsWithDelta(300.0, (float) $summaries[0]['s'], PHP_FLOAT_EPSILON);
         $this->assertFalse($query->fetchSummaryForSport(self::EMPTY_SPORT_ID, self::START, $end));
 
         $query->showOnlyPublicActivities(false);
@@ -94,8 +94,8 @@ final class DatasetQueryTest extends KernelTestCase
         $query = $this->query();
         $end = self::START + 86399;
 
-        $this->assertSame([self::SPORT_ID], array_map('intval', array_column($query->fetchActivitySports(self::START, $end, self::FOREIGN_SPORT_ID), 'id')));
-        $this->assertSame([self::SPORT_ID, self::EMPTY_SPORT_ID], array_map('intval', array_column($query->fetchActivitySports(self::START, $end, self::EMPTY_SPORT_ID), 'id')));
+        $this->assertSame([self::SPORT_ID], array_map(intval(...), array_column($query->fetchActivitySports(self::START, $end, self::FOREIGN_SPORT_ID), 'id')));
+        $this->assertSame([self::SPORT_ID, self::EMPTY_SPORT_ID], array_map(intval(...), array_column($query->fetchActivitySports(self::START, $end, self::EMPTY_SPORT_ID), 'id')));
         $shortIds = $query->fetchShortSportIds();
         $this->assertContains(self::SPORT_ID, $shortIds);
         $this->assertNotContains(self::FOREIGN_SPORT_ID, $shortIds);
@@ -125,8 +125,8 @@ final class DatasetQueryTest extends KernelTestCase
 
         $this->assertIsArray($raw);
         $this->assertIsArray($corrected);
-        $this->assertSame(40.0, (float) $raw['vo2max']);
-        $this->assertSame(50.0, (float) $corrected['vo2max_with_elevation']);
+        $this->assertEqualsWithDelta(40.0, (float) $raw['vo2max'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(50.0, (float) $corrected['vo2max_with_elevation'], PHP_FLOAT_EPSILON);
     }
 
     public function testTimerangeGroupingUsesBoundPeriodsAndPreservesLegacyOffset(): void
@@ -137,8 +137,8 @@ final class DatasetQueryTest extends KernelTestCase
 
         $summary = $this->query()->fetchSummaryForTimerange(self::SPORT_ID, 86400, self::START, self::START + 172800);
 
-        $this->assertSame([1, 2], array_map('intval', array_column($summary, 'timerange')));
-        $this->assertSame([300.0, 200.0], array_map('floatval', array_column($summary, 's')));
+        $this->assertSame([1, 2], array_map(intval(...), array_column($summary, 'timerange')));
+        $this->assertSame([300.0, 200.0], array_map(floatval(...), array_column($summary, 's')));
     }
 
     public function testInvalidTimerangeIsRejected(): void
