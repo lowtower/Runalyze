@@ -405,9 +405,9 @@ class Dataview
 
     private function heartRate(?float $value): HeartRate
     {
-        $athlete = $this->configuration === null
-            ? GeneralContext::Athlete($this->translator)
-            : new Athlete(maximalHR: $this->configuration->getMaximalHeartRate(), restingHR: $this->configuration->getRestingHeartRate());
+        $athlete = $this->configuration instanceof RunalyzeConfigurationList
+            ? new Athlete(maximalHR: $this->configuration->getMaximalHeartRate(), restingHR: $this->configuration->getRestingHeartRate())
+            : GeneralContext::Athlete($this->translator);
 
         return new HeartRate($value, $athlete, $this->translator, $this->configuration?->getGeneral()->getHeartRateUnit());
     }
