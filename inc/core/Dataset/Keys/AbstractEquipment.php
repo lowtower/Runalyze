@@ -42,11 +42,11 @@ abstract class AbstractEquipment extends AbstractKey
     /**
      * @return array array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
-    public function joinDefinition()
+    public function joinDefinition(?string $tablePrefix = null)
     {
         return [
             'column' => self::CONCAT_EQUIPMENT_KEY,
-            'join' => 'LEFT JOIN `' . PREFIX . 'activity_equipment` AS `aeqp` ON `t`.`id` = `aeqp`.`activityid`',
+            'join' => 'LEFT JOIN `' . ($tablePrefix ?? PREFIX) . 'activity_equipment` AS `aeqp` ON `t`.`id` = `aeqp`.`activityid`',
             'field' => "GROUP_CONCAT(`aeqp`.`equipmentid` SEPARATOR ',') AS `" . self::CONCAT_EQUIPMENT_KEY . '`',
         ];
     }

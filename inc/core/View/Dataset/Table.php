@@ -8,7 +8,7 @@
 namespace Runalyze\View\Dataset;
 
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Dataset\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport;
@@ -38,7 +38,7 @@ class Table
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        protected Configuration $Configuration,
+        protected DatasetConfiguration $Configuration,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

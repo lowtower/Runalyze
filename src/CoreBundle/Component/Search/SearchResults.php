@@ -6,15 +6,14 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Icon;
-use LogicException;
-use PDO;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Dataset\Configuration as DatasetConfiguration;
 use Runalyze\Dataset\Context;
-use Runalyze\Dataset\Query as DatasetQuery;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity\Entity;
 use Runalyze\Util\LocalTime;
@@ -25,8 +24,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Runs the activity search and prepares the results table data for
  * templates/my/search_results.html.twig, replacing the legacy
- * SearchResults class. Search statements use DBAL; dataset projection and
- * rendering still use the legacy dataset view.
+ * SearchResults class. Search statements and dataset configuration use DBAL; rendering still
+ * uses the legacy dataset view.
  */
 class SearchResults
 {
@@ -159,7 +158,7 @@ class SearchResults
 
     private DatasetConfiguration $datasetConfig;
 
-    private DatasetQuery $datasetQuery;
+    private DatasetProjection $datasetProjection;
 
     /**
      * @param array<string, mixed> $filters
@@ -181,18 +180,10 @@ class SearchResults
         }
     }
 
-    /**
-     * @throws LogicException if the remaining legacy dataset view cannot use the native connection
-     */
     private function initDataset(): void
     {
-        $pdo = $this->db->getNativeConnection();
-        if (! $pdo instanceof PDO) {
-            throw new LogicException('The legacy dataset view requires a PDO connection.');
-        }
-
-        $this->datasetConfig = new DatasetConfiguration($pdo, $this->accountId, translator: $this->translator);
-        $this->datasetQuery = new DatasetQuery($this->datasetConfig, $pdo, $this->accountId, $this->translator);
+        $this->datasetConfig = new DatasetConfigurationLoader($this->db, $this->translator, PREFIX)->load($this->accountId);
+        $this->datasetProjection = new DatasetProjection($this->datasetConfig, $this->translator, PREFIX);
 
         $this->datasetConfig->activateAllKeys();
     }
@@ -213,21 +204,21 @@ class SearchResults
             $this->page--;
         }
 
-        $this->datasetQuery->resetJoins();
+        $this->datasetProjection->resetJoins();
 
         $this->trainings = $this->executeSearch(
             'SELECT DISTINCT
 				`t`.`id`,
 				`t`.`time`
 				' . (
-                $this->multiEditorRequested() ? '' : ', ' . $this->datasetQuery->queryToSelectAllKeys() . ' ' . $this->datasetQuery->queryToSelectJoinedFields()
+                $this->multiEditorRequested() ? '' : ', ' . $this->datasetProjection->queryToSelectAllKeys() . ' ' . $this->datasetProjection->queryToSelectJoinedFields()
             ) . '
 				' . $this->columnFromRaceResultIfRequired() . '
 			FROM `' . PREFIX . 'training` AS `t`
 			' . $this->joinRaceResultIfRequired() . '
-			' . $this->datasetQuery->queryToJoinTables() . '
+			' . $this->datasetProjection->queryToJoinTables() . '
 			' . $where . ' '
-            . $this->datasetQuery->queryToGroupByActivity()
+            . $this->datasetProjection->queryToGroupByActivity()
             . $this->getOrder() . $this->getLimit(),
             $parameters
         )->fetchAllAssociative();

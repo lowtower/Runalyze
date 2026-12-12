@@ -7,6 +7,7 @@
 
 namespace Runalyze\Dataset;
 
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -17,7 +18,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * @author Hannes Christiansen
  * @package Runalyze\Dataset
  */
-class Query
+class Query extends DatasetProjection
 {
     public const int YEAR_TIMERANGE = 31622400; // 366 * 86400
 
@@ -25,22 +26,13 @@ class Query
 
     protected bool $ShowOnlyPublicActivites = false;
 
-    protected array $AdditionalColumns = [];
-
-    /**
-     * @var array array('table' => array('field' => ..., 'join' => ...))
-     */
-    protected array $JoinTables = [];
-
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        protected Configuration $Configuration,
+        Configuration $Configuration,
         protected \PDO $PDO,
         protected int $AccountID,
         ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+        parent::__construct($Configuration, $translator ?? TranslatorRegistry::translator(), PREFIX);
     }
 
     public function showOnlyPublicActivities(bool $flag = true): void
@@ -99,42 +91,6 @@ class Query
 			' . $addSelected . '
 			ORDER BY id ASC'
         );
-    }
-
-    public function resetJoins(): void
-    {
-        $this->JoinTables = [];
-    }
-
-    public function queryToSelectJoinedFields(): string
-    {
-        $query = '';
-
-        foreach ($this->JoinTables as $joinData) {
-            $query .= ', ' . $joinData['field'];
-        }
-
-        return $query;
-    }
-
-    public function queryToJoinTables(): string
-    {
-        $query = '';
-
-        foreach ($this->JoinTables as $joinData) {
-            $query .= $joinData['join'] . ' ';
-        }
-
-        return $query;
-    }
-
-    public function queryToGroupByActivity(): string
-    {
-        if ($this->JoinTables !== []) {
-            return 'GROUP BY `t`.`id`';
-        }
-
-        return '';
     }
 
     /**
@@ -236,70 +192,6 @@ class Query
         }
 
         return $columnSelects === [] ? '1' : implode(', ', $columnSelects);
-    }
-
-    /**
-     * Hint: You must use "... FROM `'.PREFIX.'training` AS `t` ..."
-     */
-    public function queryToSelectAllKeys(): string
-    {
-        return $this->queryToSelectKeys(
-            $this->collectColumnsForKeys($this->Configuration->allKeys())
-        );
-    }
-
-    /**
-     * Hint: You must use "... FROM `'.PREFIX.'training` AS `t` ..."
-     */
-    public function queryToSelectActiveKeys(): string
-    {
-        return $this->queryToSelectKeys(
-            $this->collectColumnsForKeys($this->Configuration->activeKeys())
-        );
-    }
-
-    protected function queryToSelectKeys(array $arrayOfKeys): string
-    {
-        return $arrayOfKeys === [] ? '1' : '`t`.`' . implode('`, `t`.`', $arrayOfKeys) . '`';
-    }
-
-    protected function collectColumnsForKeys(array $keys): array
-    {
-        $columns = $this->defaultColumns();
-
-        foreach ($keys as $key) {
-            $KeyObject = Keys::get($key, $this->translator);
-
-            if ($KeyObject->isInDatabase()) {
-                if ($KeyObject->requiresJoin()) {
-                    $joinDefinition = $KeyObject->joinDefinition();
-
-                    if (! array_key_exists($joinDefinition['column'], $this->JoinTables)) {
-                        $this->JoinTables[$joinDefinition['column']] = $joinDefinition;
-                    }
-                } else {
-                    $appendix = $KeyObject->column();
-
-                    if (is_array($appendix)) {
-                        $columns = array_merge($columns, $appendix);
-                    } else {
-                        $columns[] = $appendix;
-                    }
-                }
-            }
-        }
-
-        return array_unique($columns);
-    }
-
-    protected function defaultColumns(): array
-    {
-        return array_merge(['sportid', 'time', 'use_vo2max', 'is_track', 'typeid'], $this->AdditionalColumns);
-    }
-
-    public function setAdditionalColumns(array $columns): void
-    {
-        $this->AdditionalColumns = $columns;
     }
 
     /**
