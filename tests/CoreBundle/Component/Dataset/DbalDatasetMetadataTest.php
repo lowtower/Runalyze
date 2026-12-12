@@ -84,9 +84,24 @@ final class DbalDatasetMetadataTest extends TestCase
             'concat_tags' => '7,7',
         ], 10, isShared: true, translator: $translator, metadata: $metadata);
         $configuration = DatasetConfiguration::fromRows([
-            ['keyid' => Keys::TYPE, 'active' => 1, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::MAIN_EQUIPMENT, 'active' => 1, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::TAGS, 'active' => 1, 'style' => '', 'privacy' => 1],
+            [
+                'keyid' => Keys::TYPE,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::MAIN_EQUIPMENT,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::TAGS,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
         ], $translator);
         $table = new DatasetTable($configuration, $translator);
 
@@ -99,7 +114,10 @@ final class DbalDatasetMetadataTest extends TestCase
         $this->assertStringContainsString('#Morning ', $table->codeForColumns($context));
         $this->assertStringNotContainsString('Foreign', $table->codeForColumns($context));
 
-        $context->setActivityData(['id' => 43, 'sportid' => 1]);
+        $context->setActivityData([
+            'id' => 43,
+            'sportid' => 1,
+        ]);
 
         $this->assertFalse($context->hasType());
         $this->assertSame('', Keys::get(Keys::TAGS, $translator)->stringFor($context));
