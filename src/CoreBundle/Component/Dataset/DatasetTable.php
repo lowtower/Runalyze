@@ -8,7 +8,6 @@ use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -33,13 +32,10 @@ class DatasetTable
      */
     protected float $LastDistance = 0.0;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected DatasetConfiguration $Configuration,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->ActiveKeys = $this->Configuration->activeKeys();
 
         Keys::keepInstances();
