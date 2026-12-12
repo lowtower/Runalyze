@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Data\Weather;
 use Runalyze\Data\Weather\Sources;
 use Runalyze\Dataset\Keys\Temperature as TemperatureKey;
 use Runalyze\Dataset\Keys\Weather as WeatherKey;
@@ -175,7 +176,7 @@ final class ActivityDataviewTest extends TestCase
         $this->assertStringContainsString('68&nbsp;°F', $weatherKey->stringFor($imperial));
         $this->assertStringContainsString('6&nbsp;mph', $weatherKey->stringFor($imperial));
         $this->assertSame(Sources::METEOSTAT_NET, $imperial->dataview()->weather()->source());
-        $this->assertSame(10.0, $imperial->dataview()->weather()->windSpeed()->inKilometerPerHour());
+        $this->assertEqualsWithDelta(10.0, $imperial->dataview()->weather()->windSpeed()->inKilometerPerHour(), PHP_FLOAT_EPSILON);
         $this->assertSame('°F', $imperial->dataview()->heatIndex()->unit());
         $this->assertSame('°F', $imperial->dataview()->windChillFactor()->unit());
         $this->assertSame('20&nbsp;°C', $temperatureKey->stringFor($metric));
@@ -193,6 +194,7 @@ final class ActivityDataviewTest extends TestCase
             'weather_source' => Sources::METEOSTAT_NET,
         ], $translator, new TemperatureUnit(TemperatureUnit::CELSIUS, $translator), new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator));
         $original = $activity->weather();
+        $this->assertInstanceOf(Weather::class, $original);
         $original->temperature()->set(25.0);
         $original->windSpeed()->setKilometerPerHour(16.0);
         $original->humidity()->set(60.0);
@@ -237,10 +239,10 @@ final class ActivityDataviewTest extends TestCase
             ])->dataview();
             $default = $this->context($activity, [])->dataview();
 
-            $this->assertSame(0.0, $zero->vo2max()->exactValue());
+            $this->assertEqualsWithDelta(0.0, $zero->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
             $this->assertSame('', $zero->effectiveVO2maxIcon());
-            $this->assertSame(40.0, $default->vo2max()->exactValue());
-            $this->assertSame(1.5, new EffectiveVO2maxCorrector()->factor());
+            $this->assertEqualsWithDelta(40.0, $default->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta(1.5, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
         } finally {
             EffectiveVO2maxCorrector::setGlobalFactor($previousFactor);
         }

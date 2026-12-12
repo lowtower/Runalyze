@@ -69,8 +69,8 @@ final class EffectiveVO2maxCorrectorTest extends \PHPUnit\Framework\TestCase
     {
         EffectiveVO2maxCorrector::setGlobalFactor(1.25);
 
-        $this->assertSame(0.0, new EffectiveVO2maxCorrector(0.0)->factor());
-        $this->assertSame(1.25, new EffectiveVO2maxCorrector()->factor());
+        $this->assertEqualsWithDelta(0.0, new EffectiveVO2maxCorrector(0.0)->factor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.25, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
     }
 
     public function testFactorIsCalculatedFromActivity(): void
