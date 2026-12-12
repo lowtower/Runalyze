@@ -92,7 +92,7 @@ class SharedController extends AbstractController
 
             $activityContext = $this->activityContextFactory
                 ->getContext($activity);
-            $activityContextLegacy = new Context($activityId, $account->getId(), isShared: true, ageGradeLookup: $this->ageGradeLookup->getLookup($account), translator: $this->translator);
+            $activityContextLegacy = new Context($activityId, $account->getId(), isShared: true, ageGradeLookup: $this->ageGradeLookup->getLookup($account), translator: $this->translator, configuration: $this->configurationManager->getList($account));
             $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
                 ->isMapVisible($activity, $activityContext->getRaceResult());
 

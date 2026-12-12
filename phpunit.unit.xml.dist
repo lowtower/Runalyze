@@ -24,6 +24,7 @@
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
             <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
             <file>tests/CoreBundle/Services/SumPlotFactoryTest.php</file>
+            <file>tests/CoreBundle/Services/PrivacyGuardTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
@@ -47,6 +48,7 @@
             <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
             <file>src/CoreBundle/Services/Dashboard/DataBrowserFactory.php</file>
             <file>src/CoreBundle/Services/SumPlotFactory.php</file>
+            <file>src/CoreBundle/Services/PrivacyGuard.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Chart/Sum</directory>
             <directory suffix=".php">inc/core/Calculation/Math</directory>
             <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
