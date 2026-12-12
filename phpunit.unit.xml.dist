@@ -16,7 +16,8 @@
             <file>tests/inc/core/Translation/TranslatorRegistryTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
             <file>tests/CoreBundle/Component/Search/SearchFormFieldsTest.php</file>
-            <directory suffix="Test.php">tests/CoreBundle/Component/Dataset</directory>
+            <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
