@@ -21,6 +21,7 @@
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
             <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
+            <file>tests/CoreBundle/Services/SumPlotFactoryTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
@@ -39,6 +40,8 @@
             <file>src/CoreBundle/Component/Search/SearchFormFields.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
             <file>src/CoreBundle/Services/Dashboard/DataBrowserFactory.php</file>
+            <file>src/CoreBundle/Services/SumPlotFactory.php</file>
+            <directory suffix=".php">src/CoreBundle/Component/Chart/Sum</directory>
             <directory suffix=".php">inc/core/Calculation/Math</directory>
             <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
             <directory suffix=".php">inc/core/Metrics/Distance/Unit</directory>
