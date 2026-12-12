@@ -7,15 +7,23 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetQuery;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Dataset;
+use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Factory;
+use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
-use Runalyze\View;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -92,20 +100,18 @@ class DataBrowser
      */
     protected $Sports = [];
 
-    protected \PDOforRunalyze $DB;
+    protected DatasetConfiguration $DatasetConfig;
 
-    protected \Runalyze\Dataset\Configuration $DatasetConfig;
+    protected AbstractDatasetQuery $DatasetQuery;
 
-    protected \Runalyze\Dataset\Query $DatasetQuery;
-
-    protected \Runalyze\Model\Factory $Factory;
+    protected ?Factory $Factory = null;
 
     /**
      * Dataset table used to render the additional columns, set by templateData()
      */
-    protected ?View\Dataset\Table $Table = null;
+    protected ?DatasetTable $Table = null;
 
-    protected ?Dataset\Context $Context = null;
+    protected ?DatasetContext $Context = null;
 
     /**
      * Number of additional columns
@@ -123,6 +129,8 @@ class DataBrowser
 
     private readonly TranslatorInterface $translator;
 
+    private readonly ?WeekStart $weekStart;
+
     /**
      * @param array<string, mixed> $query
      */
@@ -130,45 +138,50 @@ class DataBrowser
         protected readonly int $accountId,
         protected readonly array $query,
         ?string $athleteUrl = null,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private readonly ?DatasetQuery $datasetQuery = null,
+        private readonly ?RunalyzeConfigurationList $configuration = null,
+        private readonly ?DatasetMetadataProvider $metadata = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl);
+        $this->weekStart = $configuration?->getGeneral()->getWeekStart();
+        $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl, $this->weekStart);
         $this->initInternalObjects();
         $this->initTimestamps();
         $this->initSports(); // #TSC
         $this->initDays();
     }
 
-    /**
-     * Init pointer to DB/Error-object
-     */
-    protected function initInternalObjects()
+    protected function initInternalObjects(): void
     {
-        $this->DB = DB::getInstance();
-        $this->DatasetConfig = new Dataset\Configuration($this->DB, $this->accountId, isShared: $this->isShared, translator: $this->translator);
-        $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $this->DB, $this->accountId, $this->translator);
-        $this->DatasetQuery->setAdditionalColumns(['is_public']);
+        if ($this->datasetQuery instanceof DatasetQuery) {
+            $this->DatasetQuery = $this->datasetQuery;
+            $this->DatasetConfig = $this->datasetQuery->getConfiguration();
+        } else {
+            $db = DB::getInstance();
+            $this->DatasetConfig = new Dataset\Configuration($db, $this->accountId, isShared: $this->isShared, translator: $this->translator);
+            $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $db, $this->accountId, $this->translator);
+        }
 
-        $this->Factory = new Factory($this->accountId, $this->translator);
+        $this->DatasetQuery->setAdditionalColumns(['is_public']);
     }
 
     /**
      * Init private timestamps from request
      */
-    protected function initTimestamps()
+    protected function initTimestamps(): void
     {
         $start = $this->query['start'] ?? null;
         $end = $this->query['end'] ?? null;
         if (! is_numeric($start) || ! is_numeric($end)) {
-            $Mode = Configuration::DataBrowser($this->translator)->mode();
+            $showMonth = $this->configuration?->getDataBrowser()->showMonth() ?? Configuration::DataBrowser($this->translator)->mode()->showMonth();
 
-            if ($Mode->showMonth()) {
+            if ($showMonth) {
                 $this->TimestampStart = LocalTime::fromString('first day of this month 00:00:00')->getTimestamp();
                 $this->TimestampEnd = LocalTime::fromString('last day of this month 23:59:59')->getTimestamp();
             } else {
-                $this->TimestampStart = new LocalTime(translator: $this->translator)->weekstart();
-                $this->TimestampEnd = new LocalTime(translator: $this->translator)->weekend();
+                $this->TimestampStart = new LocalTime(translator: $this->translator)->weekstart(weekStart: $this->weekStart);
+                $this->TimestampEnd = new LocalTime(translator: $this->translator)->weekend(weekStart: $this->weekStart);
             }
         } else {
             $this->TimestampStart = (int) $start;
@@ -182,15 +195,12 @@ class DataBrowser
      * Init sports where activity exists.
      * #TSC
      */
-    protected function initSports()
+    protected function initSports(): void
     {
         $sport = $this->query['sport'] ?? null;
         $this->SportId = is_numeric($sport) ? (int) $sport : null;
 
-        // get sports where activities exists
-        $Statement = $this->DatasetQuery->statementToFetchActivitySports($this->TimestampStart, $this->TimestampEnd, $this->SportId);
-
-        while ($sport = $Statement->fetch()) {
+        foreach ($this->DatasetQuery->fetchActivitySports($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $sport) {
             $this->Sports[$sport['id']] = [
                 'name' => $sport['name'],
                 'icon' => $sport['img'],
@@ -201,14 +211,12 @@ class DataBrowser
     /**
      * Init all days for being displayed
      */
-    protected function initDays()
+    protected function initDays(): void
     {
         $this->initShortModes();
         $this->initEmptyDays();
 
-        $Statement = $this->DatasetQuery->statementToFetchActivities($this->TimestampStart, $this->TimestampEnd, $this->SportId);
-
-        while ($Training = $Statement->fetch()) {
+        foreach ($this->DatasetQuery->fetchActivities($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $Training) {
             $w = (int) Time::diffInDays($Training['time'], $this->TimestampStart);
 
             if (
@@ -223,7 +231,7 @@ class DataBrowser
             $this->AllDaysEmpty = false;
         }
 
-        if (\Runalyze\Configuration::DataBrowser($this->translator)->reverseMode()) {
+        if ($this->configuration?->getDataBrowser()->reverseMode() ?? Configuration::DataBrowser($this->translator)->reverseMode()) {
             $this->Days = array_reverse($this->Days);
         }
     }
@@ -231,7 +239,7 @@ class DataBrowser
     /**
      * Init array with empty days
      */
-    protected function initEmptyDays()
+    protected function initEmptyDays(): void
     {
         $this->Days = [];
         $date = new LocalTime($this->TimestampStart, $this->translator);
@@ -251,11 +259,11 @@ class DataBrowser
     /**
      * Init $this->sports_short
      */
-    protected function initShortModes()
+    protected function initShortModes(): void
     {
-        $this->SportsShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'sport` WHERE `short`=1 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
-        $this->TypesShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'type` WHERE `short`=1 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
-        $this->TypesNotShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'type` WHERE `short`=0 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
+        $this->SportsShort = $this->DatasetQuery->fetchShortSportIds();
+        $this->TypesShort = $this->DatasetQuery->fetchShortTypeIds(true);
+        $this->TypesNotShort = $this->DatasetQuery->fetchShortTypeIds(false);
     }
 
     /**
@@ -267,10 +275,13 @@ class DataBrowser
      */
     public function templateData(?SharedActivityUrlGenerator $sharedActivityUrls = null): array
     {
-        $showActiveDaysOnly = Configuration::DataBrowser($this->translator)->showActiveDaysOnly();
+        $showActiveDaysOnly = $this->configuration?->getDataBrowser()->showActiveDaysOnly() ?? Configuration::DataBrowser($this->translator)->showActiveDaysOnly();
 
-        $Table = new View\Dataset\Table($this->DatasetConfig, $this->translator);
-        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator);
+        $Table = new DatasetTable($this->DatasetConfig, $this->translator);
+        $activity = new ActivityEntity(translator: $this->translator);
+        $Context = $this->metadata instanceof DatasetMetadataProvider
+            ? new DatasetContext($activity, $this->translator, $this->metadata, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, configuration: $this->configuration)
+            : new Dataset\Context($activity, $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator, configuration: $this->configuration);
 
         $this->Table = $Table;
         $this->Context = $Context;
@@ -289,7 +300,7 @@ class DataBrowser
 
         foreach ($this->Days as $i => $day) {
             $trClass = '';
-            $week = Configuration::General($this->translator)->weekStart()->phpWeek($day['date'], true);
+            $week = $this->getWeekStart()->phpWeek($day['date'], true);
             $month = (int) LocalTime::date('n', $day['date']);
 
             if ($i > 0 && $week != $currentWeek) {
@@ -349,7 +360,7 @@ class DataBrowser
         $summaryRows = [];
 
         foreach ($this->DatasetQuery->fetchSummaryForAllSport($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $data) {
-            $Sport = $this->Factory->sport((int) $data['sportid']);
+            $Sport = $Context->metadata()->sport((int) $data['sportid']);
             $Context->setActivityData($data);
             $num = (int) ($data['num'] ?? 0);
 
@@ -376,7 +387,7 @@ class DataBrowser
             'timestamp_end' => $this->TimestampEnd,
             'locale_json' => $this->calendarLocaleJson(),
             'year_links' => $this->yearLinksData(),
-            'show_labels' => Configuration::DataBrowser($this->translator)->showLabels(),
+            'show_labels' => $this->configuration?->getDataBrowser()->showLabels() ?? Configuration::DataBrowser($this->translator)->showLabels(),
             'column_labels_html' => $Table->codeForColumnLabels(),
             'additional_columns' => $this->AdditionalColumns,
             'days' => $days,
@@ -390,7 +401,7 @@ class DataBrowser
     /**
      * @param list<array<string, mixed>> $shorts
      */
-    private function shortLinksHtml(array $shorts, View\Dataset\Table $table, Dataset\Context $context): string
+    private function shortLinksHtml(array $shorts, DatasetTable $table, DatasetContext $context): string
     {
         $html = '';
 
@@ -404,7 +415,7 @@ class DataBrowser
         return $html;
     }
 
-    private function activityOnclick(Dataset\Context $context): string
+    private function activityOnclick(DatasetContext $context): string
     {
         $id = $context->activity()->id();
         if ($id === null || $id <= 0) {
@@ -463,7 +474,12 @@ class DataBrowser
 
         return $this->navigationLinker->monthLink(Time::month($this->translator, $timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
             . $this->navigationLinker->yearLink($timeForLinks->format('Y'), $timestampForLinks, $this->SportId) . ', '
-            . $this->navigationLinker->weekLink(Configuration::General($this->translator)->weekStart()->phpWeek($timestampForLinks, true) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
+            . $this->navigationLinker->weekLink($this->getWeekStart()->phpWeek($timestampForLinks, true) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
+    }
+
+    private function getWeekStart(): WeekStart
+    {
+        return $this->weekStart ?? Configuration::General($this->translator)->weekStart();
     }
 
     public function displayTitle(): void
@@ -504,12 +520,12 @@ class DataBrowser
         return $this->AllDaysEmpty;
     }
 
-    public function getDatasetConfig(): Dataset\Configuration
+    public function getDatasetConfig(): DatasetConfiguration
     {
         return $this->DatasetConfig;
     }
 
-    public function getDatasetQuery(): Dataset\Query
+    public function getDatasetQuery(): AbstractDatasetQuery
     {
         return $this->DatasetQuery;
     }
@@ -529,7 +545,7 @@ class DataBrowser
 
     public function getFactory(): Factory
     {
-        return $this->Factory;
+        return $this->Factory ??= new Factory($this->accountId, $this->translator);
     }
 
     public function getSportId(): ?int
@@ -722,7 +738,7 @@ class DataBrowser
         $addLink = '';
         $weekDay = Time::weekday($this->translator, $localTime->format('w'), true);
 
-        if (Configuration::DataBrowser($this->translator)->showCreateLink() && ! $this->isShared) {
+        if (($this->configuration?->getDataBrowser()->showCreateLink() ?? Configuration::DataBrowser($this->translator)->showCreateLink()) && ! $this->isShared) {
             $addLink = $this->getAddLinkForDate($localTime->toServerTimestamp());
         }
 

@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Translation\TranslatorRegistry;
@@ -66,7 +66,7 @@ abstract class AbstractKey
      * field: query part for the field(s) to select (will be available via $context->data('...'))
      * @return array<string, string> array('column' => '...','join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
-    public function joinDefinition()
+    public function joinDefinition(?string $tablePrefix = null)
     {
         return [
             'column' => '',
@@ -121,13 +121,13 @@ abstract class AbstractKey
      * Get string to display this dataset value
      * @return string
      */
-    abstract public function stringFor(Context $context);
+    abstract public function stringFor(DatasetContext $context);
 
     /**
      * Get string to display this dataset value for fake data
      * @return string
      */
-    public function stringForExample(Context $context)
+    public function stringForExample(DatasetContext $context)
     {
         return $this->stringFor($context);
     }
@@ -185,7 +185,7 @@ abstract class AbstractKey
      * #TSC
      * @return ?array with key "class" and "style"
      */
-    public function valueDependendCssStyle(Context $context)
+    public function valueDependendCssStyle(DatasetContext $context)
     {
         return null;
     }

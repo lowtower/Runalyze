@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
+use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\MonthlySumChartData;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\SumChartQuery;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\WeeklySumChartData;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -17,7 +21,10 @@ final readonly class SumPlotFactory
 {
     public function __construct(
         private TranslatorInterface $translator,
-        private TrainingRepository $trainingRepository
+        private TrainingRepository $trainingRepository,
+        private Connection $connection,
+        private ConfigurationManager $configurationManager,
+        private string $databasePrefix
     ) {}
 
     /**
@@ -25,17 +32,21 @@ final readonly class SumPlotFactory
      * @return array<string, mixed>
      * @throws InvalidArgumentException if the account has not been persisted
      */
-    public function create(Account $account, InputBag $query, string $navigationUrl): array
+    public function create(Account $account, InputBag $query, string $navigationUrl, bool $isShared = false): array
     {
         $accountId = $account->getId();
         if ($accountId === null) {
             throw new InvalidArgumentException('Cannot create a sum chart for an account without an ID.');
         }
 
-        $startTime = $this->trainingRepository->getStartTime($account);
+        $configuration = $this->configurationManager->getList($account);
+        $onlyPublic = $isShared && ! $configuration->getPrivacy()->isListShowingAllActivities();
+        $startTime = $this->trainingRepository->getStartTime($account, $onlyPublic);
+        $metadata = new DbalDatasetMetadata($this->connection, $accountId, $this->databasePrefix);
+        $queryData = new SumChartQuery($this->connection, $accountId, $this->databasePrefix, $onlyPublic);
         $plot = $query->getString('type') === 'week'
-            ? new WeeklySumChartData($accountId, $query, $navigationUrl, 'week', $startTime, $this->translator)
-            : new MonthlySumChartData($accountId, $query, $navigationUrl, 'month', $startTime, $this->translator);
+            ? new WeeklySumChartData($query, $navigationUrl, 'week', $startTime, $this->translator, $metadata, $queryData, $configuration, $onlyPublic)
+            : new MonthlySumChartData($query, $navigationUrl, 'month', $startTime, $this->translator, $metadata, $queryData, $configuration, $onlyPublic);
         $data = $plot->chartData();
         $presentation = $plot->templateData();
 

@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
 
 /**
@@ -53,18 +53,11 @@ class Temperature extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         // #TSC show the temperatur in the dataset if temp is available; the original code only shows in case of "not indoor"
         if (! $context->activity()->weather()->temperature()->isEmpty()) {
-            return \Runalyze\Activity\Temperature::format(
-                $context->activity()
-                    ->weather()
-                    ->temperature()
-                    ->value(),
-                true,
-                false
-            );
+            return $context->dataview()->temperature()->string();
         }
 
         return '';

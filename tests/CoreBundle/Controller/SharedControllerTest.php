@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Cache;
 use DB;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -393,46 +394,34 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $url = '/runalyze/athlete/' . $this->Account->getUsername();
         $ownerSport = $this->getRunningSportForAccount($this->Account);
         $sport = $ownerSport->getId();
-        $accountId = $this->Account->getId();
         $year = (int) date('Y') - 2;
         $ownerTime = gmmktime(12, 0, 0, 6, 15, $year);
         $viewer = $this->getDefaultAccount();
         $viewerTime = gmmktime(12, 0, 0, 6, 15, $year + 1);
-        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setPublic(true));
+        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setTrimp(42)->setPublic(true));
+        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime($ownerTime)->setS(1800.0)->setDistance(5.0)->setTrimp(100)->setPublic(false));
+        $em->persist(new Training()->setAccount($this->Account)->setSport($ownerSport)->setTime(gmmktime(12, 0, 0, 6, 15, $year - 1))->setS(1800.0)->setDistance(5.0)->setTrimp(100)->setPublic(false));
         $em->persist($this->getActivityForDefaultAccount($viewerTime));
         $em->flush();
         $this->loginClient($this->Client, $viewer, 'default');
         $query = '?type=week&y=' . $year . '&sportid=' . $sport . '&group=types&analysis=trimp';
-        $db = DB::getInstance();
-        $db->beginTransaction();
-        try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sport, $accountId, 'Owner running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (accountid, sportid, time, s, distance, trimp) VALUES (?, ?, ?, 1800, 5, 42)')
-                ->execute([$accountId, $sport, $ownerTime]);
-            unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
+        $crawler = $this->Client->request('GET', $url . $query, server: [
+            'SCRIPT_NAME' => '/runalyze/index.php',
+            'SCRIPT_FILENAME' => '/var/www/public/index.php',
+        ]);
 
-            $crawler = $this->Client->request('GET', $url . $query, server: [
-                'SCRIPT_NAME' => '/runalyze/index.php',
-                'SCRIPT_FILENAME' => '/var/www/public/index.php',
-            ]);
-
-            $this->assertStatusCode(200, $this->Client);
-            $this->assertStringContainsString('Weekly chart:', $crawler->filter('.panel-heading h1')->text());
-            $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
-            $this->assertCount(0, $crawler->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
-            $chart = $crawler->filter('[data-runalyze-chart]');
-            $this->assertCount(1, $chart);
-            $this->assertSame('weekKM' . $year . '_' . $sport, $chart->attr('id'));
-            $spec = json_decode((string) $chart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame('category', $spec['xAxis']['type']);
-            $this->assertSame('bar', $spec['series'][0]['type']);
-            $this->assertEqualsWithDelta(42.0, array_sum(array_column($spec['series'][0]['data'], 1)), PHP_FLOAT_EPSILON);
-            $this->assertStringNotContainsString('RunalyzePlot.preparePlot(', (string) $this->Client->getResponse()->getContent());
-        } finally {
-            $db->rollBack();
-            unset(Factory::$StaticCache['sport'], Factory::$StaticCache['type']);
-        }
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Weekly chart:', $crawler->filter('.panel-heading h1')->text());
+        $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
+        $this->assertCount(0, $crawler->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
+        $chart = $crawler->filter('[data-runalyze-chart]');
+        $this->assertCount(1, $chart);
+        $this->assertSame('weekKM' . $year . '_' . $sport, $chart->attr('id'));
+        $spec = json_decode((string) $chart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('category', $spec['xAxis']['type']);
+        $this->assertSame('bar', $spec['series'][0]['type']);
+        $this->assertEqualsWithDelta(42.0, array_sum(array_column($spec['series'][0]['data'], 1)), PHP_FLOAT_EPSILON);
+        $this->assertStringNotContainsString('RunalyzePlot.preparePlot(', (string) $this->Client->getResponse()->getContent());
     }
 
     /**
@@ -485,16 +474,24 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         }
         $em->flush();
 
-        $db = DB::getInstance();
-        $db->beginTransaction();
-        try {
-            $sportId = $publicActivity->getSport()->getId();
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $this->Account->getId(), 'Running']);
-            $insert = $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)');
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $db);
+        $accountId = $this->Account->getId();
+        $sportId = $publicActivity->getSport()->getId();
+        $publicId = $publicActivity->getId();
+        $privateId = $privateActivity->getId();
+
+        // Both the DBAL browser and the legacy row renderer must see these fixtures.
+        $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicActivity, $privateActivity): void {
+            $db->executeStatement('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
+
+            $insert = 'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)';
             foreach ([$publicActivity, $privateActivity] as $activity) {
-                $insert->execute([$activity->getId(), $this->Account->getId(), $sportId, $activity->getTime(), (int) $activity->isPublic()]);
+                $db->executeStatement($insert, [$activity->getId(), $accountId, $sportId, $activity->getTime(), (int) $activity->isPublic()]);
             }
+        });
+
+        try {
             unset(Factory::$StaticCache['sport']);
 
             $base = 'https://example.test/runalyze';
@@ -520,8 +517,14 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-id]'));
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-url]'));
         } finally {
-            $db->rollBack();
-            unset(Factory::$StaticCache['sport']);
+            try {
+                $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
+                    $db->executeStatement('DELETE FROM ' . PREFIX . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                    $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
+                });
+            } finally {
+                unset(Factory::$StaticCache['sport']);
+            }
         }
     }
 }
