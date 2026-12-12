@@ -5,6 +5,7 @@
  * @package Runalyze\DataBrowser
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
@@ -38,16 +39,15 @@ class DataBrowserShared extends DataBrowser
         array $query,
         private readonly bool $showPrivateActivities,
         private readonly string $athleteUrl,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        ?DatasetQuery $datasetQuery = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($accountId, $query, $athleteUrl, $this->translator);
+        parent::__construct($accountId, $query, $athleteUrl, $this->translator, $datasetQuery);
     }
 
-    /**
-     * Init pointer to DB/Error-object
-     */
-    protected function initInternalObjects()
+    #[\Override]
+    protected function initInternalObjects(): void
     {
         parent::initInternalObjects();
 
@@ -59,7 +59,8 @@ class DataBrowserShared extends DataBrowser
     /**
      * Init private timestamps from request
      */
-    protected function initTimestamps()
+    #[\Override]
+    protected function initTimestamps(): void
     {
         $start = $this->query['start'] ?? null;
         $end = $this->query['end'] ?? null;

@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use DataBrowser;
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
 use Runalyze\Activity\Distance;
@@ -22,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
+use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
@@ -64,6 +64,7 @@ class DefaultController extends AbstractPluginsAwareController
         private readonly ActivityShareMenu $shareMenu,
         private readonly SharedActivityUrlGenerator $sharedActivityUrls,
         private readonly AgeGradeLookup $ageGradeLookup,
+        private readonly DataBrowserFactory $dataBrowserFactory,
         TranslatorInterface $translator
     ) {
         parent::__construct(
@@ -267,7 +268,7 @@ class DefaultController extends AbstractPluginsAwareController
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all(), translator: $this->translator)->templateData($this->sharedActivityUrls));
+        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', $this->dataBrowserFactory->create($account, $request->query->all())->templateData($this->sharedActivityUrls));
 
         $panelsContent = $this->getResponseForAllEnabledPanels($request, $account)
             ->getContent();

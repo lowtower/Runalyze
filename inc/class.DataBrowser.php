@@ -7,6 +7,9 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetQuery;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
@@ -92,11 +95,9 @@ class DataBrowser
      */
     protected $Sports = [];
 
-    protected \PDOforRunalyze $DB;
+    protected DatasetConfiguration $DatasetConfig;
 
-    protected \Runalyze\Dataset\Configuration $DatasetConfig;
-
-    protected \Runalyze\Dataset\Query $DatasetQuery;
+    protected AbstractDatasetQuery $DatasetQuery;
 
     protected \Runalyze\Model\Factory $Factory;
 
@@ -130,7 +131,8 @@ class DataBrowser
         protected readonly int $accountId,
         protected readonly array $query,
         ?string $athleteUrl = null,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private readonly ?DatasetQuery $datasetQuery = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl);
@@ -140,14 +142,17 @@ class DataBrowser
         $this->initDays();
     }
 
-    /**
-     * Init pointer to DB/Error-object
-     */
-    protected function initInternalObjects()
+    protected function initInternalObjects(): void
     {
-        $this->DB = DB::getInstance();
-        $this->DatasetConfig = new Dataset\Configuration($this->DB, $this->accountId, isShared: $this->isShared, translator: $this->translator);
-        $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $this->DB, $this->accountId, $this->translator);
+        if ($this->datasetQuery instanceof DatasetQuery) {
+            $this->DatasetQuery = $this->datasetQuery;
+            $this->DatasetConfig = $this->datasetQuery->getConfiguration();
+        } else {
+            $db = DB::getInstance();
+            $this->DatasetConfig = new Dataset\Configuration($db, $this->accountId, isShared: $this->isShared, translator: $this->translator);
+            $this->DatasetQuery = new Dataset\Query($this->DatasetConfig, $db, $this->accountId, $this->translator);
+        }
+
         $this->DatasetQuery->setAdditionalColumns(['is_public']);
 
         $this->Factory = new Factory($this->accountId, $this->translator);
@@ -156,7 +161,7 @@ class DataBrowser
     /**
      * Init private timestamps from request
      */
-    protected function initTimestamps()
+    protected function initTimestamps(): void
     {
         $start = $this->query['start'] ?? null;
         $end = $this->query['end'] ?? null;
@@ -182,15 +187,12 @@ class DataBrowser
      * Init sports where activity exists.
      * #TSC
      */
-    protected function initSports()
+    protected function initSports(): void
     {
         $sport = $this->query['sport'] ?? null;
         $this->SportId = is_numeric($sport) ? (int) $sport : null;
 
-        // get sports where activities exists
-        $Statement = $this->DatasetQuery->statementToFetchActivitySports($this->TimestampStart, $this->TimestampEnd, $this->SportId);
-
-        while ($sport = $Statement->fetch()) {
+        foreach ($this->DatasetQuery->fetchActivitySports($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $sport) {
             $this->Sports[$sport['id']] = [
                 'name' => $sport['name'],
                 'icon' => $sport['img'],
@@ -201,14 +203,12 @@ class DataBrowser
     /**
      * Init all days for being displayed
      */
-    protected function initDays()
+    protected function initDays(): void
     {
         $this->initShortModes();
         $this->initEmptyDays();
 
-        $Statement = $this->DatasetQuery->statementToFetchActivities($this->TimestampStart, $this->TimestampEnd, $this->SportId);
-
-        while ($Training = $Statement->fetch()) {
+        foreach ($this->DatasetQuery->fetchActivities($this->TimestampStart, $this->TimestampEnd, $this->SportId) as $Training) {
             $w = (int) Time::diffInDays($Training['time'], $this->TimestampStart);
 
             if (
@@ -231,7 +231,7 @@ class DataBrowser
     /**
      * Init array with empty days
      */
-    protected function initEmptyDays()
+    protected function initEmptyDays(): void
     {
         $this->Days = [];
         $date = new LocalTime($this->TimestampStart, $this->translator);
@@ -251,11 +251,11 @@ class DataBrowser
     /**
      * Init $this->sports_short
      */
-    protected function initShortModes()
+    protected function initShortModes(): void
     {
-        $this->SportsShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'sport` WHERE `short`=1 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
-        $this->TypesShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'type` WHERE `short`=1 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
-        $this->TypesNotShort = $this->DB->query('SELECT `id` FROM `' . PREFIX . 'type` WHERE `short`=0 AND accountid = ' . $this->accountId)->fetchAll(PDO::FETCH_COLUMN);
+        $this->SportsShort = $this->DatasetQuery->fetchShortSportIds();
+        $this->TypesShort = $this->DatasetQuery->fetchShortTypeIds(true);
+        $this->TypesNotShort = $this->DatasetQuery->fetchShortTypeIds(false);
     }
 
     /**
@@ -504,12 +504,12 @@ class DataBrowser
         return $this->AllDaysEmpty;
     }
 
-    public function getDatasetConfig(): Dataset\Configuration
+    public function getDatasetConfig(): DatasetConfiguration
     {
         return $this->DatasetConfig;
     }
 
-    public function getDatasetQuery(): Dataset\Query
+    public function getDatasetQuery(): AbstractDatasetQuery
     {
         return $this->DatasetQuery;
     }

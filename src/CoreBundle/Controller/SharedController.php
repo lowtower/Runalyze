@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use DataBrowserShared;
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
@@ -14,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\PrivacyGuard;
 use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
@@ -136,7 +136,8 @@ class SharedController extends AbstractController
         Request $request,
         SummaryTableProvider $summaryTables,
         SumPlotFactory $plotFactory,
-        SharedActivityUrlGenerator $sharedActivityUrls
+        SharedActivityUrlGenerator $sharedActivityUrls,
+        DataBrowserFactory $dataBrowserFactory
     ): Response {
         /** @var AccountRepository $repository */
         $repository = $this->doctrine
@@ -153,7 +154,7 @@ class SharedController extends AbstractController
             'username' => $account->getUsername(),
         ]);
 
-        return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls): Response {
+        return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
             new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator, isSharedPage: true);
 
             if ($request->query->has('type')) {
@@ -185,7 +186,7 @@ class SharedController extends AbstractController
                 'accountStatistics' => $accountStatistics,
                 'yearComparisonTable' => $yearComparisonTable,
                 'raceYearComparison' => $raceYearComparison,
-                'dataBrowser' => new DataBrowserShared($account->getId(), $request->query->all(), $privacy->isListShowingAllActivities(), $athleteUrl, $this->translator)
+                'dataBrowser' => $dataBrowserFactory->create($account, $request->query->all(), $athleteUrl, $privacy->isListShowingAllActivities())
                     ->templateData($sharedActivityUrls),
                 'username' => $username,
                 'hasPublicList' => $publicList,
