@@ -14,6 +14,8 @@ use Runalyze\Data\Weather\Pressure;
 use Runalyze\Data\Weather\Sources;
 use Runalyze\Data\Weather\WindDegree;
 use Runalyze\Data\Weather\WindSpeed;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -73,6 +75,15 @@ class Weather
         $this->WindDegree = clone $this->WindDegree;
         $this->Humidity = clone $this->Humidity;
         $this->Pressure = clone $this->Pressure;
+    }
+
+    public function withUnits(TemperatureUnit $temperatureUnit, DistanceUnitSystem $distanceUnitSystem): self
+    {
+        $weather = clone $this;
+        $weather->Temperature = new Temperature($this->Temperature->value(), $temperatureUnit, $this->translator);
+        $weather->WindSpeed = new WindSpeed($this->WindSpeed->value(), $distanceUnitSystem, $this->translator);
+
+        return $weather;
     }
 
     /**

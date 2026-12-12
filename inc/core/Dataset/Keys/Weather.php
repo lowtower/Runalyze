@@ -54,13 +54,10 @@ class Weather extends AbstractKey
      */
     public function stringFor(DatasetContext $context): string
     {
-        if (! $context->activity()->weather()->condition()->isUnknown() && ($context->hasSport() && $context->sport()->isOutside())) {
-            $icon = $context->activity()
-                ->weather()
-                ->condition()
-                ->icon();
-            $weather = $context->activity()
-                ->weather();
+        $weather = $context->weather();
+
+        if (! $weather->condition()->isUnknown() && ($context->hasSport() && $context->sport()->isOutside())) {
+            $icon = $weather->condition()->icon();
 
             if ($context->activity()->isNight()) {
                 $icon->setAsNight();

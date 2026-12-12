@@ -54,17 +54,13 @@ class AirPressure extends AbstractKey
      */
     public function stringFor(DatasetContext $context): string
     {
+        $weather = $context->weather();
+
         if (
-            ! $context->activity()
-                ->weather()
-                ->pressure()
-                ->isUnknown()
+            ! $weather->pressure()->isUnknown()
             && (! $context->hasSport() || $context->sport()->isOutside())
         ) {
-            return $context->activity()
-                ->weather()
-                ->pressure()
-                ->string();
+            return $weather->pressure()->string();
         }
 
         return '';

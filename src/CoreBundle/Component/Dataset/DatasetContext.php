@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
+use Runalyze\Data\Weather;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
@@ -98,6 +99,13 @@ class DatasetContext
     public function activity(): ActivityEntity
     {
         return $this->Activity;
+    }
+
+    public function weather(): ?Weather
+    {
+        return $this->configuration instanceof RunalyzeConfigurationList
+            ? $this->Dataview->weather()
+            : $this->Activity->weather();
     }
 
     public function dataview(): ActivityDataview

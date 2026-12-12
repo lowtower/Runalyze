@@ -21,6 +21,7 @@ use Runalyze\Activity\TrainingEffect;
 use Runalyze\Activity\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Data\Cadence;
+use Runalyze\Data\Weather;
 use Runalyze\Data\Weather\HeatIndex;
 use Runalyze\Data\Weather\WindChillFactor;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
@@ -401,9 +402,14 @@ class ActivityDataview
         return round($this->Activity->elevation() / $this->Activity->distance() / 10, 2) . '&nbsp;&#37;';
     }
 
+    public function weather(): Weather
+    {
+        return $this->Activity->weatherForUnits($this->settings->temperatureUnit(), $this->settings->distanceUnitSystem());
+    }
+
     public function temperature(): Temperature
     {
-        return new Temperature($this->Activity->weather()->temperature()->value(), $this->settings->temperatureUnit(), $this->translator);
+        return new Temperature($this->weather()->temperature()->value(), $this->settings->temperatureUnit(), $this->translator);
     }
 
     /**
@@ -412,7 +418,7 @@ class ActivityDataview
     public function windChillFactor(): WindChillFactor
     {
         return $this->WindChillFactor ??= new WindChillFactor(
-            $this->Activity->weather()->windSpeed(),
+            $this->weather()->windSpeed(),
             $this->temperature(),
             round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1),
             $this->translator
@@ -423,7 +429,7 @@ class ActivityDataview
     {
         return $this->HeatIndex ??= new HeatIndex(
             $this->temperature(),
-            $this->Activity->weather()->humidity(),
+            $this->weather()->humidity(),
             $this->translator
         );
     }

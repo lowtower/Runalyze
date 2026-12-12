@@ -1285,22 +1285,37 @@ class Entity extends Model\EntityWithID
         return $this->nullableFloat(self::AVG_PRONATION_EXCURSION_RIGHT);
     }
 
-    public function weather(): ?\Runalyze\Data\Weather
+    public function weather(): ?Weather
     {
-        if (! $this->Weather instanceof \Runalyze\Data\Weather) {
-            $this->Weather = new Weather(
-                new Temperature($this->Data[self::TEMPERATURE], $this->temperatureUnit, $this->translator),
-                new Weather\Condition((int) $this->Data[self::WEATHERID], $this->translator),
-                new Weather\WindSpeed($this->Data[self::WINDSPEED], $this->distanceUnitSystem, $this->translator),
-                new Weather\WindDegree($this->Data[self::WINDDEG], $this->translator),
-                new Weather\Humidity($this->Data[self::HUMIDITY], $this->translator),
-                new Weather\Pressure($this->Data[self::PRESSURE], $this->translator),
-                $this->translator
-            );
-            $this->Weather->setSource($this->Data[self::WEATHER_SOURCE]);
+        return $this->Weather ??= $this->createWeather($this->temperatureUnit, $this->distanceUnitSystem);
+    }
+
+    /**
+     * Return a detached weather view without changing the entity's mutable weather object.
+     */
+    public function weatherForUnits(TemperatureUnit $temperatureUnit, DistanceUnitSystem $distanceUnitSystem): Weather
+    {
+        if ($this->Weather instanceof Weather) {
+            return $this->Weather->withUnits($temperatureUnit, $distanceUnitSystem);
         }
 
-        return $this->Weather;
+        return $this->createWeather($temperatureUnit, $distanceUnitSystem);
+    }
+
+    private function createWeather(?TemperatureUnit $temperatureUnit, ?DistanceUnitSystem $distanceUnitSystem): Weather
+    {
+        $weather = new Weather(
+            new Temperature($this->Data[self::TEMPERATURE], $temperatureUnit, $this->translator),
+            new Weather\Condition((int) $this->Data[self::WEATHERID], $this->translator),
+            new Weather\WindSpeed($this->Data[self::WINDSPEED], $distanceUnitSystem, $this->translator),
+            new Weather\WindDegree($this->Data[self::WINDDEG], $this->translator),
+            new Weather\Humidity($this->Data[self::HUMIDITY], $this->translator),
+            new Weather\Pressure($this->Data[self::PRESSURE], $this->translator),
+            $this->translator
+        );
+        $weather->setSource($this->Data[self::WEATHER_SOURCE]);
+
+        return $weather;
     }
 
     public function isNight(): bool

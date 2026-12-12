@@ -47,8 +47,7 @@ class Wind extends AbstractKey
      */
     public function stringFor(DatasetContext $context): string
     {
-        $weather = $context->activity()
-            ->weather();
+        $weather = $context->weather();
 
         if (
             (! $weather->windSpeed()->isUnknown() || ! $weather->windDegree()->isUnknown())

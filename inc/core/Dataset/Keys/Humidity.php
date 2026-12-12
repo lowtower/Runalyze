@@ -46,17 +46,13 @@ class Humidity extends AbstractKey
      */
     public function stringFor(DatasetContext $context): string
     {
+        $weather = $context->weather();
+
         if (
-            ! $context->activity()
-                ->weather()
-                ->humidity()
-                ->isUnknown()
+            ! $weather->humidity()->isUnknown()
             && (! $context->hasSport() || $context->sport()->isOutside())
         ) {
-            return $context->activity()
-                ->weather()
-                ->humidity()
-                ->string();
+            return $weather->humidity()->string();
         }
 
         return '';

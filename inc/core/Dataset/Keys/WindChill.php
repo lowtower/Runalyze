@@ -56,15 +56,11 @@ class WindChill extends AbstractKey
      */
     public function stringFor(DatasetContext $context): string
     {
+        $weather = $context->weather();
+
         if (
-            ! $context->activity()
-                ->weather()
-                ->temperature()
-                ->isEmpty()
-            && ! $context->activity()
-                ->weather()
-                ->windSpeed()
-                ->isUnknown()
+            ! $weather->temperature()->isEmpty()
+            && ! $weather->windSpeed()->isUnknown()
             && (! $context->hasSport() || $context->sport()->isOutside())
         ) {
             return $context->dataview()

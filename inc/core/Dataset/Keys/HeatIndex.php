@@ -65,15 +65,11 @@ class HeatIndex extends AbstractKey
      */
     public function stringFor(DatasetContext $context): string
     {
+        $weather = $context->weather();
+
         if (
-            ! $context->activity()
-                ->weather()
-                ->temperature()
-                ->isEmpty()
-            && ! $context->activity()
-                ->weather()
-                ->humidity()
-                ->isUnknown()
+            ! $weather->temperature()->isEmpty()
+            && ! $weather->humidity()->isUnknown()
             && (! $context->hasSport() || $context->sport()->isOutside())
         ) {
             return $context->dataview()

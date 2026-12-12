@@ -65,6 +65,14 @@ final class EffectiveVO2maxCorrectorTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsWithDelta(1.5, $corrector->factor(), PHP_FLOAT_EPSILON);
     }
 
+    public function testExplicitZeroDoesNotSelectTheGlobalFactor(): void
+    {
+        EffectiveVO2maxCorrector::setGlobalFactor(1.25);
+
+        $this->assertSame(0.0, new EffectiveVO2maxCorrector(0.0)->factor());
+        $this->assertSame(1.25, new EffectiveVO2maxCorrector()->factor());
+    }
+
     public function testFactorIsCalculatedFromActivity(): void
     {
         $activity = new Activity\Entity([

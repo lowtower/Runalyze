@@ -56,7 +56,7 @@ class Temperature extends AbstractKey
     public function stringFor(DatasetContext $context): string
     {
         // #TSC show the temperatur in the dataset if temp is available; the original code only shows in case of "not indoor"
-        if (! $context->activity()->weather()->temperature()->isEmpty()) {
+        if (! $context->weather()->temperature()->isEmpty()) {
             return $context->dataview()->temperature()->string();
         }
 
