@@ -7,13 +7,19 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 use Runalyze\Dataset\Keys;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/** Builds the dataset projection without accessing the database. */
+/**
+ * Builds the dataset projection without accessing the database.
+ */
 class DatasetProjection
 {
-    /** @var list<string> */
+    /**
+     * @var list<string>
+     */
     protected array $AdditionalColumns = [];
 
-    /** @var array<string, array<string, string>> */
+    /**
+     * @var array<string, array<string, string>>
+     */
     protected array $JoinTables = [];
 
     public function __construct(
@@ -72,7 +78,9 @@ class DatasetProjection
         );
     }
 
-    /** @param list<string> $arrayOfKeys */
+    /**
+     * @param list<string> $arrayOfKeys
+     */
     protected function queryToSelectKeys(array $arrayOfKeys): string
     {
         return $arrayOfKeys === [] ? '1' : '`t`.`' . implode('`, `t`.`', $arrayOfKeys) . '`';
@@ -113,13 +121,17 @@ class DatasetProjection
         return array_values(array_unique($columns));
     }
 
-    /** @return list<string> */
+    /**
+     * @return list<string>
+     */
     protected function defaultColumns(): array
     {
         return array_merge(['sportid', 'time', 'use_vo2max', 'is_track', 'typeid'], $this->AdditionalColumns);
     }
 
-    /** @param list<string> $columns */
+    /**
+     * @param list<string> $columns
+     */
     public function setAdditionalColumns(array $columns): void
     {
         $this->AdditionalColumns = $columns;

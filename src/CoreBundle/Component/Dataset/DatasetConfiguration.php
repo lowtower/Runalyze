@@ -13,7 +13,9 @@ class DatasetConfiguration
 {
     private bool $showAllKeys = false;
 
-    /** @param array<int, array<string, mixed>> $Data */
+    /**
+     * @param array<int, array<string, mixed>> $Data
+     */
     public function __construct(
         protected array $Data,
         private readonly bool $isShared = false
@@ -45,7 +47,9 @@ class DatasetConfiguration
         return $data;
     }
 
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     protected static function defaultData(TranslatorInterface $translator): array
     {
         $keys = [
@@ -136,7 +140,9 @@ class DatasetConfiguration
         return false;
     }
 
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function data(): array
     {
         return $this->Data;
@@ -157,7 +163,9 @@ class DatasetConfiguration
         return $this->Data === [];
     }
 
-    /** @return list<int> */
+    /**
+     * @return list<int>
+     */
     public function activeKeys(): array
     {
         if ($this->showAllKeys) {
@@ -174,7 +182,9 @@ class DatasetConfiguration
         return $activeKeys;
     }
 
-    /** @return list<int> */
+    /**
+     * @return list<int>
+     */
     public function allKeys(): array
     {
         return array_keys($this->Data);
@@ -185,19 +195,25 @@ class DatasetConfiguration
         return isset($this->Data[$keyId]);
     }
 
-    /** @throws InvalidArgumentException */
+    /**
+     * @throws InvalidArgumentException
+     */
     public function isActive(int|string $keyId): bool
     {
         return $this->keyData($keyId)['active'] == 1 || $this->showAllKeys;
     }
 
-    /** @throws InvalidArgumentException */
+    /**
+     * @throws InvalidArgumentException
+     */
     public function getStyle(int|string $keyId): string
     {
         return (string) $this->keyData($keyId)['style'];
     }
 
-    /** @throws InvalidArgumentException */
+    /**
+     * @throws InvalidArgumentException
+     */
     public function getPrivacy(int|string $keyId): int
     {
         return (int) $this->keyData($keyId)['privacy'];

@@ -7,7 +7,9 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/** Compatibility adapter for legacy PDO consumers. */
+/**
+ * Compatibility adapter for legacy PDO consumers.
+ */
 class Configuration extends DatasetConfiguration
 {
     public function __construct(
