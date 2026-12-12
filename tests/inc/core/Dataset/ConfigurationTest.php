@@ -41,7 +41,23 @@ final class ConfigurationTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertFalse($this->Configuration->isEmpty());
 
-        $this->assertTrue(new Configuration($this->PDO, 2, false)->isEmpty());
+        $empty = new Configuration($this->PDO, 2, false);
+        $this->assertTrue($empty->isEmpty());
+        $this->assertSame([], $empty->allKeys());
+        $this->assertSame([], $empty->activeKeys());
+    }
+
+    public function testSharedConfigurationHidesPrivateKeys(): void
+    {
+        $shared = new Configuration($this->PDO, 0, isShared: true);
+
+        $this->assertSame([2], $shared->activeKeys());
+    }
+
+    public function testInvalidKeyForPrivacy(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->Configuration->getPrivacy(5);
     }
 
     public function testFallbackToDefault(): void

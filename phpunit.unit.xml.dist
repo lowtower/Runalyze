@@ -16,6 +16,7 @@
             <file>tests/inc/core/Translation/TranslatorRegistryTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
             <file>tests/CoreBundle/Component/Search/SearchFormFieldsTest.php</file>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Dataset</directory>
             <directory suffix="Test.php">tests/inc/core/Calculation/Math</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Common/Unit</directory>
             <directory suffix="Test.php">tests/inc/core/Metrics/Distance/Unit</directory>
@@ -31,6 +32,7 @@
             <file>inc/core/Data/RPE.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
             <file>src/CoreBundle/Component/Search/SearchFormFields.php</file>
+            <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
             <directory suffix=".php">inc/core/Calculation/Math</directory>
             <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>
             <directory suffix=".php">inc/core/Metrics/Distance/Unit</directory>
