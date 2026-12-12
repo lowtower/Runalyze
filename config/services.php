@@ -26,6 +26,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
@@ -272,6 +273,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(PrivacyGuard::class);
 
     $services->set(ActivityContextFactory::class);
+    $services->set(ActivityPresentationContextFactory::class)
+        ->arg('$databasePrefix', '%app.database_prefix%');
 
     $services->set(ActivityShareMenu::class);
 
