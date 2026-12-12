@@ -7,6 +7,7 @@
 
 namespace Runalyze\Dataset;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Model;
@@ -72,7 +73,8 @@ class Context
         private readonly ?SharedActivityUrlGenerator $sharedActivityUrls = null,
         private readonly bool $isShared = false,
         ?TranslatorInterface $translator = null,
-        private readonly ?DatasetMetadataProvider $metadata = null
+        private readonly ?DatasetMetadataProvider $metadata = null,
+        private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         if (is_array($dataOrObject)) {
@@ -87,7 +89,7 @@ class Context
     public function setActivity(Model\Activity\Entity $object): void
     {
         $this->Activity = $object;
-        $this->Dataview = new Dataview($object, $this->translator);
+        $this->Dataview = new Dataview($object, $this->translator, $this->configuration);
         $this->Linker = new Linker($object, $this->translator);
         $this->Sport = $this->summarySport ?? ($this->Activity->sportid() > 0 ? $this->metadata()->sport($this->Activity->sportid()) : null);
         $this->Type = $this->Activity->typeid() > 0 ? $this->metadata()->type($this->Activity->typeid()) : null;

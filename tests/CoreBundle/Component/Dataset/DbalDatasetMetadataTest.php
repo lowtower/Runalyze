@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
@@ -70,6 +71,56 @@ final class DbalDatasetMetadataTest extends TestCase
 
         $this->assertSame('Morning', $metadata->tag(7)->tag());
         $this->assertSame('Evening', new DbalDatasetMetadata($this->connection, 10, 'custom_')->tag(7)->tag());
+    }
+
+    public function testDatasetFormattingUsesTheSelectedAccountConfiguration(): void
+    {
+        $translator = new FakeTranslator();
+        $metadata = new DbalDatasetMetadata($this->connection, 10, 'custom_');
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'general.HEART_RATE_UNIT' => 'hfmax',
+            'general.RUNNINGSPORT' => '1',
+            'activity-view.TRAINING_DECIMALS' => '2',
+            'data.HF_MAX' => '180',
+            'data.HF_REST' => '60',
+            'data.VO2MAX_FORM' => '60',
+            'vo2max.VO2MAX_MANUAL_CORRECTOR' => '1.2',
+            'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
+        ]);
+        $context = new Context([
+            'id' => 42,
+            'sportid' => 1,
+            'distance' => 10.0,
+            'elevation' => 100,
+            'pulse_avg' => 135,
+            'pulse_max' => 162,
+            'cadence' => 80,
+            'vo2max' => 40.0,
+            'vo2max_with_elevation' => 50.0,
+            'use_vo2max' => 1,
+        ], 10, isShared: true, translator: $translator, metadata: $metadata, configuration: $configuration);
+
+        $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame('ft', $context->dataview()->elevation()->unit());
+        $this->assertSame('75&nbsp;%', $context->dataview()->hrAvg()->string());
+        $this->assertSame('90&nbsp;%', $context->dataview()->hrMax()->string());
+        $this->assertSame('spm', $context->dataview()->cadence()->unitAsString());
+        $this->assertEqualsWithDelta(50.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(60.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertStringContainsString('fa-arrow-right', $context->dataview()->effectiveVO2maxIcon());
+
+        $context->setActivityData([
+            'id' => 43,
+            'sportid' => 1,
+            'distance' => 5.0,
+            'pulse_avg' => 90,
+            'vo2max' => 45.0,
+        ]);
+
+        $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame('50&nbsp;%', $context->dataview()->hrAvg()->string());
+        $this->assertEqualsWithDelta(45.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
     }
 
     public function testSharedDatasetRenderingUsesTheProvidedMetadata(): void

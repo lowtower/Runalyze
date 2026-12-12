@@ -57,14 +57,7 @@ class Temperature extends AbstractKey
     {
         // #TSC show the temperatur in the dataset if temp is available; the original code only shows in case of "not indoor"
         if (! $context->activity()->weather()->temperature()->isEmpty()) {
-            return \Runalyze\Activity\Temperature::format(
-                $context->activity()
-                    ->weather()
-                    ->temperature()
-                    ->value(),
-                true,
-                false
-            );
+            return $context->dataview()->temperature()->string();
         }
 
         return '';
