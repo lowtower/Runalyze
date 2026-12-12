@@ -6,14 +6,17 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use InvalidArgumentException;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\View\Activity\Dataview;
-use Runalyze\View\Activity\Linker;
+use Runalyze\View\Activity\Dataview as LegacyDataview;
+use Runalyze\View\Activity\Linker as LegacyLinker;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetContext
@@ -29,9 +32,9 @@ class DatasetContext
 
     protected ?TypeEntity $Type = null;
 
-    protected Dataview $Dataview;
+    protected ActivityDataview $Dataview;
 
-    protected Linker $Linker;
+    protected ActivityLinker $Linker;
 
     protected bool $IsRunning = false;
 
@@ -58,8 +61,14 @@ class DatasetContext
     public function setActivity(ActivityEntity $object): void
     {
         $this->Activity = $object;
-        $this->Dataview = new Dataview($object, $this->translator, $this->configuration);
-        $this->Linker = new Linker($object, $this->translator);
+        if ($this->configuration instanceof RunalyzeConfigurationList) {
+            $this->Dataview = new ActivityDataview($object, $this->translator, new AccountActivityViewSettings($this->configuration));
+            $this->Linker = new ActivityLinker($object, $this->translator, $this->configuration->getGeneral()->getWeekStart());
+        } else {
+            $this->Dataview = new LegacyDataview($object, $this->translator);
+            $this->Linker = new LegacyLinker($object, $this->translator);
+        }
+
         $this->Sport = $this->summarySport ?? ($object->sportid() > 0 ? $this->metadata()->sport($object->sportid()) : null);
         $this->Type = $object->typeid() > 0 ? $this->metadata()->type($object->typeid()) : null;
         $this->ActivityData = $object->completeData();
@@ -91,12 +100,12 @@ class DatasetContext
         return $this->Activity;
     }
 
-    public function dataview(): Dataview
+    public function dataview(): ActivityDataview
     {
         return $this->Dataview;
     }
 
-    public function linker(): Linker
+    public function linker(): ActivityLinker
     {
         return $this->Linker;
     }
