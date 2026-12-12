@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Cache;
-use DB;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -127,22 +127,26 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     #[DataProvider('datasetPages')]
     public function testDatasetShareLinksUseThePublicRoute(string $method, string $path): void
     {
-        $db = DB::getInstance();
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $db);
         $accountId = $this->Account->getId();
         $sportId = 2302;
         $publicId = 2303;
         $privateId = 2304;
         $time = gmmktime(12, 0, 0, 6, 1, 2022);
-        $db->beginTransaction();
+        // Both DBAL search and legacy dataset rendering must see the committed fixtures.
+        $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId, $time): void {
+            $db->executeStatement('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
+            $dataset = 'INSERT INTO ' . PREFIX . 'dataset (keyid, accountid, position) VALUES (?, ?, ?)';
+            $db->executeStatement($dataset, [Keys::SHARED_LINK, $accountId, 1]);
+            $db->executeStatement($dataset, [Keys::SETTING, $accountId, 2]);
+
+            $training = 'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)';
+            $db->executeStatement($training, [$publicId, $accountId, $sportId, $time, 1]);
+            $db->executeStatement($training, [$privateId, $accountId, $sportId, $time, 0]);
+        });
+
         try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $accountId, 'Running']);
-            $dataset = $db->prepare('INSERT INTO ' . PREFIX . 'dataset (keyid, accountid, position) VALUES (?, ?, ?)');
-            $dataset->execute([Keys::SHARED_LINK, $accountId, 1]);
-            $dataset->execute([Keys::SETTING, $accountId, 2]);
-            $training = $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)');
-            $training->execute([$publicId, $accountId, $sportId, $time, 1]);
-            $training->execute([$privateId, $accountId, $sportId, $time, 0]);
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $publicId);
             Cache::delete('training' . $privateId);
@@ -170,10 +174,17 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertNull($publicMenuLink->attr('onclick'));
             $this->assertCount(0, $page->filter('a[href="' . $privateUrl . '"]'));
         } finally {
-            $db->rollBack();
-            unset(Factory::$StaticCache['sport']);
-            Cache::delete('training' . $publicId);
-            Cache::delete('training' . $privateId);
+            try {
+                $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
+                    $db->executeStatement('DELETE FROM ' . PREFIX . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                    $db->executeStatement('DELETE FROM ' . PREFIX . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, Keys::SHARED_LINK, Keys::SETTING]);
+                    $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
+                });
+            } finally {
+                unset(Factory::$StaticCache['sport']);
+                Cache::delete('training' . $publicId);
+                Cache::delete('training' . $privateId);
+            }
         }
     }
 
