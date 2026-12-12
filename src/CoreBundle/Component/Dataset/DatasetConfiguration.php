@@ -11,19 +11,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetConfiguration
 {
-    /** @var array<int, array<string, mixed>> */
-    protected array $Data = [];
-
     private bool $showAllKeys = false;
 
-    private bool $isShared = false;
-
-    /** @param array<int, array<string, mixed>> $data */
-    public function __construct(array $data, bool $isShared = false)
-    {
-        $this->Data = $data;
-        $this->isShared = $isShared;
-    }
+    /** @param array<int, array<string, mixed>> $Data */
+    public function __construct(
+        protected array $Data,
+        private readonly bool $isShared = false
+    ) {}
 
     /**
      * @param list<array<string, mixed>> $rows

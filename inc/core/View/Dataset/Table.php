@@ -7,8 +7,8 @@
 
 namespace Runalyze\View\Dataset;
 
-use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport;
@@ -23,6 +23,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Table
 {
+    /**
+     * @var int[]
+     */
     protected array $ActiveKeys;
 
     /**
@@ -98,7 +101,7 @@ class Table
                 // css style via class
                 $class = ($Key->cssClass() != '') ? $Key->cssClass() : '';
                 // css style from the configuration
-                $style = ($this->Configuration->getStyle($keyid) != '') ? $this->Configuration->getStyle($keyid) : '';
+                $style = $this->Configuration->getStyle($keyid);
                 // css class&style depending on values
                 $valueClassStyle = $Key->valueDependendCssStyle($context);
                 if ($valueClassStyle !== null) {
