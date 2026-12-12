@@ -5,14 +5,24 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
 
 use Doctrine\DBAL\Connection;
+use Icon;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DataBrowserView;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
+use Runalyze\Dataset\Keys;
+use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 
 #[Group('default')]
 final class DataBrowserFactoryTest extends TestCase
@@ -35,5 +45,158 @@ final class DataBrowserFactoryTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $factory->create(new Account(), []);
+    }
+
+    public function testPrivateBrowserUsesExplicitPreferencesWithoutDatabaseServices(): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturnCallback(static fn (string $sql): array => str_contains($sql, 'FROM `custom_dataset`') ? [[
+            'keyid' => Keys::SPORT,
+            'active' => 1,
+            'style' => '',
+            'privacy' => DatasetPrivacyProfile::PUBLIC_KEY,
+        ]] : []);
+        $factory = $this->factory($connection, [
+            'data-browser.DB_SHOW_DATASET_LABELS' => 'false',
+            'data-browser.DB_REVERSE_MODE' => 'true',
+            'data-browser.DB_SHOW_CREATELINK_FOR_DAYS' => 'true',
+            'general.WEEK_START' => '0',
+        ]);
+
+        $browser = $factory->create($this->account(), [
+            'start' => gmmktime(0, 0, 0, 1, 12, 2020),
+            'end' => gmmktime(23, 59, 59, 1, 14, 2020),
+        ]);
+        $this->assertSame(DataBrowserView::class, $browser::class);
+        $data = $browser->templateData();
+
+        $this->assertFalse($data['show_labels']);
+        $this->assertTrue($data['all_days_empty']);
+        $this->assertSame(2, $data['additional_columns']);
+        $this->assertCount(3, $data['days']);
+        $this->assertStringStartsWith('14.01.', (string) $data['days'][0]['date_html']);
+        $this->assertStringStartsWith('12.01.', (string) $data['days'][2]['date_html']);
+        $this->assertStringContainsString('activity/new?date=14.01.2020', (string) $data['days'][0]['date_html']);
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020) . '&amp;end=' . gmmktime(23, 59, 50, 1, 18, 2020), (string) $data['title']);
+        $this->assertStringContainsString('id="calendar-link"', (string) $data['navigation_links']);
+        $this->assertCount(3, $data['icon_links']);
+    }
+
+    public function testSharedBrowserRendersPublicLinksAndReadOnlyPrivateRows(): void
+    {
+        $start = gmmktime(0, 0, 0, 1, 12, 2020);
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturnCallback(static function (string $sql) use ($start): array {
+            $sport = [
+                'id' => 7,
+                'name' => 'Running',
+                'img' => 'fa-running',
+            ];
+            $publicActivity = [
+                'id' => 42,
+                'sportid' => 7,
+                'typeid' => 0,
+                'time' => $start + 3600,
+                's' => 1800,
+                'is_public' => 1,
+            ];
+            $privateActivity = [
+                ...$publicActivity,
+                'id' => 43,
+                'time' => $start + 86400 + 3600,
+                'is_public' => 0,
+            ];
+            $onlyPublic = str_contains($sql, 'AND `t`.`is_public` = 1');
+
+            return match (true) {
+                str_contains($sql, 'FROM `custom_dataset`') => [
+                    [
+                        'keyid' => Keys::SPORT,
+                        'active' => 1,
+                        'style' => '',
+                        'privacy' => DatasetPrivacyProfile::PUBLIC_KEY,
+                    ],
+                    [
+                        'keyid' => Keys::TITLE,
+                        'active' => 1,
+                        'style' => '',
+                        'privacy' => DatasetPrivacyProfile::PRIVATE_KEY,
+                    ],
+                ],
+                str_contains($sql, 'SELECT id, name, img'), str_contains($sql, 'SELECT * FROM `custom_sport`') => [$sport],
+                str_contains($sql, 'SELECT `t`.`id`, `t`.`time`') => $onlyPublic ? [$publicActivity] : [$publicActivity, $privateActivity],
+                str_contains($sql, 'SELECT `time`, `sportid`') => [[
+                    'time' => $start + 3600,
+                    'sportid' => 7,
+                    'num' => $onlyPublic ? 1 : 2,
+                ]],
+                default => [],
+            };
+        });
+        $factory = $this->factory($connection, [
+            'data-browser.DB_SHOW_ACTIVE_DAYS_ONLY' => 'true',
+            'data-browser.DB_REVERSE_MODE' => 'true',
+            'data-browser.DB_SHOW_CREATELINK_FOR_DAYS' => 'true',
+            'general.WEEK_START' => '0',
+        ]);
+        $query = [
+            'start' => $start,
+            'end' => $start + 7 * 86400 - 1,
+        ];
+        $account = $this->account();
+        $athleteUrl = '/runalyze/athlete/owner';
+        $routes = new RouteCollection();
+        $routes->add('shared-activity', new Route('/shared/{activityHash}'));
+        $urls = new SharedActivityUrlGenerator(new UrlGenerator($routes, new RequestContext('/runalyze', 'GET', 'example.test', 'https')));
+
+        $data = $factory->create($account, $query, $athleteUrl)->templateData($urls);
+
+        $this->assertSame(3, $data['additional_columns']);
+        $this->assertTrue($data['show_active_days_only']);
+        $this->assertFalse($data['all_days_empty']);
+        $this->assertCount(1, $data['days']);
+        $this->assertStringContainsString('https://example.test/runalyze/shared/' . base_convert('42', 10, 35), (string) $data['days'][0]['row_attributes']);
+        $this->assertSame('<td class="link">' . Icon::$ADD_SMALL_GREEN . '</td>', $data['days'][0]['additional_columns_html']);
+        $this->assertStringNotContainsString('activity/new', (string) $data['days'][0]['date_html']);
+        $this->assertSame('<small>1x</small> Running', $data['summary_rows'][0]['label_html']);
+        $this->assertStringNotContainsString('Title', (string) $data['column_labels_html']);
+        $this->assertStringNotContainsString('id="calendar-link"', (string) $data['navigation_links']);
+        $this->assertCount(2, $data['icon_links']);
+        $this->assertStringContainsString($athleteUrl . '?type=week', $data['icon_links'][1]);
+
+        $all = $factory->create($account, $query, $athleteUrl, true)->templateData($urls);
+
+        $this->assertCount(2, $all['days']);
+        $this->assertStringStartsWith('13.01.', (string) $all['days'][0]['date_html']);
+        $this->assertSame('', $all['days'][0]['row_attributes']);
+        $this->assertSame('<td></td>', $all['days'][0]['additional_columns_html']);
+        $this->assertStringContainsString('data-runalyze-training-id="42"', (string) $all['days'][1]['row_attributes']);
+        $this->assertSame('<small>2x</small> Running', $all['summary_rows'][0]['label_html']);
+    }
+
+    private function account(): Account
+    {
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+
+        return $account;
+    }
+
+    /**
+     * @param array<string, mixed> $variables
+     */
+    private function factory(Connection $connection, array $variables): DataBrowserFactory
+    {
+        $translator = new FakeTranslator();
+        $manager = $this->createStub(ConfigurationManager::class);
+        $manager->method('getList')->willReturn(new RunalyzeConfigurationList($translator, $variables));
+
+        return new DataBrowserFactory(
+            $connection,
+            new DatasetConfigurationLoader($connection, $translator, 'custom_'),
+            $manager,
+            $translator,
+            'custom_'
+        );
     }
 }
