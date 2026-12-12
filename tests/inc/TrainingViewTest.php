@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Factory;
@@ -13,6 +14,7 @@ use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
@@ -140,6 +142,39 @@ final class TrainingViewTest extends DatabaseTestCase
         } finally {
             $routePrivacy->set($previousValue);
         }
+    }
+
+    public function testExplicitActivityConfigurationControlsPresentationAndMapPrivacy(): void
+    {
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'general.WEEK_START' => '0',
+            'activity-view.TRAINING_DECIMALS' => '2',
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::NEVER,
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+            'general.WEEK_START' => '1',
+            'activity-view.TRAINING_DECIMALS' => '1',
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::ALWAYS,
+        ]);
+        $sharedOwner = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true, translator: $translator, configuration: $owner);
+        $sharedViewer = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true, translator: $translator, configuration: $viewer);
+        $private = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $owner);
+
+        $this->assertTrue($sharedOwner->hideMap());
+        $this->assertFalse($sharedViewer->hideMap());
+        $this->assertFalse($private->hideMap());
+        $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
+        $this->assertStringEndsWith('&nbsp;km', $sharedViewer->dataview()->distance());
+        $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
+        $this->assertSame($owner, (clone $private)->configuration());
+
+        $data = new TrainingView($private, translator: $translator)->templateData();
+
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $data['toolbar_links']));
+        $this->assertTrue($sharedOwner->hideMap());
     }
 
     public function testTrainingViewUsesDeclarativePowerTemperatureRespirationAndHrvChartsWithDatabaseMeasurements(): void

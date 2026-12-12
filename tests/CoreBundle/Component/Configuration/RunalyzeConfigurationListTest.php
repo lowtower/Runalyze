@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Parameter\Application\ActivityPlotMode;
+use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 
@@ -41,6 +43,36 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         } finally {
             $property->setValue(null, $originalTranslator);
         }
+    }
+
+    public function testActivityPresentationPreferencesAreAccountSpecific(): void
+    {
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_MAP_SHOW_FIRST' => 'true',
+            'activity-view.TRAINING_PLOT_MODE' => ActivityPlotMode::PACE_HR_ELEVATION,
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::RACE,
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator);
+
+        $this->assertTrue($owner->getActivityView()->showMapFirst());
+        $this->assertTrue($owner->getActivityView()->getPlotMode()->showCollection());
+        $this->assertTrue($owner->getPrivacy()->getRoutePrivacy()->showRace());
+        $this->assertFalse($viewer->getActivityView()->showMapFirst());
+        $this->assertTrue($viewer->getActivityView()->getPlotMode()->showSeperated());
+        $this->assertTrue($viewer->getPrivacy()->getRoutePrivacy()->showAlways());
+
+        $owner->set('activity-view.TRAINING_PLOT_MODE', ActivityPlotMode::PACE_HR);
+        $owner->set('privacy.TRAINING_MAP_PUBLIC_MODE', ActivityRoutePrivacy::NEVER);
+
+        $this->assertTrue($owner->getActivityView()->getPlotMode()->showPaceAndHR());
+        $this->assertTrue($owner->getPrivacy()->getRoutePrivacy()->showNever());
+
+        $owner->set('activity-view.TRAINING_PLOT_MODE', 'unknown');
+        $owner->set('privacy.TRAINING_MAP_PUBLIC_MODE', 'unknown');
+
+        $this->assertTrue($owner->getActivityView()->getPlotMode()->showSeperated());
+        $this->assertTrue($owner->getPrivacy()->getRoutePrivacy()->showAlways());
     }
 
     public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void

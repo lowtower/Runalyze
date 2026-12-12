@@ -8,6 +8,7 @@
 namespace Runalyze\View\Activity;
 
 use Runalyze\AgeGrade\Lookup;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Model;
 use Runalyze\Translation\TranslatorRegistry;
@@ -44,7 +45,8 @@ class Context
         protected readonly int $accountID,
         protected readonly bool $isShared = false,
         private readonly ?Lookup $ageGradeLookup = null,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
 
@@ -61,16 +63,21 @@ class Context
         $this->Swimdata->fillDistanceArray($this->Trackdata);
         $this->Swimdata->fillSwolfArray($this->Trackdata);
 
-        $this->Dataview = new Dataview($this->Activity, $this->translator);
+        $this->Dataview = new Dataview($this->Activity, $this->translator, $this->configuration);
     }
 
     public function __clone()
     {
         foreach (get_object_vars($this) as $property => $value) {
-            if ($property !== 'translator' && is_object($value)) {
+            if (! in_array($property, ['translator', 'ageGradeLookup', 'configuration'], true) && is_object($value)) {
                 $this->{$property} = clone $value;
             }
         }
+    }
+
+    public function configuration(): ?RunalyzeConfigurationList
+    {
+        return $this->configuration;
     }
 
     public function accountId(): int
@@ -178,7 +185,7 @@ class Context
             return false;
         }
 
-        $RoutePrivacy = Configuration::Privacy($this->translator)->RoutePrivacy();
+        $RoutePrivacy = $this->configuration?->getPrivacy()->getRoutePrivacy() ?? Configuration::Privacy($this->translator)->RoutePrivacy();
 
         if ($RoutePrivacy->showAlways()) {
             return false;
