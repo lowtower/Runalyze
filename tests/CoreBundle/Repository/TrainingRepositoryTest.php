@@ -853,6 +853,20 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(100000000, $this->TrainingRepository->getStartTime($otherAccount));
     }
 
+    public function testPublicStartTimeIgnoresPrivateActivities(): void
+    {
+        $private = $this->getActivityForDefaultAccount(123456789)->setPublic(false);
+        $this->TrainingRepository->save($private);
+
+        $this->assertNull($this->TrainingRepository->getStartTime($this->Account, true));
+
+        $public = $this->getActivityForDefaultAccount(987654321)->setPublic(true);
+        $this->TrainingRepository->save($public);
+
+        $this->assertSame(123456789, $this->TrainingRepository->getStartTime($this->Account));
+        $this->assertSame(987654321, $this->TrainingRepository->getStartTime($this->Account, true));
+    }
+
     public function testStartTimeIgnoresZeroTimestamps(): void
     {
         $activity = $this->getActivityForDefaultAccount()->setTime(0);

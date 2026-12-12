@@ -207,7 +207,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(SharedAthleteStatisticsProvider::class);
 
-    $services->set(SumPlotFactory::class);
+    $services->set(SumPlotFactory::class)
+        ->arg('$databasePrefix', '%app.database_prefix%');
 
     $services->alias(PluginConfigurationStorageInterface::class, DoctrinePluginConfigurationStorage::class);
 

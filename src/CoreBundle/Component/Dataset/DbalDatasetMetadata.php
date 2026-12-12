@@ -10,6 +10,7 @@ use Runalyze\Model\Equipment\Entity as EquipmentEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Tag\Entity as TagEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
+use Runalyze\Parameter\Application\DatabaseOrder;
 
 final class DbalDatasetMetadata implements DatasetMetadataProvider
 {
@@ -45,10 +46,41 @@ final class DbalDatasetMetadata implements DatasetMetadataProvider
     }
 
     /**
+     * @return list<SportEntity>
+     */
+    public function allSports(DatabaseOrder $order): array
+    {
+        $rows = $this->rowsFor('sport');
+        $order->sort($rows);
+
+        return array_values(array_map(static fn (array $row): SportEntity => new SportEntity($row), $rows));
+    }
+
+    /**
+     * @return list<TypeEntity>
+     */
+    public function typeForSport(int $sportId, DatabaseOrder $order): array
+    {
+        $rows = array_filter($this->rowsFor('type'), static fn (array $row): bool => (int) $row['sportid'] === $sportId);
+        $order->sort($rows);
+
+        return array_values(array_map(static fn (array $row): TypeEntity => new TypeEntity($row), $rows));
+    }
+
+    /**
      * @param 'sport'|'type'|'equipment'|'tag' $table
      * @return array<string, mixed>
      */
     private function row(string $table, int $id): array
+    {
+        return $this->rowsFor($table)[$id] ?? [];
+    }
+
+    /**
+     * @param 'sport'|'type'|'equipment'|'tag' $table
+     * @return array<int, array<string, mixed>>
+     */
+    private function rowsFor(string $table): array
     {
         if (! isset($this->rows[$table])) {
             $this->rows[$table] = [];
@@ -62,6 +94,6 @@ final class DbalDatasetMetadata implements DatasetMetadataProvider
             }
         }
 
-        return $this->rows[$table][$id] ?? [];
+        return $this->rows[$table];
     }
 }

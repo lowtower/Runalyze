@@ -1,0 +1,301 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Tests\Services;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\SumChartRange;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
+use Runalyze\Calculation\BasicEndurance;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\HttpFoundation\InputBag;
+
+#[Group('requiresSqlite')]
+final class SumPlotFactoryTest extends TestCase
+{
+    private Connection $connection;
+
+    protected function setUp(): void
+    {
+        $this->connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
+        $this->connection->executeStatement('CREATE TABLE custom_sport (id INTEGER PRIMARY KEY, accountid INTEGER, name TEXT, distances INTEGER, is_main INTEGER DEFAULT 0, internal_sport_id INTEGER DEFAULT 0)');
+        $this->connection->executeStatement('CREATE TABLE custom_type (id INTEGER PRIMARY KEY, accountid INTEGER, sportid INTEGER, name TEXT, abbr TEXT)');
+        $this->connection->executeStatement('CREATE TABLE custom_training (id INTEGER PRIMARY KEY, accountid INTEGER, sportid INTEGER, typeid INTEGER, time INTEGER, s REAL, distance REAL, trimp INTEGER, is_public INTEGER DEFAULT 1)');
+        $this->connection->executeStatement('CREATE TABLE custom_raceresult (accountid INTEGER, activity_id INTEGER, official_time REAL)');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->connection->close();
+    }
+
+    /**
+     * @param array<string, mixed> $variables
+     */
+    private function factory(TrainingRepository $repository, array $variables = []): SumPlotFactory
+    {
+        $translator = new FakeTranslator();
+        $manager = $this->createStub(ConfigurationManager::class);
+        $manager->method('getList')->willReturn(new RunalyzeConfigurationList($translator, $variables));
+
+        return new SumPlotFactory($translator, $repository, $this->connection, $manager, 'custom_');
+    }
+
+    public function testThePlotUsesTheSameExplicitAccountForTotalsAndDistanceMode(): void
+    {
+        $accountId = 1;
+        $sportId = 765432;
+        $year = (int) gmdate('Y');
+        $time = gmmktime(12, 0, 0, 6, 15, $year);
+        $this->connection->executeStatement('INSERT INTO `custom_sport` (`id`, `accountid`, `name`, `distances`) VALUES (?, ?, ?, 1)', [$sportId, $accountId, 'Test sport']);
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, ?)', [$accountId, $sportId, $time, 3600, 17.5]);
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, ?)', [0, $sportId, $time, 7200, 0]);
+
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn($accountId);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn($time);
+
+        $query = new InputBag([
+            'y' => (string) $year,
+            'sportid' => (string) $sportId,
+        ]);
+
+        $factory = $this->factory($repository);
+        $data = $factory->create($account, $query, '/plot');
+        $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('monthKM' . $year . '_' . $sportId, $data['chart']['id']);
+        $this->assertSame(800, $data['chart']['width']);
+        $this->assertSame(500, $data['chart']['height']);
+        $this->assertArrayNotHasKey('plot_js', $data);
+        $this->assertArrayNotHasKey('plot_div', $data);
+        $this->assertSame('category', $spec['xAxis']['type']);
+        $this->assertCount(12, $spec['xAxis']['categories']);
+        $this->assertSame('km', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertSame('bar', $spec['series'][0]['type']);
+        $this->assertSame('activity-totals', $spec['series'][0]['stack']);
+        $this->assertSame([5, 17.5], $spec['series'][0]['data'][5]);
+        $this->assertEqualsWithDelta(20.0, $spec['yAxes'][0]['max'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+
+        $query->set('type', 'week');
+        $weekly = $factory->create($account, $query, '/plot');
+        $weeklySpec = json_decode($weekly['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('weekKM' . $year . '_' . $sportId, $weekly['chart']['id']);
+        $this->assertCount((int) gmdate('W', gmmktime(0, 0, 0, 12, 28, $year)), $weeklySpec['xAxis']['categories']);
+        $this->assertSame('km', $weeklySpec['yAxes'][0]['formatter']['unit']);
+        $this->assertEqualsWithDelta(17.5, array_sum(array_column($weeklySpec['series'][0]['data'], 1)), PHP_FLOAT_EPSILON);
+        $query->remove('type');
+
+        $imperial = $this->factory($repository, [
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+        ])->create($account, $query, '/plot');
+        $spec = json_decode($imperial['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('mi', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertEqualsWithDelta(17.5 * DistanceUnitSystem::MILE_MULTIPLIER, $spec['series'][0]['data'][5][1], 0.000001);
+        $this->assertEqualsWithDelta(DistanceUnitSystem::MILE_MULTIPLIER, $spec['series'][0]['markings'][0]['from'], 0.000001);
+
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, ?)', [$accountId, $sportId, $time, 3600, 0]);
+
+        $data = $factory->create($account, $query, '/plot');
+        $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('h', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertSame(1, $spec['yAxes'][0]['minInterval']);
+        $this->assertSame([5, 2.0], $spec['series'][0]['data'][5]);
+
+        $this->assertStringContainsString('y=' . $year . '&amp;', (string) $data['navigation_menu']);
+        $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', (string) $data['navigation_menu']);
+
+        $query->set('y', (string) ($year - 1));
+        $invalid = $factory->create($account, $query, '/plot');
+        $this->assertNull($invalid['chart']);
+        $this->assertSame('There are no data for this timerange.', $invalid['error']);
+
+        $query->set('y', (string) ($year + 1));
+        $this->assertNull($factory->create($account, $query, '/plot')['chart']);
+    }
+
+    public function testMissingStartTimeDisablesChartsForEveryRequestedRange(): void
+    {
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn(null);
+        $factory = $this->factory($repository);
+        $year = (int) gmdate('Y');
+
+        foreach ([
+            'week',
+            'month',
+        ] as $type) {
+            foreach ([
+                (string) $year,
+                'last6months',
+                'last12months',
+            ] as $range) {
+                $data = $factory->create($account, new InputBag([
+                    'type' => $type,
+                    'y' => $range,
+                ]), '/plot');
+
+                $this->assertNull($data['chart']);
+                $this->assertSame('There are no data for this timerange.', $data['error']);
+                $this->assertStringContainsString('y=' . $year . '&amp;', (string) $data['navigation_menu']);
+                $this->assertStringNotContainsString('y=' . ($year - 1) . '&amp;', (string) $data['navigation_menu']);
+            }
+        }
+    }
+
+    public function testAccountWithoutIdIsRejected(): void
+    {
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->never())->method('getStartTime');
+        $factory = $this->factory($repository);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Cannot create a sum chart for an account without an ID.');
+        $factory->create(new Account(), new InputBag(), '/plot');
+    }
+
+    public function testGroupedTrimpKeepsDuplicateTypeLabelsAndStackedTotals(): void
+    {
+        $accountId = 1;
+        $sportId = 765433;
+        $firstTypeId = 765434;
+        $secondTypeId = 765435;
+        $year = (int) gmdate('Y');
+        $time = gmmktime(12, 0, 0, 6, 15, $year);
+        $this->connection->executeStatement('INSERT INTO `custom_sport` (`id`, `accountid`, `name`, `distances`) VALUES (?, ?, ?, 1)', [$sportId, $accountId, 'Test <sport>']);
+        $this->connection->executeStatement('INSERT INTO `custom_type` (`id`, `accountid`, `sportid`, `name`, `abbr`) VALUES (?, ?, ?, ?, ?)', [$firstTypeId, $accountId, $sportId, 'Type A', 'A']);
+        $this->connection->executeStatement('INSERT INTO `custom_type` (`id`, `accountid`, `sportid`, `name`, `abbr`) VALUES (?, ?, ?, ?, ?)', [$secondTypeId, $accountId, $sportId, 'Type B', 'A']);
+
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, typeid, time, s, distance, trimp) VALUES (?, ?, ?, ?, 3600, 10, ?)', [$accountId, $sportId, $firstTypeId, $time, 30]);
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, typeid, time, s, distance, trimp) VALUES (?, ?, ?, ?, 3600, 10, ?)', [$accountId, $sportId, $secondTypeId, $time, 40]);
+
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn($accountId);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn($time);
+        $data = $this->factory($repository)->create($account, new InputBag([
+            'type' => 'month',
+            'y' => (string) $year,
+            'sportid' => (string) $sportId,
+            'group' => 'types',
+            'analysis' => 'trimp',
+        ]), '/plot');
+        $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertArrayNotHasKey('minInterval', $spec['yAxes'][0]);
+        $this->assertSame(['without', 'A', 'A (2)'], array_column($spec['series'], 'name'));
+        $this->assertSame(array_fill(0, 3, 'activity-totals'), array_column($spec['series'], 'stack'));
+        $this->assertEqualsWithDelta(70.0, $spec['yAxes'][0]['max'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(6.0, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+        $this->assertSame([5, 0.0], $spec['series'][0]['data'][5]);
+        $values = [$spec['series'][1]['data'][5][1], $spec['series'][2]['data'][5][1]];
+        sort($values, SORT_NUMERIC);
+        $this->assertSame([30.0, 40.0], $values);
+        $this->assertStringContainsString('Test &lt;sport&gt;', (string) $data['navigation_menu']);
+        $this->assertStringNotContainsString('Test <sport>', (string) $data['navigation_menu']);
+    }
+
+    public function testWeek53UsesTheConfiguredWeekStart(): void
+    {
+        $now = new DateTimeImmutable('2021-01-03T12:00:00+00:00');
+        $monday = new WeekStart(WeekStart::MONDAY, new FakeTranslator());
+        $sunday = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
+        $iso = SumChartRange::forWeeks('2020', $now, $monday);
+        $shifted = SumChartRange::forWeeks('2020', $now, $sunday);
+
+        $this->assertSame(53, $iso->count());
+        $this->assertSame(gmmktime(0, 0, 0, 12, 28, 2020), $iso->starts()[52]);
+        $this->assertSame(gmmktime(0, 0, 0, 1, 4, 2021), $iso->end());
+        $this->assertSame(53, $shifted->count());
+        $this->assertSame(gmmktime(0, 0, 0, 12, 27, 2020), $shifted->starts()[52]);
+        $this->assertSame(gmmktime(0, 0, 0, 1, 3, 2021), $shifted->end());
+        $this->assertSame(52, SumChartRange::forWeeks('last12months', $now, $monday)->count());
+    }
+
+    public function testRollingMonthsIncludeTheCurrentMonth(): void
+    {
+        $now = new DateTimeImmutable('2021-01-03T12:00:00+00:00');
+        $range = SumChartRange::forMonths('last6months', $now);
+
+        $this->assertSame(6, $range->count());
+        $this->assertSame(gmmktime(0, 0, 0, 8, 1, 2020), $range->start());
+        $this->assertSame(gmmktime(0, 0, 0, 2, 1, 2021), $range->end());
+    }
+
+    public function testPublicChartsExcludePrivateActivitiesFromTotalsAndUnitSelection(): void
+    {
+        $year = (int) gmdate('Y');
+        $time = gmmktime(12, 0, 0, 6, 15, $year);
+        $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [SportProfile::RUNNING]);
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, is_public) VALUES (1, 1, ?, 3600, 12, 1), (1, 1, ?, 7200, 0, 0)', [$time, $time]);
+
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())->method('getStartTime')->with($account, true)->willReturn($time);
+        $query = new InputBag([
+            'y' => (string) $year,
+            'sportid' => '1',
+        ]);
+        $data = $this->factory($repository)->create($account, $query, '/plot', isShared: true);
+        $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('km', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertSame([5, 12.0], $spec['series'][0]['data'][5]);
+        $this->assertCount(1, $spec['series'][0]['markings']);
+        $this->assertSame('', $data['info']);
+
+        $allRepository = $this->createMock(TrainingRepository::class);
+        $allRepository->expects($this->once())->method('getStartTime')->with($account, false)->willReturn($time);
+        $data = $this->factory($allRepository, [
+            'privacy.TRAINING_LIST_ALL' => 'true',
+        ])->create($account, $query, '/plot', isShared: true);
+        $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('h', $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertSame([5, 3.0], $spec['series'][0]['data'][5]);
+    }
+
+    public function testWeeklyChartIncludesFirstActivityInPreviousIsoYear(): void
+    {
+        $time = gmmktime(12, 0, 0, 1, 1, 2021);
+        $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [SportProfile::RUNNING]);
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (1, 1, ?, 3600, 12)', [$time]);
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn($time);
+        $data = $this->factory($repository, [
+            'general.WEEK_START' => '1',
+            'vo2max.VO2MAX_MANUAL_VALUE' => '45',
+        ])->create($account, new InputBag([
+            'type' => 'week',
+            'y' => '2020',
+            'sportid' => '1',
+        ]), '/plot');
+        $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertCount(53, $spec['xAxis']['categories']);
+        $this->assertSame([52, 12.0], $spec['series'][0]['data'][52]);
+        $this->assertStringContainsString('y=2020&amp;', (string) $data['navigation_menu']);
+        $endurance = new BasicEndurance(new FakeTranslator());
+        $endurance->setEffectiveVO2max(45.0);
+        $this->assertEqualsWithDelta(round($endurance->getTargetWeekKm()), $spec['series'][0]['markings'][1]['from'], PHP_FLOAT_EPSILON);
+    }
+}
