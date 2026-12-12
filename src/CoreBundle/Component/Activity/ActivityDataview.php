@@ -121,7 +121,7 @@ class ActivityDataview
     public function distanceWithoutEmptyDecimals(): string
     {
         $distance = $this->Activity->distance() ?? 0.0;
-        $decimals = ($distance == floor($distance)) ? 0 : null;
+        $decimals = ($distance === floor($distance)) ? 0 : null;
 
         return $this->distance($decimals);
     }
