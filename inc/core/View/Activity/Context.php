@@ -7,7 +7,10 @@
 
 namespace Runalyze\View\Activity;
 
+use InvalidArgumentException;
 use Runalyze\AgeGrade\Lookup;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Model;
@@ -40,17 +43,26 @@ class Context
 
     protected readonly TranslatorInterface $translator;
 
+    /**
+     * @throws InvalidArgumentException if the provider belongs to another account
+     * @throws ActivityPresentationNotFoundException if the explicit provider cannot find the activity
+     */
     public function __construct(
         int $activityID,
         protected readonly int $accountID,
         protected readonly bool $isShared = false,
         private readonly ?Lookup $ageGradeLookup = null,
         ?TranslatorInterface $translator = null,
-        private readonly ?RunalyzeConfigurationList $configuration = null
+        private readonly ?RunalyzeConfigurationList $configuration = null,
+        private readonly ?ActivityPresentationDataProvider $dataProvider = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
 
-        $Factory = new Model\Factory($accountID, $this->translator);
+        if ($this->dataProvider instanceof ActivityPresentationDataProvider && $this->dataProvider->accountId() !== $accountID) {
+            throw new InvalidArgumentException('The activity presentation provider belongs to another account.');
+        }
+
+        $Factory = $this->dataProvider ?? new Model\Factory($accountID, $this->translator);
 
         $this->Activity = $Factory->activity($activityID);
         $this->Trackdata = $Factory->trackdata($activityID);
@@ -69,7 +81,7 @@ class Context
     public function __clone()
     {
         foreach (get_object_vars($this) as $property => $value) {
-            if (! in_array($property, ['translator', 'ageGradeLookup', 'configuration'], true) && is_object($value)) {
+            if (! in_array($property, ['translator', 'ageGradeLookup', 'configuration', 'dataProvider'], true) && is_object($value)) {
                 $this->{$property} = clone $value;
             }
         }
@@ -133,7 +145,9 @@ class Context
             return $this->sport()->name();
         }
 
-        return new Model\Factory($this->accountId(), $this->translator)->type($typeId)->name();
+        $provider = $this->dataProvider ?? new Model\Factory($this->accountId(), $this->translator);
+
+        return $provider->type($typeId)->name();
     }
 
     public function titleWithComment(): string

@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
-use Cache;
-use DB;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Export\File\Types as FileTypes;
 use Runalyze\Export\Share\Types;
-use Runalyze\Model\Factory;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -100,19 +98,13 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Account->setName('Private account name');
         $this->getEntityManager()->flush();
 
-        $db = DB::getInstance();
         $activityId = 2301;
         $sportId = 2302;
         $timestamp = LocalTime::fromString('2025-02-10 12:34:00')->getTimestamp();
 
-        $db->beginTransaction();
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, $timestamp);
+
         try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $accountId, 'Running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, kcal) VALUES (?, ?, ?, ?, 1800, 5, 200)')
-                ->execute([$activityId, $accountId, $sportId, $timestamp]);
-            unset(Factory::$StaticCache['sport']);
-            Cache::delete('training' . $activityId);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . FileTypes::FITLOG);
@@ -127,27 +119,19 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('TotalMeters="5000"', (string) $response->getContent());
             $this->assertStringNotContainsString('Private account name', (string) $response->getContent());
         } finally {
-            $db->rollBack();
-            unset(Factory::$StaticCache['sport']);
-            Cache::delete('training' . $activityId);
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
         }
     }
 
     #[DataProvider('embedVariants')]
     public function testEmbedUrlsUseTheSymfonyRequestContext(int $typeId, bool $isPublic, string $host): void
     {
-        $db = DB::getInstance();
         $accountId = $this->Account->getId();
         $activityId = 2301;
         $sportId = 2302;
-        $db->beginTransaction();
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), $isPublic);
+
         try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $accountId, 'Running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)')
-                ->execute([$activityId, $accountId, $sportId, time(), (int) $isPublic]);
-            Cache::delete('training' . $activityId);
-            unset(Factory::$StaticCache['sport']);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://' . $host . '/runalyze';
@@ -167,10 +151,57 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertCount(0, $crawler->filter('a.runalyze-emb-share'));
             }
         } finally {
-            $db->rollBack();
-            unset(Factory::$StaticCache['sport']);
-            Cache::delete('training' . $activityId);
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
         }
+    }
+
+    public function testExportsDoNotReadAnotherAccountsActivity(): void
+    {
+        $owner = $this->registerUniqueAccount();
+        $accountId = $owner->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), true);
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . FileTypes::FITLOG);
+            $this->assertStatusCode(404, $this->Client);
+            $this->Client->request('GET', '/activity/' . $activityId . '/export/social/' . Types::HTML);
+            $this->assertStatusCode(404, $this->Client);
+        } finally {
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
+
+    private function insertExportFixture(int $accountId, int $activityId, int $sportId, int $timestamp, bool $isPublic = false): Connection
+    {
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $db->transactional(static function (Connection $connection) use ($accountId, $activityId, $sportId, $timestamp, $isPublic): void {
+            $connection->executeStatement(
+                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                [$sportId, $accountId, 'Running']
+            );
+            $connection->executeStatement(
+                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, kcal, is_public) VALUES (?, ?, ?, ?, 1800, 5, 200, ?)',
+                [$activityId, $accountId, $sportId, $timestamp, (int) $isPublic]
+            );
+        });
+
+        return $db;
+    }
+
+    private function deleteExportFixture(Connection $db, int $accountId, int $activityId, int $sportId): void
+    {
+        $db->delete(PREFIX . 'training', [
+            'id' => $activityId,
+            'accountid' => $accountId,
+        ]);
+        $db->delete(PREFIX . 'sport', [
+            'id' => $sportId,
+            'accountid' => $accountId,
+        ]);
     }
 
     /**

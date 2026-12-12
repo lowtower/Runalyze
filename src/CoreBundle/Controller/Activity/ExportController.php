@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
 use Frontend;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Export\File;
 use Runalyze\Export\Share;
@@ -28,8 +29,17 @@ class ExportController extends AbstractController
         private readonly ParameterBagInterface $parameterBag,
         private readonly LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
         private readonly TranslatorInterface $translator,
-        private readonly ConfigurationManager $configurationManager
+        private readonly ActivityPresentationContextFactory $contextFactory
     ) {}
+
+    private function getContext(int $id, Account $account): Context
+    {
+        try {
+            return $this->contextFactory->create($id, $account);
+        } catch (ActivityPresentationNotFoundException $exception) {
+            throw $this->createNotFoundException('Activity not found.', $exception);
+        }
+    }
 
     /**
      * @throws Throwable if the legacy exporter throws
@@ -47,7 +57,7 @@ class ExportController extends AbstractController
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $context = new Context($id, $account->getId(), translator: $this->translator, configuration: $this->configurationManager->getList($account));
+        $context = $this->getContext($id, $account);
         $exporter = Share\Types::get($typeid, $context, translator: $this->translator);
 
         if (! $exporter instanceof Share\AbstractSnippetSharer) {
@@ -72,7 +82,7 @@ class ExportController extends AbstractController
         if (File\Types::isValidValue($typeid)) {
             new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-            $context = new Context($id, $account->getId(), translator: $this->translator, configuration: $this->configurationManager->getList($account));
+            $context = $this->getContext($id, $account);
             $exporter = File\Types::get($typeid, $context);
 
             if ($exporter instanceof File\AbstractFileExporter) {
