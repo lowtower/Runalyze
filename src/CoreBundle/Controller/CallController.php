@@ -5,11 +5,11 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 use ConfigTabGeneral;
 use ConfigTabPlugins;
 use ConfigTabs;
-use DataBrowser;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
+use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -46,17 +46,17 @@ class CallController extends AbstractController
     public function dataBrowserAction(
         Request $request,
         SharedActivityUrlGenerator $sharedActivityUrls,
+        DataBrowserFactory $dataBrowserFactory,
         ?Account $account = null
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
-        $accountId = $account?->getId();
-        if ($accountId === null) {
+        if (! $account instanceof Account || $account->getId() === null) {
             throw $this->createAccessDeniedException();
         }
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', new DataBrowser($accountId, $request->query->all(), translator: $this->translator)->templateData($sharedActivityUrls));
+        $dataBrowserContent = $this->renderView('my/data_browser.html.twig', $dataBrowserFactory->create($account, $request->query->all())->templateData($sharedActivityUrls));
 
         return $this->legacyContentResponseFactory->create($dataBrowserContent, $request);
     }

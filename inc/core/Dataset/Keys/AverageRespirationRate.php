@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: AverageRespirationRate
@@ -65,7 +65,7 @@ class AverageRespirationRate extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         return (string) $context->activity()
             ->avgRespirationRate();

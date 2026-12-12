@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\View\Activity;
+
+use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Configuration;
+use Runalyze\Context as GeneralContext;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\EnergyUnit;
+use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Parameter\Application\TemperatureUnit;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+final readonly class LegacyActivityViewSettings implements ActivityViewSettings
+{
+    public function __construct(
+        private TranslatorInterface $translator
+    ) {}
+
+    public function distanceDecimals(): int
+    {
+        return Configuration::ActivityView($this->translator)->decimals();
+    }
+
+    public function distanceUnitSystem(): DistanceUnitSystem
+    {
+        return Configuration::General($this->translator)->distanceUnitSystem();
+    }
+
+    public function energyUnit(): EnergyUnit
+    {
+        return Configuration::General($this->translator)->energyUnit();
+    }
+
+    public function heartRateUnit(): HeartRateUnit
+    {
+        return Configuration::General($this->translator)->heartRateUnit();
+    }
+
+    public function temperatureUnit(): TemperatureUnit
+    {
+        return Configuration::General($this->translator)->temperatureUnit();
+    }
+
+    public function runningSport(): int
+    {
+        return Configuration::General($this->translator)->runningSport();
+    }
+
+    public function athlete(): Athlete
+    {
+        return GeneralContext::Athlete($this->translator);
+    }
+
+    public function useElevationCorrection(): bool
+    {
+        return Configuration::VO2max($this->translator)->useElevationCorrection();
+    }
+
+    public function vo2maxCorrectionFactor(): ?float
+    {
+        return null;
+    }
+
+    public function vo2maxIconCorrectionFactor(): float
+    {
+        return Configuration::Data($this->translator)->vo2maxCorrectionFactor();
+    }
+
+    public function currentVO2maxShape(): float
+    {
+        return Configuration::Data($this->translator)->vo2max();
+    }
+}

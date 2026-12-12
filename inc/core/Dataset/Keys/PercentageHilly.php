@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 class PercentageHilly extends AbstractKey
 {
@@ -35,7 +35,7 @@ class PercentageHilly extends AbstractKey
         );
     }
 
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if (! $context->activity()->isPublic() && $context->isShared() || $context->activity()->id() <= 0) {
             return $context->dataview()

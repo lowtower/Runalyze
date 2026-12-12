@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Activity;
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Model;
 use Runalyze\View;
 
@@ -63,11 +63,11 @@ class RaceResult extends AbstractKey
     /**
      * @return array array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
-    public function joinDefinition(): array
+    public function joinDefinition(?string $tablePrefix = null): array
     {
         return [
             'column' => 'raceresult_placements',
-            'join' => 'LEFT JOIN `' . PREFIX . 'raceresult` AS `rrd` ON `rrd`.`activity_id` = `t`.id',
+            'join' => 'LEFT JOIN `' . ($tablePrefix ?? PREFIX) . 'raceresult` AS `rrd` ON `rrd`.`activity_id` = `t`.id',
             'field' => '`rrd`.`name` as `race_name`, `rrd`.`official_time`, `rrd`.`official_distance`, `rrd`.`place_total`, `rrd`.`place_gender`, `rrd`.`place_ageclass`, `rrd`.`participants_total`, `rrd`.`participants_ageclass`, `rrd`.`participants_gender`',
         ];
     }
@@ -83,7 +83,7 @@ class RaceResult extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         switch ($context->activity()->id()) {
             case 0:

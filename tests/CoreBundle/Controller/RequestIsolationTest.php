@@ -17,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Controller\SharedController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
+use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Plugins\Panels\Prognose\Controller\PrognoseWindowController;
 use Runalyze\Plugins\Panels\Rechenspiele\Controller\RechenspieleWindowController;
@@ -81,6 +82,7 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
                 SharedController::class,
                 ActivityListener::class,
                 SportRepository::class,
+                DataBrowserFactory::class,
                 PrognoseWindowController::class,
                 RechenspieleWindowController::class,
             ] as $serviceClass) {

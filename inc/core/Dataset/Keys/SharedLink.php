@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\Dataset\Keys;
 
 use Icon;
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: SharedLink
@@ -66,14 +66,14 @@ class SharedLink extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         $url = $context->publicActivityUrl();
 
         return $url !== null ? '<a href="' . htmlspecialchars($url) . '" target="_blank">' . Icon::$ATTACH . '</a>' : '';
     }
 
-    public function stringForExample(Context $context): string
+    public function stringForExample(DatasetContext $context): string
     {
         return $context->activity()->isPublic() ? Icon::$ATTACH : '';
     }

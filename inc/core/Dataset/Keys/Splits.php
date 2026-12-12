@@ -8,7 +8,7 @@
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Activity;
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Model\Activity\Splits\Entity;
 use Runalyze\View\Icon;
 
@@ -59,7 +59,7 @@ class Splits extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if (! $context->activity()->splits()->isEmpty()) {
             if (

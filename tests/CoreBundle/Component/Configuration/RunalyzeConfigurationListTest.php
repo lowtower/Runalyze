@@ -43,6 +43,40 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void
+    {
+        $translator = new FakeTranslator();
+        $defaults = new RunalyzeConfigurationList($translator);
+        $account = new RunalyzeConfigurationList($translator, [
+            'data-browser.DB_DISPLAY_MODE' => 'month',
+            'data-browser.DB_SHOW_DATASET_LABELS' => 'false',
+            'data-browser.DB_SHOW_CREATELINK_FOR_DAYS' => 'true',
+            'data-browser.DB_SHOW_ACTIVE_DAYS_ONLY' => 'true',
+            'data-browser.DB_REVERSE_MODE' => 'true',
+            'general.WEEK_START' => '0',
+        ]);
+
+        $this->assertFalse($defaults->getDataBrowser()->showMonth());
+        $this->assertTrue($defaults->getDataBrowser()->showLabels());
+        $this->assertFalse($defaults->getDataBrowser()->showCreateLink());
+        $this->assertFalse($defaults->getDataBrowser()->showActiveDaysOnly());
+        $this->assertFalse($defaults->getDataBrowser()->reverseMode());
+        $this->assertTrue($defaults->getGeneral()->getWeekStart()->isMonday());
+
+        $this->assertTrue($account->getDataBrowser()->showMonth());
+        $this->assertFalse($account->getDataBrowser()->showLabels());
+        $this->assertTrue($account->getDataBrowser()->showCreateLink());
+        $this->assertTrue($account->getDataBrowser()->showActiveDaysOnly());
+        $this->assertTrue($account->getDataBrowser()->reverseMode());
+        $this->assertTrue($account->getGeneral()->getWeekStart()->isSunday());
+
+        $account->set('data-browser.DB_DISPLAY_MODE', 'unknown');
+        $account->set('general.WEEK_START', 'unknown');
+
+        $this->assertFalse($account->getDataBrowser()->showMonth());
+        $this->assertTrue($account->getGeneral()->getWeekStart()->isMonday());
+    }
+
     public function testThatAllCategoriesAreAccessible(): void
     {
         $config = new RunalyzeConfigurationList(new FakeTranslator());

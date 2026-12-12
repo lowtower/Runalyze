@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
+use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -9,7 +10,8 @@ final readonly class DataBrowserLinker
 {
     public function __construct(
         private TranslatorInterface $translator,
-        private ?string $athleteUrl = null
+        private ?string $athleteUrl = null,
+        private ?WeekStart $weekStart = null
     ) {}
 
     /**
@@ -56,7 +58,7 @@ final readonly class DataBrowserLinker
     {
         $localTime = $transformToLocalTime ? LocalTime::fromServerTime($time, $this->translator) : new LocalTime($time, $this->translator);
 
-        return $this->link($name, $localTime->weekstart(), $localTime->weekend(), '', 'week-link', $sportid);
+        return $this->link($name, $localTime->weekstart(weekStart: $this->weekStart), $localTime->weekend(weekStart: $this->weekStart), '', 'week-link', $sportid);
     }
 
     /**

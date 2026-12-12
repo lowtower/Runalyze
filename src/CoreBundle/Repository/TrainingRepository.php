@@ -1155,15 +1155,19 @@ class TrainingRepository extends ServiceEntityRepository
      * @throws NoResultException
      * @throws NonUniqueResultException
      */
-    public function getStartTime(Account $account): ?int
+    public function getStartTime(Account $account, bool $onlyPublic = false): ?int
     {
-        $result = $this->createQueryBuilder('t')
+        $query = $this->createQueryBuilder('t')
             ->select('MIN(t.time)')
             ->where('t.account = :account')
             ->andWhere('t.time != 0')
-            ->setParameter('account', $account->getId())
-            ->getQuery()
-            ->getSingleScalarResult();
+            ->setParameter('account', $account->getId());
+
+        if ($onlyPublic) {
+            $query->andWhere('t.isPublic = 1');
+        }
+
+        $result = $query->getQuery()->getSingleScalarResult();
 
         return $result === null ? null : (int) $result;
     }
