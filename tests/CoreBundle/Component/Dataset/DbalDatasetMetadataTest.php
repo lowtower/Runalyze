@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Dataset\Keys;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('requiresSqlite')]
 final class DbalDatasetMetadataTest extends TestCase
@@ -210,5 +211,35 @@ final class DbalDatasetMetadataTest extends TestCase
 
         $this->assertFalse($context->hasType());
         $this->assertSame('', Keys::get(Keys::TAGS, $translator)->stringFor($context));
+    }
+
+    public function testDatasetTablesKeepTheirOwnTranslator(): void
+    {
+        $firstTranslator = $this->createStub(TranslatorInterface::class);
+        $firstTranslator->method('trans')->willReturn('First distance');
+        $secondTranslator = $this->createStub(TranslatorInterface::class);
+        $secondTranslator->method('trans')->willReturn('Second distance');
+        $configuration = DatasetConfiguration::fromRows([
+            [
+                'keyid' => Keys::DISTANCE,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+        ], $firstTranslator);
+
+        Keys::keepInstances();
+
+        try {
+            $first = new DatasetTable($configuration, $firstTranslator);
+            $second = new DatasetTable($configuration, $secondTranslator);
+
+            $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
+            $this->assertSame('<td><span rel="tooltip" title="Second distance">Second distance</span></td>', $second->codeForColumnLabels());
+            $this->assertSame('Second distance', Keys::get(Keys::DISTANCE, $secondTranslator)->label());
+            $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
+        } finally {
+            Keys::keepInstances(false);
+        }
     }
 }

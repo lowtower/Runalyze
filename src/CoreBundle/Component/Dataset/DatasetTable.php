@@ -6,6 +6,7 @@ use HTML;
 use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Dataset\Keys;
+use Runalyze\Dataset\Keys\AbstractKey;
 use Runalyze\Model\Sport;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -31,13 +32,16 @@ class DatasetTable
      */
     protected float $LastDistance = 0.0;
 
+    /**
+     * @var array<int, AbstractKey>
+     */
+    private array $keys = [];
+
     public function __construct(
         protected DatasetConfiguration $Configuration,
         private readonly TranslatorInterface $translator
     ) {
         $this->ActiveKeys = $this->Configuration->activeKeys();
-
-        Keys::keepInstances();
     }
 
     /**
@@ -61,7 +65,7 @@ class DatasetTable
     {
         $Code = '';
         foreach ($this->ActiveKeys as $keyid) {
-            $Key = Keys::get($keyid, $this->translator);
+            $Key = $this->keys[$keyid] ??= Keys::get($keyid, $this->translator);
             $Header = $icon ?: $Key->shortLabel();
 
             $Header = TooltipRenderer::wrap($Header, $Key->label(), doubleEncode: false, renderEmpty: true);
@@ -89,7 +93,7 @@ class DatasetTable
             if (in_array($keyid, $hiddenKeys)) {
                 $Code .= '<td></td>';
             } else {
-                $Key = Keys::get($keyid, $this->translator);
+                $Key = $this->keys[$keyid] ??= Keys::get($keyid, $this->translator);
 
                 // css style via class
                 $class = ($Key->cssClass() != '') ? $Key->cssClass() : '';
