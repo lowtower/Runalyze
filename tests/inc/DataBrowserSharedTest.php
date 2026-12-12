@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Dataset\Context;
@@ -12,6 +13,7 @@ use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\DataBrowserMode;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 use Runalyze\View\Dataset\Table;
 use Symfony\Component\Routing\Generator\UrlGenerator;
@@ -288,6 +290,32 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         } finally {
             $options->setValues($previousValues);
         }
+    }
+
+    public function testExplicitBrowserPreferencesOverrideLegacyConfiguration(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'data-browser.DB_SHOW_DATASET_LABELS' => 'false',
+            'data-browser.DB_SHOW_ACTIVE_DAYS_ONLY' => 'true',
+            'data-browser.DB_REVERSE_MODE' => 'true',
+            'general.WEEK_START' => '0',
+        ]);
+
+        $query = [
+            'start' => LocalTime::fromString('2020-01-12 00:00:00')->getTimestamp(),
+            'end' => LocalTime::fromString('2020-01-18 23:59:59')->getTimestamp(),
+        ];
+
+        $browser = new DataBrowserShared(self::ACCOUNT_ID, $query, true, self::ATHLETE_URL, $translator, configuration: $configuration);
+        $data = $browser->templateData($this->sharedActivityUrls());
+
+        $this->assertFalse($data['show_labels']);
+        $this->assertTrue($data['show_active_days_only']);
+        $this->assertCount(2, $data['days']);
+        $this->assertStringStartsWith('16.01.', (string) $data['days'][0]['date_html']);
+        $this->assertStringStartsWith('15.01.', (string) $data['days'][1]['date_html']);
+        $this->assertStringContainsString('start=' . $query['start'] . '&amp;end=' . ($query['end'] - 9), (string) $data['title']);
     }
 
     public function testDatasetMetadataRemainsWithItsContextAcrossAccounts(): void

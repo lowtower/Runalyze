@@ -5,6 +5,7 @@
  * @package Runalyze\DataBrowser
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Translation\TranslatorRegistry;
@@ -40,10 +41,11 @@ class DataBrowserShared extends DataBrowser
         private readonly bool $showPrivateActivities,
         private readonly string $athleteUrl,
         ?TranslatorInterface $translator = null,
-        ?DatasetQuery $datasetQuery = null
+        ?DatasetQuery $datasetQuery = null,
+        ?RunalyzeConfigurationList $configuration = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($accountId, $query, $athleteUrl, $this->translator, $datasetQuery);
+        parent::__construct($accountId, $query, $athleteUrl, $this->translator, $datasetQuery, $configuration);
     }
 
     #[\Override]

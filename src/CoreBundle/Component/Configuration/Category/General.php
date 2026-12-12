@@ -8,6 +8,7 @@ use Runalyze\Configuration\Category\General as LegacyGeneral;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Parameter\Application\WeekStart;
 
 /**
  * @extends AbstractCategory<LegacyGeneral>
@@ -29,6 +30,14 @@ class General extends AbstractCategory
             'MAINSPORT' => '1',
             'RUNNINGSPORT' => '1',
         ];
+    }
+
+    public function getWeekStart(): WeekStart
+    {
+        $weekStart = new WeekStart(translator: $this->translator);
+        $weekStart->set($this->Variables['WEEK_START']);
+
+        return $weekStart;
     }
 
     public function getDistanceUnitSystem(): DistanceUnitSystem
