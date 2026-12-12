@@ -7,6 +7,7 @@
 
 namespace Runalyze\Dataset;
 
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Model;
 use Runalyze\Profile\Sport\SportProfile;
@@ -70,7 +71,8 @@ class Context
         private readonly ?Model\Sport\Entity $summarySport = null,
         private readonly ?SharedActivityUrlGenerator $sharedActivityUrls = null,
         private readonly bool $isShared = false,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private readonly ?DatasetMetadataProvider $metadata = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         if (is_array($dataOrObject)) {
@@ -87,8 +89,8 @@ class Context
         $this->Activity = $object;
         $this->Dataview = new Dataview($object, $this->translator);
         $this->Linker = new Linker($object, $this->translator);
-        $this->Sport = $this->summarySport ?? ($this->Activity->sportid() > 0 ? $this->factory()->sport($this->Activity->sportid()) : null);
-        $this->Type = $this->Activity->typeid() > 0 ? $this->factory()->type($this->Activity->typeid()) : null;
+        $this->Sport = $this->summarySport ?? ($this->Activity->sportid() > 0 ? $this->metadata()->sport($this->Activity->sportid()) : null);
+        $this->Type = $this->Activity->typeid() > 0 ? $this->metadata()->type($this->Activity->typeid()) : null;
         $this->ActivityData = $this->Activity->completeData();
         $this->IsRunning = $this->hasSport() && $this->Sport->getInternalProfileEnum() === SportProfile::RUNNING;
     }
@@ -109,6 +111,11 @@ class Context
     public function factory(): Model\Factory
     {
         return $this->Factory ??= new Model\Factory($this->accountID, $this->translator);
+    }
+
+    public function metadata(): DatasetMetadataProvider
+    {
+        return $this->metadata ?? $this->factory();
     }
 
     public function activity(): Model\Activity\Entity

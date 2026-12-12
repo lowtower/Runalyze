@@ -8,6 +8,7 @@ use DB;
 use InvalidArgumentException;
 use PDO;
 use PDOforRunalyze;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -18,7 +19,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * @author Hannes Christiansen
  * @package Runalyze\Model
  */
-class Factory
+class Factory implements DatasetMetadataProvider
 {
     protected PDOforRunalyze $DB;
 

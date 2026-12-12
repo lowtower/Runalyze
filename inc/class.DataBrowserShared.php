@@ -6,8 +6,11 @@
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+use Runalyze\Dataset\Context;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -42,10 +45,11 @@ class DataBrowserShared extends DataBrowser
         private readonly string $athleteUrl,
         ?TranslatorInterface $translator = null,
         ?DatasetQuery $datasetQuery = null,
-        ?RunalyzeConfigurationList $configuration = null
+        ?RunalyzeConfigurationList $configuration = null,
+        ?DatasetMetadataProvider $metadata = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($accountId, $query, $athleteUrl, $this->translator, $datasetQuery, $configuration);
+        parent::__construct($accountId, $query, $athleteUrl, $this->translator, $datasetQuery, $configuration, $metadata);
     }
 
     #[\Override]
@@ -118,7 +122,7 @@ class DataBrowserShared extends DataBrowser
     #[\Override]
     public function codeForAdditionalColumnsForActivity(): string
     {
-        if (! $this->Table instanceof \Runalyze\View\Dataset\Table || ! $this->Context instanceof \Runalyze\Dataset\Context) {
+        if (! $this->Table instanceof DatasetTable || ! $this->Context instanceof Context) {
             return '';
         }
 
