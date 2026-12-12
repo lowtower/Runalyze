@@ -11,11 +11,11 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Dataset\Context;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity\Entity;
 use Runalyze\Util\LocalTime;
@@ -686,7 +686,7 @@ class SearchResults
     {
         $rows = [];
         $metadata = new DbalDatasetMetadata($this->db, $this->accountId, PREFIX);
-        $context = new Context(new Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, translator: $this->translator, metadata: $metadata, configuration: $this->configuration);
+        $context = new DatasetContext(new Entity(translator: $this->translator), $this->translator, $metadata, sharedActivityUrls: $sharedActivityUrls, configuration: $this->configuration);
 
         foreach ($this->trainings as $training) {
             $context->setActivityData($training);

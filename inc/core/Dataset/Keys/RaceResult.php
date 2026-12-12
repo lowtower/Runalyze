@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Activity;
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Model;
 use Runalyze\View;
 
@@ -83,7 +83,7 @@ class RaceResult extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         switch ($context->activity()->id()) {
             case 0:

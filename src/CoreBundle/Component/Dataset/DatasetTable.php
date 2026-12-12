@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 use HTML;
 use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -76,7 +75,7 @@ class DatasetTable
     /**
      * @param int[] $hiddenKeys
      */
-    public function codeForColumns(Context $context, array $hiddenKeys = []): string
+    public function codeForColumns(DatasetContext $context, array $hiddenKeys = []): string
     {
         $Code = '';
 
@@ -113,7 +112,7 @@ class DatasetTable
         return $Code;
     }
 
-    public function codeForPublicIcon(Context $context): string
+    public function codeForPublicIcon(DatasetContext $context): string
     {
         if ($context->activity()->isPublic()) {
             return HTML::td(Icon::$ADD_SMALL_GREEN, 'link');
@@ -122,7 +121,7 @@ class DatasetTable
         return '<td></td>';
     }
 
-    public function codeForShortLink(Context $context): string
+    public function codeForShortLink(DatasetContext $context): string
     {
         $sport = $context->hasSport() ? $context->sport() : new Sport\Entity([]);
 

@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: Setting
@@ -73,7 +73,7 @@ class Setting extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if (! $context->isShared() && $context->activity()->id() > 0) {
             return $this->getCodeForDropdown($this->inlineDropdownWithRealLinks($context));
@@ -82,7 +82,7 @@ class Setting extends AbstractKey
         return '';
     }
 
-    public function stringForExample(Context $context): string
+    public function stringForExample(DatasetContext $context): string
     {
         return $this->getCodeForDropdown($this->inlineDropdownWithFakeLinks($context));
     }
@@ -101,7 +101,7 @@ class Setting extends AbstractKey
     /**
      * @codeCoverageIgnore
      */
-    protected function inlineDropdownWithRealLinks(Context $context): string
+    protected function inlineDropdownWithRealLinks(DatasetContext $context): string
     {
         $id = $context->activity()
             ->id();
@@ -123,7 +123,7 @@ class Setting extends AbstractKey
     /**
      * @codeCoverageIgnore
      */
-    protected function inlineDropdownWithFakeLinks(Context $context): string
+    protected function inlineDropdownWithFakeLinks(DatasetContext $context): string
     {
         $html = '<li><span class="link">' . \Icon::$EDIT . ' ' . $this->translator->trans('Edit') . '</span></li>';
         $html .= '<li><span class="link">' . $this->privacyIconAndLabel($context) . '</span></li>';
@@ -138,7 +138,7 @@ class Setting extends AbstractKey
         return $html;
     }
 
-    protected function privacyIconAndLabel(Context $context): string
+    protected function privacyIconAndLabel(DatasetContext $context): string
     {
         if ($context->activity()->isPublic()) {
             $privacyLabel = $this->translator->trans('Make private');

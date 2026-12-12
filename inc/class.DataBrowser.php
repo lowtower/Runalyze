@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
@@ -17,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Configuration;
 use Runalyze\Dataset;
+use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Translation\TranslatorRegistry;
@@ -109,7 +111,7 @@ class DataBrowser
      */
     protected ?DatasetTable $Table = null;
 
-    protected ?Dataset\Context $Context = null;
+    protected ?DatasetContext $Context = null;
 
     /**
      * Number of additional columns
@@ -276,7 +278,10 @@ class DataBrowser
         $showActiveDaysOnly = $this->configuration?->getDataBrowser()->showActiveDaysOnly() ?? Configuration::DataBrowser($this->translator)->showActiveDaysOnly();
 
         $Table = new DatasetTable($this->DatasetConfig, $this->translator);
-        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator, metadata: $this->metadata, configuration: $this->configuration);
+        $activity = new ActivityEntity(translator: $this->translator);
+        $Context = $this->metadata instanceof DatasetMetadataProvider
+            ? new DatasetContext($activity, $this->translator, $this->metadata, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, configuration: $this->configuration)
+            : new Dataset\Context($activity, $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator, configuration: $this->configuration);
 
         $this->Table = $Table;
         $this->Context = $Context;
@@ -396,7 +401,7 @@ class DataBrowser
     /**
      * @param list<array<string, mixed>> $shorts
      */
-    private function shortLinksHtml(array $shorts, DatasetTable $table, Dataset\Context $context): string
+    private function shortLinksHtml(array $shorts, DatasetTable $table, DatasetContext $context): string
     {
         $html = '';
 
@@ -410,7 +415,7 @@ class DataBrowser
         return $html;
     }
 
-    private function activityOnclick(Dataset\Context $context): string
+    private function activityOnclick(DatasetContext $context): string
     {
         $id = $context->activity()->id();
         if ($id === null || $id <= 0) {
