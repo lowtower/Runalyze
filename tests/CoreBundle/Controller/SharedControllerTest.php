@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Cache;
 use DB;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -485,16 +486,24 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         }
         $em->flush();
 
-        $db = DB::getInstance();
-        $db->beginTransaction();
-        try {
-            $sportId = $publicActivity->getSport()->getId();
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $this->Account->getId(), 'Running']);
-            $insert = $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)');
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $db);
+        $accountId = $this->Account->getId();
+        $sportId = $publicActivity->getSport()->getId();
+        $publicId = $publicActivity->getId();
+        $privateId = $privateActivity->getId();
+
+        // Both the DBAL browser and the legacy row renderer must see these fixtures.
+        $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicActivity, $privateActivity): void {
+            $db->executeStatement('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
+
+            $insert = 'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)';
             foreach ([$publicActivity, $privateActivity] as $activity) {
-                $insert->execute([$activity->getId(), $this->Account->getId(), $sportId, $activity->getTime(), (int) $activity->isPublic()]);
+                $db->executeStatement($insert, [$activity->getId(), $accountId, $sportId, $activity->getTime(), (int) $activity->isPublic()]);
             }
+        });
+
+        try {
             unset(Factory::$StaticCache['sport']);
 
             $base = 'https://example.test/runalyze';
@@ -520,8 +529,14 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-id]'));
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-url]'));
         } finally {
-            $db->rollBack();
-            unset(Factory::$StaticCache['sport']);
+            try {
+                $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
+                    $db->executeStatement('DELETE FROM ' . PREFIX . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                    $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
+                });
+            } finally {
+                unset(Factory::$StaticCache['sport']);
+            }
         }
     }
 }

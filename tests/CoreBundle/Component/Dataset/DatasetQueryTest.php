@@ -100,6 +100,18 @@ final class DatasetQueryTest extends KernelTestCase
         $this->assertContains(self::SPORT_ID, $shortIds);
         $this->assertNotContains(self::FOREIGN_SPORT_ID, $shortIds);
         $this->assertNotContains(self::EMPTY_SPORT_ID, $shortIds);
+
+        foreach ([
+            [650011, self::ACCOUNT_ID, self::SPORT_ID, 'Short', 1],
+            [650012, self::ACCOUNT_ID, self::SPORT_ID, 'Full', 0],
+            [650013, 0, self::FOREIGN_SPORT_ID, 'Foreign', 1],
+        ] as $row) {
+            $this->connection->executeStatement('INSERT INTO ' . PREFIX . 'type (id, accountid, sportid, name, short) VALUES (?, ?, ?, ?, ?)', $row);
+        }
+
+        $this->assertContains(650011, $query->fetchShortTypeIds(true));
+        $this->assertNotContains(650013, $query->fetchShortTypeIds(true));
+        $this->assertContains(650012, $query->fetchShortTypeIds(false));
     }
 
     public function testVO2maxSummaryUsesExplicitElevationCorrection(): void
