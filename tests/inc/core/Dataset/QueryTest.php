@@ -28,7 +28,6 @@ final class QueryTest extends TestCase
 
     protected function tearDown(): void
     {
-        # $this->PDO->exec('DELETE FROM `runalyze_training`');
         $this->PDO->rollBack();
     }
 
@@ -54,6 +53,7 @@ final class QueryTest extends TestCase
         ]);
 
         $this->assertIsArray($this->Query->statementToFetchActivities(0, time())->fetchAll());
+        $this->assertIsArray($this->Query->statementToFetchActivitySports(0, time(), $this->Running)->fetchAll());
         $this->assertIsArray($this->Query->fetchSummaryForSport($this->Running));
         $this->assertIsArray($this->Query->fetchSummaryForTimerange($this->Running));
 
@@ -141,6 +141,10 @@ final class QueryTest extends TestCase
             $this->Query->fetchSummaryForSport(2),
             $this->Query->fetchSummaryForSport(3),
         ];
+
+        foreach ($summary as $row) {
+            $this->assertIsArray($row);
+        }
 
         $this->assertSame(['1', '2', '1'], array_map(fn (array $data) => $data['num'], $summary));
         $this->assertSame(['100.00', '323.00', '500.00'], array_map(fn (array $data) => $data['s'], $summary));
