@@ -99,8 +99,6 @@ class DataBrowserView
 
     protected DatasetConfiguration $DatasetConfig;
 
-    protected AbstractDatasetQuery $DatasetQuery;
-
     /**
      * Dataset table used to render the additional columns, set by templateData()
      */
@@ -111,9 +109,7 @@ class DataBrowserView
     /**
      * Number of additional columns
      */
-    protected int $AdditionalColumns = 2;
-
-    protected bool $isShared = false;
+    protected int $AdditionalColumns;
 
     /**
      * Boolean flag: has current view no activities
@@ -129,18 +125,16 @@ class DataBrowserView
         protected readonly int $accountId,
         protected readonly array $query,
         private readonly TranslatorInterface $translator,
-        AbstractDatasetQuery $datasetQuery,
+        protected AbstractDatasetQuery $DatasetQuery,
         private readonly DatasetMetadataProvider $metadata,
         private readonly BrowserConfiguration $browserConfiguration,
         private readonly WeekStart $weekStart,
         private readonly ?RunalyzeConfigurationList $configuration = null,
         private readonly ?string $athleteUrl = null,
-        bool $isShared = false,
+        protected bool $isShared = false,
         private readonly bool $showPrivateActivities = false
     ) {
-        $this->isShared = $isShared;
-        $this->AdditionalColumns = $isShared ? 3 : 2;
-        $this->DatasetQuery = $datasetQuery;
+        $this->AdditionalColumns = $this->isShared ? 3 : 2;
         $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl, $this->weekStart);
         $this->initInternalObjects();
         $this->initTimestamps();
@@ -728,7 +722,6 @@ class DataBrowserView
 
     /**
      * Get date string for given timestamp
-     * @param int $timestampInNoTimezone
      */
     public function dateString(int $timestampInNoTimezone): string
     {

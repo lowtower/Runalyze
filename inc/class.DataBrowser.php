@@ -20,6 +20,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class DataBrowser extends DataBrowserView
 {
+    #[\Override]
+    protected bool $isShared = false;
+
     protected ?Factory $Factory = null;
 
     private readonly TranslatorInterface $legacyTranslator;
@@ -40,7 +43,7 @@ class DataBrowser extends DataBrowserView
         $this->legacyTranslator = $translator ?? TranslatorRegistry::translator();
         $queryData = $datasetQuery;
 
-        if ($queryData === null) {
+        if (! $queryData instanceof DatasetQuery) {
             $db = DB::getInstance();
             $datasetConfiguration = new LegacyDatasetConfiguration($db, $accountId, isShared: $this->isShared, translator: $this->legacyTranslator);
             $queryData = new LegacyDatasetQuery($datasetConfiguration, $db, $accountId, $this->legacyTranslator);

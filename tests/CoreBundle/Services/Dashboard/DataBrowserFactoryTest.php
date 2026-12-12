@@ -147,6 +147,7 @@ final class DataBrowserFactoryTest extends TestCase
         $athleteUrl = '/runalyze/athlete/owner';
         $routes = new RouteCollection();
         $routes->add('shared-activity', new Route('/shared/{activityHash}'));
+
         $urls = new SharedActivityUrlGenerator(new UrlGenerator($routes, new RequestContext('/runalyze', 'GET', 'example.test', 'https')));
 
         $data = $factory->create($account, $query, $athleteUrl)->templateData($urls);
@@ -162,7 +163,7 @@ final class DataBrowserFactoryTest extends TestCase
         $this->assertStringNotContainsString('Title', (string) $data['column_labels_html']);
         $this->assertStringNotContainsString('id="calendar-link"', (string) $data['navigation_links']);
         $this->assertCount(2, $data['icon_links']);
-        $this->assertStringContainsString($athleteUrl . '?type=week', $data['icon_links'][1]);
+        $this->assertStringContainsString($athleteUrl . '?type=week', (string) $data['icon_links'][1]);
 
         $all = $factory->create($account, $query, $athleteUrl, true)->templateData($urls);
 
