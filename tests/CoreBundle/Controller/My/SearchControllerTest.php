@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My;
 
-use DB;
+use Doctrine\DBAL\Connection;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -112,7 +112,8 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testLegacySearchLinkPrefillsTheFormAndKeepsQueryPagination(): void
     {
-        $db = DB::getInstance();
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $db);
         $accountId = $this->Account->getId();
         $otherAccount = $this->registerUniqueAccount();
         $entityManager = $this->getEntityManager();
@@ -137,13 +138,13 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
         $db->beginTransaction();
         try {
-            $training = $db->prepare('INSERT INTO `' . PREFIX . 'training`
-                (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, 5)');
+            $training = 'INSERT INTO `' . PREFIX . 'training`
+                (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, 5)';
             foreach ([1500, 1500, 1800] as $i => $seconds) {
-                $training->execute([$accountId, $sportId, gmmktime(12, 0, $i, 6, 1, 2025), $seconds]);
+                $db->executeStatement($training, [$accountId, $sportId, gmmktime(12, 0, $i, 6, 1, 2025), $seconds]);
             }
 
-            $training->execute([$otherAccount->getId(), $otherSportId, gmmktime(12, 0, 3, 6, 1, 2025), 1500]);
+            $db->executeStatement($training, [$otherAccount->getId(), $otherSportId, gmmktime(12, 0, 3, 6, 1, 2025), 1500]);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $crawler = $this->Client->request(

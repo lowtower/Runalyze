@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
-use DB;
+use Doctrine\DBAL\Connection;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormFields;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
@@ -26,6 +26,7 @@ class SearchController extends AbstractController
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
         private readonly ConfigurationManager $configurationManager,
+        private readonly Connection $searchConnection,
         private readonly TranslatorInterface $translator
     ) {}
 
@@ -57,7 +58,7 @@ class SearchController extends AbstractController
 
         $showResults = $filters !== [];
         $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
-        $searchResults = new SearchResults(DB::getInstance(), $configuration, $accountId, $filters, $this->translator, $page, $showResults);
+        $searchResults = new SearchResults($this->searchConnection, $configuration, $accountId, $filters, $this->translator, $page, $showResults);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [
