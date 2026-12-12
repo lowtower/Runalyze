@@ -9,10 +9,12 @@ use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Service\WeatherForecast\DatabaseCacheInterface;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
  * @extends ServiceEntityRepository<WeatherCache>
  */
+#[AsAlias(id: DatabaseCacheInterface::class)]
 class WeathercacheRepository extends ServiceEntityRepository implements DatabaseCacheInterface
 {
     public function __construct(ManagerRegistry $registry)

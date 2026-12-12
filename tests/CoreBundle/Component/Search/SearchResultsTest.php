@@ -4,20 +4,45 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Search;
 
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
-use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-#[Group('dependsOn')]
+#[Group('requiresKernel')]
+#[Group('requiresDoctrine')]
 #[Group('dependsOnOldDatabase')]
-final class SearchResultsTest extends DatabaseTestCase
+final class SearchResultsTest extends KernelTestCase
 {
     private const int ACCOUNT_ID = 1;
+
+    private Connection $DB;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+        $this->DB = $connection;
+        $this->DB->beginTransaction();
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            if (isset($this->DB) && $this->DB->isTransactionActive()) {
+                $this->DB->rollBack();
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
 
     /**
      * @param string|list<string> $from
@@ -31,11 +56,11 @@ final class SearchResultsTest extends DatabaseTestCase
         bool $valid
     ): void {
         $sportId = 765432;
-        $statement = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
-            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)');
+        $statement = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)';
         $ids = [];
         foreach ([$midnight - 1, $midnight, $midnight + 86399, $midnight + 86401] as $time) {
-            $statement->execute([self::ACCOUNT_ID, $sportId, $time]);
+            $this->DB->executeStatement($statement, [self::ACCOUNT_ID, $sportId, $time]);
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
@@ -77,11 +102,11 @@ final class SearchResultsTest extends DatabaseTestCase
     #[DataProvider('sportFilters')]
     public function testSportFilterAcceptsSingleAndMultipleIds(string|array $sportFilter, array $expected): void
     {
-        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
-            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)');
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)';
         $ids = [];
         foreach ([765432, 765433, 765434] as $index => $sportId) {
-            $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000 + $index]);
+            $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, 1700000000 + $index]);
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
@@ -120,14 +145,14 @@ final class SearchResultsTest extends DatabaseTestCase
     public function testPaceFilterRoundsEqualityAndUsesRawPaceForComparisons(): void
     {
         $sportId = 765432;
-        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
-            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, ?)');
-        $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000, 1504, 5]);
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, ?)';
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, 1700000000, 1504, 5]);
 
         $faster = (int) $this->DB->lastInsertId();
-        $insert->execute([self::ACCOUNT_ID, $sportId, 1700000001, 1506, 5]);
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, 1700000001, 1506, 5]);
         $slower = (int) $this->DB->lastInsertId();
-        $insert->execute([self::ACCOUNT_ID, $sportId, 1700000002, 1506, 0]);
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, 1700000002, 1506, 0]);
 
         $configuration = new RunalyzeConfigurationList(new FakeTranslator());
         $filters = [
@@ -148,11 +173,11 @@ final class SearchResultsTest extends DatabaseTestCase
     public function testGradientFilterAcceptsDecimalCommaAndRequiresDistanceAndElevation(): void
     {
         $sportId = 765432;
-        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
-            (`accountid`, `sportid`, `time`, `s`, `distance`, `elevation`) VALUES (?, ?, ?, 1500, ?, ?)');
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`, `elevation`) VALUES (?, ?, ?, 1500, ?, ?)';
         $ids = [];
         foreach ([[5, 280], [5, 270], [0, 280], [5, 0]] as $i => [$distance, $elevation]) {
-            $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000 + $i, $distance, $elevation]);
+            $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, 1700000000 + $i, $distance, $elevation]);
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
@@ -181,11 +206,11 @@ final class SearchResultsTest extends DatabaseTestCase
     public function testSortDirectionUsesSupportedValues(string|array|null $order, bool $ascending): void
     {
         $sportId = 765432;
-        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
-            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)');
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)';
         $ids = [];
         foreach ([1700000000, 1700000001] as $timestamp) {
-            $insert->execute([self::ACCOUNT_ID, $sportId, $timestamp]);
+            $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, $timestamp]);
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
@@ -219,11 +244,11 @@ final class SearchResultsTest extends DatabaseTestCase
     public function testSortFieldControlsOrderAndExcludedValues(string|array|null $sortBy, array $expected): void
     {
         $sportId = 765432;
-        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
-            (`accountid`, `sportid`, `time`, `s`, `distance`, `temperature`) VALUES (?, ?, ?, ?, ?, ?)');
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`, `temperature`) VALUES (?, ?, ?, ?, ?, ?)';
         $ids = [];
         foreach ([[1400, 5, null], [900, 3, 11], [600, 0, 20]] as $i => [$duration, $distance, $temperature]) {
-            $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000 + $i, $duration, $distance, $temperature]);
+            $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, 1700000000 + $i, $duration, $distance, $temperature]);
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
@@ -252,11 +277,11 @@ final class SearchResultsTest extends DatabaseTestCase
     public function testVo2maxFilterAndSortUseTheAccountConfiguration(): void
     {
         $sportId = 765432;
-        $insert = $this->DB->prepare('INSERT INTO `' . PREFIX . 'training`
-            (`accountid`, `sportid`, `time`, `s`, `distance`, `vo2max`, `vo2max_with_elevation`) VALUES (?, ?, ?, 1500, 5, ?, ?)');
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`, `vo2max`, `vo2max_with_elevation`) VALUES (?, ?, ?, 1500, 5, ?, ?)';
         $ids = [];
         foreach ([[45, 55], [52, 0], [39, 60]] as $i => [$vo2max, $withElevation]) {
-            $insert->execute([self::ACCOUNT_ID, $sportId, 1700000000 + $i, $vo2max, $withElevation]);
+            $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, 1700000000 + $i, $vo2max, $withElevation]);
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
@@ -277,5 +302,189 @@ final class SearchResultsTest extends DatabaseTestCase
         ], new FakeTranslator());
 
         $this->assertSame([$ids[0], $ids[1]], $results->getIdsForMultiEditor());
+    }
+
+    public function testTextFiltersPreserveQuotesAndWildcardsWithoutMatchingOtherAccounts(): void
+    {
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`, `title`) VALUES (?, 765432, ?, 1500, 5, ?)';
+        $title = 'Runner\'s "tempo" session';
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000000, $title]);
+        $id = (int) $this->DB->lastInsertId();
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000001, 'Easy run']);
+        $this->DB->executeStatement($insert, [0, 1700000002, $title]);
+
+        $this->assertSame([$id], $this->searchIds([
+            'title' => $title,
+            'opt' => [
+                'title' => 'eq',
+            ],
+        ]));
+        $this->assertSame([$id], $this->searchIds([
+            'title' => "Runner's%tempo",
+            'opt' => [
+                'title' => 'like',
+            ],
+        ]));
+        $this->assertSame([], $this->searchIds([
+            'title' => '" OR 1=1 -- ',
+            'opt' => [
+                'title' => 'like',
+            ],
+        ]));
+    }
+
+    public function testDecimalAndListFiltersCanBeCombined(): void
+    {
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `typeid`, `time`, `s`, `distance`) VALUES (?, 765432, ?, ?, 1500, ?)';
+        $ids = [];
+        foreach ([[11, 1.25], [12, 1.75], [13, 2.10]] as $i => [$typeId, $distance]) {
+            $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $typeId, 1700000000 + $i, $distance]);
+            $ids[] = (int) $this->DB->lastInsertId();
+        }
+        $this->DB->executeStatement($insert, [0, 12, 1700000003, 1.75]);
+
+        $this->assertSame([$ids[2], $ids[1]], $this->searchIds([
+            'distance' => '1,5',
+            'typeid' => [12, 13],
+            'opt' => [
+                'distance' => 'ge',
+            ],
+        ]));
+        $this->assertSame([$ids[1]], $this->searchIds([
+            'distance' => '1,75',
+            'opt' => [
+                'distance' => 'eq',
+            ],
+        ]));
+        $this->assertSame([], $this->searchIds([
+            'typeid' => [],
+        ]));
+    }
+
+    public function testNumericThresholdsUseAccountUnits(): void
+    {
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`, `elevation`, `stride_length`, `temperature`, `wind_speed`, `kcal`) VALUES (?, 765432, ?, 1500, ?, ?, ?, ?, ?, ?)';
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000000, 1.61, 100, 100, 20, 16, 100]);
+        $matchingId = (int) $this->DB->lastInsertId();
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000001, 1.59, 99, 99, 19, 15, 99]);
+        $this->DB->executeStatement($insert, [0, 1700000002, 1.61, 100, 100, 20, 16, 100]);
+
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'general.TEMPERATURE_UNIT' => '°F',
+            'general.ENERGY_UNIT' => 'kJ',
+        ]);
+
+        foreach ([
+            'distance' => '1',
+            'elevation' => '328,08',
+            'stride_length' => '3,28',
+            'temperature' => '68',
+            'wind_speed' => '9,9',
+            'kcal' => '418,68',
+        ] as $key => $value) {
+            $this->assertSame([$matchingId], $this->searchIds([
+                $key => $value,
+                'opt' => [
+                    $key => 'ge',
+                ],
+            ], $configuration), $key);
+        }
+    }
+
+    public function testAssociationFiltersDoNotDuplicateActivitiesOrCountOtherAccounts(): void
+    {
+        $insert = 'INSERT INTO `' . PREFIX . 'training`
+            (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, 765432, ?, 1500, 5)';
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000000]);
+        $matchingId = (int) $this->DB->lastInsertId();
+        $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000001]);
+        $equipmentOnlyId = (int) $this->DB->lastInsertId();
+        $this->DB->executeStatement($insert, [0, 1700000002]);
+        $otherAccountId = (int) $this->DB->lastInsertId();
+
+        $this->DB->insert(PREFIX . 'equipment_type', [
+            'accountid' => self::ACCOUNT_ID,
+            'name' => 'Search regression equipment type',
+        ]);
+        $equipmentType = (int) $this->DB->lastInsertId();
+        $equipmentIds = [];
+        $tagIds = [];
+        foreach (['First', 'Second'] as $name) {
+            $this->DB->insert(PREFIX . 'equipment', [
+                'accountid' => self::ACCOUNT_ID,
+                'typeid' => $equipmentType,
+                'name' => $name . ' search equipment',
+                'notes' => '',
+            ]);
+            $equipmentId = (int) $this->DB->lastInsertId();
+            $equipmentIds[] = $equipmentId;
+            foreach ([$matchingId, $equipmentOnlyId, $otherAccountId] as $activityId) {
+                $this->DB->insert(PREFIX . 'activity_equipment', [
+                    'activityid' => $activityId,
+                    'equipmentid' => $equipmentId,
+                ]);
+            }
+
+            $this->DB->insert(PREFIX . 'tag', [
+                'accountid' => self::ACCOUNT_ID,
+                'tag' => $name . ' search tag',
+            ]);
+            $tagId = (int) $this->DB->lastInsertId();
+            $tagIds[] = $tagId;
+            foreach ([$matchingId, $otherAccountId] as $activityId) {
+                $this->DB->insert(PREFIX . 'activity_tag', [
+                    'activityid' => $activityId,
+                    'tagid' => $tagId,
+                ]);
+            }
+        }
+
+        $filters = [
+            'send-to-multi-editor' => '1',
+            'sportid' => 765432,
+            'equipmentid' => $equipmentIds,
+            'tagid' => $tagIds,
+        ];
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $filters, new FakeTranslator());
+
+        $this->assertSame([$matchingId], $results->getIdsForMultiEditor());
+        $this->assertSame(1, new ReflectionProperty(SearchResults::class, 'totalNumberOfTrainings')->getValue($results));
+        $this->assertSame([$matchingId], $this->searchIds([
+            'equipmentid' => $equipmentIds[0],
+            'tagid' => $tagIds[0],
+        ]));
+        $this->assertSame([$equipmentOnlyId, $matchingId], $this->searchIds([
+            'equipmentid' => $equipmentIds,
+        ]));
+        $this->assertSame([], $this->searchIds([
+            'equipmentid' => [],
+        ]));
+        $this->assertSame([], $this->searchIds([
+            'tagid' => [],
+        ]));
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     * @return list<int>
+     */
+    private function searchIds(array $filters, ?RunalyzeConfigurationList $configuration = null): array
+    {
+        $translator = new FakeTranslator();
+
+        return new SearchResults(
+            $this->DB,
+            $configuration ?? new RunalyzeConfigurationList($translator),
+            self::ACCOUNT_ID,
+            $filters + [
+                'send-to-multi-editor' => '1',
+                'sportid' => 765432,
+            ],
+            $translator
+        )->getIdsForMultiEditor();
     }
 }
