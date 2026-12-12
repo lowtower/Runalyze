@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Tests\Config;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
+use Runalyze\Bundle\CoreBundle\EntityListener\EquipmentUpdateSubscriber;
+use Runalyze\Bundle\CoreBundle\EntityListener\RaceResultListener;
+use Runalyze\Bundle\CoreBundle\EntityListener\RouteListener;
+use Runalyze\Bundle\CoreBundle\EntityListener\UserListener;
+use Runalyze\Bundle\CoreBundle\EventListener\AccountLastActionListener;
+use Runalyze\Bundle\CoreBundle\EventListener\ConsoleExceptionListener;
+use Runalyze\Bundle\CoreBundle\EventListener\LocaleListener;
+use Runalyze\Bundle\CoreBundle\EventListener\MaintenanceListener;
+use Runalyze\Bundle\CoreBundle\EventListener\RecalculationTasksPerformerListener;
+use Runalyze\Bundle\CoreBundle\EventListener\TablePrefixSubscriber;
+use Runalyze\Bundle\CoreBundle\EventListener\UserLocaleListener;
+use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
+use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
+use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
+use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
+use Runalyze\Bundle\CoreBundle\Services\Import\ElevationCorrection;
+use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
+use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
+use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
+use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
+use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\ORM\LoadAccountData;
+use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
+use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
+
+#[Group('default')]
+final class ServiceDiscoveryTest extends TestCase
+{
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function environments(): iterable
+    {
+        foreach (['prod', 'dev', 'test', 'test_empty'] as $environment) {
+            yield $environment => [$environment];
+        }
+    }
+
+    #[DataProvider('environments')]
+    public function testResourceImportsPreserveTheServiceSet(string $environment): void
+    {
+        $container = new ContainerBuilder();
+        $projectDir = dirname(__DIR__, 3);
+        $container->setParameter('kernel.project_dir', $projectDir);
+        $container->setParameter('kernel.environment', $environment);
+
+        new PhpFileLoader($container, new FileLocator($projectDir . '/config'), $environment)->load('services.php');
+
+        $expected = [
+            ActivityListener::class,
+            EquipmentUpdateSubscriber::class,
+            RaceResultListener::class,
+            RouteListener::class,
+            UserListener::class,
+            AccountLastActionListener::class,
+            ConsoleExceptionListener::class,
+            LocaleListener::class,
+            MaintenanceListener::class,
+            RecalculationTasksPerformerListener::class,
+            TablePrefixSubscriber::class,
+            UserLocaleListener::class,
+            UserTimezoneListener::class,
+            BackupGenerationMessageHandler::class,
+            PosterGenerationMessageHandler::class,
+            ConfigurationManager::class,
+            ConfigurationUpdater::class,
+            ActivityCache::class,
+            ActivityContextAdapterFactory::class,
+            ActivityDataContainerFilter::class,
+            ActivityDataContainerToActivityContextConverter::class,
+            ElevationCorrection::class,
+            FileImporter::class,
+            GeoTiffReader::class,
+            TimezoneLookup::class,
+            WeatherForecast::class,
+            RecalculationManager::class,
+        ];
+
+        if ($environment === 'prod') {
+            $expected[] = WorkerReadinessListener::class;
+        }
+
+        $prefixes = [
+            'Runalyze\\Bundle\\CoreBundle\\EventListener\\',
+            'Runalyze\\Bundle\\CoreBundle\\EntityListener\\',
+            'Runalyze\\Bundle\\CoreBundle\\MessageHandler\\',
+            'Runalyze\\Bundle\\CoreBundle\\Services\\Configuration\\',
+            'Runalyze\\Bundle\\CoreBundle\\Services\\Import\\',
+            'Runalyze\\Bundle\\CoreBundle\\Services\\Recalculation\\',
+        ];
+        $actual = [];
+
+        foreach ($container->getDefinitions() as $id => $definition) {
+            if ($definition->isAbstract() || ! array_any($prefixes, static fn (string $prefix): bool => str_starts_with($id, $prefix))) {
+                continue;
+            }
+
+            $actual[] = $id;
+            $this->assertTrue($definition->isAutowired(), $id);
+            $this->assertTrue($definition->isAutoconfigured(), $id);
+            $this->assertFalse($definition->isPublic(), $id);
+            $this->assertTrue($definition->isShared(), $id);
+        }
+
+        $this->assertEqualsCanonicalizing($expected, $actual);
+        $this->assertSame($environment !== 'prod', $container->hasDefinition(LoadAccountData::class));
+        $this->assertTrue($container->getDefinition(TimezoneLookup::class)->getArgument('$SilentExceptions'));
+
+        $reader = $container->getDefinition(GeoTiff::class)->getArgument('$Reader');
+        $this->assertInstanceOf(Reference::class, $reader);
+        $this->assertSame(GeoTiffReader::class, (string) $reader);
+    }
+}
