@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: FitAnaerobicTrainingEffect
@@ -69,7 +69,7 @@ class FitAnaerobicTrainingEffect extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         return $context->dataview()
             ->fitAnaerobicTrainingEffect();

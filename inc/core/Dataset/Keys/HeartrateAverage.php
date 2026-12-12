@@ -8,7 +8,7 @@
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Activity\HeartRate;
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
 
 /**
@@ -59,7 +59,7 @@ class HeartrateAverage extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if ($context->activity()->hrAvg() > 0) {
             return $context->dataview()
@@ -99,7 +99,7 @@ class HeartrateAverage extends AbstractKey
      * #TSC
      * @return array with key "class" and "style"
      */
-    public function valueDependendCssStyle(Context $context): ?array
+    public function valueDependendCssStyle(DatasetContext $context): ?array
     {
         return self::hrBarCssStyle($context->dataview()->hrAvg());
     }

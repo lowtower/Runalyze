@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: Weather
@@ -52,15 +52,12 @@ class Weather extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
-        if (! $context->activity()->weather()->condition()->isUnknown() && ($context->hasSport() && $context->sport()->isOutside())) {
-            $icon = $context->activity()
-                ->weather()
-                ->condition()
-                ->icon();
-            $weather = $context->activity()
-                ->weather();
+        $weather = $context->weather();
+
+        if (! $weather->condition()->isUnknown() && ($context->hasSport() && $context->sport()->isOutside())) {
+            $icon = $weather->condition()->icon();
 
             if ($context->activity()->isNight()) {
                 $icon->setAsNight();

@@ -1,0 +1,268 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
+
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Data\Weather;
+use Runalyze\Data\Weather\Sources;
+use Runalyze\Dataset\Keys\Temperature as TemperatureKey;
+use Runalyze\Dataset\Keys\Weather as WeatherKey;
+use Runalyze\Dataset\Keys\Wind as WindKey;
+use Runalyze\Model\Activity\Entity as ActivityEntity;
+use Runalyze\Model\Sport\Entity as SportEntity;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Profile\Weather\WeatherConditionProfile;
+use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
+use Runalyze\Tests\Fake\FakeTranslator;
+
+#[Group('default')]
+final class ActivityDataviewTest extends TestCase
+{
+    public function testDatasetFormattingUsesTheOwnersSettingsAcrossAccounts(): void
+    {
+        $activity = [
+            'id' => 42,
+            'sportid' => 7,
+            'time' => gmmktime(12, 0, 0, 1, 4, 2024),
+            's' => 1800,
+            'distance' => 5.0,
+            'pulse_avg' => 160,
+            'cadence' => 85,
+            'kcal' => 100,
+            'temperature' => 20.0,
+            'humidity' => 50.0,
+            'wind_speed' => 10.0,
+            'vo2max' => 40.0,
+            'vo2max_with_elevation' => 50.0,
+            'use_vo2max' => 1,
+        ];
+        $owner = $this->context($activity, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'general.ENERGY_UNIT' => 'kJ',
+            'general.TEMPERATURE_UNIT' => '°F',
+            'general.HEART_RATE_UNIT' => 'hfres',
+            'general.RUNNINGSPORT' => '7',
+            'general.WEEK_START' => '0',
+            'activity-view.TRAINING_DECIMALS' => '2',
+            'data.HF_MAX' => '200',
+            'data.HF_REST' => '40',
+            'data.VO2MAX_CORRECTOR' => '1.2',
+            'data.VO2MAX_FORM' => '60',
+            'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
+        ]);
+        $viewer = $this->context($activity, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+            'general.ENERGY_UNIT' => 'kcal',
+            'general.TEMPERATURE_UNIT' => '°C',
+            'general.HEART_RATE_UNIT' => 'bpm',
+            'general.RUNNINGSPORT' => '8',
+            'general.WEEK_START' => '1',
+            'activity-view.TRAINING_DECIMALS' => '1',
+            'data.HF_MAX' => '180',
+            'data.HF_REST' => '60',
+            'data.VO2MAX_CORRECTOR' => '1.0',
+            'data.VO2MAX_FORM' => '50',
+            'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'false',
+        ]);
+
+        $ownerView = $owner->dataview();
+        $viewerView = $viewer->dataview();
+        $this->assertSame(ActivityDataview::class, $ownerView::class);
+        $this->assertSame(ActivityLinker::class, $owner->linker()::class);
+        $this->assertSame('3.11&nbsp;mi', $ownerView->distance());
+        $this->assertStringEndsWith('&nbsp;km', $viewerView->distance());
+        $this->assertSame('75&nbsp;%', $ownerView->hrAvg()->string());
+        $this->assertSame('160&nbsp;bpm', $viewerView->hrAvg()->string());
+        $this->assertSame(200, $ownerView->hrAvg()->getHRmax());
+        $this->assertSame(180, $viewerView->hrAvg()->getHRmax());
+        $this->assertSame('170&nbsp;spm', $ownerView->cadence()->asString());
+        $this->assertSame('85&nbsp;rpm', $viewerView->cadence()->asString());
+        $this->assertSame('kJ', $ownerView->energy()->unit());
+        $this->assertSame('kcal', $viewerView->energy()->unit());
+        $this->assertEqualsWithDelta(68.0, $ownerView->temperature()->valueInPreferredUnit(), 0.0001);
+        $this->assertEqualsWithDelta(20.0, $viewerView->temperature()->valueInPreferredUnit(), 0.0001);
+        $this->assertSame('°F', $ownerView->heatIndex()->unit());
+        $this->assertSame('°C', $viewerView->heatIndex()->unit());
+        $this->assertSame('°F', $ownerView->windChillFactor()->unit());
+        $this->assertSame('°C', $viewerView->windChillFactor()->unit());
+        $this->assertEqualsWithDelta(50.0, $ownerView->usedVO2maxValue(), 0.0001);
+        $this->assertEqualsWithDelta(40.0, $viewerView->usedVO2maxValue(), 0.0001);
+        $this->assertEqualsWithDelta(60.0, $ownerView->vo2max()->exactValue(), 0.0001);
+        $this->assertEqualsWithDelta(40.0, $viewerView->vo2max()->exactValue(), 0.0001);
+        $this->assertStringContainsString('fa-arrow-right', $ownerView->effectiveVO2maxIcon());
+        $this->assertStringContainsString('fa-arrow-down', $viewerView->effectiveVO2maxIcon());
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $owner->linker()->weekLink('Week'));
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 1, 2024), $viewer->linker()->weekLink('Week'));
+        $this->assertSame('3.11&nbsp;mi', $ownerView->distance());
+        $this->assertSame('75&nbsp;%', $ownerView->hrAvg()->string());
+        $this->assertSame(360, $ownerView->paceInSecondsPerKilometer());
+        $this->assertSame($ownerView->duration(), $ownerView->duration());
+    }
+
+    public function testMissingValuesDoNotRequireLegacyConfiguration(): void
+    {
+        $view = $this->context([
+            'id' => 42,
+            'sportid' => 7,
+        ], [
+            'general.TEMPERATURE_UNIT' => '°F',
+            'general.RUNNINGSPORT' => '7',
+        ])->dataview();
+
+        $this->assertSame('', $view->distanceWithoutEmptyDecimals());
+        $this->assertSame(0, $view->cadence()->value());
+        $this->assertSame(0, $view->strideLength()->centimeter());
+        $this->assertNull($view->hrAvg()->inBPM());
+        $this->assertNull($view->temperature()->value());
+        $this->assertTrue($view->heatIndex()->isUnknown());
+        $this->assertSame('°F', $view->heatIndex()->unit());
+        $this->assertSame('', $view->effectiveVO2maxIcon());
+    }
+
+    public function testWindChillRejectsUnknownWeather(): void
+    {
+        $view = $this->context([
+            'id' => 42,
+        ], [])->dataview();
+
+        $this->expectException(InvalidArgumentException::class);
+        $view->windChillFactor();
+    }
+
+    public function testWeatherForExternalActivityUsesAccountUnits(): void
+    {
+        $translator = new FakeTranslator();
+        $activity = new ActivityEntity([
+            'id' => 42,
+            'sportid' => 7,
+            's' => 1800,
+            'distance' => 5.0,
+            'temperature' => 20.0,
+            'wind_speed' => 10.0,
+            'wind_deg' => 180,
+            'humidity' => 50.0,
+            'pressure' => 1025.0,
+            'weatherid' => WeatherConditionProfile::SUNNY,
+            'weather_source' => Sources::METEOSTAT_NET,
+        ], $translator);
+        $metric = $this->context($activity, [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::CELSIUS,
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
+        ]);
+        $imperial = $this->context($activity, [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+        ]);
+
+        $temperatureKey = new TemperatureKey($translator);
+        $windKey = new WindKey($translator);
+        $weatherKey = new WeatherKey($translator);
+
+        $this->assertSame('20&nbsp;°C', $temperatureKey->stringFor($metric));
+        $this->assertSame('68&nbsp;°F', $temperatureKey->stringFor($imperial));
+        $this->assertStringContainsString('10&nbsp;km/h', $windKey->stringFor($metric));
+        $this->assertStringContainsString('6&nbsp;mph', $windKey->stringFor($imperial));
+        $this->assertStringContainsString('20&nbsp;°C', $weatherKey->stringFor($metric));
+        $this->assertStringContainsString('68&nbsp;°F', $weatherKey->stringFor($imperial));
+        $this->assertStringContainsString('6&nbsp;mph', $weatherKey->stringFor($imperial));
+        $this->assertSame(Sources::METEOSTAT_NET, $imperial->dataview()->weather()->source());
+        $this->assertEqualsWithDelta(10.0, $imperial->dataview()->weather()->windSpeed()->inKilometerPerHour(), PHP_FLOAT_EPSILON);
+        $this->assertSame('°F', $imperial->dataview()->heatIndex()->unit());
+        $this->assertSame('°F', $imperial->dataview()->windChillFactor()->unit());
+        $this->assertSame('20&nbsp;°C', $temperatureKey->stringFor($metric));
+    }
+
+    public function testWeatherPresentationKeepsCachedEntityMeasurementsAndDoesNotMutateThem(): void
+    {
+        $translator = new FakeTranslator();
+        $activity = new ActivityEntity([
+            'id' => 42,
+            'temperature' => 20.0,
+            'wind_speed' => 10.0,
+            'humidity' => 50.0,
+            'weatherid' => WeatherConditionProfile::SUNNY,
+            'weather_source' => Sources::METEOSTAT_NET,
+        ], $translator, new TemperatureUnit(TemperatureUnit::CELSIUS, $translator), new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator));
+        $original = $activity->weather();
+        $this->assertInstanceOf(Weather::class, $original);
+        $original->temperature()->set(25.0);
+        $original->windSpeed()->setKilometerPerHour(16.0);
+        $original->humidity()->set(60.0);
+        $view = $this->context($activity, [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+        ])->dataview();
+
+        $presentation = $view->weather();
+
+        $this->assertNotSame($original, $presentation);
+        $this->assertSame('77&nbsp;°F', $presentation->temperature()->string());
+        $this->assertSame('10&nbsp;mph', $presentation->windSpeed()->string());
+        $this->assertEqualsWithDelta(60.0, $presentation->humidity()->value(), 0.0001);
+        $this->assertSame(WeatherConditionProfile::SUNNY, $presentation->condition()->id());
+        $this->assertSame(Sources::METEOSTAT_NET, $presentation->source());
+
+        $presentation->temperature()->set(40.0);
+        $presentation->windSpeed()->setKilometerPerHour(50.0);
+        $presentation->humidity()->set(80.0);
+
+        $this->assertSame($original, $activity->weather());
+        $this->assertSame('25&nbsp;°C', $original->temperature()->string());
+        $this->assertSame('16&nbsp;km/h', $original->windSpeed()->string());
+        $this->assertEqualsWithDelta(60.0, $original->humidity()->value(), 0.0001);
+        $this->assertSame('77&nbsp;°F', $view->temperature()->string());
+    }
+
+    public function testExplicitZeroVo2maxFactorNeverUsesAnotherAccountsGlobalFactor(): void
+    {
+        $previousFactor = new EffectiveVO2maxCorrector()->factor();
+
+        try {
+            EffectiveVO2maxCorrector::setGlobalFactor(1.5);
+            $activity = [
+                'id' => 42,
+                'vo2max' => 40.0,
+                'use_vo2max' => 1,
+            ];
+            $zero = $this->context($activity, [
+                'data.VO2MAX_CORRECTOR' => '0.0',
+            ])->dataview();
+            $default = $this->context($activity, [])->dataview();
+
+            $this->assertEqualsWithDelta(0.0, $zero->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+            $this->assertSame('', $zero->effectiveVO2maxIcon());
+            $this->assertEqualsWithDelta(40.0, $default->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta(1.5, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
+        } finally {
+            EffectiveVO2maxCorrector::setGlobalFactor($previousFactor);
+        }
+    }
+
+    /**
+     * @param array<string, mixed>|ActivityEntity $activity
+     * @param array<string, mixed> $variables
+     */
+    private function context(array|ActivityEntity $activity, array $variables): DatasetContext
+    {
+        $translator = new FakeTranslator();
+        $metadata = $this->createStub(DatasetMetadataProvider::class);
+        $metadata->method('sport')->willReturn(new SportEntity([
+            'id' => 7,
+            'name' => 'Running',
+            'img' => 'fa-running',
+            'outside' => 1,
+        ]));
+
+        return new DatasetContext($activity, $translator, $metadata, configuration: new RunalyzeConfigurationList($translator, $variables));
+    }
+}

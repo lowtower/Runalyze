@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
 
-use DB;
-use HTML;
+use DateTimeImmutable;
 use Runalyze\Activity\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Calculation\BasicEndurance;
-use Runalyze\Configuration;
-use Runalyze\Model\Factory;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -47,7 +46,7 @@ abstract class SumChartData
     protected SportEntity $Sport;
 
     /**
-     * @var list<array{sportid: int, typeid: int|null, wk: int, sum: int|float|numeric-string, timer: int}>
+     * @var list<array{sportid: int, typeid: int|null, wk: int, sum: float, timer: int}>
      */
     protected array $RawData = [];
 
@@ -77,8 +76,6 @@ abstract class SumChartData
 
     protected string $ParamGroup;
 
-    private readonly Factory $factory;
-
     private bool $validRange = false;
 
     private int $baseAverage;
@@ -90,33 +87,52 @@ abstract class SumChartData
 
     private readonly int $startYear;
 
+    protected SumChartRange $range;
+
+    protected readonly DateTimeImmutable $now;
+
     /**
      * @param InputBag<covariant string|int|float|bool|null> $query
      */
     public function __construct(
-        private readonly int $accountId,
         InputBag $query,
         private readonly string $navigationUrl,
         private readonly string $type,
         private readonly ?int $startTime,
-        protected readonly TranslatorInterface $translator
+        protected readonly TranslatorInterface $translator,
+        private readonly DbalDatasetMetadata $metadata,
+        private readonly SumChartQuery $queryData,
+        protected readonly RunalyzeConfigurationList $configuration,
+        private readonly bool $onlyPublic = false
     ) {
-        $this->startYear = (int) date('Y', $startTime ?? time());
+        $this->now = new DateTimeImmutable('@' . time());
+        $this->startYear = $this->yearForTimestamp($startTime ?? $this->now->getTimestamp());
         $this->ParamSportId = $query->getString('sportid');
         $this->ParamYear = $query->getString('y', self::LAST_12_MONTHS);
         $this->ParamGroup = $query->getString('group');
         $this->Analysis = $query->getString('analysis') === self::ANALYSIS_TRIMP ? self::ANALYSIS_TRIMP : self::ANALYSIS_DEFAULT;
 
-        $sportid = $this->ParamSportId !== '' ? (int) $this->ParamSportId : Configuration::General($this->translator)->runningSport();
+        $sportid = $this->ParamSportId !== '' ? (int) $this->ParamSportId : $this->configuration->getGeneral()->getRunningSport();
 
         $this->Year = $this->getRequestedYear();
-        $this->factory = new Factory($accountId, $this->translator);
-        $this->Sport = $this->factory->sport($sportid);
-        $this->initTimer();
+        $this->Sport = $this->metadata->sport($sportid);
 
-        $this->init();
-        $this->addAverage();
-        $this->addTarget();
+        if ($this->startTime !== null && (
+            ($this->Year >= $this->startYear && $this->Year <= $this->yearForTimestamp($this->now->getTimestamp()))
+            || $this->Year === self::LAST_6_MONTHS
+            || $this->Year === self::LAST_12_MONTHS
+        )) {
+            $this->validRange = true;
+            $this->range = $this->createRange();
+            $this->timerStart = 0;
+            $this->timerEnd = $this->range->count() - 1;
+            $this->loadData();
+            $this->setData();
+            $this->baseAverage = $this->getAverage();
+            $this->adjustDataForUnit();
+            $this->addAverage();
+            $this->addTarget();
+        }
     }
 
     /**
@@ -141,7 +157,7 @@ abstract class SumChartData
         return [
             'navigation_menu' => $this->getNavigationMenu(),
             'title' => $this->getTitle() . ' ' . $this->getTitleAppendix(),
-            'info' => $this->showsTarget() ? HTML::info($this->translator->trans('Target is based on current marathon shape calculations.')) : '',
+            'info' => $this->showsTarget() ? '<p class="info">' . $this->translator->trans('Target is based on current marathon shape calculations.') . '</p>' : '',
         ];
     }
 
@@ -180,7 +196,7 @@ abstract class SumChartData
         return [
             'id' => $this->getCSSid(),
             'categories' => $categories,
-            'unit' => $isTrimp ? '' : ($this->usesDistance ? Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit() : 'h'),
+            'unit' => $isTrimp ? '' : ($this->usesDistance ? $this->configuration->getGeneral()->getDistanceUnitSystem()->distanceUnit() : 'h'),
             'minInterval' => $isTrimp ? null : ($this->usesDistance ? 10 : 1),
             'series' => $series,
             'lines' => $this->chartLines,
@@ -270,7 +286,7 @@ abstract class SumChartData
         ];
 
         $SportGroup = $this->ParamGroup === 'sport' ? 'types' : $this->ParamGroup;
-        foreach ($this->factory->allSports() as $Sport) {
+        foreach ($this->metadata->allSports($this->configuration->getActivityForm()->getDatabaseOrderForSport()) as $Sport) {
             $id = (int) $Sport->id();
             $name = $Sport->name();
             if ($CurrentId === $id) {
@@ -304,7 +320,7 @@ abstract class SumChartData
             $this->link($this->translator->trans('Last 12 months'), self::LAST_12_MONTHS, (int) $this->ParamSportId, $this->ParamGroup, $this->Year === self::LAST_12_MONTHS),
         ];
 
-        for ($Y = (int) date('Y'); $Y >= $this->startYear; $Y--) {
+        for ($Y = $this->yearForTimestamp($this->now->getTimestamp()); $Y >= $this->startYear; $Y--) {
             $Links[] = $this->link((string) $Y, (string) $Y, (int) $this->ParamSportId, $this->ParamGroup, $Y == $this->Year);
         }
 
@@ -333,7 +349,12 @@ abstract class SumChartData
         return '<li' . ($current ? ' class="active"' : '') . '><a class="window" href="' . $href . '">' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</a></li>';
     }
 
-    abstract protected function initTimer(): void;
+    protected function yearForTimestamp(int $timestamp): int
+    {
+        return (int) gmdate('Y', $timestamp);
+    }
+
+    abstract protected function createRange(): SumChartRange;
 
     abstract protected function getCSSid(): string;
 
@@ -357,17 +378,10 @@ abstract class SumChartData
      */
     abstract protected function getXLabels(): array;
 
-    private function init(): void
-    {
-        $this->initData();
-        $this->baseAverage = $this->getAverage();
-        $this->adjustDataForUnit();
-    }
-
     private function adjustDataForUnit(): void
     {
         if ($this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance) {
-            $factor = Configuration::General($this->translator)->distanceUnitSystem()->distanceToPreferredUnitFactor();
+            $factor = $this->configuration->getGeneral()->getDistanceUnitSystem()->distanceToPreferredUnitFactor();
 
             if ($factor != 1) {
                 foreach ($this->Data as $index => $plotData) {
@@ -377,112 +391,21 @@ abstract class SumChartData
         }
     }
 
-    private function initData(): void
-    {
-        if ($this->startTime !== null && (
-            ($this->Year >= $this->startYear && $this->Year <= date('Y'))
-            || $this->Year === self::LAST_6_MONTHS
-            || $this->Year === self::LAST_12_MONTHS
-        )) {
-            $this->validRange = true;
-            $this->loadData();
-            $this->setData();
-        }
-    }
-
-    /**
-     * Init to show year
-     */
     private function loadData(): void
     {
-        $whereSport = ($this->ParamGroup === 'sport' || $this->ParamGroup === 'mainsport') ? '' : '`sportid`=' . (int) $this->Sport->id() . ' AND';
-
+        $allSports = $this->ParamGroup === 'sport' || $this->ParamGroup === 'mainsport';
+        $sportId = $allSports ? null : (int) $this->Sport->id();
         $this->usesDistance = $this->Sport->hasDistances();
-        if ($this->ParamGroup !== 'sport' && $this->ParamGroup !== 'mainsport' && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance) {
-            $num = DB::getInstance()->query('
-                SELECT COUNT(*) FROM `' . PREFIX . 'training`
-                WHERE
-                    `accountid` = ' . $this->accountId . ' AND
-                    ' . $whereSport . '
-                    `distance` = 0 AND `s` > 0 AND
-                ' . $this->whereDate() . '
-            ')->fetchColumn();
 
-            if ($num > 0) {
-                $this->usesDistance = false;
-            }
+        if ($sportId !== null && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance
+            && $this->queryData->hasDurationOnlyActivities($sportId, $this->range)
+        ) {
+            $this->usesDistance = false;
         }
 
-        $this->RawData = DB::getInstance()->query(
-            '
-            SELECT
-                `sportid`,
-                `typeid`,
-                (r.`official_time` IS NOT NULL )as `wk`,
-                ' . $this->dataSum() . ' as `sum`,
-                ' . $this->timer() . ' as `timer`
-            FROM `' . PREFIX . 'training` tr
-                LEFT JOIN `' . PREFIX . 'raceresult` r ON tr.id = r.activity_id
-            WHERE
-                `tr`.`accountid` = ' . $this->accountId . ' AND
-                ' . $whereSport . '
-                ' . $this->whereDate() . '
-            GROUP BY ' . $this->groupBy() . ', ' . $this->timer()
-        )->fetchAll();
-    }
-
-    protected function whereDate(): string
-    {
-        if (is_numeric($this->Year)) {
-            return "`time` BETWEEN UNIX_TIMESTAMP('" . (int) $this->Year . "-01-01') AND UNIX_TIMESTAMP('" . ((int) $this->Year + 1) . "-01-01')-1";
-        }
-
-        if ($this->Year === self::LAST_6_MONTHS) {
-            return '`time` >= ' . $this->beginningOfLast6Months();
-        }
-
-        return '`time` >= ' . $this->beginningOfLast12Months();
-    }
-
-    abstract protected function beginningOfLast6Months(): int;
-
-    abstract protected function beginningOfLast12Months(): int;
-
-    /**
-     * Sum data for query
-     */
-    private function dataSum(): string
-    {
-        if ($this->Analysis === self::ANALYSIS_TRIMP) {
-            return 'SUM(`trimp`)';
-        }
-
-        if ($this->usesDistance) {
-            return 'SUM(`distance`)';
-        }
-
-        return 'SUM(`s`)/3600';
-    }
-
-    /**
-     * Timer table for query
-     */
-    abstract protected function timer(): string;
-
-    /**
-     * Group by table for query
-     */
-    private function groupBy(): string
-    {
-        if ($this->ParamGroup === 'sport' || $this->ParamGroup === 'mainsport') {
-            return '`sportid`';
-        }
-
-        if ($this->ParamGroup === 'types') {
-            return '`typeid`';
-        }
-
-        return 'wk';
+        $metric = $this->Analysis === self::ANALYSIS_TRIMP ? 'trimp' : ($this->usesDistance ? 'distance' : 'duration');
+        $group = $allSports ? 'sport' : ($this->ParamGroup === 'types' ? 'type' : 'race');
+        $this->RawData = $this->queryData->fetchTotals($this->range, $sportId, $group, $metric);
     }
 
     private function setData(): void
@@ -505,7 +428,7 @@ abstract class SumChartData
         $Sports = [];
         $idMapping = [];
 
-        foreach ($this->factory->allSports() as $Sport) {
+        foreach ($this->metadata->allSports($this->configuration->getActivityForm()->getDatabaseOrderForSport()) as $Sport) {
             if ($this->ParamGroup === 'mainsport' && ! $Sport->isMainSport()) {
                 $idMapping[$Sport->id()] = -1;
             } else {
@@ -520,7 +443,7 @@ abstract class SumChartData
         if ($this->ParamGroup === 'mainsport') {
             $altId = max([0, ...array_keys($Sports)]) + 1;
             $Sports[$altId] = [
-                'name' => 'Alternative sports',
+                'name' => $this->translator->trans('Alternative sports'),
                 'data' => $emptyData,
             ];
 
@@ -532,7 +455,7 @@ abstract class SumChartData
         }
 
         foreach ($this->RawData as $dat) {
-            if ($dat['timer'] >= $this->timerStart && $dat['timer'] <= $this->timerEnd) {
+            if (isset($idMapping[$dat['sportid']]) && $dat['timer'] >= $this->timerStart && $dat['timer'] <= $this->timerEnd) {
                 $Sports[$idMapping[$dat['sportid']]]['data'][$dat['timer'] - $this->timerStart] += $dat['sum'];
             }
         }
@@ -556,7 +479,7 @@ abstract class SumChartData
             'data' => $emptyData,
         ]];
 
-        foreach ($this->factory->typeForSport((int) $this->Sport->id()) as $Type) {
+        foreach ($this->metadata->typeForSport((int) $this->Sport->id(), $this->configuration->getActivityForm()->getDatabaseOrderForTypes()) as $Type) {
             $name = ($Type->abbreviation() == '') ? $Type->name() : $Type->abbreviation();
             $Types[$Type->id()] = [
                 'name' => $name,
@@ -567,7 +490,7 @@ abstract class SumChartData
         foreach ($this->RawData as $dat) {
             if ($dat['timer'] >= $this->timerStart && $dat['timer'] <= $this->timerEnd) {
                 $typeId = $dat['typeid'] ?? 0;
-                $Types[isset($Types[$typeId]) ? $typeId : 0]['data'][$dat['timer'] - $this->timerStart] = $dat['sum'];
+                $Types[isset($Types[$typeId]) ? $typeId : 0]['data'][$dat['timer'] - $this->timerStart] += $dat['sum'];
             }
         }
 
@@ -620,7 +543,7 @@ abstract class SumChartData
 
     private function showsTarget(): bool
     {
-        return $this->Sport->getInternalProfileEnum() === SportProfile::RUNNING && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance;
+        return ! $this->onlyPublic && $this->Sport->getInternalProfileEnum() === SportProfile::RUNNING && $this->Analysis === self::ANALYSIS_DEFAULT && $this->usesDistance;
     }
 
     /**
@@ -630,9 +553,10 @@ abstract class SumChartData
     {
         if ($this->showsTarget()) {
             $BasicEndurance = new BasicEndurance($this->translator);
-            $BasicEndurance->readSettingsFromConfiguration();
+            $vo2max = $this->configuration->getVO2max();
+            $BasicEndurance->setEffectiveVO2max($vo2max->useManualValue() ? $vo2max->getManualValue() : $this->configuration->getData()->getVO2maxShape());
 
-            $target = new Distance($this->factorForWeekKm() * $BasicEndurance->getTargetWeekKm(), translator: $this->translator);
+            $target = new Distance($this->factorForWeekKm() * $BasicEndurance->getTargetWeekKm(), $this->configuration->getGeneral()->getDistanceUnitSystem(), $this->translator);
             $labelKeys = array_keys($this->getXLabels());
 
             $value = round($target->valueInPreferredUnit());
@@ -653,7 +577,7 @@ abstract class SumChartData
         $avg = $this->baseAverage;
 
         if ($this->usesDistance && $this->Analysis === self::ANALYSIS_DEFAULT) {
-            $avgDistance = new Distance($avg, translator: $this->translator);
+            $avgDistance = new Distance($avg, $this->configuration->getGeneral()->getDistanceUnitSystem(), $this->translator);
             $avg = $avgDistance->valueInPreferredUnit();
             $string = $avgDistance->string(true, 0);
         } elseif ($this->Analysis === self::ANALYSIS_DEFAULT) {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
 
 class VO2maxValue extends AbstractKey
@@ -53,7 +53,7 @@ class VO2maxValue extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if ($context->isRunning() && $context->dataview()->usedVO2maxValue() > 0) {
             if (! $context->isShared() && $context->activity()->id() > 0) {

@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -69,7 +69,7 @@ class Tools extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if (! $context->isShared() && $context->activity()->id() > 0) {
             return $this->getCodeForDropdown(self::inlineDropdownWithRealLinks($this->translator, $context));
@@ -78,7 +78,7 @@ class Tools extends AbstractKey
         return '';
     }
 
-    public function stringForExample(Context $context): string
+    public function stringForExample(DatasetContext $context): string
     {
         return $this->getCodeForDropdown(self::inlineDropdownWithFakeLinks($this->translator, $context));
     }
@@ -97,7 +97,7 @@ class Tools extends AbstractKey
     /**
      * @codeCoverageIgnore
      */
-    public static function inlineDropdownWithRealLinks(TranslatorInterface $translator, Context $context): string
+    public static function inlineDropdownWithRealLinks(TranslatorInterface $translator, DatasetContext $context): string
     {
         $id = $context->activity()
             ->id();
@@ -120,7 +120,7 @@ class Tools extends AbstractKey
     /**
      * @codeCoverageIgnore
      */
-    public static function inlineDropdownWithFakeLinks(TranslatorInterface $translator, Context $context): string
+    public static function inlineDropdownWithFakeLinks(TranslatorInterface $translator, DatasetContext $context): string
     {
         $html = '<li><span class="link"><i class="fa far fa-fw fa-chart-bar"></i> ' . $translator->trans('Analyze splits') . '</span></li>';
         $html .= '<li><span class="link"><i class="fa far fa-fw fa-chart-area"></i> ' . $translator->trans('Elevation info') . '</span></li>';

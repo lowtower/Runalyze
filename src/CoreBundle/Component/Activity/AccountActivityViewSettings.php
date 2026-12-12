@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Component\Activity;
+
+use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\EnergyUnit;
+use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Parameter\Application\TemperatureUnit;
+
+final readonly class AccountActivityViewSettings implements ActivityViewSettings
+{
+    public function __construct(
+        private RunalyzeConfigurationList $configuration
+    ) {}
+
+    public function distanceDecimals(): int
+    {
+        return $this->configuration->getActivityView()->getDecimals();
+    }
+
+    public function distanceUnitSystem(): DistanceUnitSystem
+    {
+        return $this->configuration->getGeneral()->getDistanceUnitSystem();
+    }
+
+    public function energyUnit(): EnergyUnit
+    {
+        return $this->configuration->getGeneral()->getEnergyUnit();
+    }
+
+    public function heartRateUnit(): HeartRateUnit
+    {
+        return $this->configuration->getGeneral()->getHeartRateUnit();
+    }
+
+    public function temperatureUnit(): TemperatureUnit
+    {
+        return $this->configuration->getGeneral()->getTemperatureUnit();
+    }
+
+    public function runningSport(): int
+    {
+        return $this->configuration->getGeneral()->getRunningSport();
+    }
+
+    public function athlete(): Athlete
+    {
+        return new Athlete(maximalHR: $this->configuration->getMaximalHeartRate(), restingHR: $this->configuration->getRestingHeartRate());
+    }
+
+    public function useElevationCorrection(): bool
+    {
+        return $this->configuration->useVO2maxCorrectionForElevation();
+    }
+
+    public function vo2maxCorrectionFactor(): float
+    {
+        return $this->configuration->getVO2maxCorrectionFactor();
+    }
+
+    public function vo2maxIconCorrectionFactor(): float
+    {
+        return $this->vo2maxCorrectionFactor();
+    }
+
+    public function currentVO2maxShape(): float
+    {
+        return $this->configuration->getCurrentVO2maxShape();
+    }
+}

@@ -37,6 +37,11 @@ class ActivityView extends AbstractCategory
         ];
     }
 
+    public function getDecimals(): int
+    {
+        return (int) $this->Variables['TRAINING_DECIMALS'];
+    }
+
     public function getElevationCalculationMethod(): ElevationMethod
     {
         $method = new ElevationMethod($this->translator);

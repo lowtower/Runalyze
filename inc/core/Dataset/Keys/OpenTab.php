@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: OpenTab
@@ -78,7 +78,7 @@ class OpenTab extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         $id = $context->activity()
             ->id();
@@ -89,7 +89,7 @@ class OpenTab extends AbstractKey
         return '';
     }
 
-    public function stringForExample(Context $context): string
+    public function stringForExample(DatasetContext $context): string
     {
         return '<span class="link">' . $this->getCodeForIcon() . '</span>';
     }

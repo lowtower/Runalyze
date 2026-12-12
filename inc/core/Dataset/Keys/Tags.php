@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: Tags
@@ -51,11 +51,11 @@ class Tags extends AbstractKey
     /**
      * @return array array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
-    public function joinDefinition(): array
+    public function joinDefinition(?string $tablePrefix = null): array
     {
         return [
             'column' => self::CONCAT_TAGIDS_KEY,
-            'join' => 'LEFT JOIN `' . PREFIX . 'activity_tag` AS `atag` ON `t`.`id` = `atag`.activityid',
+            'join' => 'LEFT JOIN `' . ($tablePrefix ?? PREFIX) . 'activity_tag` AS `atag` ON `t`.`id` = `atag`.activityid',
             'field' => "GROUP_CONCAT(`atag`.`tagid` SEPARATOR ',') AS `" . self::CONCAT_TAGIDS_KEY . '`',
         ];
     }
@@ -63,16 +63,16 @@ class Tags extends AbstractKey
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         $string = '';
 
         if ($context->hasData(self::CONCAT_TAGIDS_KEY) && $context->data(self::CONCAT_TAGIDS_KEY) != '') {
             $ids = explode(',', $context->data(self::CONCAT_TAGIDS_KEY));
-            $Factory = $context->factory();
+            $metadata = $context->metadata();
 
             foreach (array_unique($ids) as $id) {
-                $string .= '#' . $Factory->tag((int) $id)->tag() . ' ';
+                $string .= '#' . $metadata->tag((int) $id)->tag() . ' ';
             }
         }
 
