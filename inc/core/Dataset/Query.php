@@ -1,239 +1,64 @@
 <?php
 
-/**
- * This file contains class::Query
- * @package Runalyze
- */
-
 namespace Runalyze\Dataset;
 
-use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
+use PDO;
+use PDOStatement;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\AbstractDatasetQuery;
+use Runalyze\Configuration as LegacyConfiguration;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Build query to fetch dataset values from `runalyze_training`
- *
- * @author Hannes Christiansen
- * @package Runalyze\Dataset
+ * Compatibility adapter for legacy PDO consumers.
  */
-class Query extends DatasetProjection
+class Query extends AbstractDatasetQuery
 {
-    public const int YEAR_TIMERANGE = 31622400; // 366 * 86400
-
-    public const int MONTH_TIMERANGE = 2678400; // 31 * 86400
-
-    protected bool $ShowOnlyPublicActivites = false;
-
     public function __construct(
         Configuration $Configuration,
-        protected \PDO $PDO,
-        protected int $AccountID,
+        private readonly PDO $PDO,
+        int $AccountID,
         ?TranslatorInterface $translator = null
     ) {
-        parent::__construct($Configuration, $translator ?? TranslatorRegistry::translator(), PREFIX);
+        parent::__construct($Configuration, $AccountID, $translator ?? TranslatorRegistry::translator(), PREFIX);
     }
 
-    public function showOnlyPublicActivities(bool $flag = true): void
+    public function statementToFetchActivities(int $timeStart, int $timeEnd, ?int $sportId = null, bool $allKeys = false): PDOStatement
     {
-        $this->ShowOnlyPublicActivites = $flag;
+        return $this->execute(...$this->activityQuery($timeStart, $timeEnd, $sportId, $allKeys));
     }
 
-    public function statementToFetchActivities(int $timeStart, int $timeEnd, ?int $sportId = null, bool $allKeys = false): \PDOStatement
+    public function statementToFetchActivitySports(int $timeStart, int $timeEnd, ?int $sportIdSelected): PDOStatement
     {
-        $this->resetJoins();
+        return $this->execute(...$this->activitySportsQuery($timeStart, $timeEnd, $sportIdSelected));
+    }
 
-        $whereSport = $sportId === null ? '' : '`t`.`sportid` = ' . $sportId . ' AND ';
-
-        return $this->PDO->query(
-            'SELECT
-				`t`.`id`,
-				`t`.`time`,
-				`t`.`s` as `' . Keys\Pace::DURATION_SUM_WITH_DISTANCE_KEY . '`,
-				DATE(FROM_UNIXTIME(`t`.`time`)) as `date`,
-				IF(r.activity_id IS NULL, 0, 1) as `is_race`,
-				' . ($allKeys ? $this->queryToSelectAllKeys() : $this->queryToSelectActiveKeys()) . '
-				' . $this->queryToSelectJoinedFields() . '
-			FROM `' . PREFIX . 'training` AS `t`
-			LEFT JOIN `' . PREFIX . 'raceresult` AS `r` ON `t`.`id` = `r`.`activity_id`
-			' . $this->queryToJoinTables() . '
-			WHERE
-				' . $this->whereTimeIsBetween($timeStart, $timeEnd) . ' AND
-				`t`.`accountid` = ' . $this->AccountID . ' AND
-				' . $whereSport . '
-				' . $this->wherePrivacyIsOkay() . '
-			' . $this->queryToGroupByActivity() . '
-			ORDER BY `time` ASC'
-        );
+    protected function usesElevationCorrection(): bool
+    {
+        return LegacyConfiguration::VO2max($this->translator)->useElevationCorrection();
     }
 
     /**
-     * Gets the sports for the timerange where activities exists. List is limited so not all sports are available.
-     * @param null|int $sportIdSelected set if user has selected a sport; means this must be included in the result
+     * @param array<string, int> $parameters
+     * @return list<array<string, mixed>>
      */
-    public function statementToFetchActivitySports(int $timeStart, int $timeEnd, ?int $sportIdSelected): \PDOStatement
+    protected function fetchRows(string $sql, array $parameters): array
     {
-        // this is needed to ensure, that the current selected sportId is included
-        $addSelected = $sportIdSelected === null ? '' : 'UNION SELECT s.id, s.name, s.img FROM runalyze_sport s WHERE s.id = ' . $sportIdSelected;
-
-        // the query counts the activities group by sport and than limit the result; so the x most recent sports are selected
-        return $this->PDO->query(
-            'SELECT id, name, img FROM
-				(SELECT s.id, s.name, s.img, count(*) AS c
-				FROM ' . PREFIX . 'sport AS s
-				JOIN ' . PREFIX . 'training AS t ON s.id = t.sportid
-				WHERE
-					' . $this->whereTimeIsBetween($timeStart, $timeEnd) . ' AND
-					t.accountid = ' . $this->AccountID . ' AND
-					' . $this->wherePrivacyIsOkay() . '
-				GROUP BY s.id, s.name, s.img ORDER BY c DESC LIMIT 7) AS sub
-			' . $addSelected . '
-			ORDER BY id ASC'
-        );
+        return $this->execute($sql, $parameters)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
-     * @param int $timeStart default 0
-     * @param int|bool $timeEnd   default time()
-     * @return array array with summary for given sportid and timerange
+     * @param array<string, int> $parameters
      */
-    public function fetchSummaryForSport(int $sportid, int $timeStart = 0, $timeEnd = false)
+    private function execute(string $sql, array $parameters): PDOStatement
     {
-        return $this->PDO->query(
-            'SELECT
-				`time`,
-				`sportid`,
-				SUM(IF(`distance`>0,`s`,0)) as `' . Keys\Pace::DURATION_SUM_WITH_DISTANCE_KEY . '`,
-				SUM(1) as `num`,
-				' . $this->queryToSummarizeActiveKeys() . '
-			FROM `' . PREFIX . 'training` AS `t`
-			WHERE
-				`sportid` = ' . $sportid . ' AND
-				`accountid` = ' . $this->AccountID . ' AND
-				' . $this->whereTimeIsBetween($timeStart, $timeEnd) . ' AND
-				' . $this->wherePrivacyIsOkay() . '
-			GROUP BY `sportid`
-			LIMIT 1'
-        )->fetch();
-    }
-
-    /**
-     * @param int $timeStart default 0
-     * @param int|false $timeEnd   default time()
-     * @return array array with summary for each sportid and given timerange
-     */
-    public function fetchSummaryForAllSport(int $timeStart = 0, $timeEnd = false, ?int $sportId = null)
-    {
-        $whereSport = $sportId === null ? '' : '`t`.`sportid` = ' . $sportId . ' AND ';
-
-        return $this->PDO->query(
-            'SELECT
-				`time`,
-				`sportid`,
-				SUM(IF(`distance`>0,`s`,0)) as `' . Keys\Pace::DURATION_SUM_WITH_DISTANCE_KEY . '`,
-				SUM(1) as `num`,
-				' . $this->queryToSummarizeActiveKeys() . '
-			FROM `' . PREFIX . 'training` AS `t`
-			WHERE
-				`accountid` = ' . $this->AccountID . ' AND
-				' . $this->whereTimeIsBetween($timeStart, $timeEnd) . ' AND
-				' . $whereSport . '
-				' . $this->wherePrivacyIsOkay() . '
-			GROUP BY `sportid`'
-        )->fetchAll();
-    }
-
-    /**
-     * Get summary for a given timerange
-     * @param int $timerange default 7*24*60*60
-     * @param int $timeStart default 0
-     * @param int|bool $timeEnd   default time()
-     * @return array array of summaries for different timeranges
-     */
-    public function fetchSummaryForTimerange(int $sportid, int $timerange = 604800, int $timeStart = 0, $timeEnd = false): array
-    {
-        $Query = '
-		        SELECT
-				' . (($sportid > 0) ? '`sportid`' : '0') . ',
-				SUM(IF(`distance`>0,`s`,0)) as `' . Keys\Pace::DURATION_SUM_WITH_DISTANCE_KEY . '`,
-				SUM(1) as `num`,
-				' . $this->queryToSummarizeActiveKeys() . ',
-				' . $this->queryToSelectTimerange($timerange, $timeEnd, 'timerange') . '
-			FROM `' . PREFIX . 'training` AS `t`
-			WHERE
-				' . (($sportid > 0) ? '`sportid` = ' . $sportid . ' AND' : '') . '
-				`accountid` = ' . $this->AccountID . ' AND
-				' . $this->whereTimeIsBetween($timeStart, $timeEnd) . ' AND
-				' . $this->wherePrivacyIsOkay() . '
-				GROUP BY `timerange`
-				' . (($sportid > 0) ? ', `sportid`' : '') . '
-				ORDER BY `timerange` ASC';
-
-        return $this->PDO->query($Query)
-            ->fetchAll();
-    }
-
-    protected function queryToSummarizeActiveKeys(): string
-    {
-        $columnSelects = [];
-
-        foreach ($this->Configuration->activeKeys() as $key) {
-            $KeyObject = Keys::get($key, $this->translator);
-
-            if ($KeyObject->isInDatabase() && $KeyObject->isShownInSummary()) {
-                $columnSelects[$key] = SummaryMode::query(
-                    $KeyObject->summaryMode(),
-                    $KeyObject->column(),
-                    null,
-                    $this->translator
-                );
-            }
+        $statement = $this->PDO->prepare($sql);
+        foreach ($parameters as $name => $value) {
+            $statement->bindValue($name, $value, PDO::PARAM_INT);
         }
 
-        return $columnSelects === [] ? '1' : implode(', ', $columnSelects);
-    }
+        $statement->execute();
 
-    /**
-     * @param int $timerange length of time range, typically 366* or 31*DAY_IN_S
-     * @param int|false $timeEnd last timestamp to consider
-     * @param string $asColumn optional column key that is used in returned data row
-     */
-    protected function queryToSelectTimerange(int $timerange, $timeEnd = false, string $asColumn = 'timerange'): string
-    {
-        $timeEnd = $timeEnd ?: LocalTime::now();
-
-        if ($timerange === self::YEAR_TIMERANGE) {
-            return LocalTime::date('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`)) as `' . $asColumn . '`';
-        }
-
-        if ($timerange === self::MONTH_TIMERANGE) {
-            return LocalTime::date('m', $timeEnd) . ' - MONTH(FROM_UNIXTIME(`t`.`time`)) + 12*(' . LocalTime::date('Y', $timeEnd) . ' - YEAR(FROM_UNIXTIME(`t`.`time`))) as `' . $asColumn . '`';
-        }
-
-        return 'FLOOR((' . $timeEnd . '-`t`.`time`)/(' . $timerange . ')) as `' . $asColumn . '`';
-    }
-
-    /**
-     * @param int $timeStart default: 0
-     * @param int|bool $timeEnd default: LocalTime::now()
-     */
-    protected function whereTimeIsBetween(int $timeStart = 0, $timeEnd = false): string
-    {
-        $timeEnd = $timeEnd ?: LocalTime::now();
-
-        return '`t`.`time` BETWEEN ' . ($timeStart - 10) . ' AND ' . ($timeEnd - 10);
-    }
-
-    /**
-     * Query to respect activity's privacy
-     */
-    protected function wherePrivacyIsOkay(): string
-    {
-        if ($this->ShowOnlyPublicActivites) {
-            return '`t`.`is_public`=1';
-        }
-
-        return '1';
+        return $statement;
     }
 }
