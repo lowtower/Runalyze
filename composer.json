@@ -39,6 +39,7 @@
         "symfony/flex": "^2.12",
         "symfony/form": "^8.1",
         "symfony/framework-bundle": "^8.1",
+        "symfony/lock": "^8.1",
         "symfony/mailer": "^8.1",
         "symfony/messenger": "^8.1",
         "symfony/monolog-bundle": "^4.1",

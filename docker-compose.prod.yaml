@@ -79,6 +79,7 @@ services:
       <<: *production-environment
       ENTRYPOINT_ROLE: worker
       PYTHON3_PATH: /usr/bin/python3
+      LOCK_DSN: flock:///var/www/html/var
     command: ["bash", "docker/prepare-production-database.sh", "check"]
     depends_on: *production-depends-on
     volumes:

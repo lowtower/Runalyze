@@ -6,6 +6,7 @@ use DataBrowser;
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
 use Runalyze\Activity\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -164,9 +165,14 @@ class DefaultController extends AbstractPluginsAwareController
     }
 
     #[Route(path: '/{_locale}/register', name: 'register', methods: ['GET', 'POST'])]
-    public function registerAction(Request $request, UserPasswordHasherInterface $passwordEncoder, Environment $twig, TranslatorInterface $translator): Response
-    {
-        if (! $this->parameterBag->get('app.user_can_register')) {
+    public function registerAction(
+        Request $request,
+        UserPasswordHasherInterface $passwordEncoder,
+        Environment $twig,
+        TranslatorInterface $translator,
+        FirstAdministrator $firstAdministrator,
+    ): Response {
+        if (! $this->parameterBag->get('app.user_can_register') || $firstAdministrator->blocksPublicRegistration()) {
             return $this->render('register/disabled.html.twig');
         }
 

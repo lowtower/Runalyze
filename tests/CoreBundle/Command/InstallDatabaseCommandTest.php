@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -41,6 +47,9 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $query = 'SHOW TABLES LIKE "' . $this->DatabasePrefix . '%"';
         $tables = $this->Connection->executeQuery($query)
             ->fetchFirstColumn();
+        if ($this->Connection->createSchemaManager()->tablesExist(['messenger_messages'])) {
+            $tables[] = 'messenger_messages';
+        }
 
         if ($tables === []) {
             return;
@@ -68,7 +77,120 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         $query = 'SHOW TABLES LIKE "' . $this->DatabasePrefix . '%"';
         $tableCount = count($this->Connection->executeQuery($query)->fetchAllAssociative());
 
-        $this->assertSame(24, $tableCount);
+        $this->assertSame(25, $tableCount);
         $this->assertStringContainsString('Database has been successfully initialized.', $commandTester->getDisplay());
+    }
+
+    public function testFreshSetupCreatesOneActiveAdministratorWithDefaults(): void
+    {
+        $application = new Application(self::$kernel);
+        $installDatabase = new CommandTester($application->find('runalyze:install:database'));
+        $installAdmin = new CommandTester($application->find('runalyze:install:admin'));
+        $passwordFile = (string) tempnam(sys_get_temp_dir(), 'runalyze-admin-');
+        file_put_contents($passwordFile, "fixture-only-admin-password\n");
+
+        try {
+            $input = [
+                '--username' => 'first-admin',
+                '--email' => 'operator@example.org',
+                '--password-file' => $passwordFile,
+            ];
+            $installAdmin->execute($input + [
+                '--validate-only' => true,
+            ]);
+            $installAdmin->assertCommandIsSuccessful();
+            $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
+
+            $installDatabase->execute([
+                '--prepare-admin' => true,
+            ]);
+            $installDatabase->assertCommandIsSuccessful();
+            $installAdmin->execute($input);
+            $installAdmin->assertCommandIsSuccessful();
+
+            $accounts = self::getContainer()->get(AccountRepository::class);
+            $account = $accounts->findForUsername('first-admin');
+            $this->assertInstanceOf(Account::class, $account);
+            $this->assertSame(UserRole::ROLE_ADMIN, $account->getRole());
+            $this->assertTrue($account->isEnabled());
+            $this->assertGreaterThan(0, $account->getSports()->count());
+            $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+            $this->assertTrue($hasher->isPasswordValid($account, 'fixture-only-admin-password'));
+
+            $this->assertSame(1, $installAdmin->execute(array_replace($input, [
+                '--username' => 'second-admin',
+            ])));
+            $this->assertSame(1, $accounts->count([]));
+        } finally {
+            unlink($passwordFile);
+        }
+    }
+
+    #[WithEnvironmentVariable('UPDATE_DISABLED', 'no')]
+    #[WithEnvironmentVariable('INSTALL_SETUP_SECRET_FILE', '')]
+    #[WithEnvironmentVariable('USER_CAN_REGISTER', 'false')]
+    public function testBrowserInstallerCreatesAdministratorAndSignsInWithNormalLogin(): void
+    {
+        $setupSecretFile = (string) tempnam(sys_get_temp_dir(), 'runalyze-setup-');
+        file_put_contents($setupSecretFile, 'fixture-setup-key-00000000000000000000');
+        $_ENV['INSTALL_SETUP_SECRET_FILE'] = $setupSecretFile;
+
+        try {
+            $client = new KernelBrowser(self::$kernel);
+            $client->disableReboot();
+
+            $page = $client->request('GET', '/install');
+            $this->assertSame(200, $client->getResponse()->getStatusCode());
+
+            $details = [
+                'first_administrator[setupSecret]' => 'fixture-setup-key-00000000000000000000',
+                'first_administrator[username]' => 'web-admin',
+                'first_administrator[mail]' => 'web-admin@example.org',
+                'first_administrator[plainPassword][first]' => 'fixture-only-admin-password',
+                'first_administrator[plainPassword][second]' => 'fixture-only-admin-password',
+            ];
+            $client->request('POST', '/install/start', [
+                'first_administrator' => [
+                    'setupSecret' => 'fixture-setup-key-00000000000000000000',
+                    'username' => 'web-admin',
+                    'mail' => 'web-admin@example.org',
+                    'plainPassword' => [
+                        'first' => 'fixture-only-admin-password',
+                        'second' => 'fixture-only-admin-password',
+                    ],
+                ],
+            ]);
+            $this->assertSame(422, $client->getResponse()->getStatusCode());
+            $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
+
+            $client->submit($page->filter('form')->form(), array_replace($details, [
+                'first_administrator[setupSecret]' => 'incorrect-key',
+            ]));
+            $this->assertSame(422, $client->getResponse()->getStatusCode());
+            $this->assertSame([], $this->Connection->createSchemaManager()->listTableNames());
+
+            $client->submit($page->filter('form')->form(), $details);
+            $this->assertSame(302, $client->getResponse()->getStatusCode());
+            $this->assertSame('/install/finish', $client->getResponse()->headers->get('Location'));
+
+            $finished = $client->followRedirect();
+            $login = $client->click($finished->filter('a[href$="/login"]')->link());
+            $client->submit($login->filter('form')->form(), [
+                '_username' => 'web-admin',
+                '_password' => 'fixture-only-admin-password',
+            ], [
+                'HTTP_SEC_FETCH_SITE' => 'same-origin',
+            ]);
+            $this->assertSame(302, $client->getResponse()->getStatusCode());
+            $client->request('GET', '/admin/accounts');
+            $this->assertSame(200, $client->getResponse()->getStatusCode());
+
+            $freshClient = new KernelBrowser(self::$kernel);
+            $freshClient->disableReboot();
+            $freshClient->request('GET', '/install');
+            $this->assertSame(404, $freshClient->getResponse()->getStatusCode());
+        } finally {
+            unlink($setupSecretFile);
+        }
     }
 }

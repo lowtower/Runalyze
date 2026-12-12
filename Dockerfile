@@ -29,7 +29,7 @@ COPY templates/ /sources/templates/
 COPY translations/ /sources/translations/
 COPY public/ /sources/public/
 COPY config/bundles.php config/locales.php config/preload.php config/reference.php config/routes.php config/services.php /sources/config/
-COPY config/packages/cache.php config/packages/csrf.php config/packages/doctrine.php config/packages/doctrine_migrations.php config/packages/framework.php config/packages/http_discovery.php config/packages/mailer.php config/packages/messenger.php config/packages/monolog.php config/packages/property_info.php config/packages/reprise.yaml config/packages/routing.php config/packages/security.php config/packages/snc_redis.php config/packages/translation.php config/packages/twig.php config/packages/validator.php /sources/config/packages/
+COPY config/packages/cache.php config/packages/csrf.php config/packages/doctrine.php config/packages/doctrine_migrations.php config/packages/framework.php config/packages/http_discovery.php config/packages/lock.yaml config/packages/mailer.php config/packages/messenger.php config/packages/monolog.php config/packages/property_info.php config/packages/reprise.yaml config/packages/routing.php config/packages/security.php config/packages/snc_redis.php config/packages/translation.php config/packages/twig.php config/packages/validator.php /sources/config/packages/
 COPY config/routes/framework.php config/routes/security.php /sources/config/routes/
 COPY bin/console bin/download-data-common.sh bin/download-disposable-email-domains.sh bin/download-timezone-sqlite.sh /sources/bin/
 COPY data/timezone.sqlite /sources/data/timezone.sqlite
