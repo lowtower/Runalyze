@@ -6,13 +6,14 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
-use Runalyze\Dataset\Context;
 use Runalyze\Dataset\Keys;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -80,6 +81,8 @@ final class DbalDatasetMetadataTest extends TestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
             'general.HEART_RATE_UNIT' => 'hfmax',
+            'general.ENERGY_UNIT' => 'kJ',
+            'general.TEMPERATURE_UNIT' => '°F',
             'general.RUNNINGSPORT' => '1',
             'activity-view.TRAINING_DECIMALS' => '2',
             'data.HF_MAX' => '180',
@@ -88,21 +91,30 @@ final class DbalDatasetMetadataTest extends TestCase
             'vo2max.VO2MAX_MANUAL_CORRECTOR' => '1.2',
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
         ]);
-        $context = new Context([
+        $context = new DatasetContext([
             'id' => 42,
             'sportid' => 1,
             'distance' => 10.0,
             'elevation' => 100,
+            'stride_length' => 100,
+            'kcal' => 100,
+            'temperature' => 20.0,
+            'wind_speed' => 16.0,
             'pulse_avg' => 135,
             'pulse_max' => 162,
             'cadence' => 80,
             'vo2max' => 40.0,
             'vo2max_with_elevation' => 50.0,
             'use_vo2max' => 1,
-        ], 10, isShared: true, translator: $translator, metadata: $metadata, configuration: $configuration);
+        ], $translator, $metadata, isShared: true, configuration: $configuration);
 
         $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
         $this->assertSame('ft', $context->dataview()->elevation()->unit());
+        $this->assertSame('3.3&nbsp;ft', Keys::get(Keys::STRIDE_LENGTH, $translator)->stringFor($context));
+        $this->assertSame('419&nbsp;kJ', Keys::get(Keys::ENERGY, $translator)->stringFor($context));
+        $this->assertSame('68&nbsp;°F', Keys::get(Keys::TEMPERATURE, $translator)->stringFor($context));
+        $this->assertSame('68&nbsp;°F', $context->activity()->weather()->temperature()->string());
+        $this->assertSame('10&nbsp;mph', $context->activity()->weather()->windSpeed()->string());
         $this->assertSame('75&nbsp;%', $context->dataview()->hrAvg()->string());
         $this->assertSame('90&nbsp;%', $context->dataview()->hrMax()->string());
         $this->assertSame('spm', $context->dataview()->cadence()->unitAsString());
@@ -121,19 +133,41 @@ final class DbalDatasetMetadataTest extends TestCase
         $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
         $this->assertSame('50&nbsp;%', $context->dataview()->hrAvg()->string());
         $this->assertEqualsWithDelta(45.0, $context->dataview()->usedVO2maxValue(), PHP_FLOAT_EPSILON);
+        $this->assertSame('', Keys::get(Keys::TEMPERATURE, $translator)->stringFor($context));
+        $this->assertTrue($context->activity()->weather()->windSpeed()->isUnknown());
+    }
+
+    public function testContextWithoutSportRejectsSportAccess(): void
+    {
+        $translator = new FakeTranslator();
+        $context = new DatasetContext(['id' => 42], $translator, new DbalDatasetMetadata($this->connection, 10, 'custom_'));
+
+        $this->assertFalse($context->hasSport());
+        $this->expectException(LogicException::class);
+        $context->sport();
+    }
+
+    public function testContextWithoutTypeRejectsTypeAccess(): void
+    {
+        $translator = new FakeTranslator();
+        $context = new DatasetContext(['id' => 42], $translator, new DbalDatasetMetadata($this->connection, 10, 'custom_'));
+
+        $this->assertFalse($context->hasType());
+        $this->expectException(LogicException::class);
+        $context->type();
     }
 
     public function testSharedDatasetRenderingUsesTheProvidedMetadata(): void
     {
         $translator = new FakeTranslator();
         $metadata = new DbalDatasetMetadata($this->connection, 10, 'custom_');
-        $context = new Context([
+        $context = new DatasetContext([
             'id' => 42,
             'sportid' => 1,
             'typeid' => 3,
             'concat_equipment' => '5,5',
             'concat_tags' => '7,7',
-        ], 10, isShared: true, translator: $translator, metadata: $metadata);
+        ], $translator, $metadata, isShared: true);
         $configuration = DatasetConfiguration::fromRows([
             [
                 'keyid' => Keys::TYPE,

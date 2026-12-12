@@ -6,11 +6,11 @@
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Dataset\Context;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -122,7 +122,7 @@ class DataBrowserShared extends DataBrowser
     #[\Override]
     public function codeForAdditionalColumnsForActivity(): string
     {
-        if (! $this->Table instanceof DatasetTable || ! $this->Context instanceof Context) {
+        if (! $this->Table instanceof DatasetTable || ! $this->Context instanceof DatasetContext) {
             return '';
         }
 

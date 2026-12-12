@@ -10,6 +10,8 @@ namespace Runalyze\Model\Activity;
 use Runalyze\Activity\Temperature;
 use Runalyze\Data\Weather;
 use Runalyze\Model;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -25,7 +27,9 @@ class Entity extends Model\EntityWithID
 
     public function __construct(
         array $data = [],
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private readonly ?TemperatureUnit $temperatureUnit = null,
+        private readonly ?DistanceUnitSystem $distanceUnitSystem = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($data);
@@ -1285,9 +1289,9 @@ class Entity extends Model\EntityWithID
     {
         if (! $this->Weather instanceof \Runalyze\Data\Weather) {
             $this->Weather = new Weather(
-                new Temperature($this->Data[self::TEMPERATURE], translator: $this->translator),
+                new Temperature($this->Data[self::TEMPERATURE], $this->temperatureUnit, $this->translator),
                 new Weather\Condition((int) $this->Data[self::WEATHERID], $this->translator),
-                new Weather\WindSpeed($this->Data[self::WINDSPEED], translator: $this->translator),
+                new Weather\WindSpeed($this->Data[self::WINDSPEED], $this->distanceUnitSystem, $this->translator),
                 new Weather\WindDegree($this->Data[self::WINDDEG], $this->translator),
                 new Weather\Humidity($this->Data[self::HUMIDITY], $this->translator),
                 new Weather\Pressure($this->Data[self::PRESSURE], $this->translator),

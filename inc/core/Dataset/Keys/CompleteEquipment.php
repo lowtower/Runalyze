@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Dataset\Context;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 
 /**
  * Dataset key: Complete Equipment
@@ -52,7 +52,7 @@ class CompleteEquipment extends AbstractEquipment
     /**
      * Get string to display this dataset value
      */
-    public function stringFor(Context $context): string
+    public function stringFor(DatasetContext $context): string
     {
         if ($context->hasData(parent::CONCAT_EQUIPMENT_KEY) && $context->data(parent::CONCAT_EQUIPMENT_KEY) != '') {
             $ids = explode(',', $context->data(parent::CONCAT_EQUIPMENT_KEY));
