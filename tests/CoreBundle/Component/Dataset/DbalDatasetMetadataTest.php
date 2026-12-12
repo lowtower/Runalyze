@@ -140,7 +140,9 @@ final class DbalDatasetMetadataTest extends TestCase
     public function testContextWithoutSportRejectsSportAccess(): void
     {
         $translator = new FakeTranslator();
-        $context = new DatasetContext(['id' => 42], $translator, new DbalDatasetMetadata($this->connection, 10, 'custom_'));
+        $context = new DatasetContext([
+            'id' => 42,
+        ], $translator, new DbalDatasetMetadata($this->connection, 10, 'custom_'));
 
         $this->assertFalse($context->hasSport());
         $this->expectException(LogicException::class);
@@ -150,7 +152,9 @@ final class DbalDatasetMetadataTest extends TestCase
     public function testContextWithoutTypeRejectsTypeAccess(): void
     {
         $translator = new FakeTranslator();
-        $context = new DatasetContext(['id' => 42], $translator, new DbalDatasetMetadata($this->connection, 10, 'custom_'));
+        $context = new DatasetContext([
+            'id' => 42,
+        ], $translator, new DbalDatasetMetadata($this->connection, 10, 'custom_'));
 
         $this->assertFalse($context->hasType());
         $this->expectException(LogicException::class);

@@ -20,7 +20,9 @@ class DatasetContext
 {
     protected ActivityEntity $Activity;
 
-    /** @var array<string, mixed> */
+    /**
+     * @var array<string, mixed>
+     */
     protected array $ActivityData = [];
 
     protected ?SportEntity $Sport = null;
@@ -116,7 +118,9 @@ class DatasetContext
         return $this->Sport instanceof SportEntity;
     }
 
-    /** @throws LogicException */
+    /**
+     * @throws LogicException
+     */
     public function sport(): SportEntity
     {
         if (! $this->Sport instanceof SportEntity) {
@@ -136,7 +140,9 @@ class DatasetContext
         return $this->Type instanceof TypeEntity;
     }
 
-    /** @throws LogicException */
+    /**
+     * @throws LogicException
+     */
     public function type(): TypeEntity
     {
         if (! $this->Type instanceof TypeEntity) {
