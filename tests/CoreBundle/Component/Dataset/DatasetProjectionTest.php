@@ -16,9 +16,24 @@ final class DatasetProjectionTest extends TestCase
     {
         $translator = new FakeTranslator();
         $configuration = DatasetConfiguration::fromRows([
-            ['keyid' => Keys::VO2MAX_ICON, 'active' => 1, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::VO2MAX_VALUE, 'active' => 0, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::DISTANCE, 'active' => 1, 'style' => '', 'privacy' => 1],
+            [
+                'keyid' => Keys::VO2MAX_ICON,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::VO2MAX_VALUE,
+                'active' => 0,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::DISTANCE,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
         ], $translator);
         $projection = new DatasetProjection($configuration, $translator, 'custom_');
         $projection->setAdditionalColumns(['distance', 'is_public']);
@@ -32,11 +47,36 @@ final class DatasetProjectionTest extends TestCase
     {
         $translator = new FakeTranslator();
         $configuration = DatasetConfiguration::fromRows([
-            ['keyid' => Keys::COMPLETE_EQUIPMENT, 'active' => 1, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::MAIN_EQUIPMENT, 'active' => 1, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::TAGS, 'active' => 1, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::ROUTE, 'active' => 0, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::RACE_RESULT, 'active' => 0, 'style' => '', 'privacy' => 1],
+            [
+                'keyid' => Keys::COMPLETE_EQUIPMENT,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::MAIN_EQUIPMENT,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::TAGS,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::ROUTE,
+                'active' => 0,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::RACE_RESULT,
+                'active' => 0,
+                'style' => '',
+                'privacy' => 1,
+            ],
         ], $translator);
         $projection = new DatasetProjection($configuration, $translator, 'custom_');
 

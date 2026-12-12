@@ -8,7 +8,9 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/** Compatibility adapter for consumers of the default configuration. */
+/**
+ * Compatibility adapter for consumers of the default configuration.
+ */
 class DefaultConfiguration extends Configuration
 {
     public function __construct(?TranslatorInterface $translator = null)
