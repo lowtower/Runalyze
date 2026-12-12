@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Configuration\Category\General as LegacyGeneral;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
+use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Parameter\Application\WeekStart;
 
@@ -60,6 +61,14 @@ class General extends AbstractCategory
     {
         $unit = new EnergyUnit(translator: $this->translator);
         $unit->set($this->Variables['ENERGY_UNIT']);
+
+        return $unit;
+    }
+
+    public function getHeartRateUnit(): HeartRateUnit
+    {
+        $unit = new HeartRateUnit($this->translator);
+        $unit->set($this->Variables['HEART_RATE_UNIT']);
 
         return $unit;
     }

@@ -686,7 +686,7 @@ class SearchResults
     {
         $rows = [];
         $metadata = new DbalDatasetMetadata($this->db, $this->accountId, PREFIX);
-        $context = new Context(new Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, translator: $this->translator, metadata: $metadata);
+        $context = new Context(new Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, translator: $this->translator, metadata: $metadata, configuration: $this->configuration);
 
         foreach ($this->trainings as $training) {
             $context->setActivityData($training);

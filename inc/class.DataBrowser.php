@@ -276,7 +276,7 @@ class DataBrowser
         $showActiveDaysOnly = $this->configuration?->getDataBrowser()->showActiveDaysOnly() ?? Configuration::DataBrowser($this->translator)->showActiveDaysOnly();
 
         $Table = new DatasetTable($this->DatasetConfig, $this->translator);
-        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator, metadata: $this->metadata);
+        $Context = new Dataset\Context(new \Runalyze\Model\Activity\Entity(translator: $this->translator), $this->accountId, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, translator: $this->translator, metadata: $this->metadata, configuration: $this->configuration);
 
         $this->Table = $Table;
         $this->Context = $Context;
