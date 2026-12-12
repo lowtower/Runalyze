@@ -15,8 +15,7 @@ final readonly class SumChartRange
      */
     private function __construct(
         private array $boundaries
-    ) {
-    }
+    ) {}
 
     public static function forMonths(string $year, DateTimeImmutable $now): self
     {
