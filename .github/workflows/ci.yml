@@ -148,6 +148,12 @@ jobs:
         if: matrix.check == 'qa'
         run: composer validate --no-check-publish
 
+      - name: Enforce Symfony framework minor version
+        if: matrix.check == 'qa'
+        run: |
+          python3 tests/shell/symfony-version-policy-test.py
+          python3 tests/shell/symfony-version-policy.py
+
       - name: Install Composer dependencies
         if: matrix.check == 'qa'
         uses: ramsey/composer-install@v4
