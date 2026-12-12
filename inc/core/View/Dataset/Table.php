@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\View\Dataset;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
