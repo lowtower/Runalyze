@@ -18,6 +18,7 @@
             <file>tests/CoreBundle/Component/Activity/ActivityDataviewTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DataBrowserLinkerTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/DbalActivityPresentationDataProviderTest.php</file>
             <file>tests/CoreBundle/Component/Search/SearchFormFieldsTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
@@ -44,6 +45,8 @@
             <file>src/CoreBundle/Component/Activity/ActivityLinker.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityLinkRenderer.php</file>
             <file>src/CoreBundle/Component/Activity/DataBrowserLinker.php</file>
+            <file>src/CoreBundle/Component/Activity/DbalActivityPresentationDataProvider.php</file>
+            <file>src/CoreBundle/Services/Activity/ActivityPresentationContextFactory.php</file>
             <file>src/CoreBundle/Component/Search/SearchFormFields.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
             <file>src/CoreBundle/Services/Dashboard/DataBrowserFactory.php</file>
