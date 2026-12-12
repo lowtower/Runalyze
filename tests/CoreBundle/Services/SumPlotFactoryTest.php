@@ -278,6 +278,7 @@ final class SumPlotFactoryTest extends TestCase
         $time = gmmktime(12, 0, 0, 1, 1, 2021);
         $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [SportProfile::RUNNING]);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (1, 1, ?, 3600, 12)', [$time]);
+
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(1);
         $repository = $this->createStub(TrainingRepository::class);

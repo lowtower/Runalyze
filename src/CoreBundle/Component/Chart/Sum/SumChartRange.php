@@ -75,7 +75,7 @@ final readonly class SumChartRange
 
     public function end(): int
     {
-        return $this->boundaries[array_key_last($this->boundaries)];
+        return array_last($this->boundaries);
     }
 
     /**
