@@ -61,8 +61,9 @@ final class Category_MockTester extends Category
 
 final class SettingsTabFixture extends ConfigTab
 {
-    public function __construct(private readonly string $tabKey)
-    {
+    public function __construct(
+        private readonly string $tabKey
+    ) {
         parent::__construct(new Translator('en'));
     }
 
