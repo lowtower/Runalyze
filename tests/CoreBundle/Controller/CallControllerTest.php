@@ -398,12 +398,34 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $order = $plugin->getOrder() + 1;
 
         foreach ([
-            ['plugin_modus_' . $id => (string) $active, 'plugin_order_' . $id => (string) $order],
-            ['_token' => 'invalid', 'plugin_modus_' . $id => (string) $active, 'plugin_order_' . $id => (string) $order],
-            ['_token' => $token, 'plugin_modus_' . $id => '1.5', 'plugin_order_' . $id => (string) $order],
-            ['_token' => $token, 'plugin_modus_' . $id => (string) $active, 'plugin_order_' . $id => '256'],
-            ['_token' => $token, 'plugin_modus_' . $id => (string) $active],
-            ['_token' => $token, 'plugin_modus_0' => '1', 'plugin_order_0' => '1'],
+            [
+                'plugin_modus_' . $id => (string) $active,
+                'plugin_order_' . $id => (string) $order,
+            ],
+            [
+                '_token' => 'invalid',
+                'plugin_modus_' . $id => (string) $active,
+                'plugin_order_' . $id => (string) $order,
+            ],
+            [
+                '_token' => $token,
+                'plugin_modus_' . $id => '1.5',
+                'plugin_order_' . $id => (string) $order,
+            ],
+            [
+                '_token' => $token,
+                'plugin_modus_' . $id => (string) $active,
+                'plugin_order_' . $id => '256',
+            ],
+            [
+                '_token' => $token,
+                'plugin_modus_' . $id => (string) $active,
+            ],
+            [
+                '_token' => $token,
+                'plugin_modus_0' => '1',
+                'plugin_order_0' => '1',
+            ],
         ] as $invalidData) {
             $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_plugins&form=true', $invalidData);
             $this->assertStatusCode(400, $this->Client);
