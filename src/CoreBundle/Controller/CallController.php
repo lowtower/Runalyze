@@ -85,14 +85,15 @@ class CallController extends AbstractController
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $accountId = $account->getId();
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $accountId, $formOptions, $settingsTabsRenderer): string {
+        $postData = $request->request->all();
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $accountId, $formOptions, $settingsTabsRenderer, $postData): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral($this->translator, $formOptions->sportsForAccount($accountId)),
                 'config_tab_plugins' => new ConfigTabPlugins($this->pluginInstallationManager, $this->pluginSettingsProvider, $this->translator),
                 default => null,
             };
 
-            return $settingsTabsRenderer->render($tab, $submitted, $showContainer, ConfigTabs::messages(...))
+            return $settingsTabsRenderer->render($tab, $submitted, $showContainer, $postData, ConfigTabs::messages(...))
                 . '<template data-runalyze-command="reset-overlay-classes"></template>';
         });
 

@@ -9,6 +9,7 @@ namespace Runalyze\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
+use Runalyze\Configuration\Messages;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
@@ -176,7 +177,9 @@ class General extends \Runalyze\Configuration\Category
         $this->handle('ENERGY_UNIT')
             ->registerOnchangeFlag((string) ReloadFlag::ALL);
         $this->handle('DISTANCE_UNIT_SYSTEM')
-            ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::adjustPacesInSportsConfiguration');
+            ->registerOnchangeEvent(function (): void {
+                Messages::adjustPacesInSportsConfiguration($this->translator);
+            });
         $this->handle('WEIGHT_UNIT')
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
         $this->handle('TEMPERATURE_UNIT')

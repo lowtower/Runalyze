@@ -9,6 +9,7 @@ namespace Runalyze\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
+use Runalyze\Configuration\Messages;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityPlotPrecision;
 use Runalyze\Parameter\Application\ActivityRouteBreak;
@@ -257,6 +258,10 @@ class ActivityView extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents(): void
     {
+        $useCleanup = function (): void {
+            Messages::useCleanup($this->translator);
+        };
+
         $this->handle('TRAINING_PLOT_MODE')
             ->registerOnchangeFlag((string) ReloadFlag::TRAINING_AND_DATA_BROWSER);
         $this->handle('TRAINING_MAP_SHOW_FIRST')
@@ -293,9 +298,9 @@ class ActivityView extends \Runalyze\Configuration\Category
             ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
 
         $this->handle('ELEVATION_METHOD')
-            ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');
+            ->registerOnchangeEvent($useCleanup);
         $this->handle('ELEVATION_TRESHOLD')
-            ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');
+            ->registerOnchangeEvent($useCleanup);
     }
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset
