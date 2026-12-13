@@ -128,15 +128,22 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $accountId = $this->Account->getId();
         $activityId = 2301;
         $sportId = 2302;
-        $routeId = 2303;
+        $routeId = null;
+        $username = $this->Account->getUsername();
+        $mail = $this->Account->getMail();
         $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
 
         try {
-            $db->transactional(static function (Connection $connection) use ($accountId, $activityId, $routeId): void {
+            $routeId = $db->transactional(static function (Connection $connection) use ($accountId, $activityId, $username, $mail): int {
                 $connection->executeStatement(
-                    'INSERT INTO ' . PREFIX . 'route (id, accountid, geohashes, elevations_original) VALUES (?, ?, ?, ?)',
-                    [$routeId, $accountId, 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg', '100|105|110']
+                    'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                    [$accountId, $username, $mail]
                 );
+                $connection->executeStatement(
+                    'INSERT INTO ' . PREFIX . 'route (accountid, distance, geohashes, elevations_original) VALUES (?, 5, ?, ?)',
+                    [$accountId, 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg', '100|105|110']
+                );
+                $routeId = (int) $connection->lastInsertId();
                 $connection->executeStatement(
                     'UPDATE ' . PREFIX . 'training SET routeid = ? WHERE id = ? AND accountid = ?',
                     [$routeId, $activityId, $accountId]
@@ -145,6 +152,8 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
                     'INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance, heartrate) VALUES (?, ?, ?, ?, ?)',
                     [$activityId, $accountId, '0|900|1800', '0|2.5|5', '120|130|140']
                 );
+
+                return $routeId;
             });
             $this->loginClient($this->Client, $this->Account, 'default');
 
@@ -174,10 +183,16 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
                 'accountid' => $accountId,
             ]);
             $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
-            $db->delete(PREFIX . 'route', [
-                'id' => $routeId,
-                'accountid' => $accountId,
-            ]);
+            if ($routeId !== null) {
+                $db->delete(PREFIX . 'route', [
+                    'id' => $routeId,
+                    'accountid' => $accountId,
+                ]);
+                $db->delete(PREFIX . 'account', [
+                    'id' => $accountId,
+                    'username' => $username,
+                ]);
+            }
         }
     }
 
