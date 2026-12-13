@@ -87,7 +87,47 @@ final readonly class DbalActivityPresentationDataProvider implements ActivityPre
     }
 
     /**
-     * @param 'training'|'trackdata'|'swimdata'|'route'|'hrv'|'raceresult' $table
+     * @return list<Model\Equipment\Entity>
+     */
+    public function equipmentForActivity(int $activityId): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT e.* FROM `' . $this->tablePrefix . 'activity_equipment` ae'
+            . ' INNER JOIN `' . $this->tablePrefix . 'training` t ON t.id = ae.activityid'
+            . ' INNER JOIN `' . $this->tablePrefix . 'equipment` e ON e.id = ae.equipmentid AND e.accountid = t.accountid'
+            . ' INNER JOIN `' . $this->tablePrefix . 'equipment_type` et ON et.id = e.typeid AND et.accountid = t.accountid'
+            . ' WHERE t.id = ? AND t.accountid = ? ORDER BY e.id',
+            [$activityId, $this->accountId],
+            [ParameterType::INTEGER, ParameterType::INTEGER]
+        );
+
+        return array_map(static fn (array $row): Model\Equipment\Entity => new Model\Equipment\Entity($row), $rows);
+    }
+
+    public function equipmentType(int $equipmentTypeId): Model\EquipmentType\Entity
+    {
+        return new Model\EquipmentType\Entity($this->row('equipment_type', $equipmentTypeId));
+    }
+
+    /**
+     * @return list<Model\Tag\Entity>
+     */
+    public function tagForActivity(int $activityId): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT tg.* FROM `' . $this->tablePrefix . 'activity_tag` atg'
+            . ' INNER JOIN `' . $this->tablePrefix . 'training` t ON t.id = atg.activityid'
+            . ' INNER JOIN `' . $this->tablePrefix . 'tag` tg ON tg.id = atg.tagid AND tg.accountid = t.accountid'
+            . ' WHERE t.id = ? AND t.accountid = ? ORDER BY tg.id',
+            [$activityId, $this->accountId],
+            [ParameterType::INTEGER, ParameterType::INTEGER]
+        );
+
+        return array_map(static fn (array $row): Model\Tag\Entity => new Model\Tag\Entity($row), $rows);
+    }
+
+    /**
+     * @param 'training'|'trackdata'|'swimdata'|'route'|'hrv'|'raceresult'|'equipment_type' $table
      * @return array<string, mixed>
      */
     private function row(string $table, int $id): array

@@ -28,4 +28,16 @@ interface ActivityPresentationDataProvider
     public function sport(int $sportId): Model\Sport\Entity;
 
     public function type(int $typeId): Model\Type\Entity;
+
+    /**
+     * @return list<Model\Equipment\Entity>
+     */
+    public function equipmentForActivity(int $activityId): array;
+
+    public function equipmentType(int $equipmentTypeId): Model\EquipmentType\Entity;
+
+    /**
+     * @return list<Model\Tag\Entity>
+     */
+    public function tagForActivity(int $activityId): array;
 }
