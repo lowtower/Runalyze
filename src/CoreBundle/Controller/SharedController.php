@@ -123,8 +123,8 @@ class SharedController extends AbstractController
                     'route' => $hasRoute && $activityContextLegacy instanceof Context ? new ActivityRoute(
                         'route-' . $activity->getId(),
                         $activityContextLegacy->route(),
+                        $this->translator,
                         $activityContextLegacy->trackdata(),
-                        translator: $this->translator,
                         configuration: $activityContextLegacy->configuration()
                     ) : false,
                 ]);
