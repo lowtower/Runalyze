@@ -265,8 +265,16 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $otherAccount = $this->registerUniqueAccount();
         $sports = $this->getEntityManager()->getRepository(Sport::class);
-        $ownSport = $sports->findOneBy(['account' => $this->Account->getId()], ['id' => 'DESC']);
-        $foreignSport = $sports->findOneBy(['account' => $otherAccount->getId()], ['id' => 'DESC']);
+        $ownSport = $sports->findOneBy([
+            'account' => $this->Account->getId(),
+        ], [
+            'id' => 'DESC',
+        ]);
+        $foreignSport = $sports->findOneBy([
+            'account' => $otherAccount->getId(),
+        ], [
+            'id' => 'DESC',
+        ]);
         $this->assertInstanceOf(Sport::class, $ownSport);
         $this->assertInstanceOf(Sport::class, $foreignSport);
 
