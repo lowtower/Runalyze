@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration;
 
+use DB;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Parameter\SelectRow;
+use Runalyze\Parameter\Textline;
+use SessionAccountHandler;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class FormularFieldWithUnitAndSizeFixture extends \FormularField
 {
@@ -68,6 +72,83 @@ final class FieldFactoryTest extends TestCase
             $property = new \ReflectionProperty(\FormularSelectBox::class, 'options');
             $this->assertSame($options, $property->getValue($field));
         }
+    }
+
+    #[Group('dependsOnOldDatabase')]
+    public function testLegacyRowOptionsAreReloadedForEachAccount(): void
+    {
+        $database = DB::getInstance();
+        $database->beginTransaction();
+
+        try {
+            $insert = $database->prepare('INSERT INTO ' . PREFIX . 'sport (accountid, name) VALUES (?, ?)');
+            $insert->execute([0, 'First account sport']);
+            $firstId = (string) $database->lastInsertId();
+            $insert->execute([1, 'Second account sport']);
+            $secondId = (string) $database->lastInsertId();
+
+            $handle = new Handle('MAINSPORT', new SelectRow($firstId, [
+                'table' => 'sport',
+                'column' => 'name',
+            ]));
+            $render = fn (int $accountId): Crawler => SessionAccountHandler::withAccountIdResolver(
+                static fn (): int => $accountId,
+                fn (): Crawler => new Crawler($this->factory->FieldFor($handle)->getCode())
+            );
+
+            $first = $render(0);
+            $this->assertSame('First account sport', $first->filter('option[value="' . $firstId . '"]')->text());
+            $this->assertCount(0, $first->filter('option[value="' . $secondId . '"]'));
+
+            $second = $render(1);
+            $this->assertSame('Second account sport', $second->filter('option[value="' . $secondId . '"]')->text());
+            $this->assertCount(0, $second->filter('option[value="' . $firstId . '"]'));
+
+            $insert->execute([0, 'New first account sport']);
+            $newId = (string) $database->lastInsertId();
+            $updated = $render(0);
+            $this->assertSame('New first account sport', $updated->filter('option[value="' . $newId . '"]')->text());
+            $this->assertCount(0, $updated->filter('option[value="' . $secondId . '"]'));
+        } finally {
+            $database->rollBack();
+        }
+    }
+
+    public function testExplicitRowOptionsRenderTheSelectedValue(): void
+    {
+        $handle = new Handle('MAINSPORT', new SelectRow('2', [
+            'table' => 'sport',
+            'column' => 'name',
+        ]));
+        $page = new Crawler($this->factory->FieldFor($handle, [
+            'label' => 'Main sport',
+        ], [
+            1 => 'Running',
+            2 => 'Cycling',
+        ])->getCode());
+
+        $this->assertSame('Main sport', $page->filter('label[for="MAINSPORT"]')->text());
+        $this->assertCount(2, $page->filter('select[name="MAINSPORT"] option'));
+        $this->assertSame('2', $page->filter('option[selected]')->attr('value'));
+        $this->assertSame('Cycling', $page->filter('option[selected]')->text());
+    }
+
+    public function testTextFieldRendersValueTooltipUnitAndLayout(): void
+    {
+        $field = $this->factory->FieldFor(new Handle('DISTANCE', new Textline('12.5')), [
+            'label' => 'Distance',
+            'tooltip' => 'Distance in kilometres',
+            'unit' => 'km',
+            'size' => 'custom-size',
+            'css' => 'custom-class',
+            'layout' => 'w50',
+        ]);
+        $page = new Crawler($field->getCode());
+
+        $this->assertCount(1, $page->filter('div.w50.custom-class'));
+        $this->assertSame('Distance in kilometres', $page->filter('label span[rel="tooltip"]')->attr('title'));
+        $this->assertSame('12.5', $page->filter('input.custom-size[name="DISTANCE"]')->attr('value'));
+        $this->assertSame('km', $page->filter('label.input-unit')->text());
     }
 
     public function testSetAttributesToFieldCallsSetUnitWhenPresentAndOptionNonEmpty(): void
