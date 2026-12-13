@@ -105,7 +105,6 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $db = $this->insertExportFixture($accountId, $activityId, $sportId, $timestamp);
 
         try {
-
             $this->loginClient($this->Client, $this->Account, 'default');
             $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . FileTypes::FITLOG);
 
@@ -132,7 +131,6 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), $isPublic);
 
         try {
-
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://' . $host . '/runalyze';
             $crawler = $this->Client->request('GET', $base . '/activity/' . $activityId . '/export/social/' . $typeId, server: [
