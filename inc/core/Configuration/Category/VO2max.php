@@ -79,13 +79,21 @@ class VO2max extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents()
     {
+        $recalculate = function (): void {
+            self::triggerRecalculation($this->translator);
+        };
+
+        $useCleanup = function (): void {
+            Messages::useCleanup($this->translator);
+        };
+
         $this->handle('VO2MAX_DAYS')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('VO2MAX_DAYS')
             ->registerOnchangeFlag((string) ReloadFlag::ALL);
 
         $this->handle('VO2MAX_MANUAL_CORRECTOR')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('VO2MAX_MANUAL_CORRECTOR')
             ->registerOnchangeFlag((string) ReloadFlag::ALL);
 
@@ -93,11 +101,11 @@ class VO2max extends \Runalyze\Configuration\Category
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
 
         $this->handle('VO2MAX_USE_CORRECTION_FOR_ELEVATION')
-            ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');
+            ->registerOnchangeEvent($useCleanup);
         $this->handle('VO2MAX_CORRECTION_POSITIVE_ELEVATION')
-            ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');
+            ->registerOnchangeEvent($useCleanup);
         $this->handle('VO2MAX_CORRECTION_NEGATIVE_ELEVATION')
-            ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');
+            ->registerOnchangeEvent($useCleanup);
     }
 
     public function Fieldset(): \Runalyze\Configuration\Fieldset

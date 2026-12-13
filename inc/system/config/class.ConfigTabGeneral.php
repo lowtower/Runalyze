@@ -83,13 +83,14 @@ class ConfigTabGeneral extends ConfigTab
     }
 
     /**
-     * Parse all post values
+     * @param array<string, mixed>|null $postData
      */
-    public function parsePostData(): int
+    public function parsePostData(?array $postData = null): int
     {
+        $postData ??= $_POST;
         $flag = ReloadFlag::NONE;
         foreach ($this->allCategories() as $Category) {
-            $flag = ReloadFlag::combine($flag, $Category->updateFromPost());
+            $flag = ReloadFlag::combine($flag, $Category->updateFromPost($postData));
         }
 
         return $flag;

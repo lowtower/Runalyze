@@ -156,19 +156,20 @@ class ConfigTabPlugins extends ConfigTab
     }
 
     /**
-     * Parse all post values
+     * @param array<string, mixed>|null $postData
      */
-    public function parsePostData(): int
+    public function parsePostData(?array $postData = null): int
     {
+        $postData ??= $_POST;
         $settings = [];
 
         foreach ($this->pluginSettingsProvider->getInstalledPluginData() as $Plugin) {
             $id = $Plugin['id'];
 
-            if (isset($_POST['plugin_modus_' . $id]) && isset($_POST['plugin_order_' . $id])) {
+            if (isset($postData['plugin_modus_' . $id]) && isset($postData['plugin_order_' . $id])) {
                 $settings[(int) $id] = [
-                    'active' => (int) $_POST['plugin_modus_' . $id],
-                    'order' => (int) $_POST['plugin_order_' . $id],
+                    'active' => (int) $postData['plugin_modus_' . $id],
+                    'order' => (int) $postData['plugin_order_' . $id],
                 ];
             }
         }

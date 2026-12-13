@@ -159,13 +159,14 @@ abstract class Category
     }
 
     /**
-     * Update all values from post
+     * @param array<string, mixed>|null $postData
      */
-    final public function updateFromPost(): int
+    final public function updateFromPost(?array $postData = null): int
     {
+        $postData ??= $_POST;
         $flag = ReloadFlag::NONE;
         foreach ($this->Handles as $Handle) {
-            $flag = ReloadFlag::combine($flag, $this->updateValueFromPost($Handle));
+            $flag = ReloadFlag::combine($flag, $this->updateValueFromPost($Handle, $postData));
         }
 
         return $flag;
@@ -181,19 +182,22 @@ abstract class Category
         }
     }
 
-    private function updateValueFromPost(Handle $Handle): int
+    /**
+     * @param array<string, mixed> $postData
+     */
+    private function updateValueFromPost(Handle $Handle, array $postData): int
     {
         $key = $Handle->key();
 
-        if (isset($_POST[$key]) || isset($_POST[$key . '_sent'])) {
+        if (isset($postData[$key]) || isset($postData[$key . '_sent'])) {
             $value = $Handle->value();
 
             if ($Handle->object() instanceof Parameter\Boolean) {
                 $Handle->object()
-                    ->set(isset($_POST[$key]));
+                    ->set(isset($postData[$key]));
             } else {
                 $Handle->object()
-                    ->setFromString($_POST[$key] ?? '');
+                    ->setFromString($postData[$key] ?? '');
             }
 
             if ($value != $Handle->value()) {
