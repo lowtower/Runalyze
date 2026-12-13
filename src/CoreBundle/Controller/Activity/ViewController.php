@@ -223,12 +223,13 @@ class ViewController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
         $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasTrackdata()) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
+
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $options = LapWindowOptions::fromRequest($request);
         $formAction = $this->generateUrl('runalyze_core_activity_view_splitsinfo', [
@@ -270,12 +271,13 @@ class ViewController extends AbstractController
                 ->save($activity);
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
         $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasRoute()) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
+
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $configuration = $this->configurationManager->getList($account);
         $plot = $terrainCharts->createAlgorithms(

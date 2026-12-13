@@ -13,10 +13,11 @@ final class TypesTest extends \PHPUnit\Framework\TestCase
 {
     public function testAllConstructors(): void
     {
-        $context = new Context(0, 0, translator: new FakeTranslator());
+        $translator = new FakeTranslator();
+        $context = new Context(0, 0, translator: $translator);
 
         foreach (Types::getEnum() as $typeid) {
-            $instance = Types::get($typeid, $context);
+            $instance = Types::get($typeid, $context, $translator);
 
             $this->assertInstanceOf(
                 AbstractFileExporter::class,
