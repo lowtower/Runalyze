@@ -137,6 +137,55 @@ class Context
         return $this->RaceResult;
     }
 
+    /**
+     * @return list<Model\Equipment\Entity>
+     */
+    public function equipment(): array
+    {
+        $id = $this->Activity->id();
+
+        if ($id === null) {
+            return [];
+        }
+
+        if ($this->dataProvider instanceof ActivityPresentationDataProvider) {
+            return $this->dataProvider->equipmentForActivity($id);
+        }
+
+        /** @var list<Model\Equipment\Entity> $equipment */
+        $equipment = new Model\Factory($this->accountId(), $this->translator)->equipmentForActivity($id);
+
+        return $equipment;
+    }
+
+    public function equipmentType(int $typeId): Model\EquipmentType\Entity
+    {
+        $provider = $this->dataProvider ?? new Model\Factory($this->accountId(), $this->translator);
+
+        return $provider->equipmentType($typeId);
+    }
+
+    /**
+     * @return list<Model\Tag\Entity>
+     */
+    public function tags(): array
+    {
+        $id = $this->Activity->id();
+
+        if ($id === null) {
+            return [];
+        }
+
+        if ($this->dataProvider instanceof ActivityPresentationDataProvider) {
+            return $this->dataProvider->tagForActivity($id);
+        }
+
+        /** @var list<Model\Tag\Entity> $tags */
+        $tags = new Model\Factory($this->accountId(), $this->translator)->tagForActivity($id);
+
+        return $tags;
+    }
+
     public function titleByTypeOrSport(): string
     {
         $typeId = $this->Activity->typeid();

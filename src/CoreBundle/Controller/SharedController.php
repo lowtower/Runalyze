@@ -4,12 +4,14 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -42,6 +44,7 @@ class SharedController extends AbstractController
         private ParameterBagInterface $parameterBag,
         private ConfigurationManager $configurationManager,
         private ActivityContextFactory $activityContextFactory,
+        private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private PrivacyGuard $privacyGuard,
         private Feed $activityFeed,
         private SharedAthleteRequest $sharedAthleteRequest,
@@ -92,22 +95,42 @@ class SharedController extends AbstractController
 
             $activityContext = $this->activityContextFactory
                 ->getContext($activity);
-            $activityContextLegacy = new Context($activityId, $account->getId(), isShared: true, ageGradeLookup: $this->ageGradeLookup->getLookup($account), translator: $this->translator, configuration: $this->configurationManager->getList($account));
             $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
                 ->isMapVisible($activity, $activityContext->getRaceResult());
+            $isIframe = $request->query->get('mode') == 'iframe';
+            $activityContextLegacy = null;
 
-            if ($request->query->get('mode') == 'iframe') {
+            if (! $isIframe || $hasRoute) {
+                try {
+                    $activityContextLegacy = $this->activityPresentationContextFactory->create(
+                        $activityId,
+                        $account,
+                        isShared: true,
+                        ageGradeLookup: $this->ageGradeLookup->getLookup($account)
+                    );
+                } catch (ActivityPresentationNotFoundException) {
+                    return $this->render('shared/invalid_activity.html.twig');
+                }
+            }
+
+            $hasRoute = $hasRoute && $activityContextLegacy instanceof Context && $activityContextLegacy->hasRoute() && ! $activityContextLegacy->hideMap();
+
+            if ($isIframe) {
                 return $this->render('shared/widget/iframe/base.html.twig', [
                     'username' => $account->getUsername(),
                     'hasPublicList' => $publicList,
                     'context' => $activityContext,
-                    'route' => $hasRoute ? new Activity(
+                    'route' => $hasRoute && $activityContextLegacy instanceof Context ? new Activity(
                         'route-' . $activity->getId(),
                         $activityContextLegacy->route(),
                         $activityContextLegacy->trackdata(),
                         translator: $this->translator
                     ) : false,
                 ]);
+            }
+
+            if (! $activityContextLegacy instanceof Context) {
+                return $this->render('shared/invalid_activity.html.twig');
             }
 
             return $this->render('shared/activity/base.html.twig', [

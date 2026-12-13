@@ -20,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Configuration;
 use Runalyze\Data\Cadence;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
-use Runalyze\Model\Factory;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Translation\TranslatorRegistry;
@@ -133,17 +132,15 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         );
     }
 
-    protected function setBoxedValues()
+    protected function setBoxedValues(): void
     {
-        $factory = new Factory($this->Context->accountId(), $this->translator);
-
         $this->addDateAndTime();
         $this->addRPE();
         $this->addCadenceAndPower();
         $this->addStrokeandSwolf();
         $this->addWeather();
-        $this->addTags($factory);
-        $this->addEquipment($factory);
+        $this->addTags();
+        $this->addEquipment();
         $this->addTrainingPartner();
         $this->addSmo2AndThb();
         $this->addTotalCycles();
@@ -299,10 +296,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function addEquipment(Factory $factory): void
+    protected function addEquipment(): void
     {
         $Types = [];
-        $Equipment = $factory->equipmentForActivity($this->Context->activity()->id());
+        $Equipment = $this->Context->equipment();
 
         foreach ($Equipment as $Object) {
             $name = htmlspecialchars($Object->name());
@@ -316,7 +313,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         foreach ($Types as $typeid => $links) {
-            $Type = $factory->equipmentType($typeid);
+            $Type = $this->Context->equipmentType($typeid);
 
             $Value = new BoxedValue(implode(', ', $links), '', htmlspecialchars($Type->name()));
             $Value->defineAsFloatingBlock('w100 flexible-height');
@@ -325,10 +322,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function addTags(Factory $factory): void
+    protected function addTags(): void
     {
         $Links = [];
-        $SelectedTags = $factory->tagForActivity($this->Context->activity()->id());
+        $SelectedTags = $this->Context->tags();
 
         foreach ($SelectedTags as $Object) {
             $tag = '#' . htmlspecialchars($Object->tag());

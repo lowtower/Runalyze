@@ -102,6 +102,39 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertSame('1.24&nbsp;mi', $ownerContext->dataview()->distance());
     }
 
+    public function testEquipmentAndTagsAreScopedToTheActivityOwner(): void
+    {
+        $this->connection->executeStatement('CREATE TABLE custom_equipment_type (id INTEGER, accountid INTEGER, name TEXT)');
+        $this->connection->executeStatement('CREATE TABLE custom_equipment (id INTEGER, accountid INTEGER, typeid INTEGER, name TEXT)');
+        $this->connection->executeStatement('CREATE TABLE custom_activity_equipment (activityid INTEGER, equipmentid INTEGER)');
+        $this->connection->executeStatement('CREATE TABLE custom_tag (id INTEGER, accountid INTEGER, tag TEXT)');
+        $this->connection->executeStatement('CREATE TABLE custom_activity_tag (activityid INTEGER, tagid INTEGER)');
+        $this->connection->executeStatement("INSERT INTO custom_equipment_type VALUES (11, 10, 'Shoes'), (12, 20, 'Bike')");
+        $this->connection->executeStatement("INSERT INTO custom_equipment VALUES (21, 10, 11, 'Road <2026>'), (22, 20, 12, 'Private bike'), (23, 10, 12, 'Wrong type'), (24, 10, 99, 'Missing type'), (25, 10, 11, 'Trail')");
+        $this->connection->executeStatement('INSERT INTO custom_activity_equipment VALUES (42, 25), (42, 21), (42, 22), (42, 23), (42, 24), (42, 999), (43, 21), (43, 22)');
+        $this->connection->executeStatement("INSERT INTO custom_tag VALUES (31, 10, 'Run & walk'), (32, 20, 'Private tag'), (33, 10, 'Trail')");
+        $this->connection->executeStatement('INSERT INTO custom_activity_tag VALUES (42, 33), (42, 31), (42, 32), (42, 999), (43, 31), (43, 32)');
+
+        $ownerProvider = $this->provider(10);
+        $viewerProvider = $this->provider(20);
+        $translator = new FakeTranslator();
+        $ownerContext = new Context(42, 10, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $ownerProvider);
+        $viewerContext = new Context(43, 20, isShared: true, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $viewerProvider);
+
+        $this->assertSame([21, 25], array_map(static fn ($equipment): ?int => $equipment->id(), $ownerContext->equipment()));
+        $this->assertSame('Road <2026>', $ownerContext->equipment()[0]->name());
+        $this->assertSame('Shoes', $ownerContext->equipmentType(11)->name());
+        $this->assertNull($ownerContext->equipmentType(12)->id());
+        $this->assertSame(['Run & walk', 'Trail'], array_map(static fn ($tag): string => $tag->tag(), $ownerContext->tags()));
+        $this->assertSame([22], array_map(static fn ($equipment): ?int => $equipment->id(), $viewerContext->equipment()));
+        $this->assertSame('Bike', $viewerContext->equipmentType(12)->name());
+        $this->assertSame(['Private tag'], array_map(static fn ($tag): string => $tag->tag(), $viewerContext->tags()));
+        $this->assertSame([], $ownerProvider->equipmentForActivity(43));
+        $this->assertSame([], $ownerProvider->tagForActivity(43));
+        $this->assertSame([], $viewerProvider->equipmentForActivity(42));
+        $this->assertSame([], $viewerProvider->tagForActivity(42));
+    }
+
     public function testProviderRejectsAnActivityOfAnotherAccount(): void
     {
         $provider = $this->provider(20);
