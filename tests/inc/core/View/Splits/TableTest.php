@@ -35,6 +35,7 @@ final class TableTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $metric = new DistanceUnitSystem($translator);
         $metric->set(DistanceUnitSystem::METRIC);
+
         $imperial = new DistanceUnitSystem($translator);
         $imperial->set(DistanceUnitSystem::IMPERIAL);
 
