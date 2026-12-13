@@ -17,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Data\Cadence;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
@@ -246,7 +247,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 $WeatherIcon->setAsNight();
             }
 
-            $Temperature = $this->Context->configuration() !== null
+            $Temperature = $this->Context->configuration() instanceof RunalyzeConfigurationList
                 ? $this->Context->dataview()->temperature()
                 : new Temperature($WeatherObject->temperature()->value(), translator: $this->translator);
             $Weather = new BoxedValue($WeatherObject->condition()->string(), '', $this->translator->trans('Weather condition'), $WeatherIcon->code());
