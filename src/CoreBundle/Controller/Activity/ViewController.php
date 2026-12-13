@@ -6,6 +6,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use ElevationInfo;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
@@ -19,6 +20,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrackdataRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -52,6 +54,7 @@ class ViewController extends AbstractController
         private TokenStorageInterface $tokenStorage,
         private ParameterBagInterface $parameterBag,
         private ActivityContextFactory $activityContextFactory,
+        private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private ConfigurationManager $configurationManager,
         private LegacyCache $legacyCache,
         private RequestStack $requestStack,
@@ -59,6 +62,18 @@ class ViewController extends AbstractController
         private LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TranslatorInterface $translator
     ) {}
+
+    /**
+     * @throws NotFoundHttpException
+     */
+    private function getPresentationContext(int $id, Account $account): Context
+    {
+        try {
+            return $this->activityPresentationContextFactory->create($id, $account);
+        } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
+            throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
+        }
+    }
 
     protected function getTrainingRepository(): TrainingRepository
     {
@@ -197,6 +212,7 @@ class ViewController extends AbstractController
     }
 
     /**
+     * @throws NotFoundHttpException if the activity does not belong to the account
      * @throws Throwable if the legacy laps window throws
      */
     #[Route(path: '/activity/{id}/splits-info', requirements: [
@@ -207,7 +223,7 @@ class ViewController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-        $context = new Context($id, $account->getId(), translator: $this->translator, configuration: $this->configurationManager->getList($account));
+        $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasTrackdata()) {
             return $this->render('activity/tool/not_possible.html.twig');
@@ -254,7 +270,7 @@ class ViewController extends AbstractController
         }
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-        $context = new Context($id, $account->getId(), translator: $this->translator, configuration: $this->configurationManager->getList($account));
+        $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasRoute()) {
             return $this->render('activity/tool/not_possible.html.twig');
