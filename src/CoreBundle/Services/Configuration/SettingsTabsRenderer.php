@@ -24,11 +24,11 @@ final readonly class SettingsTabsRenderer
      *
      * @throws Throwable
      */
-    public function render(?ConfigTab $tab, bool $submitted, bool $showContainer, array $postData, Closure $messages, string $containerId = 'config-tabs'): string
+    public function render(?ConfigTab $tab, bool $submitted, bool $showContainer, array $postData, Closure $messages, string $containerId = 'config-tabs', ?int $reloadFlag = null): string
     {
-        return (string) $this->legacyOutputRenderer->render(function () use ($tab, $submitted, $showContainer, $postData, $messages, $containerId): void {
+        return (string) $this->legacyOutputRenderer->render(function () use ($tab, $submitted, $showContainer, $postData, $messages, $containerId, $reloadFlag): void {
             if ($submitted && $tab instanceof ConfigTab) {
-                $flag = $tab->parsePostData($postData);
+                $flag = $reloadFlag ?? $tab->parsePostData($postData);
 
                 echo '<div class="panel-heading" id="submit-info"><p class="okay"><em>'
                     . $this->translator->trans('The settings have been saved.') . '</em></p>'
