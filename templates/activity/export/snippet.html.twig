@@ -1,0 +1,35 @@
+<div class="panel-content">
+    <form{% if is_iframe %} class="ajax no-automatic-reload" action="{{ action }}" method="get"{% endif %}>
+        <fieldset>
+            <legend>{{ 'HTML-Code'|trans }}</legend>
+            {% if is_iframe and is_localhost %}
+                <p class="error">{{ 'Runalyze runs on a local server. Only people in your local network will be able to see the training.'|trans }}</p>
+            {% endif %}
+            <div class="w100 block">
+                <label for="activity-export-code">{{ 'Code'|trans }}</label>
+                <textarea id="activity-export-code" name="code" class="fullwidth" rows="{{ is_iframe ? 3 : 8 }}">{{ code }}</textarea>
+            </div>
+            {% if is_iframe %}
+                <div class="w50">
+                    <label for="activity-export-width">{{ 'Width'|trans }}</label>
+                    <input id="activity-export-width" type="number" name="width" min="200" max="600" value="{{ width }}">
+                </div>
+                <div class="w50">
+                    <label for="activity-export-height">{{ 'Height'|trans }}</label>
+                    <input id="activity-export-height" type="number" name="height" min="200" max="600" value="{{ height }}">
+                </div>
+                <div class="w100 block">
+                    <input type="submit" value="{{ 'Change size'|trans }}">
+                </div>
+            {% endif %}
+            <p class="info">{{ 'Add this code to your blog/website.'|trans }}</p>
+        </fieldset>
+        <fieldset>
+            <legend>{{ 'Preview'|trans }}</legend>
+            <p class="block">{{ code|raw }}</p>
+            {% if not is_iframe and is_private %}
+                <p class="warning">{{ 'Your training is private: There is no link included.'|trans }}</p>
+            {% endif %}
+        </fieldset>
+    </form>
+</div>

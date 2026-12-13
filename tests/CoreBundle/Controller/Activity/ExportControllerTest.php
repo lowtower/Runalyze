@@ -216,12 +216,72 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
             $activityUrl = $base . '/shared/' . base_convert((string) $activityId, 10, 35);
             if ($typeId === Types::IFRAME) {
                 $this->assertSame($activityUrl . '?mode=iframe&utm_medium=referral&utm_source=iframe', $crawler->filter('iframe')->attr('src'));
-                $this->assertStringContainsString('Only people in your local network', $crawler->text());
+                $this->assertSame('500', $crawler->filter('iframe')->attr('width'));
+                $this->assertSame('500', $crawler->filter('iframe')->attr('height'));
+                if ($host === 'localhost') {
+                    $this->assertStringContainsString('Only people in your local network', $crawler->text());
+                } else {
+                    $this->assertStringNotContainsString('Only people in your local network', $crawler->text());
+                }
             } elseif ($isPublic && $host !== 'localhost') {
                 $this->assertSame($activityUrl . '?utm_medium=referral&utm_source=sharehtml', $crawler->filter('a.runalyze-emb-share')->attr('href'));
             } else {
                 $this->assertCount(0, $crawler->filter('a.runalyze-emb-share'));
             }
+
+            $this->assertCount(1, $crawler->filter('textarea[name="code"]'));
+        } finally {
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
+
+    public function testWidgetDimensionsUseValidatedRequestParameters(): void
+    {
+        $accountId = $this->Account->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), true);
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $url = '/activity/' . $activityId . '/export/social/' . Types::IFRAME;
+
+            foreach ([
+                ['GET', '?width=320&height=480', [], '320', '480'],
+                ['GET', '?width=199&height[]=480', [], '500', '500'],
+                ['POST', '', ['width' => '600', 'height' => '200'], '600', '200'],
+                ['POST', '', ['width' => 'invalid', 'height' => '601'], '500', '500'],
+            ] as [$method, $query, $parameters, $width, $height]) {
+                $crawler = $this->Client->request($method, $url . $query, $parameters);
+                $this->assertStatusCode(200, $this->Client);
+                $this->assertSame($width, $crawler->filter('iframe')->attr('width'));
+                $this->assertSame($height, $crawler->filter('iframe')->attr('height'));
+                $this->assertSame($width, $crawler->filter('input[name="width"]')->attr('value'));
+                $this->assertSame($height, $crawler->filter('input[name="height"]')->attr('value'));
+                $this->assertStringContainsString('width="' . $width . '" height="' . $height . '"', $crawler->filter('textarea[name="code"]')->text());
+            }
+        } finally {
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
+
+    public function testHtmlSnippetEscapesSportNameInCodeAndPreview(): void
+    {
+        $accountId = $this->Account->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
+        $sportName = 'Run & <img src=x onerror=alert(1)>';
+
+        try {
+            $db->update(PREFIX . 'sport', ['name' => $sportName], ['id' => $sportId, 'accountid' => $accountId]);
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $crawler = $this->Client->request('GET', '/activity/' . $activityId . '/export/social/' . Types::HTML);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString($sportName, $crawler->filter('.runalyze-emb strong')->text());
+            $this->assertCount(0, $crawler->filter('.runalyze-emb img'));
+            $this->assertStringContainsString('Run &amp; &lt;img src=x onerror=alert(1)&gt;', $crawler->filter('textarea[name="code"]')->text());
+            $this->assertCount(0, $crawler->filter('a.runalyze-emb-share'));
         } finally {
             $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
         }
@@ -285,5 +345,6 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'private HTML' => [Types::HTML, false, 'example.test'];
         yield 'HTML on localhost' => [Types::HTML, true, 'localhost'];
         yield 'widget on localhost' => [Types::IFRAME, true, 'localhost'];
+        yield 'public widget' => [Types::IFRAME, true, 'example.test'];
     }
 }
