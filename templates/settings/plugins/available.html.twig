@@ -1,0 +1,24 @@
+{% if plugins is empty %}
+    <p class="file">{% trans %}There are no new plugins to install.{% endtrans %}</p>
+{% else %}
+    <table class="fullwidth zebra-style more-padding">
+        <thead>
+            <tr class="b">
+                <th colspan="3">{% trans %}Plugin{% endtrans %}</th>
+                <th colspan="2">{% trans %}Type{% endtrans %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for plugin in plugins %}
+                <tr>
+                    <td><i class="fa far fa-fw fa-plus"></i></td>
+                    <td class="b">
+                        <a class="window" href="call/call.Plugin.install.php?key={{ plugin.key|url_encode }}"><span rel="tooltip" title="{{ 'Install plugin'|trans }}">{{ plugin.name|raw }}</span></a>
+                    </td>
+                    <td>{{ plugin.description|raw }}</td>
+                    <td colspan="2">{{ plugin.type == panel_type ? 'Panel'|trans : 'Statistics'|trans }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}

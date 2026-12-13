@@ -9,6 +9,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -363,6 +364,52 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                 static fn (Crawler $option): ?string => $option->attr('value')
             ));
         }
+    }
+
+    public function testPluginSettingsPreserveFlatFormFieldsAndPersistChanges(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_plugins');
+
+        $this->assertStatusCode(200, $this->Client);
+        $form = $page->filter('form#config_tab_plugins');
+        $this->assertCount(1, $form);
+        $this->assertSame('settings?key=config_tab_plugins&form=true', $form->attr('action'));
+        $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_plugins"]'));
+        $this->assertCount(3, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
+
+        $select = $form->filter('select[name^="plugin_modus_"]')->first();
+        $this->assertCount(1, $select);
+        $id = (int) substr((string) $select->attr('name'), strlen('plugin_modus_'));
+        $this->assertGreaterThan(0, $id);
+        $row = $form->filter('[id="' . $id . '_tr"]');
+        $this->assertCount(1, $row->filter('input[name="plugin_order_' . $id . '"].plugin-position[data-runalyze-row-position]'));
+        $this->assertCount(1, $row->filter('[data-runalyze-row-move="up"]'));
+        $this->assertCount(1, $row->filter('[data-runalyze-row-move="down"]'));
+        $this->assertSame(['1', '2', '0'], $select->filter('option')->each(
+            static fn (Crawler $option): ?string => $option->attr('value')
+        ));
+
+        $plugin = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
+        $this->assertInstanceOf(Plugin::class, $plugin);
+        $active = $plugin->getActive() === Plugin::STATE_ACTIVE ? Plugin::STATE_HIDDEN : Plugin::STATE_ACTIVE;
+        $order = $plugin->getOrder() + 1;
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_plugins&form=true', [
+            'plugin_modus_' . $id => (string) $active,
+            'plugin_order_' . $id => (string) $order,
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#submit-info'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertSame((string) $active, $page->filter('select[name="plugin_modus_' . $id . '"] option[selected]')->attr('value'));
+
+        $this->getEntityManager()->clear();
+        $saved = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
+        $this->assertInstanceOf(Plugin::class, $saved);
+        $this->assertSame($active, $saved->getActive());
+        $this->assertSame($order, $saved->getOrder());
     }
 
     #[DataProvider('settingsTabRequests')]

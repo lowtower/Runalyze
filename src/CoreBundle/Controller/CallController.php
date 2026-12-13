@@ -27,6 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
+use Twig\Environment;
 
 class CallController extends AbstractController
 {
@@ -73,7 +74,8 @@ class CallController extends AbstractController
         SearchFormOptions $formOptions,
         SettingsTabsRenderer $settingsTabsRenderer,
         ConfigurationManager $configurationManager,
-        ConfigurationUpdater $configurationUpdater
+        ConfigurationUpdater $configurationUpdater,
+        Environment $twig
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
         $account = $this->getUser();
@@ -97,7 +99,7 @@ class CallController extends AbstractController
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater): string {
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater, $twig): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral(
                     $this->translator,
@@ -107,7 +109,7 @@ class CallController extends AbstractController
                         $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
                     }
                 ),
-                'config_tab_plugins' => new ConfigTabPlugins($this->pluginInstallationManager, $this->pluginSettingsProvider, $this->translator),
+                'config_tab_plugins' => new ConfigTabPlugins($this->pluginInstallationManager, $this->pluginSettingsProvider, $twig, $this->translator),
                 default => null,
             };
 
