@@ -45,8 +45,14 @@ final class TableTest extends \PHPUnit\Framework\TestCase
         $metricTable = new Table($splits, translator: $translator, distanceUnit: $metric);
         $imperialTable = new Table($splits, translator: $translator, distanceUnit: $imperial);
         $halves = [
-            ['s' => 150.0, 'km' => 0.5],
-            ['s' => 150.0, 'km' => 0.5],
+            [
+                's' => 150.0,
+                'km' => 0.5,
+            ],
+            [
+                's' => 150.0,
+                'km' => 0.5,
+            ],
         ];
         $metricTable->setHalfsOfCompetition($halves);
         $imperialTable->setHalfsOfCompetition($halves);
