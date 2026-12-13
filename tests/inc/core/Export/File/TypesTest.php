@@ -16,13 +16,20 @@ final class TypesTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $context = new Context(0, 0, translator: $translator);
 
+        $expectedClasses = [
+            Types::TCX => Tcx::class,
+            Types::GPX => Gpx::class,
+            Types::KML => Kml::class,
+            Types::FITLOG => Fitlog::class,
+        ];
+
         foreach (Types::getEnum() as $typeid) {
             $instance = Types::get($typeid, $context, $translator);
 
             $this->assertInstanceOf(
-                AbstractFileExporter::class,
+                $expectedClasses[$typeid],
                 $instance,
-                sprintf('Types::get(%d) did not return an instance of AbstractFileExporter.', $typeid)
+                sprintf('Types::get(%d) did not return the expected exporter.', $typeid)
             );
         }
     }
