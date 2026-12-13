@@ -189,7 +189,10 @@ class General extends \Runalyze\Configuration\Category
             ->registerOnchangeFlag((string) ReloadFlag::PAGE);
     }
 
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
+    /**
+     * @param array<int, string>|null $sportOptions
+     */
+    public function Fieldset(?array $sportOptions = null): \Runalyze\Configuration\Fieldset
     {
         $Fieldset = new Fieldset($this->translator->trans('General settings'));
 
@@ -220,7 +223,7 @@ class General extends \Runalyze\Configuration\Category
 
         $Fieldset->addHandle($this->handle('MAINSPORT'), [
             'label' => $this->translator->trans('Main sport'),
-        ]);
+        ], $sportOptions);
 
         return $Fieldset;
     }
