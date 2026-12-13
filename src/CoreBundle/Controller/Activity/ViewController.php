@@ -3,11 +3,11 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
 use Doctrine\Persistence\ManagerRegistry;
-use ElevationInfo;
 use Frontend;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
@@ -35,7 +35,6 @@ use Runalyze\View\Window\Laps\Window;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -58,7 +57,6 @@ class ViewController extends AbstractController
         private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private ConfigurationManager $configurationManager,
         private LegacyCache $legacyCache,
-        private RequestStack $requestStack,
         private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
         private LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TranslatorInterface $translator
@@ -247,12 +245,11 @@ class ViewController extends AbstractController
 
     /**
      * @throws NotFoundHttpException
-     * @throws Throwable if the legacy elevation info throws
      */
     #[Route(path: '/activity/{id}/elevation-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ?Account $account = null): Response
+    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -273,11 +270,9 @@ class ViewController extends AbstractController
 
         $context = $this->getPresentationContext($id, $account);
 
-        if (! $context->hasRoute()) {
+        if (! $context->hasRoute() || ! $context->route()->hasElevations()) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
-
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $configuration = $this->configurationManager->getList($account);
         $plot = $terrainCharts->createAlgorithms(
@@ -285,14 +280,12 @@ class ViewController extends AbstractController
             $configuration->getGeneral()->getDistanceUnitSystem(),
             $configuration->getActivityView()->getElevationCalculationThreshold()
         );
-        $plotHtml = $this->renderView('activity/training_view/plot.html.twig', $plot->templateData());
-
         return $this->legacyContentResponseFactory->create(
-            $this->legacyPluginOutputRenderer->render(function () use ($context, $plotHtml): void {
-                $elevationInfo = new ElevationInfo($context, $plotHtml, $this->translator);
-                $elevationInfo->display();
-            })->getContent(),
-            $this->requestStack->getCurrentRequest()
+            $this->renderView('activity/tool/elevation_info.html.twig', [
+                ...$presenter->templateData($context, $configuration),
+                'plot' => $plot->templateData(),
+            ]),
+            $request
         );
     }
 

@@ -7,6 +7,7 @@ use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
@@ -255,6 +256,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TrackChartData::class);
 
     $services->set(TerrainChartFactory::class);
+    $services->set(ElevationInfoPresenter::class);
 
     $services->set(SearchFormOptions::class);
 
