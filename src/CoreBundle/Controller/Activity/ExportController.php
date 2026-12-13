@@ -83,9 +83,7 @@ class ExportController extends AbstractController
             $context = $this->getContext($id, $account);
             $exporter = File\Types::get($typeid, $context, $this->translator);
 
-            if ($exporter instanceof File\AbstractFileExporter) {
-                return $exporter->toResponse();
-            }
+            return $exporter->toResponse();
         }
 
         return new Response();
