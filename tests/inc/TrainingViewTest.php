@@ -254,6 +254,52 @@ final class TrainingViewTest extends DatabaseTestCase
         }
     }
 
+    public function testTemperatureChartsUseTheExplicitAccountSettings(): void
+    {
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`) VALUES (?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '10|0||10']);
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'true',
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator, [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::CELSIUS,
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'false',
+        ]);
+
+        $ownerChart = $this->temperatureChartFor($owner);
+        $viewerChart = $this->temperatureChartFor($viewer);
+
+        $this->assertSame([[600000, 32.0], [1200000, null], [1800000, 50.0]], $ownerChart['series'][0]['data']);
+        $this->assertTrue($ownerChart['series'][0]['smooth']);
+        $this->assertSame([[600000, 0.0], [1200000, null], [1800000, 10.0]], $viewerChart['series'][0]['data']);
+        $this->assertFalse($viewerChart['series'][0]['smooth']);
+        $this->assertSame($ownerChart, $this->temperatureChartFor($owner));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function temperatureChartFor(RunalyzeConfigurationList $configuration): array
+    {
+        $translator = new FakeTranslator();
+        $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $configuration);
+        $data = new TrainingView($context, translator: $translator)->templateData();
+
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if ($tab['key'] === 'temperature') {
+                        return json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                    }
+                }
+            }
+        }
+
+        $this->fail('Temperature chart not found.');
+    }
+
     public function testTrainingViewUsesDeclarativeRunningDynamicsCharts(): void
     {
         $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `cadence` = ?, `stride_length` = ?, `vertical_oscillation` = ?, `vertical_ratio` = ?, `groundcontact` = ?, `groundcontact_balance` = ? WHERE `id` = ?')
