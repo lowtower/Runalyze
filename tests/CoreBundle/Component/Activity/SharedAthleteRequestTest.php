@@ -86,8 +86,8 @@ final class SharedAthleteRequestTest extends TestCase
 
                             throw $failure;
                         });
-                    } catch (RuntimeException $exception) {
-                        $this->assertSame($failure, $exception);
+                    } catch (RuntimeException $runtimeException) {
+                        $this->assertSame($failure, $runtimeException);
                     } finally {
                         $stack->pop();
                     }
