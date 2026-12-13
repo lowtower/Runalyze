@@ -122,16 +122,20 @@ class BasicEndurance extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents()
     {
+        $recalculate = function (): void {
+            self::triggerRecalculation($this->translator);
+        };
+
         $this->handle('BE_MIN_KM_FOR_LONGJOG')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('BE_DAYS_FOR_LONGJOGS')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('BE_DAYS_FOR_WEEK_KM')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('BE_DAYS_FOR_WEEK_KM_MIN')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('BE_PERCENTAGE_WEEK_KM')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
     }
 
     public static function triggerRecalculation(TranslatorInterface $translator): void

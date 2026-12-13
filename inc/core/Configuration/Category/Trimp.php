@@ -58,13 +58,17 @@ class Trimp extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents(): void
     {
+        $recalculate = function (): void {
+            self::triggerRecalculation($this->translator);
+        };
+
         $this->handle('ATL_DAYS')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('ATL_DAYS')
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
 
         $this->handle('CTL_DAYS')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('CTL_DAYS')
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
 

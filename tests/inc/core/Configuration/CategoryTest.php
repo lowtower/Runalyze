@@ -11,12 +11,15 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration as LegacyConfiguration;
+use Runalyze\Configuration\Category\General;
 use Runalyze\Parameter;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
 use Runalyze\Parameter\Textline;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Translation\Loader\ArrayLoader;
 use Symfony\Component\Translation\Translator;
 
 final class Category_MockTester extends Category
@@ -75,7 +78,10 @@ final class SettingsTabFixture extends ConfigTab
 
     public function setFieldsetsAndFields(): void {}
 
-    public function parsePostData(): int
+    /**
+     * @param array<string, mixed>|null $postData
+     */
+    public function parsePostData(?array $postData = null): int
     {
         ConfigTabs::addMessage('<p class="info">Saved ' . $this->tabKey . '</p>');
 
@@ -228,6 +234,60 @@ final class CategoryTest extends TestCase
         ]);
 
         $this->assertSame('foobar', $this->object->Second()->value());
+    }
+
+    public function testExplicitPostDataDoesNotReadGlobalPostData(): void
+    {
+        $_POST = [
+            'TEST' => '99',
+            'SECOND' => 'global value',
+            'FLAG' => '1',
+        ];
+
+        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $this->object->rawHandle('SECOND')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+
+        $data = [
+            'TEST' => '43',
+            'SECOND' => 'request value',
+            'FLAG_sent' => '1',
+        ];
+        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, $this->object->updateFromPost($data));
+        $this->assertSame(43, $this->object->test());
+        $this->assertSame('request value', $this->object->Second()->value());
+        $this->assertFalse($this->object->flag());
+
+        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromPost([]));
+        $this->assertSame(43, $this->object->test());
+        $this->assertSame('request value', $this->object->Second()->value());
+        $this->assertFalse($this->object->flag());
+        $this->assertSame('99', $_POST['TEST']);
+    }
+
+    public function testDistanceUnitChangeUsesTheCategoryTranslator(): void
+    {
+        $translator = new Translator('en');
+        $translator->addLoader('array', new ArrayLoader());
+        $translator->addResource('array', [
+            'sports configuration' => 'Translated sports settings',
+        ], 'en');
+
+        $general = new General($translator);
+
+        $messages = ConfigTabs::withMessageScope(function () use ($general): string {
+            $this->assertSame(ReloadFlag::ALL, $general->updateFromPost([
+                'DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+            ]));
+            $this->assertTrue($general->distanceUnitSystem()->isImperial());
+            $this->assertSame(ReloadFlag::NONE, $general->updateFromPost([
+                'DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+            ]));
+            $this->assertCount(1, ConfigTabs::messages());
+
+            return implode('', ConfigTabs::messages());
+        });
+
+        $this->assertStringContainsString('Translated sports settings', $messages);
     }
 
     public function testUpdateFromPostSetsBooleanToTrueWhenCheckboxIsPresent(): void
