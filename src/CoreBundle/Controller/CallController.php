@@ -6,6 +6,7 @@ use ConfigTabGeneral;
 use ConfigTabPlugins;
 use ConfigTabs;
 use Frontend;
+use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
@@ -65,9 +66,13 @@ class CallController extends AbstractController
      * @throws Throwable if the legacy config tabs throw
      */
     #[Route(path: '/settings', name: 'settings', methods: ['GET', 'POST'])]
-    public function windowConfigAction(Request $request): Response
+    public function windowConfigAction(Request $request, SearchFormOptions $formOptions): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+        $account = $this->getUser();
+        if (! $account instanceof Account || $account->getId() === null) {
+            throw $this->createAccessDeniedException();
+        }
 
         $key = (string) ($request->query->get('key') ?? $request->request->get('key') ?? '');
         $form = ($request->query->get('form') ?? $request->request->get('form')) === 'true';
@@ -77,9 +82,10 @@ class CallController extends AbstractController
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $legacyContent = $this->legacyPluginOutputRenderer->render(function () use ($key, $submitted, $showContainer): void {
+        $sportOptions = $formOptions->sportsForAccount($account->getId());
+        $legacyContent = $this->legacyPluginOutputRenderer->render(function () use ($key, $submitted, $showContainer, $sportOptions): void {
             $ConfigTabs = new ConfigTabs($this->translator);
-            $ConfigTabs->addDefaultTab(new ConfigTabGeneral($this->translator));
+            $ConfigTabs->addDefaultTab(new ConfigTabGeneral($this->translator, $sportOptions));
             $ConfigTabs->addTab(new ConfigTabPlugins(
                 $this->pluginInstallationManager,
                 $this->pluginSettingsProvider,

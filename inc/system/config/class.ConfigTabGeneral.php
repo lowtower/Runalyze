@@ -7,6 +7,7 @@
 
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration;
+use Runalyze\Configuration\Category\General;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -18,8 +19,12 @@ class ConfigTabGeneral extends ConfigTab
 {
     private readonly TranslatorInterface $translator;
 
+    /**
+     * @param array<int, string>|null $sportOptions
+     */
     public function __construct(
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private readonly ?array $sportOptions = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($this->translator);
@@ -60,7 +65,7 @@ class ConfigTabGeneral extends ConfigTab
         $Categories = $this->allCategories();
 
         foreach ($Categories as $Category) {
-            $Fieldset = $Category->Fieldset();
+            $Fieldset = $Category instanceof General ? $Category->Fieldset($this->sportOptions) : $Category->Fieldset();
 
             if ($Fieldset !== null) {
                 if ($IsFirst) {

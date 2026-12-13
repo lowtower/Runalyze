@@ -23,8 +23,12 @@ class Fieldset extends \FormularFieldset
         $this->Factory = new FieldFactory();
     }
 
-    public function addHandle(Handle $Handle, array $options = []): void
+    /**
+     * @param array<string, mixed> $options
+     * @param array<int, string>|null $rowOptions
+     */
+    public function addHandle(Handle $Handle, array $options = [], ?array $rowOptions = null): void
     {
-        $this->addField($this->Factory->FieldFor($Handle, $options));
+        $this->addField($this->Factory->FieldFor($Handle, $options, $rowOptions));
     }
 }

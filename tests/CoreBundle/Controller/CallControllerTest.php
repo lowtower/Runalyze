@@ -9,10 +9,12 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Factory;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -229,6 +231,29 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('<template data-runalyze-command="reset-overlay-classes"></template>', $content);
         $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', $content);
         $this->assertStringContainsString('id="headline"', $content);
+    }
+
+    public function testMainSportOptionsAreScopedToTheAuthenticatedAccount(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+
+        foreach ([$this->Account, $otherAccount, $this->Account] as $account) {
+            $sports = $this->getEntityManager()->getRepository(Sport::class)->findBy([
+                'account' => $account->getId(),
+            ], [
+                'id' => 'ASC',
+            ]);
+            $expected = array_map(static fn (Sport $sport): string => (string) $sport->getId(), $sports);
+            $this->assertNotEmpty($expected);
+
+            $this->loginClient($this->Client, $account, 'default');
+            $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame($expected, $page->filter('select[name="MAINSPORT"] option')->each(
+                static fn (Crawler $option): ?string => $option->attr('value')
+            ));
+        }
     }
 
     #[DataProvider('settingsTabRequests')]
