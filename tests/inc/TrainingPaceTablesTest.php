@@ -11,6 +11,7 @@ use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
@@ -103,6 +104,45 @@ final class TrainingPaceTablesTest extends TestCase
 
         $this->assertNull($invalidTable->templateData());
         $this->assertStringContainsString('no valid maximum heart rate', $invalidTable->footerHint());
+    }
+
+    public function testComputedLapsAndPausesUseTheAccountSettings(): void
+    {
+        $translator = new FakeTranslator();
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [0, 300, 600, 900],
+            Trackdata::DISTANCE => [0.0, 1.0, 2.0, 3.0],
+            Trackdata::HEARTRATE => [150, 150, 150, 150],
+        ], $translator);
+        $trackdata->pauses()->add(new Pause(300, 60)->setHeartRateDetails(170, 150));
+        $owner = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'general.HEART_RATE_UNIT' => HeartRateUnit::HRRESERVE,
+            'data.HF_MAX' => '200',
+            'data.HF_REST' => '50',
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+            'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
+        ]);
+        $activity = new Activity();
+        $ownerContext = $this->zoneContext($owner, $activity, $trackdata);
+        $viewerContext = $this->zoneContext($viewer, $activity, $trackdata);
+        $ownerLaps = new TableLapsComputed($ownerContext, $translator)->templateData();
+        $viewerLaps = new TableLapsComputed($viewerContext, $translator)->templateData();
+        $ownerPauses = new TablePauses($ownerContext, $translator)->templateData();
+        $viewerPauses = new TablePauses($viewerContext, $translator)->templateData();
+
+        $this->assertStringEndsWith('&nbsp;mi', $ownerLaps['bodies'][0]['rows'][0]['cells'][0]['content']);
+        $this->assertStringEndsWith('&nbsp;km', $viewerLaps['bodies'][0]['rows'][0]['cells'][0]['content']);
+        $this->assertSame('80&nbsp;%', $ownerPauses['bodies'][0]['rows'][0]['cells'][3]['content']);
+        $this->assertSame('-13&nbsp;%', $ownerPauses['bodies'][0]['rows'][0]['cells'][4]['content']);
+        $this->assertSame('67&nbsp;%', $ownerPauses['bodies'][0]['rows'][0]['cells'][5]['content']);
+        $this->assertSame('170&nbsp;bpm', $viewerPauses['bodies'][0]['rows'][0]['cells'][3]['content']);
+        $this->assertSame('-20&nbsp;bpm', $viewerPauses['bodies'][0]['rows'][0]['cells'][4]['content']);
+        $this->assertSame('150&nbsp;bpm', $viewerPauses['bodies'][0]['rows'][0]['cells'][5]['content']);
+        $this->assertSame($ownerLaps, new TableLapsComputed($ownerContext, $translator)->templateData());
+        $this->assertSame($ownerPauses, new TablePauses($ownerContext, $translator)->templateData());
     }
 
     private function zoneContext(RunalyzeConfigurationList $configuration, Activity $activity, Trackdata $trackdata): Context

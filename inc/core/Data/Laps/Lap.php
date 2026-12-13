@@ -11,9 +11,12 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\HeartRate;
 use Runalyze\Activity\LapIntensity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Context;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -60,13 +63,19 @@ class Lap
 
     private readonly TranslatorInterface $translator;
 
+    private readonly ActivityViewSettings $settings;
+
     public function __construct(
         float $duration = 0.0,
         float $distance = 0.0,
         ?LapIntensity $mode = null,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        ?RunalyzeConfigurationList $configuration = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->settings = $configuration instanceof RunalyzeConfigurationList
+            ? new AccountActivityViewSettings($configuration)
+            : new LegacyActivityViewSettings($this->translator);
         if (! $mode instanceof \Runalyze\Activity\LapIntensity) {
             $mode = LapIntensity::getInstanceActive();
         }
@@ -76,7 +85,7 @@ class Lap
         $this->setMode($mode);
         $this->paceInSecondsPerKilometer = $distance > 0.0 ? PaceFormatter::secondsPerKilometer($duration, $distance) : null;
 
-        $this->Athlete = Context::Athlete($this->translator);
+        $this->Athlete = $this->settings->athlete();
     }
 
     /**
@@ -92,7 +101,7 @@ class Lap
      */
     public function setDistance(float $distance): void
     {
-        $this->LapDistance = new Distance($distance, translator: $this->translator);
+        $this->LapDistance = new Distance($distance, $this->settings->distanceUnitSystem(), $this->translator);
     }
 
     public function setMode(LapIntensity $mode): void
@@ -118,13 +127,13 @@ class Lap
      */
     public function setTrackDistance(float $distance): void
     {
-        $this->TrackDistanceAtEnd = new Distance($distance, translator: $this->translator);
+        $this->TrackDistanceAtEnd = new Distance($distance, $this->settings->distanceUnitSystem(), $this->translator);
     }
 
     public function setHR(?float $avg, ?float $max): void
     {
-        $this->HRavg = new HeartRate($avg, $this->Athlete, $this->translator);
-        $this->HRmax = new HeartRate($max, $this->Athlete, $this->translator);
+        $this->HRavg = new HeartRate($avg, $this->Athlete, $this->translator, $this->settings->heartRateUnit());
+        $this->HRmax = new HeartRate($max, $this->Athlete, $this->translator, $this->settings->heartRateUnit());
     }
 
     /**
