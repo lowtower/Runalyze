@@ -149,11 +149,9 @@ final class CategoryTest extends TestCase
         $tabs->addTab(new SettingsTabFixture('plugins'));
 
         $renderer = new LegacyPluginOutputRenderer();
-        $render = static function (string $key, bool $submitted, bool $showContainer) use ($renderer, $tabs): Crawler {
-            return new Crawler((string) $renderer->render(static function () use ($tabs, $key, $submitted, $showContainer): void {
-                $tabs->display($key, $submitted, $showContainer);
-            })->getContent());
-        };
+        $render = static fn (string $key, bool $submitted, bool $showContainer): Crawler => new Crawler((string) $renderer->render(static function () use ($tabs, $key, $submitted, $showContainer): void {
+            $tabs->display($key, $submitted, $showContainer);
+        })->getContent());
 
         $default = $render('', false, true);
         $this->assertCount(1, $default->filter('#config-tabs form#general'));
