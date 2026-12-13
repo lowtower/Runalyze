@@ -6,6 +6,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
@@ -23,7 +24,6 @@ use Runalyze\Export\Share\Facebook;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Feed;
-use Runalyze\View\Leaflet\Activity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -120,11 +120,12 @@ class SharedController extends AbstractController
                     'username' => $account->getUsername(),
                     'hasPublicList' => $publicList,
                     'context' => $activityContext,
-                    'route' => $hasRoute && $activityContextLegacy instanceof Context ? new Activity(
+                    'route' => $hasRoute && $activityContextLegacy instanceof Context ? new ActivityRoute(
                         'route-' . $activity->getId(),
                         $activityContextLegacy->route(),
                         $activityContextLegacy->trackdata(),
-                        translator: $this->translator
+                        translator: $this->translator,
+                        configuration: $activityContextLegacy->configuration()
                     ) : false,
                 ]);
             }

@@ -116,6 +116,37 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(PaceAxisType::AS_SPEED, $settings->getPaceAxisType()->valueAsString());
     }
 
+    public function testSamplingAndRouteSettingsUseValidatedAccountValues(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '50m',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+            'activity-view.GMAP_PATH_PRECISION' => '1',
+            'activity-view.GMAP_PATH_BREAK' => 'no',
+        ]);
+        $settings = $configuration->getActivityView();
+        $defaults = new RunalyzeConfigurationList($translator)->getActivityView();
+
+        $this->assertTrue($settings->getPlotPrecision()->byDistance());
+        $this->assertSame(50, $settings->getPlotPrecision()->distanceStep());
+        $this->assertTrue($settings->usesTimeAsXAxis());
+        $this->assertSame('1', $settings->getRoutePrecision()->valueAsString());
+        $this->assertTrue($settings->getRouteBreak()->never());
+        $this->assertSame(200, $defaults->getPlotPrecision()->numberOfPoints());
+        $this->assertFalse($defaults->usesTimeAsXAxis());
+        $this->assertSame('5', $defaults->getRoutePrecision()->valueAsString());
+        $this->assertSame('15', $defaults->getRouteBreak()->valueAsString());
+
+        $configuration->set('activity-view.TRAINING_PLOT_PRECISION', 'invalid');
+        $configuration->set('activity-view.GMAP_PATH_PRECISION', 'invalid');
+        $configuration->set('activity-view.GMAP_PATH_BREAK', 'invalid');
+
+        $this->assertSame(200, $settings->getPlotPrecision()->numberOfPoints());
+        $this->assertSame('5', $settings->getRoutePrecision()->valueAsString());
+        $this->assertSame('15', $settings->getRouteBreak()->valueAsString());
+    }
+
     public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void
     {
         $translator = new FakeTranslator();

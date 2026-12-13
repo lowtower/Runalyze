@@ -7,6 +7,7 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
@@ -14,7 +15,6 @@ use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
 use Runalyze\View\Activity\Context;
-use Runalyze\View\Leaflet\Activity as LeafletActivity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -46,11 +46,12 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
                 $this->translator->trans('There was a problem trying to show the map.')
             );
             $map->addRoute(
-                new LeafletActivity(
+                new ActivityRoute(
                     'route-' . $this->Context->activity()->id(),
                     $this->Context->route(),
                     $this->Context->trackdata(),
-                    translator: $this->translator
+                    translator: $this->translator,
+                    configuration: $this->Context->configuration()
                 )
             );
 
