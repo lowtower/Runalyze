@@ -26,6 +26,7 @@ class ConfigTabPlugins extends ConfigTab
         private readonly PluginInstallationManager $pluginInstallationManager,
         private readonly PluginSettingsProvider $pluginSettingsProvider,
         private readonly Environment $twig,
+        private readonly string $csrfToken,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
@@ -72,6 +73,7 @@ class ConfigTabPlugins extends ConfigTab
         $this->Formular->addFieldset($Stats);
         $this->Formular->addFieldset($Install);
         $this->Formular->allowOnlyOneOpenedFieldset();
+        $this->Formular->addHiddenValue('_token', $this->csrfToken);
     }
 
     private function getCodeFor(string $PluginType): string

@@ -390,12 +390,33 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             static fn (Crawler $option): ?string => $option->attr('value')
         ));
 
+        $token = (string) $form->filter('input[name="_token"]')->attr('value');
+        $this->assertNotSame('', $token);
         $plugin = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
         $this->assertInstanceOf(Plugin::class, $plugin);
         $active = $plugin->getActive() === Plugin::STATE_ACTIVE ? Plugin::STATE_HIDDEN : Plugin::STATE_ACTIVE;
         $order = $plugin->getOrder() + 1;
 
+        foreach ([
+            ['plugin_modus_' . $id => (string) $active, 'plugin_order_' . $id => (string) $order],
+            ['_token' => 'invalid', 'plugin_modus_' . $id => (string) $active, 'plugin_order_' . $id => (string) $order],
+            ['_token' => $token, 'plugin_modus_' . $id => '1.5', 'plugin_order_' . $id => (string) $order],
+            ['_token' => $token, 'plugin_modus_' . $id => (string) $active, 'plugin_order_' . $id => '256'],
+            ['_token' => $token, 'plugin_modus_' . $id => (string) $active],
+            ['_token' => $token, 'plugin_modus_0' => '1', 'plugin_order_0' => '1'],
+        ] as $invalidData) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_plugins&form=true', $invalidData);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
+        $this->getEntityManager()->clear();
+        $unchanged = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
+        $this->assertInstanceOf(Plugin::class, $unchanged);
+        $this->assertSame($plugin->getActive(), $unchanged->getActive());
+        $this->assertSame($plugin->getOrder(), $unchanged->getOrder());
+
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_plugins&form=true', [
+            '_token' => $token,
             'plugin_modus_' . $id => (string) $active,
             'plugin_order_' . $id => (string) $order,
         ]);
@@ -421,7 +442,12 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         bool $showSaved
     ): void {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $page = $this->Client->xmlHttpRequest($method, '/settings?' . $query);
+        $parameters = [];
+        if ($method === 'POST' && $showPlugins) {
+            $tokenPage = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_plugins');
+            $parameters['_token'] = (string) $tokenPage->filter('input[name="_token"]')->attr('value');
+        }
+        $page = $this->Client->xmlHttpRequest($method, '/settings?' . $query, $parameters);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount((int) $showContainer, $page->filter('#config-tabs'));
