@@ -170,6 +170,11 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $factory = new Factory($ownerId);
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $typeId = null;
+        $equipmentTypeId = null;
+        $equipmentId = null;
+        $tagId = null;
+
         $db->beginTransaction();
         try {
             $db->executeStatement(
@@ -272,22 +277,30 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $id,
                     'accountid' => $ownerId,
                 ]);
-                $db->delete(PREFIX . 'equipment', [
-                    'id' => $equipmentId,
-                    'accountid' => $ownerId,
-                ]);
-                $db->delete(PREFIX . 'equipment_type', [
-                    'id' => $equipmentTypeId,
-                    'accountid' => $ownerId,
-                ]);
-                $db->delete(PREFIX . 'tag', [
-                    'id' => $tagId,
-                    'accountid' => $ownerId,
-                ]);
-                $db->delete(PREFIX . 'type', [
-                    'id' => $typeId,
-                    'accountid' => $ownerId,
-                ]);
+                if ($equipmentId !== null) {
+                    $db->delete(PREFIX . 'equipment', [
+                        'id' => $equipmentId,
+                        'accountid' => $ownerId,
+                    ]);
+                }
+                if ($equipmentTypeId !== null) {
+                    $db->delete(PREFIX . 'equipment_type', [
+                        'id' => $equipmentTypeId,
+                        'accountid' => $ownerId,
+                    ]);
+                }
+                if ($tagId !== null) {
+                    $db->delete(PREFIX . 'tag', [
+                        'id' => $tagId,
+                        'accountid' => $ownerId,
+                    ]);
+                }
+                if ($typeId !== null) {
+                    $db->delete(PREFIX . 'type', [
+                        'id' => $typeId,
+                        'accountid' => $ownerId,
+                    ]);
+                }
                 $db->delete(PREFIX . 'sport', [
                     'id' => $sportId,
                     'accountid' => $ownerId,
