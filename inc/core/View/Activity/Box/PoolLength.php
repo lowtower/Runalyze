@@ -30,7 +30,7 @@ class PoolLength extends ValueBox
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(
-            new Activity\PoolLength($Context->swimdata()->poollength(), translator: $this->translator)
+            new Activity\PoolLength($Context->swimdata()->poollength(), $Context->configuration()?->getGeneral()->getDistanceUnitSystem(), $this->translator)
         );
     }
 }
