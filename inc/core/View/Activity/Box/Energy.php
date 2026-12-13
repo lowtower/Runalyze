@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Box;
 
 use Runalyze\View\Activity\Context;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Boxed value for energy
@@ -22,8 +21,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class Energy extends ValueBox
 {
     public function __construct(
-        Context $Context,
-        ?TranslatorInterface $translator = null
+        Context $Context
     ) {
         parent::__construct(
             $Context->dataview()->energy()
