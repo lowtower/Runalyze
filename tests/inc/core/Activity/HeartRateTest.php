@@ -268,6 +268,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRRESERVE);
+
         $heartRate = new HeartRate(150, new Athlete(maximalHR: $maximum, restingHR: $resting), $translator, $unit);
 
         $this->assertSame($expectedMaximum !== null, $heartRate->canShowInHRmax());
