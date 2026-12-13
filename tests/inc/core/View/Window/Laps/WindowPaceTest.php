@@ -81,11 +81,11 @@ final class WindowPaceTest extends TestCase
         $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
         $data = $window->templateData();
         $this->assertSame('1', $data['distance']);
-        $this->assertStringContainsString('<td>130&nbsp;bpm</td>', $data['table_html']);
-        $this->assertStringContainsString('<td>140&nbsp;bpm</td>', $data['table_html']);
-        $this->assertStringContainsString('&lt;img src=x&gt;', $data['table_html']);
-        $this->assertStringContainsString('&lt;img src=y&gt;', $data['table_html']);
-        $this->assertStringNotContainsString('<img', $data['table_html']);
+        $this->assertStringContainsString('<td>130&nbsp;bpm</td>', (string) $data['table_html']);
+        $this->assertStringContainsString('<td>140&nbsp;bpm</td>', (string) $data['table_html']);
+        $this->assertStringContainsString('&lt;img src=x&gt;', (string) $data['table_html']);
+        $this->assertStringContainsString('&lt;img src=y&gt;', (string) $data['table_html']);
+        $this->assertStringNotContainsString('<img', (string) $data['table_html']);
         $this->assertSame($data['table_html'], $window->templateData()['table_html']);
     }
 
