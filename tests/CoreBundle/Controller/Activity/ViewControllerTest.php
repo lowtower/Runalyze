@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
 use Cache;
 use DB;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
@@ -514,16 +515,20 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     public function testSplitsInfoActionRendersNotPossibleWhenNoLegacyTrackdataExists(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
-        $this->loginClient($this->Client, $this->Account, 'default');
+        $db = $this->insertActivityWithoutRelatedData($activity);
 
-        $this->request('GET', '/activity/' . $activity->getId() . '/splits-info');
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $this->request('GET', '/activity/' . $activity->getId() . '/splits-info');
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertStringNotContainsString(
-            'Failed to start the session',
-            (string) $this->Client->getResponse()
-                ->getContent()
-        );
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringNotContainsString(
+                'Failed to start the session',
+                (string) $this->Client->getResponse()->getContent()
+            );
+        } finally {
+            $this->deleteActivityWithoutRelatedData($db, $activity);
+        }
     }
 
     public function testSplitsInfoUsesTheSubmittedDistanceAndRouteActivity(): void
@@ -532,17 +537,27 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $activity->getId();
         $sportId = $activity->getSport()->getId();
         $accountId = $this->Account->getId();
-        $db = DB::getInstance();
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
         try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)')
-                ->execute([$accountId, $this->Account->getUsername(), $this->Account->getMail()]);
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $accountId, 'Running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, 590, 2)')
-                ->execute([$id, $accountId, $sportId, $activity->getTime()]);
-            $db->prepare('INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)')
-                ->execute([$id, $accountId, '0|280|450|590', '0|1|1.5|2']);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                [$accountId, $this->Account->getUsername(), $this->Account->getMail()]
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                [$sportId, $accountId, 'Running']
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, 590, 2)',
+                [$id, $accountId, $sportId, $activity->getTime()]
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)',
+                [$id, $accountId, '0|280|450|590', '0|1|1.5|2']
+            );
+            $db->commit();
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $id);
             Cache::delete('trackdata' . $id);
@@ -572,7 +587,25 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('5:00', $form->filter('input[name="demanded-pace"]')->attr('value'));
             $this->assertStringContainsString('7:30', $page->filter('table.zebra-blue tbody tr')->first()->text());
         } finally {
-            $db->rollBack();
+            if ($db->isTransactionActive()) {
+                $db->rollBack();
+            } else {
+                $db->delete(PREFIX . 'trackdata', [
+                    'activityid' => $id,
+                    'accountid' => $accountId,
+                ]);
+                $db->delete(PREFIX . 'training', [
+                    'id' => $id,
+                    'accountid' => $accountId,
+                ]);
+                $db->delete(PREFIX . 'sport', [
+                    'id' => $sportId,
+                    'accountid' => $accountId,
+                ]);
+                $db->delete(PREFIX . 'account', [
+                    'id' => $accountId,
+                ]);
+            }
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $id);
             Cache::delete('trackdata' . $id);
@@ -591,16 +624,20 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     public function testElevationInfoActionRendersNotPossibleWhenNoLegacyRouteExists(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);
-        $this->loginClient($this->Client, $this->Account, 'default');
+        $db = $this->insertActivityWithoutRelatedData($activity);
 
-        $this->request('GET', '/activity/' . $activity->getId() . '/elevation-info');
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $this->request('GET', '/activity/' . $activity->getId() . '/elevation-info');
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertStringNotContainsString(
-            'Failed to start the session',
-            (string) $this->Client->getResponse()
-                ->getContent()
-        );
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringNotContainsString(
+                'Failed to start the session',
+                (string) $this->Client->getResponse()->getContent()
+            );
+        } finally {
+            $this->deleteActivityWithoutRelatedData($db, $activity);
+        }
     }
 
     public function testElevationInfoRendersDeclarativeAlgorithmComparison(): void
@@ -609,21 +646,33 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $activity->getId();
         $sportId = $activity->getSport()->getId();
         $accountId = $this->Account->getId();
-        $db = DB::getInstance();
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $routeId = null;
         $db->beginTransaction();
         try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)')
-                ->execute([$accountId, $this->Account->getUsername(), $this->Account->getMail()]);
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $accountId, 'Running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'route (accountid, distance, elevations_original, elevations_corrected) VALUES (?, 2, ?, ?)')
-                ->execute([$accountId, '10|20|30', '100|120|140']);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                [$accountId, $this->Account->getUsername(), $this->Account->getMail()]
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                [$sportId, $accountId, 'Running']
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'route (accountid, distance, elevations_original, elevations_corrected) VALUES (?, 2, ?, ?)',
+                [$accountId, '10|20|30', '100|120|140']
+            );
             $routeId = (int) $db->lastInsertId();
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, routeid) VALUES (?, ?, ?, ?, 1800, 2, ?)')
-                ->execute([$id, $accountId, $sportId, $activity->getTime(), $routeId]);
-            $db->prepare('INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)')
-                ->execute([$id, $accountId, '0|900|1800', '0|1|2']);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, routeid) VALUES (?, ?, ?, ?, 1800, 2, ?)',
+                [$id, $accountId, $sportId, $activity->getTime(), $routeId]
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)',
+                [$id, $accountId, '0|900|1800', '0|1|2']
+            );
+            $db->commit();
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $id);
             Cache::delete('trackdata' . $id);
@@ -642,7 +691,31 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(4, $spec['series']);
             $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
         } finally {
-            $db->rollBack();
+            if ($db->isTransactionActive()) {
+                $db->rollBack();
+            } else {
+                $db->delete(PREFIX . 'trackdata', [
+                    'activityid' => $id,
+                    'accountid' => $accountId,
+                ]);
+                $db->delete(PREFIX . 'training', [
+                    'id' => $id,
+                    'accountid' => $accountId,
+                ]);
+                if ($routeId !== null) {
+                    $db->delete(PREFIX . 'route', [
+                        'id' => $routeId,
+                        'accountid' => $accountId,
+                    ]);
+                }
+                $db->delete(PREFIX . 'sport', [
+                    'id' => $sportId,
+                    'accountid' => $accountId,
+                ]);
+                $db->delete(PREFIX . 'account', [
+                    'id' => $accountId,
+                ]);
+            }
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $id);
             Cache::delete('trackdata' . $id);
@@ -670,6 +743,55 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $this->request('GET', '/activity/' . $activity->getId() . '/elevation-info?use-calculated-value=true');
 
         $this->assertStatusCode(404, $this->Client);
+    }
+
+    public function testActivityToolsRejectMissingAndForeignActivities(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $activity = $this->createTrainingForAccount($otherAccount, isPublic: true);
+        $db = $this->insertActivityWithoutRelatedData($activity);
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            foreach (['splits-info', 'elevation-info'] as $tool) {
+                $this->request('GET', '/activity/999999999/' . $tool);
+                $this->assertStatusCode(404, $this->Client);
+                $this->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
+                $this->assertStatusCode(404, $this->Client);
+            }
+        } finally {
+            $this->deleteActivityWithoutRelatedData($db, $activity);
+        }
+    }
+
+    private function insertActivityWithoutRelatedData(Training $activity): Connection
+    {
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $db->transactional(static function (Connection $connection) use ($activity): void {
+            $connection->executeStatement(
+                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                [$activity->getSport()->getId(), $activity->getAccount()->getId(), 'Running']
+            );
+            $connection->executeStatement(
+                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)',
+                [$activity->getId(), $activity->getAccount()->getId(), $activity->getSport()->getId(), $activity->getTime(), (int) $activity->isPublic()]
+            );
+        });
+
+        return $db;
+    }
+
+    private function deleteActivityWithoutRelatedData(Connection $db, Training $activity): void
+    {
+        $db->delete(PREFIX . 'training', [
+            'id' => $activity->getId(),
+            'accountid' => $activity->getAccount()->getId(),
+        ]);
+        $db->delete(PREFIX . 'sport', [
+            'id' => $activity->getSport()->getId(),
+            'accountid' => $activity->getAccount()->getId(),
+        ]);
     }
 
     public function testClimbScoreActionReturns404ForAnUnknownId(): void
