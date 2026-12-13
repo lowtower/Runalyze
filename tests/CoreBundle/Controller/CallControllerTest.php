@@ -453,6 +453,28 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Plugin::class, $saved);
         $this->assertSame($active, $saved->getActive());
         $this->assertSame($order, $saved->getOrder());
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_plugins&form=true', [
+            '_token' => $token,
+            'plugin_modus_' . $id => (string) $active,
+            'plugin_order_' . $id => (string) $order,
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#submit-info'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="reload-content"]'));
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_plugins&form=true', [
+            '_token' => $token,
+            'plugin_modus_' . $id => '0',
+            'plugin_order_' . $id => '255',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+        $this->getEntityManager()->clear();
+        $saved = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
+        $this->assertInstanceOf(Plugin::class, $saved);
+        $this->assertSame(Plugin::STATE_INACTIVE, $saved->getActive());
+        $this->assertSame(255, $saved->getOrder());
     }
 
     #[DataProvider('settingsTabRequests')]
