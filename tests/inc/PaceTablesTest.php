@@ -43,6 +43,29 @@ final class PaceTablesTest extends TestCase
         $this->assertSame('<span class="plus">+0:00/km</span>', $summary['cells'][9]['content']);
     }
 
+    public function testPaceGoalWithZeroRecordedDistanceAndTimeDoesNotDivideByZero(): void
+    {
+        $context = $this->createStub(Context::class);
+        $context->method('activity')->willReturn(new Activity([
+            Activity::DISTANCE => 0.0,
+            Activity::TIME_IN_SECONDS => 0,
+            Activity::PACE_GOAL => json_encode([
+                [
+                    'pp_dist_m' => 100,
+                    'pp_t_s' => 45,
+                    'dist_m' => 0,
+                    't_s' => 0,
+                ],
+            ], JSON_THROW_ON_ERROR),
+        ]));
+
+        $data = new TablePaceGoal($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData();
+
+        $this->assertStringContainsString('Pace-Goal', (string) $data['warning']);
+        $this->assertSame('-:--/km', $data['bodies'][0]['rows'][0]['cells'][8]['content']);
+        $this->assertSame('', $data['bodies'][0]['rows'][0]['cells'][9]['content']);
+    }
+
     public function testSwimmingIntervalsRetainPaceBarAndDifference(): void
     {
         $context = $this->createStub(Context::class);

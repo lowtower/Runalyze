@@ -9,6 +9,7 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -36,7 +37,10 @@ class TablePaceGoal
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->distance = new Distance(0, translator: $this->translator);
+        $unit = new DistanceUnitSystem($this->translator);
+        $unit->set(DistanceUnitSystem::METRIC);
+
+        $this->distance = new Distance(0, $unit, $this->translator);
     }
 
     /**
@@ -47,7 +51,7 @@ class TablePaceGoal
     public function templateData(): array
     {
         // activity() = Runalyze\Model\Activity\Entity
-        $inPaceGoal = $this->context->activity()->paceGoal();
+        $inPaceGoal = $this->context->activity()->paceGoal() ?? [];
         $activityTimeS = $this->context->activity()->duration();
         $activityDistanceM = $this->context->activity()->distance() * 1000;
 
@@ -137,6 +141,10 @@ class TablePaceGoal
      */
     private function warningFor(int $activityTimeS, float $activityDistanceM, int|float $sumTimeS, int|float $sumDistM): string
     {
+        if ($sumTimeS <= 0 || $sumDistM <= 0) {
+            return HTML::warning('Pace-Goal values do not contain a valid recorded distance and duration.');
+        }
+
         $diffTime = round(abs(100 / $sumTimeS * $activityTimeS - 100), 1);
         $diffDist = round(abs(100 / $sumDistM * $activityDistanceM - 100), 1);
 
