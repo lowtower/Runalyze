@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityFeedRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
@@ -22,7 +23,6 @@ use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Export\Share\Facebook;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
 use Runalyze\View\Activity\Context;
-use Runalyze\View\Activity\Feed;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,7 +41,7 @@ class SharedController extends AbstractController
         private ActivityContextFactory $activityContextFactory,
         private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private PrivacyGuard $privacyGuard,
-        private Feed $activityFeed,
+        private ActivityFeedRenderer $activityFeed,
         private SharedAthleteRequest $sharedAthleteRequest,
         private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
         private AgeGradeLookup $ageGradeLookup,
@@ -216,28 +216,25 @@ class SharedController extends AbstractController
         $repository = $this->doctrine
             ->getRepository(Account::class);
         $account = $repository->findForUsername($username);
-        $privacy = $this->configurationManager
-            ->getList($account)
-            ->getPrivacy();
+        $configuration = $this->configurationManager->getList($account);
+        $privacy = $configuration->getPrivacy();
 
-        $feed = $this->activityFeed;
-        $feed->setFeedTitle('RUNALYZE athlete ' . $username)
-            ->setFeedUrl($this->generateUrl('shared-athlete-feed', [
-                'username' => $username,
-            ], UrlGeneratorInterface::ABSOLUTE_URL))
-            ->setSiteUrl($this->generateUrl('shared-athlete', [
-                'username' => $username,
-            ], UrlGeneratorInterface::ABSOLUTE_URL))
-            ->setFeedAuthor($username);
-        $feed->setActivities(
-            $account === null || ! $privacy->isListPublic()
-                ? []
-                : $this->getTrainingRepository()
-                    ->getLatestActivities($account, 20, ! $privacy->isListShowingAllActivities())
-        );
+        $activities = $account === null || ! $privacy->isListPublic()
+            ? []
+            : $this->getTrainingRepository()->getLatestActivities($account, 20, ! $privacy->isListShowingAllActivities());
 
         return new Response(
-            $feed->buildFeed(),
+            $this->activityFeed->render(
+                $username,
+                $this->generateUrl('shared-athlete-feed', [
+                    'username' => $username,
+                ], UrlGeneratorInterface::ABSOLUTE_URL),
+                $this->generateUrl('shared-athlete', [
+                    'username' => $username,
+                ], UrlGeneratorInterface::ABSOLUTE_URL),
+                $activities,
+                $configuration->getUnitSystem()
+            ),
             Response::HTTP_OK,
             [
                 'content-type' => 'text/xml',
