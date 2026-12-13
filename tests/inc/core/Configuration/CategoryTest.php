@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration;
 
+use ArrayObject;
 use ConfigTab;
 use ConfigTabs;
 use PHPUnit\Framework\Attributes\Group;
@@ -266,12 +267,13 @@ final class CategoryTest extends TestCase
 
     public function testExplicitPersistenceReceivesOnlyChangedNormalizedValuesBeforeCallbacks(): void
     {
-        $writes = [];
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
         $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
-        $this->object->rawHandle('TEST')->registerOnchangeEvent(function () use (&$writes): void {
-            $this->assertSame([['key', 'TEST', '43']], $writes);
+        $this->object->rawHandle('TEST')->registerOnchangeEvent(function () use ($writes): void {
+            $this->assertSame([['key', 'TEST', '43']], $writes->getArrayCopy());
         });
-        $persist = static function (string $category, string $key, string $value) use (&$writes): void {
+        $persist = static function (string $category, string $key, string $value) use ($writes): void {
             $writes[] = [$category, $key, $value];
         };
 
@@ -281,7 +283,7 @@ final class CategoryTest extends TestCase
         ];
         $this->assertSame(ReloadFlag::TRAINING, $this->object->updateFromPost($data, $persist));
         $this->assertSame(ReloadFlag::NONE, $this->object->updateFromPost($data, $persist));
-        $this->assertSame([['key', 'TEST', '43']], $writes);
+        $this->assertSame([['key', 'TEST', '43']], $writes->getArrayCopy());
     }
 
     public function testDistanceUnitChangeUsesTheCategoryTranslator(): void
