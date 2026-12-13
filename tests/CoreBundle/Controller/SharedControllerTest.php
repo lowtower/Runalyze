@@ -23,7 +23,9 @@ use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -109,6 +111,42 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     private function request(string $method, string $uri): void
     {
         $this->Client->request($method, $uri);
+    }
+
+    private function requestWithoutLegacyBootstrap(string $uri): Crawler
+    {
+        $script = <<<'PHP'
+            require 'vendor/autoload.php';
+
+            new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
+
+            if (defined('RUNALYZE_TEST') || defined('FRONTEND_PATH') || defined('PREFIX')) {
+                throw new RuntimeException('Unexpected legacy bootstrap before request.');
+            }
+
+            $kernel = new App\Kernel('test', true);
+            $request = Symfony\Component\HttpFoundation\Request::create('http://localhost' . $argv[1]);
+            $response = $kernel->handle($request, Symfony\Component\HttpKernel\HttpKernelInterface::MAIN_REQUEST, false);
+            $kernel->terminate($request, $response);
+
+            if ($response->getStatusCode() !== 200) {
+                throw new RuntimeException('Unexpected status: ' . $response->getStatusCode());
+            }
+
+            if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX')) {
+                throw new RuntimeException('The request initialized the legacy frontend.');
+            }
+
+            echo $response->getContent();
+            PHP;
+
+        $process = new Process([PHP_BINARY, '-d', 'display_errors=stderr', '-r', $script, '--', $uri], dirname(__DIR__, 3), [
+            'APP_ENV' => 'test',
+            'APP_DEBUG' => '1',
+        ]);
+        $process->mustRun();
+
+        return new Crawler($process->getOutput());
     }
 
     public function testSharedTrainingActionRendersInvalidPageForAHashDecodingToActivityIdZero(): void
@@ -205,6 +243,15 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 static fn ($value): bool => $value->text() === 'Alex & Sam'
             ));
             $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
+
+            if ($basePath === '') {
+                $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $hash);
+                $this->assertStringContainsString('Owner running', (string) $freshPage->filter('meta[property="og:title"]')->attr('content'));
+                $this->assertCount(1, $freshPage->filter('.boxed-value')->reduce(
+                    static fn ($value): bool => $value->text() === 'Alex & Sam'
+                ));
+                $this->assertCount(0, $freshPage->filter('meta[name="runalyze-panel-write-token"]'));
+            }
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();
@@ -271,6 +318,13 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame($configuration, Configuration::Data());
             $this->assertSame(185, Configuration::Data()->HRmax());
         });
+
+        $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+        $this->assertCount(1, $freshPage->filter('#shared-iframe #training-overview'));
+        $this->assertSame(
+            'http://localhost/athlete/' . $this->Account->getUsername(),
+            $freshPage->filter('#shared-iframe .panel-heading a')->attr('href')
+        );
     }
 
     #[DataProvider('iframeMapPrivacyModes')]
@@ -580,6 +634,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-id]'));
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-url]'));
+
+            $freshPage = $this->requestWithoutLegacyBootstrap('/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400));
+            $freshRows = $freshPage->filter('#data-browser-container tr.training');
+            $this->assertCount(2, $freshRows);
+            $this->assertCount(1, $freshRows->filter('#training_' . $publicId . '[data-runalyze-training-url]'));
+            $this->assertCount(0, $freshRows->filter('#training_' . $privateId . '[data-runalyze-training-url]'));
         } finally {
             try {
                 $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
