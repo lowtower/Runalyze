@@ -10,6 +10,8 @@ use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsTabsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
@@ -68,7 +70,9 @@ class CallController extends AbstractController
     public function windowConfigAction(
         Request $request,
         SearchFormOptions $formOptions,
-        SettingsTabsRenderer $settingsTabsRenderer
+        SettingsTabsRenderer $settingsTabsRenderer,
+        ConfigurationManager $configurationManager,
+        ConfigurationUpdater $configurationUpdater
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
         $account = $this->getUser();
@@ -86,9 +90,16 @@ class CallController extends AbstractController
 
         $accountId = $account->getId();
         $postData = $request->request->all();
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $accountId, $formOptions, $settingsTabsRenderer, $postData): string {
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $accountId, $formOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater): string {
             $tab = match ($key) {
-                '', 'config_tab_general' => new ConfigTabGeneral($this->translator, $formOptions->sportsForAccount($accountId)),
+                '', 'config_tab_general' => new ConfigTabGeneral(
+                    $this->translator,
+                    $formOptions->sportsForAccount($accountId),
+                    $configurationManager->getList($account),
+                    static function (string $category, string $key, string $value) use ($configurationUpdater, $account): void {
+                        $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
+                    }
+                ),
                 'config_tab_plugins' => new ConfigTabPlugins($this->pluginInstallationManager, $this->pluginSettingsProvider, $this->translator),
                 default => null,
             };

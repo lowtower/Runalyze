@@ -264,6 +264,26 @@ final class CategoryTest extends TestCase
         $this->assertSame('99', $_POST['TEST']);
     }
 
+    public function testExplicitPersistenceReceivesOnlyChangedNormalizedValuesBeforeCallbacks(): void
+    {
+        $writes = [];
+        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $this->object->rawHandle('TEST')->registerOnchangeEvent(function () use (&$writes): void {
+            $this->assertSame([['key', 'TEST', '43']], $writes);
+        });
+        $persist = static function (string $category, string $key, string $value) use (&$writes): void {
+            $writes[] = [$category, $key, $value];
+        };
+
+        $data = [
+            'TEST' => '43',
+            'SECOND' => 'foobar',
+        ];
+        $this->assertSame(ReloadFlag::TRAINING, $this->object->updateFromPost($data, $persist));
+        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromPost($data, $persist));
+        $this->assertSame([['key', 'TEST', '43']], $writes);
+    }
+
     public function testDistanceUnitChangeUsesTheCategoryTranslator(): void
     {
         $translator = new Translator('en');

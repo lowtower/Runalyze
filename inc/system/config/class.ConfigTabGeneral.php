@@ -5,6 +5,7 @@
  * @package Runalyze\System\Config
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration;
 use Runalyze\Configuration\Category\General;
@@ -21,13 +22,22 @@ class ConfigTabGeneral extends ConfigTab
 
     /**
      * @param array<int, string>|null $sportOptions
+     * @param (Closure(string, string, string): void)|null $persist
      */
     public function __construct(
         ?TranslatorInterface $translator = null,
-        private readonly ?array $sportOptions = null
+        private readonly ?array $sportOptions = null,
+        ?RunalyzeConfigurationList $configuration = null,
+        private readonly ?Closure $persist = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($this->translator);
+
+        if ($configuration instanceof RunalyzeConfigurationList) {
+            foreach ($this->allCategories() as $key => $category) {
+                $category->setValues($configuration->getDataForPrefix($key));
+            }
+        }
     }
 
     /**
@@ -40,19 +50,19 @@ class ConfigTabGeneral extends ConfigTab
     }
 
     /**
-     * @return \Runalyze\Configuration\Category[]
+     * @return array<string, \Runalyze\Configuration\Category>
      */
     private function allCategories(): array
     {
         return [
-            Configuration::General($this->translator),
-            Configuration::ActivityView($this->translator),
-            Configuration::ActivityForm($this->translator),
-            Configuration::Design($this->translator),
-            Configuration::DataBrowser($this->translator),
-            Configuration::VO2max($this->translator),
-            Configuration::Trimp($this->translator),
-            Configuration::BasicEndurance($this->translator),
+            'general' => Configuration::General($this->translator),
+            'activity-view' => Configuration::ActivityView($this->translator),
+            'activity-form' => Configuration::ActivityForm($this->translator),
+            'design' => Configuration::Design($this->translator),
+            'data-browser' => Configuration::DataBrowser($this->translator),
+            'vo2max' => Configuration::VO2max($this->translator),
+            'trimp' => Configuration::Trimp($this->translator),
+            'basic-endurance' => Configuration::BasicEndurance($this->translator),
         ];
     }
 
@@ -90,7 +100,7 @@ class ConfigTabGeneral extends ConfigTab
         $postData ??= $_POST;
         $flag = ReloadFlag::NONE;
         foreach ($this->allCategories() as $Category) {
-            $flag = ReloadFlag::combine($flag, $Category->updateFromPost($postData));
+            $flag = ReloadFlag::combine($flag, $Category->updateFromPost($postData, $this->persist));
         }
 
         return $flag;

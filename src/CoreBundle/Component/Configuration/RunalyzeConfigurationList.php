@@ -114,7 +114,7 @@ class RunalyzeConfigurationList extends ConfigurationList
     /**
      * @return array<string, mixed>
      */
-    protected function getDataForPrefix(string $prefix): array
+    public function getDataForPrefix(string $prefix): array
     {
         $prefix .= '.';
         $prefixLength = strlen($prefix);

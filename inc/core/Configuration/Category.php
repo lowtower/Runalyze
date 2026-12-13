@@ -7,6 +7,7 @@
 
 namespace Runalyze\Configuration;
 
+use Closure;
 use DB;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
@@ -160,13 +161,14 @@ abstract class Category
 
     /**
      * @param array<string, mixed>|null $postData
+     * @param (Closure(string, string, string): void)|null $persist
      */
-    final public function updateFromPost(?array $postData = null): int
+    final public function updateFromPost(?array $postData = null, ?Closure $persist = null): int
     {
         $postData ??= $_POST;
         $flag = ReloadFlag::NONE;
         foreach ($this->Handles as $Handle) {
-            $flag = ReloadFlag::combine($flag, $this->updateValueFromPost($Handle, $postData));
+            $flag = ReloadFlag::combine($flag, $this->updateValueFromPost($Handle, $postData, $persist));
         }
 
         return $flag;
@@ -184,8 +186,9 @@ abstract class Category
 
     /**
      * @param array<string, mixed> $postData
+     * @param (Closure(string, string, string): void)|null $persist
      */
-    private function updateValueFromPost(Handle $Handle, array $postData): int
+    private function updateValueFromPost(Handle $Handle, array $postData, ?Closure $persist): int
     {
         $key = $Handle->key();
 
@@ -201,7 +204,12 @@ abstract class Category
             }
 
             if ($value != $Handle->value()) {
-                $this->updateValue($Handle);
+                if ($persist instanceof Closure && ! $this->readOnly) {
+                    $persist($this->key(), $Handle->key(), $Handle->object()->valueAsString());
+                } else {
+                    $this->updateValue($Handle);
+                }
+
                 return $Handle->processOnchangeEvents();
             }
         }

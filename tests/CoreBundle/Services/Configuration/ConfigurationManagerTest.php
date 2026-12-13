@@ -181,6 +181,34 @@ final class ConfigurationManagerTest extends TestCase
         $this->assertNotSame($firstCall, $secondCall, 'each call for a non-current-user account must construct a fresh instance');
     }
 
+    public function testCategoryUpdatePersistsForTheAccountAndRefreshesTheCachedList(): void
+    {
+        $user = new Account();
+        $this->setAccountId($user, 5);
+
+        $repository = $this->createMock(ConfRepository::class);
+        $repository->expects($this->once())
+            ->method('findForAccount')
+            ->with($user)
+            ->willReturn([]);
+        $repository->expects($this->once())
+            ->method('updateOrInsert')
+            ->with($user, 'general', 'DISTANCE_UNIT_SYSTEM', 'imperial')
+            ->willReturn(new Conf());
+
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($user), new FakeTranslator());
+        $updater = new ConfigurationUpdater($repository, $manager);
+        $list = $manager->getList($user);
+        $general = $list->getGeneral();
+
+        $this->assertSame('metric', $list->getDataForPrefix('general')['DISTANCE_UNIT_SYSTEM']);
+        $updater->updateInCategoryConfiguration($user, 'general', 'DISTANCE_UNIT_SYSTEM', 'imperial');
+
+        $this->assertSame($list, $manager->getList($user));
+        $this->assertSame('imperial', $list->getDataForPrefix('general')['DISTANCE_UNIT_SYSTEM']);
+        $this->assertTrue($general->getDistanceUnitSystem()->isImperial());
+    }
+
     public function testResetToDefaultsReloadsCurrentConfiguration(): void
     {
         $user = new Account();
