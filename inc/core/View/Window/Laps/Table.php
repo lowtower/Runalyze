@@ -13,10 +13,12 @@ use Runalyze\Activity\Duration;
 use Runalyze\Activity\Elevation;
 use Runalyze\Activity\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Swimdata;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Translation\TranslatorRegistry;
@@ -54,6 +56,8 @@ class Table
 
     private readonly TranslatorInterface $translator;
 
+    private readonly DistanceUnitSystem $distanceUnit;
+
     public function __construct(
         protected Laps $Laps,
         protected Duration $DemandedTime,
@@ -64,6 +68,7 @@ class Table
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->distanceUnit = $this->Laps->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
         $this->paceFormatter = new PaceFormatter($paceUnit);
         $this->defineAdditionalKeys($internalSportProfileEnum === SportProfile::RUNNING);
 
@@ -196,7 +201,7 @@ class Table
                 . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<td>' . ($lapPace !== null ? $this->paceFormatter->compare($lapPace, (int) round($this->demandedSecondsPerKilometer)) : '-') . '</td>')
                 . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRavg()->string(), '-') : '-') . '</td>'
                 . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRmax()->string(), '-') : '-') . '</td>'
-                . '<td>' . ($Lap->hasElevation() ? '+' . Elevation::format($Lap->elevationUp(), false) . '/-' . Elevation::format($Lap->elevationDown(), false) : '-') . '</td>'
+                . '<td>' . ($Lap->hasElevation() ? '+' . new Elevation($Lap->elevationUp(), $this->distanceUnit, $this->translator)->string(false) . '/-' . new Elevation($Lap->elevationDown(), $this->distanceUnit, $this->translator)->string(false) : '-') . '</td>'
                 . $this->additionalTableCellsFor($Lap)
                 . $this->splitsAdditionalCells($i)
             . '</tr>';
@@ -218,7 +223,7 @@ class Table
         $View = new Dataview(new Activity\Entity(
             $Lap->additionalValues(),
             $this->translator
-        ), $this->translator);
+        ), $this->translator, $this->Laps->configuration());
 
         foreach ($this->AdditionalKeys as $key) {
             match ($key) {

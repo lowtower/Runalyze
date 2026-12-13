@@ -352,10 +352,10 @@ class Calculator
 
         if (($configuration?->useVO2maxCorrectionForElevation() ?? Configuration::VO2max($this->translator)->useElevationCorrection()) && $Lap->hasElevation()) {
             $modifier = new Calculation\Elevation\DistanceModifier($distance, $Lap->elevationUp(), $Lap->elevationDown());
-            $vo2max = $configuration?->getVO2max();
+            $vo2maxSettings = $configuration?->getVO2max();
             $modifier->setCorrectionValues(
-                $vo2max?->getAdditionalDistancePerPositiveElevation() ?? Configuration::VO2max($this->translator)->correctionForPositiveElevation(),
-                $vo2max?->getAdditionalDistancePerNegativeElevation() ?? Configuration::VO2max($this->translator)->correctionForNegativeElevation()
+                $vo2maxSettings?->getAdditionalDistancePerPositiveElevation() ?? Configuration::VO2max($this->translator)->correctionForPositiveElevation(),
+                $vo2maxSettings?->getAdditionalDistancePerNegativeElevation() ?? Configuration::VO2max($this->translator)->correctionForNegativeElevation()
             );
             $distance = $modifier->correctedDistance();
         }
