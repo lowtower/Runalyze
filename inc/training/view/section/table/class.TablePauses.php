@@ -7,8 +7,11 @@
 
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -38,7 +41,12 @@ class TablePauses
         $pauses = $this->context->trackdata()->pauses();
         $fullTime = $this->context->Activity()->elapsedTime();
 
-        $hr = new HeartRate(0, \Runalyze\Context::Athlete($this->translator), $this->translator);
+        $configuration = $this->context->configuration();
+        $settings = $configuration instanceof RunalyzeConfigurationList
+            ? new AccountActivityViewSettings($configuration)
+            : new LegacyActivityViewSettings($this->translator);
+        $unit = $settings->heartRateUnit();
+        $hr = new HeartRate(0, $settings->athlete(), $this->translator, $unit);
         $allPause = 0;
         $rows = [];
 
@@ -57,10 +65,20 @@ class TablePauses
                 $hr->setBPM($pause->getHeartRateAtStart());
                 $cells[] = $this->cell($hr->inBPM() > 0 ? $hr->string() : '-');
 
-                $hr->setBPM(-$pause->getHeartRateDifference());
-                $cells[] = $this->cell($hr->inBPM() !== 0 ? $hr->string() : '-');
-
+                $start = $hr->inPercent();
                 $hr->setBPM($pause->getHeartRateAtEnd());
+                $end = $hr->inPercent();
+                $difference = -$pause->getHeartRateDifference();
+
+                if ($difference === 0) {
+                    $differenceText = '-';
+                } elseif (! $unit->isBPM() && $start !== null && $end !== null) {
+                    $differenceText = ($end - $start) . '&nbsp;%';
+                } else {
+                    $differenceText = $difference . '&nbsp;bpm';
+                }
+
+                $cells[] = $this->cell($differenceText);
                 $cells[] = $this->cell($hr->inBPM() > 0 ? $hr->string() : '-', 'padding-right: 20px;');
             } else {
                 $cells[] = [

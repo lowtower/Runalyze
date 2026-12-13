@@ -10,8 +10,10 @@ namespace Runalyze\View\Splits;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -45,14 +47,23 @@ class Table
 
     private readonly TranslatorInterface $translator;
 
+    private readonly DistanceUnitSystem $distanceUnit;
+
     public function __construct(
         protected \Runalyze\Model\Activity\Splits\Entity $Splits,
         AbstractPaceUnit $paceUnit = new SecondsPerKilometer(),
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        ?DistanceUnitSystem $distanceUnit = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->distanceUnit = $distanceUnit ?? Configuration::General($this->translator)->distanceUnitSystem();
         $this->paceFormatter = new PaceFormatter($paceUnit);
         $this->init();
+    }
+
+    private function formatDistance(float $distance): string
+    {
+        return new Distance($distance, $this->distanceUnit, $this->translator)->string(true, Distance::$DefaultDecimalsSplitTable);
     }
 
     public function display(): void
@@ -190,7 +201,7 @@ class Table
                 'style' => '',
                 'cells' => [
                     $this->numberCell(++$i),
-                    $this->cell($hasDistance ? Distance::format($Split->distance(), true, Distance::$DefaultDecimalsSplitTable) : ''),
+                    $this->cell($hasDistance ? $this->formatDistance($Split->distance()) : ''),
                     $this->cell(Duration::format($Split->time())),
                     $this->cell($hasDistance ? $this->paceFormatter->value($pace) . '<small>' . $this->paceFormatter->appendix() . '</small>' : ''),
                     $this->cell($hasDistance ? $this->tdForPaceDifference($pace) : ''),
@@ -287,7 +298,7 @@ class Table
                 'style' => '',
                 'cells' => [
                     $this->cell(''),
-                    $this->cell(Distance::format($this->Halfs[$i]['km'], true, Distance::$DefaultDecimalsSplitTable)),
+                    $this->cell($this->formatDistance($this->Halfs[$i]['km'])),
                     $this->cell(Duration::format($this->Halfs[$i]['s'])),
                     $this->cell($this->paceFormatter->format($pace)),
                     $this->cell($this->paceFormatter->compare($pace, $totalPace)),
@@ -423,7 +434,7 @@ class Table
 
             $this->Code .= '<tr class="r">';
             $this->Code .= '<td class="c">' . (++$i) . '.</td>';
-            $this->Code .= '<td>' . ($hasDistance ? Distance::format($Split->distance(), true, Distance::$DefaultDecimalsSplitTable) : '') . '</td>';
+            $this->Code .= '<td>' . ($hasDistance ? $this->formatDistance($Split->distance()) : '') . '</td>';
             $this->Code .= '<td>' . Duration::format($Split->time()) . '</td>';
             $this->Code .= '<td>' . ($hasDistance ? $this->paceFormatter->value($pace) . '<small>' . $this->paceFormatter->appendix() : '') . '</small></td>';
             $this->Code .= '<td>' . ($hasDistance ? $this->tdForPaceDifference($pace) : '') . '</td>';
@@ -519,7 +530,7 @@ class Table
 
             $this->Code .= '<tr class="r">
 								<td></td>
-								<td>' . Distance::format($this->Halfs[$i]['km'], true, Distance::$DefaultDecimalsSplitTable) . '</td>
+								<td>' . $this->formatDistance($this->Halfs[$i]['km']) . '</td>
 								<td>' . Duration::format($this->Halfs[$i]['s']) . '</td>
 								<td>' . $this->paceFormatter->format($pace) . '</td>
 								<td>' . $this->paceFormatter->compare($pace, $totalPace) . '</td>

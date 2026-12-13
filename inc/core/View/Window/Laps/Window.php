@@ -79,12 +79,17 @@ class Window
         $this->constructLaps();
     }
 
+    private function distanceUnit(): DistanceUnitSystem
+    {
+        return $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+    }
+
     /**
      * @return float [km]
      */
     protected function distanceToKm(float $valueInPreferredUnit): float
     {
-        if (Configuration::General($this->translator)->distanceUnitSystem()->isImperial()) {
+        if ($this->distanceUnit()->isImperial()) {
             return $valueInPreferredUnit / DistanceUnitSystem::MILE_MULTIPLIER;
         }
 
@@ -125,7 +130,7 @@ class Window
         if ($this->options->manualDistances !== '') {
             $this->ManualDistances = Calculator::getDistancesFromString($this->options->manualDistances);
 
-            if (Configuration::General($this->translator)->distanceUnitSystem()->isImperial()) {
+            if ($this->distanceUnit()->isImperial()) {
                 $this->ManualDistances = array_map($this->distanceToKm(...), $this->ManualDistances);
             }
         }
@@ -159,7 +164,7 @@ class Window
      */
     protected function constructLaps()
     {
-        $this->Laps = new Laps($this->translator);
+        $this->Laps = new Laps($this->translator, $this->Context->configuration());
         $this->Laps->enableCalculationOfAdditionalValues();
 
         if (
@@ -269,7 +274,7 @@ class Window
 
         if ($Distances === []) {
             if ($this->LapDistance == 0) {
-                $this->LapDistance = 1;
+                $this->LapDistance = $this->distanceUnit()->distanceToKmFactor();
             }
 
             $LastStep = $this->LapDistance * floor($this->Context->trackdata()->totalDistance() / $this->LapDistance);
@@ -303,7 +308,7 @@ class Window
     protected function displayForm()
     {
         $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
-        $Form = new Form($this->options, $hasHandmadeSplits, $this->translator);
+        $Form = new Form($this->options, $hasHandmadeSplits, $this->translator, $this->distanceUnit());
 
         if ($hasHandmadeSplits) {
             if ($this->handmadeLapsDiffer()) {
