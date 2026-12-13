@@ -261,6 +261,75 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
+    public function testGeneralSettingsRejectForeignSportIdsBeforeWritingAnyValue(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $sports = $this->getEntityManager()->getRepository(Sport::class);
+        $ownSport = $sports->findOneBy(['account' => $this->Account->getId()], ['id' => 'DESC']);
+        $foreignSport = $sports->findOneBy(['account' => $otherAccount->getId()], ['id' => 'DESC']);
+        $this->assertInstanceOf(Sport::class, $ownSport);
+        $this->assertInstanceOf(Sport::class, $foreignSport);
+
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $originalMainSport = $repository->findForAccountAndKey($this->Account, 'MAINSPORT')?->getValue();
+        $originalRunningSport = $repository->findForAccountAndKey($this->Account, 'RUNNINGSPORT')?->getValue();
+        $this->assertNotNull($originalMainSport);
+        $this->assertNotNull($originalRunningSport);
+        $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['MAINSPORT', 'RUNNINGSPORT'] as $key) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                $key => (string) $foreignSport->getId(),
+            ]);
+            $this->assertStatusCode(400, $this->Client);
+
+            $this->getEntityManager()->clear();
+            $this->assertSame($originalMainSport, $repository->findForAccountAndKey($this->Account, 'MAINSPORT')?->getValue());
+            $this->assertSame($originalRunningSport, $repository->findForAccountAndKey($this->Account, 'RUNNINGSPORT')?->getValue());
+            $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+        }
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            'MAINSPORT' => (string) $ownSport->getId(),
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame((string) $ownSport->getId(), $page->filter('select[name="MAINSPORT"] option[selected]')->attr('value'));
+
+        $this->getEntityManager()->clear();
+        $this->assertSame((string) $ownSport->getId(), $repository->findForAccountAndKey($this->Account, 'MAINSPORT')?->getValue());
+        $this->assertSame($originalRunningSport, $repository->findForAccountAndKey($this->Account, 'RUNNINGSPORT')?->getValue());
+    }
+
+    public function testSettingsRejectMalformedFormValuesBeforeWriting(): void
+    {
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'MAINSPORT' => ['1'],
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'MAINSPORT_sent' => '1',
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_plugins&form=true', [
+            'plugin_modus_1' => ['1'],
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+    }
+
     public function testMainSportOptionsAreScopedToTheAuthenticatedAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();

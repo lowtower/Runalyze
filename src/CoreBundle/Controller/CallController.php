@@ -22,6 +22,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -86,15 +87,21 @@ class CallController extends AbstractController
         $submitted = $request->isMethod('POST') && $form;
         $showContainer = $key === '' || $form || $external;
 
+        $generalTab = $key === '' || $key === 'config_tab_general';
+        $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->getId()) : [];
+        $postData = $request->request->all();
+
+        if ($submitted && ($generalTab || $key === 'config_tab_plugins')) {
+            $this->validateSettingsSubmission($postData, $generalTab, $sportOptions);
+        }
+
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $accountId = $account->getId();
-        $postData = $request->request->all();
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $accountId, $formOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater): string {
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral(
                     $this->translator,
-                    $formOptions->sportsForAccount($accountId),
+                    $sportOptions,
                     $configurationManager->getList($account),
                     static function (string $category, string $key, string $value) use ($configurationUpdater, $account): void {
                         $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
@@ -109,6 +116,34 @@ class CallController extends AbstractController
         });
 
         return $this->legacyContentResponseFactory->create($legacyContent, $request);
+    }
+
+    /**
+     * @param array<string, mixed> $postData
+     * @param array<int, string> $sportOptions
+     *
+     * @throws BadRequestHttpException
+     */
+    private function validateSettingsSubmission(array $postData, bool $generalTab, array $sportOptions): void
+    {
+        if (array_any($postData, static fn (mixed $value): bool => ! is_string($value) && ! is_int($value))) {
+            throw new BadRequestHttpException('Settings must contain scalar form values.');
+        }
+
+        if (! $generalTab) {
+            return;
+        }
+
+        foreach (['MAINSPORT', 'RUNNINGSPORT'] as $key) {
+            if (! isset($postData[$key]) && ! isset($postData[$key . '_sent'])) {
+                continue;
+            }
+
+            $value = $postData[$key] ?? '';
+            if ((! is_string($value) && ! is_int($value)) || ! isset($sportOptions[$value])) {
+                throw new BadRequestHttpException('The selected sport does not belong to the authenticated account.');
+            }
+        }
     }
 
     #[Route(path: '/call/window.plotSumData.php', name: 'runalyze_core_call_windowsplotsumdata', methods: ['GET'])]
