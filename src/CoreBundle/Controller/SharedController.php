@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
@@ -25,12 +24,10 @@ use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Feed;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use TrainingView;
 
@@ -40,8 +37,6 @@ class SharedController extends AbstractController
 
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private TokenStorageInterface $tokenStorage,
-        private ParameterBagInterface $parameterBag,
         private ConfigurationManager $configurationManager,
         private ActivityContextFactory $activityContextFactory,
         private ActivityPresentationContextFactory $activityPresentationContextFactory,
@@ -90,9 +85,7 @@ class SharedController extends AbstractController
             ->getPrivacy()
             ->isListPublic();
 
-        return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($activity, $activityId, $account, $publicList, $request, $sharedActivityUrls): Response {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator, isSharedPage: true);
-
+        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($activity, $activityId, $account, $publicList, $request, $sharedActivityUrls): Response {
             $activityContext = $this->activityContextFactory
                 ->getContext($activity);
             $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
@@ -178,9 +171,7 @@ class SharedController extends AbstractController
             'username' => $account->getUsername(),
         ]);
 
-        return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator, isSharedPage: true);
-
+        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
             if ($request->query->has('type')) {
                 return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
                     'username' => $username,
