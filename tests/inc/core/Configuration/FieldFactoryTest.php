@@ -6,6 +6,7 @@ namespace Runalyze\Configuration;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Parameter\SelectRow;
 
 final class FormularFieldWithUnitAndSizeFixture extends \FormularField
 {
@@ -48,6 +49,22 @@ final class FieldFactoryTest extends TestCase
     protected function setUp(): void
     {
         $this->factory = new FieldFactory();
+    }
+
+    public function testExplicitRowOptionsBypassLegacyDatabaseLookup(): void
+    {
+        $handle = new Handle('MAINSPORT', new SelectRow('1', [
+            'table' => 'sport',
+            'column' => 'name',
+        ]));
+
+        foreach ([[1 => 'Running', 2 => 'Cycling'], []] as $options) {
+            $field = $this->factory->FieldFor($handle, [], $options);
+
+            $this->assertSame(\FormularSelectBox::class, $field::class);
+            $property = new \ReflectionProperty(\FormularSelectBox::class, 'options');
+            $this->assertSame($options, $property->getValue($field));
+        }
     }
 
     public function testSetAttributesToFieldCallsSetUnitWhenPresentAndOptionNonEmpty(): void
