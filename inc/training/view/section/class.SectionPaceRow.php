@@ -37,15 +37,15 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     protected function setRightContent()
     {
         if ($this->Context->trackdata()->has(\Runalyze\Model\Trackdata\Entity::PACE)) {
-            $configuration = Configuration::ActivityView($this->translator);
-            $minimum = $configuration->paceYaxisMinimum();
-            $maximum = $configuration->paceYaxisMaximum();
+            $configuration = $this->Context->configuration()?->getActivityView();
+            $minimum = $configuration?->getPaceAxisMinimum() ?? Configuration::ActivityView($this->translator)->paceYaxisMinimum();
+            $maximum = $configuration?->getPaceAxisMaximum() ?? Configuration::ActivityView($this->translator)->paceYaxisMaximum();
             $this->addRightContent('plot', $this->translator->trans('Pace plot'), new PaceChartFactory($this->translator)->create(
                 $this->Context,
-                Configuration::General($this->translator)->distanceUnitSystem(),
-                $configuration->smoothCurves(),
-                $configuration->paceAxisType()->valueAsString(),
-                $configuration->ignorePaceOutliers(),
+                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+                $configuration?->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves(),
+                ($configuration?->getPaceAxisType() ?? Configuration::ActivityView($this->translator)->paceAxisType())->valueAsString(),
+                $configuration?->ignorePaceOutliers() ?? Configuration::ActivityView($this->translator)->ignorePaceOutliers(),
                 $minimum->automatic() ? null : (int) $minimum->value(),
                 $maximum->automatic() ? null : (int) $maximum->value()
             ));
