@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Athlete;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class HeartRateTest extends \PHPUnit\Framework\TestCase
@@ -258,6 +260,37 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $HR = new HeartRate(160, new Athlete(null, 200, 40));
 
         $this->assertEqualsWithDelta(75.0, $HR->inPercent(), PHP_FLOAT_EPSILON);
+    }
+
+    #[DataProvider('invalidAthleteHeartRates')]
+    public function testInvalidHeartRateReferenceValuesDoNotProduceInvalidPercentages(?int $maximum, ?int $resting, ?float $expectedMaximum, string $expectedDisplay): void
+    {
+        $translator = new FakeTranslator();
+        $unit = new HeartRateUnit($translator);
+        $unit->set(HeartRateUnit::HRRESERVE);
+        $heartRate = new HeartRate(150, new Athlete(maximalHR: $maximum, restingHR: $resting), $translator, $unit);
+
+        $this->assertSame($expectedMaximum !== null, $heartRate->canShowInHRmax());
+        $this->assertFalse($heartRate->canShowInHRrest());
+        $this->assertSame($expectedMaximum, $heartRate->inHRmax());
+        $this->assertNull($heartRate->inHRrest());
+        $this->assertSame($expectedMaximum, $heartRate->inPercent());
+        $this->assertSame($expectedDisplay, $heartRate->string());
+    }
+
+    /**
+     * @return iterable<string, array{?int, ?int, ?float, string}>
+     */
+    public static function invalidAthleteHeartRates(): iterable
+    {
+        yield 'unknown maximum' => [null, 50, null, '150&nbsp;bpm'];
+        yield 'zero maximum' => [0, 50, null, '150&nbsp;bpm'];
+        yield 'negative maximum' => [-200, 50, null, '150&nbsp;bpm'];
+        yield 'unknown resting' => [200, null, 75.0, '75&nbsp;%'];
+        yield 'zero resting' => [200, 0, 75.0, '75&nbsp;%'];
+        yield 'negative resting' => [200, -50, 75.0, '75&nbsp;%'];
+        yield 'resting equals maximum' => [200, 200, 75.0, '75&nbsp;%'];
+        yield 'resting exceeds maximum' => [200, 210, 75.0, '75&nbsp;%'];
     }
 
     /**
