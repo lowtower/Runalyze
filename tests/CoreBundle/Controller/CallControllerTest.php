@@ -231,6 +231,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('<template data-runalyze-command="reset-overlay-classes"></template>', $content);
         $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', $content);
         $this->assertStringContainsString('id="headline"', $content);
+        $page = new Crawler($content);
+        $this->assertCount(1, $page->filter('#config-tabs form#config_tab_general'));
+        $this->assertCount(0, $page->filter('#submit-info'));
     }
 
     public function testMainSportOptionsAreScopedToTheAuthenticatedAccount(): void

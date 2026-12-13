@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration;
 
+use ConfigTabs;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
@@ -12,6 +13,7 @@ use Runalyze\Parameter;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
 use Runalyze\Parameter\Textline;
+use RuntimeException;
 
 final class Category_MockTester extends Category
 {
@@ -73,6 +75,43 @@ final class CategoryTest extends TestCase
     protected function tearDown(): void
     {
         $_POST = $this->postBackup;
+    }
+
+    public function testSettingsMessagesAreIsolatedAcrossNestedRenderingAndExceptions(): void
+    {
+        ConfigTabs::withMessageScope(function (): string {
+            $this->assertSame([], ConfigTabs::messages());
+            ConfigTabs::addMessage('Outer message');
+
+            $result = ConfigTabs::withMessageScope(function (): string {
+                $this->assertSame([], ConfigTabs::messages());
+                ConfigTabs::addMessage('Inner message');
+
+                return implode('', ConfigTabs::messages());
+            });
+            $this->assertSame('Inner message', $result);
+            $this->assertSame(['Outer message'], ConfigTabs::messages());
+
+            try {
+                ConfigTabs::withMessageScope(static function (): string {
+                    ConfigTabs::addMessage('Failed message');
+                    throw new RuntimeException('Rendering failed');
+                });
+                $this->fail('The exception must propagate.');
+            } catch (RuntimeException $exception) {
+                $this->assertSame('Rendering failed', $exception->getMessage());
+            }
+
+            $this->assertSame(['Outer message'], ConfigTabs::messages());
+
+            return '';
+        });
+
+        ConfigTabs::withMessageScope(function (): string {
+            $this->assertSame([], ConfigTabs::messages());
+
+            return '';
+        });
     }
 
     public function testAccessReturnsDefaultValuesAndAllowsUpdatingThem(): void
