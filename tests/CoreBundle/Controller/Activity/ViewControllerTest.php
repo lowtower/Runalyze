@@ -672,6 +672,11 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $initialPage = $this->Client->request('GET', $url, server: $server);
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('1', $initialPage->filter('#rounds-configurator input[name="distance"]')->attr('value'));
+            $this->assertCount(1, $initialPage->filter('form#rounds-configurator[data-runalyze-laps-form]'));
+            $this->assertCount(1, $initialPage->filter('#rounds-configurator_legend_0 legend button[aria-expanded="true"]'));
+            $this->assertCount(1, $initialPage->filter('input[name="submit-calculated-laps"]'));
+            $this->assertCount(1, $initialPage->filter('input[name="submit-manual-laps"]'));
+            $this->assertCount(1, $initialPage->filter('#rounds-info-window[data-runalyze-tablesorter]'));
 
             $page = $this->Client->request('POST', $url . '?id=999', [
                 'distance' => '1,5',

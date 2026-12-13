@@ -113,10 +113,18 @@ class Table
      */
     public function display(): void
     {
-        $Fieldset = new FormularFieldset($this->translator->trans('Laps'));
+        $Fieldset = new FormularFieldset($this->translator->trans('Laps'), $this->translator);
         $Fieldset->setId('rounds');
-        $Fieldset->setHtmlCode($this->tableHeader() . $this->tableBody() . $this->tableFooter());
+        $Fieldset->setHtmlCode($this->html());
         $Fieldset->display();
+    }
+
+    public function html(): string
+    {
+        $this->IndexActive = 1;
+        $this->IndexResting = 1;
+
+        return $this->tableHeader() . $this->tableBody() . $this->tableFooter();
     }
 
     protected function tableHeader(): string
@@ -166,7 +174,7 @@ class Table
         // parse the json and select all keys
         if ($this->splitsAdditional !== []) {
             foreach ($this->splitsAdditional['keys'] as $key) {
-                $Code .= '<th class="small">' . ucfirst($key) . '</th>';
+                $Code .= '<th class="small">' . htmlspecialchars(ucfirst($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</th>';
             }
         }
 
@@ -283,7 +291,11 @@ class Table
         // Use the first lap as a template for HR formatting.
         $FirstLap = $this->Laps->at(0);
 
-        $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(null, translator: $this->translator);
+        $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(
+            null,
+            translator: $this->translator,
+            preferredUnit: $this->Laps->configuration()?->getGeneral()->getHeartRateUnit()
+        );
 
         foreach ($this->splitsAdditional['keys'] as $key) {
             if (array_key_exists((string) $key, $obj)) {
@@ -296,7 +308,7 @@ class Table
                     $hr->setBPM($obj[$key]);
                     $Code .= '<td>' . $hr->string() . '</td>';
                 } else {
-                    $Code .= '<td>' . $obj[$key] . '</td>';
+                    $Code .= '<td>' . htmlspecialchars((string) $obj[$key], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</td>';
                 }
             } else {
                 $Code .= '<td></td>';

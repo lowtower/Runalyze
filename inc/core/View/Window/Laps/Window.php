@@ -14,6 +14,7 @@ use Runalyze\Configuration;
 use Runalyze\Data\Laps\Calculator;
 use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
+use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
@@ -289,10 +290,31 @@ class Window
         $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function templateData(): array
+    {
+        $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
+
+        return [
+            'title' => $this->Context->titleWithComment(),
+            'action' => $this->formAction,
+            'activity_id' => $this->Context->activity()->id(),
+            'options' => $this->options,
+            'distance' => $this->options->distance ?? ($hasHandmadeSplits ? '' : '1'),
+            'distance_unit' => $this->distanceUnit()->distanceUnit(),
+            'pace_unit' => new SecondsPerKilometer()->getAppendix(),
+            'has_handmade_splits' => $hasHandmadeSplits,
+            'handmade_laps_differ' => $hasHandmadeSplits && $this->handmadeLapsDiffer(),
+            'table_html' => $this->createTable()->html(),
+        ];
+    }
+
     public function display(): void
     {
         echo '<div class="panel-heading">';
-        echo '<h1>' . $this->Context->titleWithComment() . '</h1>';
+        echo '<h1>' . htmlspecialchars($this->Context->titleWithComment(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>';
         echo '</div>';
 
         // #TSC allow scrollbar if width is to small
@@ -324,7 +346,12 @@ class Window
     /**
      * Display rounds
      */
-    protected function displayTable()
+    protected function displayTable(): void
+    {
+        $this->createTable()->display();
+    }
+
+    private function createTable(): Table
     {
         $Table = new Table(
             $this->Laps,
@@ -346,6 +373,6 @@ class Window
                 : null
         );
 
-        $Table->display();
+        return $Table;
     }
 }
