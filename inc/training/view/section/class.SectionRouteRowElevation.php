@@ -35,8 +35,8 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     {
         $this->Plot = new TerrainChartFactory($this->translator)->create(
             $this->Context,
-            Configuration::General($this->translator)->distanceUnitSystem(),
-            Configuration::ActivityView($this->translator)->smoothCurves()
+            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+            $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
         );
     }
 
@@ -128,7 +128,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
 
         if ($this->Context->route()->hasCorrectedElevations()) {
             $this->Footer .= HTML::info($this->translator->trans('Elevation data were corrected.'));
-        } elseif ($this->Context->route()->hasOriginalElevations() && Configuration::ActivityForm($this->translator)->correctElevation()) {
+        } elseif ($this->Context->route()->hasOriginalElevations() && ($this->Context->configuration()?->getActivityForm()->isAutomaticElevationCorrectionActivated() ?? Configuration::ActivityForm($this->translator)->correctElevation())) {
             $this->Footer .= HTML::warning($this->translator->trans('Elevation data are not corrected.'));
         }
 

@@ -66,14 +66,14 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         if ($this->showCadence && $this->Context->trackdata()->has(Trackdata\Entity::CADENCE)) {
             $activity = $this->Context->activity();
-            $cadence = $activity->sportid() === Configuration::General($this->translator)->runningSport() ? new Cadence\Running(translator: $this->translator) : new Cadence\General(translator: $this->translator);
+            $cadence = $activity->sportid() === ($this->Context->configuration()?->getGeneral()->getRunningSport() ?? Configuration::General($this->translator)->runningSport()) ? new Cadence\Running(translator: $this->translator) : new Cadence\General(translator: $this->translator);
 
             $this->addRightContent('cadence', $this->translator->trans('Cadence plot'), new TrackMetricChartFactory($this->translator)->createCadence(
                 $activity->id(),
                 new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE, $this->translator),
                 $cadence,
                 $activity->cadence(),
-                Configuration::General($this->translator)->distanceUnitSystem(),
+                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
                 new TrackChartData($this->translator)->routeDistance($this->Context)
             ));
         }
@@ -81,8 +81,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::POWER)) {
             $this->addRightContent('power', $this->translator->trans('Power plot'), new PowerChartFactory($this->translator)->create(
                 $this->Context,
-                Configuration::General($this->translator)->distanceUnitSystem(),
-                Configuration::ActivityView($this->translator)->smoothCurves()
+                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+                $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
             ));
         }
 
@@ -93,8 +93,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::PERFORMANCE_CONDITION)) {
             $this->addRightContent('performancecondition', $this->translator->trans('Leistungszustand'), new SensorChartFactory($this->translator)->createPerformanceCondition(
                 $this->Context,
-                Configuration::General($this->translator)->distanceUnitSystem(),
-                Configuration::ActivityView($this->translator)->smoothCurves()
+                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+                $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
             ));
         }
 
@@ -105,8 +105,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             || $trackdata->has(Trackdata\Entity::THB_1)) {
             $this->addRightContent('smo2AndThb', $this->translator->trans('SmO2') . ' / ' . $this->translator->trans('THb'), new SensorChartFactory($this->translator)->createMuscleOxygenation(
                 $this->Context,
-                Configuration::General($this->translator)->distanceUnitSystem(),
-                Configuration::ActivityView($this->translator)->smoothCurves()
+                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+                $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
             ));
         }
 
@@ -125,9 +125,9 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         return new TemperatureChartFactory($this->translator)->create(
             $this->Context->activity()->id(),
             new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE, $this->translator),
-            Configuration::General($this->translator)->temperatureUnit(),
-            Configuration::General($this->translator)->distanceUnitSystem(),
-            Configuration::ActivityView($this->translator)->smoothCurves(),
+            $this->Context->configuration()?->getGeneral()->getTemperatureUnit() ?? Configuration::General($this->translator)->temperatureUnit(),
+            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+            $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves(),
             $routeDistance
         );
     }
@@ -246,7 +246,9 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 $WeatherIcon->setAsNight();
             }
 
-            $Temperature = new Temperature($WeatherObject->temperature()->value(), translator: $this->translator);
+            $Temperature = $this->Context->configuration() !== null
+                ? $this->Context->dataview()->temperature()
+                : new Temperature($WeatherObject->temperature()->value(), translator: $this->translator);
             $Weather = new BoxedValue($WeatherObject->condition()->string(), '', $this->translator->trans('Weather condition'), $WeatherIcon->code());
             $Weather->defineAsFloatingBlock('w50');
 

@@ -8,6 +8,7 @@ use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 
@@ -73,6 +74,46 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($owner->getActivityView()->getPlotMode()->showSeperated());
         $this->assertTrue($owner->getPrivacy()->getRoutePrivacy()->showAlways());
+    }
+
+    public function testChartAndMapPreferencesUseValidatedAccountValues(): void
+    {
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'true',
+            'activity-view.TRAINING_MAP_ZOOM_ON_SCROLL' => 'true',
+            'activity-view.TRAINING_LEAFLET_LAYER' => 'OpenTopoMap',
+            'activity-view.PACE_Y_LIMIT_MIN' => '180',
+            'activity-view.PACE_Y_LIMIT_MAX' => '600',
+            'activity-view.PACE_Y_AXIS_TYPE' => PaceAxisType::REVERSE,
+            'activity-view.PACE_HIDE_OUTLIERS' => 'true',
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator);
+        $settings = $owner->getActivityView();
+        $defaults = $viewer->getActivityView();
+
+        $this->assertTrue($settings->shouldSmoothCurves());
+        $this->assertTrue($settings->isMapZoomOnScrollEnabled());
+        $this->assertSame('OpenTopoMap', $settings->getMapLayer());
+        $this->assertSame(180, (int) $settings->getPaceAxisMinimum()->value());
+        $this->assertSame(600, (int) $settings->getPaceAxisMaximum()->value());
+        $this->assertSame(PaceAxisType::REVERSE, $settings->getPaceAxisType()->valueAsString());
+        $this->assertTrue($settings->ignorePaceOutliers());
+        $this->assertFalse($defaults->shouldSmoothCurves());
+        $this->assertFalse($defaults->isMapZoomOnScrollEnabled());
+        $this->assertSame('OpenStreetMap', $defaults->getMapLayer());
+        $this->assertTrue($defaults->getPaceAxisMinimum()->automatic());
+        $this->assertTrue($defaults->getPaceAxisMaximum()->automatic());
+        $this->assertSame(PaceAxisType::AS_SPEED, $defaults->getPaceAxisType()->valueAsString());
+        $this->assertFalse($defaults->ignorePaceOutliers());
+
+        $owner->set('activity-view.PACE_Y_LIMIT_MIN', 'invalid');
+        $owner->set('activity-view.PACE_Y_LIMIT_MAX', 'invalid');
+        $owner->set('activity-view.PACE_Y_AXIS_TYPE', 'invalid');
+
+        $this->assertTrue($settings->getPaceAxisMinimum()->automatic());
+        $this->assertTrue($settings->getPaceAxisMaximum()->automatic());
+        $this->assertSame(PaceAxisType::AS_SPEED, $settings->getPaceAxisType()->valueAsString());
     }
 
     public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void

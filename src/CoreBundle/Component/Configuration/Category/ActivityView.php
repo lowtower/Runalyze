@@ -5,6 +5,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Parameter\Application\PaceAxisMaximum;
+use Runalyze\Parameter\Application\PaceAxisMinimum;
+use Runalyze\Parameter\Application\PaceAxisType;
 
 /**
  * @extends AbstractCategory<LegacyActivityView>
@@ -49,6 +52,45 @@ class ActivityView extends AbstractCategory
         $mode->set($this->Variables['TRAINING_PLOT_MODE']);
 
         return $mode;
+    }
+
+    public function shouldSmoothCurves(): bool
+    {
+        return $this->Variables['TRAINING_PLOT_SMOOTH'] === 'true';
+    }
+
+    public function isMapZoomOnScrollEnabled(): bool
+    {
+        return $this->Variables['TRAINING_MAP_ZOOM_ON_SCROLL'] === 'true';
+    }
+
+    public function getPaceAxisMinimum(): PaceAxisMinimum
+    {
+        $minimum = new PaceAxisMinimum($this->translator);
+        $minimum->set($this->Variables['PACE_Y_LIMIT_MIN']);
+
+        return $minimum;
+    }
+
+    public function getPaceAxisMaximum(): PaceAxisMaximum
+    {
+        $maximum = new PaceAxisMaximum($this->translator);
+        $maximum->set($this->Variables['PACE_Y_LIMIT_MAX']);
+
+        return $maximum;
+    }
+
+    public function getPaceAxisType(): PaceAxisType
+    {
+        $type = new PaceAxisType($this->translator);
+        $type->set($this->Variables['PACE_Y_AXIS_TYPE']);
+
+        return $type;
+    }
+
+    public function ignorePaceOutliers(): bool
+    {
+        return $this->Variables['PACE_HIDE_OUTLIERS'] === 'true';
     }
 
     public function getDecimals(): int

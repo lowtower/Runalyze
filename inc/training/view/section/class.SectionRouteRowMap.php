@@ -34,11 +34,11 @@ class SectionRouteRowMap extends TrainingViewSectionRowFullwidth
         $this->id = 'training-map';
 
         if ($this->Context->hasRoute() && $this->Context->route()->hasPositionData() && ! $this->Context->hideMap()) {
-            $configuration = Configuration::ActivityView($this->translator);
+            $configuration = $this->Context->configuration()?->getActivityView();
             $map = new Map(
                 'map-' . $this->Context->activity()->id(),
-                $configuration->mapLayer(),
-                $configuration->mapZoomOnScroll(),
+                $configuration?->getMapLayer() ?? Configuration::ActivityView($this->translator)->mapLayer(),
+                $configuration?->isMapZoomOnScrollEnabled() ?? Configuration::ActivityView($this->translator)->mapZoomOnScroll(),
                 $this->translator->trans('There was a problem trying to show the map.')
             );
             $map->addRoute(

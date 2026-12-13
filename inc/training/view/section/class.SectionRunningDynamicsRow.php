@@ -36,12 +36,12 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     {
         $trackdata = $this->Context->trackdata();
         $activity = $this->Context->activity();
-        $distanceUnit = Configuration::General($this->translator)->distanceUnitSystem();
+        $distanceUnit = $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
         $routeDistance = new TrackChartData($this->translator)->routeDistance($this->Context);
         $factory = new TrackMetricChartFactory($this->translator);
 
         if ($trackdata->has(Trackdata\Entity::CADENCE)) {
-            if ($this->Context->activity()->sportid() === Configuration::General($this->translator)->runningSport()) {
+            if ($this->Context->activity()->sportid() === ($this->Context->configuration()?->getGeneral()->getRunningSport() ?? Configuration::General($this->translator)->runningSport())) {
                 $Cadence = new Cadence\Running(translator: $this->translator);
             } else {
                 $Cadence = new Cadence\General(translator: $this->translator);
@@ -59,7 +59,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
         if (
             $this->Context->activity()
-                ->sportid() === Configuration::General($this->translator)->runningSport()
+                ->sportid() === ($this->Context->configuration()?->getGeneral()->getRunningSport() ?? Configuration::General($this->translator)->runningSport())
             && $this->Context->trackdata()
                 ->has(Trackdata\Entity::TIME)
             && $this->Context->trackdata()
