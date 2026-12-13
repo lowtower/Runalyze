@@ -27,7 +27,6 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\View\Activity\Context;
@@ -57,7 +56,6 @@ class ViewController extends AbstractController
         private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private ConfigurationManager $configurationManager,
         private LegacyCache $legacyCache,
-        private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
         private LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TranslatorInterface $translator
     ) {}
@@ -212,7 +210,6 @@ class ViewController extends AbstractController
 
     /**
      * @throws NotFoundHttpException if the activity does not belong to the account
-     * @throws Throwable if the legacy laps window throws
      */
     #[Route(path: '/activity/{id}/splits-info', requirements: [
         'id' => '\d+',
@@ -227,18 +224,15 @@ class ViewController extends AbstractController
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         $options = LapWindowOptions::fromRequest($request);
         $formAction = $this->generateUrl('runalyze_core_activity_view_splitsinfo', [
             'id' => $id,
         ]);
 
+        $window = new Window($context, $options, $formAction, $this->translator);
+
         return $this->legacyContentResponseFactory->create(
-            $this->legacyPluginOutputRenderer->render(function () use ($context, $options, $formAction): void {
-                $window = new Window($context, $options, $formAction, $this->translator);
-                $window->display();
-            })->getContent(),
+            $this->renderView('activity/tool/splits_info.html.twig', $window->templateData()),
             $request
         );
     }

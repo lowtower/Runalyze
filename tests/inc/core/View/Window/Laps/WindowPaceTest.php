@@ -7,11 +7,13 @@ namespace Runalyze\View\Window\Laps;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
 final class WindowPaceTest extends TestCase
@@ -25,24 +27,33 @@ final class WindowPaceTest extends TestCase
         string $average
     ): void {
         $targetKey = FitWorkoutStep::ADD_TARGET_SPEED . ' low';
+        $heartRateKey = FitWorkoutStep::ADD_TARGET_HR . ' low';
+        $unsafeKey = '<img src=x>';
+        $unsafeValue = '<img src=y>';
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, ['general.HEART_RATE_UNIT' => 'bpm']);
         $activity = new Activity([
             Activity::DISTANCE => 2.0,
             Activity::TIME_IN_SECONDS => 590,
             Activity::SPLITS => '',
             Activity::SPLITS_ADDITIONAL => json_encode([
-                'keys' => [$targetKey],
+                'keys' => [$targetKey, $heartRateKey, $unsafeKey],
                 'data' => [
                     [
                         $targetKey => 3,
+                        $heartRateKey => 130,
+                        $unsafeKey => $unsafeValue,
                     ],
                     [
                         $targetKey => 4,
+                        $heartRateKey => 140,
                     ],
                 ],
             ], JSON_THROW_ON_ERROR),
         ]);
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn($activity);
+        $context->method('configuration')->willReturn($configuration);
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $unit,
         ]));
@@ -54,7 +65,8 @@ final class WindowPaceTest extends TestCase
 
         ob_start();
         try {
-            new Window($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', new \Runalyze\Tests\Fake\FakeTranslator())->display();
+            $window = new Window($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', $translator);
+            $window->display();
             $html = (string) ob_get_contents();
         } finally {
             ob_end_clean();
@@ -67,6 +79,14 @@ final class WindowPaceTest extends TestCase
         $this->assertStringContainsString('<td><span class="plus">+' . $difference . '</span></td>', $html);
         $this->assertStringContainsString('<td>' . $target . '</td>', $html);
         $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
+        $data = $window->templateData();
+        $this->assertSame('1', $data['distance']);
+        $this->assertStringContainsString('<td>130&nbsp;bpm</td>', $data['table_html']);
+        $this->assertStringContainsString('<td>140&nbsp;bpm</td>', $data['table_html']);
+        $this->assertStringContainsString('&lt;img src=x&gt;', $data['table_html']);
+        $this->assertStringContainsString('&lt;img src=y&gt;', $data['table_html']);
+        $this->assertStringNotContainsString('<img', $data['table_html']);
+        $this->assertSame($data['table_html'], $window->templateData()['table_html']);
     }
 
     /**
