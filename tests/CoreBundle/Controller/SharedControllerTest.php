@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 use Runalyze\Configuration;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\Translation\TranslatorRegistry;
@@ -490,6 +491,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     {
         yield 'empty account' => [0, '—'];
         yield 'account with history' => [1276603200, '15.06.2010'];
+        yield 'local time just after midnight' => [gmmktime(0, 15, 0, 6, 15, 2010), '15.06.2010'];
     }
 
     #[DataProvider('sharedStartTimes')]
@@ -504,6 +506,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $viewer = $this->getDefaultAccount();
         $updater->updateStartTime($viewer, 946728000);
+        $viewer->setTimezone(Timezone::BERLIN);
+        $this->Account->setTimezone(Timezone::NEW_YORK);
+        $this->getEntityManager()->flush();
 
         if ($startTime !== 0) {
             $activity = new Training()
