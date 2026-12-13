@@ -37,8 +37,7 @@ class TablePaceGoal
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $unit = new DistanceUnitSystem($this->translator);
-        $unit->set(DistanceUnitSystem::METRIC);
+        $unit = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $this->translator);
 
         $this->distance = new Distance(0, $unit, $this->translator);
     }
