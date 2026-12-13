@@ -254,6 +254,11 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->getEntityManager()->clear();
         $this->assertSame('imperial', self::getContainer()->get(ConfRepository::class)->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+
+        $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+        $this->assertCount(0, $page->filter('#submit-info'));
     }
 
     public function testMainSportOptionsAreScopedToTheAuthenticatedAccount(): void
