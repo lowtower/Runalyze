@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use DateTimeZone;
 use Throwable;
 
 /**
@@ -38,7 +39,7 @@ final readonly class RechenspieleShapePlotOutputAdapter
      *
      * @throws Throwable if the plot renderer fails
      */
-    public function render(string $range, string $model, ?array $plotData): array
+    public function render(string $range, string $model, ?array $plotData, DateTimeZone $timezone): array
     {
         if ($plotData === null) {
             return $this->renderer->render(
@@ -53,7 +54,8 @@ final readonly class RechenspieleShapePlotOutputAdapter
                 [],
                 false,
                 0.0,
-                false
+                false,
+                $timezone
             );
         }
 
@@ -70,6 +72,7 @@ final readonly class RechenspieleShapePlotOutputAdapter
             $plotData['show_in_percent'],
             $plotData['max_trimp'],
             true,
+            $timezone,
             $plotData['limited_year'],
             $plotData['mark_future'] ? $plotData['today_timestamp'] : null,
             $plotData['mark_future'] ? intdiv((int) $plotData['last_timestamp'], 1000) : null

@@ -2209,6 +2209,42 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testRechenspieleWindowsRenderWithoutTrainingHistory(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->request('GET', '/plugin/RunalyzePluginPanel_Rechenspiele/window.php');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('id="rechenspiele-calculator"', (string) $this->Client->getResponse()->getContent());
+
+        $this->Client->xmlHttpRequest('GET', '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php?y=lastyear&m=banister');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('id="formlastyearbanister"', (string) $this->Client->getResponse()->getContent());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testRechenspieleShapeWindowRendersAccountLocalYearLimits(): void
+    {
+        $this->Account->setTimezone(Timezone::BERLIN);
+        $entityManager = $this->getEntityManager();
+        $year = (int) new DateTimeImmutable('now', new DateTimeZone('Europe/Berlin'))->format('Y') - 1;
+        $start = new DateTimeImmutable($year . '-01-01 01:00:00', new DateTimeZone('Europe/Berlin'));
+        $entityManager->persist(new Conf()->setAccount($this->Account)->setCategory('data')->setKey('START_TIME')->setValue((string) $start->getTimestamp()));
+        $running = $entityManager->getRepository(Sport::class)->findInternalIdFor(SportProfile::RUNNING, $this->Account);
+        $this->assertInstanceOf(Sport::class, $running);
+        $entityManager->persist(new Training()->setAccount($this->Account)->setSport($running)->setTime($start->getTimestamp())->setS(1800)->setDistance(5.0));
+        $entityManager->flush();
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $crawler = $this->Client->xmlHttpRequest('GET', '/plugin/RunalyzePluginPanel_Rechenspiele/window.plot.php?y=' . $year . '&m=tsb');
+        $this->assertStatusCode(200, $this->Client);
+        $chart = $crawler->filter('[data-runalyze-chart]');
+        $this->assertCount(1, $chart);
+        $specification = json_decode((string) $chart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame($start->getTimestamp() * 1000, $specification['xAxis']['min']);
+        $this->assertSame($start->setDate($year, 12, 31)->getTimestamp() * 1000, $specification['xAxis']['max']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
     public function testPrognoseSettingsUsePluginConfigurationWithExistingWindows(): void
     {
         $plugin = $this->getEntityManager()->getRepository(Plugin::class)->findOneBy([
