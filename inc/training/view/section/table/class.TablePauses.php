@@ -39,7 +39,7 @@ class TablePauses
     public function templateData(): array
     {
         $pauses = $this->context->trackdata()->pauses();
-        $fullTime = $this->context->Activity()->elapsedTime();
+        $fullTime = $this->context->activity()->elapsedTime() ?? 0;
 
         $configuration = $this->context->configuration();
         $settings = $configuration instanceof RunalyzeConfigurationList
