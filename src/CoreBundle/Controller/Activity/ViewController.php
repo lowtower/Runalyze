@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
@@ -32,13 +31,11 @@ use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Window\Laps\Window;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
@@ -50,8 +47,6 @@ class ViewController extends AbstractController
 
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private TokenStorageInterface $tokenStorage,
-        private ParameterBagInterface $parameterBag,
         private ActivityContextFactory $activityContextFactory,
         private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private ConfigurationManager $configurationManager,
@@ -130,8 +125,6 @@ class ViewController extends AbstractController
         }
 
         if (! $request->query->get('silent')) {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
             $owner = $activity->getAccount();
             $context = $this->getPresentationContext($activity->getId(), $owner, $ageGradeLookup->getLookup($owner));
             $repository = $this->getTrainingRepository();

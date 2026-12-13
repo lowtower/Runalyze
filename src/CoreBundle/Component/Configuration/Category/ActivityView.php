@@ -109,6 +109,16 @@ class ActivityView extends AbstractCategory
         return $this->Variables['PACE_HIDE_OUTLIERS'] === 'true';
     }
 
+    public function startSplitsAtZero(): bool
+    {
+        return $this->Variables['TRAINING_PLOT_SPLITS_ZERO'] === 'true';
+    }
+
+    public function showSectionsFullheight(): bool
+    {
+        return $this->Variables['SHOW_SECTIONS_FULLHEIGHT'] === 'true';
+    }
+
     public function getDecimals(): int
     {
         return (int) $this->Variables['TRAINING_DECIMALS'];

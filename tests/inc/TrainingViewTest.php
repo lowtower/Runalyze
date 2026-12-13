@@ -151,6 +151,7 @@ final class TrainingViewTest extends DatabaseTestCase
             'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
             'general.WEEK_START' => '0',
             'activity-view.TRAINING_DECIMALS' => '2',
+            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
             'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::NEVER,
         ]);
         $viewer = new RunalyzeConfigurationList($translator, [
@@ -174,6 +175,7 @@ final class TrainingViewTest extends DatabaseTestCase
         $data = new TrainingView($private, translator: $translator)->templateData();
 
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $data['toolbar_links']));
+        $this->assertStringContainsString('fullheight', json_encode($data['sections'], JSON_THROW_ON_ERROR));
         $this->assertTrue($sharedOwner->hideMap());
     }
 
@@ -514,6 +516,31 @@ final class TrainingViewTest extends DatabaseTestCase
             $this->assertSame([[0, 300000.0], [1, 320000.0]], $spec['series'][0]['data']);
             $this->assertSame('avg: 5:10', $spec['series'][0]['annotations'][0]['text']);
         }
+
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'activity-view.TRAINING_PLOT_SPLITS_ZERO' => 'false',
+            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
+        ]);
+        $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $configuration);
+        $data = new TrainingView($context, translator: $translator)->templateData();
+        $charts = [];
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                $plot = $row['data']['plot']['plot'] ?? null;
+                if (in_array($plot['key'] ?? null, ['laps_manual', 'laps_computed'], true)) {
+                    $charts[$plot['key']] = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                    $this->assertSame('fullheight', $row['data']['info']['class']);
+                }
+            }
+        }
+
+        $this->assertCount(2, $charts);
+        $this->assertSame(['0.62 mi', '0.62 mi'], $charts['laps_manual']['xAxis']['categories']);
+        $this->assertCount(1, $charts['laps_computed']['xAxis']['categories']);
+        $this->assertGreaterThan(0, $charts['laps_manual']['yAxes'][0]['min']);
+        $this->assertGreaterThan(0, $charts['laps_computed']['yAxes'][0]['min']);
     }
 
     public function testTrainingViewUsesDeclarativeHeartRateChartWithDatabaseMeasurements(): void

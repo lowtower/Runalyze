@@ -29,7 +29,7 @@ class Speed extends AbstractBox
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $unit = Configuration::General($this->translator)->distanceUnitSystem()->isImperial()
+        $unit = ($Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem())->isImperial()
             ? new MilesPerHour()
             : new KilometerPerHour();
         $formatter = new PaceFormatter($unit);
