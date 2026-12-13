@@ -20,6 +20,8 @@ use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Runalyze\Metrics\Distance\Unit\Kilometer;
 use Runalyze\Metrics\Distance\Unit\Miles;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Util\LocalTime;
 
 #[Group('plugin')]
 final class PrognosePanelPresenterTest extends TestCase
@@ -81,6 +83,61 @@ final class PrognosePanelPresenterTest extends TestCase
             [5.0, 10.0, 21.1],
             $presenter->getPredictionDistances($account, $this->installation($account))
         );
+    }
+
+    public function testPredictionDistancesFallBackToDefaultsForInvalidStoredValues(): void
+    {
+        $account = $this->account(12);
+        $presenter = $this->presenter([
+            5 => [
+                'distances' => 'invalid,-2,0,1e999',
+            ],
+        ], new Kilometer());
+
+        $this->assertSame(
+            [1, 3, 5, 10, 21.1, 42.2],
+            $presenter->getPredictionDistances($account, $this->installation($account))
+        );
+    }
+
+    public function testMarathonShapeUsesStoredValueOrAccountSpecificCalculation(): void
+    {
+        $translator = new FakeTranslator();
+        $owner = $this->account(12);
+        $viewer = $this->account(13);
+        $ownerConfiguration = new RunalyzeConfigurationList($translator, [
+            'data.BASIC_ENDURANCE' => '82',
+        ]);
+        $viewerConfiguration = new RunalyzeConfigurationList($translator, [
+            'data.BASIC_ENDURANCE' => '0',
+            'data.START_TIME' => '1700000000',
+            'general.RUNNINGSPORT' => '7',
+            'data.VO2MAX_FORM' => '50',
+            'vo2max.VO2MAX_MANUAL_VALUE' => '55',
+        ]);
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())->method('calculateMarathonShape')
+            ->with(
+                $viewer,
+                $viewerConfiguration->getBasicEndurance(),
+                55.0,
+                7,
+                LocalTime::fromServerTime(time())->setTime(23, 59, 59)->getTimestamp(),
+                1700000000
+            )
+            ->willReturn(47);
+        $presenter = new PrognosePanelPresenter(
+            $repository,
+            $this->createStub(RaceresultRepository::class),
+            $this->createStub(ConfigurationManager::class),
+            $this->createStub(PluginConfigurationStorageInterface::class),
+            $translator
+        );
+
+        $this->assertSame(82, $presenter->getMarathonShape($owner, $ownerConfiguration));
+        $this->assertSame(47, $presenter->getMarathonShape($viewer, $viewerConfiguration));
+        $this->assertSame(82, $presenter->getMarathonShape($owner, $ownerConfiguration));
+        $this->assertSame('0', $viewerConfiguration->get('data.BASIC_ENDURANCE'));
     }
 
     public function testPredictionDistancesRejectAnotherAccountsInstallationWithoutReadingStorage(): void
