@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Cache;
 use Doctrine\DBAL\Connection;
+use DOMDocument;
+use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -464,8 +466,11 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $publicActivity = $this->createTrainingForAccount($this->Account, isPublic: true);
         $privateActivity = $this->createTrainingForAccount($this->Account, isPublic: false);
         $privateActivity->setTitle('Private feed activity');
+        $publicActivity->setDistance(5.0)->setTitle('Public & <activity>')->setNotes('Notes & <img src=x onerror=alert(1)> ]]>');
+        $publicActivity->setTime(gmmktime(0, 15, 0, 6, 15, 2010));
 
         $em = $this->getEntityManager();
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         foreach (['TRAINING_LIST_PUBLIC', 'TRAINING_LIST_ALL'] as $key) {
             $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey($key)->setValue('true'));
         }
@@ -482,6 +487,30 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString($base . '/shared/' . $this->encodeActivityHash($publicActivity->getId()) . '?utm_medium=feed', $content);
         $this->assertStringContainsString('Private feed activity', $content);
         $this->assertStringNotContainsString($base . '/shared/' . $this->encodeActivityHash($privateActivity->getId()) . '?', $content);
+
+        $document = new DOMDocument();
+        $this->assertTrue($document->loadXML($content));
+        $xpath = new DOMXPath($document);
+        $xpath->registerNamespace('content', 'http://purl.org/rss/1.0/modules/content/');
+        $xpath->registerNamespace('atom', 'http://www.w3.org/2005/Atom');
+        $this->assertSame(2.0, $xpath->evaluate('count(/rss/channel/item)'));
+        $this->assertSame($base . '/athlete/' . $this->Account->getUsername() . '/feed', $xpath->evaluate('string(/rss/channel/atom:link/@href)'));
+        $publicItem = '/rss/channel/item[link]';
+        $publicUrl = $base . '/shared/' . $this->encodeActivityHash($publicActivity->getId()) . '?utm_medium=feed&utm_campaign=feed';
+        $this->assertSame($publicUrl, $xpath->evaluate('string(' . $publicItem . '/guid)'));
+        $this->assertSame($publicUrl, $xpath->evaluate('string(' . $publicItem . '/link)'));
+        $this->assertSame('Tue, 15 Jun 2010 00:15:00 +0000', $xpath->evaluate('string(' . $publicItem . '/pubDate)'));
+        $this->assertStringContainsString('3.11', (string) $xpath->evaluate('string(' . $publicItem . '/title)'));
+        $this->assertStringContainsString('Public & <activity>', (string) $xpath->evaluate('string(' . $publicItem . '/title)'));
+        $description = (string) $xpath->evaluate('string(' . $publicItem . '/content:encoded)');
+        $this->assertStringContainsString('Notes &amp; &lt;img src=x onerror=alert(1)&gt;', $description);
+        $this->assertStringNotContainsString('<img', $description);
+        $this->assertSame(0.0, $xpath->evaluate('count(/rss/channel/item[not(link)]/guid)'));
+
+        $this->request('GET', '/athlete/unknown-feed-owner/feed');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertTrue($document->loadXML((string) $this->Client->getResponse()->getContent()));
+        $this->assertSame(0.0, new DOMXPath($document)->evaluate('count(/rss/channel/item)'));
     }
 
     public function testPublicWeeklyPlotKeepsItsOwnerAndFiltersInNavigation(): void

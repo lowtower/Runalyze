@@ -31,6 +31,7 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFact
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityFeedRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
@@ -77,7 +78,6 @@ use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Runalyze\Translation\LegacyTranslationScope;
-use Runalyze\View\Activity\Feed;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -363,7 +363,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(PosterGenerationStateResolver::class);
 
-    $services->set(Feed::class);
+    $services->set(ActivityFeedRenderer::class);
 
     $services->set(Client::class);
 
