@@ -493,7 +493,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $xpath = new DOMXPath($document);
         $xpath->registerNamespace('content', 'http://purl.org/rss/1.0/modules/content/');
         $xpath->registerNamespace('atom', 'http://www.w3.org/2005/Atom');
-        $this->assertSame(2.0, $xpath->evaluate('count(/rss/channel/item)'));
+        $this->assertEqualsWithDelta(2.0, $xpath->evaluate('count(/rss/channel/item)'), PHP_FLOAT_EPSILON);
         $this->assertSame($base . '/athlete/' . $this->Account->getUsername() . '/feed', $xpath->evaluate('string(/rss/channel/atom:link/@href)'));
         $publicItem = '/rss/channel/item[link]';
         $publicUrl = $base . '/shared/' . $this->encodeActivityHash($publicActivity->getId()) . '?utm_medium=feed&utm_campaign=feed';
@@ -505,12 +505,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $description = (string) $xpath->evaluate('string(' . $publicItem . '/content:encoded)');
         $this->assertStringContainsString('Notes &amp; &lt;img src=x onerror=alert(1)&gt;', $description);
         $this->assertStringNotContainsString('<img', $description);
-        $this->assertSame(0.0, $xpath->evaluate('count(/rss/channel/item[not(link)]/guid)'));
+        $this->assertEqualsWithDelta(0.0, $xpath->evaluate('count(/rss/channel/item[not(link)]/guid)'), PHP_FLOAT_EPSILON);
 
         $this->request('GET', '/athlete/unknown-feed-owner/feed');
         $this->assertStatusCode(200, $this->Client);
         $this->assertTrue($document->loadXML((string) $this->Client->getResponse()->getContent()));
-        $this->assertSame(0.0, new DOMXPath($document)->evaluate('count(/rss/channel/item)'));
+        $this->assertEqualsWithDelta(0.0, new DOMXPath($document)->evaluate('count(/rss/channel/item)'), PHP_FLOAT_EPSILON);
     }
 
     public function testPublicWeeklyPlotKeepsItsOwnerAndFiltersInNavigation(): void
