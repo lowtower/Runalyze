@@ -75,7 +75,7 @@ class IFrame extends AbstractSnippetSharer
 
     public function display(string $activityUrl, bool $isLocalhost): void
     {
-        $Code = str_replace(["\r", "\n", "\t"], ['', '', ''], $this->codeSnippet($activityUrl));
+        $Code = str_replace(["\r", "\n", "\t"], ['', '', ''], $this->codeSnippet($activityUrl, $this->width(), $this->height()));
 
         $CodeField = new FormularTextarea('code', $this->translator->trans('Code'), $Code);
         $CodeField->addCSSclass('fullwidth');
@@ -121,8 +121,8 @@ class IFrame extends AbstractSnippetSharer
     /**
      * Get HTML code for snippet
      */
-    private function codeSnippet(string $activityUrl): string
+    public function codeSnippet(string $activityUrl, int $width, int $height): string
     {
-        return '<iframe style="padding:0;margin:0 auto;display:block;max-width:100%;" src="' . htmlspecialchars($activityUrl) . '?mode=iframe&amp;utm_medium=referral&amp;utm_source=iframe" width="' . $this->width() . '" height="' . $this->height() . '"></iframe>';
+        return '<iframe style="padding:0;margin:0 auto;display:block;max-width:100%;" src="' . htmlspecialchars($activityUrl) . '?mode=iframe&amp;utm_medium=referral&amp;utm_source=iframe" width="' . $width . '" height="' . $height . '"></iframe>';
     }
 }
