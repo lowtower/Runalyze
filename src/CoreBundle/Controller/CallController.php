@@ -8,6 +8,7 @@ use ConfigTabs;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -20,11 +21,16 @@ use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 use Twig\Environment;
@@ -75,7 +81,9 @@ class CallController extends AbstractController
         SettingsTabsRenderer $settingsTabsRenderer,
         ConfigurationManager $configurationManager,
         ConfigurationUpdater $configurationUpdater,
-        Environment $twig
+        Environment $twig,
+        FormFactoryInterface $formFactory,
+        CsrfTokenManagerInterface $csrfTokenManager
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
         $account = $this->getUser();
@@ -92,14 +100,18 @@ class CallController extends AbstractController
         $generalTab = $key === '' || $key === 'config_tab_general';
         $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->getId()) : [];
         $postData = $request->request->all();
+        $pluginToken = $key === 'config_tab_plugins' ? $csrfTokenManager->getToken('plugin_settings')->getValue() : '';
 
         if ($submitted && ($generalTab || $key === 'config_tab_plugins')) {
             $this->validateSettingsSubmission($postData, $generalTab, $sportOptions);
+            if (! $generalTab) {
+                $this->validatePluginSettingsSubmission($postData, $formFactory);
+            }
         }
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater, $twig): string {
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater, $twig, $pluginToken): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral(
                     $this->translator,
@@ -109,7 +121,7 @@ class CallController extends AbstractController
                         $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
                     }
                 ),
-                'config_tab_plugins' => new ConfigTabPlugins($this->pluginInstallationManager, $this->pluginSettingsProvider, $twig, $this->translator),
+                'config_tab_plugins' => new ConfigTabPlugins($this->pluginInstallationManager, $this->pluginSettingsProvider, $twig, $pluginToken, $this->translator),
                 default => null,
             };
 
@@ -145,6 +157,40 @@ class CallController extends AbstractController
             if ((! is_string($value) && ! is_int($value)) || ! isset($sportOptions[$value])) {
                 throw new BadRequestHttpException('The selected sport does not belong to the authenticated account.');
             }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $postData
+     * @throws BadRequestHttpException
+     */
+    private function validatePluginSettingsSubmission(array $postData, FormFactoryInterface $formFactory): void
+    {
+        $builder = $formFactory->createNamedBuilder('', FormType::class, null, [
+            'csrf_protection' => true,
+            'csrf_token_id' => 'plugin_settings',
+        ]);
+
+        foreach ($this->pluginSettingsProvider->getInstalledPluginData() as $plugin) {
+            $mode = 'plugin_modus_' . $plugin['id'];
+            $order = 'plugin_order_' . $plugin['id'];
+            if (! isset($postData[$mode]) && ! isset($postData[$order])) {
+                continue;
+            }
+
+            $builder->add($mode, ChoiceType::class, [
+                'choices' => [Plugin::STATE_INACTIVE, Plugin::STATE_ACTIVE, Plugin::STATE_HIDDEN],
+                'constraints' => [new NotNull()],
+            ])->add($order, ChoiceType::class, [
+                'choices' => range(1, 255),
+                'constraints' => [new NotNull()],
+            ]);
+        }
+
+        $form = $builder->getForm();
+        $form->submit(array_filter($postData, static fn (string $key): bool => $key === '_token' || str_starts_with($key, 'plugin_'), ARRAY_FILTER_USE_KEY));
+        if (! $form->isValid()) {
+            throw new BadRequestHttpException('Invalid plugin settings submission.');
         }
     }
 
