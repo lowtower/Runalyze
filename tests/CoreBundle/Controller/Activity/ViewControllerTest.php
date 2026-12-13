@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
 use Cache;
-use DB;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
@@ -169,37 +168,59 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $ownerId = $owner->getId();
         $sportId = $activity->getSport()->getId();
         $factory = new Factory($ownerId);
-        $db = DB::getInstance();
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
         try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)')
-                ->execute([$ownerId, $owner->getUsername(), $owner->getMail()]);
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name, internal_sport_id) VALUES (?, ?, ?, ?)')
-                ->execute([$sportId, $ownerId, 'Owner running', SportProfile::RUNNING]);
-            $db->prepare('INSERT INTO ' . PREFIX . 'type (accountid, sportid, name) VALUES (?, ?, ?)')
-                ->execute([$ownerId, $sportId, 'Owner intervals']);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                [$ownerId, $owner->getUsername(), $owner->getMail()]
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name, internal_sport_id) VALUES (?, ?, ?, ?)',
+                [$sportId, $ownerId, 'Owner running', SportProfile::RUNNING]
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'type (accountid, sportid, name) VALUES (?, ?, ?)',
+                [$ownerId, $sportId, 'Owner intervals']
+            );
             $typeId = (int) $db->lastInsertId();
 
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, typeid, title, s, distance, is_public) VALUES (?, ?, ?, ?, ?, ?, 1800, 5, 1)')
-                ->execute([$id, $ownerId, $sportId, $activity->getTime(), $typeId, 'Morning run']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'equipment_type (accountid, name) VALUES (?, ?)')
-                ->execute([$ownerId, '<Shoes>']);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, typeid, title, s, distance, is_public) VALUES (?, ?, ?, ?, ?, ?, 1800, 5, 1)',
+                [$id, $ownerId, $sportId, $activity->getTime(), $typeId, 'Morning run']
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'equipment_type (accountid, name) VALUES (?, ?)',
+                [$ownerId, '<Shoes>']
+            );
             $equipmentTypeId = (int) $db->lastInsertId();
 
-            $db->prepare('INSERT INTO ' . PREFIX . 'equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)')
-                ->execute([$ownerId, $equipmentTypeId, 'Road <2026>', '']);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)',
+                [$ownerId, $equipmentTypeId, 'Road <2026>', '']
+            );
             $equipmentId = (int) $db->lastInsertId();
-            $db->prepare('INSERT INTO ' . PREFIX . 'activity_equipment (activityid, equipmentid) VALUES (?, ?)')
-                ->execute([$id, $equipmentId]);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'activity_equipment (activityid, equipmentid) VALUES (?, ?)',
+                [$id, $equipmentId]
+            );
 
-            $db->prepare('INSERT INTO ' . PREFIX . 'tag (accountid, tag) VALUES (?, ?)')
-                ->execute([$ownerId, 'Run & walk']);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'tag (accountid, tag) VALUES (?, ?)',
+                [$ownerId, 'Run & walk']
+            );
             $tagId = (int) $db->lastInsertId();
-            $db->prepare('INSERT INTO ' . PREFIX . 'activity_tag (activityid, tagid) VALUES (?, ?)')
-                ->execute([$id, $tagId]);
-            $db->prepare('INSERT INTO ' . PREFIX . 'raceresult (activity_id, accountid, official_distance, official_time) VALUES (?, ?, 5, 1800)')
-                ->execute([$id, $ownerId]);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'activity_tag (activityid, tagid) VALUES (?, ?)',
+                [$id, $tagId]
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'raceresult (activity_id, accountid, official_distance, official_time) VALUES (?, ?, 5, 1800)',
+                [$id, $ownerId]
+            );
 
+            $db->commit();
             $factory->clearCache();
             Cache::delete('training' . $id);
             Cache::delete('raceresult' . $id);
@@ -226,8 +247,55 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $sharedPage = $this->Client->request('GET', '/shared/' . base_convert((string) $id, 10, 35));
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString($expectedGrade, $sharedPage->filter('#training-view-tabbed-misc-notes')->text());
+            $this->assertCount(1, $sharedPage->filter('.boxed-value')->reduce(
+                static fn ($value): bool => $value->text() === 'Road <2026>'
+            ));
+            $this->assertCount(1, $sharedPage->filter('.boxed-value')->reduce(
+                static fn ($value): bool => $value->text() === '#Run & walk'
+            ));
+            $this->assertCount(0, $sharedPage->filter('.boxed-value a[href*="equipmentid"], .boxed-value a[href*="tagid"]'));
         } finally {
-            $db->rollBack();
+            if ($db->isTransactionActive()) {
+                $db->rollBack();
+            } else {
+                $db->delete(PREFIX . 'activity_equipment', [
+                    'activityid' => $id,
+                ]);
+                $db->delete(PREFIX . 'activity_tag', [
+                    'activityid' => $id,
+                ]);
+                $db->delete(PREFIX . 'raceresult', [
+                    'activity_id' => $id,
+                    'accountid' => $ownerId,
+                ]);
+                $db->delete(PREFIX . 'training', [
+                    'id' => $id,
+                    'accountid' => $ownerId,
+                ]);
+                $db->delete(PREFIX . 'equipment', [
+                    'id' => $equipmentId,
+                    'accountid' => $ownerId,
+                ]);
+                $db->delete(PREFIX . 'equipment_type', [
+                    'id' => $equipmentTypeId,
+                    'accountid' => $ownerId,
+                ]);
+                $db->delete(PREFIX . 'tag', [
+                    'id' => $tagId,
+                    'accountid' => $ownerId,
+                ]);
+                $db->delete(PREFIX . 'type', [
+                    'id' => $typeId,
+                    'accountid' => $ownerId,
+                ]);
+                $db->delete(PREFIX . 'sport', [
+                    'id' => $sportId,
+                    'accountid' => $ownerId,
+                ]);
+                $db->delete(PREFIX . 'account', [
+                    'id' => $ownerId,
+                ]);
+            }
             $factory->clearCache();
             Cache::delete('training' . $id);
             Cache::delete('raceresult' . $id);
@@ -243,13 +311,19 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $activity->getId();
         $sportId = $activity->getSport()->getId();
         $accountId = $this->Account->getId();
-        $db = DB::getInstance();
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
         try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $accountId, 'Running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public, title, partner) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)')
-                ->execute([$id, $accountId, $sportId, $activity->getTime(), (int) $isPublic, 'Tempo & hills', 'Alex & Sam']);
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                [$sportId, $accountId, 'Running']
+            );
+            $db->executeStatement(
+                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public, title, partner) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)',
+                [$id, $accountId, $sportId, $activity->getTime(), (int) $isPublic, 'Tempo & hills', 'Alex & Sam']
+            );
+            $db->commit();
             Cache::delete('training' . $id);
             unset(Factory::$StaticCache['sport']);
 
@@ -285,7 +359,18 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertCount(0, $googlePlus);
             }
         } finally {
-            $db->rollBack();
+            if ($db->isTransactionActive()) {
+                $db->rollBack();
+            } else {
+                $db->delete(PREFIX . 'training', [
+                    'id' => $id,
+                    'accountid' => $accountId,
+                ]);
+                $db->delete(PREFIX . 'sport', [
+                    'id' => $sportId,
+                    'accountid' => $accountId,
+                ]);
+            }
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $id);
         }

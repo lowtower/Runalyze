@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Cache;
-use DB;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
@@ -161,14 +160,20 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true);
         $viewer = $this->getDefaultAccount();
         $hash = $this->encodeActivityHash($activity->getId());
-        $db = DB::getInstance();
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
         try {
-            $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)')
-                ->execute([$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']);
-            $db->prepare('INSERT INTO `' . PREFIX . 'training`
-                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?)')
-                ->execute([$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & Sam']);
+            $db->executeStatement(
+                'INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)',
+                [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']
+            );
+            $db->executeStatement(
+                'INSERT INTO `' . PREFIX . 'training`
+                (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?)',
+                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & Sam']
+            );
+            $db->commit();
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $activity->getId());
 
@@ -200,7 +205,18 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             ));
             $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
         } finally {
-            $db->rollBack();
+            if ($db->isTransactionActive()) {
+                $db->rollBack();
+            } else {
+                $db->delete(PREFIX . 'training', [
+                    'id' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
+                $db->delete(PREFIX . 'sport', [
+                    'id' => $activity->getSport()->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
+            }
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $activity->getId());
         }
@@ -268,18 +284,28 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->flush();
         $this->assertNull($activity->getTrimp());
 
-        $db = DB::getInstance();
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
         try {
-            $db->prepare('INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)')
-                ->execute([$this->Account->getId(), $this->Account->getUsername(), $this->Account->getMail()]);
-            $db->prepare('INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)')
-                ->execute([$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']);
-            $db->prepare('INSERT INTO `' . PREFIX . 'route` (`id`, `accountid`, `geohashes`) VALUES (?, ?, ?)')
-                ->execute([$route->getId(), $this->Account->getId(), 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg']);
-            $db->prepare('INSERT INTO `' . PREFIX . 'training`
-                (`id`, `accountid`, `sportid`, `routeid`, `time`, `s`, `distance`, `kcal`, `is_public`) VALUES (?, ?, ?, ?, ?, 1800, 2, 200, 1)')
-                ->execute([$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $route->getId(), $activity->getTime()]);
+            $db->executeStatement(
+                'INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)',
+                [$this->Account->getId(), $this->Account->getUsername(), $this->Account->getMail()]
+            );
+            $db->executeStatement(
+                'INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)',
+                [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']
+            );
+            $db->executeStatement(
+                'INSERT INTO `' . PREFIX . 'route` (`id`, `accountid`, `geohashes`) VALUES (?, ?, ?)',
+                [$route->getId(), $this->Account->getId(), 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg']
+            );
+            $db->executeStatement(
+                'INSERT INTO `' . PREFIX . 'training`
+                (`id`, `accountid`, `sportid`, `routeid`, `time`, `s`, `distance`, `kcal`, `is_public`) VALUES (?, ?, ?, ?, ?, 1800, 2, 200, 1)',
+                [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $route->getId(), $activity->getTime()]
+            );
+            $db->commit();
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $activity->getId());
             Cache::delete('route' . $route->getId());
@@ -308,7 +334,25 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', (string) $this->Client->getResponse()->getContent());
         } finally {
-            $db->rollBack();
+            if ($db->isTransactionActive()) {
+                $db->rollBack();
+            } else {
+                $db->delete(PREFIX . 'training', [
+                    'id' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
+                $db->delete(PREFIX . 'route', [
+                    'id' => $route->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
+                $db->delete(PREFIX . 'sport', [
+                    'id' => $activity->getSport()->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
+                $db->delete(PREFIX . 'account', [
+                    'id' => $this->Account->getId(),
+                ]);
+            }
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $activity->getId());
             Cache::delete('route' . $route->getId());

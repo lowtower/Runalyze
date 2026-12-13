@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 use Doctrine\Persistence\ManagerRegistry;
 use ElevationInfo;
 use Frontend;
+use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
@@ -66,10 +67,10 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      */
-    private function getPresentationContext(int $id, Account $account): Context
+    private function getPresentationContext(int $id, Account $account, ?Lookup $ageGradeLookup = null): Context
     {
         try {
-            return $this->activityPresentationContextFactory->create($id, $account);
+            return $this->activityPresentationContextFactory->create($id, $account, ageGradeLookup: $ageGradeLookup);
         } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
             throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
         }
@@ -136,7 +137,7 @@ class ViewController extends AbstractController
             new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
             $owner = $activity->getAccount();
-            $context = new Context($activity->getId(), $owner->getId(), ageGradeLookup: $ageGradeLookup->getLookup($owner), translator: $this->translator, configuration: $this->configurationManager->getList($owner));
+            $context = $this->getPresentationContext($activity->getId(), $owner, $ageGradeLookup->getLookup($owner));
             $repository = $this->getTrainingRepository();
             $view = new TrainingView(
                 $context,
