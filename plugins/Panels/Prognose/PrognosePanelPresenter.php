@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Prognose;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Model\Prognosis\PrognosisData;
@@ -14,7 +15,7 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Calculation\BasicEndurance;
+use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognosePanelPresenter implements PanelInterface, PanelConfigurationInterface
@@ -179,10 +180,28 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
 
         $storedDistances = array_filter(
             array_map(trim(...), explode(',', $configuration['distances'])),
-            static fn (string $distance): bool => is_numeric($distance) && (float) $distance > 0
+            static fn (string $distance): bool => is_numeric($distance) && (float) $distance > 0 && is_finite((float) $distance)
         );
 
-        return array_values(array_map(floatval(...), $storedDistances));
+        return $storedDistances !== [] ? array_values(array_map(floatval(...), $storedDistances)) : self::DEFAULT_DISTANCES;
+    }
+
+    public function getMarathonShape(Account $account, RunalyzeConfigurationList $configuration): int
+    {
+        $stored = (int) $configuration->get('data.BASIC_ENDURANCE');
+
+        if ($stored !== 0) {
+            return $stored;
+        }
+
+        return $this->trainingRepository->calculateMarathonShape(
+            $account,
+            $configuration->getBasicEndurance(),
+            $configuration->getCurrentVO2maxShape(),
+            $configuration->getGeneral()->getRunningSport(),
+            LocalTime::fromServerTime(time())->setTime(23, 59, 59)->getTimestamp(),
+            $configuration->getData()->getStartTime()
+        );
     }
 
     public function getTemplate(): string
@@ -218,11 +237,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
             ? $vo2maxCategory->getManualValue()
             : $accountConfiguration->getData()->getVO2maxShape();
 
-        $basicEndurance = (int) $accountConfiguration->get('data.BASIC_ENDURANCE');
-
-        if ($basicEndurance === 0) {
-            $basicEndurance = (int) BasicEndurance::getConst($this->translator);
-        }
+        $basicEndurance = $this->getMarathonShape($account, $accountConfiguration);
 
         return [
             'prognosis_data' => new PrognosisData(
