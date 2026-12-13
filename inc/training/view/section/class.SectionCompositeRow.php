@@ -49,8 +49,8 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
                 new ActivityRoute(
                     'route-' . $this->Context->activity()->id(),
                     $this->Context->route(),
+                    $this->translator,
                     $this->Context->trackdata(),
-                    translator: $this->translator,
                     configuration: $this->Context->configuration()
                 )
             );

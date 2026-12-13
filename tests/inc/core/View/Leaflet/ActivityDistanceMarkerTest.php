@@ -95,8 +95,8 @@ final class ActivityDistanceMarkerTest extends TestCase
             'activity-view.GMAP_PATH_BREAK' => 'no',
         ]);
 
-        $metricData = new ActivityRoute('test', $route, $trackdata, translator: $translator, configuration: $metric)->data();
-        $imperialData = new ActivityRoute('test', $route, $trackdata, translator: $translator, configuration: $imperial)->data();
+        $metricData = new ActivityRoute('test', $route, $translator, $trackdata, configuration: $metric)->data();
+        $imperialData = new ActivityRoute('test', $route, $translator, $trackdata, configuration: $imperial)->data();
 
         $this->assertCount(3, $metricData['segments'][0]);
         $this->assertCount(2, $imperialData['segments'][0]);
@@ -106,7 +106,7 @@ final class ActivityDistanceMarkerTest extends TestCase
         $this->assertSame('mi', $imperialData['segmentsInfoFormatters'][0]['unit']);
         $this->assertStringContainsString('1. mi', $imperialData['markers'][0]['tooltip']);
         $this->assertStringContainsString('mi', $imperialData['markers'][2]['tooltip']);
-        $this->assertSame($metricData, new ActivityRoute('test', $route, $trackdata, translator: $translator, configuration: $metric)->data());
+        $this->assertSame($metricData, new ActivityRoute('test', $route, $translator, $trackdata, configuration: $metric)->data());
     }
 
     /**

@@ -20,7 +20,6 @@ use Runalyze\Model\Trackdata\Loop as TrackdataLoop;
 use Runalyze\Parameter\Application\ActivityRouteBreak;
 use Runalyze\Parameter\Application\ActivityRoutePrecision;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityRoute extends Route
@@ -59,20 +58,17 @@ class ActivityRoute extends Route
 
     protected bool $PathShouldBreak = false;
 
-    private readonly TranslatorInterface $translator;
-
     /**
      * @throws InvalidArgumentException
      */
     public function __construct(
         string $id,
         RouteEntity $route,
+        private readonly TranslatorInterface $translator,
         protected ?TrackdataEntity $Trackdata = null,
         protected bool $addIconsAndInfo = true,
-        ?TranslatorInterface $translator = null,
         private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($id);
 
         if (! $route->hasPositionData()) {
