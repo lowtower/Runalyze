@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCa
 use Runalyze\Export\File\Types as FileTypes;
 use Runalyze\Export\Share\Types;
 use Runalyze\Util\LocalTime;
+use SimpleXMLElement;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -119,6 +120,64 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringNotContainsString('Private account name', (string) $response->getContent());
         } finally {
             $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
+
+    public function testAllFileDownloadsContainTrackData(): void
+    {
+        $accountId = $this->Account->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $routeId = 2303;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
+
+        try {
+            $db->transactional(static function (Connection $connection) use ($accountId, $activityId, $routeId): void {
+                $connection->executeStatement(
+                    'INSERT INTO ' . PREFIX . 'route (id, accountid, geohashes, elevations_original) VALUES (?, ?, ?, ?)',
+                    [$routeId, $accountId, 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg', '100|105|110']
+                );
+                $connection->executeStatement(
+                    'UPDATE ' . PREFIX . 'training SET routeid = ? WHERE id = ? AND accountid = ?',
+                    [$routeId, $activityId, $accountId]
+                );
+                $connection->executeStatement(
+                    'INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance, heartrate) VALUES (?, ?, ?, ?, ?)',
+                    [$activityId, $accountId, '0|900|1800', '0|2.5|5', '120|130|140']
+                );
+            });
+            $this->loginClient($this->Client, $this->Account, 'default');
+
+            foreach ([
+                FileTypes::TCX => 'TrainingCenterDatabase',
+                FileTypes::GPX => 'gpx',
+                FileTypes::KML => 'kml',
+                FileTypes::FITLOG => 'FitnessWorkbook',
+            ] as $type => $root) {
+                $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . $type);
+                $this->assertStatusCode(200, $this->Client);
+                $response = $this->Client->getResponse();
+                $content = (string) $response->getContent();
+
+                $this->assertStringStartsWith('attachment;', (string) $response->headers->get('Content-Disposition'));
+                $this->assertSame($root, new SimpleXMLElement($content)->getName());
+                $this->assertStringContainsString(match ($type) {
+                    FileTypes::TCX => '<Trackpoint>',
+                    FileTypes::GPX => '<trkpt',
+                    FileTypes::KML => '<coordinates>',
+                    default => '<pt ',
+                }, $content);
+            }
+        } finally {
+            $db->delete(PREFIX . 'trackdata', [
+                'activityid' => $activityId,
+                'accountid' => $accountId,
+            ]);
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+            $db->delete(PREFIX . 'route', [
+                'id' => $routeId,
+                'accountid' => $accountId,
+            ]);
         }
     }
 

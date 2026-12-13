@@ -80,10 +80,8 @@ class ExportController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         if (File\Types::isValidValue($typeid)) {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
             $context = $this->getContext($id, $account);
-            $exporter = File\Types::get($typeid, $context);
+            $exporter = File\Types::get($typeid, $context, $this->translator);
 
             if ($exporter instanceof File\AbstractFileExporter) {
                 return $exporter->toResponse();
