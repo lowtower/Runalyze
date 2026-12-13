@@ -73,8 +73,8 @@ final class TrainingPaceTablesTest extends TestCase
         $ownerZones = $ownerHeartRate->templateData();
         $viewerZones = $viewerHeartRate->templateData();
 
-        $this->assertStringContainsString('141 -160 bpm', $ownerZones['rows'][0]['zone']);
-        $this->assertStringContainsString('145 -162 bpm', $viewerZones['rows'][0]['zone']);
+        $this->assertStringContainsString('141 -160 bpm', (string) $ownerZones['rows'][0]['zone']);
+        $this->assertStringContainsString('145 -162 bpm', (string) $viewerZones['rows'][0]['zone']);
         $this->assertStringContainsString('200 from the user body data', $ownerHeartRate->footerHint());
         $this->assertStringContainsString('180 from the user body data', $viewerHeartRate->footerHint());
         $this->assertStringEndsWith('&nbsp;mi', $ownerZones['rows'][0]['distance']);
@@ -95,7 +95,7 @@ final class TrainingPaceTablesTest extends TestCase
         ]);
         $recordedTable = new TableZonesHeartrate($this->zoneContext($owner, $recorded, $trackdata), $translator);
 
-        $this->assertStringContainsString('134 -152 bpm', $recordedTable->templateData()['rows'][0]['zone']);
+        $this->assertStringContainsString('134 -152 bpm', (string) $recordedTable->templateData()['rows'][0]['zone']);
         $this->assertStringContainsString('190 from the activity', $recordedTable->footerHint());
 
         $owner->set('data.HF_MAX', '0');
