@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorF
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithRoute;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithSwimdata;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
@@ -156,6 +157,47 @@ final class DataCollectorTest extends TestCase
             $configuration->setValues([
                 'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
             ]);
+        }
+    }
+
+    public function testExplicitAccountPreferencesAreIsolatedAcrossCollectors(): void
+    {
+        $translator = new FakeTranslator();
+        $time = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+        ])->getActivityView();
+        $distance = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'false',
+            'activity-view.TRAINING_PLOT_PRECISION' => '50m',
+        ])->getActivityView();
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [0, 10, 20],
+            Trackdata::DISTANCE => [0.0, 0.025, 0.05],
+            Trackdata::CADENCE => [75, 75, 75],
+            Trackdata::TEMPERATURE => [12, 12, 12],
+        ], $translator);
+        $route = new Route([
+            Route::ELEVATIONS_ORIGINAL => [100, 120, 140],
+        ]);
+        $swimdata = new Swimdata([
+            Swimdata::STROKE => [20, 22, 24],
+        ], $translator);
+        $chartData = new TrackChartData($translator);
+
+        foreach ([$time, $distance, $time] as $settings) {
+            $collectors = [
+                new DataCollector($trackdata, Trackdata::TEMPERATURE, $translator, $settings),
+                new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $translator, activityView: $settings),
+                new DataCollectorForStrideLength($trackdata, $translator, $settings),
+                new DataCollectorWithRoute($trackdata, Route::ELEVATIONS_ORIGINAL, $route, $translator, $settings),
+                new DataCollectorWithSwimdata($trackdata, Swimdata::STROKE, $swimdata, $translator, $settings),
+            ];
+
+            foreach ($collectors as $collector) {
+                $this->assertSame($settings === $time ? DataCollector::X_AXIS_TIME : DataCollector::X_AXIS_DISTANCE, $collector->xAxis());
+                $this->assertSame($settings === $time ? [10000, 20000] : [0.05], array_column($chartData->points($collector), 0));
+            }
         }
     }
 
