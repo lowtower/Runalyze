@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
 use Runalyze\Parameter\Application\ActivityPlotMode;
+use Runalyze\Parameter\Application\ActivityPlotPrecision;
 use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\PaceAxisMaximum;
 use Runalyze\Parameter\Application\PaceAxisMinimum;
@@ -52,6 +53,19 @@ class ActivityView extends AbstractCategory
         $mode->set($this->Variables['TRAINING_PLOT_MODE']);
 
         return $mode;
+    }
+
+    public function getPlotPrecision(): ActivityPlotPrecision
+    {
+        $precision = new ActivityPlotPrecision($this->translator);
+        $precision->set($this->Variables['TRAINING_PLOT_PRECISION']);
+
+        return $precision;
+    }
+
+    public function usesTimeAsXAxis(): bool
+    {
+        return $this->Variables['TRAINING_PLOT_XAXIS_TIME'] === 'true';
     }
 
     public function shouldSmoothCurves(): bool

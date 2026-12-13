@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Model\Trackdata\Loop;
@@ -44,20 +45,23 @@ class DataCollector
 
     protected bool $KnowsDistance;
 
+    protected bool $preferTimeAxis;
+
     /**
      * @throws InvalidArgumentException
      */
     public function __construct(
         Trackdata $trackdata,
         string $key,
-        protected readonly TranslatorInterface $translator
+        protected readonly TranslatorInterface $translator,
+        ?ActivityView $activityView = null
     ) {
         if (! $trackdata->has($key)) {
             throw new InvalidArgumentException('Trackdata has no data for "' . $key . '".');
         }
 
         $this->Key = $key;
-        $this->Precision = Configuration::ActivityView($this->translator)->plotPrecision();
+        $this->initializePreferences($activityView);
         $this->KnowsDistance = $trackdata->has(Trackdata::DISTANCE);
 
         $this->init($trackdata);
@@ -75,6 +79,12 @@ class DataCollector
     public function xAxis(): int
     {
         return $this->XAxis;
+    }
+
+    protected function initializePreferences(?ActivityView $activityView): void
+    {
+        $this->Precision = $activityView?->getPlotPrecision() ?? Configuration::ActivityView($this->translator)->plotPrecision();
+        $this->preferTimeAxis = $activityView?->usesTimeAsXAxis() ?? Configuration::ActivityView($this->translator)->usesTimeAsXAxis();
     }
 
     protected function init(Trackdata $trackdata): void
@@ -133,7 +143,7 @@ class DataCollector
      */
     protected function defineXAxis(Trackdata $trackdata): void
     {
-        if (Configuration::ActivityView($this->translator)->usesTimeAsXAxis() && $trackdata->has(Trackdata::TIME) && $trackdata->totalTime() > 0) {
+        if ($this->preferTimeAxis && $trackdata->has(Trackdata::TIME) && $trackdata->totalTime() > 0) {
             $this->XAxis = self::X_AXIS_TIME;
         } elseif ($trackdata->has(Trackdata::DISTANCE) && $trackdata->totalDistance() > 0) {
             $this->XAxis = self::X_AXIS_DISTANCE;
