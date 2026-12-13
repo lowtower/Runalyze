@@ -33,11 +33,8 @@ final class TableTest extends \PHPUnit\Framework\TestCase
     public function testExplicitDistanceUnitsApplyToSplitsAndCompetitionHalves(): void
     {
         $translator = new FakeTranslator();
-        $metric = new DistanceUnitSystem($translator);
-        $metric->set(DistanceUnitSystem::METRIC);
-
-        $imperial = new DistanceUnitSystem($translator);
-        $imperial->set(DistanceUnitSystem::IMPERIAL);
+        $metric = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator);
+        $imperial = new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator);
 
         $splits = new Entity([
             new Split(1.0, 300, true),
