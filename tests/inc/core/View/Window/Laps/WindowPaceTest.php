@@ -31,7 +31,9 @@ final class WindowPaceTest extends TestCase
         $unsafeKey = '<img src=x>';
         $unsafeValue = '<img src=y>';
         $translator = new FakeTranslator();
-        $configuration = new RunalyzeConfigurationList($translator, ['general.HEART_RATE_UNIT' => 'bpm']);
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.HEART_RATE_UNIT' => 'bpm',
+        ]);
         $activity = new Activity([
             Activity::DISTANCE => 2.0,
             Activity::TIME_IN_SECONDS => 590,
