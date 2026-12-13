@@ -7,10 +7,13 @@ namespace Runalyze\View\Leaflet;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Configuration;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class ActivityDistanceMarkerTest extends TestCase
@@ -69,6 +72,41 @@ final class ActivityDistanceMarkerTest extends TestCase
                 'color' => '#FF5500',
             ],
         ], $data['routeOptions']);
+    }
+
+    public function testExplicitRouteSettingsAndDistanceMarkersAreAccountSpecific(): void
+    {
+        $translator = new FakeTranslator();
+        $route = new RouteEntity([
+            RouteEntity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
+        ]);
+        $trackdata = new Entity([
+            Entity::TIME => [0, 300, 600],
+            Entity::DISTANCE => [0.0, 1.0, 2.0],
+        ], $translator);
+        $metric = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
+            'activity-view.GMAP_PATH_PRECISION' => '1',
+            'activity-view.GMAP_PATH_BREAK' => 'no',
+        ]);
+        $imperial = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+            'activity-view.GMAP_PATH_PRECISION' => '2',
+            'activity-view.GMAP_PATH_BREAK' => 'no',
+        ]);
+
+        $metricData = new ActivityRoute('test', $route, $trackdata, translator: $translator, configuration: $metric)->data();
+        $imperialData = new ActivityRoute('test', $route, $trackdata, translator: $translator, configuration: $imperial)->data();
+
+        $this->assertCount(3, $metricData['segments'][0]);
+        $this->assertCount(2, $imperialData['segments'][0]);
+        $this->assertSame(['distance', 'distance', 'start', 'end'], array_column(array_column($metricData['markers'], 'icon'), 'type'));
+        $this->assertSame(['distance', 'start', 'end'], array_column(array_column($imperialData['markers'], 'icon'), 'type'));
+        $this->assertSame('km', $metricData['segmentsInfoFormatters'][0]['unit']);
+        $this->assertSame('mi', $imperialData['segmentsInfoFormatters'][0]['unit']);
+        $this->assertStringContainsString('1. mi', $imperialData['markers'][0]['tooltip']);
+        $this->assertStringContainsString('mi', $imperialData['markers'][2]['tooltip']);
+        $this->assertSame($metricData, new ActivityRoute('test', $route, $trackdata, translator: $translator, configuration: $metric)->data());
     }
 
     /**

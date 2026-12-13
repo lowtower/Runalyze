@@ -5,6 +5,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityPlotPrecision;
+use Runalyze\Parameter\Application\ActivityRouteBreak;
+use Runalyze\Parameter\Application\ActivityRoutePrecision;
 use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\PaceAxisMaximum;
 use Runalyze\Parameter\Application\PaceAxisMinimum;
@@ -123,6 +125,22 @@ class ActivityView extends AbstractCategory
     public function getElevationCalculationThreshold(): int
     {
         return (int) $this->Variables['ELEVATION_TRESHOLD'];
+    }
+
+    public function getRoutePrecision(): ActivityRoutePrecision
+    {
+        $precision = new ActivityRoutePrecision($this->translator);
+        $precision->set($this->Variables['GMAP_PATH_PRECISION']);
+
+        return $precision;
+    }
+
+    public function getRouteBreak(): ActivityRouteBreak
+    {
+        $routeBreak = new ActivityRouteBreak($this->translator);
+        $routeBreak->set($this->Variables['GMAP_PATH_BREAK']);
+
+        return $routeBreak;
     }
 
     public function getMapLayer(): string

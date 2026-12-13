@@ -256,16 +256,18 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTemperatureChartsUseTheExplicitAccountSettings(): void
     {
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`) VALUES (?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '10|0||10']);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `temperature`) VALUES (?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1|2|3', '10|0||10']);
         $translator = new FakeTranslator();
         $owner = new RunalyzeConfigurationList($translator, [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
             'activity-view.TRAINING_PLOT_SMOOTH' => 'true',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
         ]);
         $viewer = new RunalyzeConfigurationList($translator, [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::CELSIUS,
             'activity-view.TRAINING_PLOT_SMOOTH' => 'false',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'false',
         ]);
 
         $ownerChart = $this->temperatureChartFor($owner);
@@ -273,7 +275,7 @@ final class TrainingViewTest extends DatabaseTestCase
 
         $this->assertSame([[600000, 32.0], [1200000, null], [1800000, 50.0]], $ownerChart['series'][0]['data']);
         $this->assertTrue($ownerChart['series'][0]['smooth']);
-        $this->assertSame([[600000, 0.0], [1200000, null], [1800000, 10.0]], $viewerChart['series'][0]['data']);
+        $this->assertSame([[1, 0.0], [2, null], [3, 10.0]], $viewerChart['series'][0]['data']);
         $this->assertFalse($viewerChart['series'][0]['smooth']);
         $this->assertSame($ownerChart, $this->temperatureChartFor($owner));
     }
