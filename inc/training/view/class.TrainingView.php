@@ -67,7 +67,7 @@ class TrainingView
         $this->ToolbarLinks[] = '<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-download"></i> ' . $this->translator->trans('Export') . '</span><ul class="submenu">';
 
         foreach (Export\File\Types::getEnum() as $typeid) {
-            $Exporter = Export\File\Types::get($typeid, $this->Context);
+            $Exporter = Export\File\Types::get($typeid, $this->Context, $this->translator);
 
             if ($Exporter->isPossible()) {
                 $this->ToolbarLinks[] = '<li><a href="' . $Exporter->url() . '"><i class="fa fa-fw ' . $Exporter->iconClass() . '"></i> ' . sprintf($this->translator->trans('as %s'), strtoupper($Exporter->extension())) . '</a></li>';

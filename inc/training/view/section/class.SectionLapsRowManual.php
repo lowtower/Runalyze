@@ -34,8 +34,8 @@ class SectionLapsRowManual extends TrainingViewSectionRow
     {
         $this->Plot = new LapChartFactory($this->translator)->createManual(
             $this->Context,
-            Configuration::General($this->translator)->distanceUnitSystem(),
-            Configuration::ActivityView($this->translator)->startSplitsAtZero()
+            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+            $this->Context->configuration()?->getActivityView()->startSplitsAtZero() ?? Configuration::ActivityView($this->translator)->startSplitsAtZero()
         );
     }
 
