@@ -36,8 +36,8 @@ class ExportController extends AbstractController
     {
         try {
             return $this->contextFactory->create($id, $account);
-        } catch (ActivityPresentationNotFoundException $exception) {
-            throw $this->createNotFoundException('Activity not found.', $exception);
+        } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
+            throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
         }
     }
 
