@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration;
 
+use ConfigTab;
 use ConfigTabs;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration as LegacyConfiguration;
 use Runalyze\Parameter;
@@ -14,6 +16,8 @@ use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
 use Runalyze\Parameter\Textline;
 use RuntimeException;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Translation\Translator;
 
 final class Category_MockTester extends Category
 {
@@ -52,6 +56,29 @@ final class Category_MockTester extends Category
     public function rawHandle(string $key): Handle
     {
         return $this->handle($key);
+    }
+}
+
+final class SettingsTabFixture extends ConfigTab
+{
+    public function __construct(private readonly string $tabKey)
+    {
+        parent::__construct(new Translator('en'));
+    }
+
+    protected function setKeyAndTitle(): void
+    {
+        $this->key = $this->tabKey;
+        $this->title = $this->tabKey;
+    }
+
+    public function setFieldsetsAndFields(): void {}
+
+    public function parsePostData(): int
+    {
+        ConfigTabs::addMessage('<p class="info">Saved ' . $this->tabKey . '</p>');
+
+        return ReloadFlag::TRAINING;
     }
 }
 
@@ -112,6 +139,43 @@ final class CategoryTest extends TestCase
 
             return '';
         });
+    }
+
+    #[Group('dependsOnOldDatabase')]
+    public function testLegacyTabsPreserveSelectionSubmissionAndMessageIsolation(): void
+    {
+        $tabs = new ConfigTabs(new Translator('en'));
+        $tabs->addDefaultTab(new SettingsTabFixture('general'));
+        $tabs->addTab(new SettingsTabFixture('plugins'));
+
+        $renderer = new LegacyPluginOutputRenderer();
+        $render = static function (string $key, bool $submitted, bool $showContainer) use ($renderer, $tabs): Crawler {
+            return new Crawler((string) $renderer->render(static function () use ($tabs, $key, $submitted, $showContainer): void {
+                $tabs->display($key, $submitted, $showContainer);
+            })->getContent());
+        };
+
+        $default = $render('', false, true);
+        $this->assertCount(1, $default->filter('#config-tabs form#general'));
+        $this->assertCount(0, $default->filter('#submit-info'));
+
+        $submitted = $render('plugins', true, true);
+        $this->assertCount(1, $submitted->filter('#config-tabs form#plugins'));
+        $this->assertSame('Saved plugins', $submitted->filter('#submit-info .info')->text());
+        $this->assertCount(1, $submitted->filter('template[data-runalyze-command="reload-training"]'));
+        $this->assertCount(0, $submitted->filter('form#general'));
+
+        $next = $render('general', true, false);
+        $this->assertCount(1, $next->filter('form#general'));
+        $this->assertCount(0, $next->filter('#config-tabs'));
+        $this->assertSame('Saved general', $next->filter('#submit-info .info')->text());
+        $this->assertCount(1, $next->filter('#submit-info .info'));
+
+        $unknown = $render('unknown', true, true);
+        $this->assertCount(1, $unknown->filter('#config-tabs'));
+        $this->assertCount(0, $unknown->filter('form'));
+        $this->assertCount(0, $unknown->filter('#submit-info'));
+        $this->assertCount(0, $unknown->filter('template[data-runalyze-command]'));
     }
 
     public function testAccessReturnsDefaultValuesAndAllowsUpdatingThem(): void
