@@ -13,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsTabsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
@@ -35,7 +34,6 @@ class CallController extends AbstractController
         private ParameterBagInterface $parameterBag,
         private PluginInstallationManager $pluginInstallationManager,
         private PluginSettingsProvider $pluginSettingsProvider,
-        private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
         private LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TranslatorInterface $translator
     ) {}
