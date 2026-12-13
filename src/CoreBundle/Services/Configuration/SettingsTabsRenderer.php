@@ -26,7 +26,7 @@ final readonly class SettingsTabsRenderer
     public function render(?ConfigTab $tab, bool $submitted, bool $showContainer, Closure $messages, string $containerId = 'config-tabs'): string
     {
         return (string) $this->legacyOutputRenderer->render(function () use ($tab, $submitted, $showContainer, $messages, $containerId): void {
-            if ($submitted && $tab !== null) {
+            if ($submitted && $tab instanceof ConfigTab) {
                 $flag = $tab->parsePostData();
 
                 echo '<div class="panel-heading" id="submit-info"><p class="okay"><em>'

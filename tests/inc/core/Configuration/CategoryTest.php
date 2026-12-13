@@ -98,8 +98,8 @@ final class CategoryTest extends TestCase
                     throw new RuntimeException('Rendering failed');
                 });
                 $this->fail('The exception must propagate.');
-            } catch (RuntimeException $exception) {
-                $this->assertSame('Rendering failed', $exception->getMessage());
+            } catch (RuntimeException $runtimeException) {
+                $this->assertSame('Rendering failed', $runtimeException->getMessage());
             }
 
             $this->assertSame(['Outer message'], ConfigTabs::messages());
