@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 class FormularSelectDb extends FormularSelectBox
 {
     public function loadOptionsFrom(string $Table, string $Label): void
