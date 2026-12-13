@@ -16,6 +16,8 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Model\Equipment\Entity as EquipmentEntity;
+use Runalyze\Model\Tag\Entity as TagEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
@@ -121,14 +123,14 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $ownerContext = new Context(42, 10, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $ownerProvider);
         $viewerContext = new Context(43, 20, isShared: true, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $viewerProvider);
 
-        $this->assertSame([21, 25], array_map(static fn ($equipment): ?int => $equipment->id(), $ownerContext->equipment()));
+        $this->assertSame([21, 25], array_map(static fn (EquipmentEntity $equipment): ?int => $equipment->id(), $ownerContext->equipment()));
         $this->assertSame('Road <2026>', $ownerContext->equipment()[0]->name());
         $this->assertSame('Shoes', $ownerContext->equipmentType(11)->name());
         $this->assertNull($ownerContext->equipmentType(12)->id());
-        $this->assertSame(['Run & walk', 'Trail'], array_map(static fn ($tag): string => $tag->tag(), $ownerContext->tags()));
-        $this->assertSame([22], array_map(static fn ($equipment): ?int => $equipment->id(), $viewerContext->equipment()));
+        $this->assertSame(['Run & walk', 'Trail'], array_map(static fn (TagEntity $tag): string => $tag->tag(), $ownerContext->tags()));
+        $this->assertSame([22], array_map(static fn (EquipmentEntity $equipment): ?int => $equipment->id(), $viewerContext->equipment()));
         $this->assertSame('Bike', $viewerContext->equipmentType(12)->name());
-        $this->assertSame(['Private tag'], array_map(static fn ($tag): string => $tag->tag(), $viewerContext->tags()));
+        $this->assertSame(['Private tag'], array_map(static fn (TagEntity $tag): string => $tag->tag(), $viewerContext->tags()));
         $this->assertSame([], $ownerProvider->equipmentForActivity(43));
         $this->assertSame([], $ownerProvider->tagForActivity(43));
         $this->assertSame([], $viewerProvider->equipmentForActivity(42));
