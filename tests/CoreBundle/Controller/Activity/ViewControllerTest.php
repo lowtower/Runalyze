@@ -11,6 +11,7 @@ use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
@@ -740,6 +741,15 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testElevationInfoRendersDeclarativeAlgorithmComparison(): void
     {
+        $entityManager = $this->getEntityManager();
+        foreach ([
+            ['general', 'DISTANCE_UNIT_SYSTEM', 'imperial'],
+            ['activity-view', 'ELEVATION_METHOD', 'douglas-peucker'],
+            ['activity-view', 'ELEVATION_TRESHOLD', '5'],
+        ] as [$category, $key, $value]) {
+            $entityManager->persist(new Conf()->setAccount($this->Account)->setCategory($category)->setKey($key)->setValue($value));
+        }
+        $entityManager->flush();
         $activity = $this->createTrainingForAccount($this->Account);
         $id = $activity->getId();
         $sportId = $activity->getSport()->getId();
@@ -788,6 +798,21 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $spec = json_decode(html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true, flags: JSON_THROW_ON_ERROR);
             $this->assertCount(4, $spec['series']);
             $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
+            $crawler = $this->Client->getCrawler();
+            $this->assertCount(1, $crawler->filter('#elevation-algorithm-table td.highlight'));
+            $this->assertCount(1, $crawler->filter('#table-with-original-data td.highlight'));
+            $this->assertCount(1, $crawler->filter('#elevation-algorithm-table tbody tr:nth-child(3) td:nth-child(6).highlight'));
+            $this->assertStringContainsString('131', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
+            $this->assertStringContainsString('ft', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
+            $this->assertCount(4, $crawler->filter('a[target="gps-results"]'));
+
+            $db->executeStatement(
+                'UPDATE ' . PREFIX . 'route SET elevations_original = ?, elevations_corrected = ? WHERE id = ? AND accountid = ?',
+                ['', '', $routeId, $accountId]
+            );
+            $this->request('GET', '/activity/' . $id . '/elevation-info');
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(0, $this->Client->getCrawler()->filter('#elevation-algorithm-table'));
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();
