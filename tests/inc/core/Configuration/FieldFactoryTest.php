@@ -58,7 +58,10 @@ final class FieldFactoryTest extends TestCase
             'column' => 'name',
         ]));
 
-        foreach ([[1 => 'Running', 2 => 'Cycling'], []] as $options) {
+        foreach ([[
+            1 => 'Running',
+            2 => 'Cycling',
+        ], []] as $options) {
             $field = $this->factory->FieldFor($handle, [], $options);
 
             $this->assertSame(\FormularSelectBox::class, $field::class);
