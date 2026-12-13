@@ -18,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -102,16 +103,19 @@ class CallController extends AbstractController
         $postData = $request->request->all();
         $pluginToken = $key === 'config_tab_plugins' ? $csrfTokenManager->getToken('plugin_settings')->getValue() : '';
 
+        $pluginSettings = null;
         if ($submitted && ($generalTab || $key === 'config_tab_plugins')) {
             $this->validateSettingsSubmission($postData, $generalTab, $sportOptions);
             if (! $generalTab) {
-                $this->validatePluginSettingsSubmission($postData, $formFactory);
+                $pluginSettings = $this->parsePluginSettingsSubmission($postData, $formFactory);
             }
         }
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater, $twig, $pluginToken): string {
+        $reloadFlag = $pluginSettings === null ? null : ($this->pluginInstallationManager->updateInstalledPluginSettings($pluginSettings) ? ReloadFlag::ALL : ReloadFlag::NONE);
+
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater, $twig, $pluginToken, $reloadFlag): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral(
                     $this->translator,
@@ -125,7 +129,7 @@ class CallController extends AbstractController
                 default => null,
             };
 
-            return $settingsTabsRenderer->render($tab, $submitted, $showContainer, $postData, ConfigTabs::messages(...))
+            return $settingsTabsRenderer->render($tab, $submitted, $showContainer, $postData, ConfigTabs::messages(...), reloadFlag: $reloadFlag)
                 . '<template data-runalyze-command="reset-overlay-classes"></template>';
         });
 
@@ -162,15 +166,17 @@ class CallController extends AbstractController
 
     /**
      * @param array<string, mixed> $postData
+     * @return array<int, array{active: int, order: int}>
      * @throws BadRequestHttpException
      */
-    private function validatePluginSettingsSubmission(array $postData, FormFactoryInterface $formFactory): void
+    private function parsePluginSettingsSubmission(array $postData, FormFactoryInterface $formFactory): array
     {
         $builder = $formFactory->createNamedBuilder('', FormType::class, null, [
             'csrf_protection' => true,
             'csrf_token_id' => 'plugin_settings',
         ]);
 
+        $pluginIds = [];
         foreach ($this->pluginSettingsProvider->getInstalledPluginData() as $plugin) {
             $mode = 'plugin_modus_' . $plugin['id'];
             $order = 'plugin_order_' . $plugin['id'];
@@ -178,6 +184,7 @@ class CallController extends AbstractController
                 continue;
             }
 
+            $pluginIds[] = $plugin['id'];
             $builder->add($mode, ChoiceType::class, [
                 'choices' => [Plugin::STATE_INACTIVE, Plugin::STATE_ACTIVE, Plugin::STATE_HIDDEN],
                 'constraints' => [new NotNull()],
@@ -192,6 +199,19 @@ class CallController extends AbstractController
         if (! $form->isValid()) {
             throw new BadRequestHttpException('Invalid plugin settings submission.');
         }
+
+        $settings = [];
+        foreach ($pluginIds as $id) {
+            $active = $form->get('plugin_modus_' . $id)->getData();
+            $order = $form->get('plugin_order_' . $id)->getData();
+            assert(is_int($active) && is_int($order));
+            $settings[$id] = [
+                'active' => $active,
+                'order' => $order,
+            ];
+        }
+
+        return $settings;
     }
 
     #[Route(path: '/call/window.plotSumData.php', name: 'runalyze_core_call_windowsplotsumdata', methods: ['GET'])]
