@@ -236,6 +236,26 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
+    public function testGeneralSettingsUseRequestBodyAndPersistDistanceUnitChange(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true&DISTANCE_UNIT_SYSTEM=metric', [
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#submit-info'));
+        $this->assertCount(1, $page->filter('#submit-info a[href="settings?key=config_tab_sports"]'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('imperial', self::getContainer()->get(ConfRepository::class)->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+    }
+
     public function testMainSportOptionsAreScopedToTheAuthenticatedAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();
