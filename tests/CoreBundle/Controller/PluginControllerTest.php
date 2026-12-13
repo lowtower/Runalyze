@@ -2265,6 +2265,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $enabled = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
         $this->assertInstanceOf(Plugin::class, $enabled);
         $this->assertSame(Plugin::STATE_ACTIVE, $enabled->getActive());
+
+        $this->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.php');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('id="prognosis-calculator"', (string) $this->Client->getResponse()->getContent());
+
+        $this->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.plot.php?distance=10');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('formverlauf_10', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testPluginDisplayActionRequiresAuthentication(): void
