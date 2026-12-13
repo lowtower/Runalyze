@@ -377,6 +377,13 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('settings?key=config_tab_plugins&form=true', $form->attr('action'));
         $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_plugins"]'));
         $this->assertCount(3, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
+        $this->assertCount(1, $form->filter('input[name="submit"][type="submit"]'));
+        $this->assertCount(2, $form->filter('fieldset.collapsed'));
+        $this->assertCount(2, $form->filter('legend button[aria-expanded="false"]'));
+        $this->assertCount(1, $form->filter('legend button[aria-expanded="true"]'));
+        $this->assertSame(['_legend_0', '_legend_1', '_legend_2'], $form->filter('fieldset')->each(
+            static fn (Crawler $fieldset): ?string => $fieldset->attr('id')
+        ));
 
         $select = $form->filter('select[name^="plugin_modus_"]')->first();
         $this->assertCount(1, $select);
@@ -475,6 +482,18 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Plugin::class, $saved);
         $this->assertSame(Plugin::STATE_INACTIVE, $saved->getActive());
         $this->assertSame(255, $saved->getOrder());
+    }
+
+    public function testPluginSettingsCanBeOpenedAsFullPage(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $page = $this->Client->request('GET', '/settings?key=config_tab_plugins&external=true');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#headline'));
+        $this->assertCount(1, $page->filter('#config-tabs form#config_tab_plugins'));
+        $this->assertCount(1, $page->filter('form#config_tab_plugins input[name="_token"]'));
+        $this->assertCount(0, $page->filter('#submit-info'));
     }
 
     #[DataProvider('settingsTabRequests')]

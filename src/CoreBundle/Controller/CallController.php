@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use ConfigTabGeneral;
-use ConfigTabPlugins;
 use ConfigTabs;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
@@ -18,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
+use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,7 +34,6 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
-use Twig\Environment;
 
 class CallController extends AbstractController
 {
@@ -82,7 +81,6 @@ class CallController extends AbstractController
         SettingsTabsRenderer $settingsTabsRenderer,
         ConfigurationManager $configurationManager,
         ConfigurationUpdater $configurationUpdater,
-        Environment $twig,
         FormFactoryInterface $formFactory,
         CsrfTokenManagerInterface $csrfTokenManager
     ): Response {
@@ -98,24 +96,40 @@ class CallController extends AbstractController
         $submitted = $request->isMethod('POST') && $form;
         $showContainer = $key === '' || $form || $external;
 
+        $postData = $request->request->all();
+
+        if ($key === 'config_tab_plugins') {
+            $reloadFlag = ReloadFlag::NONE;
+            if ($submitted) {
+                $this->validateSettingsSubmission($postData, false, []);
+                $settings = $this->parsePluginSettingsSubmission($postData, $formFactory);
+                $reloadFlag = $this->pluginInstallationManager->updateInstalledPluginSettings($settings) ? ReloadFlag::ALL : ReloadFlag::NONE;
+            }
+
+            return $this->legacyContentResponseFactory->create($this->renderView('settings/plugins/tab.html.twig', [
+                'submitted' => $submitted,
+                'show_container' => $showContainer,
+                'reload_command' => ReloadCommand::render($reloadFlag),
+                'csrf_token' => $csrfTokenManager->getToken('plugin_settings')->getValue(),
+                'panels' => $this->pluginSettingsProvider->getInstalledPluginAdminEntries(Plugin::TYPE_PANEL),
+                'statistics' => $this->pluginSettingsProvider->getInstalledPluginAdminEntries(Plugin::TYPE_STAT),
+                'available_plugins' => $this->pluginSettingsProvider->getAvailablePluginAdminEntries(),
+                'panel_type' => Plugin::TYPE_PANEL,
+                'active_state' => Plugin::STATE_ACTIVE,
+                'hidden_state' => Plugin::STATE_HIDDEN,
+                'inactive_state' => Plugin::STATE_INACTIVE,
+            ]), $request);
+        }
+
         $generalTab = $key === '' || $key === 'config_tab_general';
         $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->getId()) : [];
-        $postData = $request->request->all();
-        $pluginToken = $key === 'config_tab_plugins' ? $csrfTokenManager->getToken('plugin_settings')->getValue() : '';
-
-        $pluginSettings = null;
-        if ($submitted && ($generalTab || $key === 'config_tab_plugins')) {
-            $this->validateSettingsSubmission($postData, $generalTab, $sportOptions);
-            if (! $generalTab) {
-                $pluginSettings = $this->parsePluginSettingsSubmission($postData, $formFactory);
-            }
+        if ($submitted && $generalTab) {
+            $this->validateSettingsSubmission($postData, true, $sportOptions);
         }
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $reloadFlag = $pluginSettings === null ? null : ($this->pluginInstallationManager->updateInstalledPluginSettings($pluginSettings) ? ReloadFlag::ALL : ReloadFlag::NONE);
-
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater, $twig, $pluginToken, $reloadFlag): string {
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral(
                     $this->translator,
@@ -125,11 +139,10 @@ class CallController extends AbstractController
                         $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
                     }
                 ),
-                'config_tab_plugins' => new ConfigTabPlugins($this->pluginInstallationManager, $this->pluginSettingsProvider, $twig, $pluginToken, $this->translator),
                 default => null,
             };
 
-            return $settingsTabsRenderer->render($tab, $submitted, $showContainer, $postData, ConfigTabs::messages(...), reloadFlag: $reloadFlag)
+            return $settingsTabsRenderer->render($tab, $submitted, $showContainer, $postData, ConfigTabs::messages(...))
                 . '<template data-runalyze-command="reset-overlay-classes"></template>';
         });
 
