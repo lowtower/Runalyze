@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsTabsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
@@ -66,8 +67,11 @@ class CallController extends AbstractController
      * @throws Throwable if the legacy config tabs throw
      */
     #[Route(path: '/settings', name: 'settings', methods: ['GET', 'POST'])]
-    public function windowConfigAction(Request $request, SearchFormOptions $formOptions): Response
-    {
+    public function windowConfigAction(
+        Request $request,
+        SearchFormOptions $formOptions,
+        SettingsTabsRenderer $settingsTabsRenderer
+    ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
         $account = $this->getUser();
         if (! $account instanceof Account || $account->getId() === null) {
@@ -82,19 +86,17 @@ class CallController extends AbstractController
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $sportOptions = $formOptions->sportsForAccount($account->getId());
-        $legacyContent = $this->legacyPluginOutputRenderer->render(function () use ($key, $submitted, $showContainer, $sportOptions): void {
-            $ConfigTabs = new ConfigTabs($this->translator);
-            $ConfigTabs->addDefaultTab(new ConfigTabGeneral($this->translator, $sportOptions));
-            $ConfigTabs->addTab(new ConfigTabPlugins(
-                $this->pluginInstallationManager,
-                $this->pluginSettingsProvider,
-                $this->translator
-            ));
-            $ConfigTabs->display($key, $submitted, $showContainer);
+        $accountId = $account->getId();
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $accountId, $formOptions, $settingsTabsRenderer): string {
+            $tab = match ($key) {
+                '', 'config_tab_general' => new ConfigTabGeneral($this->translator, $formOptions->sportsForAccount($accountId)),
+                'config_tab_plugins' => new ConfigTabPlugins($this->pluginInstallationManager, $this->pluginSettingsProvider, $this->translator),
+                default => null,
+            };
 
-            echo '<template data-runalyze-command="reset-overlay-classes"></template>';
-        })->getContent();
+            return $settingsTabsRenderer->render($tab, $submitted, $showContainer, ConfigTabs::messages(...))
+                . '<template data-runalyze-command="reset-overlay-classes"></template>';
+        });
 
         return $this->legacyContentResponseFactory->create($legacyContent, $request);
     }
