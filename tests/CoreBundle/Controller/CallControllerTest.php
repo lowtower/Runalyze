@@ -264,6 +264,10 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     public function testGeneralSettingsRejectForeignSportIdsBeforeWritingAnyValue(): void
     {
         $otherAccount = $this->registerUniqueAccount();
+        $account = $this->getEntityManager()->find(Account::class, $this->Account->getId());
+        $this->assertInstanceOf(Account::class, $account);
+        $this->Account = $account;
+
         $sports = $this->getEntityManager()->getRepository(Sport::class);
         $ownSport = $sports->findOneBy([
             'account' => $this->Account->getId(),
