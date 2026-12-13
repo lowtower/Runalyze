@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 use Closure;
 use Runalyze\Timezone;
 use Runalyze\Translation\LegacyTranslationScope;
-use Runalyze\Translation\TranslatorRegistry;
 use SessionAccountHandler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -27,19 +26,18 @@ final readonly class SharedAthleteRequest
      */
     public function renderForOwner(Request $request, int $accountId, int $timezone, TranslatorInterface $translator, Closure $render): mixed
     {
-        return $this->render($request, $accountId, static function () use ($timezone, $translator, $render): mixed {
+        return $this->render($request, $accountId, static function () use ($timezone, $render): mixed {
             $previousTimezone = date_default_timezone_get();
 
             try {
                 date_default_timezone_set('UTC');
                 Timezone::setPHPTimezone($timezone);
-                TranslatorRegistry::set($translator);
 
                 return $render();
             } finally {
                 date_default_timezone_set($previousTimezone);
             }
-        });
+        }, $translator);
     }
 
     /**
@@ -49,11 +47,11 @@ final readonly class SharedAthleteRequest
      * @param Closure(): T $render
      * @return T
      */
-    public function render(Request $request, int $accountId, Closure $render): mixed
+    public function render(Request $request, int $accountId, Closure $render, ?TranslatorInterface $translator = null): mixed
     {
         return $this->legacyTranslationScope->run(fn (): mixed => SessionAccountHandler::withAccountIdResolver(
             fn (): ?int => $this->requestStack->getCurrentRequest() === $request ? $accountId : null,
             $render
-        ));
+        ), $translator);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Translation;
 
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Finder\Finder;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -69,6 +70,22 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame($secondTranslator, TranslatorRegistry::translator());
         $this->assertNotSame($firstTranslator, TranslatorRegistry::translator());
+    }
+
+    public function testScopedTranslatorIsReleasedWhenNoTranslatorWasPreviouslyRegistered(): void
+    {
+        TranslatorRegistry::reset();
+        $translator = new FakeTranslator();
+        $scope = new LegacyTranslationScope();
+
+        $result = $scope->run(function () use ($translator): string {
+            $this->assertSame($translator, TranslatorRegistry::translator());
+
+            return 'rendered';
+        }, $translator);
+
+        $this->assertSame('rendered', $result);
+        $this->assertFalse(TranslatorRegistry::has());
     }
 
     public function testSetRegistersTranslator(): void
