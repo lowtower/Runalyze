@@ -12,16 +12,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class ConfigTabs
 {
-    /** @var string */
-    public static $CONFIG_URL = 'settings';
+    public static string $CONFIG_URL = 'settings';
 
-    /** @var string */
-    public static $TABS_ID = 'config-tabs';
+    public static string $TABS_ID = 'config-tabs';
 
-    /** @var list<string> */
+    /**
+     * @var list<string>
+     */
     private static array $Messages = [];
 
-    /** @var array<string, ConfigTab> */
+    /**
+     * @var array<string, ConfigTab>
+     */
     private array $Tabs = [];
 
     private string $defaultKey = '';
