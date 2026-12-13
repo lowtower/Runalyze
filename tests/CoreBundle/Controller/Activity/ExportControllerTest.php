@@ -249,8 +249,14 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
             foreach ([
                 ['GET', '?width=320&height=480', [], '320', '480'],
                 ['GET', '?width=199&height[]=480', [], '500', '500'],
-                ['POST', '', ['width' => '600', 'height' => '200'], '600', '200'],
-                ['POST', '', ['width' => 'invalid', 'height' => '601'], '500', '500'],
+                ['POST', '', [
+                    'width' => '600',
+                    'height' => '200',
+                ], '600', '200'],
+                ['POST', '', [
+                    'width' => 'invalid',
+                    'height' => '601',
+                ], '500', '500'],
             ] as [$method, $query, $parameters, $width, $height]) {
                 $crawler = $this->Client->request($method, $url . $query, $parameters);
                 $this->assertStatusCode(200, $this->Client);
@@ -274,7 +280,12 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $sportName = 'Run & <img src=x onerror=alert(1)>';
 
         try {
-            $db->update(PREFIX . 'sport', ['name' => $sportName], ['id' => $sportId, 'accountid' => $accountId]);
+            $db->update(PREFIX . 'sport', [
+                'name' => $sportName,
+            ], [
+                'id' => $sportId,
+                'accountid' => $accountId,
+            ]);
             $this->loginClient($this->Client, $this->Account, 'default');
             $crawler = $this->Client->request('GET', '/activity/' . $activityId . '/export/social/' . Types::HTML);
             $this->assertStatusCode(200, $this->Client);
