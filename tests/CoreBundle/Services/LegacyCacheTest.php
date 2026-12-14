@@ -138,6 +138,7 @@ final class LegacyCacheTest extends TestCase
         $pool = $property->getValue($this->legacyCache);
         $item = $pool->getItem('training421');
         $item->set('old-value');
+
         $pool->save($item);
 
         $this->assertFalse($this->legacyCache->delete('training42', 1));
