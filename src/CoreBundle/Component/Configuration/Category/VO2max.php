@@ -33,7 +33,7 @@ class VO2max extends AbstractCategory
 
     public function getManualValue(): float
     {
-        return (float) str_replace(',', '.', $this->Variables['VO2MAX_MANUAL_VALUE']);
+        return (float) str_replace(',', '.', (string) ($this->Variables['VO2MAX_MANUAL_VALUE'] ?? ''));
     }
 
     public function useManualFactor(): bool
