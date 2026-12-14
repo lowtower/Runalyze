@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use ConfigTabGeneral;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
@@ -128,14 +128,12 @@ class CallController extends AbstractController
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $tab = match ($key) {
-            '', 'config_tab_general' => new ConfigTabGeneral(
-                $this->translator,
-                $sportOptions,
+            '', 'config_tab_general' => GeneralSettingsForm::fromConfiguration(
                 $configurationManager->getList($account),
+                $sportOptions,
                 static function (string $category, string $key, string $value) use ($configurationUpdater, $account): void {
                     $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
-                },
-                $generalToken
+                }
             ),
             default => null,
         };

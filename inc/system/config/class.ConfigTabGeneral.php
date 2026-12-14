@@ -5,6 +5,7 @@
  * @package Runalyze\System\Config
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration;
@@ -75,27 +76,7 @@ class ConfigTabGeneral extends ConfigTab
      */
     public function createFieldsets(bool $legacy = true): array
     {
-        $fieldsets = [];
-        foreach ($this->allCategories() as $category) {
-            $fieldset = $category instanceof General
-                ? $category->Fieldset($this->sportOptions, $legacy)
-                : $category->Fieldset($legacy);
-
-            if ($fieldset->getId() === '') {
-                $fieldset->setId('_legend_' . count($fieldsets));
-            }
-            if ($fieldsets !== []) {
-                $fieldset->setCollapsed();
-            }
-
-            if ($legacy) {
-                $fieldset->setLayoutForFields(FormularFieldset::$LAYOUT_FIELD_W100);
-                $fieldset->allowOnlyOneOpenedFieldset();
-            }
-            $fieldsets[] = $fieldset;
-        }
-
-        return $fieldsets;
+        return new GeneralSettingsForm($this->allCategories(), $this->sportOptions, $this->persist)->createFieldsets($legacy);
     }
 
     public function setFieldsetsAndFields(): void
@@ -115,23 +96,7 @@ class ConfigTabGeneral extends ConfigTab
      */
     public function applyValidatedSettings(array $settings, ?Closure $processChange = null): int
     {
-        $changedHandles = [];
-        $defer = static function (Handle $handle) use (&$changedHandles): int {
-            $changedHandles[] = $handle;
-
-            return ReloadFlag::NONE;
-        };
-
-        foreach ($this->allCategories() as $category) {
-            $category->updateFromValidatedValues($settings, $this->persist, $defer);
-        }
-
-        $flag = ReloadFlag::NONE;
-        foreach ($changedHandles as $handle) {
-            $flag = ReloadFlag::combine($flag, $processChange instanceof Closure ? $processChange($handle) : $handle->processOnchangeEvents());
-        }
-
-        return $flag;
+        return new GeneralSettingsForm($this->allCategories(), $this->sportOptions, $this->persist)->applyValidatedSettings($settings, $processChange);
     }
 
     /**

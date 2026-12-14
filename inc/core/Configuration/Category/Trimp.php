@@ -80,7 +80,7 @@ class Trimp extends \Runalyze\Configuration\Category
 
     public function Fieldset(bool $legacy = true): Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('TRIMP'), $legacy);
+        $Fieldset = new Fieldset($this->translator->trans('TRIMP'), $legacy, $this->translator);
 
         $Fieldset->addHandle($this->handle('ATL_DAYS'), [
             'label' => $this->translator->trans('Days for ATL'),
