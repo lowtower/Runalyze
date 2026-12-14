@@ -88,8 +88,8 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
     public function testUpdateActionSucceedsEvenWhenShellVerbosityWasLeftQuietByAnEarlierCommand(): void
     {
         $this->loginAsAdmin();
-        $verbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY=-1');
+        $verbosity = $_ENV['SHELL_VERBOSITY'] ?? null;
+        $_ENV['SHELL_VERBOSITY'] = '-1';
 
         try {
             $this->Client->request('GET', '/update');
@@ -97,9 +97,13 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
             $content = (string) $this->Client->getResponse()->getContent();
             $this->assertStringContainsString('doctrine:migrations:status', $content);
-            $this->assertSame('-1', getenv('SHELL_VERBOSITY'));
+            $this->assertSame('-1', $_ENV['SHELL_VERBOSITY']);
         } finally {
-            putenv($verbosity === false ? 'SHELL_VERBOSITY' : 'SHELL_VERBOSITY=' . $verbosity);
+            if ($verbosity === null) {
+                unset($_ENV['SHELL_VERBOSITY']);
+            } else {
+                $_ENV['SHELL_VERBOSITY'] = $verbosity;
+            }
         }
     }
 
