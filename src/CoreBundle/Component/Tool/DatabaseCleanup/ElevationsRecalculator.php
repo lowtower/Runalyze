@@ -86,8 +86,12 @@ class ElevationsRecalculator
             WHERE
                 `accountid`=:accountId AND
                 (`elevations_original`!="" OR `elevations_corrected`!="")',
-            ['accountId' => $this->AccountID],
-            ['accountId' => ParameterType::INTEGER]
+            [
+                'accountId' => $this->AccountID,
+            ],
+            [
+                'accountId' => ParameterType::INTEGER,
+            ]
         );
     }
 
