@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Account\UserRole;
 
@@ -85,26 +86,16 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
     public function testUpdateActionSucceedsEvenWhenShellVerbosityWasLeftQuietByAnEarlierCommand(): void
     {
         $this->loginAsAdmin();
-        $verbosity = $_ENV['SHELL_VERBOSITY'] ?? null;
-        $_ENV['SHELL_VERBOSITY'] = '-1';
+        $this->Client->request('GET', '/update');
 
-        try {
-            $this->Client->request('GET', '/update');
-
-            $this->assertStatusCode(200, $this->Client);
-            $content = (string) $this->Client->getResponse()->getContent();
-            $this->assertStringContainsString('doctrine:migrations:status', $content);
-            $this->assertSame('-1', $_ENV['SHELL_VERBOSITY']);
-        } finally {
-            if ($verbosity === null) {
-                unset($_ENV['SHELL_VERBOSITY']);
-            } else {
-                $_ENV['SHELL_VERBOSITY'] = $verbosity;
-            }
-        }
+        $this->assertStatusCode(200, $this->Client);
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('doctrine:migrations:status', $content);
+        $this->assertSame('-1', $_ENV['SHELL_VERBOSITY']);
     }
 
     public function testAdministratorNeedsAValidCsrfTokenToStartAnUpdate(): void
