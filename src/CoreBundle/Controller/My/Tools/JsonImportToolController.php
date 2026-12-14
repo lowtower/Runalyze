@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
+use Doctrine\DBAL\Connection;
 use Frontend;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
@@ -30,7 +31,8 @@ class JsonImportToolController extends AbstractController
         private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
         private readonly RequestStack $requestStack,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly Connection $connection
     ) {}
 
     protected function getImportFilePath(): string
@@ -180,7 +182,7 @@ class JsonImportToolController extends AbstractController
 
         $importer = new JsonImporter(
             $filePath . $filename,
-            \DB::getInstance(),
+            $this->connection,
             $account->getId(),
             $this->parameterBag->get('app.database_prefix'),
             $this->translator
