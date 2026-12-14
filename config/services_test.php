@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
+use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Controller\My\SearchController;
 use Runalyze\Bundle\CoreBundle\Controller\My\Tools\JsonImportToolController;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
@@ -23,6 +24,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$searchConnection', service('doctrine.dbal.unittest_connection'));
     $services->get(JsonImportToolController::class)
         ->arg('$connection', service('doctrine.dbal.unittest_connection'));
+    $services->get(EquipmentStatisticsUpdater::class)
+        ->arg('$connection', service('doctrine.dbal.unittest_connection'))
+        ->arg('$databasePrefix', '%database_prefix.unittest%');
     $services->get(DatasetConfigurationLoader::class)
         ->arg('$connection', service('doctrine.dbal.unittest_connection'))
         ->arg('$tablePrefix', '%database_prefix.unittest%');

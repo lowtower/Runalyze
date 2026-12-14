@@ -10,6 +10,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
+use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
@@ -67,7 +68,7 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/cleanup', name: 'tools-cleanup', methods: ['GET', 'POST'])]
-    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, ?Account $account = null): Response
+    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -91,7 +92,8 @@ class ToolsController extends AbstractController
                     $this->configurationManager->getList($account)->getGeneral()->getRunningSport(),
                     $this->translator,
                     $recalculationManager,
-                    $this->configurationManager
+                    $this->configurationManager,
+                    $equipmentStatisticsUpdater
                 );
             } else {
                 $job = new JobLoop($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport(), $this->translator);

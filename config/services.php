@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
+use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
@@ -261,6 +262,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(SearchFormOptions::class);
 
     $services->set(LegacyCache::class);
+
+    $services->set(EquipmentStatisticsUpdater::class)
+        ->arg('$databasePrefix', '%app.database_prefix%');
 
     if (in_array($containerConfigurator->env(), ['dev', 'test', 'test_empty'], true)) {
         $services->set(LoadAccountData::class);

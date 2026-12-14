@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use Doctrine\DBAL\Exception;
 use InvalidArgumentException;
 use PDO;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -11,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Configuration;
-use Runalyze\Model\Equipment;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JobGeneral extends Job
@@ -28,7 +28,8 @@ class JobGeneral extends Job
         int $RunningSportId,
         TranslatorInterface $translator,
         private readonly RecalculationManager $recalculationManager,
-        private readonly ConfigurationManager $configurationManager
+        private readonly ConfigurationManager $configurationManager,
+        private readonly EquipmentStatisticsUpdater $equipmentStatisticsUpdater
     ) {
         $accountId = $account->getId();
         if ($accountId === null) {
@@ -98,14 +99,15 @@ class JobGeneral extends Job
 
     protected function recalculateEquipmentStatistics(): void
     {
-        $Updater = new Equipment\StatisticsUpdater($this->PDO, $this->AccountId, $this->DatabasePrefix);
-        $num = $Updater->run();
-
-        if ($num === false) {
+        try {
+            $num = $this->equipmentStatisticsUpdater->recalculate($this->AccountId);
+        } catch (Exception) {
             $this->addMessage($this->translator->trans('There was a problem while recalculating your equipment statistics'));
-        } else {
-            $this->addMessage(sprintf($this->translator->trans('Statistics have been recalculated for all <strong>%s</strong> pieces of equipment.'), $num));
+
+            return;
         }
+
+        $this->addMessage(sprintf($this->translator->trans('Statistics have been recalculated for all <strong>%s</strong> pieces of equipment.'), $num));
     }
 
     protected function recalculateVO2maxshape(): void
