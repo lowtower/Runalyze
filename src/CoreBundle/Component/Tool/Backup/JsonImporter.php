@@ -31,6 +31,11 @@ class JsonImporter
      */
     protected array $InternalSportIds = [];
 
+    /**
+     * @var array<int, array{defaultTypeId: int, mainEquipmentTypeId: int}>
+     */
+    private array $newSportReferences = [];
+
     protected JsonImporterResults $Results;
 
     protected bool $OverwriteConfig = false;
@@ -103,6 +108,7 @@ class JsonImporter
 
                 $this->readExistingData();
                 $this->readFile();
+                $this->correctSportReferences();
                 $this->correctConfigReferences();
             });
         } catch (Throwable $throwable) {
@@ -338,9 +344,21 @@ class JsonImporter
                 if (isset($this->ExistingData[$tableName][$values[0]])) {
                     $this->ReplaceIDs[$tableName][$id] = $this->ExistingData[$tableName][$values[0]];
                 } else {
+                    $originalRow = $row;
                     $this->correctValues($tableName, $row);
 
                     $this->ReplaceIDs[$tableName][$id] = $bulkInserter->insert(array_values($row));
+                    if ($tableName === 'runalyze_sport') {
+                        $defaultTypeId = (int) ($originalRow['default_typeid'] ?? 0);
+                        $mainEquipmentTypeId = (int) ($originalRow['main_equipmenttypeid'] ?? 0);
+                        if ($defaultTypeId !== 0 || $mainEquipmentTypeId !== 0) {
+                            $this->newSportReferences[$this->ReplaceIDs[$tableName][$id]] = [
+                                'defaultTypeId' => $defaultTypeId,
+                                'mainEquipmentTypeId' => $mainEquipmentTypeId,
+                            ];
+                        }
+                    }
+
                     $this->Results->addInserts($tableName, 1);
                 }
             } elseif (
@@ -454,6 +472,22 @@ class JsonImporter
     private function correctID(string $table, int $id): int
     {
         return $this->ReplaceIDs[$table][$id] ?? 0;
+    }
+
+    private function correctSportReferences(): void
+    {
+        foreach ($this->newSportReferences as $sportId => $references) {
+            $defaultTypeId = $this->ReplaceIDs['runalyze_type'][$references['defaultTypeId']] ?? null;
+            $mainEquipmentTypeId = $this->ReplaceIDs['runalyze_equipment_type'][$references['mainEquipmentTypeId']] ?? null;
+
+            $this->DB->executeStatement(
+                'UPDATE `' . $this->DatabasePrefix . 'sport`
+                SET `default_typeid` = (SELECT `id` FROM `' . $this->DatabasePrefix . 'type` WHERE `id` = ? AND `accountid` = ? AND `sportid` = ?),
+                    `main_equipmenttypeid` = (SELECT `id` FROM `' . $this->DatabasePrefix . 'equipment_type` WHERE `id` = ? AND `accountid` = ?)
+                WHERE `id` = ? AND `accountid` = ?',
+                [$defaultTypeId, $this->AccountID, $sportId, $mainEquipmentTypeId, $this->AccountID, $sportId, $this->AccountID]
+            );
+        }
     }
 
     private function correctConfigReferences(): void
