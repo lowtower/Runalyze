@@ -2,6 +2,26 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
     <file source-language="en" target-language="de" datatype="plaintext" original="messages">
         <body>
+            <trans-unit id="admin-database-update">
+                <source>Database update</source>
+                <target>Datenbank-Update</target>
+            </trans-unit>
+            <trans-unit id="admin-web-updates-disabled">
+                <source>Database updates via the web interface are disabled.</source>
+                <target>Datenbank-Updates über die Weboberfläche sind deaktiviert.</target>
+            </trans-unit>
+            <trans-unit id="admin-web-update-running">
+                <source>A database update is already running.</source>
+                <target>Ein Datenbank-Update läuft bereits.</target>
+            </trans-unit>
+            <trans-unit id="admin-back-to-system">
+                <source>Back to system</source>
+                <target>Zurück zum Systembereich</target>
+            </trans-unit>
+            <trans-unit id="admin-switch-account">
+                <source>Switch to this account</source>
+                <target>Zu diesem Konto wechseln</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

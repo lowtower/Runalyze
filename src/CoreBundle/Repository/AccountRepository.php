@@ -75,7 +75,7 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
     public function findAdministrationDetails(int $id): ?array
     {
         return $this->administrationQuery()
-            ->addSelect('u.mail')
+            ->addSelect('u.mail', 'u.allowSupport')
             ->where('u.id = :id')
             ->setParameter('id', $id)
             ->getQuery()

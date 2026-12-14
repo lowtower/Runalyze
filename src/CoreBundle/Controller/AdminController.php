@@ -4,31 +4,44 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\EventListener\SwitchUserListener;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Model\Account\UserRole;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route('/admin', defaults: [
-    '_runalyze_profile' => false,
-])]
+#[Route('/admin')]
 #[IsGranted(new Expression("is_granted('ROLE_ADMIN') and is_granted('IS_AUTHENTICATED_FULLY') and not is_granted('IS_IMPERSONATOR')"))]
 final class AdminController extends AbstractController
 {
     private const int PAGE_SIZE = 25;
 
     public function __construct(
-        private readonly AccountRepository $accounts
+        private readonly AccountRepository $accounts,
+        #[Autowire(param: 'app.update_disabled')]
+        private readonly string $updateDisabled,
     ) {}
 
     #[Route('', name: 'admin_overview', methods: ['GET'])]
-    public function overview(): \Symfony\Component\HttpFoundation\RedirectResponse
+    public function overview(): RedirectResponse
     {
         return $this->redirectToRoute('admin_accounts');
+    }
+
+    #[Route('/system', name: 'admin_system', methods: ['GET'])]
+    public function system(): Response
+    {
+        return $this->renderPrivate('admin/system.html.twig', [
+            'webUpdatesEnabled' => $this->updateDisabled === 'no',
+        ]);
     }
 
     #[Route('/accounts', name: 'admin_accounts', methods: ['GET'])]
@@ -83,6 +96,33 @@ final class AdminController extends AbstractController
         return $this->renderPrivate('admin/account.html.twig', [
             'account' => $account,
         ]);
+    }
+
+    #[Route('/accounts/{id}/impersonate', name: 'admin_account_impersonate', requirements: [
+        'id' => '\\d{1,10}',
+    ], methods: ['POST'])]
+    public function impersonate(
+        int $id,
+        Request $request,
+        #[Autowire(service: 'security.authentication.switchuser_listener.default')]
+        SwitchUserListener $switchUser,
+    ): RedirectResponse {
+        if (! $this->isCsrfTokenValid('impersonate-account-' . $id, $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $account = $this->accounts->find($id);
+        if (! $account instanceof Account) {
+            throw $this->createNotFoundException();
+        }
+        $administrator = $this->getUser();
+        if ($administrator instanceof Account && $administrator->getId() === $id) {
+            throw $this->createAccessDeniedException('Cannot switch to the current account.');
+        }
+
+        $switchUser->switchTo($request, $account);
+
+        return $this->redirectToRoute('dashboard', status: Response::HTTP_SEE_OTHER);
     }
 
     /**

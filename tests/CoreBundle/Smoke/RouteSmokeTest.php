@@ -219,7 +219,7 @@ final class RouteSmokeTest extends WebTestCase
         yield ['shared-athlete-feed', '/athlete/{username}/feed', 'GET', 200, false];
         yield ['help', '/dashboard/help', 'GET', 302, false];
         yield ['help-calculations', '/dashboard/help-calculations', 'GET', 302, false];
-        yield ['update', '/update', 'GET', 200, false];
-        yield ['update_start', '/update/start', 'GET', 200, false];
+        yield ['update', '/update', 'GET', 302, false];
+        yield ['update_start', '/update/start', 'POST', 302, false];
     }
 }
