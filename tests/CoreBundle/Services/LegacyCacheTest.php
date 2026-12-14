@@ -243,7 +243,7 @@ final class LegacyCacheTest extends TestCase
         $pool->expects($this->once())->method('save')->with($item)->willReturn(false);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot persist the legacy cache generation.');
+        $this->expectExceptionMessageIsOrContains('Cannot persist the legacy cache generation.');
 
         LegacyCache::invalidateAccount($pool, 7);
     }
