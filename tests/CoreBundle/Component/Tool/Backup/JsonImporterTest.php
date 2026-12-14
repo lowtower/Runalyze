@@ -14,6 +14,7 @@ use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
@@ -353,8 +354,9 @@ final class JsonImporterTest extends KernelTestCase
             'tagid' => $tagId,
         ]);
 
-        $filename = tempnam(sys_get_temp_dir(), 'runalyze-roundtrip-');
-        $this->assertNotFalse($filename);
+        $directory = sys_get_temp_dir() . '/runalyze-roundtrip-' . bin2hex(random_bytes(8));
+        new Filesystem()->mkdir($directory, 0700);
+        $filename = $directory . '/backup.json.gz';
 
         try {
             new JsonBackup($filename, $sourceAccountId, $this->DB, $this->Prefix, '4.3.0')->run();
@@ -406,7 +408,7 @@ final class JsonImporterTest extends KernelTestCase
             $this->assertEquals([[$activityId, $tagId]], $this->DB->fetchAllNumeric('SELECT activityid, tagid FROM runalyze_activity_tag WHERE activityid = ?', [$activityId]));
             $this->assertSame('backup-roundtrip-target', $this->DB->fetchOne('SELECT username FROM runalyze_account WHERE id = ?', [$targetAccountId]));
         } finally {
-            unlink($filename);
+            new Filesystem()->remove($directory);
         }
     }
 
