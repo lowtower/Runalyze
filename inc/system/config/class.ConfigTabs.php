@@ -78,6 +78,10 @@ class ConfigTabs
     {
         $tab = $this->Tabs[$key === '' ? $this->defaultKey : $key] ?? null;
 
-        echo self::withMessageScope(fn (): string => $this->renderer->render($tab, $submitted, $showContainer, $_POST, self::messages(...), self::$TABS_ID));
+        $save = $submitted && $tab instanceof ConfigTab
+            ? static fn (): int => $tab->parsePostData($_POST)
+            : null;
+
+        echo self::withMessageScope(fn (): string => $this->renderer->render($tab, $showContainer, $save, self::messages(...), self::$TABS_ID));
     }
 }
