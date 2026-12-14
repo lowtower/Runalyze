@@ -1,10 +1,12 @@
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
-    <nav class="panel-content" aria-label="{{ 'Administration'|trans }}">
-        <a class="button" href="{{ path('admin_accounts') }}"{% if app.current_route starts with 'admin_account' %} aria-current="{{ app.current_route == 'admin_accounts' ? 'page' : 'location' }}"{% endif %}>{% trans %}Accounts{% endtrans %}</a>
-        <a class="button" href="{{ path('admin_system') }}"{% if app.current_route == 'admin_system' %} aria-current="page"{% endif %}>{% trans %}System{% endtrans %}</a>
-    </nav>
+    <main data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
+        <nav class="panel-content" aria-label="{{ 'Administration'|trans }}">
+            <a class="button" href="{{ path('admin_accounts') }}"{% if app.current_route starts with 'admin_account' %} aria-current="{{ app.current_route == 'admin_accounts' ? 'page' : 'location' }}"{% endif %}>{% trans %}Accounts{% endtrans %}</a>
+            <a class="button" href="{{ path('admin_system') }}"{% if app.current_route == 'admin_system' %} aria-current="page"{% endif %}>{% trans %}System{% endtrans %}</a>
+        </nav>
 
-    {% block admin_content %}{% endblock %}
+        {% block admin_content %}{% endblock %}
+    </main>
 {% endblock %}
