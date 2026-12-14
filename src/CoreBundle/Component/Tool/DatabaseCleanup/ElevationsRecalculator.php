@@ -37,7 +37,7 @@ class ElevationsRecalculator
                 $Calculator = new Calculation\Elevation\Calculator($Elevation, translator: $this->translator);
                 $Calculator->calculate();
 
-                if ($Calculator->totalElevation() != $Data['elevation'] || $Calculator->elevationUp() != $Data['elevation_up']) {
+                if ($Calculator->totalElevation() != $Data['elevation'] || $Calculator->elevationUp() != $Data['elevation_up'] || $Calculator->elevationDown() != $Data['elevation_down']) {
                     $Update->bindValue('id', (int) $Data['id'], ParameterType::INTEGER);
                     $Update->bindValue('elevation', $Calculator->totalElevation(), ParameterType::INTEGER);
                     $Update->bindValue('elevation_up', $Calculator->elevationUp(), ParameterType::INTEGER);
@@ -77,6 +77,7 @@ class ElevationsRecalculator
                 `id`,
                 `elevation`,
                 `elevation_up`,
+                `elevation_down`,
                 (CASE
                     WHEN  `elevations_corrected` !=  ""
                     THEN  `elevations_corrected`
