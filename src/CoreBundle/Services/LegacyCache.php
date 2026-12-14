@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
+use DateInterval;
 use Phpfastcache\CacheManager;
 use Phpfastcache\Config\ConfigurationOption;
 use Phpfastcache\Core\Item\ExtendedCacheItemInterface;
@@ -82,6 +83,22 @@ class LegacyCache
     public function clearAccount(int $accountId): void
     {
         self::invalidateAccount($this->cache, $accountId);
+    }
+
+    public function get(string $keyword, int|bool $accountId = false): mixed
+    {
+        $item = $this->cache->getItem(self::cacheKey($this->cache, $keyword, $accountId));
+
+        return $item->isHit() ? $item->get() : null;
+    }
+
+    public function set(string $keyword, mixed $data, int|DateInterval $time, int|bool $accountId = false): void
+    {
+        $item = $this->cache->getItem(self::cacheKey($this->cache, $keyword, $accountId));
+        $item->set($data)
+            ->expiresAfter($time);
+
+        $this->cache->save($item);
     }
 
     public function delete(string $keyword, int|bool $accountId = false): bool
