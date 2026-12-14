@@ -201,8 +201,12 @@ class JobLoop extends Job
             LEFT JOIN `' . $this->DatabasePrefix . 'trackdata` AS td ON td.activityid = t.id AND td.accountid = t.accountid
             LEFT JOIN `' . $this->DatabasePrefix . 'route` AS r ON r.id = t.routeid AND r.accountid = t.accountid
             WHERE t.accountid = :accountId',
-            ['accountId' => $this->AccountId],
-            ['accountId' => ParameterType::INTEGER]
+            [
+                'accountId' => $this->AccountId,
+            ],
+            [
+                'accountId' => ParameterType::INTEGER,
+            ]
         );
     }
 }
