@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\ExternalRestApi;
 
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -30,8 +31,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
      */
     private array $temporaryUploadCopies = [];
 
-    private string|false $previousShellVerbosity = false;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -45,11 +44,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
         foreach ($this->temporaryUploadCopies as $path) {
             $filesystem->remove($path);
-        }
-
-        if ($this->previousShellVerbosity !== false) {
-            putenv('SHELL_VERBOSITY=' . $this->previousShellVerbosity);
-            $this->previousShellVerbosity = false;
         }
 
         parent::tearDown();
@@ -92,12 +86,6 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
             null,
             true
         );
-    }
-
-    private function poisonShellVerbosityAsQuiet(): void
-    {
-        $this->previousShellVerbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY=-1');
     }
 
     /**
@@ -166,10 +154,9 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertSame([], $this->findTemporaryUploadDirectoriesOfAccount());
     }
 
+    #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
     public function testPostImportActivitySucceedsEvenWhenShellVerbosityWasLeftQuietByAnEarlierCommand(): void
     {
-        $this->poisonShellVerbosityAsQuiet();
-
         $this->requestImport([
             'file1' => $this->makeUploadedFitFile(),
         ]);
