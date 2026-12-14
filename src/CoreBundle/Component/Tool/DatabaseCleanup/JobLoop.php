@@ -7,6 +7,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Calculation\Activity\Calculator;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
@@ -38,22 +39,27 @@ class JobLoop extends Job
         int $AccountId,
         protected string $DatabasePrefix,
         protected int $RunningSportId,
-        TranslatorInterface $translator
+        TranslatorInterface $translator,
+        private readonly LegacyCache $legacyCache
     ) {
         parent::__construct($RequestData, $AccountId, $translator);
     }
 
     public function run(): void
     {
-        if ($this->isRequested(self::ELEVATION)) {
+        $recalculateRoutes = $this->isRequested(self::ELEVATION);
+        $recalculateActivities = $this->updateSet() !== [];
+
+        if ($recalculateRoutes) {
             $this->runRouteLoop();
         }
 
-        if (count($this->updateSet())) {
+        if ($recalculateActivities) {
             $this->runActivityLoop();
+        }
 
-            // This may be removed if single activities are not cached anymore.
-            \Cache::clean();
+        if ($recalculateRoutes || $recalculateActivities) {
+            $this->legacyCache->clearAccount($this->AccountId);
         }
     }
 
