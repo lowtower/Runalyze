@@ -22,6 +22,7 @@ use Runalyze\Dataset\Keys;
 use Runalyze\Model\Factory;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Process\Process;
 use Twig\Environment;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -255,6 +256,137 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         ));
         $this->assertCount(1, $form->filter('input[name="TRAINING_MAP_SHOW_FIRST_sent"][value="true"]'));
         $this->assertCount(0, $page->filter('#submit-info'));
+    }
+
+    public function testGeneralSettingsDoNotInitializeLegacyFrontend(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $account = $this->getEntityManager()->find(Account::class, $this->Account->getId());
+        $this->assertInstanceOf(Account::class, $account);
+        $this->Account = $account;
+
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $repository->updateOrInsert($account, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
+        $repository->updateOrInsert($account, 'data-browser', 'DB_DISPLAY_MODE', 'week');
+        $repository->updateOrInsert($account, 'activity-view', 'ELEVATION_TRESHOLD', '3');
+        $repository->updateOrInsert($account, 'vo2max', 'VO2MAX_DAYS', '30');
+        $repository->updateOrInsert($account, 'trimp', 'ATL_DAYS', '7');
+        $repository->updateOrInsert($account, 'data', 'VO2MAX_FORM', '42');
+        $repository->updateOrInsert($account, 'data', 'BASIC_ENDURANCE', '85');
+        $repository->updateOrInsert($account, 'data', 'MAX_CTL', '45');
+        $repository->updateOrInsert($account, 'data', 'MAX_ATL', '67');
+        $repository->updateOrInsert($account, 'data', 'MAX_TRIMP', '123');
+        $repository->updateOrInsert($otherAccount, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $repository->updateOrInsert($otherAccount, 'data', 'VO2MAX_FORM', '77');
+        $repository->updateOrInsert($otherAccount, 'data', 'MAX_CTL', '88');
+
+        $script = <<<'PHP'
+            use App\Kernel;
+            use PHPUnit\Framework\Assert;
+            use Runalyze\Bundle\CoreBundle\Entity\Account;
+            use Runalyze\Translation\TranslatorRegistry;
+            use Symfony\Component\Dotenv\Dotenv;
+
+            require 'vendor/autoload.php';
+            new Dotenv()->bootEnv('.env');
+
+            $assertCold = static function (): void {
+                Assert::assertFalse(defined('RUNALYZE'));
+                Assert::assertFalse(defined('FRONTEND_PATH'));
+                Assert::assertFalse(defined('PREFIX'));
+                Assert::assertFalse(TranslatorRegistry::has());
+            };
+
+            $assertCold();
+            $kernel = new Kernel('test', true);
+            $kernel->boot();
+
+            try {
+                $container = $kernel->getContainer()->get('test.service_container');
+                $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
+                Assert::assertInstanceOf(Account::class, $account);
+                $client = $container->get('test.client');
+                $client->disableReboot();
+                $client->catchExceptions(false);
+                $client->loginUser($account, 'default');
+                $assertCold();
+
+                $page = $client->request('GET', '/settings?key=config_tab_general&external=true');
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertCount(1, $page->filter('#headline'));
+                Assert::assertCount(8, $page->filter('#config-tabs form#config_tab_general fieldset'));
+                $assertCold();
+
+                $page = $client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertCount(8, $page->filter('form#config_tab_general fieldset'));
+                Assert::assertSame('metric', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+                $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
+                Assert::assertNotSame('', $token);
+                $assertCold();
+
+                $settings = [
+                    '_token' => $token,
+                    'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                    'DESIGN_BG_FILE' => 'leer.png',
+                    'DB_DISPLAY_MODE' => 'month',
+                    'ELEVATION_TRESHOLD' => '5',
+                    'VO2MAX_DAYS' => '31',
+                    'ATL_DAYS' => '5',
+                ];
+                $page = $client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+                Assert::assertCount(2, $page->filter('#submit-info .warning'));
+                Assert::assertCount(4, $page->filter('#submit-info .info'));
+                Assert::assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"]'));
+                Assert::assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
+                $assertCold();
+
+                $page = $client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertCount(0, $page->filter('#submit-info .warning, #submit-info .info'));
+                Assert::assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"], template[data-runalyze-command="change-data-browser-range"]'));
+                $assertCold();
+            } finally {
+                $kernel->shutdown();
+            }
+
+            echo 'Settings without legacy bootstrap passed.';
+            PHP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d',
+            'display_errors=stderr',
+            '-r',
+            $script,
+            (string) $account->getId(),
+        ], dirname(__DIR__, 3), [
+            'APP_ENV' => 'test',
+            'APP_DEBUG' => '1',
+            'TEST_SQLITE_PATH' => (string) $this->getEntityManager()->getConnection()->getParams()['path'],
+            'XDEBUG_MODE' => 'off',
+        ]);
+        $process->mustRun();
+        $this->assertSame('Settings without legacy bootstrap passed.', $process->getOutput());
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('imperial', $repository->findForAccountAndKey($account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+        $this->assertSame('leer.png', $repository->findForAccountAndKey($account, 'DESIGN_BG_FILE')?->getValue());
+        $this->assertSame('month', $repository->findForAccountAndKey($account, 'DB_DISPLAY_MODE')?->getValue());
+        $this->assertSame('5', $repository->findForAccountAndKey($account, 'ELEVATION_TRESHOLD')?->getValue());
+        $this->assertSame('31', $repository->findForAccountAndKey($account, 'VO2MAX_DAYS')?->getValue());
+        $this->assertSame('5', $repository->findForAccountAndKey($account, 'ATL_DAYS')?->getValue());
+
+        foreach (['VO2MAX_FORM', 'BASIC_ENDURANCE', 'MAX_CTL', 'MAX_ATL', 'MAX_TRIMP'] as $key) {
+            $this->assertSame('0', $repository->findForAccountAndKey($account, $key)?->getValue());
+        }
+
+        $this->assertSame('metric', $repository->findForAccountAndKey($otherAccount, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+        $this->assertSame('77', $repository->findForAccountAndKey($otherAccount, 'VO2MAX_FORM')?->getValue());
+        $this->assertSame('88', $repository->findForAccountAndKey($otherAccount, 'MAX_CTL')?->getValue());
     }
 
     public function testGeneralSettingsAcceptCompleteRenderedFormSubmission(): void
