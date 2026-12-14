@@ -15,28 +15,17 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class LegacyCache
 {
-    /**
-     * @var array<string, ExtendedCacheItemPoolInterface>
-     */
-    private static array $sharedPools = [];
+    public const string PATH = __DIR__ . '/../../../var/cache/legacy';
 
     private readonly ExtendedCacheItemPoolInterface $cache;
 
     public function __construct(
-        #[Autowire(param: 'app.data_directory')]
+        #[Autowire(param: 'app.legacy_cache_directory')]
         string $path
     ) {
-        if (! isset(self::$sharedPools[$path])) {
-            CacheManager::setDefaultConfig(
-                new ConfigurationOption([
-                    'path' => $path,
-                ])
-            );
-
-            self::$sharedPools[$path] = CacheManager::getInstance('files');
-        }
-
-        $this->cache = self::$sharedPools[$path];
+        $this->cache = CacheManager::getInstance('files', new ConfigurationOption([
+            'path' => $path,
+        ]));
     }
 
     public function delete(string $keyword, int|bool $accountId = false): bool

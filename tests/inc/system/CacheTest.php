@@ -8,19 +8,39 @@ use Cache;
 use DateInterval;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use SessionAccountHandler;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class CacheTest extends TestCase
 {
-    public function testCachePathDoesNotRepeatTheFrontendPathSegment(): void
+    public function testCachePathResolvesToTheLegacyCacheDirectory(): void
     {
-        $frontendPathWithoutTrailingSlash = rtrim(FRONTEND_PATH, '/');
+        $this->assertDirectoryExists(Cache::PATH);
+        $this->assertSame(realpath(FRONTEND_PATH . '../var/cache/legacy'), realpath(Cache::PATH));
+        $this->assertSame(LegacyCache::PATH, Cache::PATH);
+    }
 
-        $this->assertSame(
-            1,
-            substr_count(Cache::PATH, $frontendPathWithoutTrailingSlash),
-            'The configured cache path must not contain the FRONTEND_PATH segment more than once.'
-        );
+    public function testModernCacheDeletesItemsFromTheSamePoolAsLegacyCache(): void
+    {
+        new Cache();
+        $modernCache = new LegacyCache(LegacyCache::PATH);
+        $property = new ReflectionProperty(LegacyCache::class, 'cache');
+
+        $this->assertSame(Cache::$cache, $property->getValue($modernCache));
+
+        $keyword = uniqid('cache_test_shared_pool_', true);
+
+        try {
+            Cache::set($keyword, 'cached-value', 3600);
+
+            $this->assertSame('cached-value', Cache::get($keyword));
+            $this->assertTrue($modernCache->delete($keyword, SessionAccountHandler::getId()));
+            $this->assertNull(Cache::get($keyword));
+            $this->assertFalse(Cache::is($keyword));
+        } finally {
+            Cache::delete($keyword);
+        }
     }
 
     public function testConstructingCacheRepeatedlyInTheSameProcessDoesNotEmitANotice(): void
