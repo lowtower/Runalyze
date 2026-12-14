@@ -247,7 +247,7 @@ final readonly class SensorChartFactory
                     continue;
                 }
 
-                $collector = new DataCollector($trackdata, $channel['key'], $this->translator);
+                $collector = new DataCollector($trackdata, $channel['key'], $this->translator, activityView: $context->configuration()?->getActivityView());
                 $points = $this->trackData->points($collector);
                 $factor = $channel['factor'] ?? 1.0;
                 $filterZero = $channel['filterZero'] ?? false;

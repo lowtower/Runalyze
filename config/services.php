@@ -7,6 +7,7 @@ use Runalyze\Bundle\CoreBundle\ArgumentResolver\AccountValueResolver;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
@@ -26,6 +27,8 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Services\AccountChecker;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityFeedRenderer;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\DataSeriesRemover;
@@ -75,7 +78,6 @@ use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
 use Runalyze\Translation\LegacyTranslationScope;
-use Runalyze\View\Activity\Feed;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -254,6 +256,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(TrackChartData::class);
 
     $services->set(TerrainChartFactory::class);
+    $services->set(ElevationInfoPresenter::class);
 
     $services->set(SearchFormOptions::class);
 
@@ -272,6 +275,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(PrivacyGuard::class);
 
     $services->set(ActivityContextFactory::class);
+    $services->set(ActivityPresentationContextFactory::class)
+        ->arg('$databasePrefix', '%app.database_prefix%');
 
     $services->set(ActivityShareMenu::class);
 
@@ -358,7 +363,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(PosterGenerationStateResolver::class);
 
-    $services->set(Feed::class);
+    $services->set(ActivityFeedRenderer::class);
 
     $services->set(Client::class);
 

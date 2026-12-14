@@ -85,7 +85,7 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     final public function templateData(): array
     {
-        if (\Runalyze\Configuration::ActivityView($this->translator)->showSectionsFullheight()) {
+        if ($this->Context?->configuration()?->getActivityView()->showSectionsFullheight() ?? \Runalyze\Configuration::ActivityView($this->translator)->showSectionsFullheight()) {
             $this->big = true;
             $this->withShadow = false;
         }

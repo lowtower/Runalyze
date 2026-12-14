@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotOutputAdapter;
@@ -14,7 +16,7 @@ final class RechenspieleShapePlotOutputAdapterTest extends TestCase
 {
     public function testTsbPlotContainsCalculatedSeriesAndRetainsItsId(): void
     {
-        $plot = $this->adapter()->render('lasthalf', 'tsb', $this->plotData());
+        $plot = $this->adapter()->render('lasthalf', 'tsb', $this->plotData(), new DateTimeZone('UTC'));
 
         $this->assertSame('formlasthalftsb', $plot['plot_id']);
         $this->assertNotNull($plot['chart']);
@@ -33,21 +35,42 @@ final class RechenspieleShapePlotOutputAdapterTest extends TestCase
         $plotData['limited_year'] = 2025;
         $plotData['mark_future'] = false;
 
-        $plot = $this->adapter()->render('2025', 'banister', $plotData);
+        $plot = $this->adapter()->render('2025', 'banister', $plotData, new DateTimeZone('UTC'));
 
         $this->assertSame('form2025banister', $plot['plot_id']);
         $this->assertNotNull($plot['chart']);
         $this->assertSame('form2025banister', $plot['chart']['id']);
         $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame('TSB', $specification['series'][1]['name']);
-        $this->assertSame(mktime(1, 0, 0, 1, 1, 2025) * 1000, $specification['xAxis']['min']);
-        $this->assertSame(mktime(1, 0, 0, 1, 0, 2026) * 1000, $specification['xAxis']['max']);
+        $this->assertSame(new DateTimeImmutable('2025-01-01 01:00:00 UTC')->getTimestamp() * 1000, $specification['xAxis']['min']);
+        $this->assertSame(new DateTimeImmutable('2025-12-31 01:00:00 UTC')->getTimestamp() * 1000, $specification['xAxis']['max']);
         $this->assertArrayNotHasKey('markings', $specification['series'][0]);
+    }
+
+    public function testYearLimitsFollowExplicitTimezonesAcrossSequentialRenders(): void
+    {
+        $adapter = $this->adapter();
+        $plotData = $this->plotData();
+        $plotData['limited_year'] = 2025;
+        $plotData['mark_future'] = false;
+
+        foreach ([
+            ['Europe/Berlin', '00:00:00'],
+            ['America/New_York', '06:00:00'],
+            ['Europe/Berlin', '00:00:00'],
+        ] as [$timezone, $utcTime]) {
+            $plot = $adapter->render('2025', 'tsb', $plotData, new DateTimeZone($timezone));
+
+            $this->assertNotNull($plot['chart']);
+            $specification = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame(new DateTimeImmutable('2025-01-01 ' . $utcTime . ' UTC')->getTimestamp() * 1000, $specification['xAxis']['min']);
+            $this->assertSame(new DateTimeImmutable('2025-12-31 ' . $utcTime . ' UTC')->getTimestamp() * 1000, $specification['xAxis']['max']);
+        }
     }
 
     public function testMissingHistoryUsesTheRendererNoDataState(): void
     {
-        $plot = $this->adapter()->render('lastyear', 'tsb', null);
+        $plot = $this->adapter()->render('lastyear', 'tsb', null, new DateTimeZone('UTC'));
 
         $this->assertSame('formlastyeartsb', $plot['plot_id']);
         $this->assertNull($plot['chart']);
