@@ -142,7 +142,7 @@ class CallController extends AbstractController
                 default => null,
             };
 
-            return $generalSettingsRenderer->render($tab, $submitted, $showContainer, $generalSettings, $generalToken);
+            return $generalSettingsRenderer->render($account, $tab, $submitted, $showContainer, $generalSettings, $generalToken);
         });
 
         return $this->legacyContentResponseFactory->create($legacyContent, $request);

@@ -616,6 +616,60 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('', $repository->findForAccountAndKey($this->Account, 'VO2MAX_MANUAL_CORRECTOR')?->getValue());
     }
 
+    public function testGeneralSettingsRecalculateShapesOncePerSubmissionForTheAuthenticatedAccount(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $account = $this->getEntityManager()->find(Account::class, $this->Account->getId());
+        $this->assertInstanceOf(Account::class, $account);
+        $this->Account = $account;
+
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'data', 'VO2MAX_FORM', '42');
+        $repository->updateOrInsert($this->Account, 'data', 'BASIC_ENDURANCE', '85');
+        $repository->updateOrInsert($otherAccount, 'data', 'VO2MAX_FORM', '77');
+        $repository->updateOrInsert($otherAccount, 'data', 'BASIC_ENDURANCE', '88');
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->generalSettingsToken();
+
+        $settings = [
+            '_token' => $token,
+            'VO2MAX_DAYS' => '31',
+            'VO2MAX_MANUAL_CORRECTOR' => '0.9',
+            'BE_DAYS_FOR_LONGJOGS' => '71',
+            'BE_PERCENTAGE_WEEK_KM' => '0.68',
+        ];
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(2, $page->filter('#submit-info .info'));
+        $this->assertStringContainsString('42.0', $page->filter('#submit-info .info')->eq(0)->text());
+        $this->assertStringContainsString('85', $page->filter('#submit-info .info')->eq(1)->text());
+
+        $this->getEntityManager()->clear();
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $this->assertSame('0', $repository->findForAccountAndKey($this->Account, 'VO2MAX_FORM')?->getValue());
+        $this->assertSame('0', $repository->findForAccountAndKey($this->Account, 'BASIC_ENDURANCE')?->getValue());
+        $this->assertSame('77', $repository->findForAccountAndKey($otherAccount, 'VO2MAX_FORM')?->getValue());
+        $this->assertSame('88', $repository->findForAccountAndKey($otherAccount, 'BASIC_ENDURANCE')?->getValue());
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('#submit-info .info'));
+
+        $settings['VO2MAX_DAYS'] = '32';
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(2, $page->filter('#submit-info .info'));
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'VO2MAX_MANUAL_VALUE' => '45,5',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#submit-info .info'));
+        $this->assertStringContainsString('Marathon shape', $page->filter('#submit-info .info')->text());
+    }
+
     public function testGeneralSettingsRejectInternalAndInvalidFieldsBeforeWriting(): void
     {
         $repository = self::getContainer()->get(ConfRepository::class);

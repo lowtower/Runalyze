@@ -111,8 +111,9 @@ class ConfigTabGeneral extends ConfigTab
 
     /**
      * @param array<string, bool|int|float|string|null> $settings
+     * @param (Closure(Handle): int)|null $processChange
      */
-    public function applyValidatedSettings(array $settings): int
+    public function applyValidatedSettings(array $settings, ?Closure $processChange = null): int
     {
         $changedHandles = [];
         $defer = static function (Handle $handle) use (&$changedHandles): int {
@@ -127,7 +128,7 @@ class ConfigTabGeneral extends ConfigTab
 
         $flag = ReloadFlag::NONE;
         foreach ($changedHandles as $handle) {
-            $flag = ReloadFlag::combine($flag, $handle->processOnchangeEvents());
+            $flag = ReloadFlag::combine($flag, $processChange instanceof Closure ? $processChange($handle) : $handle->processOnchangeEvents());
         }
 
         return $flag;

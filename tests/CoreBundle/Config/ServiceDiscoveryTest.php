@@ -26,6 +26,7 @@ use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsRenderer;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsSubmissionValidator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsTabsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityCache;
@@ -87,6 +88,7 @@ final class ServiceDiscoveryTest extends TestCase
             ConfigurationManager::class,
             ConfigurationUpdater::class,
             GeneralSettingsRenderer::class,
+            GeneralSettingsUpdater::class,
             SettingsSubmissionValidator::class,
             SettingsTabsRenderer::class,
             ActivityCache::class,

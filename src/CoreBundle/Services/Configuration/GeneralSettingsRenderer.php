@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
 use ConfigTabGeneral;
 use ConfigTabs;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
@@ -16,7 +17,8 @@ final readonly class GeneralSettingsRenderer
 {
     public function __construct(
         private Environment $twig,
-        private LegacyPluginOutputRenderer $legacyOutputRenderer
+        private LegacyPluginOutputRenderer $legacyOutputRenderer,
+        private GeneralSettingsUpdater $settingsUpdater
     ) {}
 
     /**
@@ -24,14 +26,14 @@ final readonly class GeneralSettingsRenderer
      *
      * @throws Throwable
      */
-    public function render(?ConfigTabGeneral $tab, bool $submitted, bool $showContainer, array $settings, ?string $csrfToken): string
+    public function render(Account $account, ?ConfigTabGeneral $tab, bool $submitted, bool $showContainer, array $settings, ?string $csrfToken): string
     {
         $submitted = $submitted && $tab instanceof ConfigTabGeneral;
         $reloadFlag = ReloadFlag::NONE;
         $callbackCommands = '';
         if ($submitted && $tab instanceof ConfigTabGeneral) {
-            $callbackCommands = (string) $this->legacyOutputRenderer->render(static function () use ($tab, $settings, &$reloadFlag): void {
-                $reloadFlag = $tab->applyValidatedSettings($settings);
+            $callbackCommands = (string) $this->legacyOutputRenderer->render(function () use ($account, $tab, $settings, &$reloadFlag): void {
+                $reloadFlag = $this->settingsUpdater->apply($account, $tab, $settings);
             })->getContent();
         }
 
