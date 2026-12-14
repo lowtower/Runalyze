@@ -53,13 +53,21 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(2, $Job->numberOfRoutes());
 
-        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric($sql, ['id' => 1]));
+        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric($sql, [
+            'id' => 1,
+        ]));
 
-        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric($sql, ['id' => 2]));
+        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric($sql, [
+            'id' => 2,
+        ]));
 
-        $this->assertEquals([100,  50, 100], $this->connection->fetchNumeric($sql, ['id' => 3]));
+        $this->assertEquals([100,  50, 100], $this->connection->fetchNumeric($sql, [
+            'id' => 3,
+        ]));
 
-        $this->assertEquals([100,   0,   0], $this->connection->fetchNumeric($sql, ['id' => 4]));
+        $this->assertEquals([100,   0,   0], $this->connection->fetchNumeric($sql, [
+            'id' => 4,
+        ]));
 
         $this->assertEquals([
             1 => [100, 100, 50],
