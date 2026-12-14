@@ -79,8 +79,16 @@ final class FieldFactoryTest extends TestCase
         [$sport, $flag, $location] = $fieldset->templateData()['fields'];
         $this->assertSame('select', $sport->kind);
         $this->assertSame([
-            ['value' => '1', 'label' => 'Running', 'selected' => false],
-            ['value' => '2', 'label' => 'Cycling & hiking', 'selected' => true],
+            [
+                'value' => '1',
+                'label' => 'Running',
+                'selected' => false,
+            ],
+            [
+                'value' => '2',
+                'label' => 'Cycling & hiking',
+                'selected' => true,
+            ],
         ], $sport->choices);
         $this->assertSame('checkbox', $flag->kind);
         $this->assertFalse($flag->checked);
