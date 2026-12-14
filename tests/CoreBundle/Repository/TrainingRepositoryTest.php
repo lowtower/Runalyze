@@ -1097,6 +1097,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $config->set('BE_DAYS_FOR_WEEK_KM', '14');
         $config->set('BE_DAYS_FOR_WEEK_KM_MIN', '7');
         $config->set('BE_PERCENTAGE_WEEK_KM', '1.00');
+
         $sportId = $this->getDefaultAccountsRunningSport()->getId();
 
         $this->insertActivityForDefaultAccount($date - 10 * 86400, 3600, 10.0);
