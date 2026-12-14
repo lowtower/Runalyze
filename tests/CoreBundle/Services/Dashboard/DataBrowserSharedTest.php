@@ -109,13 +109,12 @@ final class DataBrowserSharedTest extends KernelTestCase
 
     public function testDatasetColumnsAndControlsFollowTheBrowserVisibility(): void
     {
-        $columns = $this->connection->prepare('INSERT INTO runalyze_dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)');
-        $columns->executeStatement([Keys::TITLE, self::ACCOUNT_ID, 1, DatasetPrivacyProfile::PRIVATE_KEY]);
-        $columns->executeStatement([Keys::SETTING, self::ACCOUNT_ID, 2, DatasetPrivacyProfile::PUBLIC_KEY]);
-        $columns->executeStatement([Keys::SHARED_LINK, self::ACCOUNT_ID, 3, DatasetPrivacyProfile::PUBLIC_KEY]);
-        $columns->executeStatement([Keys::OPEN_TAB, self::ACCOUNT_ID, 4, DatasetPrivacyProfile::PRIVATE_KEY]);
-        $this->connection->prepare('UPDATE runalyze_training SET title = ? WHERE id = ?')
-            ->executeStatement(['Private column value', self::PUBLIC_TRAINING_ID]);
+        $sql = 'INSERT INTO runalyze_dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)';
+        $this->connection->executeStatement($sql, [Keys::TITLE, self::ACCOUNT_ID, 1, DatasetPrivacyProfile::PRIVATE_KEY]);
+        $this->connection->executeStatement($sql, [Keys::SETTING, self::ACCOUNT_ID, 2, DatasetPrivacyProfile::PUBLIC_KEY]);
+        $this->connection->executeStatement($sql, [Keys::SHARED_LINK, self::ACCOUNT_ID, 3, DatasetPrivacyProfile::PUBLIC_KEY]);
+        $this->connection->executeStatement($sql, [Keys::OPEN_TAB, self::ACCOUNT_ID, 4, DatasetPrivacyProfile::PRIVATE_KEY]);
+        $this->connection->executeStatement('UPDATE runalyze_training SET title = ? WHERE id = ?', ['Private column value', self::PUBLIC_TRAINING_ID]);
 
         $privateData = $this->createBrowser([
             'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
@@ -320,20 +319,16 @@ final class DataBrowserSharedTest extends KernelTestCase
 
     private function metadataContext(int $accountId, string $prefix, bool $isShared): DatasetContext
     {
-        $this->connection->prepare('INSERT INTO runalyze_equipment_type (accountid, name) VALUES (?, ?)')
-            ->executeStatement([$accountId, 'Shoes']);
+        $this->connection->executeStatement('INSERT INTO runalyze_equipment_type (accountid, name) VALUES (?, ?)', [$accountId, 'Shoes']);
         $equipmentTypeId = (int) $this->connection->lastInsertId();
 
-        $this->connection->prepare('INSERT INTO runalyze_sport (accountid, name, main_equipmenttypeid) VALUES (?, ?, ?)')
-            ->executeStatement([$accountId, $prefix . ' sport', $equipmentTypeId]);
+        $this->connection->executeStatement('INSERT INTO runalyze_sport (accountid, name, main_equipmenttypeid) VALUES (?, ?, ?)', [$accountId, $prefix . ' sport', $equipmentTypeId]);
         $sportId = (int) $this->connection->lastInsertId();
 
-        $this->connection->prepare('INSERT INTO runalyze_equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)')
-            ->executeStatement([$accountId, $equipmentTypeId, $prefix . ' shoes', '']);
+        $this->connection->executeStatement('INSERT INTO runalyze_equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)', [$accountId, $equipmentTypeId, $prefix . ' shoes', '']);
         $equipmentId = (int) $this->connection->lastInsertId();
 
-        $this->connection->prepare('INSERT INTO runalyze_tag (accountid, tag) VALUES (?, ?)')
-            ->executeStatement([$accountId, $prefix . ' tag']);
+        $this->connection->executeStatement('INSERT INTO runalyze_tag (accountid, tag) VALUES (?, ?)', [$accountId, $prefix . ' tag']);
         $tagId = (int) $this->connection->lastInsertId();
 
         $translator = new FakeTranslator();
