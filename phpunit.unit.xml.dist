@@ -24,7 +24,9 @@
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/BulkInserterTest.php</file>
+            <file>tests/CoreBundle/Component/Tool/Backup/FilenameHandlerTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzerTest.php</file>
+            <file>tests/CoreBundle/Message/BackupGenerationMessageTest.php</file>
             <file>tests/CoreBundle/Services/Dashboard/DataBrowserFactoryTest.php</file>
             <file>tests/CoreBundle/Services/SumPlotFactoryTest.php</file>
             <file>tests/CoreBundle/Services/PrivacyGuardTest.php</file>
@@ -52,8 +54,10 @@
             <file>src/CoreBundle/Component/Search/SearchFormFields.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
             <file>src/CoreBundle/Component/Tool/Backup/BulkInserter.php</file>
+            <file>src/CoreBundle/Component/Tool/Backup/FilenameHandler.php</file>
             <file>src/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzer.php</file>
             <file>src/CoreBundle/Component/Tool/Backup/JsonBackupRow.php</file>
+            <file>src/CoreBundle/Message/BackupGenerationMessage.php</file>
             <file>inc/core/Util/File/GZipReader.php</file>
             <file>src/CoreBundle/Services/Dashboard/DataBrowserFactory.php</file>
             <file>src/CoreBundle/Services/SumPlotFactory.php</file>
