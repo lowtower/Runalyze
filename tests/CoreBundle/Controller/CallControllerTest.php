@@ -435,6 +435,62 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
     }
 
+    public function testActivityAndCalendarSettingsValidateChoicesBeforeWriting(): void
+    {
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->generalSettingsToken();
+
+        $choices = [
+            'GMAP_PATH_PRECISION' => '10',
+            'GMAP_PATH_BREAK' => '30',
+            'TRAINING_PLOT_MODE' => 'pacepulse',
+            'TRAINING_PLOT_PRECISION' => '500points',
+            'PACE_Y_LIMIT_MIN' => '240',
+            'PACE_Y_LIMIT_MAX' => '600',
+            'PACE_Y_AXIS_TYPE' => 'LINEAR',
+            'TRAINING_DECIMALS' => '2',
+            'ELEVATION_METHOD' => 'none',
+            'TRAINING_CREATE_MODE' => 'form',
+            'TRAINING_SORT_SPORTS' => 'alpha',
+            'TRAINING_SORT_TYPES' => 'id-desc',
+            'TRAINING_SORT_SHOES' => 'alpha',
+            'DB_DISPLAY_MODE' => 'month',
+        ];
+
+        foreach (array_keys($choices) as $key) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+                '_token' => $token,
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                $key => 'invalid-choice',
+            ]);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'TRAINING_DECIMALS_sent' => '1',
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+        ] + $choices);
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->getEntityManager()->clear();
+        foreach ($choices as $key => $value) {
+            $this->assertSame($value, $page->filter('select[name="' . $key . '"] option[selected]')->attr('value'));
+            $this->assertSame($value, $repository->findForAccountAndKey($this->Account, $key)?->getValue());
+        }
+        $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+    }
+
     private function generalSettingsToken(): string
     {
         $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
