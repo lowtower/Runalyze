@@ -238,7 +238,7 @@ final readonly class SettingsSubmissionValidator
             $settings[$key] = match (true) {
                 in_array($key, $checkboxes, true) => true,
                 isset($integerMinimums[$key]) => (int) $value,
-                $key === 'VO2MAX_MANUAL_CORRECTOR' => $value === null ? null : (float) $value,
+                $key === 'VO2MAX_MANUAL_CORRECTOR' => $value === null || $value === '' ? null : (float) $value,
                 $key === 'BE_PERCENTAGE_WEEK_KM' => (float) $value,
                 $key === 'VO2MAX_MANUAL_VALUE' && str_contains((string) ($postData[$key] ?? ''), ',') => str_replace('.', ',', (string) $value),
                 default => (string) $value,
