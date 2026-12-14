@@ -94,7 +94,7 @@ final class SummaryModeTest extends \PHPUnit\Framework\TestCase
         $this->insertData([[10, 1], [0, 3]]);
 
         $this->assertEquals(10, $this->fetchResult(SummaryMode::AVG));
-        $this->assertEquals(2.5, $this->fetchResult(SummaryMode::AVG_WITH_ZERO));
+        $this->assertEqualsWithDelta(2.5, $this->fetchResult(SummaryMode::AVG_WITH_ZERO), PHP_FLOAT_EPSILON);
     }
 
     public function testDurationWeightedAverageOfMultipleColumns(): void
