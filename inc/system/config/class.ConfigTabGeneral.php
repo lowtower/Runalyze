@@ -97,6 +97,19 @@ class ConfigTabGeneral extends ConfigTab
     }
 
     /**
+     * @param array<string, bool|int|float|string|null> $settings
+     */
+    public function applyValidatedSettings(array $settings): int
+    {
+        $flag = ReloadFlag::NONE;
+        foreach ($this->allCategories() as $category) {
+            $flag = ReloadFlag::combine($flag, $category->updateFromValidatedValues($settings, $this->persist));
+        }
+
+        return $flag;
+    }
+
+    /**
      * @param array<string, mixed>|null $postData
      */
     public function parsePostData(?array $postData = null): int

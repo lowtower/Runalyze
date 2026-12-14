@@ -174,6 +174,26 @@ abstract class Category
         return $flag;
     }
 
+    /**
+     * @param array<string, bool|int|float|string|null> $values
+     * @param (Closure(string, string, string): void)|null $persist
+     */
+    final public function updateFromValidatedValues(array $values, ?Closure $persist = null): int
+    {
+        $flag = ReloadFlag::NONE;
+        foreach ($this->Handles as $handle) {
+            if (! array_key_exists($handle->key(), $values)) {
+                continue;
+            }
+
+            $previous = $handle->value();
+            $handle->object()->set($values[$handle->key()]);
+            $flag = ReloadFlag::combine($flag, $this->persistChangedValue($handle, $previous, $persist));
+        }
+
+        return $flag;
+    }
+
     final protected function updateValue(Handle $Handle): void
     {
         if ($this->hasUserID() && ! $this->readOnly) {
@@ -203,18 +223,28 @@ abstract class Category
                     ->setFromString($postData[$key] ?? '');
             }
 
-            if ($value != $Handle->value()) {
-                if ($persist instanceof Closure && ! $this->readOnly) {
-                    $persist($this->key(), $Handle->key(), $Handle->object()->valueAsString());
-                } else {
-                    $this->updateValue($Handle);
-                }
-
-                return $Handle->processOnchangeEvents();
-            }
+            return $this->persistChangedValue($Handle, $value, $persist);
         }
 
         return ReloadFlag::NONE;
+    }
+
+    /**
+     * @param (Closure(string, string, string): void)|null $persist
+     */
+    private function persistChangedValue(Handle $handle, mixed $previous, ?Closure $persist): int
+    {
+        if ($previous == $handle->value()) {
+            return ReloadFlag::NONE;
+        }
+
+        if ($persist instanceof Closure && ! $this->readOnly) {
+            $persist($this->key(), $handle->key(), $handle->object()->valueAsString());
+        } else {
+            $this->updateValue($handle);
+        }
+
+        return $handle->processOnchangeEvents();
     }
 
     /**
