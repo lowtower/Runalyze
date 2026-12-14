@@ -9,6 +9,7 @@ namespace Runalyze\Export\File;
 
 use Runalyze\Common\Enum\AbstractEnum;
 use Runalyze\View\Activity\Context;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Enum for export file types and their internal ids
@@ -29,10 +30,9 @@ final class Types extends AbstractEnum
     /**
      * Get exporter
      * @param int $typeid int from internal enum
-     * @return \Runalyze\Export\File\AbstractFileExporter
      * @throws \InvalidArgumentException
      */
-    public static function get($typeid, Context $context)
+    public static function get(int $typeid, Context $context, ?TranslatorInterface $translator = null): AbstractFileExporter
     {
         $classNames = self::classNamesArray();
 
@@ -42,7 +42,7 @@ final class Types extends AbstractEnum
 
         $className = 'Runalyze\\Export\\File\\' . $classNames[$typeid];
 
-        return new $className($context);
+        return new $className($context, $translator);
     }
 
     /**

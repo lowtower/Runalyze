@@ -1,0 +1,14 @@
+<b>{{ 'Sport'|trans }}</b>: {{ sport }}
+{%- if type is not null %}<br><b>{{ 'Activity type'|trans }}</b>: {{ type }}{% endif %}
+<br><b>{{ 'Date'|trans }}</b>: {{ date }}
+<br><b>{{ 'Duration'|trans }}</b>: {{ duration }}
+{% if distance is not null %}
+    <br><b>{{ 'Distance'|trans }}</b>: {{ distance|replace({'&nbsp;': ' '}) }}
+    <br><b>{{ 'Pace'|trans }}</b>: {{ pace|replace({'&nbsp;': ' '}) }}
+{% endif %}
+{% if notes %}
+    <br><b>{{ 'Notes'|trans }}</b>:<br>{{ notes }}
+{% endif %}
+{% if url is not null %}
+    <br><a href="{{ url }}">{{ 'View full activity'|trans }}</a>
+{% endif %}

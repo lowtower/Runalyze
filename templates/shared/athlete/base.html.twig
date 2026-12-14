@@ -44,7 +44,7 @@
                                     <td>{{ accountStatistics.totalDuration|duration }}</td>
                                     <td class="b">{% trans %}First activity{% endtrans %}:</td>
                                     {% set start_time = config_object.getData().getStartTime() %}
-                                    <td>{{ start_time != 0 ? start_time|date('d.m.Y') : '—' }}</td>
+                                    <td>{{ start_time != 0 ? start_time|date('d.m.Y', 'UTC') : '—' }}</td>
                                 </tr>
                                 </tbody>
                             </table>

@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -33,15 +34,19 @@ class Form
 
     private readonly TranslatorInterface $translator;
 
+    private readonly DistanceUnitSystem $distanceUnit;
+
     /**
      * Construct form
      */
     public function __construct(
         private readonly LapWindowOptions $options,
         private readonly bool $hasHandmadeSplits,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        ?DistanceUnitSystem $distanceUnit = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->distanceUnit = $distanceUnit ?? Configuration::General($this->translator)->distanceUnitSystem();
 
         $this->createFieldset();
     }
@@ -73,7 +78,7 @@ class Form
             $distance,
             readPost: false
         );
-        $Field->setUnit(Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit());
+        $Field->setUnit($this->distanceUnit->distanceUnit());
 
         return $Field;
     }
@@ -106,7 +111,7 @@ class Form
         ), $this->options->manualDistances, readPost: false);
         $Field->setSize(FormularInput::$SIZE_FULL_INLINE);
         $Field->setPlaceholder($this->translator->trans('e.g.') . ' 5, 10, 21.1 ' . $this->translator->trans('or') . ' +0.4, 0.8, 0.4');
-        $Field->setUnit(Configuration::General($this->translator)->distanceUnitSystem()->distanceUnit());
+        $Field->setUnit($this->distanceUnit->distanceUnit());
 
         return $Field;
     }

@@ -24,14 +24,12 @@ use Runalyze\Bundle\CoreBundle\Services\Selection\SportSelectionFactory;
 use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
 use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
 use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
-use Runalyze\View\Activity\Feed;
 
 trait AppServiceSubscriberTrait
 {
     public static function getSubscribedServices(): array
     {
         return array_merge(parent::getSubscribedServices(), [
-            'app.activity.feed' => '?' . Feed::class,
             'app.activity_context.cache' => '?' . ActivityCache::class,
             'app.activity_context.factory' => '?' . ActivityContextFactory::class,
             'app.activity_context_adapter_factory' => '?' . ActivityContextAdapterFactory::class,

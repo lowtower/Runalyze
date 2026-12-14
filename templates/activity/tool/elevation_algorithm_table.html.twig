@@ -1,0 +1,20 @@
+<table class="fullwidth zebra-style small">
+    <thead>
+        <tr>
+            <th class="r">{{ 'Threshold'|trans }}:</th>
+            {% for threshold in thresholds %}
+                <th>{{ threshold }}</th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for algorithm in algorithms %}
+            <tr>
+                <td class="b">{{ algorithm.label }}</td>
+                {% for cell in algorithm.cells %}
+                    <td class="{{ cell.colspan > 1 ? 'c' : 'r' }}{{ cell.selected ? ' highlight' : '' }}"{% if cell.colspan > 1 %} colspan="{{ cell.colspan }}"{% endif %}>{{ cell.value }}</td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

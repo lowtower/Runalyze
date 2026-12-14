@@ -13,10 +13,12 @@ use Runalyze\Activity\Duration;
 use Runalyze\Activity\Elevation;
 use Runalyze\Activity\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Swimdata;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Translation\TranslatorRegistry;
@@ -54,6 +56,8 @@ class Table
 
     private readonly TranslatorInterface $translator;
 
+    private readonly DistanceUnitSystem $distanceUnit;
+
     public function __construct(
         protected Laps $Laps,
         protected Duration $DemandedTime,
@@ -64,6 +68,7 @@ class Table
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->distanceUnit = $this->Laps->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
         $this->paceFormatter = new PaceFormatter($paceUnit);
         $this->defineAdditionalKeys($internalSportProfileEnum === SportProfile::RUNNING);
 
@@ -108,10 +113,18 @@ class Table
      */
     public function display(): void
     {
-        $Fieldset = new FormularFieldset($this->translator->trans('Laps'));
+        $Fieldset = new FormularFieldset($this->translator->trans('Laps'), $this->translator);
         $Fieldset->setId('rounds');
-        $Fieldset->setHtmlCode($this->tableHeader() . $this->tableBody() . $this->tableFooter());
+        $Fieldset->setHtmlCode($this->html());
         $Fieldset->display();
+    }
+
+    public function html(): string
+    {
+        $this->IndexActive = 1;
+        $this->IndexResting = 1;
+
+        return $this->tableHeader() . $this->tableBody() . $this->tableFooter();
     }
 
     protected function tableHeader(): string
@@ -161,7 +174,7 @@ class Table
         // parse the json and select all keys
         if ($this->splitsAdditional !== []) {
             foreach ($this->splitsAdditional['keys'] as $key) {
-                $Code .= '<th class="small">' . ucfirst($key) . '</th>';
+                $Code .= '<th class="small">' . htmlspecialchars(ucfirst($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</th>';
             }
         }
 
@@ -196,7 +209,7 @@ class Table
                 . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<td>' . ($lapPace !== null ? $this->paceFormatter->compare($lapPace, (int) round($this->demandedSecondsPerKilometer)) : '-') . '</td>')
                 . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRavg()->string(), '-') : '-') . '</td>'
                 . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRmax()->string(), '-') : '-') . '</td>'
-                . '<td>' . ($Lap->hasElevation() ? '+' . Elevation::format($Lap->elevationUp(), false) . '/-' . Elevation::format($Lap->elevationDown(), false) : '-') . '</td>'
+                . '<td>' . ($Lap->hasElevation() ? '+' . new Elevation($Lap->elevationUp(), $this->distanceUnit, $this->translator)->string(false) . '/-' . new Elevation($Lap->elevationDown(), $this->distanceUnit, $this->translator)->string(false) : '-') . '</td>'
                 . $this->additionalTableCellsFor($Lap)
                 . $this->splitsAdditionalCells($i)
             . '</tr>';
@@ -218,7 +231,7 @@ class Table
         $View = new Dataview(new Activity\Entity(
             $Lap->additionalValues(),
             $this->translator
-        ), $this->translator);
+        ), $this->translator, $this->Laps->configuration());
 
         foreach ($this->AdditionalKeys as $key) {
             match ($key) {
@@ -278,7 +291,11 @@ class Table
         // Use the first lap as a template for HR formatting.
         $FirstLap = $this->Laps->at(0);
 
-        $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(null, translator: $this->translator);
+        $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(
+            null,
+            translator: $this->translator,
+            preferredUnit: $this->Laps->configuration()?->getGeneral()->getHeartRateUnit()
+        );
 
         foreach ($this->splitsAdditional['keys'] as $key) {
             if (array_key_exists((string) $key, $obj)) {
@@ -291,7 +308,7 @@ class Table
                     $hr->setBPM($obj[$key]);
                     $Code .= '<td>' . $hr->string() . '</td>';
                 } else {
-                    $Code .= '<td>' . $obj[$key] . '</td>';
+                    $Code .= '<td>' . htmlspecialchars((string) $obj[$key], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</td>';
                 }
             } else {
                 $Code .= '<td></td>';

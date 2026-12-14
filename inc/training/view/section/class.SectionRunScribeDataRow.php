@@ -67,8 +67,8 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
     protected function setRightContent(): void
     {
         $factory = new SensorChartFactory($this->translator);
-        $distanceUnit = Configuration::General($this->translator)->distanceUnitSystem();
-        $smooth = Configuration::ActivityView($this->translator)->smoothCurves();
+        $distanceUnit = $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        $smooth = $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves();
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::IMPACT_GS_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::IMPACT_GS_RIGHT)) {
             $this->addRightContent('impact_gs', $this->translator->trans('Impact Gs'), $factory->createRunScribe(

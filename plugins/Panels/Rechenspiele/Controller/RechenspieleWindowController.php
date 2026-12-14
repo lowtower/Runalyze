@@ -7,7 +7,6 @@ namespace Runalyze\Plugins\Panels\Rechenspiele\Controller;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
@@ -21,12 +20,9 @@ use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotMaximaUpdater;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotOutputAdapter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 use Twig\Environment;
 
@@ -35,10 +31,7 @@ final class RechenspieleWindowController extends AbstractController
     public function __construct(
         private readonly ManagerRegistry $doctrine,
         private readonly ConfigurationManager $configurationManager,
-        private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
-        private readonly TokenStorageInterface $tokenStorage,
-        private readonly ParameterBagInterface $parameterBag,
-        private readonly TranslatorInterface $translator
+        private readonly LegacyContentResponseFactory $legacyContentResponseFactory
     ) {}
 
     /**
@@ -63,8 +56,6 @@ final class RechenspieleWindowController extends AbstractController
         if ($pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') === null) {
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
-
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $content = $twig->render('@Rechenspiele/explanation-window.html.twig', $explanationWindowProvider->getWindowData($account));
 
@@ -106,10 +97,8 @@ final class RechenspieleWindowController extends AbstractController
         $startYear = $hasHistory ? (int) $firstActivity->format('Y') : $currentYear;
         $selection = RechenspielePlotSelection::fromQuery($request->query->all(), $startYear, $currentYear);
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         $data = $hasHistory ? $dataProvider->getPlotData($account, $selection->range, $selection->model) : null;
-        $plot = $outputAdapter->render($selection->range, $selection->model, $data);
+        $plot = $outputAdapter->render($selection->range, $selection->model, $data, $timezone);
         $content = $twig->render('@Rechenspiele/shape-window.html.twig', [
             'range' => $selection->range,
             'model' => $selection->model,

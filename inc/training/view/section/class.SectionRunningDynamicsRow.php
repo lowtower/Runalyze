@@ -36,12 +36,12 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     {
         $trackdata = $this->Context->trackdata();
         $activity = $this->Context->activity();
-        $distanceUnit = Configuration::General($this->translator)->distanceUnitSystem();
+        $distanceUnit = $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
         $routeDistance = new TrackChartData($this->translator)->routeDistance($this->Context);
         $factory = new TrackMetricChartFactory($this->translator);
 
         if ($trackdata->has(Trackdata\Entity::CADENCE)) {
-            if ($this->Context->activity()->sportid() === Configuration::General($this->translator)->runningSport()) {
+            if ($this->Context->activity()->sportid() === ($this->Context->configuration()?->getGeneral()->getRunningSport() ?? Configuration::General($this->translator)->runningSport())) {
                 $Cadence = new Cadence\Running(translator: $this->translator);
             } else {
                 $Cadence = new Cadence\General(translator: $this->translator);
@@ -49,7 +49,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
             $this->addRightContent('cadence', $Cadence->label(), $factory->createCadence(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::CADENCE, $this->translator),
+                new DataCollector($trackdata, Trackdata\Entity::CADENCE, $this->translator, activityView: $this->Context->configuration()?->getActivityView()),
                 $Cadence,
                 $activity->cadence(),
                 $distanceUnit,
@@ -59,7 +59,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
         if (
             $this->Context->activity()
-                ->sportid() === Configuration::General($this->translator)->runningSport()
+                ->sportid() === ($this->Context->configuration()?->getGeneral()->getRunningSport() ?? Configuration::General($this->translator)->runningSport())
             && $this->Context->trackdata()
                 ->has(Trackdata\Entity::TIME)
             && $this->Context->trackdata()
@@ -69,7 +69,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         ) {
             $this->addRightContent('stridelength', $this->translator->trans('Stride length'), $factory->createStrideLength(
                 $activity->id(),
-                new DataCollectorForStrideLength($trackdata, $this->translator),
+                new DataCollectorForStrideLength($trackdata, $this->translator, activityView: $this->Context->configuration()?->getActivityView()),
                 $activity->strideLength(),
                 $distanceUnit,
                 $routeDistance
@@ -78,7 +78,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_RATIO)) {
                 $this->addRightContent('verticalratio', $this->translator->trans('Vertical ratio'), $factory->createVerticalRatio(
                     $activity->id(),
-                    new DataCollector($trackdata, Trackdata\Entity::VERTICAL_RATIO, $this->translator),
+                    new DataCollector($trackdata, Trackdata\Entity::VERTICAL_RATIO, $this->translator, activityView: $this->Context->configuration()?->getActivityView()),
                     $activity->verticalRatio(),
                     $distanceUnit,
                     $routeDistance
@@ -89,7 +89,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_OSCILLATION)) {
             $this->addRightContent('verticaloscillation', $this->translator->trans('Oscillation'), $factory->createVerticalOscillation(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::VERTICAL_OSCILLATION, $this->translator),
+                new DataCollector($trackdata, Trackdata\Entity::VERTICAL_OSCILLATION, $this->translator, activityView: $this->Context->configuration()?->getActivityView()),
                 $activity->verticalOscillation(),
                 $distanceUnit,
                 $routeDistance
@@ -99,7 +99,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT)) {
             $this->addRightContent('groundcontact', $this->translator->trans('Ground contact'), $factory->createGroundContact(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT, $this->translator),
+                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT, $this->translator, activityView: $this->Context->configuration()?->getActivityView()),
                 $activity->groundcontact(),
                 $distanceUnit,
                 $routeDistance
@@ -109,7 +109,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT_BALANCE)) {
             $this->addRightContent('groundcontact_balance', $this->translator->trans('Ground contact balance'), $factory->createGroundContactBalance(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT_BALANCE, $this->translator),
+                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT_BALANCE, $this->translator, activityView: $this->Context->configuration()?->getActivityView()),
                 $activity->groundContactBalance(),
                 $distanceUnit,
                 $routeDistance

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Laps;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
@@ -27,9 +28,15 @@ class Laps
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
+    }
+
+    public function configuration(): ?RunalyzeConfigurationList
+    {
+        return $this->configuration;
     }
 
     /**

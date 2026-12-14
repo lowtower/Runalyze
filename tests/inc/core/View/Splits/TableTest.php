@@ -7,6 +7,8 @@ namespace Runalyze\Tests\View\Splits;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity\Splits\Entity;
 use Runalyze\Model\Activity\Splits\Split;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Splits\Table;
 
 final class TableTest extends \PHPUnit\Framework\TestCase
@@ -26,6 +28,40 @@ final class TableTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('<span class="plus">+0,9&nbsp;km/h</span>', $data['bodies'][0]['rows'][0]['cells'][4]['content']);
         $this->assertSame('12,0&nbsp;km/h', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
         $this->assertStringContainsString('<td>12,9<small>&nbsp;km/h</small></td>', $table->code());
+    }
+
+    public function testExplicitDistanceUnitsApplyToSplitsAndCompetitionHalves(): void
+    {
+        $translator = new FakeTranslator();
+        $metric = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator);
+        $imperial = new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator);
+
+        $splits = new Entity([
+            new Split(1.0, 300, true),
+        ]);
+        $metricTable = new Table($splits, translator: $translator, distanceUnit: $metric);
+        $imperialTable = new Table($splits, translator: $translator, distanceUnit: $imperial);
+        $halves = [
+            [
+                's' => 150.0,
+                'km' => 0.5,
+            ],
+            [
+                's' => 150.0,
+                'km' => 0.5,
+            ],
+        ];
+        $metricTable->setHalfsOfCompetition($halves);
+        $imperialTable->setHalfsOfCompetition($halves);
+        $metricData = $metricTable->templateData();
+        $imperialData = $imperialTable->templateData();
+
+        $this->assertStringEndsWith('&nbsp;km', $metricData['bodies'][0]['rows'][0]['cells'][1]['content']);
+        $this->assertSame('0.62&nbsp;mi', $imperialData['bodies'][0]['rows'][0]['cells'][1]['content']);
+        $this->assertSame('0.31&nbsp;mi', $imperialData['bodies'][1]['rows'][3]['cells'][1]['content']);
+        $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $imperialTable->code());
+        $this->assertStringContainsString('<td>0.31&nbsp;mi</td>', $imperialTable->code());
+        $this->assertSame($metricData, $metricTable->templateData());
     }
 
     public function testThatEmptySplitsResultInAnEmptyTable(): void
