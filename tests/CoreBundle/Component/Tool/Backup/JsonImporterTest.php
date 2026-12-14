@@ -7,6 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -249,6 +251,182 @@ final class JsonImporterTest extends KernelTestCase
         } finally {
             unlink($filename);
         }
+    }
+
+    public function testRestoresExportedActivityGraphIntoAnotherAccount(): void
+    {
+        $sourceAccountId = $this->insertRoundTripEntity('account', [
+            'username' => 'backup-roundtrip-source',
+            'mail' => 'backup-roundtrip-source@example.test',
+        ]);
+        $targetAccountId = $this->insertRoundTripEntity('account', [
+            'username' => 'backup-roundtrip-target',
+            'mail' => 'backup-roundtrip-target@example.test',
+        ]);
+        $sportId = $this->insertRoundTripEntity('sport', [
+            'accountid' => $sourceAccountId,
+            'name' => 'Roundtrip sport',
+        ]);
+        $typeId = $this->insertRoundTripEntity('type', [
+            'accountid' => $sourceAccountId,
+            'sportid' => $sportId,
+            'name' => 'Roundtrip type',
+        ]);
+        $routeId = $this->insertRoundTripEntity('route', [
+            'accountid' => $sourceAccountId,
+            'name' => 'Roundtrip route',
+            'distance' => '12.34',
+        ]);
+        $equipmentTypeId = $this->insertRoundTripEntity('equipment_type', [
+            'accountid' => $sourceAccountId,
+            'name' => 'Roundtrip equipment type',
+        ]);
+        $equipmentId = $this->insertRoundTripEntity('equipment', [
+            'accountid' => $sourceAccountId,
+            'typeid' => $equipmentTypeId,
+            'name' => 'Roundtrip equipment',
+            'notes' => 'Equipment notes',
+        ]);
+        $tagId = $this->insertRoundTripEntity('tag', [
+            'accountid' => $sourceAccountId,
+            'tag' => 'Roundtrip tag',
+        ]);
+        $activityId = $this->insertRoundTripEntity('training', [
+            'accountid' => $sourceAccountId,
+            'sportid' => $sportId,
+            'typeid' => $typeId,
+            'routeid' => $routeId,
+            'time' => 1477839906,
+            'distance' => '12.34',
+            's' => '3600.50',
+            'title' => 'Roundtrip activity',
+            'notes' => "First line\nSecond line",
+        ]);
+        $userId = $this->insertRoundTripEntity('user', [
+            'accountid' => $sourceAccountId,
+            'time' => 1477839906,
+            'weight' => '72.50',
+            'pulse_rest' => 45,
+        ]);
+
+        foreach ([
+            'trackdata' => ['time' => '0|60|120', 'distance' => '0|0.1|0.2'],
+            'hrv' => ['data' => '800|810|790'],
+            'swimdata' => ['stroke' => '10|11', 'pool_length' => 25],
+        ] as $table => $values) {
+            $this->DB->insert('runalyze_' . $table, [
+                'accountid' => $sourceAccountId,
+                'activityid' => $activityId,
+                ...$values,
+            ]);
+        }
+
+        $this->DB->insert('runalyze_raceresult', [
+            'accountid' => $sourceAccountId,
+            'activity_id' => $activityId,
+            'official_time' => '3601.00',
+            'official_distance' => '12.34',
+            'name' => 'Roundtrip race',
+        ]);
+        $this->DB->insert('runalyze_equipment_sport', [
+            'sportid' => $sportId,
+            'equipment_typeid' => $equipmentTypeId,
+        ]);
+        $this->DB->insert('runalyze_equipment_to_sport', [
+            'sportid' => $sportId,
+            'equipment_id' => $equipmentId,
+        ]);
+        $this->DB->insert('runalyze_activity_equipment', [
+            'activityid' => $activityId,
+            'equipmentid' => $equipmentId,
+        ]);
+        $this->DB->insert('runalyze_activity_tag', [
+            'activityid' => $activityId,
+            'tagid' => $tagId,
+        ]);
+
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-roundtrip-');
+        $this->assertNotFalse($filename);
+
+        try {
+            new JsonBackup($filename, $sourceAccountId, $this->DB, $this->Prefix, '4.3.0')->run();
+
+            $analyzer = new JsonBackupAnalyzer($filename, '4.3.0');
+
+            $this->assertTrue($analyzer->fileIsOkay(), implode("\n", $analyzer->errors()));
+            $this->assertSame(1, $analyzer->count('runalyze_training'));
+            $this->assertSame(1, $analyzer->count('runalyze_activity_tag'));
+
+            $importer = new JsonImporter($filename, $this->DB, $targetAccountId, $this->Prefix, new FakeTranslator());
+            $importer->importData();
+
+            $this->assertSame(1, $this->DB->getTransactionNestingLevel());
+            $restoredSportId = $this->assertRestoredEntity('sport', $sportId, $targetAccountId);
+            $restoredTypeId = $this->assertRestoredEntity('type', $typeId, $targetAccountId, ['sportid' => $restoredSportId]);
+            $restoredRouteId = $this->assertRestoredEntity('route', $routeId, $targetAccountId);
+            $restoredEquipmentTypeId = $this->assertRestoredEntity('equipment_type', $equipmentTypeId, $targetAccountId);
+            $restoredEquipmentId = $this->assertRestoredEntity('equipment', $equipmentId, $targetAccountId, ['typeid' => $restoredEquipmentTypeId]);
+            $restoredTagId = $this->assertRestoredEntity('tag', $tagId, $targetAccountId);
+            $restoredActivityId = $this->assertRestoredEntity('training', $activityId, $targetAccountId, [
+                'sportid' => $restoredSportId,
+                'typeid' => $restoredTypeId,
+                'routeid' => $restoredRouteId,
+            ]);
+            $this->assertRestoredEntity('user', $userId, $targetAccountId);
+
+            foreach (['trackdata', 'hrv', 'swimdata', 'raceresult'] as $table) {
+                $activityColumn = $table === 'raceresult' ? 'activity_id' : 'activityid';
+                $sql = 'SELECT * FROM runalyze_' . $table . ' WHERE accountid = ?';
+                $sourceRow = $this->DB->fetchAssociative($sql, [$sourceAccountId]);
+                $this->assertIsArray($sourceRow);
+                $this->assertSame([array_replace($sourceRow, [
+                    'accountid' => $targetAccountId,
+                    $activityColumn => $restoredActivityId,
+                ])], $this->DB->fetchAllAssociative($sql, [$targetAccountId]), $table);
+            }
+
+            $this->assertEquals([[$restoredSportId, $restoredEquipmentTypeId]], $this->DB->fetchAllNumeric('SELECT sportid, equipment_typeid FROM runalyze_equipment_sport WHERE equipment_typeid = ?', [$restoredEquipmentTypeId]));
+            $this->assertEquals([[$restoredSportId, $restoredEquipmentId]], $this->DB->fetchAllNumeric('SELECT sportid, equipment_id FROM runalyze_equipment_to_sport WHERE equipment_id = ?', [$restoredEquipmentId]));
+            $this->assertEquals([[$restoredActivityId, $restoredEquipmentId]], $this->DB->fetchAllNumeric('SELECT activityid, equipmentid FROM runalyze_activity_equipment WHERE activityid = ?', [$restoredActivityId]));
+            $this->assertEquals([[$restoredActivityId, $restoredTagId]], $this->DB->fetchAllNumeric('SELECT activityid, tagid FROM runalyze_activity_tag WHERE activityid = ?', [$restoredActivityId]));
+
+            $this->assertEquals([[$activityId, $equipmentId]], $this->DB->fetchAllNumeric('SELECT activityid, equipmentid FROM runalyze_activity_equipment WHERE activityid = ?', [$activityId]));
+            $this->assertEquals([[$activityId, $tagId]], $this->DB->fetchAllNumeric('SELECT activityid, tagid FROM runalyze_activity_tag WHERE activityid = ?', [$activityId]));
+            $this->assertSame('backup-roundtrip-target', $this->DB->fetchOne('SELECT username FROM runalyze_account WHERE id = ?', [$targetAccountId]));
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function insertRoundTripEntity(string $table, array $values): int
+    {
+        $this->DB->insert('runalyze_' . $table, $values);
+
+        return (int) $this->DB->lastInsertId();
+    }
+
+    /**
+     * @param array<string, int> $remappedReferences
+     */
+    private function assertRestoredEntity(string $table, int $sourceId, int $targetAccountId, array $remappedReferences = []): int
+    {
+        $source = $this->DB->fetchAssociative('SELECT * FROM runalyze_' . $table . ' WHERE id = ?', [$sourceId]);
+        $this->assertIsArray($source);
+
+        $restored = $this->DB->fetchAllAssociative('SELECT * FROM runalyze_' . $table . ' WHERE accountid = ?', [$targetAccountId]);
+        $this->assertCount(1, $restored, $table);
+        $restoredId = (int) $restored[0]['id'];
+        $this->assertNotSame($sourceId, $restoredId, $table);
+        $this->assertSame(array_replace($source, [
+            'id' => $restored[0]['id'],
+            'accountid' => $targetAccountId,
+            ...$remappedReferences,
+        ]), $restored[0], $table);
+
+        return $restoredId;
     }
 
     public function testUpdates(): void
