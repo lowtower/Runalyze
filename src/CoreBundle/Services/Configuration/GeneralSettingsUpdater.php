@@ -21,47 +21,57 @@ final readonly class GeneralSettingsUpdater
 
     /**
      * @param array<string, bool|int|float|string|null> $settings
+     * @return array{reload_flag: int, background: ?string, calendar_range: ?string}
      */
-    public function apply(Account $account, ConfigTabGeneral $tab, array $settings): int
+    public function apply(Account $account, ConfigTabGeneral $tab, array $settings): array
     {
-        $recalculateVO2max = false;
-        $recalculateMarathon = false;
-        $recalculateTrimp = false;
-        $flag = $tab->applyValidatedSettings($settings, static function (Handle $handle) use (&$recalculateVO2max, &$recalculateMarathon, &$recalculateTrimp): int {
-            if (in_array($handle->key(), ['ATL_DAYS', 'CTL_DAYS'], true)) {
-                $recalculateTrimp = true;
+        $changed = [];
+        $flag = $tab->applyValidatedSettings($settings, static function (Handle $handle) use (&$changed): int {
+            $changed[] = $handle->key();
 
-                return $handle->reloadFlag();
-            }
-
-            if (in_array($handle->key(), ['VO2MAX_DAYS', 'VO2MAX_MANUAL_CORRECTOR'], true)) {
-                $recalculateVO2max = true;
-                $recalculateMarathon = true;
-
-                return $handle->reloadFlag();
-            }
-
-            if (in_array($handle->key(), [
-                'VO2MAX_MANUAL_VALUE',
-                'BE_MIN_KM_FOR_LONGJOG',
-                'BE_DAYS_FOR_LONGJOGS',
-                'BE_DAYS_FOR_WEEK_KM',
-                'BE_DAYS_FOR_WEEK_KM_MIN',
-                'BE_PERCENTAGE_WEEK_KM',
-            ], true)) {
-                $recalculateMarathon = true;
-
-                return $handle->reloadFlag();
-            }
-
-            return $handle->processOnchangeEvents();
+            return $handle->reloadFlag();
         });
 
-        if (! $recalculateMarathon && ! $recalculateTrimp) {
-            return $flag;
+        $configuration = $this->configurationManager->getList($account);
+        $result = [
+            'reload_flag' => $flag,
+            'background' => in_array('DESIGN_BG_FILE', $changed, true)
+                ? 'assets/v2.x/img/backgrounds/' . basename((string) $configuration->get('design.DESIGN_BG_FILE'))
+                : null,
+            'calendar_range' => in_array('DB_DISPLAY_MODE', $changed, true)
+                ? ($configuration->getDataBrowser()->showMonth() ? 'month' : 'week')
+                : null,
+        ];
+
+        foreach ($changed as $key) {
+            if ($key === 'DISTANCE_UNIT_SYSTEM') {
+                Messages::adjustPacesInSportsConfiguration($this->translator);
+            } elseif (in_array($key, [
+                'ELEVATION_METHOD',
+                'ELEVATION_TRESHOLD',
+                'VO2MAX_USE_CORRECTION_FOR_ELEVATION',
+                'VO2MAX_CORRECTION_POSITIVE_ELEVATION',
+                'VO2MAX_CORRECTION_NEGATIVE_ELEVATION',
+            ], true)) {
+                Messages::useCleanup($this->translator);
+            }
         }
 
-        $configuration = $this->configurationManager->getList($account);
+        $recalculateVO2max = array_intersect($changed, ['VO2MAX_DAYS', 'VO2MAX_MANUAL_CORRECTOR']) !== [];
+        $recalculateMarathon = $recalculateVO2max || array_intersect($changed, [
+            'VO2MAX_MANUAL_VALUE',
+            'BE_MIN_KM_FOR_LONGJOG',
+            'BE_DAYS_FOR_LONGJOGS',
+            'BE_DAYS_FOR_WEEK_KM',
+            'BE_DAYS_FOR_WEEK_KM_MIN',
+            'BE_PERCENTAGE_WEEK_KM',
+        ]) !== [];
+        $recalculateTrimp = array_intersect($changed, ['ATL_DAYS', 'CTL_DAYS']) !== [];
+
+        if (! $recalculateMarathon && ! $recalculateTrimp) {
+            return $result;
+        }
+
         $oldVO2max = $configuration->getData()->getVO2maxShape();
         $oldMarathon = (int) $configuration->get('data.BASIC_ENDURANCE');
 
@@ -114,6 +124,6 @@ final readonly class GeneralSettingsUpdater
             );
         }
 
-        return $flag;
+        return $result;
     }
 }

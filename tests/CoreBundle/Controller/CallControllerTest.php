@@ -754,6 +754,54 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('2013-02-28T08:29:54Z', $repository->findForAccountAndKey($this->Account, 'GARMIN_IGNORE_IDS')?->getValue());
     }
 
+    public function testPresentationCommandsUseChangedAccountSettings(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $account = $this->getEntityManager()->find(Account::class, $this->Account->getId());
+        $this->assertInstanceOf(Account::class, $account);
+        $this->Account = $account;
+
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
+        $repository->updateOrInsert($this->Account, 'data-browser', 'DB_DISPLAY_MODE', 'week');
+        $repository->updateOrInsert($this->Account, 'activity-view', 'ELEVATION_TRESHOLD', '3');
+        $repository->updateOrInsert($otherAccount, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
+        $repository->updateOrInsert($otherAccount, 'data-browser', 'DB_DISPLAY_MODE', 'week');
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $settings = [
+            '_token' => $this->generalSettingsToken(),
+            'DESIGN_BG_FILE' => 'leer.png',
+            'DB_DISPLAY_MODE' => 'month',
+            'ELEVATION_TRESHOLD' => '5',
+        ];
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"][data-runalyze-background="assets/v2.x/img/backgrounds/leer.png"]'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"][data-runalyze-range="month"]'));
+        $this->assertStringContainsString('Database cleanup', $page->filter('#submit-info')->text());
+
+        $this->getEntityManager()->clear();
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $this->assertSame('leer.png', $repository->findForAccountAndKey($this->Account, 'DESIGN_BG_FILE')?->getValue());
+        $this->assertSame('month', $repository->findForAccountAndKey($this->Account, 'DB_DISPLAY_MODE')?->getValue());
+        $this->assertSame('runalyze.jpg', $repository->findForAccountAndKey($otherAccount, 'DESIGN_BG_FILE')?->getValue());
+        $this->assertSame('week', $repository->findForAccountAndKey($otherAccount, 'DB_DISPLAY_MODE')?->getValue());
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"]'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
+        $this->assertStringNotContainsString('Database cleanup', $page->filter('#submit-info')->text());
+
+        $settings['DB_DISPLAY_MODE'] = 'week';
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"][data-runalyze-range="week"]'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"]'));
+    }
+
     public function testGeneralSettingsPreserveCheckboxPresenceAndBackgroundSelection(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');

@@ -1,5 +1,10 @@
 {% if submitted %}
-    {{ callback_commands|raw }}
+    {% if background is not null %}
+        <template data-runalyze-command="set-background-image" data-runalyze-background="{{ background }}"></template>
+    {% endif %}
+    {% if calendar_range is not null %}
+        <template data-runalyze-command="change-data-browser-range" data-runalyze-range="{{ calendar_range }}"></template>
+    {% endif %}
     <div class="panel-heading" id="submit-info">
         <p class="okay"><em>{% trans %}The settings have been saved.{% endtrans %}</em></p>
         {% for message in messages %}
