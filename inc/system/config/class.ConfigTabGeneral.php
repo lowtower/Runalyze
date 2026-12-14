@@ -11,6 +11,7 @@ use Runalyze\Configuration;
 use Runalyze\Configuration\Category;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Configuration\Fieldset;
+use Runalyze\Configuration\Handle;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -113,9 +114,20 @@ class ConfigTabGeneral extends ConfigTab
      */
     public function applyValidatedSettings(array $settings): int
     {
-        $flag = ReloadFlag::NONE;
+        $changedHandles = [];
+        $defer = static function (Handle $handle) use (&$changedHandles): int {
+            $changedHandles[] = $handle;
+
+            return ReloadFlag::NONE;
+        };
+
         foreach ($this->allCategories() as $category) {
-            $flag = ReloadFlag::combine($flag, $category->updateFromValidatedValues($settings, $this->persist));
+            $category->updateFromValidatedValues($settings, $this->persist, $defer);
+        }
+
+        $flag = ReloadFlag::NONE;
+        foreach ($changedHandles as $handle) {
+            $flag = ReloadFlag::combine($flag, $handle->processOnchangeEvents());
         }
 
         return $flag;
