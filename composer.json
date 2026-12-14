@@ -19,7 +19,7 @@
         "league/geotools": "v2.x-dev",
         "monolog/monolog": "^3.13",
         "phpfastcache/phpfastcache": "^9.3",
-        "predis/predis": "^3.8",
+        "predis/predis": "^3.8.1",
         "runalyze/age-grade": "v2.2.0",
         "runalyze/common": "v4.3.0",
         "runalyze/dem-reader": "v2.0.0",
