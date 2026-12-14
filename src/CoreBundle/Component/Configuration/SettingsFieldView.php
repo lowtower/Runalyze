@@ -52,6 +52,9 @@ final readonly class SettingsFieldView
             }
         }
 
+        $layout = (string) (($options['layout'] ?? '') ?: 'w100 block');
+        $css = (string) ($options['css'] ?? '');
+
         return new self(
             $handle->key(),
             (string) ($options['label'] ?? $handle->key()),
@@ -64,7 +67,7 @@ final readonly class SettingsFieldView
             $value,
             $parameter instanceof Boolean && (bool) $handle->value(),
             $choices,
-            trim((string) (($options['layout'] ?? '') ?: 'w100 block') . ' ' . (string) ($options['css'] ?? '')),
+            trim($layout . ' ' . $css),
             (string) (($options['size'] ?? '') ?: 'small-size'),
             (string) ($options['unit'] ?? '')
         );

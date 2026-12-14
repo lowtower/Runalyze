@@ -91,6 +91,22 @@ final class FieldFactoryTest extends TestCase
         $this->assertSame('w100 block', $location->layout);
     }
 
+    public function testStructuredFieldPreservesAdditionalCssWithDefaultAndExplicitLayout(): void
+    {
+        $handle = new Handle('LOCATION', new Textline('Berlin, de'));
+
+        $this->assertSame('w100 block custom-class', SettingsFieldView::fromHandle($handle, [
+            'css' => 'custom-class',
+        ])->layout);
+        $this->assertSame('w50 custom-class', SettingsFieldView::fromHandle($handle, [
+            'layout' => 'w50',
+            'css' => 'custom-class',
+        ])->layout);
+        $this->assertSame('w50', SettingsFieldView::fromHandle($handle, [
+            'layout' => 'w50',
+        ])->layout);
+    }
+
     public function testStructuredRowFieldRequiresExplicitAccountChoices(): void
     {
         $handle = new Handle('MAINSPORT', new SelectRow('1', [
