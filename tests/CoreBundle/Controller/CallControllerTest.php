@@ -257,6 +257,34 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
+    public function testGeneralSettingsAcceptCompleteRenderedFormSubmission(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
+        $this->assertStatusCode(200, $this->Client);
+
+        $form = $page->filter('form#config_tab_general');
+        $this->assertCount(1, $form);
+        $this->assertCount(55, $form->filter('select, input:not([type="hidden"]):not([type="submit"])'));
+        $this->assertCount(19, $form->filter('input[type="checkbox"]'));
+        $this->assertCount(19, $form->filter('input[type="hidden"][name$="_sent"]'));
+        $this->assertCount(0, $form->filter('[name="RUNNINGSPORT"]'));
+
+        $values = $form->filter('input[type="submit"]')->form([
+            'PLZ' => 'Berlin, de',
+        ])->getPhpValues();
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $values);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#submit-info'));
+        $this->assertCount(8, $page->filter('form#config_tab_general fieldset'));
+        $this->assertSame('Berlin, de', $page->filter('input[name="PLZ"]')->attr('value'));
+
+        $this->getEntityManager()->clear();
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $this->assertSame('Berlin, de', $repository->findForAccountAndKey($this->Account, 'PLZ')?->getValue());
+    }
+
     public function testGeneralSettingsUseRequestBodyAndPersistDistanceUnitChange(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');

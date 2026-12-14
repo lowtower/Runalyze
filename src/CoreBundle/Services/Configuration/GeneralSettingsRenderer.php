@@ -35,13 +35,11 @@ final readonly class GeneralSettingsRenderer
             })->getContent();
         }
 
-        $fieldsetsHtml = '';
+        $fieldsets = [];
         if ($tab instanceof ConfigTabGeneral) {
-            $fieldsetsHtml = (string) $this->legacyOutputRenderer->render(static function () use ($tab): void {
-                foreach ($tab->createFieldsets() as $fieldset) {
-                    $fieldset->display();
-                }
-            })->getContent();
+            foreach ($tab->createFieldsets() as $fieldset) {
+                $fieldsets[] = $fieldset->templateData();
+            }
         }
 
         return $this->twig->render('settings/general/tab.html.twig', [
@@ -52,7 +50,7 @@ final readonly class GeneralSettingsRenderer
             'callback_commands' => $callbackCommands,
             'messages' => ConfigTabs::messages(),
             'reload_command' => ReloadCommand::render($reloadFlag),
-            'fieldsets_html' => $fieldsetsHtml,
+            'fieldsets' => $fieldsets,
         ]);
     }
 }

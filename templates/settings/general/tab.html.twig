@@ -20,7 +20,9 @@
             <form action="settings?key=config_tab_general&amp;form=true" method="post" id="config_tab_general" class="ajax no-automatic-reload">
                 <input type="hidden" name="configTabKey" value="config_tab_general">
                 <input type="hidden" name="_token" value="{{ csrf_token }}">
-                {{ fieldsets_html|raw }}
+                {% for fieldset in fieldsets %}
+                    {{ include('settings/general/fieldset.html.twig', {fieldset: fieldset}, with_context: false) }}
+                {% endfor %}
                 <input type="submit" name="submit" value="{{ 'Save'|trans }}">
             </form>
         </div>
