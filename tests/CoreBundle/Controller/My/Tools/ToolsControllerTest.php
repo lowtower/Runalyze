@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
 use InvalidArgumentException;
 use PDO;
+use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -635,7 +636,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             1,
             new FakeTranslator(),
             $this->createStub(RecalculationManager::class),
-            $this->createStub(ConfigurationManager::class)
+            $this->createStub(ConfigurationManager::class),
+            self::getContainer()->get(EquipmentStatisticsUpdater::class)
         );
     }
 
