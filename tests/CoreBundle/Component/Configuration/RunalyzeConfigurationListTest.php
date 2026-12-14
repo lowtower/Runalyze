@@ -73,8 +73,13 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             $secondForm = GeneralSettingsForm::fromConfiguration($second, [], $persist);
             $reload = static fn (Handle $handle): int => $handle->reloadFlag();
 
-            $this->assertCount(8, $firstForm->createFieldsets(legacy: false));
-            $this->assertCount(8, $secondForm->createFieldsets(legacy: false));
+            foreach ([$firstForm, $secondForm] as $form) {
+                $fieldsets = $form->createFieldsets(legacy: false);
+                $this->assertCount(8, $fieldsets);
+                foreach ($fieldsets as $fieldset) {
+                    $this->assertNotEmpty($fieldset->templateData()['fields']);
+                }
+            }
             $this->assertSame(ReloadFlag::NONE, $secondForm->applyValidatedSettings([
                 'DISTANCE_UNIT_SYSTEM' => 'imperial',
             ], $reload));
