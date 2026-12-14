@@ -166,7 +166,7 @@ class Kml extends AbstractFileExporter
     protected function addCoordinateToCurrentPath(CoordinateInterface $coordinate)
     {
         if (abs((float) $coordinate->getLatitude()) > 1e-5 || abs((float) $coordinate->getLongitude()) > 1e-5) {
-            $this->CurrentPath .= $coordinate->getLongitude() . ',' . $coordinate->getLatitude() . NL;
+            $this->CurrentPath .= $coordinate->getLongitude() . ',' . $coordinate->getLatitude() . PHP_EOL;
         }
     }
 

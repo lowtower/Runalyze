@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Factory;
@@ -13,6 +14,7 @@ use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
@@ -142,6 +144,41 @@ final class TrainingViewTest extends DatabaseTestCase
         }
     }
 
+    public function testExplicitActivityConfigurationControlsPresentationAndMapPrivacy(): void
+    {
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'general.WEEK_START' => '0',
+            'activity-view.TRAINING_DECIMALS' => '2',
+            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::NEVER,
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+            'general.WEEK_START' => '1',
+            'activity-view.TRAINING_DECIMALS' => '1',
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::ALWAYS,
+        ]);
+        $sharedOwner = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true, translator: $translator, configuration: $owner);
+        $sharedViewer = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true, translator: $translator, configuration: $viewer);
+        $private = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $owner);
+
+        $this->assertTrue($sharedOwner->hideMap());
+        $this->assertFalse($sharedViewer->hideMap());
+        $this->assertFalse($private->hideMap());
+        $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
+        $this->assertStringEndsWith('&nbsp;km', $sharedViewer->dataview()->distance());
+        $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
+        $this->assertSame($owner, (clone $private)->configuration());
+
+        $data = new TrainingView($private, translator: $translator)->templateData();
+
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $data['toolbar_links']));
+        $this->assertStringContainsString('fullheight', json_encode($data['sections'], JSON_THROW_ON_ERROR));
+        $this->assertTrue($sharedOwner->hideMap());
+    }
+
     public function testTrainingViewUsesDeclarativePowerTemperatureRespirationAndHrvChartsWithDatabaseMeasurements(): void
     {
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`, `respiration_rate`, `power`) VALUES (?, ?, ?, ?, ?, ?)')
@@ -217,6 +254,54 @@ final class TrainingViewTest extends DatabaseTestCase
             $unit->setFromString($previousUnit);
             $precision->setFromString($previousPrecision);
         }
+    }
+
+    public function testTemperatureChartsUseTheExplicitAccountSettings(): void
+    {
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `temperature`) VALUES (?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1|2|3', '10|0||10']);
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'true',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator, [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::CELSIUS,
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'false',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'false',
+        ]);
+
+        $ownerChart = $this->temperatureChartFor($owner);
+        $viewerChart = $this->temperatureChartFor($viewer);
+
+        $this->assertSame([[600000, 32.0], [1200000, null], [1800000, 50.0]], $ownerChart['series'][0]['data']);
+        $this->assertTrue($ownerChart['series'][0]['smooth']);
+        $this->assertSame([[1, 0.0], [2, null], [3, 10.0]], $viewerChart['series'][0]['data']);
+        $this->assertFalse($viewerChart['series'][0]['smooth']);
+        $this->assertSame($ownerChart, $this->temperatureChartFor($owner));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function temperatureChartFor(RunalyzeConfigurationList $configuration): array
+    {
+        $translator = new FakeTranslator();
+        $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $configuration);
+        $data = new TrainingView($context, translator: $translator)->templateData();
+
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if ($tab['key'] === 'temperature') {
+                        return json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                    }
+                }
+            }
+        }
+
+        $this->fail('Temperature chart not found.');
     }
 
     public function testTrainingViewUsesDeclarativeRunningDynamicsCharts(): void
@@ -431,6 +516,31 @@ final class TrainingViewTest extends DatabaseTestCase
             $this->assertSame([[0, 300000.0], [1, 320000.0]], $spec['series'][0]['data']);
             $this->assertSame('avg: 5:10', $spec['series'][0]['annotations'][0]['text']);
         }
+
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'activity-view.TRAINING_PLOT_SPLITS_ZERO' => 'false',
+            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
+        ]);
+        $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $configuration);
+        $data = new TrainingView($context, translator: $translator)->templateData();
+        $charts = [];
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                $plot = $row['data']['plot']['plot'] ?? null;
+                if (in_array($plot['key'] ?? null, ['laps_manual', 'laps_computed'], true)) {
+                    $charts[$plot['key']] = json_decode($plot['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                    $this->assertSame('fullheight', $row['data']['info']['class']);
+                }
+            }
+        }
+
+        $this->assertCount(2, $charts);
+        $this->assertSame(['0.62 mi', '0.62 mi'], $charts['laps_manual']['xAxis']['categories']);
+        $this->assertCount(1, $charts['laps_computed']['xAxis']['categories']);
+        $this->assertGreaterThan(0, $charts['laps_manual']['yAxes'][0]['min']);
+        $this->assertGreaterThan(0, $charts['laps_computed']['yAxes'][0]['min']);
     }
 
     public function testTrainingViewUsesDeclarativeHeartRateChartWithDatabaseMeasurements(): void

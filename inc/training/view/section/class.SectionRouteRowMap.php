@@ -5,10 +5,10 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Leaflet\Activity as LeafletActivity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -34,19 +34,20 @@ class SectionRouteRowMap extends TrainingViewSectionRowFullwidth
         $this->id = 'training-map';
 
         if ($this->Context->hasRoute() && $this->Context->route()->hasPositionData() && ! $this->Context->hideMap()) {
-            $configuration = Configuration::ActivityView($this->translator);
+            $configuration = $this->Context->configuration()?->getActivityView();
             $map = new Map(
                 'map-' . $this->Context->activity()->id(),
-                $configuration->mapLayer(),
-                $configuration->mapZoomOnScroll(),
+                $configuration?->getMapLayer() ?? Configuration::ActivityView($this->translator)->mapLayer(),
+                $configuration?->isMapZoomOnScrollEnabled() ?? Configuration::ActivityView($this->translator)->mapZoomOnScroll(),
                 $this->translator->trans('There was a problem trying to show the map.')
             );
             $map->addRoute(
-                new LeafletActivity(
+                new ActivityRoute(
                     'route-' . $this->Context->activity()->id(),
                     $this->Context->route(),
+                    $this->translator,
                     $this->Context->trackdata(),
-                    translator: $this->translator
+                    configuration: $this->Context->configuration()
                 )
             );
 

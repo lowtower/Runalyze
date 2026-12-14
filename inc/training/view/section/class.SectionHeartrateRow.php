@@ -37,11 +37,11 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     {
         $this->addRightContent('plot', $this->translator->trans('Heartrate plot'), new HeartRateChartFactory($this->translator)->create(
             $this->Context,
-            Configuration::General($this->translator)->heartRateUnit(),
-            Configuration::Data($this->translator)->HRmax(),
-            Configuration::Data($this->translator)->HRrest(),
-            Configuration::General($this->translator)->distanceUnitSystem(),
-            Configuration::ActivityView($this->translator)->smoothCurves()
+            $this->Context->configuration()?->getGeneral()->getHeartRateUnit() ?? Configuration::General($this->translator)->heartRateUnit(),
+            $this->Context->configuration()?->getMaximalHeartRate() ?? Configuration::Data($this->translator)->HRmax(),
+            $this->Context->configuration()?->getRestingHeartRate() ?? Configuration::Data($this->translator)->HRrest(),
+            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+            $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
         ));
 
         if (
@@ -116,7 +116,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     protected function addCaloriesAndTrimp()
     {
         if ($this->Context->activity()->energy() > 0 || $this->Context->activity()->trimp() > 0) {
-            $this->BoxedValues[] = new Box\Energy($this->Context, $this->translator);
+            $this->BoxedValues[] = new Box\Energy($this->Context);
             $this->BoxedValues[] = new Box\Trimp($this->Context, $this->translator);
         }
     }

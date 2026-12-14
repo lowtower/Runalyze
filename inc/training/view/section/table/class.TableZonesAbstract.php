@@ -7,7 +7,11 @@
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -56,7 +60,16 @@ abstract class TableZonesAbstract
         return $this->titleForAverage() !== '';
     }
 
-    abstract protected function initData();
+    protected function viewSettings(): ActivityViewSettings
+    {
+        $configuration = $this->Context->configuration();
+
+        return $configuration instanceof RunalyzeConfigurationList
+            ? new AccountActivityViewSettings($configuration)
+            : new LegacyActivityViewSettings($this->translator);
+    }
+
+    abstract protected function initData(): void;
 
     /**
      * Get hint for footer #TSC
@@ -66,7 +79,7 @@ abstract class TableZonesAbstract
         return '';
     }
 
-    private function convertData()
+    private function convertData(): void
     {
         $totalTime = 0;
         $totalDist = 0;
@@ -75,6 +88,8 @@ abstract class TableZonesAbstract
             $totalTime += $Info['time'];
             $totalDist += $Info['distance'];
         }
+
+        $distanceUnit = $this->viewSettings()->distanceUnitSystem();
 
         foreach ($this->Data as $i => $Info) {
             if ($totalTime > 0) {
@@ -89,7 +104,7 @@ abstract class TableZonesAbstract
 
             $this->Data[$i]['percentage'] = $percentage;
             $this->Data[$i]['time'] = $totalTime > 0 ? Duration::format($Info['time']) : '-';
-            $this->Data[$i]['distance'] = $totalDist > 0 ? Distance::format($Info['distance']) : '-';
+            $this->Data[$i]['distance'] = $totalDist > 0 ? new Distance($Info['distance'], $distanceUnit, $this->translator)->string() : '-';
         }
     }
 

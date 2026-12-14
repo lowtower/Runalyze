@@ -3,13 +3,16 @@
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityFeedRenderer;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -20,15 +23,11 @@ use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Export\Share\Facebook;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
 use Runalyze\View\Activity\Context;
-use Runalyze\View\Activity\Feed;
-use Runalyze\View\Leaflet\Activity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use TrainingView;
 
@@ -38,12 +37,11 @@ class SharedController extends AbstractController
 
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private TokenStorageInterface $tokenStorage,
-        private ParameterBagInterface $parameterBag,
         private ConfigurationManager $configurationManager,
         private ActivityContextFactory $activityContextFactory,
+        private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private PrivacyGuard $privacyGuard,
-        private Feed $activityFeed,
+        private ActivityFeedRenderer $activityFeed,
         private SharedAthleteRequest $sharedAthleteRequest,
         private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
         private AgeGradeLookup $ageGradeLookup,
@@ -87,27 +85,46 @@ class SharedController extends AbstractController
             ->getPrivacy()
             ->isListPublic();
 
-        return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($activity, $activityId, $account, $publicList, $request, $sharedActivityUrls): Response {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator, isSharedPage: true);
-
+        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($activity, $activityId, $account, $publicList, $request, $sharedActivityUrls): Response {
             $activityContext = $this->activityContextFactory
                 ->getContext($activity);
-            $activityContextLegacy = new Context($activityId, $account->getId(), isShared: true, ageGradeLookup: $this->ageGradeLookup->getLookup($account), translator: $this->translator);
             $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
                 ->isMapVisible($activity, $activityContext->getRaceResult());
+            $isIframe = $request->query->get('mode') == 'iframe';
+            $activityContextLegacy = null;
 
-            if ($request->query->get('mode') == 'iframe') {
+            if (! $isIframe || $hasRoute) {
+                try {
+                    $activityContextLegacy = $this->activityPresentationContextFactory->create(
+                        $activityId,
+                        $account,
+                        isShared: true,
+                        ageGradeLookup: $this->ageGradeLookup->getLookup($account)
+                    );
+                } catch (ActivityPresentationNotFoundException) {
+                    return $this->render('shared/invalid_activity.html.twig');
+                }
+            }
+
+            $hasRoute = $hasRoute && $activityContextLegacy instanceof Context && $activityContextLegacy->hasRoute() && ! $activityContextLegacy->hideMap();
+
+            if ($isIframe) {
                 return $this->render('shared/widget/iframe/base.html.twig', [
                     'username' => $account->getUsername(),
                     'hasPublicList' => $publicList,
                     'context' => $activityContext,
-                    'route' => $hasRoute ? new Activity(
+                    'route' => $hasRoute && $activityContextLegacy instanceof Context ? new ActivityRoute(
                         'route-' . $activity->getId(),
                         $activityContextLegacy->route(),
+                        $this->translator,
                         $activityContextLegacy->trackdata(),
-                        translator: $this->translator
+                        configuration: $activityContextLegacy->configuration()
                     ) : false,
                 ]);
+            }
+
+            if (! $activityContextLegacy instanceof Context) {
+                return $this->render('shared/invalid_activity.html.twig');
             }
 
             return $this->render('shared/activity/base.html.twig', [
@@ -154,9 +171,7 @@ class SharedController extends AbstractController
             'username' => $account->getUsername(),
         ]);
 
-        return $this->sharedAthleteRequest->render($request, $account->getId(), function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator, isSharedPage: true);
-
+        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
             if ($request->query->has('type')) {
                 return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
                     'username' => $username,
@@ -201,28 +216,25 @@ class SharedController extends AbstractController
         $repository = $this->doctrine
             ->getRepository(Account::class);
         $account = $repository->findForUsername($username);
-        $privacy = $this->configurationManager
-            ->getList($account)
-            ->getPrivacy();
+        $configuration = $this->configurationManager->getList($account);
+        $privacy = $configuration->getPrivacy();
 
-        $feed = $this->activityFeed;
-        $feed->setFeedTitle('RUNALYZE athlete ' . $username)
-            ->setFeedUrl($this->generateUrl('shared-athlete-feed', [
-                'username' => $username,
-            ], UrlGeneratorInterface::ABSOLUTE_URL))
-            ->setSiteUrl($this->generateUrl('shared-athlete', [
-                'username' => $username,
-            ], UrlGeneratorInterface::ABSOLUTE_URL))
-            ->setFeedAuthor($username);
-        $feed->setActivities(
-            $account === null || ! $privacy->isListPublic()
-                ? []
-                : $this->getTrainingRepository()
-                    ->getLatestActivities($account, 20, ! $privacy->isListShowingAllActivities())
-        );
+        $activities = $account === null || ! $privacy->isListPublic()
+            ? []
+            : $this->getTrainingRepository()->getLatestActivities($account, 20, ! $privacy->isListShowingAllActivities());
 
         return new Response(
-            $feed->buildFeed(),
+            $this->activityFeed->render(
+                $username,
+                $this->generateUrl('shared-athlete-feed', [
+                    'username' => $username,
+                ], UrlGeneratorInterface::ABSOLUTE_URL),
+                $this->generateUrl('shared-athlete', [
+                    'username' => $username,
+                ], UrlGeneratorInterface::ABSOLUTE_URL),
+                $activities,
+                $configuration->getUnitSystem()
+            ),
             Response::HTTP_OK,
             [
                 'content-type' => 'text/xml',

@@ -79,7 +79,7 @@ class Html extends AbstractSnippetSharer
     /**
      * Get HTML code for snippet
      */
-    private function codeSnippet(string $activityUrl, bool $isLocalhost): string
+    public function codeSnippet(string $activityUrl, bool $isLocalhost): string
     {
         $Date = $this->Context->dataview()
             ->date();
@@ -89,7 +89,7 @@ class Html extends AbstractSnippetSharer
         $Title = $this->Context->activity()
             ->distance() > 0 ? $this->Context->dataview()
             ->distance() . ' ' : '';
-        $Title .= $this->Context->titleByTypeOrSport();
+        $Title .= htmlspecialchars($this->Context->titleByTypeOrSport(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $Pace = $this->Context->activity()->distance() > 0 ? $this->formattedPace() : '';
         $Elev = $this->Context->activity()
             ->elevation() > 0 ? $this->Context->dataview()

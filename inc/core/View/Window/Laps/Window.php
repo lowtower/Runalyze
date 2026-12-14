@@ -14,6 +14,7 @@ use Runalyze\Configuration;
 use Runalyze\Data\Laps\Calculator;
 use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
+use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
@@ -79,12 +80,17 @@ class Window
         $this->constructLaps();
     }
 
+    private function distanceUnit(): DistanceUnitSystem
+    {
+        return $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+    }
+
     /**
      * @return float [km]
      */
     protected function distanceToKm(float $valueInPreferredUnit): float
     {
-        if (Configuration::General($this->translator)->distanceUnitSystem()->isImperial()) {
+        if ($this->distanceUnit()->isImperial()) {
             return $valueInPreferredUnit / DistanceUnitSystem::MILE_MULTIPLIER;
         }
 
@@ -125,7 +131,7 @@ class Window
         if ($this->options->manualDistances !== '') {
             $this->ManualDistances = Calculator::getDistancesFromString($this->options->manualDistances);
 
-            if (Configuration::General($this->translator)->distanceUnitSystem()->isImperial()) {
+            if ($this->distanceUnit()->isImperial()) {
                 $this->ManualDistances = array_map($this->distanceToKm(...), $this->ManualDistances);
             }
         }
@@ -159,7 +165,7 @@ class Window
      */
     protected function constructLaps()
     {
-        $this->Laps = new Laps($this->translator);
+        $this->Laps = new Laps($this->translator, $this->Context->configuration());
         $this->Laps->enableCalculationOfAdditionalValues();
 
         if (
@@ -269,7 +275,7 @@ class Window
 
         if ($Distances === []) {
             if ($this->LapDistance == 0) {
-                $this->LapDistance = 1;
+                $this->LapDistance = $this->distanceUnit()->distanceToKmFactor();
             }
 
             $LastStep = $this->LapDistance * floor($this->Context->trackdata()->totalDistance() / $this->LapDistance);
@@ -284,10 +290,31 @@ class Window
         $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function templateData(): array
+    {
+        $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
+
+        return [
+            'title' => $this->Context->titleWithComment(),
+            'action' => $this->formAction,
+            'activity_id' => $this->Context->activity()->id(),
+            'options' => $this->options,
+            'distance' => $this->options->distance ?? ($hasHandmadeSplits ? '' : '1'),
+            'distance_unit' => $this->distanceUnit()->distanceUnit(),
+            'pace_unit' => new SecondsPerKilometer()->getAppendix(),
+            'has_handmade_splits' => $hasHandmadeSplits,
+            'handmade_laps_differ' => $hasHandmadeSplits && $this->handmadeLapsDiffer(),
+            'table_html' => $this->createTable()->html(),
+        ];
+    }
+
     public function display(): void
     {
         echo '<div class="panel-heading">';
-        echo '<h1>' . $this->Context->titleWithComment() . '</h1>';
+        echo '<h1>' . htmlspecialchars($this->Context->titleWithComment(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</h1>';
         echo '</div>';
 
         // #TSC allow scrollbar if width is to small
@@ -303,7 +330,7 @@ class Window
     protected function displayForm()
     {
         $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
-        $Form = new Form($this->options, $hasHandmadeSplits, $this->translator);
+        $Form = new Form($this->options, $hasHandmadeSplits, $this->translator, $this->distanceUnit());
 
         if ($hasHandmadeSplits) {
             if ($this->handmadeLapsDiffer()) {
@@ -319,7 +346,12 @@ class Window
     /**
      * Display rounds
      */
-    protected function displayTable()
+    protected function displayTable(): void
+    {
+        $this->createTable()->display();
+    }
+
+    private function createTable(): Table
     {
         $Table = new Table(
             $this->Laps,
@@ -341,6 +373,6 @@ class Window
                 : null
         );
 
-        $Table->display();
+        return $Table;
     }
 }

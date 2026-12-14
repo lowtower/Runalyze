@@ -39,7 +39,7 @@ class TableLapsComputed extends TableLapsAbstract
 
     protected function constructLaps()
     {
-        $singleDistance = Configuration::General($this->translator)->distanceUnitSystem()->distanceToKmFactor();
+        $singleDistance = ($this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem())->distanceToKmFactor();
         $totalDistance = $this->Context->trackdata()
             ->totalDistance();
 
@@ -53,7 +53,7 @@ class TableLapsComputed extends TableLapsAbstract
             }
         }
 
-        $this->Laps = new Laps($this->translator);
+        $this->Laps = new Laps($this->translator, $this->Context->configuration());
         $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
     }
 
@@ -84,6 +84,7 @@ class TableLapsComputed extends TableLapsAbstract
         }
 
         $rows = [];
+        $distanceUnit = $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
         $paceFormatter = new PaceFormatter($this->Context->sport()->getSpeedUnit());
         foreach ($this->Laps->objects() as $Lap) {
             $pace = $Lap->paceInSecondsPerKilometer();
@@ -104,7 +105,7 @@ class TableLapsComputed extends TableLapsAbstract
                 $cells[] = [
                     'class' => 'c',
                     'style' => '',
-                    'content' => '+' . Elevation::format($Lap->elevationUp(), false) . '/-' . Elevation::format($Lap->elevationDown(), false),
+                    'content' => '+' . new Elevation($Lap->elevationUp(), $distanceUnit, $this->translator)->string(false) . '/-' . new Elevation($Lap->elevationDown(), $distanceUnit, $this->translator)->string(false),
                 ];
             }
 

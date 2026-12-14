@@ -6,6 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Parameter\Application\ActivityPlotMode;
+use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 
@@ -41,6 +44,107 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         } finally {
             $property->setValue(null, $originalTranslator);
         }
+    }
+
+    public function testActivityPresentationPreferencesAreAccountSpecific(): void
+    {
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_MAP_SHOW_FIRST' => 'true',
+            'activity-view.TRAINING_PLOT_MODE' => ActivityPlotMode::PACE_HR_ELEVATION,
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::RACE,
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator);
+
+        $this->assertTrue($owner->getActivityView()->showMapFirst());
+        $this->assertTrue($owner->getActivityView()->getPlotMode()->showCollection());
+        $this->assertTrue($owner->getPrivacy()->getRoutePrivacy()->showRace());
+        $this->assertFalse($viewer->getActivityView()->showMapFirst());
+        $this->assertTrue($viewer->getActivityView()->getPlotMode()->showSeperated());
+        $this->assertTrue($viewer->getPrivacy()->getRoutePrivacy()->showAlways());
+
+        $owner->set('activity-view.TRAINING_PLOT_MODE', ActivityPlotMode::PACE_HR);
+        $owner->set('privacy.TRAINING_MAP_PUBLIC_MODE', ActivityRoutePrivacy::NEVER);
+
+        $this->assertTrue($owner->getActivityView()->getPlotMode()->showPaceAndHR());
+        $this->assertTrue($owner->getPrivacy()->getRoutePrivacy()->showNever());
+
+        $owner->set('activity-view.TRAINING_PLOT_MODE', 'unknown');
+        $owner->set('privacy.TRAINING_MAP_PUBLIC_MODE', 'unknown');
+
+        $this->assertTrue($owner->getActivityView()->getPlotMode()->showSeperated());
+        $this->assertTrue($owner->getPrivacy()->getRoutePrivacy()->showAlways());
+    }
+
+    public function testChartAndMapPreferencesUseValidatedAccountValues(): void
+    {
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'true',
+            'activity-view.TRAINING_MAP_ZOOM_ON_SCROLL' => 'true',
+            'activity-view.TRAINING_LEAFLET_LAYER' => 'OpenTopoMap',
+            'activity-view.PACE_Y_LIMIT_MIN' => '180',
+            'activity-view.PACE_Y_LIMIT_MAX' => '600',
+            'activity-view.PACE_Y_AXIS_TYPE' => PaceAxisType::REVERSE,
+            'activity-view.PACE_HIDE_OUTLIERS' => 'true',
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator);
+        $settings = $owner->getActivityView();
+        $defaults = $viewer->getActivityView();
+
+        $this->assertTrue($settings->shouldSmoothCurves());
+        $this->assertTrue($settings->isMapZoomOnScrollEnabled());
+        $this->assertSame('OpenTopoMap', $settings->getMapLayer());
+        $this->assertSame(180, (int) $settings->getPaceAxisMinimum()->value());
+        $this->assertSame(600, (int) $settings->getPaceAxisMaximum()->value());
+        $this->assertSame(PaceAxisType::REVERSE, $settings->getPaceAxisType()->valueAsString());
+        $this->assertTrue($settings->ignorePaceOutliers());
+        $this->assertFalse($defaults->shouldSmoothCurves());
+        $this->assertFalse($defaults->isMapZoomOnScrollEnabled());
+        $this->assertSame('OpenStreetMap', $defaults->getMapLayer());
+        $this->assertTrue($defaults->getPaceAxisMinimum()->automatic());
+        $this->assertTrue($defaults->getPaceAxisMaximum()->automatic());
+        $this->assertSame(PaceAxisType::AS_SPEED, $defaults->getPaceAxisType()->valueAsString());
+        $this->assertFalse($defaults->ignorePaceOutliers());
+
+        $owner->set('activity-view.PACE_Y_LIMIT_MIN', 'invalid');
+        $owner->set('activity-view.PACE_Y_LIMIT_MAX', 'invalid');
+        $owner->set('activity-view.PACE_Y_AXIS_TYPE', 'invalid');
+
+        $this->assertTrue($settings->getPaceAxisMinimum()->automatic());
+        $this->assertTrue($settings->getPaceAxisMaximum()->automatic());
+        $this->assertSame(PaceAxisType::AS_SPEED, $settings->getPaceAxisType()->valueAsString());
+    }
+
+    public function testSamplingAndRouteSettingsUseValidatedAccountValues(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '50m',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+            'activity-view.GMAP_PATH_PRECISION' => '1',
+            'activity-view.GMAP_PATH_BREAK' => 'no',
+        ]);
+        $settings = $configuration->getActivityView();
+        $defaults = new RunalyzeConfigurationList($translator)->getActivityView();
+
+        $this->assertTrue($settings->getPlotPrecision()->byDistance());
+        $this->assertSame(50, $settings->getPlotPrecision()->distanceStep());
+        $this->assertTrue($settings->usesTimeAsXAxis());
+        $this->assertSame('1', $settings->getRoutePrecision()->valueAsString());
+        $this->assertTrue($settings->getRouteBreak()->never());
+        $this->assertSame(200, $defaults->getPlotPrecision()->numberOfPoints());
+        $this->assertFalse($defaults->usesTimeAsXAxis());
+        $this->assertSame('5', $defaults->getRoutePrecision()->valueAsString());
+        $this->assertSame('15', $defaults->getRouteBreak()->valueAsString());
+
+        $configuration->set('activity-view.TRAINING_PLOT_PRECISION', 'invalid');
+        $configuration->set('activity-view.GMAP_PATH_PRECISION', 'invalid');
+        $configuration->set('activity-view.GMAP_PATH_BREAK', 'invalid');
+
+        $this->assertSame(200, $settings->getPlotPrecision()->numberOfPoints());
+        $this->assertSame('5', $settings->getRoutePrecision()->valueAsString());
+        $this->assertSame('15', $settings->getRouteBreak()->valueAsString());
     }
 
     public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void

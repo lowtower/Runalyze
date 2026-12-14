@@ -197,7 +197,8 @@ class Calculator
         $Lap = new Lap(
             $this->TrackdataLoop->difference(Trackdata\Entity::TIME),
             $this->TrackdataLoop->difference(Trackdata\Entity::DISTANCE),
-            translator: $this->translator
+            translator: $this->translator,
+            configuration: $this->Laps->configuration()
         );
 
         $Lap->setTrackDuration($this->TrackdataLoop->time());
@@ -215,7 +216,13 @@ class Calculator
             return;
         }
 
-        $Calculator = new Calculation\Elevation\Calculator($this->RouteLoop->sliceElevation(), translator: $this->translator);
+        $activityView = $this->Laps->configuration()?->getActivityView();
+        $Calculator = new Calculation\Elevation\Calculator(
+            $this->RouteLoop->sliceElevation(),
+            $activityView?->getElevationCalculationMethod(),
+            $activityView?->getElevationCalculationThreshold(),
+            $this->translator
+        );
         $Calculator->calculate();
 
         $Lap->setElevation($Calculator->elevationUp(), $Calculator->elevationDown());
@@ -340,17 +347,22 @@ class Calculator
      */
     protected function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData)
     {
-        if (Configuration::VO2max($this->translator)->useElevationCorrection() && $Lap->hasElevation()) {
-            $distance = new Calculation\Elevation\DistanceModifier(
-                $Lap->distance()
-                    ->kilometer(),
-                $Lap->elevationUp(),
-                $Lap->elevationDown(),
-                Configuration::VO2max($this->translator)
-            )->correctedDistance();
-        } else {
-            $distance = $Lap->distance()
-                ->kilometer();
+        $configuration = $this->Laps->configuration();
+        $distance = $Lap->distance()->kilometer();
+
+        if (($configuration?->useVO2maxCorrectionForElevation() ?? Configuration::VO2max($this->translator)->useElevationCorrection()) && $Lap->hasElevation()) {
+            $modifier = new Calculation\Elevation\DistanceModifier($distance, $Lap->elevationUp(), $Lap->elevationDown());
+            $vo2maxSettings = $configuration?->getVO2max();
+            $modifier->setCorrectionValues(
+                $vo2maxSettings?->getAdditionalDistancePerPositiveElevation() ?? Configuration::VO2max($this->translator)->correctionForPositiveElevation(),
+                $vo2maxSettings?->getAdditionalDistancePerNegativeElevation() ?? Configuration::VO2max($this->translator)->correctionForNegativeElevation()
+            );
+            $distance = $modifier->correctedDistance();
+        }
+
+        $heartRate = $Lap->HRavg()->inHRmax();
+        if ($heartRate === null) {
+            return;
         }
 
         $vo2max = new \Runalyze\Sports\Running\VO2max\EffectiveVO2max();
@@ -358,8 +370,7 @@ class Calculator
             $distance,
             (int) $Lap->duration()
                 ->seconds(),
-            $Lap->HRavg()
-                ->inHRmax() / 100
+            $heartRate / 100
         );
 
         if ($vo2max->value() > 0) {

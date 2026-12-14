@@ -29,15 +29,14 @@ class ElevationUpDown extends AbstractBox
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        if ($Context->hasRoute()) {
-            $upDown = '+' . ElevationBase::format($Context->route()->elevationUp(), false) . '/-' . ElevationBase::format($Context->route()->elevationDown(), false);
-        } else {
-            $upDown = '+' . ElevationBase::format($Context->activity()->elevation(), false) . '/-' . ElevationBase::format($Context->activity()->elevation(), false);
-        }
+        $unit = $Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        $up = $Context->hasRoute() ? $Context->route()->elevationUp() : $Context->activity()->elevation();
+        $down = $Context->hasRoute() ? $Context->route()->elevationDown() : $Context->activity()->elevation();
+        $upDown = '+' . new ElevationBase($up, $unit, $this->translator)->string(false) . '/-' . new ElevationBase($down, $unit, $this->translator)->string(false);
 
         parent::__construct(
             $upDown,
-            Configuration::General($this->translator)->distanceUnitSystem()->elevationUnit(),
+            $unit->elevationUnit(),
             $this->translator->trans('Elevation up/down')
         );
     }

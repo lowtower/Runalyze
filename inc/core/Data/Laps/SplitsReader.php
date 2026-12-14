@@ -35,7 +35,8 @@ class SplitsReader
                 $Split->time(),
                 $Split->distance(),
                 $Split->getIntensity(),
-                $this->translator
+                $this->translator,
+                $this->Laps->configuration()
             ));
         }
     }
