@@ -165,8 +165,8 @@ class ActivityView extends \Runalyze\Configuration\Category
      */
     protected function createPacePlotOptions(): void
     {
-        $this->createHandle('PACE_Y_LIMIT_MIN', new PaceAxisMinimum());
-        $this->createHandle('PACE_Y_LIMIT_MAX', new PaceAxisMaximum());
+        $this->createHandle('PACE_Y_LIMIT_MIN', new PaceAxisMinimum($this->translator));
+        $this->createHandle('PACE_Y_LIMIT_MAX', new PaceAxisMaximum($this->translator));
 
         $this->createHandle('PACE_Y_AXIS_TYPE', new PaceAxisType($this->translator));
 
