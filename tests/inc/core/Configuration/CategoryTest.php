@@ -368,8 +368,8 @@ final class CategoryTest extends TestCase
                         'PLZ' => 'Berlin, de',
                     ]);
                     $this->fail('The exception must propagate.');
-                } catch (RuntimeException $exception) {
-                    $this->assertSame('Persistence failed', $exception->getMessage());
+                } catch (RuntimeException $runtimeException) {
+                    $this->assertSame('Persistence failed', $runtimeException->getMessage());
                 }
 
                 $this->assertSame([], ConfigTabs::messages());
