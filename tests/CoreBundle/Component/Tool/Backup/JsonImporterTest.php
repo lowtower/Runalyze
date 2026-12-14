@@ -272,7 +272,9 @@ final class JsonImporterTest extends KernelTestCase
         $this->DB->update('runalyze_sport', [
             'default_typeid' => $existingTypeId,
             'main_equipmenttypeid' => $existingEquipmentTypeId,
-        ], ['id' => $existingSportId]);
+        ], [
+            'id' => $existingSportId,
+        ]);
 
         $foreignAccountId = $this->insertRoundTripEntity('account', [
             'username' => 'backup-foreign-references',
@@ -346,7 +348,9 @@ final class JsonImporterTest extends KernelTestCase
         $this->DB->update('runalyze_sport', [
             'default_typeid' => $typeId,
             'main_equipmenttypeid' => $equipmentTypeId,
-        ], ['id' => $sportId]);
+        ], [
+            'id' => $sportId,
+        ]);
 
         $equipmentId = $this->insertRoundTripEntity('equipment', [
             'accountid' => $sourceAccountId,
