@@ -491,6 +491,82 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
     }
 
+    public function testGeneralSettingsRejectInvalidNumbersBeforeWriting(): void
+    {
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->generalSettingsToken();
+
+        $invalidValues = [
+            'ELEVATION_TRESHOLD' => '-1',
+            'VO2MAX_DAYS' => '0',
+            'VO2MAX_CORRECTION_POSITIVE_ELEVATION' => '2.5',
+            'VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => '-1m',
+            'ATL_DAYS' => '0',
+            'CTL_DAYS' => '-42',
+            'BE_MIN_KM_FOR_LONGJOG' => '-1',
+            'BE_DAYS_FOR_LONGJOGS' => '0',
+            'BE_DAYS_FOR_WEEK_KM' => '0',
+            'BE_DAYS_FOR_WEEK_KM_MIN' => '0',
+            'VO2MAX_MANUAL_CORRECTOR' => '2,01',
+            'VO2MAX_MANUAL_VALUE' => '55garbage',
+            'BE_PERCENTAGE_WEEK_KM' => '1,01',
+        ];
+
+        foreach ($invalidValues as $key => $value) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+                '_token' => $token,
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                $key => $value,
+            ]);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
+        foreach (['ATL_DAYS', 'BE_PERCENTAGE_WEEK_KM'] as $key) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+                '_token' => $token,
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                $key . '_sent' => '1',
+            ]);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+    }
+
+    public function testGeneralSettingsAcceptSignedIntegersCommaDecimalsAndOptionalValues(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->generalSettingsToken();
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'ELEVATION_TRESHOLD' => '0',
+            'VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => '-2',
+            'VO2MAX_MANUAL_CORRECTOR' => '',
+            'VO2MAX_MANUAL_VALUE' => '55,5',
+            'BE_PERCENTAGE_WEEK_KM' => '0,67',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $this->assertSame('0', $repository->findForAccountAndKey($this->Account, 'ELEVATION_TRESHOLD')?->getValue());
+        $this->assertSame('-2', $repository->findForAccountAndKey($this->Account, 'VO2MAX_CORRECTION_NEGATIVE_ELEVATION')?->getValue());
+        $this->assertSame('55,5', $repository->findForAccountAndKey($this->Account, 'VO2MAX_MANUAL_VALUE')?->getValue());
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'VO2MAX_MANUAL_VALUE' => '',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('', $repository->findForAccountAndKey($this->Account, 'VO2MAX_MANUAL_VALUE')?->getValue());
+    }
+
     private function generalSettingsToken(): string
     {
         $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
