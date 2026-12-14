@@ -49,6 +49,7 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $configuration = $this->loader->load(1);
 
         $this->assertFalse($configuration->isEmpty());
+        $this->assertFalse($configuration->isDefault());
         $this->assertTrue($configuration->exists(Keys::DURATION));
         $this->assertTrue($configuration->exists(Keys::PACE));
         $this->assertTrue($configuration->exists(Keys::DISTANCE));
