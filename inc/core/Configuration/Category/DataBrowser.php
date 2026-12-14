@@ -98,7 +98,7 @@ class DataBrowser extends \Runalyze\Configuration\Category
 
     public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Calendar view'), $legacy);
+        $Fieldset = new Fieldset($this->translator->trans('Calendar view'), $legacy, $this->translator);
 
         $Fieldset->addHandle($this->handle('DB_DISPLAY_MODE'), [
             'label' => $this->translator->trans('Calendar: mode'),

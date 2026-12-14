@@ -60,7 +60,7 @@ class Design extends \Runalyze\Configuration\Category
 
     public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Design'), $legacy);
+        $Fieldset = new Fieldset($this->translator->trans('Design'), $legacy, $this->translator);
         $Fieldset->addHandle($this->handle('DESIGN_BG_FILE'), [
             'label' => $this->translator->trans('Background image'),
         ]);

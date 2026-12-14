@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
-use ConfigTabGeneral;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Configuration\Handle;
@@ -22,7 +22,7 @@ final readonly class GeneralSettingsUpdater
      * @param array<string, bool|int|float|string|null> $settings
      * @return array{reload_flag: int, background: ?string, calendar_range: ?string, messages: list<array{type: 'sports'|'cleanup'}|array{type: 'recalculated', label: string, new_value: string, old_value: string}>}
      */
-    public function apply(Account $account, ConfigTabGeneral $tab, array $settings): array
+    public function apply(Account $account, GeneralSettingsForm $tab, array $settings): array
     {
         $changed = [];
         $flag = $tab->applyValidatedSettings($settings, static function (Handle $handle) use (&$changed): int {

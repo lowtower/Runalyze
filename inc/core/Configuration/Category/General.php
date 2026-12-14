@@ -197,7 +197,7 @@ class General extends \Runalyze\Configuration\Category
      */
     public function Fieldset(?array $sportOptions = null, bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('General settings'), $legacy);
+        $Fieldset = new Fieldset($this->translator->trans('General settings'), $legacy, $this->translator);
 
         $Fieldset->addHandle($this->handle('WEEK_START'), [
             'label' => $this->translator->trans('Beginning of the week'),
