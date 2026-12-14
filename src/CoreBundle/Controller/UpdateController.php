@@ -102,12 +102,16 @@ class UpdateController extends AbstractController
         $application = new Application($this->kernel);
         $application->setAutoExit(false);
 
-        $previousShellVerbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY=0');
+        $previousShellVerbosity = $_ENV['SHELL_VERBOSITY'] ?? null;
+        $_ENV['SHELL_VERBOSITY'] = '0';
         try {
             return $application->run($input, $output);
         } finally {
-            putenv($previousShellVerbosity === false ? 'SHELL_VERBOSITY' : 'SHELL_VERBOSITY=' . $previousShellVerbosity);
+            if ($previousShellVerbosity === null) {
+                unset($_ENV['SHELL_VERBOSITY']);
+            } else {
+                $_ENV['SHELL_VERBOSITY'] = $previousShellVerbosity;
+            }
         }
     }
 }
