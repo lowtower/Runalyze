@@ -1,0 +1,32 @@
+{% if submitted %}
+    {{ callback_commands|raw }}
+    <div class="panel-heading" id="submit-info">
+        <p class="okay"><em>{% trans %}The settings have been saved.{% endtrans %}</em></p>
+        {% for message in messages %}
+            {{ message|raw }}
+        {% endfor %}
+    </div>
+    {{ reload_command|raw }}
+{% endif %}
+{% if show_container %}
+    <div id="config-tabs">
+{% endif %}
+{% if has_tab %}
+    <div class="panel-heading">
+        <h1>{% trans %}General settings{% endtrans %}</h1>
+    </div>
+    <div class="panel-content">
+        <div class="panel-content">
+            <form action="settings?key=config_tab_general&amp;form=true" method="post" id="config_tab_general" class="ajax no-automatic-reload">
+                <input type="hidden" name="configTabKey" value="config_tab_general">
+                <input type="hidden" name="_token" value="{{ csrf_token }}">
+                {{ fieldsets_html|raw }}
+                <input type="submit" name="submit" value="{{ 'Save'|trans }}">
+            </form>
+        </div>
+    </div>
+{% endif %}
+{% if show_container %}
+    </div>
+{% endif %}
+<template data-runalyze-command="reset-overlay-classes"></template>

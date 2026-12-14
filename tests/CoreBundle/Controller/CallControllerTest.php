@@ -239,8 +239,21 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', $content);
         $this->assertStringContainsString('id="headline"', $content);
         $page = new Crawler($content);
-        $this->assertCount(1, $page->filter('#config-tabs form#config_tab_general'));
-        $this->assertCount(1, $page->filter('form#config_tab_general input[name="_token"]'));
+        $form = $page->filter('#config-tabs form#config_tab_general');
+        $this->assertCount(1, $form);
+        $this->assertSame('settings?key=config_tab_general&form=true', $form->attr('action'));
+        $this->assertSame('post', $form->attr('method'));
+        $this->assertSame('ajax no-automatic-reload', $form->attr('class'));
+        $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_general"]'));
+        $this->assertCount(1, $form->filter('input[name="_token"]'));
+        $this->assertCount(1, $form->filter('input[name="submit"][type="submit"]'));
+        $this->assertCount(8, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
+        $this->assertCount(7, $form->filter('fieldset.collapsed'));
+        $this->assertCount(1, $form->filter('legend button[aria-expanded="true"]'));
+        $this->assertSame(array_map(static fn (int $index): string => '_legend_' . $index, range(0, 7)), $form->filter('fieldset')->each(
+            static fn (Crawler $fieldset): ?string => $fieldset->attr('id')
+        ));
+        $this->assertCount(1, $form->filter('input[name="TRAINING_MAP_SHOW_FIRST_sent"][value="true"]'));
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
@@ -627,6 +640,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('leer.png', $page->filter('select[name="DESIGN_BG_FILE"] option[selected]')->attr('value'));
+        $this->assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"][data-runalyze-background="assets/v2.x/img/backgrounds/leer.png"]'));
 
         $this->getEntityManager()->clear();
         $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_SHOW_FIRST')?->getValue());
