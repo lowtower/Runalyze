@@ -24,6 +24,24 @@ class Fieldset extends \FormularFieldset
     }
 
     /**
+     * @return array{id: string, title: string, collapsed: bool, fields: list<string>}
+     */
+    public function templateData(): array
+    {
+        $fields = [];
+        foreach ($this->fields as $field) {
+            $fields[] = $field->getCode();
+        }
+
+        return [
+            'id' => $this->getId(),
+            'title' => $this->title,
+            'collapsed' => $this->collapsed,
+            'fields' => $fields,
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $options
      * @param array<int, string>|null $rowOptions
      */
