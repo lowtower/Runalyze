@@ -31,6 +31,7 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
@@ -70,7 +71,7 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/cleanup', name: 'tools-cleanup', methods: ['GET', 'POST'])]
-    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, ?Account $account = null): Response
+    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, LegacyCache $legacyCache, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -93,10 +94,11 @@ class ToolsController extends AbstractController
                     $recalculationManager,
                     $this->configurationManager,
                     $equipmentStatisticsUpdater,
-                    $heartRateStatisticsUpdater
+                    $heartRateStatisticsUpdater,
+                    $legacyCache
                 );
             } else {
-                $job = new JobLoop($form->getData(), $this->cleanupConnection, $account->getId(), $this->databasePrefix, $this->configurationManager->getList($account)->getGeneral()->getRunningSport(), $this->translator);
+                $job = new JobLoop($form->getData(), $this->cleanupConnection, $account->getId(), $this->databasePrefix, $this->configurationManager->getList($account)->getGeneral()->getRunningSport(), $this->translator, $legacyCache);
             }
 
             $job->run();
