@@ -108,9 +108,9 @@ class VO2max extends \Runalyze\Configuration\Category
             ->registerOnchangeEvent($useCleanup);
     }
 
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
+    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('VO<sub>2</sub>max estimation'));
+        $Fieldset = new Fieldset($this->translator->trans('VO<sub>2</sub>max estimation'), $legacy);
 
         $Fieldset->addHandle($this->handle('VO2MAX_DAYS'), [
             'label' => $this->translator->trans('Time constant length for VO<sub>2</sub>max'),

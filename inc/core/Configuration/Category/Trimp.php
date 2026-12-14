@@ -78,9 +78,9 @@ class Trimp extends \Runalyze\Configuration\Category
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
     }
 
-    public function Fieldset(): Fieldset
+    public function Fieldset(bool $legacy = true): Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('TRIMP'));
+        $Fieldset = new Fieldset($this->translator->trans('TRIMP'), $legacy);
 
         $Fieldset->addHandle($this->handle('ATL_DAYS'), [
             'label' => $this->translator->trans('Days for ATL'),

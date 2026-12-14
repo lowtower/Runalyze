@@ -314,9 +314,9 @@ class ActivityView extends \Runalyze\Configuration\Category
             ->registerOnchangeEvent($useCleanup);
     }
 
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
+    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Activity view'));
+        $Fieldset = new Fieldset($this->translator->trans('Activity view'), $legacy);
 
         $Fieldset->addHandle($this->handle('TRAINING_DECIMALS'), [
             'label' => $this->translator->trans('Number of decimals'),

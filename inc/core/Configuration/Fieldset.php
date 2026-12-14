@@ -7,6 +7,8 @@
 
 namespace Runalyze\Configuration;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldView;
+
 /**
  * Configuration fieldset
  * @author Hannes Christiansen
@@ -14,23 +16,28 @@ namespace Runalyze\Configuration;
  */
 class Fieldset extends \FormularFieldset
 {
-    protected FieldFactory $Factory;
+    protected ?FieldFactory $Factory;
 
-    public function __construct(string $title)
+    /**
+     * @var list<array{handle: Handle, options: array<string, mixed>, rowOptions: array<int, string>|null}>
+     */
+    private array $definitions = [];
+
+    public function __construct(string $title, bool $legacy = true)
     {
         parent::__construct($title);
 
-        $this->Factory = new FieldFactory();
+        $this->Factory = $legacy ? new FieldFactory() : null;
     }
 
     /**
-     * @return array{id: string, title: string, collapsed: bool, fields: list<string>}
+     * @return array{id: string, title: string, collapsed: bool, fields: list<SettingsFieldView>}
      */
     public function templateData(): array
     {
         $fields = [];
-        foreach ($this->fields as $field) {
-            $fields[] = $field->getCode();
+        foreach ($this->definitions as $definition) {
+            $fields[] = SettingsFieldView::fromHandle($definition['handle'], $definition['options'], $definition['rowOptions']);
         }
 
         return [
@@ -47,6 +54,13 @@ class Fieldset extends \FormularFieldset
      */
     public function addHandle(Handle $Handle, array $options = [], ?array $rowOptions = null): void
     {
-        $this->addField($this->Factory->FieldFor($Handle, $options, $rowOptions));
+        $this->definitions[] = [
+            'handle' => $Handle,
+            'options' => $options,
+            'rowOptions' => $rowOptions,
+        ];
+        if ($this->Factory instanceof FieldFactory) {
+            $this->addField($this->Factory->FieldFor($Handle, $options, $rowOptions));
+        }
     }
 }
