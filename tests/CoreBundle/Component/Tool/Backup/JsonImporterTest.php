@@ -254,6 +254,67 @@ final class JsonImporterTest extends KernelTestCase
         }
     }
 
+    public function testPreservesExistingSportReferencesAndRejectsUnresolvedOrMismatchedReferences(): void
+    {
+        $existingSportId = $this->insertRoundTripEntity('sport', [
+            'accountid' => $this->AccountID,
+            'name' => 'Existing reference sport',
+        ]);
+        $existingTypeId = $this->insertRoundTripEntity('type', [
+            'accountid' => $this->AccountID,
+            'sportid' => $existingSportId,
+            'name' => 'Existing reference type',
+        ]);
+        $existingEquipmentTypeId = $this->insertRoundTripEntity('equipment_type', [
+            'accountid' => $this->AccountID,
+            'name' => 'Existing reference equipment type',
+        ]);
+        $this->DB->update('runalyze_sport', [
+            'default_typeid' => $existingTypeId,
+            'main_equipmenttypeid' => $existingEquipmentTypeId,
+        ], ['id' => $existingSportId]);
+
+        $foreignAccountId = $this->insertRoundTripEntity('account', [
+            'username' => 'backup-foreign-references',
+            'mail' => 'backup-foreign-references@example.test',
+        ]);
+        $foreignEquipmentTypeId = $this->insertRoundTripEntity('equipment_type', [
+            'accountid' => $foreignAccountId,
+            'name' => 'Foreign reference equipment type',
+        ]);
+
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_sport"}',
+                '{"1":{"name":"Existing reference sport","default_typeid":null,"main_equipmenttypeid":null}}',
+                sprintf('{"2":{"name":"New reference sport","default_typeid":3,"main_equipmenttypeid":%d}}', $foreignEquipmentTypeId),
+                '',
+                '{"TABLE":"runalyze_type"}',
+                '{"3":{"name":"Existing reference type","sportid":1}}',
+                '',
+            ]);
+
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
+            $importer->importData();
+
+            $this->assertEquals([
+                'default_typeid' => $existingTypeId,
+                'main_equipmenttypeid' => $existingEquipmentTypeId,
+            ], $this->DB->fetchAssociative('SELECT default_typeid, main_equipmenttypeid FROM runalyze_sport WHERE id = ?', [$existingSportId]));
+            $this->assertSame([
+                'default_typeid' => null,
+                'main_equipmenttypeid' => null,
+            ], $this->DB->fetchAssociative('SELECT default_typeid, main_equipmenttypeid FROM runalyze_sport WHERE accountid = ? AND name = ?', [$this->AccountID, 'New reference sport']));
+        } finally {
+            unlink($filename);
+        }
+    }
+
     public function testRestoresExportedActivityGraphIntoAnotherAccount(): void
     {
         $sourceAccountId = $this->insertRoundTripEntity('account', [
@@ -282,6 +343,11 @@ final class JsonImporterTest extends KernelTestCase
             'accountid' => $sourceAccountId,
             'name' => 'Roundtrip equipment type',
         ]);
+        $this->DB->update('runalyze_sport', [
+            'default_typeid' => $typeId,
+            'main_equipmenttypeid' => $equipmentTypeId,
+        ], ['id' => $sportId]);
+
         $equipmentId = $this->insertRoundTripEntity('equipment', [
             'accountid' => $sourceAccountId,
             'typeid' => $equipmentTypeId,
@@ -371,12 +437,16 @@ final class JsonImporterTest extends KernelTestCase
             $importer->importData();
 
             $this->assertSame(1, $this->DB->getTransactionNestingLevel());
-            $restoredSportId = $this->assertRestoredEntity('sport', $sportId, $targetAccountId);
+            $restoredSportId = (int) $this->DB->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ?', [$targetAccountId]);
             $restoredTypeId = $this->assertRestoredEntity('type', $typeId, $targetAccountId, [
                 'sportid' => $restoredSportId,
             ]);
             $restoredRouteId = $this->assertRestoredEntity('route', $routeId, $targetAccountId);
             $restoredEquipmentTypeId = $this->assertRestoredEntity('equipment_type', $equipmentTypeId, $targetAccountId);
+            $this->assertSame($restoredSportId, $this->assertRestoredEntity('sport', $sportId, $targetAccountId, [
+                'default_typeid' => $restoredTypeId,
+                'main_equipmenttypeid' => $restoredEquipmentTypeId,
+            ]));
             $restoredEquipmentId = $this->assertRestoredEntity('equipment', $equipmentId, $targetAccountId, [
                 'typeid' => $restoredEquipmentTypeId,
             ]);
