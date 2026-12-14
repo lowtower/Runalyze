@@ -48,10 +48,23 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $admin, 'default');
 
         $accounts = $this->Client->request('GET', '/admin/accounts');
+        $this->assertCount(1, $accounts->filter('main[data-runalyze-dashboard-url="/dashboard"]'));
         $system = $this->Client->click($accounts->filter('nav a[href="/admin/system"]')->link());
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $system->filter('a[href="/update"]'));
+    }
+
+    #[WithEnvironmentVariable('MAINTENANCE', 'true')]
+    public function testSystemDoesNotSendMenuDialogsToDashboardInMaintenance(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $system = $this->Client->request('GET', '/admin/system');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $system->filter('main[data-runalyze-dashboard-url=""]'));
     }
 
     #[WithEnvironmentVariable('UPDATE_DISABLED', 'yes')]

@@ -28,6 +28,8 @@ final class AdminController extends AbstractController
         private readonly AccountRepository $accounts,
         #[Autowire(param: 'app.update_disabled')]
         private readonly string $updateDisabled,
+        #[Autowire(param: 'app.maintenance')]
+        private readonly bool $maintenance,
     ) {}
 
     #[Route('', name: 'admin_overview', methods: ['GET'])]
@@ -130,6 +132,7 @@ final class AdminController extends AbstractController
      */
     private function renderPrivate(string $template, array $parameters): Response
     {
+        $parameters['dashboardAvailable'] = ! $this->maintenance;
         $response = $this->render($template, $parameters);
         $response->setPrivate();
         $response->headers->addCacheControlDirective('no-store');
