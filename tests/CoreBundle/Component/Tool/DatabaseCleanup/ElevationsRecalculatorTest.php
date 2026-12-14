@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\ElevationsRecalculator;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -90,6 +91,46 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
         ], $job->results());
         $this->assertEquals(100, $this->connection->executeQuery('SELECT `elevation` FROM `runalyze_route` WHERE `id`=1')->fetchOne());
         $this->assertEquals(0, $this->connection->executeQuery('SELECT `elevation` FROM `runalyze_route` WHERE `id`=2')->fetchOne());
+    }
+
+    public function testRecalculationRepairsIncorrectDescentWhenTotalAndAscentAreAlreadyCorrect(): void
+    {
+        $this->connection->executeStatement('INSERT INTO runalyze_route VALUES (1, 1, 100, 100, 0, ?, ?)', ['100|200|150', '']);
+        $this->connection->executeStatement('INSERT INTO runalyze_route VALUES (1, 2, 100, 100, 50, ?, ?)', ['100|200|150', '']);
+
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', new FakeTranslator());
+        $job->run();
+
+        $this->assertSame(1, $job->numberOfRoutes());
+        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = 1'));
+        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = 2'));
+        $this->assertSame([
+            1 => [100, 100, 50],
+            2 => [100, 100, 50],
+        ], $job->results());
+    }
+
+    public function testUsesConfiguredTablePrefix(): void
+    {
+        $this->connection->executeStatement('ALTER TABLE runalyze_route RENAME TO custom_route');
+        $this->connection->executeStatement('INSERT INTO custom_route VALUES (1, 1, 0, 0, 0, ?, ?)', ['100|200|150', '']);
+
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'custom_', new FakeTranslator());
+        $job->run();
+
+        $this->assertSame(1, $job->numberOfRoutes());
+        $this->assertSame([
+            1 => [100, 100, 50],
+        ], $job->results());
+        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM custom_route WHERE id = 1'));
+    }
+
+    public function testMissingRouteTablePropagatesDatabaseException(): void
+    {
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'missing_', new FakeTranslator());
+
+        $this->expectException(TableNotFoundException::class);
+        $job->run();
     }
 
     public function testCorrectedElevationsTakePrecedenceOverOriginalElevations(): void
