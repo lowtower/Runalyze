@@ -371,8 +371,12 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         foreach ([
             [],
-            ['_token' => 'invalid'],
-            ['_token' => $pluginToken],
+            [
+                '_token' => 'invalid',
+            ],
+            [
+                '_token' => $pluginToken,
+            ],
         ] as $invalidData) {
             $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $invalidData + [
                 'DISTANCE_UNIT_SYSTEM' => 'imperial',
