@@ -240,6 +240,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="headline"', $content);
         $page = new Crawler($content);
         $this->assertCount(1, $page->filter('#config-tabs form#config_tab_general'));
+        $this->assertCount(1, $page->filter('form#config_tab_general input[name="_token"]'));
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
@@ -249,7 +250,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $repository = self::getContainer()->get(ConfRepository::class);
         $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
 
+        $token = $this->generalSettingsToken();
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true&DISTANCE_UNIT_SYSTEM=metric', [
+            '_token' => $token,
             'DISTANCE_UNIT_SYSTEM' => 'imperial',
         ]);
 
@@ -298,8 +301,10 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->loginClient($this->Client, $this->Account, 'default');
 
+        $token = $this->generalSettingsToken();
         foreach (['MAINSPORT', 'RUNNINGSPORT'] as $key) {
             $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+                '_token' => $token,
                 'DISTANCE_UNIT_SYSTEM' => 'imperial',
                 $key => (string) $foreignSport->getId(),
             ]);
@@ -312,6 +317,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
             'MAINSPORT' => (string) $ownSport->getId(),
         ]);
         $this->assertStatusCode(200, $this->Client);
@@ -328,13 +334,16 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
         $this->loginClient($this->Client, $this->Account, 'default');
 
+        $token = $this->generalSettingsToken();
         $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
             'DISTANCE_UNIT_SYSTEM' => 'imperial',
             'MAINSPORT' => ['1'],
         ]);
         $this->assertStatusCode(400, $this->Client);
 
         $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
             'DISTANCE_UNIT_SYSTEM' => 'imperial',
             'MAINSPORT_sent' => '1',
         ]);
@@ -347,6 +356,56 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->getEntityManager()->clear();
         $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+    }
+
+    public function testGeneralSettingsRejectMissingInvalidAndPluginCsrfTokens(): void
+    {
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $token = $this->generalSettingsToken();
+        $pluginPage = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_plugins');
+        $this->assertStatusCode(200, $this->Client);
+        $pluginToken = (string) $pluginPage->filter('form#config_tab_plugins input[name="_token"]')->attr('value');
+
+        foreach ([
+            [],
+            ['_token' => 'invalid'],
+            ['_token' => $pluginToken],
+        ] as $invalidData) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $invalidData + [
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            ]);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
+        $this->Client->xmlHttpRequest('POST', '/settings?form=true', [
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?form=true', [
+            '_token' => $token,
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#submit-info'));
+        $this->getEntityManager()->clear();
+        $this->assertSame('imperial', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+    }
+
+    private function generalSettingsToken(): string
+    {
+        $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
+        $this->assertStatusCode(200, $this->Client);
+        $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
+        $this->assertNotSame('', $token);
+
+        return $token;
     }
 
     public function testMainSportOptionsAreScopedToTheAuthenticatedAccount(): void

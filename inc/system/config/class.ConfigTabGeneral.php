@@ -28,7 +28,8 @@ class ConfigTabGeneral extends ConfigTab
         ?TranslatorInterface $translator = null,
         private readonly ?array $sportOptions = null,
         ?RunalyzeConfigurationList $configuration = null,
-        private readonly ?Closure $persist = null
+        private readonly ?Closure $persist = null,
+        private readonly ?string $csrfToken = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($this->translator);
@@ -90,6 +91,9 @@ class ConfigTabGeneral extends ConfigTab
         }
 
         $this->Formular->allowOnlyOneOpenedFieldset();
+        if ($this->csrfToken !== null) {
+            $this->Formular->addHiddenValue('_token', $this->csrfToken);
+        }
     }
 
     /**

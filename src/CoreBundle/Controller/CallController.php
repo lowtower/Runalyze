@@ -30,6 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -125,11 +126,17 @@ class CallController extends AbstractController
         $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->getId()) : [];
         if ($submitted && $generalTab) {
             $this->validateSettingsSubmission($postData, true, $sportOptions);
+            $token = $postData['_token'] ?? null;
+            if (! is_string($token) || ! $csrfTokenManager->isTokenValid(new CsrfToken('general_settings', $token))) {
+                throw new BadRequestHttpException('Invalid general settings CSRF token.');
+            }
         }
+
+        $generalToken = $generalTab ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater): string {
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater, $generalToken): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral(
                     $this->translator,
@@ -137,7 +144,8 @@ class CallController extends AbstractController
                     $configurationManager->getList($account),
                     static function (string $category, string $key, string $value) use ($configurationUpdater, $account): void {
                         $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
-                    }
+                    },
+                    $generalToken
                 ),
                 default => null,
             };
