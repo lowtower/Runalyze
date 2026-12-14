@@ -74,6 +74,49 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(2, $this->Manager->getNumberOfScheduledTasksFor($this->Account));
     }
 
+    public function testVO2maxShapeCanBeScheduledWithoutMarathonShape(): void
+    {
+        $this->Manager->scheduleVO2maxShapeCalculation($this->Account);
+        $this->Manager->scheduleVO2maxShapeCalculation($this->Account);
+
+        $this->assertSame(1, $this->Manager->getNumberOfScheduledTasksFor($this->Account));
+
+        $this->Manager->runScheduledTasks();
+
+        $this->assertSame('42', $this->ConfigurationManager->getList($this->Account)->get('data.VO2MAX_FORM'));
+        $this->assertSame('0', $this->ConfigurationManager->getList($this->Account)->get('data.BASIC_ENDURANCE'));
+    }
+
+    public function testDependentSchedulingUsesUpdatedCorrectionFactorAndShape(): void
+    {
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())
+            ->method('calculateVO2maxShape')
+            ->willReturn(42.0);
+        $repository->expects($this->once())
+            ->method('calculateMarathonShape')
+            ->with($this->Account, $this->anything(), 35.7, $this->anything(), $this->anything(), $this->anything())
+            ->willReturn(68);
+
+        $manager = new RecalculationManager(
+            $this->ConfigurationManager,
+            $this->ConfigurationUpdater,
+            $repository,
+            $this->getRaceResultRepositoryStub()
+        );
+        $manager->scheduleMarathonShapeCalculation($this->Account);
+        $manager->scheduleVO2maxShapeCalculation($this->Account);
+        $manager->scheduleEffectiveVO2maxShapeCalculation($this->Account);
+        $manager->scheduleEffectiveVO2maxCorrectionFactorCalculation($this->Account);
+
+        $this->assertSame(3, $manager->getNumberOfScheduledTasksFor($this->Account));
+
+        $manager->runScheduledTasks();
+
+        $this->assertSame('35.7', $this->ConfigurationManager->getList($this->Account)->get('data.VO2MAX_FORM'));
+        $this->assertSame('68', $this->ConfigurationManager->getList($this->Account)->get('data.BASIC_ENDURANCE'));
+    }
+
     public function testThatTasksAreNotScheduledMultipleTimes(): void
     {
         $this->Manager->scheduleStartTimeCalculation($this->Account);
