@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
-use DB;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Frontend;
@@ -59,6 +59,7 @@ class ToolsController extends AbstractController
         private readonly FileHandler $fileHandler,
         private readonly MessageBusInterface $messageBus,
         private readonly ConfigurationManager $configurationManager,
+        private readonly Connection $cleanupConnection,
         #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
         #[Autowire(param: 'app.poster_storage_period')]
@@ -95,7 +96,7 @@ class ToolsController extends AbstractController
                     $heartRateStatisticsUpdater
                 );
             } else {
-                $job = new JobLoop($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport(), $this->translator);
+                $job = new JobLoop($form->getData(), $this->cleanupConnection, $account->getId(), $this->databasePrefix, $this->configurationManager->getList($account)->getGeneral()->getRunningSport(), $this->translator);
             }
 
             $job->run();
