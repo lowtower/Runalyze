@@ -188,18 +188,13 @@ class JsonImportToolController extends AbstractController
             $this->translator
         );
 
-        if ($request->request->get('delete_trainings')) {
-            $importer->deleteOldActivities();
-        }
-
-        if ($request->request->get('delete_user_data')) {
-            $importer->deleteOldBodyValues();
-        }
-
         $importer->enableOverwritingConfig((bool) $request->request->get('overwrite_config'));
         $importer->enableOverwritingDataset((bool) $request->request->get('overwrite_dataset'));
         $importer->enableOverwritingPlugins((bool) $request->request->get('overwrite_plugin'));
-        $importer->importData();
+        $importer->importData(
+            deleteActivities: (bool) $request->request->get('delete_trainings'),
+            deleteBodyValues: (bool) $request->request->get('delete_user_data')
+        );
 
         return $this->render('tools/backup/import_finish.html.twig', [
             'results' => $importer->resultsAsString(),

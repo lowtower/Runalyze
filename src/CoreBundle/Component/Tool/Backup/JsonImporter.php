@@ -83,11 +83,32 @@ class JsonImporter
         $this->truncateTable('user');
     }
 
-    public function importData(): void
+    /**
+     * @throws Throwable
+     */
+    public function importData(bool $deleteActivities = false, bool $deleteBodyValues = false): void
     {
-        $this->readExistingData();
-        $this->readFile();
-        $this->correctConfigReferences();
+        $previousResults = clone $this->Results;
+
+        try {
+            $this->DB->transactional(function () use ($deleteActivities, $deleteBodyValues): void {
+                if ($deleteActivities) {
+                    $this->deleteOldActivities();
+                }
+
+                if ($deleteBodyValues) {
+                    $this->deleteOldBodyValues();
+                }
+
+                $this->readExistingData();
+                $this->readFile();
+                $this->correctConfigReferences();
+            });
+        } catch (Throwable $throwable) {
+            $this->Results = $previousResults;
+
+            throw $throwable;
+        }
 
         \Cache::clean();
     }
@@ -193,33 +214,16 @@ class JsonImporter
             return;
         }
 
-        $startedTransaction = ! $this->DB->isTransactionActive();
-        if ($startedTransaction) {
-            $this->DB->beginTransaction();
-        }
+        $statement = $this->prepareUpdateStatement($tableName);
 
-        try {
-            $statement = $this->prepareUpdateStatement($tableName);
+        while (is_string($line) && $line !== '' && $line[0] === '{') {
+            $completeRow = json_decode($line, true);
+            $id = (int) key($completeRow);
+            $row = current($completeRow);
 
-            while (is_string($line) && $line !== '' && $line[0] === '{') {
-                $completeRow = json_decode($line, true);
-                $id = (int) key($completeRow);
-                $row = current($completeRow);
+            $this->runPreparedStatement($tableName, $statement, $id, $row);
 
-                $this->runPreparedStatement($tableName, $statement, $id, $row);
-
-                $line = $this->Reader->readLine();
-            }
-
-            if ($startedTransaction) {
-                $this->DB->commit();
-            }
-        } catch (Throwable $throwable) {
-            if ($startedTransaction && $this->DB->isTransactionActive()) {
-                $this->DB->rollBack();
-            }
-
-            throw $throwable;
+            $line = $this->Reader->readLine();
         }
     }
 
