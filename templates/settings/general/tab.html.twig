@@ -8,7 +8,15 @@
     <div class="panel-heading" id="submit-info">
         <p class="okay"><em>{% trans %}The settings have been saved.{% endtrans %}</em></p>
         {% for message in messages %}
-            {{ message|raw }}
+            {% if message.type == 'sports' %}
+                {% set sports_link %}<a class="window" href="settings?key=config_tab_sports">{{ 'sports configuration'|trans }}</a>{% endset %}
+                <p class="warning">{{ 'You may want to adjust pace units in %s. They are not changed automatically.'|trans|format(sports_link)|raw }}</p>
+            {% elseif message.type == 'cleanup' %}
+                {% set cleanup_label %}<em>{{ 'Database cleanup'|trans }}</em>{% endset %}
+                <p class="warning">{{ 'You can now use the %s to recalculate the concerning values.'|trans|format(cleanup_label)|raw }}</p>
+            {% elseif message.type == 'recalculated' %}
+                <p class="info">{{ '%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'|trans|format(message.label, message.new_value|e, message.old_value|e)|raw }}</p>
+            {% endif %}
         {% endfor %}
     </div>
     {{ reload_command|raw }}

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
 use ConfigTabGeneral;
-use ConfigTabs;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
@@ -33,6 +32,7 @@ final readonly class GeneralSettingsRenderer
                 'reload_flag' => ReloadFlag::NONE,
                 'background' => null,
                 'calendar_range' => null,
+                'messages' => [],
             ];
 
         $fieldsets = [];
@@ -49,7 +49,7 @@ final readonly class GeneralSettingsRenderer
             'csrf_token' => $csrfToken,
             'background' => $result['background'],
             'calendar_range' => $result['calendar_range'],
-            'messages' => ConfigTabs::messages(),
+            'messages' => $result['messages'],
             'reload_command' => ReloadCommand::render($result['reload_flag']),
             'fieldsets' => $fieldsets,
         ]);
