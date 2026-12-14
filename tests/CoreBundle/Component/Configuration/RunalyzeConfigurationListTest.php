@@ -181,6 +181,25 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($account->getGeneral()->getWeekStart()->isMonday());
     }
 
+    public function testCurrentVO2maxShapeUsesOnlyPositiveManualValuesAndNormalizesDecimals(): void
+    {
+        $config = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'data.VO2MAX_FORM' => '42.3',
+        ]);
+
+        $this->assertSame(42.3, $config->getCurrentVO2maxShape());
+
+        foreach (['45.5', '45,5', 45.5] as $manualValue) {
+            $config->set('vo2max.VO2MAX_MANUAL_VALUE', $manualValue);
+            $this->assertSame(45.5, $config->getCurrentVO2maxShape());
+        }
+
+        foreach (['0', '-1', '', null] as $manualValue) {
+            $config->set('vo2max.VO2MAX_MANUAL_VALUE', $manualValue);
+            $this->assertSame(42.3, $config->getCurrentVO2maxShape());
+        }
+    }
+
     public function testThatAllCategoriesAreAccessible(): void
     {
         $config = new RunalyzeConfigurationList(new FakeTranslator());
