@@ -89,6 +89,7 @@ final class FactoryTest extends TestCase
         $cache = new LegacyCache(LegacyCache::PATH);
         $this->DB->exec('INSERT INTO `runalyze_sport` (`id`, `name`, `accountid`) VALUES(1, "Sport A", ' . $this->accountID . ')');
         $this->DB->exec('INSERT INTO `runalyze_training` (`id`, `sportid`, `accountid`, `distance`, `time`, `s`) VALUES(1, 1, ' . $this->accountID . ', 10, 1477843525, 3600)');
+
         $factory = new Factory($this->accountID, legacyCache: $cache);
 
         $cache->set('training1', [], 3600, 1);
