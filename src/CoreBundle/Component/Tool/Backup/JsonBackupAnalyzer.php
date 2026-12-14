@@ -34,16 +34,7 @@ class JsonBackupAnalyzer
         $lineNumber = 0;
 
         try {
-            while (! $reader->eof()) {
-                $rawLine = $reader->readLine();
-                if ($rawLine === false) {
-                    if (! $reader->eof()) {
-                        $this->formatErrors[] = 'Could not read backup data.';
-                    }
-
-                    break;
-                }
-
+            while (($rawLine = $reader->readLine()) !== false) {
                 ++$lineNumber;
                 $line = rtrim($rawLine, "\r\n");
 
@@ -80,6 +71,10 @@ class JsonBackupAnalyzer
                         $this->formatErrors[] = 'Invalid backup data row at line ' . $lineNumber;
                     }
                 }
+            }
+
+            if (! $reader->eof()) {
+                $this->formatErrors[] = 'Could not read backup data.';
             }
         } finally {
             $reader->close();
