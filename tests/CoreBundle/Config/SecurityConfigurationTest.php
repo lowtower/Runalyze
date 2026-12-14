@@ -91,7 +91,8 @@ final class SecurityConfigurationTest extends TestCase
         yield 'api root' => ['/api/', 'externalapi'];
         yield 'installer' => ['/install', 'setup'];
         yield 'installer step' => ['/install/finish', 'setup'];
-        yield 'updater' => ['/update', 'setup'];
+        yield 'updater' => ['/update', 'default'];
+        yield 'update submission' => ['/update/start', 'default'];
         yield 'profiler' => ['/_profiler/abc123', 'dev'];
         yield 'web debug toolbar' => ['/_wdt/abc123', 'dev'];
         yield 'stylesheet' => ['/css/style.css', 'dev'];

@@ -35,7 +35,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 'security' => false,
             ],
             'setup' => [
-                'pattern' => '^/(update|install)',
+                'pattern' => '^/install(/|$)',
                 'security' => false,
             ],
             'externalapi' => [
