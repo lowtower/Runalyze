@@ -1053,7 +1053,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     {
         $date = mktime(12, 0, 0, 1, 10, 2015);
         $config = new BasicEndurance(new FakeTranslator());
-        $config->set('BE_DAYS_FOR_LONGJOGS', '100');
+        $config->set('BE_DAYS_FOR_LONGJOGS', '10');
         $config->set('BE_DAYS_FOR_WEEK_KM', '14');
         $config->set('BE_DAYS_FOR_WEEK_KM_MIN', '7');
         $config->set('BE_PERCENTAGE_WEEK_KM', '1.00');
@@ -1087,6 +1087,44 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
             . 'account is already fully established - both represent '
             . '"no leniency", not "brand new account".'
         );
+    }
+
+    public function testMarathonShapeUsesTheSameAdjustedWindowForMileageAndAverage(): void
+    {
+        $date = mktime(12, 0, 0, 1, 10, 2015);
+        $config = new BasicEndurance(new FakeTranslator());
+        $config->set('BE_DAYS_FOR_LONGJOGS', '100');
+        $config->set('BE_DAYS_FOR_WEEK_KM', '14');
+        $config->set('BE_DAYS_FOR_WEEK_KM_MIN', '7');
+        $config->set('BE_PERCENTAGE_WEEK_KM', '1.00');
+        $sportId = $this->getDefaultAccountsRunningSport()->getId();
+
+        $this->insertActivityForDefaultAccount($date - 10 * 86400, 3600, 10.0);
+        $this->insertActivityForDefaultAccount($date - 7 * 86400, 10800, 32.5);
+
+        $this->assertSame(31, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $config,
+            60.0,
+            $sportId,
+            $date,
+            $date - 7 * 86400
+        ));
+        $this->assertSame(31, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $config,
+            60.0,
+            $sportId,
+            $date,
+            0
+        ));
+        $this->assertSame(20, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $config,
+            60.0,
+            $sportId,
+            $date
+        ));
     }
 
     public function testActivityNavigation(): void
