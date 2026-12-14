@@ -90,7 +90,8 @@ class SelectFile extends Select
         }
 
         foreach ($Folder as $Fold) {
-            $handle = opendir(FRONTEND_PATH . '../' . $Fold);
+            $root = defined('FRONTEND_PATH') ? FRONTEND_PATH . '../' : dirname(__DIR__, 3) . '/';
+            $handle = opendir($root . $Fold);
             if ($handle) {
                 if ($this->Options['filename_only']) {
                     $Fold = '';
@@ -101,6 +102,7 @@ class SelectFile extends Select
                         $Options[$Fold . $file] = $file;
                     }
                 }
+                closedir($handle);
             }
         }
 

@@ -567,6 +567,82 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('', $repository->findForAccountAndKey($this->Account, 'VO2MAX_MANUAL_VALUE')?->getValue());
     }
 
+    public function testGeneralSettingsRejectInternalAndInvalidFieldsBeforeWriting(): void
+    {
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $repository->updateOrInsert($this->Account, 'activity-form', 'FORMULAR_SHOW_SPORT', 'true');
+        $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_LEAFLET_LAYER', 'OpenStreetMap');
+        $repository->updateOrInsert($this->Account, 'activity-form', 'GARMIN_IGNORE_IDS', '2013-02-28T08:29:54Z');
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->generalSettingsToken();
+
+        $invalidValues = [
+            'FORMULAR_SHOW_SPORT_sent' => 'true',
+            'TRAINING_LEAFLET_LAYER' => 'other',
+            'GARMIN_IGNORE_IDS' => 'other',
+            'UNKNOWN_SETTING' => '1',
+            'DESIGN_BG_FILE' => 'nonexistent.jpg',
+            'DESIGN_BG_FILE_sent' => 'true',
+            'TRAINING_MAP_SHOW_FIRST' => 'false',
+            'PLZ' => str_repeat('x', 256),
+        ];
+
+        foreach ($invalidValues as $key => $value) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+                '_token' => $token,
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                $key => $value,
+            ]);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+        $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'FORMULAR_SHOW_SPORT')?->getValue());
+        $this->assertSame('OpenStreetMap', $repository->findForAccountAndKey($this->Account, 'TRAINING_LEAFLET_LAYER')?->getValue());
+        $this->assertSame('2013-02-28T08:29:54Z', $repository->findForAccountAndKey($this->Account, 'GARMIN_IGNORE_IDS')?->getValue());
+    }
+
+    public function testGeneralSettingsPreserveCheckboxPresenceAndBackgroundSelection(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_MAP_SHOW_FIRST', 'false');
+        $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_MAP_ZOOM_ON_SCROLL', 'true');
+        $repository->updateOrInsert($this->Account, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
+        $token = $this->generalSettingsToken();
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'TRAINING_MAP_SHOW_FIRST' => 'on',
+            'TRAINING_MAP_SHOW_FIRST_sent' => 'true',
+            'DESIGN_BG_FILE' => 'leer.png',
+            'PLZ' => 'Berlin, de',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('leer.png', $page->filter('select[name="DESIGN_BG_FILE"] option[selected]')->attr('value'));
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_SHOW_FIRST')?->getValue());
+        $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_ZOOM_ON_SCROLL')?->getValue());
+        $this->assertSame('leer.png', $repository->findForAccountAndKey($this->Account, 'DESIGN_BG_FILE')?->getValue());
+        $this->assertSame('Berlin, de', $repository->findForAccountAndKey($this->Account, 'PLZ')?->getValue());
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'TRAINING_MAP_SHOW_FIRST_sent' => 'true',
+            'PLZ' => '',
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('false', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_SHOW_FIRST')?->getValue());
+        $this->assertSame('true', $repository->findForAccountAndKey($this->Account, 'TRAINING_MAP_ZOOM_ON_SCROLL')?->getValue());
+        $this->assertSame('leer.png', $repository->findForAccountAndKey($this->Account, 'DESIGN_BG_FILE')?->getValue());
+        $this->assertSame('', $repository->findForAccountAndKey($this->Account, 'PLZ')?->getValue());
+    }
+
     private function generalSettingsToken(): string
     {
         $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');

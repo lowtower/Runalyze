@@ -22,6 +22,7 @@ use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Configuration\Category\ActivityForm;
 use Runalyze\Configuration\Category\ActivityView;
+use Runalyze\Configuration\Category\Design;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Parameter\Application\DataBrowserMode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -37,6 +38,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Component\Validator\Constraints\Range;
@@ -275,6 +277,78 @@ class CallController extends AbstractController
                 'constraints' => [new Regex('/\A[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/'), ...$constraints],
             ]);
             $submitted[$key] = str_replace(',', '.', (string) ($postData[$key] ?? ''));
+        }
+
+        $checkboxes = [
+            'TRAINING_MAP_SHOW_FIRST',
+            'TRAINING_MAP_ZOOM_ON_SCROLL',
+            'TRAINING_PLOT_SMOOTH',
+            'TRAINING_PLOT_XAXIS_TIME',
+            'TRAINING_PLOT_SPLITS_ZERO',
+            'PACE_HIDE_OUTLIERS',
+            'SHOW_SECTIONS_FULLHEIGHT',
+            'TRAINING_DO_ELEVATION',
+            'TRAINING_LOAD_WEATHER',
+            'COMPUTE_KCAL',
+            'DETECT_PAUSES',
+            'IMPORT_MAX_HR_USER',
+            'DB_SHOW_DATASET_LABELS',
+            'DB_SHOW_CREATELINK_FOR_DAYS',
+            'DB_SHOW_ACTIVE_DAYS_ONLY',
+            'DB_REVERSE_MODE',
+            'VO2MAX_USE_CORRECTION_FOR_ELEVATION',
+            'TRIMP_MODEL_IN_PERCENT',
+            'TSB_IN_PERCENT',
+        ];
+
+        foreach ($checkboxes as $key) {
+            if (! isset($postData[$key])) {
+                continue;
+            }
+
+            $builder->add($key, ChoiceType::class, [
+                'choices' => ['on', '1', 'true'],
+                'constraints' => [new NotNull()],
+            ]);
+            $submitted[$key] = $postData[$key];
+        }
+
+        if (isset($postData['DESIGN_BG_FILE']) || isset($postData['DESIGN_BG_FILE_sent'])) {
+            $builder->add('DESIGN_BG_FILE', ChoiceType::class, [
+                'choices' => array_keys(new Design($this->translator)->backgroundOptions()),
+                'constraints' => [new NotNull()],
+            ]);
+            $submitted['DESIGN_BG_FILE'] = $postData['DESIGN_BG_FILE'] ?? null;
+        }
+
+        if (isset($postData['PLZ']) || isset($postData['PLZ_sent'])) {
+            $builder->add('PLZ', TextType::class, [
+                'trim' => false,
+                'constraints' => [new Length(max: 255)],
+            ]);
+            $submitted['PLZ'] = $postData['PLZ'] ?? '';
+        }
+
+        $settingKeys = [
+            ...array_keys($options),
+            ...array_keys($integerMinimums),
+            ...array_keys($decimalConstraints),
+            ...$checkboxes,
+            'DESIGN_BG_FILE',
+            'PLZ',
+        ];
+        $allowedKeys = [
+            ...$settingKeys,
+            ...array_map(static fn (string $key): string => $key . '_sent', $settingKeys),
+            '_token',
+            'configTabKey',
+            'submit',
+            'key',
+            'form',
+            'external',
+        ];
+        if (array_diff(array_keys($postData), $allowedKeys) !== []) {
+            throw new BadRequestHttpException('Unknown general settings field.');
         }
 
         $form = $builder->getForm();
