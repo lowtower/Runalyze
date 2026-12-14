@@ -114,7 +114,7 @@ class RunalyzeConfigurationList extends ConfigurationList
     /**
      * @return array<string, mixed>
      */
-    protected function getDataForPrefix(string $prefix): array
+    public function getDataForPrefix(string $prefix): array
     {
         $prefix .= '.';
         $prefixLength = strlen($prefix);
@@ -280,10 +280,11 @@ class RunalyzeConfigurationList extends ConfigurationList
 
     public function getCurrentVO2maxShape(): float
     {
-        if (is_numeric($this->Variables['vo2max.VO2MAX_MANUAL_VALUE'])) {
-            return (float) $this->Variables['vo2max.VO2MAX_MANUAL_VALUE'];
+        $vo2max = $this->getVO2max();
+        if ($vo2max->useManualValue()) {
+            return $vo2max->getManualValue();
         }
 
-        return (float) $this->Variables['data.VO2MAX_FORM'];
+        return $this->getData()->getVO2maxShape();
     }
 }

@@ -1,12 +1,14 @@
 <?php
 
-use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+declare(strict_types=1);
+
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Environment;
 
 /**
  * This file contains class::ConfigTabPlugins
@@ -23,6 +25,8 @@ class ConfigTabPlugins extends ConfigTab
     public function __construct(
         private readonly PluginInstallationManager $pluginInstallationManager,
         private readonly PluginSettingsProvider $pluginSettingsProvider,
+        private readonly Environment $twig,
+        private readonly string $csrfToken,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
@@ -69,106 +73,43 @@ class ConfigTabPlugins extends ConfigTab
         $this->Formular->addFieldset($Stats);
         $this->Formular->addFieldset($Install);
         $this->Formular->allowOnlyOneOpenedFieldset();
+        $this->Formular->addHiddenValue('_token', $this->csrfToken);
     }
 
     private function getCodeFor(string $PluginType): string
     {
-        $Plugins = $this->pluginSettingsProvider->getInstalledPluginAdminEntries($PluginType);
-
-        if ($Plugins === []) {
-            return HTML::info($this->translator->trans('No plugins available.'));
-        }
-
-        $Code = '
-			<table class="zebra-style fullwidth more-padding">
-				<thead>
-					<tr class="top b">
-						<th colspan="3">' . ($PluginType === PluginInstallation::TYPE_PANEL ? $this->translator->trans('Panel') : $this->translator->trans('Statistics')) . '</th>
-						<th>' . $this->translator->trans('Mode') . '</th>
-						<th>' . $this->translator->trans('Order') . '</th>
-					</tr>
-				</thead>
-				<tbody>';
-
-        foreach ($Plugins as $pos => $Plugin) {
-            $Code .= '
-					<tr id="' . $Plugin['id'] . '_tr" class="a' . (($Plugin['active'] === PluginInstallation::STATE_INACTIVE) ? ' unimportant' : '') . '">
-						<td>' . $Plugin['config_link'] . '</td>
-						<td class="b">' . $Plugin['name'] . '</td>
-						<td>' . $Plugin['description'] . '</td>
-						<td><select name="plugin_modus_' . $Plugin['id'] . '">
-								<option value="' . PluginInstallation::STATE_ACTIVE . '"' . HTML::Selected(($Plugin['active'] === PluginInstallation::STATE_ACTIVE)) . '>' . $this->translator->trans('enabled') . '</option>
-								<option value="' . PluginInstallation::STATE_HIDDEN . '"' . HTML::Selected(($Plugin['active'] === PluginInstallation::STATE_HIDDEN)) . '>' . $this->translator->trans('hidden*') . '</option>
-								<option value="' . PluginInstallation::STATE_INACTIVE . '"' . HTML::Selected(($Plugin['active'] === PluginInstallation::STATE_INACTIVE)) . '>' . $this->translator->trans('not enabled') . '</option>
-							</select></td>
-						<td style="white-space:nowrap;">
-							<input class="plugin-position" data-runalyze-row-position type="text" name="plugin_order_' . $Plugin['id'] . '" size="3" value="' . ($pos + 1) . '">
-							<span class="link" data-runalyze-row-move="up">' . Icon::$UP . '</span>
-							<span class="link" data-runalyze-row-move="down">' . Icon::$DOWN . '</span>
-						</td>
-					</tr>';
-        }
-
-        $Code .= '
-				</tbody>
-			</table>';
-
-        match ($PluginType) {
-            PluginInstallation::TYPE_PANEL => $Code .= HTML::info($this->translator->trans('* Hidden plugins only show their headings.')),
-            PluginInstallation::TYPE_STAT => $Code .= HTML::info($this->translator->trans("* Hidden plugins are grouped as 'Miscellaneous'.")),
-            default => $Code .= '',
-        };
-
-        return $Code;
+        return $this->twig->render('settings/plugins/installed.html.twig', [
+            'plugins' => $this->pluginSettingsProvider->getInstalledPluginAdminEntries($PluginType),
+            'is_panel' => $PluginType === PluginInstallation::TYPE_PANEL,
+            'active_state' => PluginInstallation::STATE_ACTIVE,
+            'hidden_state' => PluginInstallation::STATE_HIDDEN,
+            'inactive_state' => PluginInstallation::STATE_INACTIVE,
+        ]);
     }
 
     private function getCodeForInstall(): string
     {
-        $Plugins = $this->pluginSettingsProvider->getAvailablePluginAdminEntries();
-
-        if ($Plugins === []) {
-            return HTML::fileBlock($this->translator->trans('There are no new plugins to install.'));
-        }
-
-        $Code = '
-			<table class="fullwidth zebra-style more-padding">
-				<thead>
-					<tr class="b">
-						<th colspan="3">' . $this->translator->trans('Plugin') . '</th>
-						<th colspan="2">' . $this->translator->trans('Type') . '</th>
-					</tr>
-				</thead>
-				<tbody>';
-
-        foreach ($Plugins as $Plugin) {
-            $Code .= '
-				<tr>
-					<td>' . Icon::$ADD . '</td>
-					<td class="b"><a class="window" href="call/call.Plugin.install.php?key=' . $Plugin['key'] . '">' . TooltipRenderer::wrap($Plugin['name'], $this->translator->trans('Install plugin')) . '</a></td>
-					<td>' . $Plugin['description'] . '</td>
-					<td colspan="2">' . ($Plugin['type'] === PluginInstallation::TYPE_PANEL ? $this->translator->trans('Panel') : $this->translator->trans('Statistics')) . '</td>
-				</tr>';
-        }
-
-        return $Code . '
-				</tbody>
-			</table>';
+        return $this->twig->render('settings/plugins/available.html.twig', [
+            'plugins' => $this->pluginSettingsProvider->getAvailablePluginAdminEntries(),
+            'panel_type' => PluginInstallation::TYPE_PANEL,
+        ]);
     }
 
     /**
-     * Parse all post values
+     * @param array<string, mixed>|null $postData
      */
-    public function parsePostData(): int
+    public function parsePostData(?array $postData = null): int
     {
+        $postData ??= $_POST;
         $settings = [];
 
         foreach ($this->pluginSettingsProvider->getInstalledPluginData() as $Plugin) {
             $id = $Plugin['id'];
 
-            if (isset($_POST['plugin_modus_' . $id]) && isset($_POST['plugin_order_' . $id])) {
+            if (isset($postData['plugin_modus_' . $id]) && isset($postData['plugin_order_' . $id])) {
                 $settings[(int) $id] = [
-                    'active' => (int) $_POST['plugin_modus_' . $id],
-                    'order' => (int) $_POST['plugin_order_' . $id],
+                    'active' => (int) $postData['plugin_modus_' . $id],
+                    'order' => (int) $postData['plugin_order_' . $id],
                 ];
             }
         }

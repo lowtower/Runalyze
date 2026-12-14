@@ -58,13 +58,17 @@ class Trimp extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents(): void
     {
+        $recalculate = function (): void {
+            self::triggerRecalculation($this->translator);
+        };
+
         $this->handle('ATL_DAYS')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('ATL_DAYS')
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
 
         $this->handle('CTL_DAYS')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('CTL_DAYS')
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
 
@@ -74,9 +78,9 @@ class Trimp extends \Runalyze\Configuration\Category
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
     }
 
-    public function Fieldset(): Fieldset
+    public function Fieldset(bool $legacy = true): Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('TRIMP'));
+        $Fieldset = new Fieldset($this->translator->trans('TRIMP'), $legacy, $this->translator);
 
         $Fieldset->addHandle($this->handle('ATL_DAYS'), [
             'label' => $this->translator->trans('Days for ATL'),

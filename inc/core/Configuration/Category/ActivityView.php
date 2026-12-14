@@ -9,6 +9,7 @@ namespace Runalyze\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
+use Runalyze\Configuration\Messages;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityPlotPrecision;
 use Runalyze\Parameter\Application\ActivityRouteBreak;
@@ -164,8 +165,8 @@ class ActivityView extends \Runalyze\Configuration\Category
      */
     protected function createPacePlotOptions(): void
     {
-        $this->createHandle('PACE_Y_LIMIT_MIN', new PaceAxisMinimum());
-        $this->createHandle('PACE_Y_LIMIT_MAX', new PaceAxisMaximum());
+        $this->createHandle('PACE_Y_LIMIT_MIN', new PaceAxisMinimum($this->translator));
+        $this->createHandle('PACE_Y_LIMIT_MAX', new PaceAxisMaximum($this->translator));
 
         $this->createHandle('PACE_Y_AXIS_TYPE', new PaceAxisType($this->translator));
 
@@ -236,6 +237,17 @@ class ActivityView extends \Runalyze\Configuration\Category
     }
 
     /**
+     * @return array<int, string>
+     */
+    public function decimalsOptions(): array
+    {
+        /** @var Select $parameter */
+        $parameter = $this->object('TRAINING_DECIMALS');
+
+        return $parameter->options();
+    }
+
+    /**
      * Show sections always in fullheight
      */
     public function showSectionsFullheight(): bool
@@ -257,6 +269,10 @@ class ActivityView extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents(): void
     {
+        $useCleanup = function (): void {
+            Messages::useCleanup($this->translator);
+        };
+
         $this->handle('TRAINING_PLOT_MODE')
             ->registerOnchangeFlag((string) ReloadFlag::TRAINING_AND_DATA_BROWSER);
         $this->handle('TRAINING_MAP_SHOW_FIRST')
@@ -293,14 +309,14 @@ class ActivityView extends \Runalyze\Configuration\Category
             ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
 
         $this->handle('ELEVATION_METHOD')
-            ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');
+            ->registerOnchangeEvent($useCleanup);
         $this->handle('ELEVATION_TRESHOLD')
-            ->registerOnchangeEvent(\Runalyze\Configuration\Messages::class . '::useCleanup');
+            ->registerOnchangeEvent($useCleanup);
     }
 
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
+    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Activity view'));
+        $Fieldset = new Fieldset($this->translator->trans('Activity view'), $legacy, $this->translator);
 
         $Fieldset->addHandle($this->handle('TRAINING_DECIMALS'), [
             'label' => $this->translator->trans('Number of decimals'),

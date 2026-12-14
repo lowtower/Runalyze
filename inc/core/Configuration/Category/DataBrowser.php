@@ -96,9 +96,9 @@ class DataBrowser extends \Runalyze\Configuration\Category
             ->registerOnchangeEvent(self::class . '::showNewTimerangeInDB');
     }
 
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
+    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Calendar view'));
+        $Fieldset = new Fieldset($this->translator->trans('Calendar view'), $legacy, $this->translator);
 
         $Fieldset->addHandle($this->handle('DB_DISPLAY_MODE'), [
             'label' => $this->translator->trans('Calendar: mode'),
