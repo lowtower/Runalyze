@@ -12,8 +12,8 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsSubmissionValidator;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsTabsRenderer;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -74,7 +74,7 @@ class CallController extends AbstractController
     public function windowConfigAction(
         Request $request,
         SearchFormOptions $formOptions,
-        SettingsTabsRenderer $settingsTabsRenderer,
+        GeneralSettingsRenderer $generalSettingsRenderer,
         ConfigurationManager $configurationManager,
         ConfigurationUpdater $configurationUpdater,
         SettingsSubmissionValidator $settingsSubmissionValidator,
@@ -126,7 +126,7 @@ class CallController extends AbstractController
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $generalSettings, $configurationManager, $configurationUpdater, $generalToken): string {
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $generalSettingsRenderer, $generalSettings, $configurationManager, $configurationUpdater, $generalToken): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral(
                     $this->translator,
@@ -140,12 +140,7 @@ class CallController extends AbstractController
                 default => null,
             };
 
-            $save = $submitted && $tab instanceof ConfigTabGeneral
-                ? static fn (): int => $tab->applyValidatedSettings($generalSettings)
-                : null;
-
-            return $settingsTabsRenderer->render($tab, $showContainer, $save, ConfigTabs::messages(...))
-                . '<template data-runalyze-command="reset-overlay-classes"></template>';
+            return $generalSettingsRenderer->render($tab, $submitted, $showContainer, $generalSettings, $generalToken);
         });
 
         return $this->legacyContentResponseFactory->create($legacyContent, $request);

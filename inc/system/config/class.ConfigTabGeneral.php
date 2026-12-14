@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration;
 use Runalyze\Configuration\Category\General;
+use Runalyze\Configuration\Fieldset;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -68,29 +69,38 @@ class ConfigTabGeneral extends ConfigTab
     }
 
     /**
-     * Set all fieldsets and fields
+     * @return list<Fieldset>
      */
-    public function setFieldsetsAndFields(): void
+    public function createFieldsets(): array
     {
-        $IsFirst = true;
-        $Categories = $this->allCategories();
-
-        foreach ($Categories as $Category) {
-            $Fieldset = $Category instanceof General ? $Category->Fieldset($this->sportOptions) : $Category->Fieldset();
-
-            if ($Fieldset !== null) {
-                if ($IsFirst) {
-                    $IsFirst = false;
-                } else {
-                    $Fieldset->setCollapsed();
-                }
-
-                $this->Formular->addFieldset($Fieldset);
-                $this->Formular->setLayoutForFields(FormularFieldset::$LAYOUT_FIELD_W100);
+        $fieldsets = [];
+        foreach ($this->allCategories() as $category) {
+            $fieldset = $category instanceof General ? $category->Fieldset($this->sportOptions) : $category->Fieldset();
+            if ($fieldset === null) {
+                continue;
             }
+
+            if ($fieldset->getId() === '') {
+                $fieldset->setId('_legend_' . count($fieldsets));
+            }
+            if ($fieldsets !== []) {
+                $fieldset->setCollapsed();
+            }
+
+            $fieldset->setLayoutForFields(FormularFieldset::$LAYOUT_FIELD_W100);
+            $fieldset->allowOnlyOneOpenedFieldset();
+            $fieldsets[] = $fieldset;
         }
 
-        $this->Formular->allowOnlyOneOpenedFieldset();
+        return $fieldsets;
+    }
+
+    public function setFieldsetsAndFields(): void
+    {
+        foreach ($this->createFieldsets() as $fieldset) {
+            $this->Formular->addFieldset($fieldset);
+        }
+
         if ($this->csrfToken !== null) {
             $this->Formular->addHiddenValue('_token', $this->csrfToken);
         }
