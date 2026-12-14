@@ -386,6 +386,14 @@ tls_curl=(curl --noproxy '*' --silent --show-error --connect-timeout 5 --max-tim
 # bounded retry for container startup. Never ignore certificate errors.
 "${tls_curl[@]}" --retry 10 --retry-connrefused --retry-delay 1 --retry-max-time 30 \
     --fail --output /dev/null "$origin/"
+
+# The proxy must refuse pre-1.2 TLS negotiation; only an actual successful
+# pre-1.2 handshake fails this check (clients without legacy TLS support
+# simply fail the handshake locally, which is fine).
+if "${tls_curl[@]}" --tls-max 1.1 --fail --output /dev/null "$origin/" 2>/dev/null; then
+    printf 'The production test proxy accepted a TLS 1.1 handshake.\n' >&2
+    exit 1
+fi
 recreate_app
 
 tls_request() {
