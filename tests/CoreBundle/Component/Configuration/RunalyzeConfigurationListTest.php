@@ -39,8 +39,8 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         ]);
         $data = $config->getData();
 
-        $this->assertSame(42.75, $data->getVO2maxShape());
-        $this->assertSame(0.81234, $data->getVO2maxCorrectionFactor());
+        $this->assertEqualsWithDelta(42.75, $data->getVO2maxShape(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.81234, $data->getVO2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
         $this->assertSame(68, $data->getMarathonShape());
         $this->assertSame(12, $data->getMaximalAtl());
         $this->assertSame(1, $data->getMaximalCtl());

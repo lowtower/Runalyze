@@ -713,9 +713,9 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([
             'VO<sub>2</sub>max shape has been recalculated. New value: <strong>0.0</strong> (old value: 45.6)',
         ], $job->messages());
-        $this->assertSame(0.0, $configuration->getList($account)->getData()->getVO2maxShape());
+        $this->assertEqualsWithDelta(0.0, $configuration->getList($account)->getData()->getVO2maxShape(), PHP_FLOAT_EPSILON);
         $this->assertSame(78, $configuration->getList($account)->getData()->getMarathonShape());
-        $this->assertSame(0.81234, $configuration->getList($account)->getData()->getVO2maxCorrectionFactor());
+        $this->assertEqualsWithDelta(0.81234, $configuration->getList($account)->getData()->getVO2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
 
         $updater->updateVO2maxShape($account, 42.5);
 
@@ -727,7 +727,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([
             'Marathon shape has been recalculated. New value: <strong>0</strong> (old value: 78)',
         ], $job->messages());
-        $this->assertSame(42.5, $configuration->getList($account)->getData()->getVO2maxShape());
+        $this->assertEqualsWithDelta(42.5, $configuration->getList($account)->getData()->getVO2maxShape(), PHP_FLOAT_EPSILON);
         $this->assertSame(0, $configuration->getList($account)->getData()->getMarathonShape());
 
         $job = new JobGeneral([
@@ -747,13 +747,13 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('0', $list->get('data.MAX_CTL'));
         $this->assertSame('0', $list->get('data.MAX_ATL'));
         $this->assertSame('0', $list->get('data.MAX_TRIMP'));
-        $this->assertSame(1.0, $list->getData()->getVO2maxCorrectionFactor());
-        $this->assertSame(1.25, $list->getVO2maxCorrectionFactor());
-        $this->assertSame(55.0, $list->getCurrentVO2maxShape());
+        $this->assertEqualsWithDelta(1.0, $list->getData()->getVO2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.25, $list->getVO2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(55.0, $list->getCurrentVO2maxShape(), PHP_FLOAT_EPSILON);
 
         $otherData = $configuration->getList($this->Account)->getData();
-        $this->assertSame(45.6, $otherData->getVO2maxShape());
-        $this->assertSame(0.81234, $otherData->getVO2maxCorrectionFactor());
+        $this->assertEqualsWithDelta(45.6, $otherData->getVO2maxShape(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.81234, $otherData->getVO2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
         $this->assertSame(78, $otherData->getMarathonShape());
         $this->assertSame(1, $otherData->getMaximalCtl());
         $this->assertSame(12, $otherData->getMaximalAtl());

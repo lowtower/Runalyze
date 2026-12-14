@@ -116,6 +116,7 @@ class JobGeneral extends Job
         $oldValue = $this->configurationManager->getList($this->account)->getData()->getVO2maxShape();
         $this->recalculationManager->scheduleVO2maxShapeCalculation($this->account);
         $this->recalculationManager->runScheduledTasks();
+
         $newValue = $this->configurationManager->getList($this->account)->getData()->getVO2maxShape();
 
         $this->addSuccessMessage($this->translator->trans('VO<sub>2</sub>max shape'), number_format($oldValue, 1), number_format($newValue, 1));
@@ -126,6 +127,7 @@ class JobGeneral extends Job
         $oldValue = $this->configurationManager->getList($this->account)->getData()->getVO2maxCorrectionFactor();
         $this->recalculationManager->scheduleEffectiveVO2maxCorrectionFactorCalculation($this->account);
         $this->recalculationManager->runScheduledTasks();
+
         $newValue = $this->configurationManager->getList($this->account)->getData()->getVO2maxCorrectionFactor();
 
         $this->addSuccessMessage($this->translator->trans('VO<sub>2</sub>max corrector'), number_format($oldValue, 4), number_format($newValue, 4));
@@ -136,6 +138,7 @@ class JobGeneral extends Job
         $oldValue = $this->configurationManager->getList($this->account)->getData()->getMarathonShape();
         $this->recalculationManager->scheduleMarathonShapeCalculation($this->account);
         $this->recalculationManager->runScheduledTasks();
+
         $newValue = $this->configurationManager->getList($this->account)->getData()->getMarathonShape();
 
         $this->addSuccessMessage($this->translator->trans('Marathon shape'), $oldValue, $newValue);
