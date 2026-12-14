@@ -611,6 +611,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_MAP_SHOW_FIRST', 'false');
         $repository->updateOrInsert($this->Account, 'activity-view', 'TRAINING_MAP_ZOOM_ON_SCROLL', 'true');
         $repository->updateOrInsert($this->Account, 'design', 'DESIGN_BG_FILE', 'runalyze.jpg');
+
         $token = $this->generalSettingsToken();
 
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
