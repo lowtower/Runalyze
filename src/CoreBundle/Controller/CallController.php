@@ -125,8 +125,6 @@ class CallController extends AbstractController
 
         $generalToken = $generalTab ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         $tab = match ($key) {
             '', 'config_tab_general' => GeneralSettingsForm::fromConfiguration(
                 $configurationManager->getList($account),
