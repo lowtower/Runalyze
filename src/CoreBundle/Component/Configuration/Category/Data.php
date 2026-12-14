@@ -68,6 +68,26 @@ class Data extends AbstractCategory
         return (float) $this->Variables['VO2MAX_CORRECTOR'];
     }
 
+    public function getMarathonShape(): int
+    {
+        return (int) $this->Variables['BASIC_ENDURANCE'];
+    }
+
+    public function getMaximalAtl(): int
+    {
+        return max(1, (int) $this->Variables['MAX_ATL']);
+    }
+
+    public function getMaximalCtl(): int
+    {
+        return max(1, (int) $this->Variables['MAX_CTL']);
+    }
+
+    public function getMaximalTrimp(): int
+    {
+        return max(1, (int) $this->Variables['MAX_TRIMP']);
+    }
+
     protected function getLegacyCategoryName(): string
     {
         return LegacyData::class;

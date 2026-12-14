@@ -684,6 +684,82 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('70', $repository->findForAccountAndKey($otherAccount, 'HF_REST')?->getValue());
     }
 
+    public function testGeneralCleanupRecalculatesOnlySelectedValuesForExplicitAccount(): void
+    {
+        $account = $this->getEmptyAccount();
+        $updater = self::getContainer()->get(ConfigurationUpdater::class);
+        $configuration = self::getContainer()->get(ConfigurationManager::class);
+        $recalculationManager = self::getContainer()->get(RecalculationManager::class);
+        $equipmentStatisticsUpdater = self::getContainer()->get(EquipmentStatisticsUpdater::class);
+        $heartRateStatisticsUpdater = self::getContainer()->get(HeartRateStatisticsUpdater::class);
+        $translator = new FakeTranslator();
+
+        foreach ([$account, $this->Account] as $owner) {
+            $updater->updateVO2maxShape($owner, 45.6);
+            $updater->updateVO2maxCorrectionFactor($owner, 0.81234);
+            $updater->updateMarathonShape($owner, 78);
+            $updater->updateMaximalCtl($owner, 0);
+            $updater->updateMaximalAtl($owner, 12);
+            $updater->updateMaximalTrimp($owner, 90);
+        }
+        $updater->updateInCategoryConfiguration($account, 'vo2max', 'VO2MAX_MANUAL_CORRECTOR', '1.25');
+        $updater->updateInCategoryConfiguration($account, 'vo2max', 'VO2MAX_MANUAL_VALUE', '55');
+
+        $job = new JobGeneral([
+            JobGeneral::VO2MAX => true,
+        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater);
+        $job->run();
+
+        $this->assertSame([
+            'VO<sub>2</sub>max shape has been recalculated. New value: <strong>0.0</strong> (old value: 45.6)',
+        ], $job->messages());
+        $this->assertSame(0.0, $configuration->getList($account)->getData()->getVO2maxShape());
+        $this->assertSame(78, $configuration->getList($account)->getData()->getMarathonShape());
+        $this->assertSame(0.81234, $configuration->getList($account)->getData()->getVO2maxCorrectionFactor());
+
+        $updater->updateVO2maxShape($account, 42.5);
+
+        $job = new JobGeneral([
+            JobGeneral::ENDURANCE => true,
+        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater);
+        $job->run();
+
+        $this->assertSame([
+            'Marathon shape has been recalculated. New value: <strong>0</strong> (old value: 78)',
+        ], $job->messages());
+        $this->assertSame(42.5, $configuration->getList($account)->getData()->getVO2maxShape());
+        $this->assertSame(0, $configuration->getList($account)->getData()->getMarathonShape());
+
+        $job = new JobGeneral([
+            JobGeneral::VO2MAX_CORRECTOR => true,
+            JobGeneral::MAX_TRIMP => true,
+        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater);
+        $job->run();
+
+        $this->assertSame([
+            'VO<sub>2</sub>max corrector has been recalculated. New value: <strong>1.0000</strong> (old value: 0.8123)',
+            'Maximal CTL has been recalculated. New value: <strong>1</strong> (old value: 1)',
+            'Maximal ATL has been recalculated. New value: <strong>1</strong> (old value: 12)',
+            'Maximal TRIMP has been recalculated. New value: <strong>1</strong> (old value: 90)',
+        ], $job->messages());
+
+        $list = $configuration->getList($account);
+        $this->assertSame('0', $list->get('data.MAX_CTL'));
+        $this->assertSame('0', $list->get('data.MAX_ATL'));
+        $this->assertSame('0', $list->get('data.MAX_TRIMP'));
+        $this->assertSame(1.0, $list->getData()->getVO2maxCorrectionFactor());
+        $this->assertSame(1.25, $list->getVO2maxCorrectionFactor());
+        $this->assertSame(55.0, $list->getCurrentVO2maxShape());
+
+        $otherData = $configuration->getList($this->Account)->getData();
+        $this->assertSame(45.6, $otherData->getVO2maxShape());
+        $this->assertSame(0.81234, $otherData->getVO2maxCorrectionFactor());
+        $this->assertSame(78, $otherData->getMarathonShape());
+        $this->assertSame(1, $otherData->getMaximalCtl());
+        $this->assertSame(12, $otherData->getMaximalAtl());
+        $this->assertSame(90, $otherData->getMaximalTrimp());
+    }
+
     public function testCleanupJobRejectsAccountWithoutId(): void
     {
         $this->expectException(InvalidArgumentException::class);
