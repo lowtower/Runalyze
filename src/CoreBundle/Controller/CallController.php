@@ -118,15 +118,15 @@ class CallController extends AbstractController
 
         $generalTab = $key === '' || $key === 'config_tab_general';
         $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->getId()) : [];
-        if ($submitted && $generalTab) {
-            $settingsSubmissionValidator->validateGeneralSettings($postData, $sportOptions);
-        }
+        $generalSettings = $submitted && $generalTab
+            ? $settingsSubmissionValidator->parseGeneralSettingsSubmission($postData, $sportOptions)
+            : [];
 
         $generalToken = $generalTab ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $postData, $configurationManager, $configurationUpdater, $generalToken): string {
+        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $settingsTabsRenderer, $generalSettings, $configurationManager, $configurationUpdater, $generalToken): string {
             $tab = match ($key) {
                 '', 'config_tab_general' => new ConfigTabGeneral(
                     $this->translator,
@@ -140,7 +140,11 @@ class CallController extends AbstractController
                 default => null,
             };
 
-            return $settingsTabsRenderer->render($tab, $submitted, $showContainer, $postData, ConfigTabs::messages(...))
+            $save = $submitted && $tab instanceof ConfigTabGeneral
+                ? static fn (): int => $tab->applyValidatedSettings($generalSettings)
+                : null;
+
+            return $settingsTabsRenderer->render($tab, $showContainer, $save, ConfigTabs::messages(...))
                 . '<template data-runalyze-command="reset-overlay-classes"></template>';
         });
 
