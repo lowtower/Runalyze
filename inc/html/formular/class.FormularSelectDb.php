@@ -1,37 +1,21 @@
 <?php
 
-/**
- * This file contains class::FormularSelectDb
- * @package Runalyze\HTML\Formular
- */
-/**
- * Class for a standard select box with options from database
- * @author Hannes Christiansen
- * @package Runalyze\HTML\Formular
- */
+declare(strict_types=1);
+
 class FormularSelectDb extends FormularSelectBox
 {
-    /**
-     * @var array
-     */
-    public static $OptionsCache = [];
-
-    /**
-     * Load options from database
-     * @param string $Table
-     * @param string $Label
-     */
-    public function loadOptionsFrom($Table, $Label): void
+    public function loadOptionsFrom(string $Table, string $Label): void
     {
-        self::$OptionsCache[$Table . '.' . $Label] ??= DB::getInstance()->query(
+        $statement = DB::getInstance()->prepare(
             'SELECT `id`, `' . $Label . '` as `value` '
             . 'FROM `' . PREFIX . $Table . '` '
-            . 'WHERE `accountid`=' . \SessionAccountHandler::getId() . ' '
+            . 'WHERE `accountid` = :accountId '
             . 'ORDER BY `id` ASC'
-        )->fetchAll();
+        );
+        $statement->execute([
+            'accountId' => SessionAccountHandler::getId(),
+        ]);
 
-        foreach (self::$OptionsCache[$Table . '.' . $Label] as $Option) {
-            $this->addOption($Option['id'], $Option['value']);
-        }
+        $this->setOptions(array_column($statement->fetchAll(PDO::FETCH_ASSOC), 'value', 'id'));
     }
 }

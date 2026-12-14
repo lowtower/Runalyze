@@ -23,11 +23,19 @@ final readonly class SearchFormOptions
     public function forAccount(int $accountId): array
     {
         return [
-            'sport' => $this->forEntity(Sport::class, 'name', $accountId),
+            'sport' => $this->sportsForAccount($accountId),
             'type' => $this->forEntity(Type::class, 'name', $accountId),
             'equipment' => $this->forEntity(Equipment::class, 'name', $accountId),
             'tag' => $this->forEntity(Tag::class, 'tag', $accountId),
         ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function sportsForAccount(int $accountId): array
+    {
+        return $this->forEntity(Sport::class, 'name', $accountId);
     }
 
     /**
