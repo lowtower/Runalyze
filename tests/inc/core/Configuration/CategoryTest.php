@@ -286,6 +286,37 @@ final class CategoryTest extends TestCase
         $this->assertSame([['key', 'TEST', '43']], $writes->getArrayCopy());
     }
 
+    public function testValidatedValuesPersistInHandleOrderBeforeCallbacksWithoutReadingPost(): void
+    {
+        $_POST = [
+            'SECOND' => 'global value',
+            'FLAG' => '1',
+        ];
+
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
+        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $this->object->rawHandle('FLAG')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+        $this->object->rawHandle('TEST')->registerOnchangeEvent(function () use ($writes): void {
+            $this->assertSame([['key', 'TEST', '43']], $writes->getArrayCopy());
+            $this->assertTrue($this->object->flag());
+        });
+        $persist = static function (string $category, string $key, string $value) use ($writes): void {
+            $writes[] = [$category, $key, $value];
+        };
+
+        $values = [
+            'FLAG' => false,
+            'TEST' => 43,
+        ];
+        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, $this->object->updateFromValidatedValues($values, $persist));
+        $this->assertSame(43, $this->object->test());
+        $this->assertSame('foobar', $this->object->Second()->value());
+        $this->assertFalse($this->object->flag());
+        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromValidatedValues($values, $persist));
+        $this->assertSame([['key', 'TEST', '43'], ['key', 'FLAG', 'false']], $writes->getArrayCopy());
+    }
+
     public function testDistanceUnitChangeUsesTheCategoryTranslator(): void
     {
         $translator = new Translator('en');

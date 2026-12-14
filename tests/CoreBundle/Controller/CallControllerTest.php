@@ -545,9 +545,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             '_token' => $token,
             'ELEVATION_TRESHOLD' => '0',
             'VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => '-2',
-            'VO2MAX_MANUAL_CORRECTOR' => '',
+            'VO2MAX_MANUAL_CORRECTOR' => '0,9',
             'VO2MAX_MANUAL_VALUE' => '55,5',
-            'BE_PERCENTAGE_WEEK_KM' => '0,67',
+            'BE_PERCENTAGE_WEEK_KM' => '0,68',
         ]);
         $this->assertStatusCode(200, $this->Client);
 
@@ -555,16 +555,20 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $repository = self::getContainer()->get(ConfRepository::class);
         $this->assertSame('0', $repository->findForAccountAndKey($this->Account, 'ELEVATION_TRESHOLD')?->getValue());
         $this->assertSame('-2', $repository->findForAccountAndKey($this->Account, 'VO2MAX_CORRECTION_NEGATIVE_ELEVATION')?->getValue());
+        $this->assertSame('0.9', $repository->findForAccountAndKey($this->Account, 'VO2MAX_MANUAL_CORRECTOR')?->getValue());
         $this->assertSame('55,5', $repository->findForAccountAndKey($this->Account, 'VO2MAX_MANUAL_VALUE')?->getValue());
+        $this->assertSame('0.68', $repository->findForAccountAndKey($this->Account, 'BE_PERCENTAGE_WEEK_KM')?->getValue());
 
         $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
             '_token' => $token,
             'VO2MAX_MANUAL_VALUE' => '',
+            'VO2MAX_MANUAL_CORRECTOR' => '',
         ]);
         $this->assertStatusCode(200, $this->Client);
 
         $this->getEntityManager()->clear();
         $this->assertSame('', $repository->findForAccountAndKey($this->Account, 'VO2MAX_MANUAL_VALUE')?->getValue());
+        $this->assertSame('', $repository->findForAccountAndKey($this->Account, 'VO2MAX_MANUAL_CORRECTOR')?->getValue());
     }
 
     public function testGeneralSettingsRejectInternalAndInvalidFieldsBeforeWriting(): void

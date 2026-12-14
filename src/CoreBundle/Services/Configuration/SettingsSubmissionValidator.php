@@ -49,10 +49,11 @@ final readonly class SettingsSubmissionValidator
     /**
      * @param array<string, mixed> $postData
      * @param array<int, string> $sportOptions
+     * @return array<string, bool|int|float|string|null>
      *
      * @throws BadRequestHttpException
      */
-    public function validateGeneralSettings(array $postData, array $sportOptions): void
+    public function parseGeneralSettingsSubmission(array $postData, array $sportOptions): array
     {
         $this->validateSettingsSubmission($postData);
         $token = $postData['_token'] ?? null;
@@ -228,6 +229,29 @@ final readonly class SettingsSubmissionValidator
         if (! $form->isValid()) {
             throw new BadRequestHttpException('Invalid general settings submission.');
         }
+
+        $settings = [];
+        foreach ($form->all() as $key => $field) {
+            $value = $field->getData();
+            assert(is_string($value) || is_int($value) || $value === null);
+
+            $settings[$key] = match (true) {
+                in_array($key, $checkboxes, true) => true,
+                isset($integerMinimums[$key]) => (int) $value,
+                $key === 'VO2MAX_MANUAL_CORRECTOR' => $value === null ? null : (float) $value,
+                $key === 'BE_PERCENTAGE_WEEK_KM' => (float) $value,
+                $key === 'VO2MAX_MANUAL_VALUE' && str_contains((string) ($postData[$key] ?? ''), ',') => str_replace('.', ',', (string) $value),
+                default => (string) $value,
+            };
+        }
+
+        foreach ($checkboxes as $key) {
+            if (! isset($settings[$key]) && isset($postData[$key . '_sent'])) {
+                $settings[$key] = false;
+            }
+        }
+
+        return $settings;
     }
 
     /**
