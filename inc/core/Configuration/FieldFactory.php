@@ -20,8 +20,9 @@ class FieldFactory
 {
     /**
      * @param array<string, mixed> $options
+     * @param array<int, string>|null $rowOptions
      */
-    public function FieldFor(Handle $Handle, array $options = []): \FormularField
+    public function FieldFor(Handle $Handle, array $options = [], ?array $rowOptions = null): \FormularField
     {
         $options = array_merge([
             'label' => $Handle->key(),
@@ -34,17 +35,27 @@ class FieldFactory
 
         $label = ! empty($options['tooltip']) ? TooltipRenderer::wrap($options['label'], $options['tooltip']) : $options['label'];
 
-        $Field = $this->createFieldFor($Handle, $label);
+        $Field = $this->createFieldFor($Handle, $label, $rowOptions);
         $this->setAttributesToField($Field, $options);
 
         return $Field;
     }
 
-    private function createFieldFor(Handle $Handle, string $label): \FormularField
+    /**
+     * @param array<int, string>|null $rowOptions
+     */
+    private function createFieldFor(Handle $Handle, string $label, ?array $rowOptions): \FormularField
     {
         $Parameter = $Handle->object();
 
         if ($Parameter instanceof SelectRow) {
+            if ($rowOptions !== null) {
+                $Field = new \FormularSelectBox($Handle->key(), $label, $Handle->value());
+                $Field->setOptions($rowOptions);
+
+                return $Field;
+            }
+
             $Field = new \FormularSelectDb($Handle->key(), $label, $Handle->value());
             $Field->loadOptionsFrom($Parameter->table(), $Parameter->column());
 

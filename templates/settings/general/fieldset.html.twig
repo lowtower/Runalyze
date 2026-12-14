@@ -1,0 +1,7 @@
+<fieldset id="{{ fieldset.id }}"{% if fieldset.collapsed %} class="collapsed"{% endif %}>
+    <legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="{{ fieldset.collapsed ? 'false' : 'true' }}" aria-controls="{{ fieldset.id }}">{{ fieldset.title|raw }}</button></legend>
+    {% for field in fieldset.fields %}
+        {{ include('settings/general/field.html.twig', {field: field}, with_context: false) }}
+    {% endfor %}
+    <div class="fieldset-messages"></div>
+</fieldset>

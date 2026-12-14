@@ -7,6 +7,7 @@
 
 namespace Runalyze\Configuration;
 
+use Closure;
 use DB;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
@@ -159,13 +160,36 @@ abstract class Category
     }
 
     /**
-     * Update all values from post
+     * @param array<string, mixed>|null $postData
+     * @param (Closure(string, string, string): void)|null $persist
      */
-    final public function updateFromPost(): int
+    final public function updateFromPost(?array $postData = null, ?Closure $persist = null): int
     {
+        $postData ??= $_POST;
         $flag = ReloadFlag::NONE;
         foreach ($this->Handles as $Handle) {
-            $flag = ReloadFlag::combine($flag, $this->updateValueFromPost($Handle));
+            $flag = ReloadFlag::combine($flag, $this->updateValueFromPost($Handle, $postData, $persist));
+        }
+
+        return $flag;
+    }
+
+    /**
+     * @param array<string, bool|int|float|string|null> $values
+     * @param (Closure(string, string, string): void)|null $persist
+     * @param (Closure(Handle): int)|null $processChange Receives a changed handle after persistence, instead of running its callback immediately.
+     */
+    final public function updateFromValidatedValues(array $values, ?Closure $persist = null, ?Closure $processChange = null): int
+    {
+        $flag = ReloadFlag::NONE;
+        foreach ($this->Handles as $handle) {
+            if (! array_key_exists($handle->key(), $values)) {
+                continue;
+            }
+
+            $previous = $handle->value();
+            $handle->object()->set($values[$handle->key()]);
+            $flag = ReloadFlag::combine($flag, $this->persistChangedValue($handle, $previous, $persist, $processChange));
         }
 
         return $flag;
@@ -181,28 +205,48 @@ abstract class Category
         }
     }
 
-    private function updateValueFromPost(Handle $Handle): int
+    /**
+     * @param array<string, mixed> $postData
+     * @param (Closure(string, string, string): void)|null $persist
+     */
+    private function updateValueFromPost(Handle $Handle, array $postData, ?Closure $persist): int
     {
         $key = $Handle->key();
 
-        if (isset($_POST[$key]) || isset($_POST[$key . '_sent'])) {
+        if (isset($postData[$key]) || isset($postData[$key . '_sent'])) {
             $value = $Handle->value();
 
             if ($Handle->object() instanceof Parameter\Boolean) {
                 $Handle->object()
-                    ->set(isset($_POST[$key]));
+                    ->set(isset($postData[$key]));
             } else {
                 $Handle->object()
-                    ->setFromString($_POST[$key] ?? '');
+                    ->setFromString($postData[$key] ?? '');
             }
 
-            if ($value != $Handle->value()) {
-                $this->updateValue($Handle);
-                return $Handle->processOnchangeEvents();
-            }
+            return $this->persistChangedValue($Handle, $value, $persist);
         }
 
         return ReloadFlag::NONE;
+    }
+
+    /**
+     * @param (Closure(string, string, string): void)|null $persist
+     * @param (Closure(Handle): int)|null $processChange
+     */
+    private function persistChangedValue(Handle $handle, mixed $previous, ?Closure $persist, ?Closure $processChange = null): int
+    {
+        if ($previous == $handle->value()) {
+            return ReloadFlag::NONE;
+        }
+
+        if ($persist instanceof Closure && ! $this->readOnly) {
+            $persist($this->key(), $handle->key(), $handle->object()->valueAsString());
+        } else {
+            $this->updateValue($handle);
+        }
+
+        return $processChange instanceof Closure ? $processChange($handle) : $handle->processOnchangeEvents();
     }
 
     /**

@@ -1,0 +1,39 @@
+{% if plugins is empty %}
+    <p class="info">{% trans %}No plugins available.{% endtrans %}</p>
+{% else %}
+    <table class="zebra-style fullwidth more-padding">
+        <thead>
+            <tr class="top b">
+                <th colspan="3">{{ is_panel ? 'Panel'|trans : 'Statistics'|trans }}</th>
+                <th>{% trans %}Mode{% endtrans %}</th>
+                <th>{% trans %}Order{% endtrans %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for plugin in plugins %}
+                <tr id="{{ plugin.id }}_tr" class="a{{ plugin.active == inactive_state ? ' unimportant' : '' }}">
+                    <td>{{ plugin.config_link|raw }}</td>
+                    <td class="b">{{ plugin.name|raw }}</td>
+                    <td>{{ plugin.description|raw }}</td>
+                    <td>
+                        <select name="plugin_modus_{{ plugin.id }}">
+                            <option value="{{ active_state }}"{% if plugin.active == active_state %} selected="selected"{% endif %}>{% trans %}enabled{% endtrans %}</option>
+                            <option value="{{ hidden_state }}"{% if plugin.active == hidden_state %} selected="selected"{% endif %}>{% trans %}hidden*{% endtrans %}</option>
+                            <option value="{{ inactive_state }}"{% if plugin.active == inactive_state %} selected="selected"{% endif %}>{% trans %}not enabled{% endtrans %}</option>
+                        </select>
+                    </td>
+                    <td style="white-space:nowrap;">
+                        <input class="plugin-position" data-runalyze-row-position type="text" name="plugin_order_{{ plugin.id }}" size="3" value="{{ loop.index }}">
+                        <span class="link" data-runalyze-row-move="up"><i class="fa far fa-fw fa-arrow-up"></i></span>
+                        <span class="link" data-runalyze-row-move="down"><i class="fa far fa-fw fa-arrow-down"></i></span>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if is_panel %}
+        <p class="info">{% trans %}* Hidden plugins only show their headings.{% endtrans %}</p>
+    {% else %}
+        <p class="info">{% trans %}* Hidden plugins are grouped as 'Miscellaneous'.{% endtrans %}</p>
+    {% endif %}
+{% endif %}
