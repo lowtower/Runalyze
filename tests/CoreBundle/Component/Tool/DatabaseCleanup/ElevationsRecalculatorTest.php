@@ -4,21 +4,25 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\ElevationsRecalculator;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
 final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
 {
-    protected \PDO $PDO;
+    private Connection $connection;
 
     protected int $AccountId = 1;
 
     protected function setUp(): void
     {
-        $this->PDO = new \PDO('sqlite::memory:');
-        $this->PDO->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-        $this->PDO->exec('CREATE TABLE IF NOT EXISTS `runalyze_route` (
+        $this->connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
+        $this->connection->executeStatement('CREATE TABLE IF NOT EXISTS `runalyze_route` (
             `accountid` int,
             `id` int,
             `elevation` smallint,
@@ -32,43 +36,30 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
 
     protected function tearDown(): void
     {
-        $this->PDO->exec('DROP TABLE `runalyze_route`');
+        $this->connection->close();
     }
 
     public function testSimpleRecalculations(): void
     {
-        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 1,   0,   0,  0, "100|200|150", "")');
-        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 2, 100, 100, 50, "100|200|150", "")');
-        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 3,   0,   0,  0, "", "150|200|100")');
-        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 4, 100,   0,  0, "", "")');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 1,   0,   0,  0, "100|200|150", "")');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 2, 100, 100, 50, "100|200|150", "")');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 3,   0,   0,  0, "", "150|200|100")');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 4, 100,   0,  0, "", "")');
 
-        $Job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_', new FakeTranslator());
+        $Job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', new FakeTranslator());
         $Job->run();
 
-        $Fetch = $this->PDO->prepare('SELECT `elevation`, `elevation_up`, `elevation_down` FROM `runalyze_route` WHERE `id`=:id');
-        $Fetch->setFetchMode(\PDO::FETCH_NUM);
+        $sql = 'SELECT `elevation`, `elevation_up`, `elevation_down` FROM `runalyze_route` WHERE `id`=:id';
 
         $this->assertSame(2, $Job->numberOfRoutes());
 
-        $Fetch->execute([
-            ':id' => 1,
-        ]);
-        $this->assertEquals([100, 100, 50], $Fetch->fetch());
+        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric($sql, ['id' => 1]));
 
-        $Fetch->execute([
-            ':id' => 2,
-        ]);
-        $this->assertEquals([100, 100, 50], $Fetch->fetch());
+        $this->assertEquals([100, 100, 50], $this->connection->fetchNumeric($sql, ['id' => 2]));
 
-        $Fetch->execute([
-            ':id' => 3,
-        ]);
-        $this->assertEquals([100,  50, 100], $Fetch->fetch());
+        $this->assertEquals([100,  50, 100], $this->connection->fetchNumeric($sql, ['id' => 3]));
 
-        $Fetch->execute([
-            ':id' => 4,
-        ]);
-        $this->assertEquals([100,   0,   0], $Fetch->fetch());
+        $this->assertEquals([100,   0,   0], $this->connection->fetchNumeric($sql, ['id' => 4]));
 
         $this->assertEquals([
             1 => [100, 100, 50],
@@ -79,25 +70,25 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
 
     public function testRecalculationOnlyUpdatesRoutesForTheRequestedAccount(): void
     {
-        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|200|150", "")');
-        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(2, 2, 0, 0, 0, "100|300|150", "")');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|200|150", "")');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(2, 2, 0, 0, 0, "100|300|150", "")');
 
-        $job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_', new FakeTranslator());
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', new FakeTranslator());
         $job->run();
 
         $this->assertSame(1, $job->numberOfRoutes());
         $this->assertSame([
             1 => [100, 100, 50],
         ], $job->results());
-        $this->assertEquals(100, $this->PDO->query('SELECT `elevation` FROM `runalyze_route` WHERE `id`=1')->fetchColumn());
-        $this->assertEquals(0, $this->PDO->query('SELECT `elevation` FROM `runalyze_route` WHERE `id`=2')->fetchColumn());
+        $this->assertEquals(100, $this->connection->executeQuery('SELECT `elevation` FROM `runalyze_route` WHERE `id`=1')->fetchOne());
+        $this->assertEquals(0, $this->connection->executeQuery('SELECT `elevation` FROM `runalyze_route` WHERE `id`=2')->fetchOne());
     }
 
     public function testCorrectedElevationsTakePrecedenceOverOriginalElevations(): void
     {
-        $this->PDO->exec('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|300|150", "100|200|150")');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|300|150", "100|200|150")');
 
-        $job = new ElevationsRecalculator($this->PDO, $this->AccountId, 'runalyze_', new FakeTranslator());
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', new FakeTranslator());
         $job->run();
 
         $this->assertSame([

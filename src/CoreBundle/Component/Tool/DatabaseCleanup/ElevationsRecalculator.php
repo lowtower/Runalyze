@@ -2,6 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Result;
+use Doctrine\DBAL\Statement;
 use Runalyze\Calculation;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -15,7 +19,7 @@ class ElevationsRecalculator
     protected array $Results = [];
 
     public function __construct(
-        protected \PDO $PDO,
+        private readonly Connection $connection,
         protected int $AccountID,
         protected string $DatabasePrefix,
         private readonly TranslatorInterface $translator
@@ -24,28 +28,33 @@ class ElevationsRecalculator
     public function run(): void
     {
         $Query = $this->getQuery();
-        $Update = $this->prepareUpdate();
 
-        while ($Data = $Query->fetch()) {
-            $Elevation = \Runalyze\Model\Entity::explode($Data['elevations']);
-            $Calculator = new Calculation\Elevation\Calculator($Elevation, translator: $this->translator);
-            $Calculator->calculate();
+        try {
+            $Update = $this->prepareUpdate();
 
-            if ($Calculator->totalElevation() != $Data['elevation'] || $Calculator->elevationUp() != $Data['elevation_up']) {
-                $Update->bindValue(':id', $Data['id']);
-                $Update->bindValue(':elevation', $Calculator->totalElevation());
-                $Update->bindValue(':elevation_up', $Calculator->elevationUp());
-                $Update->bindValue(':elevation_down', $Calculator->elevationDown());
-                $Update->execute();
+            while (($Data = $Query->fetchAssociative()) !== false) {
+                $Elevation = \Runalyze\Model\Entity::explode($Data['elevations']);
+                $Calculator = new Calculation\Elevation\Calculator($Elevation, translator: $this->translator);
+                $Calculator->calculate();
 
-                $this->NumberOfRoutes++;
+                if ($Calculator->totalElevation() != $Data['elevation'] || $Calculator->elevationUp() != $Data['elevation_up']) {
+                    $Update->bindValue('id', (int) $Data['id'], ParameterType::INTEGER);
+                    $Update->bindValue('elevation', $Calculator->totalElevation(), ParameterType::INTEGER);
+                    $Update->bindValue('elevation_up', $Calculator->elevationUp(), ParameterType::INTEGER);
+                    $Update->bindValue('elevation_down', $Calculator->elevationDown(), ParameterType::INTEGER);
+                    $Update->executeStatement();
+
+                    $this->NumberOfRoutes++;
+                }
+
+                $this->Results[$Data['id']] = [$Calculator->totalElevation(), $Calculator->elevationUp(), $Calculator->elevationDown()];
             }
-
-            $this->Results[$Data['id']] = [$Calculator->totalElevation(), $Calculator->elevationUp(), $Calculator->elevationDown()];
+        } finally {
+            $Query->free();
         }
     }
 
-    protected function prepareUpdate(): \PDOStatement|false
+    protected function prepareUpdate(): Statement
     {
         $Set = [
             '`elevation` = :elevation',
@@ -53,14 +62,17 @@ class ElevationsRecalculator
             '`elevation_down` = :elevation_down',
         ];
 
-        $Query = 'UPDATE `' . $this->DatabasePrefix . 'route` SET ' . implode(',', $Set) . ' WHERE `id`=:id AND `accountid`="' . $this->AccountID . '"';
+        $Query = 'UPDATE `' . $this->DatabasePrefix . 'route` SET ' . implode(',', $Set) . ' WHERE `id`=:id AND `accountid`=:accountId';
 
-        return $this->PDO->prepare($Query);
+        $statement = $this->connection->prepare($Query);
+        $statement->bindValue('accountId', $this->AccountID, ParameterType::INTEGER);
+
+        return $statement;
     }
 
-    protected function getQuery(): \PDOStatement|false
+    protected function getQuery(): Result
     {
-        return $this->PDO->query(
+        return $this->connection->executeQuery(
             'SELECT
                 `id`,
                 `elevation`,
@@ -72,8 +84,10 @@ class ElevationsRecalculator
                 END) AS  `elevations`
             FROM `' . $this->DatabasePrefix . 'route`
             WHERE
-                `accountid`="' . $this->AccountID . '" AND
-                (`elevations_original`!="" OR `elevations_corrected`!="")'
+                `accountid`=:accountId AND
+                (`elevations_original`!="" OR `elevations_corrected`!="")',
+            ['accountId' => $this->AccountID],
+            ['accountId' => ParameterType::INTEGER]
         );
     }
 
