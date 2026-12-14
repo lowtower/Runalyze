@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Exception;
 use InvalidArgumentException;
-use PDO;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
@@ -23,10 +22,7 @@ class JobGeneral extends Job
      */
     public function __construct(
         array $RequestData,
-        PDO $PDO,
         private readonly Account $account,
-        string $DatabasePrefix,
-        int $RunningSportId,
         TranslatorInterface $translator,
         private readonly RecalculationManager $recalculationManager,
         private readonly ConfigurationManager $configurationManager,
@@ -38,7 +34,7 @@ class JobGeneral extends Job
             throw new InvalidArgumentException('Cannot run database cleanup for an account without an ID.');
         }
 
-        parent::__construct($RequestData, $PDO, $accountId, $DatabasePrefix, $RunningSportId, $translator);
+        parent::__construct($RequestData, $accountId, $translator);
     }
 
     public const string INTERNALS = 'internals';

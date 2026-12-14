@@ -2,10 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use PDO;
 use Runalyze\Calculation\Activity\Calculator;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JobLoop extends Job
 {
@@ -21,6 +23,20 @@ class JobLoop extends Job
      * @var array<int, array{int, int, int}>
      */
     protected array $ElevationResults = [];
+
+    /**
+     * @param array<string, bool|string|null> $RequestData
+     */
+    public function __construct(
+        array $RequestData,
+        protected PDO $PDO,
+        int $AccountId,
+        protected string $DatabasePrefix,
+        protected int $RunningSportId,
+        TranslatorInterface $translator
+    ) {
+        parent::__construct($RequestData, $AccountId, $translator);
+    }
 
     public function run(): void
     {
