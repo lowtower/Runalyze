@@ -6,10 +6,10 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
 use LogicException;
-use Throwable;
 use Runalyze\Configuration\Handle;
 use Runalyze\Util\File\GZipReader;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Throwable;
 
 class JsonImporter
 {
