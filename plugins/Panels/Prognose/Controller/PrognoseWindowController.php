@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Prognose\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
@@ -13,23 +12,19 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
+use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Calculation\BasicEndurance;
-use Runalyze\Configuration;
-use Runalyze\Context;
+use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseTrendPlotRenderer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 final class PrognoseWindowController extends AbstractController
@@ -38,9 +33,7 @@ final class PrognoseWindowController extends AbstractController
         private readonly ManagerRegistry $doctrine,
         private readonly ConfigurationManager $configurationManager,
         private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
-        private readonly TokenStorageInterface $tokenStorage,
-        private readonly ParameterBagInterface $parameterBag,
-        private readonly TranslatorInterface $translator
+        private readonly SportRepository $sportRepository
     ) {}
 
     /**
@@ -69,18 +62,19 @@ final class PrognoseWindowController extends AbstractController
 
         $distances = $prognosePanelPresenter->getPredictionDistances($account, $installation);
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         /** @var TrainingRepository $trainingRepository */
         $trainingRepository = $this->doctrine->getRepository(Training::class);
-        $runningSportId = $this->configurationManager->getList($account)->getGeneral()->getRunningSport();
+        $configuration = $this->configurationManager->getList($account);
+        $runningSportId = $configuration->getGeneral()->getRunningSport();
         $topResults = $trainingRepository->findTopResults($account, $runningSportId, 2);
 
         $submittedInput = $request->isMethod('POST') ? $request->request->all() : [];
 
-        $paceUnit = Context::Factory($this->translator)
-            ->sport(Configuration::General($this->translator)->runningSport())
-            ->getSpeedUnit();
+        $sport = $this->sportRepository->findOneBy([
+            'id' => $runningSportId,
+            'account' => $account->getId(),
+        ]);
+        $paceUnit = $sport?->getSpeedUnit() ?? new SecondsPerKilometer();
 
         return $this->legacyContentResponseFactory->create(
             $windowRenderer->render(
@@ -89,9 +83,9 @@ final class PrognoseWindowController extends AbstractController
                 $topResults,
                 $distances,
                 $submittedInput,
-                Configuration::Data($this->translator)->vo2maxShape(),
-                (int) BasicEndurance::getConst($this->translator),
-                Configuration::General($this->translator)->distanceUnitSystem(),
+                $configuration->getData()->getVO2maxShape(),
+                $prognosePanelPresenter->getMarathonShape($account, $configuration),
+                $configuration->getGeneral()->getDistanceUnitSystem(),
                 $paceUnit
             ),
             $request
@@ -131,9 +125,8 @@ final class PrognoseWindowController extends AbstractController
             ? (float) $requestedDistance
             : $defaultDistance;
 
-        $runningSportId = $this->configurationManager->getList($account)->getGeneral()->getRunningSport();
-
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
+        $configuration = $this->configurationManager->getList($account);
+        $runningSportId = $configuration->getGeneral()->getRunningSport();
 
         /** @var PluginConfRepository $configurationRepository */
         $configurationRepository = $this->doctrine->getRepository(PluginConf::class);
@@ -152,6 +145,7 @@ final class PrognoseWindowController extends AbstractController
 
         $content = $this->renderView('@Prognose/trend_window.html.twig', [
             'distances' => $distances,
+            'distance_unit' => $configuration->getUnitSystem()->getDistanceUnit(),
             'selected_distance' => $distance,
             'plot_id' => $plot['plot_id'],
             'chart' => $plot['chart'],

@@ -50,7 +50,7 @@ class HeartRate
             return $this->asHRrest();
         }
 
-        if ($this->PreferredUnit->isHRmax() && $this->canShowInHRmax()) {
+        if (! $this->PreferredUnit->isBPM() && $this->canShowInHRmax()) {
             return $this->asHRmax();
         }
 
@@ -93,7 +93,9 @@ class HeartRate
      */
     public function inHRmax(): ?float
     {
-        return $this->value !== null && $this->knowsAthlete() ? round(100 * $this->value / $this->Athlete->maximalHR()) : null;
+        $maximum = $this->getHRmax();
+
+        return $this->value !== null && $maximum !== null && $maximum > 0 ? round(100 * $this->value / $maximum) : null;
     }
 
     /**
@@ -101,7 +103,14 @@ class HeartRate
      */
     public function inHRrest(): ?float
     {
-        return $this->value !== null && $this->knowsAthlete() ? round(100 * ($this->value - $this->Athlete->restingHR()) / ($this->Athlete->maximalHR() - $this->Athlete->restingHR())) : null;
+        $maximum = $this->getHRmax();
+        $resting = $this->getHRrest();
+
+        if ($this->value === null || $maximum === null || $resting === null || $resting <= 0 || $resting >= $maximum) {
+            return null;
+        }
+
+        return round(100 * ($this->value - $resting) / ($maximum - $resting));
     }
 
     /**
@@ -118,12 +127,17 @@ class HeartRate
 
     public function canShowInHRmax(): bool
     {
-        return $this->knowsAthlete() && $this->Athlete->knowsMaximalHeartRate();
+        $maximum = $this->getHRmax();
+
+        return $maximum !== null && $maximum > 0;
     }
 
     public function canShowInHRrest(): bool
     {
-        return $this->knowsAthlete() && $this->Athlete->knowsRestingHeartRate();
+        $maximum = $this->getHRmax();
+        $resting = $this->getHRrest();
+
+        return $maximum !== null && $resting !== null && $resting > 0 && $resting < $maximum;
     }
 
     public function getHRmax(): ?int

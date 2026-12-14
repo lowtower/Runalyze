@@ -77,7 +77,7 @@ final readonly class PaceChartFactory
         }
 
         $unit = $context->sport()->getSpeedUnit();
-        $collector = new DataCollector($trackdata, Trackdata::PACE, $this->translator);
+        $collector = new DataCollector($trackdata, Trackdata::PACE, $this->translator, activityView: $context->configuration()?->getActivityView());
         $axisType = $collector->xAxis();
         $points = $this->points($collector, $unit);
         $values = array_values(array_filter(array_column($points, 1), static fn (?float $value): bool => $value !== null));
@@ -101,7 +101,7 @@ final readonly class PaceChartFactory
                 'color' => 'rgb(200,200,255)',
                 'smooth' => $smooth,
                 'visible' => false,
-                'data' => $this->calculatedPoints($trackdata, $average->movingAverage(), $unit),
+                'data' => $this->calculatedPoints($context, $trackdata, $average->movingAverage(), $unit),
             ];
         }
 
@@ -122,7 +122,7 @@ final readonly class PaceChartFactory
                     'color' => 'rgb(100,184,100)',
                     'smooth' => $smooth,
                     'visible' => false,
-                    'data' => $this->calculatedPoints($trackdata, $gap, $unit),
+                    'data' => $this->calculatedPoints($context, $trackdata, $gap, $unit),
                 ];
             }
         }
@@ -138,12 +138,12 @@ final readonly class PaceChartFactory
      * @param array<int, mixed> $values
      * @return list<array{int|float, float|null}>
      */
-    private function calculatedPoints(Trackdata $trackdata, array $values, AbstractPaceUnit $unit): array
+    private function calculatedPoints(Context $context, Trackdata $trackdata, array $values, AbstractPaceUnit $unit): array
     {
         $trackdata = clone $trackdata;
         $trackdata->setTheoreticalPace($values);
 
-        return $this->points(new DataCollector($trackdata, Trackdata::PACE, $this->translator), $unit);
+        return $this->points(new DataCollector($trackdata, Trackdata::PACE, $this->translator, activityView: $context->configuration()?->getActivityView()), $unit);
     }
 
     /**

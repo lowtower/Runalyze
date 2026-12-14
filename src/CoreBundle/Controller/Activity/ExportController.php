@@ -4,37 +4,38 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
-use Frontend;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Export\File;
 use Runalyze\Export\Share;
 use Runalyze\View\Activity\Context;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Throwable;
 
 class ExportController extends AbstractController
 {
     public function __construct(
-        private readonly TokenStorageInterface $tokenStorage,
-        private readonly ParameterBagInterface $parameterBag,
-        private readonly LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly ActivityPresentationContextFactory $contextFactory
     ) {}
 
-    /**
-     * @throws Throwable if the legacy exporter throws
-     */
+    private function getContext(int $id, Account $account): Context
+    {
+        try {
+            return $this->contextFactory->create($id, $account);
+        } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
+            throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
+        }
+    }
+
     #[Route(path: '/activity/{id}/export/social/{typeid}', requirements: [
         'id' => '\d+',
-    ], methods: ['GET'])]
+    ], methods: ['GET', 'POST'])]
     public function exporterExportAction(int $id, int $typeid, Request $request, SharedActivityUrlGenerator $sharedActivityUrls, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
@@ -43,21 +44,53 @@ class ExportController extends AbstractController
             return new Response();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
-        $context = new Context($id, $account->getId(), translator: $this->translator);
+        $context = $this->getContext($id, $account);
         $exporter = Share\Types::get($typeid, $context, translator: $this->translator);
-
-        if (! $exporter instanceof Share\AbstractSnippetSharer) {
-            return new Response();
-        }
 
         $activityUrl = $sharedActivityUrls->generate($context->activity()->id() ?? 0);
         $isLocalhost = $request->getHost() === 'localhost';
 
-        return $this->legacyPluginOutputRenderer->render(function () use ($exporter, $activityUrl, $isLocalhost): void {
-            $exporter->display($activityUrl, $isLocalhost);
-        });
+        if ($exporter instanceof Share\Html) {
+            return $this->render('activity/export/snippet.html.twig', [
+                'code' => str_replace(["\r", "\n", "\t"], ['', '', ''], $exporter->codeSnippet($activityUrl, $isLocalhost)),
+                'is_iframe' => false,
+                'is_private' => ! $context->activity()->isPublic(),
+                'is_localhost' => $isLocalhost,
+            ]);
+        }
+
+        if ($exporter instanceof Share\IFrame) {
+            $input = $request->isMethod('POST') ? $request->request->all() : $request->query->all();
+            $width = $this->snippetDimension($input['width'] ?? null, Share\IFrame::DEFAULT_WIDTH);
+            $height = $this->snippetDimension($input['height'] ?? null, Share\IFrame::DEFAULT_HEIGHT);
+
+            return $this->render('activity/export/snippet.html.twig', [
+                'code' => $exporter->codeSnippet($activityUrl, $width, $height),
+                'is_iframe' => true,
+                'is_private' => ! $context->activity()->isPublic(),
+                'is_localhost' => $isLocalhost,
+                'width' => $width,
+                'height' => $height,
+                'action' => $this->generateUrl('runalyze_core_activity_export_exporterexport', [
+                    'id' => $id,
+                    'typeid' => $typeid,
+                ]),
+            ]);
+        }
+
+        return new Response();
+    }
+
+    private function snippetDimension(mixed $value, int $default): int
+    {
+        $dimension = filter_var($value, FILTER_VALIDATE_INT, [
+            'options' => [
+                'min_range' => 200,
+                'max_range' => 600,
+            ],
+        ]);
+
+        return $dimension === false ? $default : $dimension;
     }
 
     #[Route(path: '/activity/{id}/export/file/{typeid}', requirements: [
@@ -68,14 +101,10 @@ class ExportController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         if (File\Types::isValidValue($typeid)) {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
+            $context = $this->getContext($id, $account);
+            $exporter = File\Types::get($typeid, $context, $this->translator);
 
-            $context = new Context($id, $account->getId(), translator: $this->translator);
-            $exporter = File\Types::get($typeid, $context);
-
-            if ($exporter instanceof File\AbstractFileExporter) {
-                return $exporter->toResponse();
-            }
+            return $exporter->toResponse();
         }
 
         return new Response();

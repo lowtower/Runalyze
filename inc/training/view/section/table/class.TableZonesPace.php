@@ -50,14 +50,15 @@ class TableZonesPace extends TableZonesAbstract
         return $this->translator->trans('avg.') . '&nbsp;' . $this->translator->trans('HR');
     }
 
-    protected function initData()
+    protected function initData(): void
     {
         $this->paceUnit = $this->Context->sport()->getSpeedUnit();
 
         $Zones = $this->computeZones();
         $paceFormatter = new PaceFormatter($this->paceUnit);
 
-        $HR = new HeartRate(0, Runalyze\Context::Athlete($this->translator), $this->translator);
+        $settings = $this->viewSettings();
+        $HR = new HeartRate(0, $settings->athlete(), $this->translator, $settings->heartRateUnit());
 
         foreach ($Zones as $paceInSeconds => $Info) {
             if ($Info['time'] > parent::MINIMUM_TIME_IN_ZONE) {
@@ -67,7 +68,7 @@ class TableZonesPace extends TableZonesAbstract
                     'zone' => $paceInSeconds == 0 ? $this->translator->trans('faster') : '&gt; ' . $paceFormatter->format($paceInSeconds),
                     'time' => $Info['time'],
                     'distance' => $Info['distance'],
-                    'average' => $HR->asBPM() > 0 ? $HR->string() : '-',
+                    'average' => $HR->inBPM() > 0 ? $HR->string() : '-',
                 ];
             }
         }

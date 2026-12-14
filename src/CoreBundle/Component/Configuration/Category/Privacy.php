@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\Privacy as LegacyPrivacy;
+use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 
 /**
  * @extends AbstractCategory<LegacyPrivacy>
@@ -27,6 +28,14 @@ class Privacy extends AbstractCategory
     protected function getLegacyCategoryName(): string
     {
         return LegacyPrivacy::class;
+    }
+
+    public function getRoutePrivacy(): ActivityRoutePrivacy
+    {
+        $privacy = new ActivityRoutePrivacy($this->translator);
+        $privacy->set($this->Variables['TRAINING_MAP_PUBLIC_MODE']);
+
+        return $privacy;
     }
 
     public function isListPublic(): bool

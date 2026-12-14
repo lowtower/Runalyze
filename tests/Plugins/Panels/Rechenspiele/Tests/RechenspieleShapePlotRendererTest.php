@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele\Tests;
 
+use DateTimeZone;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotRenderer;
@@ -69,7 +70,8 @@ final class RechenspieleShapePlotRendererTest extends TestCase
             [],
             false,
             0.0,
-            false
+            false,
+            new DateTimeZone('UTC')
         );
 
         $this->assertSame('formlastyeartsb', $plot['plot_id']);
@@ -107,7 +109,8 @@ final class RechenspieleShapePlotRendererTest extends TestCase
             ],
             true,
             50.0,
-            true
+            true,
+            new DateTimeZone('UTC')
         );
     }
 }

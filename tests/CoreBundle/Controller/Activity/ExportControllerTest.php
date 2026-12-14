@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
-use Cache;
-use DB;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Export\File\Types as FileTypes;
 use Runalyze\Export\Share\Types;
-use Runalyze\Model\Factory;
 use Runalyze\Util\LocalTime;
+use SimpleXMLElement;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -100,20 +99,13 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Account->setName('Private account name');
         $this->getEntityManager()->flush();
 
-        $db = DB::getInstance();
         $activityId = 2301;
         $sportId = 2302;
         $timestamp = LocalTime::fromString('2025-02-10 12:34:00')->getTimestamp();
 
-        $db->beginTransaction();
-        try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $accountId, 'Running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, kcal) VALUES (?, ?, ?, ?, 1800, 5, 200)')
-                ->execute([$activityId, $accountId, $sportId, $timestamp]);
-            unset(Factory::$StaticCache['sport']);
-            Cache::delete('training' . $activityId);
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, $timestamp);
 
+        try {
             $this->loginClient($this->Client, $this->Account, 'default');
             $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . FileTypes::FITLOG);
 
@@ -127,28 +119,92 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('TotalMeters="5000"', (string) $response->getContent());
             $this->assertStringNotContainsString('Private account name', (string) $response->getContent());
         } finally {
-            $db->rollBack();
-            unset(Factory::$StaticCache['sport']);
-            Cache::delete('training' . $activityId);
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
+
+    public function testAllFileDownloadsContainTrackData(): void
+    {
+        $accountId = $this->Account->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $routeId = null;
+        $username = $this->Account->getUsername();
+        $mail = $this->Account->getMail();
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
+
+        try {
+            $routeId = $db->transactional(static function (Connection $connection) use ($accountId, $activityId, $username, $mail): int {
+                $connection->executeStatement(
+                    'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                    [$accountId, $username, $mail]
+                );
+                $connection->executeStatement(
+                    'INSERT INTO ' . PREFIX . 'route (accountid, distance, geohashes, elevations_original) VALUES (?, 5, ?, ?)',
+                    [$accountId, 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg', '100|105|110']
+                );
+                $routeId = (int) $connection->lastInsertId();
+                $connection->executeStatement(
+                    'UPDATE ' . PREFIX . 'training SET routeid = ? WHERE id = ? AND accountid = ?',
+                    [$routeId, $activityId, $accountId]
+                );
+                $connection->executeStatement(
+                    'INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance, heartrate) VALUES (?, ?, ?, ?, ?)',
+                    [$activityId, $accountId, '0|900|1800', '0|2.5|5', '120|130|140']
+                );
+
+                return $routeId;
+            });
+            $this->loginClient($this->Client, $this->Account, 'default');
+
+            foreach ([
+                FileTypes::TCX => 'TrainingCenterDatabase',
+                FileTypes::GPX => 'gpx',
+                FileTypes::KML => 'kml',
+                FileTypes::FITLOG => 'FitnessWorkbook',
+            ] as $type => $root) {
+                $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . $type);
+                $this->assertStatusCode(200, $this->Client);
+                $response = $this->Client->getResponse();
+                $content = (string) $response->getContent();
+
+                $this->assertStringStartsWith('attachment;', (string) $response->headers->get('Content-Disposition'));
+                $this->assertSame($root, new SimpleXMLElement($content)->getName());
+                $this->assertStringContainsString(match ($type) {
+                    FileTypes::TCX => '<Trackpoint>',
+                    FileTypes::GPX => '<trkpt',
+                    FileTypes::KML => '<coordinates>',
+                    default => '<pt ',
+                }, $content);
+            }
+        } finally {
+            $db->delete(PREFIX . 'trackdata', [
+                'activityid' => $activityId,
+                'accountid' => $accountId,
+            ]);
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+            if ($routeId !== null) {
+                $db->delete(PREFIX . 'route', [
+                    'id' => $routeId,
+                    'accountid' => $accountId,
+                ]);
+                $db->delete(PREFIX . 'account', [
+                    'id' => $accountId,
+                    'username' => $username,
+                ]);
+            }
         }
     }
 
     #[DataProvider('embedVariants')]
     public function testEmbedUrlsUseTheSymfonyRequestContext(int $typeId, bool $isPublic, string $host): void
     {
-        $db = DB::getInstance();
         $accountId = $this->Account->getId();
         $activityId = 2301;
         $sportId = 2302;
-        $db->beginTransaction();
-        try {
-            $db->prepare('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)')
-                ->execute([$sportId, $accountId, 'Running']);
-            $db->prepare('INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)')
-                ->execute([$activityId, $accountId, $sportId, time(), (int) $isPublic]);
-            Cache::delete('training' . $activityId);
-            unset(Factory::$StaticCache['sport']);
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), $isPublic);
 
+        try {
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://' . $host . '/runalyze';
             $crawler = $this->Client->request('GET', $base . '/activity/' . $activityId . '/export/social/' . $typeId, server: [
@@ -160,17 +216,135 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
             $activityUrl = $base . '/shared/' . base_convert((string) $activityId, 10, 35);
             if ($typeId === Types::IFRAME) {
                 $this->assertSame($activityUrl . '?mode=iframe&utm_medium=referral&utm_source=iframe', $crawler->filter('iframe')->attr('src'));
-                $this->assertStringContainsString('Only people in your local network', $crawler->text());
+                $this->assertSame('500', $crawler->filter('iframe')->attr('width'));
+                $this->assertSame('500', $crawler->filter('iframe')->attr('height'));
+                if ($host === 'localhost') {
+                    $this->assertStringContainsString('Only people in your local network', $crawler->text());
+                } else {
+                    $this->assertStringNotContainsString('Only people in your local network', $crawler->text());
+                }
             } elseif ($isPublic && $host !== 'localhost') {
                 $this->assertSame($activityUrl . '?utm_medium=referral&utm_source=sharehtml', $crawler->filter('a.runalyze-emb-share')->attr('href'));
             } else {
                 $this->assertCount(0, $crawler->filter('a.runalyze-emb-share'));
             }
+
+            $this->assertCount(1, $crawler->filter('textarea[name="code"]'));
         } finally {
-            $db->rollBack();
-            unset(Factory::$StaticCache['sport']);
-            Cache::delete('training' . $activityId);
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
         }
+    }
+
+    public function testWidgetDimensionsUseValidatedRequestParameters(): void
+    {
+        $accountId = $this->Account->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), true);
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $url = '/activity/' . $activityId . '/export/social/' . Types::IFRAME;
+
+            foreach ([
+                ['GET', '?width=320&height=480', [], '320', '480'],
+                ['GET', '?width=199&height[]=480', [], '500', '500'],
+                ['POST', '', [
+                    'width' => '600',
+                    'height' => '200',
+                ], '600', '200'],
+                ['POST', '', [
+                    'width' => 'invalid',
+                    'height' => '601',
+                ], '500', '500'],
+            ] as [$method, $query, $parameters, $width, $height]) {
+                $crawler = $this->Client->request($method, $url . $query, $parameters);
+                $this->assertStatusCode(200, $this->Client);
+                $this->assertSame($width, $crawler->filter('iframe')->attr('width'));
+                $this->assertSame($height, $crawler->filter('iframe')->attr('height'));
+                $this->assertSame($width, $crawler->filter('input[name="width"]')->attr('value'));
+                $this->assertSame($height, $crawler->filter('input[name="height"]')->attr('value'));
+                $this->assertStringContainsString('width="' . $width . '" height="' . $height . '"', $crawler->filter('textarea[name="code"]')->text());
+            }
+        } finally {
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
+
+    public function testHtmlSnippetEscapesSportNameInCodeAndPreview(): void
+    {
+        $accountId = $this->Account->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
+        $sportName = 'Run & <img src=x onerror=alert(1)>';
+
+        try {
+            $db->update(PREFIX . 'sport', [
+                'name' => $sportName,
+            ], [
+                'id' => $sportId,
+                'accountid' => $accountId,
+            ]);
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $crawler = $this->Client->request('GET', '/activity/' . $activityId . '/export/social/' . Types::HTML);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString($sportName, $crawler->filter('.runalyze-emb strong')->text());
+            $this->assertCount(0, $crawler->filter('.runalyze-emb img'));
+            $this->assertStringContainsString('Run &amp; &lt;img src=x onerror=alert(1)&gt;', $crawler->filter('textarea[name="code"]')->text());
+            $this->assertCount(0, $crawler->filter('a.runalyze-emb-share'));
+        } finally {
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
+
+    public function testExportsDoNotReadAnotherAccountsActivity(): void
+    {
+        $owner = $this->registerUniqueAccount();
+        $accountId = $owner->getId();
+        $activityId = 2301;
+        $sportId = 2302;
+        $db = $this->insertExportFixture($accountId, $activityId, $sportId, time(), true);
+
+        try {
+            $this->loginClient($this->Client, $this->Account, 'default');
+            $this->Client->request('GET', '/activity/' . $activityId . '/export/file/' . FileTypes::FITLOG);
+            $this->assertStatusCode(404, $this->Client);
+            $this->Client->request('GET', '/activity/' . $activityId . '/export/social/' . Types::HTML);
+            $this->assertStatusCode(404, $this->Client);
+        } finally {
+            $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
+        }
+    }
+
+    private function insertExportFixture(int $accountId, int $activityId, int $sportId, int $timestamp, bool $isPublic = false): Connection
+    {
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $db->transactional(static function (Connection $connection) use ($accountId, $activityId, $sportId, $timestamp, $isPublic): void {
+            $connection->executeStatement(
+                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                [$sportId, $accountId, 'Running']
+            );
+            $connection->executeStatement(
+                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, kcal, is_public) VALUES (?, ?, ?, ?, 1800, 5, 200, ?)',
+                [$activityId, $accountId, $sportId, $timestamp, (int) $isPublic]
+            );
+        });
+
+        return $db;
+    }
+
+    private function deleteExportFixture(Connection $db, int $accountId, int $activityId, int $sportId): void
+    {
+        $db->delete(PREFIX . 'training', [
+            'id' => $activityId,
+            'accountid' => $accountId,
+        ]);
+        $db->delete(PREFIX . 'sport', [
+            'id' => $sportId,
+            'accountid' => $accountId,
+        ]);
     }
 
     /**
@@ -182,5 +356,6 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'private HTML' => [Types::HTML, false, 'example.test'];
         yield 'HTML on localhost' => [Types::HTML, true, 'localhost'];
         yield 'widget on localhost' => [Types::IFRAME, true, 'localhost'];
+        yield 'public widget' => [Types::IFRAME, true, 'example.test'];
     }
 }
