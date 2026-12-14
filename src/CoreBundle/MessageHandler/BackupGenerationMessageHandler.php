@@ -6,8 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\MessageHandler;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
-use LogicException;
-use PDO;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\BackupReadyMessage;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
@@ -41,7 +39,6 @@ class BackupGenerationMessageHandler
 
     /**
      * @throws Exception
-     * @throws LogicException if the native database connection is not PDO
      */
     public function __invoke(BackupGenerationMessage $message): void
     {
@@ -51,12 +48,6 @@ class BackupGenerationMessageHandler
             return;
         }
 
-        $pdo = $this->connection->getNativeConnection();
-
-        if (! $pdo instanceof PDO) {
-            throw new LogicException('Backup generation requires a PDO database connection.');
-        }
-
         $fileHandler = new FilenameHandler($message->getAccountId());
         $fileHandler->setRunalyzeVersion($this->runalyzeVersion);
 
@@ -64,7 +55,7 @@ class BackupGenerationMessageHandler
             $backup = new JsonBackup(
                 $this->getPathToBackupFiles() . $fileHandler->generateInternalFilename(FilenameHandler::JSON_FORMAT),
                 $message->getAccountId(),
-                $pdo,
+                $this->connection,
                 $this->databasePrefix,
                 $this->runalyzeVersion
             );
@@ -72,7 +63,7 @@ class BackupGenerationMessageHandler
             $backup = new SqlBackup(
                 $this->getPathToBackupFiles() . $fileHandler->generateInternalFilename(FilenameHandler::SQL_FORMAT),
                 $message->getAccountId(),
-                $pdo,
+                $this->connection,
                 $this->databasePrefix,
                 $this->runalyzeVersion
             );

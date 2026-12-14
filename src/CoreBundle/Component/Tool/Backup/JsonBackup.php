@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
-use PDO;
-use PDOStatement;
+use Doctrine\DBAL\Result;
 
 class JsonBackup extends AbstractBackup
 {
@@ -30,13 +29,13 @@ class JsonBackup extends AbstractBackup
     /**
      * @param list<array<array-key, mixed>> $columnInfo
      */
-    protected function saveRowsFromStatement(string $tableName, array $columnInfo, PDOStatement $statement): void
+    protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void
     {
         if ($tableName === $this->Prefix . 'account') {
             return;
         }
 
-        while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
+        while ($row = $statement->fetchAssociative()) {
             $id = $row['id'] ?? '';
             unset($row['id']);
 
