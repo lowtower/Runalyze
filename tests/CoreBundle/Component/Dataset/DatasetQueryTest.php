@@ -141,6 +141,93 @@ final class DatasetQueryTest extends KernelTestCase
         $this->assertSame([300.0, 200.0], array_map(floatval(...), array_column($summary, 's')));
     }
 
+    public function testDefaultConfigurationQueriesExecuteAgainstTheDatabase(): void
+    {
+        $id = $this->insertActivity(self::ACCOUNT_ID, self::START, 300, 2.0, true);
+        $translator = new FakeTranslator();
+        $configuration = DatasetConfiguration::fromRows([], $translator);
+
+        $query = new DatasetQuery($this->connection, $configuration, self::ACCOUNT_ID, $translator, PREFIX, false);
+        $end = self::START + 86400;
+
+        $this->assertSame([$id], array_map(intval(...), array_column($query->fetchActivities(self::START, $end, self::SPORT_ID), 'id')));
+        $this->assertSame([self::SPORT_ID], array_map(intval(...), array_column($query->fetchActivitySports(self::START, $end, self::SPORT_ID), 'id')));
+        $this->assertIsArray($query->fetchSummaryForSport(self::SPORT_ID, self::START, $end));
+        $this->assertCount(1, $query->fetchSummaryForTimerange(self::SPORT_ID, 604800, self::START, $end));
+
+        foreach ([$query->queryToSelectAllKeys(), $query->queryToSelectActiveKeys()] as $columns) {
+            $row = $this->connection->fetchAssociative('SELECT ' . $columns . ' FROM ' . PREFIX . 'training AS t WHERE t.id = :id AND t.accountid = :accountId', [
+                'id' => $id,
+                'accountId' => self::ACCOUNT_ID,
+            ]);
+            $this->assertIsArray($row);
+            $this->assertEqualsWithDelta(300.0, (float) $row['s'], PHP_FLOAT_EPSILON);
+        }
+    }
+
+    public function testAggregatesActivitiesSeparatelyForEachOwnedSport(): void
+    {
+        $this->insertActivity(self::ACCOUNT_ID, self::START, 100, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, self::START + 60, 200, 1.0, true, sportId: self::EMPTY_SPORT_ID);
+        $this->insertActivity(self::ACCOUNT_ID, self::START + 120, 123, 1.0, true, sportId: self::EMPTY_SPORT_ID);
+        $this->insertActivity(0, self::START, 500, 1.0, true, sportId: self::FOREIGN_SPORT_ID);
+
+        $query = $this->query();
+        $end = self::START + 86400;
+        $summaries = $query->fetchSummaryForAllSport(self::START, $end);
+        $this->assertCount(2, $summaries);
+
+        $first = $query->fetchSummaryForSport(self::SPORT_ID, self::START, $end);
+        $second = $query->fetchSummaryForSport(self::EMPTY_SPORT_ID, self::START, $end);
+        $this->assertIsArray($first);
+        $this->assertIsArray($second);
+        $this->assertSame(1, (int) $first['num']);
+        $this->assertSame(2, (int) $second['num']);
+        $this->assertEqualsWithDelta(100.0, (float) $first['s'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(323.0, (float) $second['s'], PHP_FLOAT_EPSILON);
+        $this->assertFalse($query->fetchSummaryForSport(self::FOREIGN_SPORT_ID, self::START, $end));
+    }
+
+    public function testWeeklySummaryGroupsActivitiesOfTheSelectedSport(): void
+    {
+        $end = self::START + 14 * 86400;
+        $this->insertActivity(self::ACCOUNT_ID, $end - 86400, 100, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, $end - 5 * 86400, 200, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, $end - 5 * 86400, 123, 1.0, true, sportId: self::EMPTY_SPORT_ID);
+        $this->insertActivity(self::ACCOUNT_ID, $end - 9 * 86400, 500, 1.0, true);
+
+        $summary = $this->query()->fetchSummaryForTimerange(self::SPORT_ID, 604800, self::START, $end);
+
+        $this->assertSame([0, 1], array_map(intval(...), array_column($summary, 'timerange')));
+        $this->assertSame([300.0, 500.0], array_map(floatval(...), array_column($summary, 's')));
+    }
+
+    public function testMonthlySummaryGroupsCalendarMonthsAcrossTheYearBoundary(): void
+    {
+        $this->insertActivity(self::ACCOUNT_ID, self::START + 43200, 100, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, self::START + 5 * 86400 + 43200, 200, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, self::START + 43200, 123, 1.0, true, sportId: self::EMPTY_SPORT_ID);
+        $this->insertActivity(self::ACCOUNT_ID, self::START - 43200, 500, 1.0, true);
+
+        $summary = $this->query()->fetchSummaryForTimerange(self::SPORT_ID, DatasetQuery::MONTH_TIMERANGE, self::START - 31 * 86400, self::START + 15 * 86400);
+
+        $this->assertSame([0, 1], array_map(intval(...), array_column($summary, 'timerange')));
+        $this->assertSame([300.0, 500.0], array_map(floatval(...), array_column($summary, 's')));
+    }
+
+    public function testYearlySummaryGroupsDifferentMonthsOfTheSameYear(): void
+    {
+        $this->insertActivity(self::ACCOUNT_ID, self::START + 43200, 100, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, self::START + 45 * 86400 + 43200, 200, 1.0, true);
+        $this->insertActivity(self::ACCOUNT_ID, self::START - 43200, 123, 1.0, true, sportId: self::EMPTY_SPORT_ID);
+        $this->insertActivity(self::ACCOUNT_ID, self::START - 43200, 500, 1.0, true);
+
+        $summary = $this->query()->fetchSummaryForTimerange(self::SPORT_ID, DatasetQuery::YEAR_TIMERANGE, self::START - 366 * 86400, self::START + 90 * 86400);
+
+        $this->assertSame([0, 1], array_map(intval(...), array_column($summary, 'timerange')));
+        $this->assertSame([300.0, 500.0], array_map(floatval(...), array_column($summary, 's')));
+    }
+
     public function testInvalidTimerangeIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -174,11 +261,11 @@ final class DatasetQueryTest extends KernelTestCase
         return new DatasetQuery($this->connection, $configuration, self::ACCOUNT_ID, $translator, PREFIX, $elevationCorrection);
     }
 
-    private function insertActivity(int $accountId, int $time, int $duration, float $distance, bool $public, int $useVO2max = 1): int
+    private function insertActivity(int $accountId, int $time, int $duration, float $distance, bool $public, int $useVO2max = 1, int $sportId = self::SPORT_ID): int
     {
         $this->connection->executeStatement(
             'INSERT INTO ' . PREFIX . 'training (accountid, sportid, time, s, distance, is_public, vo2max, vo2max_with_elevation, use_vo2max) VALUES (?, ?, ?, ?, ?, ?, 40, 50, ?)',
-            [$accountId, self::SPORT_ID, $time, $duration, $distance, (int) $public, $useVO2max]
+            [$accountId, $sportId, $time, $duration, $distance, (int) $public, $useVO2max]
         );
 
         return (int) $this->connection->lastInsertId();
