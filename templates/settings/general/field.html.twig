@@ -1,0 +1,23 @@
+<div class="{{ field.layout }}">
+    <label for="{{ field.name }}"{% if field.kind == 'checkbox' %} class="checkable"{% endif %}>
+        {% if field.tooltip is not empty %}
+            <span rel="tooltip" title="{{ field.tooltip }}">{{ field.label|raw }}</span>
+        {% else %}
+            {{ field.label|raw }}
+        {% endif %}
+    </label>
+    {% if field.kind == 'select' %}
+        <select name="{{ field.name }}" id="{{ field.name }}">
+            {% for choice in field.choices %}
+                <option value="{{ choice.value }}"{% if choice.selected %} selected{% endif %}>{{ choice.label }}</option>
+            {% endfor %}
+        </select>
+    {% elseif field.kind == 'checkbox' %}
+        <input type="checkbox" name="{{ field.name }}" id="{{ field.name }}"{% if field.checked %} checked{% endif %}>
+        <input type="hidden" name="{{ field.name }}_sent" value="true">
+    {% else %}
+        {% if field.unit is not empty %}<span class="input-with-unit">{% endif %}
+        <input type="text" name="{{ field.name }}" id="{{ field.name }}" value="{{ field.value }}" class="{{ field.size }}">
+        {% if field.unit is not empty %}<label for="{{ field.name }}" class="input-unit">{{ field.unit|raw }}</label></span>{% endif %}
+    {% endif %}
+</div>

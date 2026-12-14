@@ -8,6 +8,7 @@
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration;
+use Runalyze\Configuration\Category;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Translation\TranslatorRegistry;
@@ -52,7 +53,7 @@ class ConfigTabGeneral extends ConfigTab
     }
 
     /**
-     * @return array<string, \Runalyze\Configuration\Category>
+     * @return array<string, General|Category\ActivityView|Category\ActivityForm|Category\Design|Category\DataBrowser|Category\VO2max|Category\Trimp|Category\BasicEndurance>
      */
     private function allCategories(): array
     {
@@ -71,14 +72,13 @@ class ConfigTabGeneral extends ConfigTab
     /**
      * @return list<Fieldset>
      */
-    public function createFieldsets(): array
+    public function createFieldsets(bool $legacy = true): array
     {
         $fieldsets = [];
         foreach ($this->allCategories() as $category) {
-            $fieldset = $category instanceof General ? $category->Fieldset($this->sportOptions) : $category->Fieldset();
-            if ($fieldset === null) {
-                continue;
-            }
+            $fieldset = $category instanceof General
+                ? $category->Fieldset($this->sportOptions, $legacy)
+                : $category->Fieldset($legacy);
 
             if ($fieldset->getId() === '') {
                 $fieldset->setId('_legend_' . count($fieldsets));
@@ -87,8 +87,10 @@ class ConfigTabGeneral extends ConfigTab
                 $fieldset->setCollapsed();
             }
 
-            $fieldset->setLayoutForFields(FormularFieldset::$LAYOUT_FIELD_W100);
-            $fieldset->allowOnlyOneOpenedFieldset();
+            if ($legacy) {
+                $fieldset->setLayoutForFields(FormularFieldset::$LAYOUT_FIELD_W100);
+                $fieldset->allowOnlyOneOpenedFieldset();
+            }
             $fieldsets[] = $fieldset;
         }
 

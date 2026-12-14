@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Configuration;
 
 use DB;
+use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldView;
+use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\SelectRow;
 use Runalyze\Parameter\Textline;
 use SessionAccountHandler;
@@ -53,6 +56,50 @@ final class FieldFactoryTest extends TestCase
     protected function setUp(): void
     {
         $this->factory = new FieldFactory();
+    }
+
+    public function testStructuredFieldsetProvidesChoicesWithoutCreatingLegacyWidgets(): void
+    {
+        $fieldset = new Fieldset('Settings', legacy: false);
+        $fieldset->addHandle(new Handle('MAINSPORT', new SelectRow('2', [
+            'table' => 'sport',
+            'column' => 'name',
+        ])), [
+            'label' => 'Main sport',
+        ], [
+            1 => 'Running',
+            2 => 'Cycling & hiking',
+        ]);
+        $fieldset->addHandle(new Handle('FLAG', new Boolean(false)));
+        $fieldset->addHandle(new Handle('LOCATION', new Textline('Berlin, de')), [
+            'tooltip' => 'Weather location',
+            'size' => 'middle-size',
+        ]);
+
+        [$sport, $flag, $location] = $fieldset->templateData()['fields'];
+        $this->assertSame('select', $sport->kind);
+        $this->assertSame([
+            ['value' => '1', 'label' => 'Running', 'selected' => false],
+            ['value' => '2', 'label' => 'Cycling & hiking', 'selected' => true],
+        ], $sport->choices);
+        $this->assertSame('checkbox', $flag->kind);
+        $this->assertFalse($flag->checked);
+        $this->assertSame('text', $location->kind);
+        $this->assertSame('Berlin, de', $location->value);
+        $this->assertSame('Weather location', $location->tooltip);
+        $this->assertSame('middle-size', $location->size);
+        $this->assertSame('w100 block', $location->layout);
+    }
+
+    public function testStructuredRowFieldRequiresExplicitAccountChoices(): void
+    {
+        $handle = new Handle('MAINSPORT', new SelectRow('1', [
+            'table' => 'sport',
+            'column' => 'name',
+        ]));
+
+        $this->expectException(LogicException::class);
+        SettingsFieldView::fromHandle($handle);
     }
 
     public function testExplicitRowOptionsBypassLegacyDatabaseLookup(): void
