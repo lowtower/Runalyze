@@ -281,80 +281,80 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $repository->updateOrInsert($otherAccount, 'data', 'VO2MAX_FORM', '77');
         $repository->updateOrInsert($otherAccount, 'data', 'MAX_CTL', '88');
 
-        $script = <<<'PHP'
-            use App\Kernel;
-            use PHPUnit\Framework\Assert;
-            use Runalyze\Bundle\CoreBundle\Entity\Account;
-            use Runalyze\Translation\TranslatorRegistry;
-            use Symfony\Component\Dotenv\Dotenv;
-
-            require 'vendor/autoload.php';
-            new Dotenv()->bootEnv('.env');
-
-            $assertCold = static function (): void {
-                Assert::assertFalse(defined('RUNALYZE'));
-                Assert::assertFalse(defined('FRONTEND_PATH'));
-                Assert::assertFalse(defined('PREFIX'));
-                Assert::assertFalse(TranslatorRegistry::has());
-            };
-
+        $script = <<<'PHP_WRAP'
+        use App\Kernel;
+        use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Translation\TranslatorRegistry;
+        use Symfony\Component\Dotenv\Dotenv;
+        
+        require 'vendor/autoload.php';
+        new Dotenv()->bootEnv('.env');
+        
+        $assertCold = static function (): void {
+            Assert::assertFalse(defined('RUNALYZE'));
+            Assert::assertFalse(defined('FRONTEND_PATH'));
+            Assert::assertFalse(defined('PREFIX'));
+            Assert::assertFalse(TranslatorRegistry::has());
+        };
+        
+        $assertCold();
+        $kernel = new Kernel('test', true);
+        $kernel->boot();
+        
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
+            Assert::assertInstanceOf(Account::class, $account);
+            $client = $container->get('test.client');
+            $client->disableReboot();
+            $client->catchExceptions(false);
+            $client->loginUser($account, 'default');
             $assertCold();
-            $kernel = new Kernel('test', true);
-            $kernel->boot();
-
-            try {
-                $container = $kernel->getContainer()->get('test.service_container');
-                $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
-                Assert::assertInstanceOf(Account::class, $account);
-                $client = $container->get('test.client');
-                $client->disableReboot();
-                $client->catchExceptions(false);
-                $client->loginUser($account, 'default');
-                $assertCold();
-
-                $page = $client->request('GET', '/settings?key=config_tab_general&external=true');
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertCount(1, $page->filter('#headline'));
-                Assert::assertCount(8, $page->filter('#config-tabs form#config_tab_general fieldset'));
-                $assertCold();
-
-                $page = $client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertCount(8, $page->filter('form#config_tab_general fieldset'));
-                Assert::assertSame('metric', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
-                $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
-                Assert::assertNotSame('', $token);
-                $assertCold();
-
-                $settings = [
-                    '_token' => $token,
-                    'DISTANCE_UNIT_SYSTEM' => 'imperial',
-                    'DESIGN_BG_FILE' => 'leer.png',
-                    'DB_DISPLAY_MODE' => 'month',
-                    'ELEVATION_TRESHOLD' => '5',
-                    'VO2MAX_DAYS' => '31',
-                    'ATL_DAYS' => '5',
-                ];
-                $page = $client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
-                Assert::assertCount(2, $page->filter('#submit-info .warning'));
-                Assert::assertCount(4, $page->filter('#submit-info .info'));
-                Assert::assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"]'));
-                Assert::assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
-                $assertCold();
-
-                $page = $client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertCount(0, $page->filter('#submit-info .warning, #submit-info .info'));
-                Assert::assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"], template[data-runalyze-command="change-data-browser-range"]'));
-                $assertCold();
-            } finally {
-                $kernel->shutdown();
-            }
-
-            echo 'Settings without legacy bootstrap passed.';
-            PHP;
+        
+            $page = $client->request('GET', '/settings?key=config_tab_general&external=true');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(1, $page->filter('#headline'));
+            Assert::assertCount(8, $page->filter('#config-tabs form#config_tab_general fieldset'));
+            $assertCold();
+        
+            $page = $client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(8, $page->filter('form#config_tab_general fieldset'));
+            Assert::assertSame('metric', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+            $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
+            Assert::assertNotSame('', $token);
+            $assertCold();
+        
+            $settings = [
+                '_token' => $token,
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                'DESIGN_BG_FILE' => 'leer.png',
+                'DB_DISPLAY_MODE' => 'month',
+                'ELEVATION_TRESHOLD' => '5',
+                'VO2MAX_DAYS' => '31',
+                'ATL_DAYS' => '5',
+            ];
+            $page = $client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
+            Assert::assertCount(2, $page->filter('#submit-info .warning'));
+            Assert::assertCount(4, $page->filter('#submit-info .info'));
+            Assert::assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"]'));
+            Assert::assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
+            $assertCold();
+        
+            $page = $client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(0, $page->filter('#submit-info .warning, #submit-info .info'));
+            Assert::assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"], template[data-runalyze-command="change-data-browser-range"]'));
+            $assertCold();
+        } finally {
+            $kernel->shutdown();
+        }
+        
+        echo 'Settings without legacy bootstrap passed.';
+        PHP_WRAP;
 
         $process = new Process([
             PHP_BINARY,
