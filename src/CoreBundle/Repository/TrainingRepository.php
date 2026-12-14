@@ -1202,11 +1202,13 @@ class TrainingRepository extends ServiceEntityRepository
 
     public function calculateMarathonShape(Account $account, BasicEndurance $configuration, float $effectiveVO2max, int $sportId, int $timestamp, ?int $timestampOfFirstActivity = null): int
     {
+        $numberOfDaysSinceFirstActivity = match ($timestampOfFirstActivity) {
+            null => null,
+            0 => 0,
+            default => (int) Time::diffInDays($timestampOfFirstActivity, $timestamp),
+        };
         $startTimeForLongJogs = $timestamp - $configuration->getDaysToConsiderForLongJogs() * 86400;
-        $startTimeForWeeklyMileage = $timestamp - $configuration->getDaysToConsiderForWeeklyMileage() * 86400;
-        $numberOfDaysSinceFirstActivity = $timestampOfFirstActivity === null
-            ? $configuration->getDaysToConsiderForLongJogs()
-            : Time::diffInDays($timestampOfFirstActivity, $timestamp);
+        $startTimeForWeeklyMileage = $timestamp - $configuration->getDaysToConsiderForWeeklyMileage($numberOfDaysSinceFirstActivity) * 86400;
         $marathonShape = new MarathonShape($effectiveVO2max, $configuration);
 
         $result = $this->createQueryBuilder('t')
@@ -1247,7 +1249,7 @@ class TrainingRepository extends ServiceEntityRepository
         $totalDistanceInTimePeriod = (float) ($result['km'] ?? 0.0);
         $totalPoints = (float) ($result['points'] ?? 0.0);
 
-        return $marathonShape->getShapeFor($totalDistanceInTimePeriod, $totalPoints, (int) $numberOfDaysSinceFirstActivity);
+        return $marathonShape->getShapeFor($totalDistanceInTimePeriod, $totalPoints, $numberOfDaysSinceFirstActivity);
     }
 
     /**

@@ -14,7 +14,7 @@ class ConfigurationUpdater
         protected ConfigurationManager $Manager
     ) {}
 
-    protected function updateInCategoryConfiguration(Account $account, string $category, string $key, string $value): void
+    public function updateInCategoryConfiguration(Account $account, string $category, string $key, string $value): void
     {
         $this->Repository->updateOrInsert($account, $category, $key, $value);
         $this->Manager->getList($account)
