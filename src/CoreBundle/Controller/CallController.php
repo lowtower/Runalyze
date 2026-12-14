@@ -201,7 +201,7 @@ class CallController extends AbstractController
             }
 
             $builder->add($key, ChoiceType::class, [
-                'choices' => array_map('strval', array_keys($choices)),
+                'choices' => array_map(strval(...), array_keys($choices)),
                 'constraints' => [new NotNull()],
             ]);
             $submitted[$key] = $postData[$key] ?? null;
