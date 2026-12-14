@@ -28,6 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +37,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
+use Symfony\Component\Validator\Constraints\Range;
+use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
@@ -134,7 +138,7 @@ class CallController extends AbstractController
             if (! is_string($token) || ! $csrfTokenManager->isTokenValid(new CsrfToken('general_settings', $token))) {
                 throw new BadRequestHttpException('Invalid general settings CSRF token.');
             }
-            $this->validateGeneralSettingsChoices($postData, $sportOptions, $formFactory);
+            $this->validateGeneralSettings($postData, $sportOptions, $formFactory);
         }
 
         $generalToken = $generalTab ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
@@ -180,7 +184,7 @@ class CallController extends AbstractController
      *
      * @throws BadRequestHttpException
      */
-    private function validateGeneralSettingsChoices(array $postData, array $sportOptions, FormFactoryInterface $formFactory): void
+    private function validateGeneralSettings(array $postData, array $sportOptions, FormFactoryInterface $formFactory): void
     {
         $general = new General($this->translator);
         $activityView = new ActivityView($this->translator);
@@ -226,10 +230,57 @@ class CallController extends AbstractController
             $submitted[$key] = $postData[$key] ?? null;
         }
 
+        $integerMinimums = [
+            'ELEVATION_TRESHOLD' => 0,
+            'VO2MAX_DAYS' => 1,
+            'VO2MAX_CORRECTION_POSITIVE_ELEVATION' => PHP_INT_MIN,
+            'VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => PHP_INT_MIN,
+            'ATL_DAYS' => 1,
+            'CTL_DAYS' => 1,
+            'BE_MIN_KM_FOR_LONGJOG' => 0,
+            'BE_DAYS_FOR_LONGJOGS' => 1,
+            'BE_DAYS_FOR_WEEK_KM' => 1,
+            'BE_DAYS_FOR_WEEK_KM_MIN' => 1,
+        ];
+
+        foreach ($integerMinimums as $key => $minimum) {
+            if (! isset($postData[$key]) && ! isset($postData[$key . '_sent'])) {
+                continue;
+            }
+
+            $builder->add($key, TextType::class, [
+                'trim' => false,
+                'constraints' => [
+                    new NotBlank(),
+                    new Regex('/\A[+-]?[0-9]+\z/'),
+                    new Range(min: $minimum, max: PHP_INT_MAX),
+                ],
+            ]);
+            $submitted[$key] = $postData[$key] ?? null;
+        }
+
+        $decimalConstraints = [
+            'VO2MAX_MANUAL_CORRECTOR' => [new Range(min: 0.5, max: 2.0)],
+            'VO2MAX_MANUAL_VALUE' => [new Range(min: 0, max: PHP_FLOAT_MAX)],
+            'BE_PERCENTAGE_WEEK_KM' => [new NotBlank(), new Range(min: 0, max: 1)],
+        ];
+
+        foreach ($decimalConstraints as $key => $constraints) {
+            if (! isset($postData[$key]) && ! isset($postData[$key . '_sent'])) {
+                continue;
+            }
+
+            $builder->add($key, TextType::class, [
+                'trim' => false,
+                'constraints' => [new Regex('/\A[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/'), ...$constraints],
+            ]);
+            $submitted[$key] = str_replace(',', '.', (string) ($postData[$key] ?? ''));
+        }
+
         $form = $builder->getForm();
         $form->submit($submitted);
         if (! $form->isValid()) {
-            throw new BadRequestHttpException('Invalid general settings selection.');
+            throw new BadRequestHttpException('Invalid general settings submission.');
         }
     }
 
