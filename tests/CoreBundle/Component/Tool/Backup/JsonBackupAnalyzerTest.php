@@ -122,6 +122,38 @@ final class JsonBackupAnalyzerTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testRejectsMalformedRowsAndDuplicateTableHeaders(): void
+    {
+        $compressed = file_get_contents($this->Base . 'default-empty.json.gz');
+        $this->assertIsString($compressed);
+        $contents = gzdecode($compressed);
+        $this->assertIsString($contents);
+
+        $filesystem = new Filesystem();
+        $filename = $filesystem->tempnam(sys_get_temp_dir(), 'backup-analyzer-');
+
+        try {
+            foreach ([
+                '{"1":{"name":"Truncated row"' => 'Invalid backup data row at line ',
+                '{"1":null}' => 'Invalid backup data row at line ',
+                '{"1":{"name":["Invalid"]}}' => 'Invalid backup data row at line ',
+                '{"TABLE":"runalyze_sport"}' => 'Duplicate table: runalyze_sport',
+            ] as $invalidLine => $expectedError) {
+                $archive = gzencode(str_replace('{"TABLE":"runalyze_sport"}' . "\n", '{"TABLE":"runalyze_sport"}' . "\n" . $invalidLine . "\n", $contents));
+                $this->assertIsString($archive);
+                $filesystem->dumpFile($filename, $archive);
+
+                $analyzer = new JsonBackupAnalyzer($filename, self::CURRENT_VERSION);
+
+                $this->assertTrue($analyzer->versionIsOkay());
+                $this->assertFalse($analyzer->fileIsOkay());
+                $this->assertStringContainsString($expectedError, implode("\n", $analyzer->errors()));
+            }
+        } finally {
+            $filesystem->remove($filename);
+        }
+    }
+
     public function testVersionExtractionForWithEquipment(): void
     {
         $analyzer = new JsonBackupAnalyzer($this->Base . 'with-equipment.json.gz', self::CURRENT_VERSION);

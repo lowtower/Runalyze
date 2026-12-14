@@ -426,6 +426,44 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         }
     }
 
+    public function testBackupImportDoActionRejectsMalformedFileWithoutPreview(): void
+    {
+        $importPath = $this->getImportFilePath();
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($importPath);
+
+        $accountId = $this->getDefaultAccount()->getId();
+        $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $matchingVersion !== '' ? $matchingVersion : '1.0');
+
+        try {
+            $compressed = file_get_contents($localPath);
+            $this->assertIsString($compressed);
+            $contents = gzdecode($compressed);
+            $this->assertIsString($contents);
+            $malformed = gzencode(str_replace('{"TABLE":"runalyze_sport"}' . "\n", '{"TABLE":"runalyze_sport"}' . "\n" . '{"1":{"name":"Truncated"' . "\n", $contents));
+            $this->assertIsString($malformed);
+            $filesystem->dumpFile($localPath, $malformed);
+
+            $client = $this->makeAuthenticatedClient();
+            $this->uploadBackupFile($client, $localPath, 'malformed-backup.json.gz');
+            $this->assertNotNull($this->findGeneratedImportFile($importPath, $accountId));
+
+            $client->request('POST', '/my/tools/backup-import/import/do', [
+                'delete_trainings' => '1',
+                'delete_user_data' => '1',
+            ]);
+
+            $this->assertStatusCode(200, $client);
+            $this->assertStringContainsString('There is a problem with your file.', (string) $client->getResponse()->getContent());
+            $this->assertNull($this->findGeneratedImportFile($importPath, $accountId));
+        } finally {
+            $filesystem->remove($localPath);
+            $this->removeGeneratedImportFiles($importPath, $accountId);
+        }
+    }
+
     public function testBackupImportDoActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();

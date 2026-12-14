@@ -140,14 +140,7 @@ class JsonImportToolController extends AbstractController
         $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->parameterBag->get('RUNALYZE_VERSION'));
 
         if (! $analyzer->fileIsOkay()) {
-            new Filesystem()->remove($filePath . $filename);
-
-            return $this->render('tools/backup/import_bad_file.html.twig', [
-                'file' => $fileInfo,
-                'versionIsOkay' => $analyzer->versionIsOkay(),
-                'runalyzeVersion' => $this->parameterBag->get('RUNALYZE_VERSION'),
-                'runalyzeVersionFile' => $analyzer->fileVersion(),
-            ]);
+            return $this->renderBadBackup($filePath . $filename, $analyzer);
         }
 
         $sessionFlashBag->set('json-import.file', $filename);
@@ -176,9 +169,14 @@ class JsonImportToolController extends AbstractController
             return $this->redirectToRoute('tools-backup-json');
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         $filePath = $this->getImportFilePath();
+        $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->parameterBag->get('RUNALYZE_VERSION'));
+
+        if (! $analyzer->fileIsOkay()) {
+            return $this->renderBadBackup($filePath . $filename, $analyzer);
+        }
+
+        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $importer = new JsonImporter(
             $filePath . $filename,
@@ -198,6 +196,18 @@ class JsonImportToolController extends AbstractController
 
         return $this->render('tools/backup/import_finish.html.twig', [
             'results' => $importer->resultsAsString(),
+        ]);
+    }
+
+    private function renderBadBackup(string $filename, JsonBackupAnalyzer $analyzer): Response
+    {
+        new Filesystem()->remove($filename);
+
+        return $this->render('tools/backup/import_bad_file.html.twig', [
+            'file' => new \SplFileInfo($filename),
+            'versionIsOkay' => $analyzer->versionIsOkay(),
+            'runalyzeVersion' => $this->parameterBag->get('RUNALYZE_VERSION'),
+            'runalyzeVersionFile' => $analyzer->fileVersion(),
         ]);
     }
 

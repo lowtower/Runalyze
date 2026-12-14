@@ -2,6 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
+use InvalidArgumentException;
+use JsonException;
 use Runalyze\Util\File\GZipReader;
 
 class JsonBackupAnalyzer
@@ -14,6 +16,11 @@ class JsonBackupAnalyzer
     protected array $NumberOf = [];
 
     /**
+     * @var list<string>
+     */
+    private array $formatErrors = [];
+
+    /**
      * @param string $fileName absolute path
      * @param string $RunalyzeVersion runalyze version string
      */
@@ -24,20 +31,59 @@ class JsonBackupAnalyzer
         $reader = new GZipReader($fileName);
 
         $tableName = null;
-        while (! $reader->eof()) {
-            $line = trim($reader->readLine());
+        $lineNumber = 0;
 
-            if (str_starts_with($line, '{"TABLE"')) {
-                $tableName = substr($line, 10, -2);
-                $this->NumberOf[$tableName] = 0;
-            } elseif ($line !== '' && $line[0] == '{' && $tableName !== null) {
-                $this->NumberOf[$tableName]++;
-            } elseif (str_starts_with($line, 'version=')) {
-                $this->VersionString = substr($line, 8);
+        try {
+            while (! $reader->eof()) {
+                $rawLine = $reader->readLine();
+                if ($rawLine === false) {
+                    if (! $reader->eof()) {
+                        $this->formatErrors[] = 'Could not read backup data.';
+                    }
+
+                    break;
+                }
+
+                ++$lineNumber;
+                $line = rtrim($rawLine, "\r\n");
+
+                if (trim($line) === '') {
+                    $tableName = null;
+                } elseif (preg_match('/^\{"TABLE":"([^"]+)"\}$/D', $line, $matches)) {
+                    if ($tableName !== null) {
+                        $this->formatErrors[] = 'Missing table separator at line ' . $lineNumber;
+                    }
+
+                    $tableName = $matches[1];
+                    if (isset($this->NumberOf[$tableName])) {
+                        $this->formatErrors[] = 'Duplicate table: ' . $tableName;
+                    }
+
+                    $this->NumberOf[$tableName] ??= 0;
+                } elseif (str_starts_with($line, 'version=') && $tableName === null) {
+                    if ($this->VersionString !== '') {
+                        $this->formatErrors[] = 'Duplicate backup version at line ' . $lineNumber;
+                    }
+
+                    $this->VersionString = substr($line, 8);
+                } else {
+                    if ($tableName === null || ! str_starts_with($line, '{')) {
+                        $this->formatErrors[] = 'Unexpected backup data at line ' . $lineNumber;
+
+                        continue;
+                    }
+
+                    try {
+                        JsonBackupRow::decode($line);
+                        ++$this->NumberOf[$tableName];
+                    } catch (JsonException|InvalidArgumentException) {
+                        $this->formatErrors[] = 'Invalid backup data row at line ' . $lineNumber;
+                    }
+                }
             }
+        } finally {
+            $reader->close();
         }
-
-        $reader->close();
     }
 
     public function count(string $tableName): int
@@ -47,7 +93,7 @@ class JsonBackupAnalyzer
 
     public function fileIsOkay(): bool
     {
-        return $this->versionIsOkay() && $this->expectedTablesAreThere();
+        return $this->versionIsOkay() && $this->expectedTablesAreThere() && $this->formatErrors === [];
     }
 
     public function versionIsOkay(): bool
@@ -82,7 +128,7 @@ class JsonBackupAnalyzer
     {
         $Expected = $this->expectedTables();
         $Found = array_keys($this->NumberOf);
-        $Errors = [];
+        $Errors = $this->formatErrors;
 
         foreach (array_diff($Expected, $Found) as $MissingKey) {
             $Errors[] = 'Missing table: ' . $MissingKey;

@@ -218,6 +218,39 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertNotFalse(file_put_contents($filename, $backup));
     }
 
+    public function testImportUsesColumnNamesWhenRowOrderDiffers(): void
+    {
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_sport"}',
+                '{"1":{"name":"Ordered sport","img":"running.gif"}}',
+                '{"2":{"img":"cycling.gif","name":"Reordered sport"}}',
+                '',
+            ]);
+
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
+            $importer->importData();
+
+            $this->assertSame([
+                [
+                    'name' => 'Ordered sport',
+                    'img' => 'running.gif',
+                ],
+                [
+                    'name' => 'Reordered sport',
+                    'img' => 'cycling.gif',
+                ],
+            ], $this->DB->fetchAllAssociative('SELECT name, img FROM runalyze_sport WHERE accountid = ? AND name IN (?, ?) ORDER BY name', [$this->AccountID, 'Ordered sport', 'Reordered sport']));
+        } finally {
+            unlink($filename);
+        }
+    }
+
     public function testUpdates(): void
     {
         $this->DB->executeStatement('INSERT INTO `runalyze_conf` (`category`, `key`, `value`, `accountid`) VALUES (?, ?, ?, ?)', ['test-data', 'TEST_CONF', 'false', $this->AccountID]);
