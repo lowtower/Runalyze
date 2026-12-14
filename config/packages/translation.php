@@ -9,7 +9,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         'default_locale' => '%app.locale%',
         'translator' => [
             'default_path' => '%kernel.project_dir%/translations',
-            'fallbacks' => '%app.locale%',
+            'fallbacks' => ['en', '%app.locale%'],
             'paths' => [
                 '%kernel.project_dir%/vendor/runalyze/translations/xlf',
             ],
