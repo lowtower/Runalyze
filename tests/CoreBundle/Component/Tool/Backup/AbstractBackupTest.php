@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Result;
 use PDOException;
-use PDOforRunalyze;
-use PDOStatement;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\AbstractBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-final class AbstractBackupTest extends \PHPUnit\Framework\TestCase
+#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
+#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
+final class AbstractBackupTest extends KernelTestCase
 {
     private string $directory;
 
@@ -29,12 +32,21 @@ final class AbstractBackupTest extends \PHPUnit\Framework\TestCase
     protected function tearDown(): void
     {
         new Filesystem()->remove($this->directory);
+        parent::tearDown();
+    }
+
+    private function connection(): Connection
+    {
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+
+        return $connection;
     }
 
     public function testThatBackupQueriesDoWork(): void
     {
-        $backup = new class($this->filename, 1, \DB::getInstance(), 'runalyze_', '3.2.0') extends AbstractBackup {
-            protected function saveRowsFromStatement(string $tableName, array $columnInfo, PDOStatement $statement): void {}
+        $backup = new class($this->filename, 1, $this->connection(), 'runalyze_', '3.2.0') extends AbstractBackup {
+            protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void {}
         };
 
         $backup->run();
@@ -45,7 +57,7 @@ final class AbstractBackupTest extends \PHPUnit\Framework\TestCase
 
     public function testJsonBackupPublishesArchiveAndRemovesTemporaryFile(): void
     {
-        $backup = new JsonBackup($this->filename, 1, \DB::getInstance(), 'runalyze_', '3.2.0');
+        $backup = new JsonBackup($this->filename, 1, $this->connection(), 'runalyze_', '3.2.0');
 
         $this->assertFileDoesNotExist($this->filename);
 
@@ -60,21 +72,17 @@ final class AbstractBackupTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(['.', '..', 'backup.json.gz'], scandir($this->directory));
     }
 
-    public function testFailedBackupPreservesExistingArchiveAndRestoresAccountFiltering(): void
+    public function testFailedBackupPreservesExistingArchive(): void
     {
         file_put_contents($this->filename, 'existing archive');
         $failure = new PDOException('Backup query failed');
-        $pdo = $this->createMock(PDOforRunalyze::class);
-        $pdo->expects($this->once())
-            ->method('stopAddingAccountID');
-        $pdo->expects($this->once())
-            ->method('startAddingAccountID');
-        $pdo->expects($this->once())
-            ->method('query')
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())
+            ->method('fetchAllAssociative')
             ->with('SHOW COLUMNS FROM runalyze_account')
             ->willThrowException($failure);
 
-        $backup = new JsonBackup($this->filename, 1, $pdo, 'runalyze_', '3.2.0');
+        $backup = new JsonBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0');
 
         try {
             $backup->run();
