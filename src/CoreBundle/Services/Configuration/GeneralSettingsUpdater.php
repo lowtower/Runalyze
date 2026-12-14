@@ -26,7 +26,14 @@ final readonly class GeneralSettingsUpdater
     {
         $recalculateVO2max = false;
         $recalculateMarathon = false;
-        $flag = $tab->applyValidatedSettings($settings, static function (Handle $handle) use (&$recalculateVO2max, &$recalculateMarathon): int {
+        $recalculateTrimp = false;
+        $flag = $tab->applyValidatedSettings($settings, static function (Handle $handle) use (&$recalculateVO2max, &$recalculateMarathon, &$recalculateTrimp): int {
+            if (in_array($handle->key(), ['ATL_DAYS', 'CTL_DAYS'], true)) {
+                $recalculateTrimp = true;
+
+                return $handle->reloadFlag();
+            }
+
             if (in_array($handle->key(), ['VO2MAX_DAYS', 'VO2MAX_MANUAL_CORRECTOR'], true)) {
                 $recalculateVO2max = true;
                 $recalculateMarathon = true;
@@ -50,7 +57,7 @@ final readonly class GeneralSettingsUpdater
             return $handle->processOnchangeEvents();
         });
 
-        if (! $recalculateMarathon) {
+        if (! $recalculateMarathon && ! $recalculateTrimp) {
             return $flag;
         }
 
@@ -58,10 +65,17 @@ final readonly class GeneralSettingsUpdater
         $oldVO2max = $configuration->getData()->getVO2maxShape();
         $oldMarathon = (int) $configuration->get('data.BASIC_ENDURANCE');
 
+        $oldCtl = max(1, (int) $configuration->get('data.MAX_CTL'));
+        $oldAtl = max(1, (int) $configuration->get('data.MAX_ATL'));
+
         if ($recalculateVO2max) {
             $this->recalculationManager->scheduleEffectiveVO2maxShapeCalculation($account);
-        } else {
+        } elseif ($recalculateMarathon) {
             $this->recalculationManager->scheduleMarathonShapeCalculation($account);
+        }
+
+        if ($recalculateTrimp) {
+            $this->recalculationManager->scheduleTrimpMaximaCalculation($account);
         }
 
         $this->recalculationManager->runScheduledTasks();
@@ -76,12 +90,29 @@ final readonly class GeneralSettingsUpdater
             );
         }
 
-        Messages::addValueRecalculated(
-            $this->translator,
-            $this->translator->trans('Marathon shape'),
-            $configuration->get('data.BASIC_ENDURANCE') . ' &#37;',
-            $oldMarathon . ' &#37;'
-        );
+        if ($recalculateMarathon) {
+            Messages::addValueRecalculated(
+                $this->translator,
+                $this->translator->trans('Marathon shape'),
+                $configuration->get('data.BASIC_ENDURANCE') . ' &#37;',
+                $oldMarathon . ' &#37;'
+            );
+        }
+
+        if ($recalculateTrimp) {
+            Messages::addValueRecalculated(
+                $this->translator,
+                $this->translator->trans('Maximal CTL'),
+                (string) max(1, (int) $configuration->get('data.MAX_CTL')),
+                (string) $oldCtl
+            );
+            Messages::addValueRecalculated(
+                $this->translator,
+                $this->translator->trans('Maximal ATL'),
+                (string) max(1, (int) $configuration->get('data.MAX_ATL')),
+                (string) $oldAtl
+            );
+        }
 
         return $flag;
     }

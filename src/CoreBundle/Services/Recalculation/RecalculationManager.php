@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\MarathonShapeCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\StartTimeCalculation;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\TrimpMaximaCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
 use Symfony\Component\DependencyInjection\Attribute\Lazy;
@@ -126,6 +127,14 @@ class RecalculationManager
     {
         if (! $this->isTaskScheduled($account, MarathonShapeCalculation::class)) {
             $task = new MarathonShapeCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater);
+            $this->scheduleTaskForAccount($account, $task);
+        }
+    }
+
+    public function scheduleTrimpMaximaCalculation(Account $account): void
+    {
+        if (! $this->isTaskScheduled($account, TrimpMaximaCalculation::class)) {
+            $task = new TrimpMaximaCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater);
             $this->scheduleTaskForAccount($account, $task);
         }
     }
