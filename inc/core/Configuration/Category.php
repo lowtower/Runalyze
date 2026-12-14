@@ -177,8 +177,9 @@ abstract class Category
     /**
      * @param array<string, bool|int|float|string|null> $values
      * @param (Closure(string, string, string): void)|null $persist
+     * @param (Closure(Handle): int)|null $processChange Receives a changed handle after persistence, instead of running its callback immediately.
      */
-    final public function updateFromValidatedValues(array $values, ?Closure $persist = null): int
+    final public function updateFromValidatedValues(array $values, ?Closure $persist = null, ?Closure $processChange = null): int
     {
         $flag = ReloadFlag::NONE;
         foreach ($this->Handles as $handle) {
@@ -188,7 +189,7 @@ abstract class Category
 
             $previous = $handle->value();
             $handle->object()->set($values[$handle->key()]);
-            $flag = ReloadFlag::combine($flag, $this->persistChangedValue($handle, $previous, $persist));
+            $flag = ReloadFlag::combine($flag, $this->persistChangedValue($handle, $previous, $persist, $processChange));
         }
 
         return $flag;
@@ -231,8 +232,9 @@ abstract class Category
 
     /**
      * @param (Closure(string, string, string): void)|null $persist
+     * @param (Closure(Handle): int)|null $processChange
      */
-    private function persistChangedValue(Handle $handle, mixed $previous, ?Closure $persist): int
+    private function persistChangedValue(Handle $handle, mixed $previous, ?Closure $persist, ?Closure $processChange = null): int
     {
         if ($previous == $handle->value()) {
             return ReloadFlag::NONE;
@@ -244,7 +246,7 @@ abstract class Category
             $this->updateValue($handle);
         }
 
-        return $handle->processOnchangeEvents();
+        return $processChange instanceof Closure ? $processChange($handle) : $handle->processOnchangeEvents();
     }
 
     /**
