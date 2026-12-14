@@ -20,6 +20,7 @@ use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
+use Runalyze\Configuration\Category\General;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -102,7 +103,7 @@ class CallController extends AbstractController
         if ($key === 'config_tab_plugins') {
             $reloadFlag = ReloadFlag::NONE;
             if ($submitted) {
-                $this->validateSettingsSubmission($postData, false, []);
+                $this->validateSettingsSubmission($postData);
                 $settings = $this->parsePluginSettingsSubmission($postData, $formFactory);
                 $reloadFlag = $this->pluginInstallationManager->updateInstalledPluginSettings($settings) ? ReloadFlag::ALL : ReloadFlag::NONE;
             }
@@ -125,11 +126,12 @@ class CallController extends AbstractController
         $generalTab = $key === '' || $key === 'config_tab_general';
         $sportOptions = $generalTab ? $formOptions->sportsForAccount($account->getId()) : [];
         if ($submitted && $generalTab) {
-            $this->validateSettingsSubmission($postData, true, $sportOptions);
+            $this->validateSettingsSubmission($postData);
             $token = $postData['_token'] ?? null;
             if (! is_string($token) || ! $csrfTokenManager->isTokenValid(new CsrfToken('general_settings', $token))) {
                 throw new BadRequestHttpException('Invalid general settings CSRF token.');
             }
+            $this->validateGeneralSettingsChoices($postData, $sportOptions, $formFactory);
         }
 
         $generalToken = $generalTab ? $csrfTokenManager->getToken('general_settings')->getValue() : null;
@@ -159,29 +161,56 @@ class CallController extends AbstractController
 
     /**
      * @param array<string, mixed> $postData
-     * @param array<int, string> $sportOptions
      *
      * @throws BadRequestHttpException
      */
-    private function validateSettingsSubmission(array $postData, bool $generalTab, array $sportOptions): void
+    private function validateSettingsSubmission(array $postData): void
     {
         if (array_any($postData, static fn (mixed $value): bool => ! is_string($value) && ! is_int($value))) {
             throw new BadRequestHttpException('Settings must contain scalar form values.');
         }
+    }
 
-        if (! $generalTab) {
-            return;
-        }
+    /**
+     * @param array<string, mixed> $postData
+     * @param array<int, string> $sportOptions
+     *
+     * @throws BadRequestHttpException
+     */
+    private function validateGeneralSettingsChoices(array $postData, array $sportOptions, FormFactoryInterface $formFactory): void
+    {
+        $general = new General($this->translator);
+        $options = [
+            'WEEK_START' => $general->weekStart()->options(),
+            'DISTANCE_UNIT_SYSTEM' => $general->distanceUnitSystem()->options(),
+            'WEIGHT_UNIT' => $general->weightUnit()->options(),
+            'ENERGY_UNIT' => $general->energyUnit()->options(),
+            'TEMPERATURE_UNIT' => $general->temperatureUnit()->options(),
+            'HEART_RATE_UNIT' => $general->heartRateUnit()->options(),
+            'MAINSPORT' => $sportOptions,
+            'RUNNINGSPORT' => $sportOptions,
+        ];
 
-        foreach (['MAINSPORT', 'RUNNINGSPORT'] as $key) {
+        $builder = $formFactory->createNamedBuilder('', FormType::class, null, [
+            'csrf_protection' => false,
+        ]);
+        $submitted = [];
+        foreach ($options as $key => $choices) {
             if (! isset($postData[$key]) && ! isset($postData[$key . '_sent'])) {
                 continue;
             }
 
-            $value = $postData[$key] ?? '';
-            if ((! is_string($value) && ! is_int($value)) || ! isset($sportOptions[$value])) {
-                throw new BadRequestHttpException('The selected sport does not belong to the authenticated account.');
-            }
+            $builder->add($key, ChoiceType::class, [
+                'choices' => array_map('strval', array_keys($choices)),
+                'constraints' => [new NotNull()],
+            ]);
+            $submitted[$key] = $postData[$key] ?? null;
+        }
+
+        $form = $builder->getForm();
+        $form->submit($submitted);
+        if (! $form->isValid()) {
+            throw new BadRequestHttpException('Invalid general settings selection.');
         }
     }
 

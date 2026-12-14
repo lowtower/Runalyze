@@ -402,6 +402,39 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('imperial', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
     }
 
+    public function testGeneralSettingsRejectInvalidChoicesBeforeWriting(): void
+    {
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->generalSettingsToken();
+
+        foreach (['WEEK_START', 'WEIGHT_UNIT', 'ENERGY_UNIT', 'TEMPERATURE_UNIT', 'HEART_RATE_UNIT'] as $key) {
+            $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+                '_token' => $token,
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                $key => 'invalid-choice',
+            ]);
+            $this->assertStatusCode(400, $this->Client);
+        }
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'DISTANCE_UNIT_SYSTEM' => 'invalid-choice',
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+
+        $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', [
+            '_token' => $token,
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'ENERGY_UNIT_sent' => '1',
+        ]);
+        $this->assertStatusCode(400, $this->Client);
+
+        $this->getEntityManager()->clear();
+        $this->assertSame('metric', $repository->findForAccountAndKey($this->Account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
+    }
+
     private function generalSettingsToken(): string
     {
         $page = $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
