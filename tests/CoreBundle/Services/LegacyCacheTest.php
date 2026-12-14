@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
 use Phpfastcache\CacheManager;
+use Phpfastcache\Config\ConfigurationOption;
+use Phpfastcache\Core\Item\ExtendedCacheItemInterface;
+use Phpfastcache\Core\Pool\ExtendedCacheItemPoolInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -15,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Swimdata;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use RuntimeException;
 
 #[Group('default')]
 final class LegacyCacheTest extends TestCase
@@ -64,7 +68,7 @@ final class LegacyCacheTest extends TestCase
         $property = new \ReflectionProperty(LegacyCache::class, 'cache');
         $pool = $property->getValue($this->legacyCache);
 
-        $item = $pool->getItem(LegacyCache::cacheKey($keyword, $accountId));
+        $item = $pool->getItem(LegacyCache::cacheKey($pool, $keyword, $accountId));
         $item->set($value);
 
         $pool->save($item);
@@ -161,6 +165,87 @@ final class LegacyCacheTest extends TestCase
 
         $this->assertFalse($this->legacyCache->delete('route5'));
         $this->assertTrue($this->legacyCache->delete('route5', 3), 'the account-scoped item must remain untouched by the previous call');
+    }
+
+    public function testAccountInvalidationPreservesOtherAccountsAndSharedEntries(): void
+    {
+        $this->seedCacheItem('training42', 7);
+        $this->seedCacheItem('route42', 7);
+        $this->seedCacheItem('training42', 8);
+        $this->seedCacheItem('training42', false);
+
+        $this->legacyCache->clearAccount(7);
+
+        $this->assertFalse($this->legacyCache->delete('training42', 7));
+        $this->assertFalse($this->legacyCache->delete('route42', 7));
+        $this->assertTrue($this->legacyCache->delete('training42', 8));
+        $this->assertTrue($this->legacyCache->delete('training42'));
+
+        $this->seedCacheItem('training42', 7);
+        $this->assertTrue($this->legacyCache->delete('training42', 7));
+
+        $this->seedCacheItem('training42', 7);
+        $this->legacyCache->clearAccount(7);
+        $this->assertFalse($this->legacyCache->delete('training42', 7));
+    }
+
+    public function testAccountInvalidationIsObservedByAnIndependentPool(): void
+    {
+        $pool = CacheManager::getInstance('files', new ConfigurationOption([
+            'path' => $this->cacheDir,
+            'useStaticItemCaching' => false,
+        ]), uniqid('cache-test-independent-', true));
+
+        $this->seedCacheItem('training42', 7);
+        $oldKey = LegacyCache::cacheKey($pool, 'training42', 7);
+        $this->assertTrue($pool->hasItem($oldKey));
+
+        $this->legacyCache->clearAccount(7);
+
+        $newKey = LegacyCache::cacheKey($pool, 'training42', 7);
+        $this->assertNotSame($oldKey, $newKey);
+        $this->assertFalse($pool->hasItem($newKey));
+    }
+
+    public function testMissingGenerationDoesNotReactivateOldEntries(): void
+    {
+        $pool = LegacyCache::createPool($this->cacheDir);
+        $this->seedCacheItem('training42', 7);
+        $oldKey = LegacyCache::cacheKey($pool, 'training42', 7);
+
+        $this->assertTrue($pool->deleteItem('v3.generation.7'));
+
+        $newKey = LegacyCache::cacheKey($pool, 'training42', 7);
+        $this->assertNotSame($oldKey, $newKey);
+        $this->assertFalse($pool->hasItem($newKey));
+        $this->assertTrue($pool->hasItem($oldKey));
+    }
+
+    public function testExplicitAccountZeroInvalidationDoesNotClearSharedEntries(): void
+    {
+        $this->seedCacheItem('training42', 0);
+        $this->seedCacheItem('training42', false);
+
+        $this->legacyCache->clearAccount(0);
+
+        $this->assertFalse($this->legacyCache->delete('training42', 0));
+        $this->assertTrue($this->legacyCache->delete('training42'));
+    }
+
+    public function testInvalidationThrowsWhenGenerationCannotBePersisted(): void
+    {
+        $item = $this->createStub(ExtendedCacheItemInterface::class);
+        $item->method('set')->willReturnSelf();
+        $item->method('expiresAfter')->willReturnSelf();
+
+        $pool = $this->createMock(ExtendedCacheItemPoolInterface::class);
+        $pool->method('getItem')->willReturn($item);
+        $pool->expects($this->once())->method('save')->with($item)->willReturn(false);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot persist the legacy cache generation.');
+
+        LegacyCache::invalidateAccount($pool, 7);
     }
 
     private function setEntityId(object $entity, int $id): void
