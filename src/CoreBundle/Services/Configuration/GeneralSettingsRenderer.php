@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 use ConfigTabGeneral;
 use ConfigTabs;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Throwable;
@@ -17,7 +16,6 @@ final readonly class GeneralSettingsRenderer
 {
     public function __construct(
         private Environment $twig,
-        private LegacyPluginOutputRenderer $legacyOutputRenderer,
         private GeneralSettingsUpdater $settingsUpdater
     ) {}
 
@@ -29,13 +27,13 @@ final readonly class GeneralSettingsRenderer
     public function render(Account $account, ?ConfigTabGeneral $tab, bool $submitted, bool $showContainer, array $settings, ?string $csrfToken): string
     {
         $submitted = $submitted && $tab instanceof ConfigTabGeneral;
-        $reloadFlag = ReloadFlag::NONE;
-        $callbackCommands = '';
-        if ($submitted && $tab instanceof ConfigTabGeneral) {
-            $callbackCommands = (string) $this->legacyOutputRenderer->render(function () use ($account, $tab, $settings, &$reloadFlag): void {
-                $reloadFlag = $this->settingsUpdater->apply($account, $tab, $settings);
-            })->getContent();
-        }
+        $result = $submitted && $tab instanceof ConfigTabGeneral
+            ? $this->settingsUpdater->apply($account, $tab, $settings)
+            : [
+                'reload_flag' => ReloadFlag::NONE,
+                'background' => null,
+                'calendar_range' => null,
+            ];
 
         $fieldsets = [];
         if ($tab instanceof ConfigTabGeneral) {
@@ -49,9 +47,10 @@ final readonly class GeneralSettingsRenderer
             'submitted' => $submitted,
             'show_container' => $showContainer,
             'csrf_token' => $csrfToken,
-            'callback_commands' => $callbackCommands,
+            'background' => $result['background'],
+            'calendar_range' => $result['calendar_range'],
             'messages' => ConfigTabs::messages(),
-            'reload_command' => ReloadCommand::render($reloadFlag),
+            'reload_command' => ReloadCommand::render($result['reload_flag']),
             'fieldsets' => $fieldsets,
         ]);
     }
