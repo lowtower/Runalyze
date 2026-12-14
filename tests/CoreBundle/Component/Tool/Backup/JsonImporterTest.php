@@ -36,6 +36,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertInstanceOf(Connection::class, $connection);
         $this->DB = $connection;
         $this->DB->beginTransaction();
+
         $this->AccountID = 1;
     }
 

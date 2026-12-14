@@ -46,6 +46,7 @@ final class BulkInserterTest extends TestCase
             'memory' => true,
         ]);
         $connection->executeStatement('CREATE TABLE custom_hrv (activityid INTEGER PRIMARY KEY, data TEXT, accountid INTEGER NOT NULL)');
+
         $inserter = new BulkInserter($connection, 'runalyze_hrv', ['activityid', 'data'], 42, 'custom_');
 
         $this->assertSame(0, $inserter->insert([7, null]));
@@ -71,6 +72,7 @@ final class BulkInserterTest extends TestCase
             'memory' => true,
         ]);
         $connection->executeStatement('CREATE TABLE custom_sport (id INTEGER PRIMARY KEY, name TEXT NOT NULL, accountid INTEGER NOT NULL)');
+
         $inserter = new BulkInserter($connection, 'runalyze_sport', ['name'], 42, 'custom_');
         $inserter->insert(['Running']);
 
