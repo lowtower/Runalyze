@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Recalculation\Task;
 
 use DateTimeImmutable;
-use DateTimeZone;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationTaskInterface;
 use Runalyze\Calculation\Performance\MaximumCalculator;
-use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Sports\Performance\Model\TsbModel;
 
 class TrimpMaximaCalculation implements RecalculationTaskInterface
@@ -31,13 +30,11 @@ class TrimpMaximaCalculation implements RecalculationTaskInterface
         }
 
         $configuration = $this->configurationManager->getList($this->Account);
-        $timezone = new DateTimeZone('UTC');
-        $localToday = new DateTimeImmutable('now', new DateTimeZone(Timezone::getFullNameByEnum($this->Account->getTimezone())));
-        $today = new DateTimeImmutable($localToday->format('Y-m-d'), $timezone);
+        $today = AccountLocalDate::fromInstant($this->Account, new DateTimeImmutable());
         $data = [];
 
         foreach ($this->trainingRepository->findDailyTrimpForAccount($this->Account) as $row) {
-            $day = new DateTimeImmutable($row['day'], $timezone);
+            $day = new DateTimeImmutable($row['day'], $today->getTimezone());
             $data[(int) $today->diff($day)->format('%r%a')] = $row['trimp'];
         }
 

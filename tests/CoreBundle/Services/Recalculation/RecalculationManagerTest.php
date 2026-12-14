@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Recalculation;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\MockObject\MockObject;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
@@ -12,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
+use Runalyze\Parameter\Application\Timezone;
 use Symfony\Component\Security\Core\Authentication\Token\PreAuthenticatedToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -96,6 +100,51 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('35.7', $this->ConfigurationManager->getList($this->Account)->get('data.VO2MAX_FORM'));
         $this->assertEquals('0.85', $this->ConfigurationManager->getList($this->Account)->get('data.VO2MAX_CORRECTOR'));
         $this->assertEquals('68', $this->ConfigurationManager->getList($this->Account)->get('data.BASIC_ENDURANCE'));
+    }
+
+    public function testAccountLocalDateUsesTheAccountTimezoneAcrossCalendarBoundaries(): void
+    {
+        $instant = new DateTimeImmutable('2025-01-01T12:30:00+00:00');
+
+        $this->Account->setTimezone(Timezone::AUCKLAND);
+        $this->assertSame('2025-01-02T00:00:00+00:00', AccountLocalDate::fromInstant($this->Account, $instant)->format(DATE_ATOM));
+
+        $this->Account->setTimezone(Timezone::LOS_ANGELES);
+        $this->assertSame('2025-01-01T00:00:00+00:00', AccountLocalDate::fromInstant($this->Account, $instant)->format(DATE_ATOM));
+
+        $instant = new DateTimeImmutable('2025-07-01T22:30:00+00:00');
+        $this->Account->setTimezone(Timezone::BERLIN);
+        $this->assertSame('2025-07-02T23:59:59+00:00', AccountLocalDate::fromInstant($this->Account, $instant)->setTime(23, 59, 59)->format(DATE_ATOM));
+    }
+
+    public function testShapeCalculationsUseTheAccountLocalEndOfDay(): void
+    {
+        $this->Account->setTimezone(Timezone::AUCKLAND);
+        $localDate = new DateTimeImmutable('now', new DateTimeZone('Pacific/Auckland'))->format('Y-m-d');
+        $timestamp = new DateTimeImmutable($localDate . ' 23:59:59', new DateTimeZone('UTC'))->getTimestamp();
+
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())
+            ->method('calculateVO2maxShape')
+            ->with($this->Account, $this->anything(), $this->anything(), $timestamp)
+            ->willReturn(42.0);
+        $repository->expects($this->once())
+            ->method('calculateMarathonShape')
+            ->with($this->Account, $this->anything(), $this->anything(), $this->anything(), $timestamp, $this->anything())
+            ->willReturn(68);
+
+        $manager = new RecalculationManager(
+            $this->ConfigurationManager,
+            $this->ConfigurationUpdater,
+            $repository,
+            $this->getRaceResultRepositoryStub()
+        );
+
+        $manager->scheduleEffectiveVO2maxShapeCalculation($this->Account);
+        $manager->runScheduledTasks();
+
+        $this->assertSame('42', $this->ConfigurationManager->getList($this->Account)->get('data.VO2MAX_FORM'));
+        $this->assertSame('68', $this->ConfigurationManager->getList($this->Account)->get('data.BASIC_ENDURANCE'));
     }
 
     public function testTrimpMaximaUseConfiguredTimeConstantsAndAreScheduledOnce(): void
