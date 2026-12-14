@@ -98,6 +98,46 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('68', $this->ConfigurationManager->getList($this->Account)->get('data.BASIC_ENDURANCE'));
     }
 
+    public function testTrimpMaximaUseConfiguredTimeConstantsAndAreScheduledOnce(): void
+    {
+        $configuration = $this->ConfigurationManager->getList($this->Account);
+        $configuration->set('trimp.ATL_DAYS', '5');
+        $configuration->set('trimp.CTL_DAYS', '9');
+
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())
+            ->method('findDailyTrimpForAccount')
+            ->with($this->Account)
+            ->willReturn([
+                [
+                    'day' => '2025-01-01',
+                    'trimp' => 90.0,
+                ],
+                [
+                    'day' => '2025-01-02',
+                    'trimp' => 60.0,
+                ],
+            ]);
+
+        $manager = new RecalculationManager(
+            $this->ConfigurationManager,
+            $this->ConfigurationUpdater,
+            $repository,
+            $this->getRaceResultRepositoryStub()
+        );
+        $manager->scheduleTrimpMaximaCalculation($this->Account);
+        $manager->scheduleTrimpMaximaCalculation($this->Account);
+
+        $this->assertSame(1, $manager->getNumberOfScheduledTasksFor($this->Account));
+
+        $manager->runScheduledTasks();
+
+        $this->assertSame('40', $configuration->get('data.MAX_ATL'));
+        $this->assertSame('26', $configuration->get('data.MAX_CTL'));
+        $this->assertSame('90', $configuration->get('data.MAX_TRIMP'));
+        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor($this->Account));
+    }
+
     public function testThatStartTimeCanBeUpdatedWithoutFullRecalculation(): void
     {
         $this->Manager->addStartTimeCheck($this->Account, 100000000, false);

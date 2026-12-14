@@ -670,6 +670,53 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Marathon shape', $page->filter('#submit-info .info')->text());
     }
 
+    public function testGeneralSettingsRecalculateTrimpMaximaOncePerChangedSubmission(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $account = $this->getEntityManager()->find(Account::class, $this->Account->getId());
+        $this->assertInstanceOf(Account::class, $account);
+        $this->Account = $account;
+
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $repository->updateOrInsert($this->Account, 'data', 'MAX_CTL', '45');
+        $repository->updateOrInsert($this->Account, 'data', 'MAX_ATL', '67');
+        $repository->updateOrInsert($this->Account, 'data', 'MAX_TRIMP', '123');
+        $repository->updateOrInsert($otherAccount, 'data', 'MAX_CTL', '77');
+        $repository->updateOrInsert($otherAccount, 'data', 'MAX_ATL', '88');
+        $repository->updateOrInsert($otherAccount, 'data', 'MAX_TRIMP', '99');
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $settings = [
+            '_token' => $this->generalSettingsToken(),
+            'ATL_DAYS' => '5',
+            'CTL_DAYS' => '9',
+        ];
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(2, $page->filter('#submit-info .info'));
+        $this->assertStringContainsString('45', $page->filter('#submit-info .info')->eq(0)->text());
+        $this->assertStringContainsString('67', $page->filter('#submit-info .info')->eq(1)->text());
+
+        $this->getEntityManager()->clear();
+        $repository = self::getContainer()->get(ConfRepository::class);
+        $this->assertSame('0', $repository->findForAccountAndKey($this->Account, 'MAX_CTL')?->getValue());
+        $this->assertSame('0', $repository->findForAccountAndKey($this->Account, 'MAX_ATL')?->getValue());
+        $this->assertSame('0', $repository->findForAccountAndKey($this->Account, 'MAX_TRIMP')?->getValue());
+        $this->assertSame('77', $repository->findForAccountAndKey($otherAccount, 'MAX_CTL')?->getValue());
+        $this->assertSame('88', $repository->findForAccountAndKey($otherAccount, 'MAX_ATL')?->getValue());
+        $this->assertSame('99', $repository->findForAccountAndKey($otherAccount, 'MAX_TRIMP')?->getValue());
+
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('#submit-info .info'));
+
+        $settings['ATL_DAYS'] = '6';
+        $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(2, $page->filter('#submit-info .info'));
+    }
+
     public function testGeneralSettingsRejectInternalAndInvalidFieldsBeforeWriting(): void
     {
         $repository = self::getContainer()->get(ConfRepository::class);
