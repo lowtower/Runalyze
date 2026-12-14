@@ -64,8 +64,7 @@ final class LegacyCacheTest extends TestCase
         $property = new \ReflectionProperty(LegacyCache::class, 'cache');
         $pool = $property->getValue($this->legacyCache);
 
-        $accountIdPart = $accountId === false ? '' : (string) $accountId;
-        $item = $pool->getItem($keyword . $accountIdPart);
+        $item = $pool->getItem(LegacyCache::cacheKey($keyword, $accountId));
         $item->set($value);
 
         $pool->save($item);
@@ -106,11 +105,43 @@ final class LegacyCacheTest extends TestCase
         $this->assertFalse($this->legacyCache->delete('training42', 7));
     }
 
-    public function testDeleteKeyCollisionBetweenDifferentKeywordAccountIdCombinations(): void
+    public function testSharedAndAccountScopedKeysCannotCollide(): void
     {
-        $this->seedCacheItem('training4', 2); // key becomes "training42"
+        $this->seedCacheItem('training4', 2);
+        $this->seedCacheItem('training42', false);
 
         $this->assertTrue($this->legacyCache->delete('training42', false));
+        $this->assertTrue($this->legacyCache->delete('training4', 2));
+    }
+
+    public function testDifferentAccountAndKeywordCombinationsCannotCollide(): void
+    {
+        $this->seedCacheItem('training4', 21);
+        $this->seedCacheItem('training42', 1);
+
+        $this->assertTrue($this->legacyCache->delete('training4', 21));
+        $this->assertTrue($this->legacyCache->delete('training42', 1));
+    }
+
+    public function testSharedKeyCannotImpersonateAnAccountScopedKey(): void
+    {
+        $this->seedCacheItem('training42', 7);
+        $this->seedCacheItem('v2.account.7.training42', false);
+
+        $this->assertTrue($this->legacyCache->delete('v2.account.7.training42', false));
+        $this->assertTrue($this->legacyCache->delete('training42', 7));
+    }
+
+    public function testAmbiguousOldCacheKeysAreNotReadOrDeletedByTheNewEncoder(): void
+    {
+        $property = new \ReflectionProperty(LegacyCache::class, 'cache');
+        $pool = $property->getValue($this->legacyCache);
+        $item = $pool->getItem('training421');
+        $item->set('old-value');
+        $pool->save($item);
+
+        $this->assertFalse($this->legacyCache->delete('training42', 1));
+        $this->assertTrue($pool->hasItem('training421'));
     }
 
     public function testDeleteWithDifferentAccountIdsAreIndependentKeys(): void

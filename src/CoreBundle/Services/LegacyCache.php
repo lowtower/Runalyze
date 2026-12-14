@@ -28,10 +28,16 @@ class LegacyCache
         ]));
     }
 
+    public static function cacheKey(string $keyword, int|bool $accountId = false): string
+    {
+        return $accountId === false
+            ? 'v2.shared.' . $keyword
+            : 'v2.account.' . (int) $accountId . '.' . $keyword;
+    }
+
     public function delete(string $keyword, int|bool $accountId = false): bool
     {
-        $accountId = $accountId === false ? '' : (string) $accountId;
-        $key = $keyword . $accountId;
+        $key = self::cacheKey($keyword, $accountId);
 
         if (! $this->cache->hasItem($key)) {
             return false;

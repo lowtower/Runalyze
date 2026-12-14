@@ -55,9 +55,7 @@ class Cache
 
     private static function resolveKey(string $keyword, int $nousercache): string
     {
-        return self::isDefaultScope($keyword, $nousercache)
-            ? $keyword . SessionAccountHandler::getId()
-            : $keyword;
+        return LegacyCache::cacheKey($keyword, self::isDefaultScope($keyword, $nousercache) ? SessionAccountHandler::getId() : false);
     }
 
     /**

@@ -103,7 +103,25 @@ final class CacheTest extends TestCase
         $this->assertNull(Cache::get($keyword));
     }
 
-    public function testNousercacheFlagStoresKeywordWithoutAccountSuffix(): void
+    public function testSharedAndAccountScopedValuesWithTheSameKeywordAreIndependent(): void
+    {
+        $keyword = uniqid('cache_test_namespace_', true);
+
+        try {
+            Cache::set($keyword, 'account-value', 3600);
+            Cache::set($keyword, 'shared-value', 3600, 1);
+
+            $this->assertSame('account-value', Cache::get($keyword));
+            $this->assertSame('shared-value', Cache::get($keyword, 1));
+            $this->assertTrue(Cache::delete($keyword, 1));
+            $this->assertSame('account-value', Cache::get($keyword));
+        } finally {
+            Cache::delete($keyword);
+            Cache::delete($keyword, 1);
+        }
+    }
+
+    public function testNousercacheFlagStoresKeywordInSharedNamespace(): void
     {
         $keyword = uniqid('cache_test_nouser_', true);
 
