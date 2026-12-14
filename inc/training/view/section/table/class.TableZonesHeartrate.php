@@ -8,6 +8,7 @@
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
+use Runalyze\Configuration;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Context;
@@ -30,10 +31,7 @@ class TableZonesHeartrate extends TableZonesAbstract
 
     private string $footerHint = '';
 
-    /**
-     * Calculator
-     */
-    protected \Runalyze\Calculation\Activity\HrZonesCalculator $Calculator;
+    protected HrZonesCalculator $Calculator;
 
     private readonly TranslatorInterface $translator;
 
@@ -63,7 +61,7 @@ class TableZonesHeartrate extends TableZonesAbstract
         return $this->footerHint;
     }
 
-    protected function initData()
+    protected function initData(): void
     {
         $Zones = $this->computeZones();
         $paceFormatter = new PaceFormatter($this->Context->sport()->getSpeedUnit());
@@ -97,15 +95,15 @@ class TableZonesHeartrate extends TableZonesAbstract
 
     protected function computeZones(): array
     {
-        if ($this->Context->activity()->maxHrUser() !== null) {
-            $hrMax = $this->Context->activity()
-                ->maxHrUser();
+        $hrMax = $this->Context->activity()->maxHrUser();
+
+        if ($hrMax !== null) {
             $footerHintMaxHr = sprintf(
                 'with a maximum user heart rate of %d from the activity.',
                 $hrMax
             );
         } else {
-            $hrMax = Runalyze\Configuration::Data($this->translator)->HRmax();
+            $hrMax = $this->Context->configuration()?->getMaximalHeartRate() ?? Configuration::Data($this->translator)->HRmax();
             $footerHintMaxHr = sprintf(
                 'with a maximum user heart rate of %d from the user body data.',
                 $hrMax

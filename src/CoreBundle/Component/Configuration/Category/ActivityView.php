@@ -3,7 +3,14 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
+use Runalyze\Parameter\Application\ActivityPlotMode;
+use Runalyze\Parameter\Application\ActivityPlotPrecision;
+use Runalyze\Parameter\Application\ActivityRouteBreak;
+use Runalyze\Parameter\Application\ActivityRoutePrecision;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Parameter\Application\PaceAxisMaximum;
+use Runalyze\Parameter\Application\PaceAxisMinimum;
+use Runalyze\Parameter\Application\PaceAxisType;
 
 /**
  * @extends AbstractCategory<LegacyActivityView>
@@ -37,6 +44,81 @@ class ActivityView extends AbstractCategory
         ];
     }
 
+    public function showMapFirst(): bool
+    {
+        return $this->Variables['TRAINING_MAP_SHOW_FIRST'] == 'true';
+    }
+
+    public function getPlotMode(): ActivityPlotMode
+    {
+        $mode = new ActivityPlotMode($this->translator);
+        $mode->set($this->Variables['TRAINING_PLOT_MODE']);
+
+        return $mode;
+    }
+
+    public function getPlotPrecision(): ActivityPlotPrecision
+    {
+        $precision = new ActivityPlotPrecision($this->translator);
+        $precision->set($this->Variables['TRAINING_PLOT_PRECISION']);
+
+        return $precision;
+    }
+
+    public function usesTimeAsXAxis(): bool
+    {
+        return $this->Variables['TRAINING_PLOT_XAXIS_TIME'] === 'true';
+    }
+
+    public function shouldSmoothCurves(): bool
+    {
+        return $this->Variables['TRAINING_PLOT_SMOOTH'] === 'true';
+    }
+
+    public function isMapZoomOnScrollEnabled(): bool
+    {
+        return $this->Variables['TRAINING_MAP_ZOOM_ON_SCROLL'] === 'true';
+    }
+
+    public function getPaceAxisMinimum(): PaceAxisMinimum
+    {
+        $minimum = new PaceAxisMinimum($this->translator);
+        $minimum->set($this->Variables['PACE_Y_LIMIT_MIN']);
+
+        return $minimum;
+    }
+
+    public function getPaceAxisMaximum(): PaceAxisMaximum
+    {
+        $maximum = new PaceAxisMaximum($this->translator);
+        $maximum->set($this->Variables['PACE_Y_LIMIT_MAX']);
+
+        return $maximum;
+    }
+
+    public function getPaceAxisType(): PaceAxisType
+    {
+        $type = new PaceAxisType($this->translator);
+        $type->set($this->Variables['PACE_Y_AXIS_TYPE']);
+
+        return $type;
+    }
+
+    public function ignorePaceOutliers(): bool
+    {
+        return $this->Variables['PACE_HIDE_OUTLIERS'] === 'true';
+    }
+
+    public function startSplitsAtZero(): bool
+    {
+        return $this->Variables['TRAINING_PLOT_SPLITS_ZERO'] === 'true';
+    }
+
+    public function showSectionsFullheight(): bool
+    {
+        return $this->Variables['SHOW_SECTIONS_FULLHEIGHT'] === 'true';
+    }
+
     public function getDecimals(): int
     {
         return (int) $this->Variables['TRAINING_DECIMALS'];
@@ -53,6 +135,22 @@ class ActivityView extends AbstractCategory
     public function getElevationCalculationThreshold(): int
     {
         return (int) $this->Variables['ELEVATION_TRESHOLD'];
+    }
+
+    public function getRoutePrecision(): ActivityRoutePrecision
+    {
+        $precision = new ActivityRoutePrecision($this->translator);
+        $precision->set($this->Variables['GMAP_PATH_PRECISION']);
+
+        return $precision;
+    }
+
+    public function getRouteBreak(): ActivityRouteBreak
+    {
+        $routeBreak = new ActivityRouteBreak($this->translator);
+        $routeBreak->set($this->Variables['GMAP_PATH_BREAK']);
+
+        return $routeBreak;
     }
 
     public function getMapLayer(): string

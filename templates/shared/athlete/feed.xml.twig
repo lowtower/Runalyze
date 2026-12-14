@@ -1,0 +1,27 @@
+{% autoescape 'html' %}<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom">
+    <channel>
+        <generator>RUNALYZE</generator>
+        <title>{{ title }}</title>
+        <description>{{ title }}</description>
+        <pubDate>{{ published_at }}</pubDate>
+        <webMaster>{{ author }}</webMaster>
+        <link>{{ site_url }}</link>
+        <atom:link href="{{ feed_url }}" rel="self" type="application/rss+xml"/>
+        {% for item in items %}
+            <item>
+                {% if item.url is not null %}
+                    <guid isPermaLink="true">{{ item.url }}</guid>
+                {% endif %}
+                <title>{{ item.title }}</title>
+                {% if item.url is not null %}
+                    <link>{{ item.url }}</link>
+                {% endif %}
+                <pubDate>{{ item.published_at }}</pubDate>
+                <author>{{ item.author }}</author>
+                <content:encoded>{{ item.content }}</content:encoded>
+            </item>
+        {% endfor %}
+    </channel>
+</rss>
+{% endautoescape %}

@@ -3,9 +3,10 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
 use Doctrine\Persistence\ManagerRegistry;
-use ElevationInfo;
-use Frontend;
+use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
@@ -19,26 +20,22 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrackdataRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
-use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
-use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
 use Runalyze\View\Activity\Context;
 use Runalyze\View\Window\Laps\Window;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
@@ -50,16 +47,25 @@ class ViewController extends AbstractController
 
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private TokenStorageInterface $tokenStorage,
-        private ParameterBagInterface $parameterBag,
         private ActivityContextFactory $activityContextFactory,
+        private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private ConfigurationManager $configurationManager,
         private LegacyCache $legacyCache,
-        private RequestStack $requestStack,
-        private LegacyPluginOutputRenderer $legacyPluginOutputRenderer,
         private LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TranslatorInterface $translator
     ) {}
+
+    /**
+     * @throws NotFoundHttpException
+     */
+    private function getPresentationContext(int $id, Account $account, ?Lookup $ageGradeLookup = null): Context
+    {
+        try {
+            return $this->activityPresentationContextFactory->create($id, $account, ageGradeLookup: $ageGradeLookup);
+        } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
+            throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
+        }
+    }
 
     protected function getTrainingRepository(): TrainingRepository
     {
@@ -119,10 +125,8 @@ class ViewController extends AbstractController
         }
 
         if (! $request->query->get('silent')) {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
             $owner = $activity->getAccount();
-            $context = new Context($activity->getId(), $owner->getId(), ageGradeLookup: $ageGradeLookup->getLookup($owner), translator: $this->translator);
+            $context = $this->getPresentationContext($activity->getId(), $owner, $ageGradeLookup->getLookup($owner));
             $repository = $this->getTrainingRepository();
             $view = new TrainingView(
                 $context,
@@ -187,7 +191,7 @@ class ViewController extends AbstractController
         $this->checkThatEntityBelongsToActivity($activity, $account);
 
         $configList = $this->configurationManager
-            ->getList();
+            ->getList($activity->getAccount());
         $activityContext = $this->activityContextFactory
             ->getContext($activity);
 
@@ -198,7 +202,7 @@ class ViewController extends AbstractController
     }
 
     /**
-     * @throws Throwable if the legacy laps window throws
+     * @throws NotFoundHttpException if the activity does not belong to the account
      */
     #[Route(path: '/activity/{id}/splits-info', requirements: [
         'id' => '\d+',
@@ -207,8 +211,7 @@ class ViewController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-        $context = new Context($id, $account->getId(), translator: $this->translator);
+        $context = $this->getPresentationContext($id, $account);
 
         if (! $context->hasTrackdata()) {
             return $this->render('activity/tool/not_possible.html.twig');
@@ -219,23 +222,21 @@ class ViewController extends AbstractController
             'id' => $id,
         ]);
 
+        $window = new Window($context, $options, $formAction, $this->translator);
+
         return $this->legacyContentResponseFactory->create(
-            $this->legacyPluginOutputRenderer->render(function () use ($context, $options, $formAction): void {
-                $window = new Window($context, $options, $formAction, $this->translator);
-                $window->display();
-            })->getContent(),
+            $this->renderView('activity/tool/splits_info.html.twig', $window->templateData()),
             $request
         );
     }
 
     /**
      * @throws NotFoundHttpException
-     * @throws Throwable if the legacy elevation info throws
      */
     #[Route(path: '/activity/{id}/elevation-info', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ?Account $account = null): Response
+    public function elevationInfoAction(int $id, Request $request, TerrainChartFactory $terrainCharts, ElevationInfoPresenter $presenter, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -254,26 +255,24 @@ class ViewController extends AbstractController
                 ->save($activity);
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-        $context = new Context($id, $account->getId(), translator: $this->translator);
+        $context = $this->getPresentationContext($id, $account);
 
-        if (! $context->hasRoute()) {
+        if (! $context->hasRoute() || ! $context->route()->hasElevations()) {
             return $this->render('activity/tool/not_possible.html.twig');
         }
 
+        $configuration = $this->configurationManager->getList($account);
         $plot = $terrainCharts->createAlgorithms(
             $context,
-            Configuration::General($this->translator)->distanceUnitSystem(),
-            Configuration::ActivityView($this->translator)->elevationMinDiff()
+            $configuration->getGeneral()->getDistanceUnitSystem(),
+            $configuration->getActivityView()->getElevationCalculationThreshold()
         );
-        $plotHtml = $this->renderView('activity/training_view/plot.html.twig', $plot->templateData());
-
         return $this->legacyContentResponseFactory->create(
-            $this->legacyPluginOutputRenderer->render(function () use ($context, $plotHtml): void {
-                $elevationInfo = new ElevationInfo($context, $plotHtml, $this->translator);
-                $elevationInfo->display();
-            })->getContent(),
-            $this->requestStack->getCurrentRequest()
+            $this->renderView('activity/tool/elevation_info.html.twig', [
+                ...$presenter->templateData($context, $configuration),
+                'plot' => $plot->templateData(),
+            ]),
+            $request
         );
     }
 

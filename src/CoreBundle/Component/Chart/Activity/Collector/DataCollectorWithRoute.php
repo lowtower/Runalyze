@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Route\Loop;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
@@ -27,7 +27,8 @@ class DataCollectorWithRoute extends DataCollector
         Trackdata $trackdata,
         string $key,
         Route $route,
-        TranslatorInterface $translator
+        TranslatorInterface $translator,
+        ?ActivityView $activityView = null
     ) {
         $this->translator = $translator;
         if (! $route->has($key)) {
@@ -35,7 +36,7 @@ class DataCollectorWithRoute extends DataCollector
         }
 
         $this->Key = $key;
-        $this->Precision = Configuration::ActivityView($this->translator)->plotPrecision();
+        $this->initializePreferences($activityView);
         $this->KnowsDistance = $trackdata->has(Trackdata::DISTANCE);
 
         $this->init($trackdata);
