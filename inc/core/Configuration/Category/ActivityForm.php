@@ -157,9 +157,9 @@ class ActivityForm extends \Runalyze\Configuration\Category
         return $this->get('DETECT_PAUSES');
     }
 
-    public function Fieldset(): Fieldset
+    public function Fieldset(bool $legacy = true): Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Activity form'));
+        $Fieldset = new Fieldset($this->translator->trans('Activity form'), $legacy);
 
         $Fieldset->addHandle($this->handle('TRAINING_CREATE_MODE'), [
             'label' => $this->translator->trans('Default window'),

@@ -92,9 +92,9 @@ class BasicEndurance extends \Runalyze\Configuration\Category
         return 1 - $this->percentageWeekKm();
     }
 
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
+    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Marathon shape'));
+        $Fieldset = new Fieldset($this->translator->trans('Marathon shape'), $legacy);
         $Fieldset->addHandle($this->handle('BE_MIN_KM_FOR_LONGJOG'), [
             'label' => $this->translator->trans('Minimal distance for longjogs'),
             'tooltip' => $this->translator->trans('Every run above this distance will be rated.'),
