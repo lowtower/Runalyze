@@ -45,7 +45,9 @@ final readonly class GeneralSettingsUpdater
 
         foreach ($changed as $key) {
             if ($key === 'DISTANCE_UNIT_SYSTEM') {
-                $result['messages'][] = ['type' => 'sports'];
+                $result['messages'][] = [
+                    'type' => 'sports',
+                ];
             } elseif (in_array($key, [
                 'ELEVATION_METHOD',
                 'ELEVATION_TRESHOLD',
@@ -53,7 +55,9 @@ final readonly class GeneralSettingsUpdater
                 'VO2MAX_CORRECTION_POSITIVE_ELEVATION',
                 'VO2MAX_CORRECTION_NEGATIVE_ELEVATION',
             ], true)) {
-                $result['messages'][] = ['type' => 'cleanup'];
+                $result['messages'][] = [
+                    'type' => 'cleanup',
+                ];
             }
         }
 
