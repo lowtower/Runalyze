@@ -9,6 +9,7 @@ use Doctrine\DBAL\Result;
 use PDOException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\AbstractBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -57,7 +58,8 @@ final class AbstractBackupTest extends KernelTestCase
 
     public function testJsonBackupPublishesArchiveAndRemovesTemporaryFile(): void
     {
-        $backup = new JsonBackup($this->filename, 1, $this->connection(), 'runalyze_', '3.2.0');
+        $connection = $this->connection();
+        $backup = new JsonBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0');
 
         $this->assertFileDoesNotExist($this->filename);
 
@@ -70,6 +72,13 @@ final class AbstractBackupTest extends KernelTestCase
         $this->assertStringStartsWith("version=3.2.0\n\n{\"TABLE\":\"runalyze_account\"}\n\n", $contents);
         $this->assertStringContainsString('{"TABLE":"runalyze_sport"}', $contents);
         $this->assertSame(['.', '..', 'backup.json.gz'], scandir($this->directory));
+
+        $analyzer = new JsonBackupAnalyzer($this->filename, '3.2.0');
+        $this->assertTrue($analyzer->fileIsOkay());
+        $this->assertSame([], $analyzer->errors());
+        $this->assertSame(0, $analyzer->count('runalyze_account'));
+        $this->assertSame((int) $connection->fetchOne('SELECT COUNT(*) FROM runalyze_sport WHERE accountid = ?', [1]), $analyzer->count('runalyze_sport'));
+        $this->assertSame((int) $connection->fetchOne('SELECT COUNT(*) FROM runalyze_plugin_conf WHERE pluginid IN (SELECT id FROM runalyze_plugin WHERE accountid = ?)', [1]), $analyzer->count('runalyze_plugin_conf'));
     }
 
     public function testFailedBackupPreservesExistingArchive(): void

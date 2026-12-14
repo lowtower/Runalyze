@@ -23,13 +23,14 @@ class JsonBackupAnalyzer
     ) {
         $reader = new GZipReader($fileName);
 
+        $tableName = null;
         while (! $reader->eof()) {
             $line = trim($reader->readLine());
-            $tableName = substr($line, 10, -2);
 
             if (str_starts_with($line, '{"TABLE"')) {
+                $tableName = substr($line, 10, -2);
                 $this->NumberOf[$tableName] = 0;
-            } elseif ($line !== '' && $line[0] == '{' && isset($this->NumberOf[$tableName])) {
+            } elseif ($line !== '' && $line[0] == '{' && $tableName !== null) {
                 $this->NumberOf[$tableName]++;
             } elseif (str_starts_with($line, 'version=')) {
                 $this->VersionString = substr($line, 8);
