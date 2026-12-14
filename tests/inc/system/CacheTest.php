@@ -157,18 +157,45 @@ final class CacheTest extends TestCase
         Cache::delete('sport');
     }
 
-    public function testGetPopulatesLastCleanTimestampOnFirstCacheHitInTheProcess(): void
+    public function testCleanInvalidatesOnlyTheCurrentAccountAndAllowsNewEntries(): void
     {
-        $keyword = uniqid('cache_test_lastclean_', true);
-        Cache::set($keyword, 'value-5', 3600);
+        $keyword = uniqid('cache_test_generation_', true);
+        $accountId = 91234567;
+        $otherAccountId = 91234568;
+        $modernCache = new LegacyCache(LegacyCache::PATH);
 
-        $lastCleanProperty = new ReflectionProperty(Cache::class, 'LASTCLEAN');
-        $lastCleanProperty->setValue(null, 0);
+        Cache::set($keyword, 'shared-value', 3600, 1);
 
-        Cache::get($keyword);
+        try {
+            SessionAccountHandler::withAccountIdResolver(static fn (): int => $otherAccountId, static function () use ($keyword): void {
+                Cache::set($keyword, 'other-value', 3600);
+            });
 
-        $this->assertIsInt($lastCleanProperty->getValue());
+            SessionAccountHandler::withAccountIdResolver(static fn (): int => $accountId, function () use ($keyword, $modernCache, $accountId): void {
+                Cache::set($keyword, 'old-value', 3600);
 
-        Cache::delete($keyword);
+                $this->assertTrue(Cache::is($keyword));
+                Cache::clean();
+
+                $this->assertNull(Cache::get($keyword));
+                $this->assertFalse(Cache::is($keyword));
+                $this->assertFalse($modernCache->delete($keyword, $accountId));
+
+                Cache::set($keyword, 'new-value', 3600);
+                $this->assertSame('new-value', Cache::get($keyword));
+
+                $modernCache->clearAccount($accountId);
+                $this->assertNull(Cache::get($keyword));
+            });
+
+            SessionAccountHandler::withAccountIdResolver(static fn (): int => $otherAccountId, function () use ($keyword): void {
+                $this->assertSame('other-value', Cache::get($keyword));
+            });
+            $this->assertSame('shared-value', Cache::get($keyword, 1));
+        } finally {
+            $modernCache->delete($keyword, $accountId);
+            $modernCache->delete($keyword, $otherAccountId);
+            Cache::delete($keyword, 1);
+        }
     }
 }
