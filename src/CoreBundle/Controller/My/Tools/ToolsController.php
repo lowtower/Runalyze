@@ -87,10 +87,7 @@ class ToolsController extends AbstractController
             if ($form->getData()['mode'] === 'general') {
                 $job = new JobGeneral(
                     $form->getData(),
-                    DB::getInstance(),
                     $account,
-                    $this->databasePrefix,
-                    $this->configurationManager->getList($account)->getGeneral()->getRunningSport(),
                     $this->translator,
                     $recalculationManager,
                     $this->configurationManager,
