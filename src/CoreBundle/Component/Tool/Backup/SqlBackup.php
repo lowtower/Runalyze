@@ -2,6 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
+use Doctrine\DBAL\Result;
+
 class SqlBackup extends AbstractBackup
 {
     protected function startBackup(): void
@@ -15,9 +17,9 @@ class SqlBackup extends AbstractBackup
     /**
      * @param list<array<array-key, mixed>> $columnInfo
      */
-    protected function saveRowsFromStatement(string $tableName, array $columnInfo, \PDOStatement $statement): void
+    protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void
     {
-        while ($row = $statement->fetch(\PDO::FETCH_NUM)) {
+        while ($row = $statement->fetchNumeric()) {
             $values = '';
 
             foreach ($row as $i => $value) {
