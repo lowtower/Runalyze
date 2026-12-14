@@ -20,7 +20,10 @@ use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
+use Runalyze\Configuration\Category\ActivityForm;
+use Runalyze\Configuration\Category\ActivityView;
 use Runalyze\Configuration\Category\General;
+use Runalyze\Parameter\Application\DataBrowserMode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -180,6 +183,8 @@ class CallController extends AbstractController
     private function validateGeneralSettingsChoices(array $postData, array $sportOptions, FormFactoryInterface $formFactory): void
     {
         $general = new General($this->translator);
+        $activityView = new ActivityView($this->translator);
+        $activityForm = new ActivityForm($this->translator);
         $options = [
             'WEEK_START' => $general->weekStart()->options(),
             'DISTANCE_UNIT_SYSTEM' => $general->distanceUnitSystem()->options(),
@@ -189,6 +194,20 @@ class CallController extends AbstractController
             'HEART_RATE_UNIT' => $general->heartRateUnit()->options(),
             'MAINSPORT' => $sportOptions,
             'RUNNINGSPORT' => $sportOptions,
+            'GMAP_PATH_PRECISION' => $activityView->routePrecision()->options(),
+            'GMAP_PATH_BREAK' => $activityView->routeBreak()->options(),
+            'TRAINING_PLOT_MODE' => $activityView->plotMode()->options(),
+            'TRAINING_PLOT_PRECISION' => $activityView->plotPrecision()->options(),
+            'PACE_Y_LIMIT_MIN' => $activityView->paceYaxisMinimum()->options(),
+            'PACE_Y_LIMIT_MAX' => $activityView->paceYaxisMaximum()->options(),
+            'PACE_Y_AXIS_TYPE' => $activityView->paceAxisType()->options(),
+            'TRAINING_DECIMALS' => $activityView->decimalsOptions(),
+            'ELEVATION_METHOD' => $activityView->elevationMethod()->options(),
+            'TRAINING_CREATE_MODE' => $activityForm->creationMode()->options(),
+            'TRAINING_SORT_SPORTS' => $activityForm->orderSports()->options(),
+            'TRAINING_SORT_TYPES' => $activityForm->orderTypes()->options(),
+            'TRAINING_SORT_SHOES' => $activityForm->orderEquipment()->options(),
+            'DB_DISPLAY_MODE' => new DataBrowserMode($this->translator)->options(),
         ];
 
         $builder = $formFactory->createNamedBuilder('', FormType::class, null, [

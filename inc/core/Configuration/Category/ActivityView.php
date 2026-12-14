@@ -237,6 +237,17 @@ class ActivityView extends \Runalyze\Configuration\Category
     }
 
     /**
+     * @return array<int, string>
+     */
+    public function decimalsOptions(): array
+    {
+        /** @var Select $parameter */
+        $parameter = $this->object('TRAINING_DECIMALS');
+
+        return $parameter->options();
+    }
+
+    /**
      * Show sections always in fullheight
      */
     public function showSectionsFullheight(): bool
