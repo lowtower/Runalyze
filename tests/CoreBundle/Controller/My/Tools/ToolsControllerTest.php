@@ -12,9 +12,11 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Configuration;
@@ -592,6 +594,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $updater = self::getContainer()->get(ConfigurationUpdater::class);
         $updater->updateStartTime($this->Account, 987654321);
         $updater->updateStartTime($otherAccount, 111111111);
+        $updater->updateMaximalHeartRate($this->Account, 180);
+        $updater->updateRestingHeartRate($this->Account, 45);
+        $updater->updateMaximalHeartRate($otherAccount, 190);
+        $updater->updateRestingHeartRate($otherAccount, 55);
 
         $em = $this->getEntityManager();
         $em->persist($this->getActivityForDefaultAccount(123456789));
@@ -614,6 +620,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $crawler->filter('#cleanup-job-result p.okay'));
         $this->assertSame(123456789, Configuration::Data(new FakeTranslator())->startTime());
+        $this->assertSame(200, Configuration::Data(new FakeTranslator())->HRmax());
+        $this->assertSame(60, Configuration::Data(new FakeTranslator())->HRrest());
 
         $em = self::getContainer()->get('doctrine')->getManager();
         $em->clear();
@@ -621,6 +629,60 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $repository = $em->getRepository(Conf::class);
         $this->assertSame('123456789', $repository->findForAccountAndKey($this->Account, 'START_TIME')?->getValue());
         $this->assertSame('111111111', $repository->findForAccountAndKey($otherAccount, 'START_TIME')?->getValue());
+        $this->assertSame('200', $repository->findForAccountAndKey($this->Account, 'HF_MAX')?->getValue());
+        $this->assertSame('60', $repository->findForAccountAndKey($this->Account, 'HF_REST')?->getValue());
+        $this->assertSame('190', $repository->findForAccountAndKey($otherAccount, 'HF_MAX')?->getValue());
+        $this->assertSame('55', $repository->findForAccountAndKey($otherAccount, 'HF_REST')?->getValue());
+    }
+
+    public function testCleanupRecalculatesLatestPositiveHeartRatesForAuthenticatedAccount(): void
+    {
+        $otherAccount = $this->getEmptyAccount();
+        $em = $this->getEntityManager();
+        foreach ([
+            [$this->Account, 100, 190, 50],
+            [$this->Account, 200, 0, 48],
+            [$this->Account, 300, 195, 0],
+            [$this->Account, 400, 0, 0],
+            [$otherAccount, 500, 210, 70],
+        ] as [$account, $time, $maximalHeartRate, $restingHeartRate]) {
+            $em->persist(new User()
+                ->setAccount($account)
+                ->setTime($time)
+                ->setPulseMax($maximalHeartRate)
+                ->setPulseRest($restingHeartRate));
+            $em->flush();
+        }
+
+        $updater = self::getContainer()->get(ConfigurationUpdater::class);
+        $updater->updateMaximalHeartRate($this->Account, 180);
+        $updater->updateRestingHeartRate($this->Account, 60);
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/tools/cleanup');
+        $token = $crawler->filter('input[name="database_cleanup[_token]"]')->attr('value');
+
+        $crawler = $client->request('POST', '/my/tools/cleanup', [
+            'database_cleanup' => [
+                '_token' => $token,
+                'mode' => 'general',
+                'internals' => '1',
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $crawler->filter('#cleanup-job-result p.okay'));
+        $this->assertSame(195, Configuration::Data(new FakeTranslator())->HRmax());
+        $this->assertSame(48, Configuration::Data(new FakeTranslator())->HRrest());
+
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $em->clear();
+
+        $repository = $em->getRepository(Conf::class);
+        $this->assertSame('195', $repository->findForAccountAndKey($this->Account, 'HF_MAX')?->getValue());
+        $this->assertSame('48', $repository->findForAccountAndKey($this->Account, 'HF_REST')?->getValue());
+        $this->assertSame('210', $repository->findForAccountAndKey($otherAccount, 'HF_MAX')?->getValue());
+        $this->assertSame('70', $repository->findForAccountAndKey($otherAccount, 'HF_REST')?->getValue());
     }
 
     public function testCleanupJobRejectsAccountWithoutId(): void
@@ -637,7 +699,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             new FakeTranslator(),
             $this->createStub(RecalculationManager::class),
             $this->createStub(ConfigurationManager::class),
-            self::getContainer()->get(EquipmentStatisticsUpdater::class)
+            self::getContainer()->get(EquipmentStatisticsUpdater::class),
+            self::getContainer()->get(HeartRateStatisticsUpdater::class)
         );
     }
 

@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use PDO;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Configuration;
@@ -29,7 +30,8 @@ class JobGeneral extends Job
         TranslatorInterface $translator,
         private readonly RecalculationManager $recalculationManager,
         private readonly ConfigurationManager $configurationManager,
-        private readonly EquipmentStatisticsUpdater $equipmentStatisticsUpdater
+        private readonly EquipmentStatisticsUpdater $equipmentStatisticsUpdater,
+        private readonly HeartRateStatisticsUpdater $heartRateStatisticsUpdater
     ) {
         $accountId = $account->getId();
         if ($accountId === null) {
@@ -89,10 +91,14 @@ class JobGeneral extends Job
         $this->recalculationManager->scheduleStartTimeCalculation($this->account);
         $this->recalculationManager->runScheduledTasks();
 
+        $this->heartRateStatisticsUpdater->recalculate($this->account);
+        $data = $this->configurationManager->getList($this->account)->getData();
+
         Configuration::Data($this->translator)->setValues([
-            'START_TIME' => (string) $this->configurationManager->getList($this->account)->getData()->getStartTime(),
+            'START_TIME' => (string) $data->getStartTime(),
+            'HF_MAX' => (string) $data->getMaximalHeartRate(),
+            'HF_REST' => (string) $data->getRestingHeartRate(),
         ]);
-        \Helper::recalculateHFmaxAndHFrest($this->translator);
 
         $this->addMessage($this->translator->trans('Internal constants have been refreshed.'));
     }
