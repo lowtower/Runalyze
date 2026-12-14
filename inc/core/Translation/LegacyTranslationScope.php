@@ -18,13 +18,17 @@ final class LegacyTranslationScope
      * @param Closure(): T $callback
      * @return T
      */
-    public function run(Closure $callback): mixed
+    public function run(Closure $callback, ?TranslatorInterface $translator = null): mixed
     {
         $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
 
         TranslatorRegistry::reset();
 
         try {
+            if ($translator instanceof TranslatorInterface) {
+                TranslatorRegistry::set($translator);
+            }
+
             return Configuration::withIsolatedState($callback);
         } finally {
             if (! $previousTranslator instanceof TranslatorInterface) {

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ad9fd6d7d9bd58b89006f64e4d7a3aa2",
+    "content-hash": "37ce8fd5618e2d72920c49dd5a42025f",
     "packages": [
         {
             "name": "beberlei/doctrineextensions",
@@ -1609,67 +1609,6 @@
             "published-time": "2026-12-06T00:14:35+00:00"
         },
         {
-            "name": "laminas/laminas-xml",
-            "version": "1.8.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/laminas/laminas-xml.git",
-                "reference": "ca5f2b5abf47c7d955680f47c61b5a1225f61999"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/laminas/laminas-xml/zipball/ca5f2b5abf47c7d955680f47c61b5a1225f61999",
-                "reference": "ca5f2b5abf47c7d955680f47c61b5a1225f61999",
-                "shasum": ""
-            },
-            "require": {
-                "ext-dom": "*",
-                "ext-simplexml": "*",
-                "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0"
-            },
-            "conflict": {
-                "zendframework/zendxml": "*"
-            },
-            "require-dev": {
-                "ext-iconv": "*",
-                "laminas/laminas-coding-standard": "~1.0.0",
-                "phpunit/phpunit": "^11.5.49",
-                "squizlabs/php_codesniffer": "3.10.3 as 2.9999999.9999999"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Laminas\\Xml\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "BSD-3-Clause"
-            ],
-            "description": "Utility library for XML usage, best practices, and security in PHP",
-            "homepage": "https://laminas.dev",
-            "keywords": [
-                "laminas",
-                "security",
-                "xml"
-            ],
-            "support": {
-                "chat": "https://laminas.dev/chat",
-                "forum": "https://discourse.laminas.dev",
-                "issues": "https://github.com/laminas/laminas-xml/issues",
-                "rss": "https://github.com/laminas/laminas-xml/releases.atom",
-                "source": "https://github.com/laminas/laminas-xml"
-            },
-            "funding": [
-                {
-                    "url": "https://funding.communitybridge.org/projects/laminas-project",
-                    "type": "community_bridge"
-                }
-            ],
-            "time": "2026-01-26T13:04:50+00:00",
-            "published-time": "2026-01-26T13:05:28+00:00"
-        },
-        {
             "name": "league/geotools",
             "version": "v2.x-dev",
             "source": {
@@ -1852,67 +1791,6 @@
             ],
             "time": "2026-11-16T10:43:05+00:00",
             "published-time": "2026-11-16T10:45:37+00:00"
-        },
-        {
-            "name": "p3k/picofeed",
-            "version": "v0.1.41",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/aaronpk/picofeed.git",
-                "reference": "781a10cac4a7477be83ece542d3d7cad60e1b0e6"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/aaronpk/picofeed/zipball/781a10cac4a7477be83ece542d3d7cad60e1b0e6",
-                "reference": "781a10cac4a7477be83ece542d3d7cad60e1b0e6",
-                "shasum": ""
-            },
-            "require": {
-                "ext-dom": "*",
-                "ext-iconv": "*",
-                "ext-libxml": "*",
-                "ext-simplexml": "*",
-                "ext-xml": "*",
-                "laminas/laminas-xml": "^1.2",
-                "php": ">=5.3.0"
-            },
-            "replace": {
-                "miniflux/picofeed": "0.1.35"
-            },
-            "require-dev": {
-                "phpdocumentor/reflection-docblock": "2.0.4",
-                "phpunit/phpunit": "4.8.26",
-                "symfony/yaml": "2.8.7"
-            },
-            "suggest": {
-                "ext-curl": "PicoFeed will use cURL if present"
-            },
-            "bin": [
-                "picofeed"
-            ],
-            "type": "library",
-            "autoload": {
-                "psr-0": {
-                    "PicoFeed": "lib/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Frédéric Guillot"
-                }
-            ],
-            "description": "Modern library to handle RSS/Atom feeds",
-            "homepage": "https://github.com/aaronpk/picoFeed",
-            "support": {
-                "issues": "https://github.com/aaronpk/picofeed/issues",
-                "source": "https://github.com/aaronpk/picofeed/tree/v0.1.41"
-            },
-            "time": "2023-10-30T15:53:21+00:00",
-            "published-time": "2026-09-13T21:23:09+00:00"
         },
         {
             "name": "php-http/discovery",

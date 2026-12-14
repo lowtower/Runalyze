@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use JsonException;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -39,6 +41,7 @@ final readonly class RechenspieleShapePlotRenderer
         bool $showInPercent,
         float $maxTrimp,
         bool $hasData,
+        DateTimeZone $timezone,
         ?int $limitedYear = null,
         ?int $futureStartTimestamp = null,
         ?int $futureEndTimestamp = null
@@ -117,8 +120,8 @@ final readonly class RechenspieleShapePlotRenderer
         ];
 
         if ($limitedYear !== null) {
-            $xAxis['min'] = mktime(1, 0, 0, 1, 1, $limitedYear) * 1000;
-            $xAxis['max'] = mktime(1, 0, 0, 1, 0, $limitedYear + 1) * 1000;
+            $xAxis['min'] = new DateTimeImmutable($limitedYear . '-01-01 01:00:00', $timezone)->getTimestamp() * 1000;
+            $xAxis['max'] = new DateTimeImmutable($limitedYear . '-12-31 01:00:00', $timezone)->getTimestamp() * 1000;
         }
 
         $primaryAxis = [

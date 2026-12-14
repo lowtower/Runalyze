@@ -7,9 +7,14 @@ namespace Runalyze\View\Leaflet;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class ActivityTest extends TestCase
@@ -31,6 +36,32 @@ final class ActivityTest extends TestCase
         $data = $activity->data();
         $this->assertSame(['start', 'end'], array_column(array_column($data['markers'], 'icon'), 'type'));
         $this->assertArrayNotHasKey('segmentsInfo', $data);
+    }
+
+    public function testExplicitTranslatorDoesNotRequireRegisteredTranslator(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-view.GMAP_PATH_PRECISION' => '1',
+            'activity-view.GMAP_PATH_BREAK' => 'no',
+        ]);
+        $route = new RouteEntity([
+            RouteEntity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
+        ]);
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        TranslatorRegistry::reset();
+
+        try {
+            $modern = new ActivityRoute('test', $route, $translator, configuration: $configuration);
+            $legacy = new Activity('test', $route, translator: $translator, configuration: $configuration);
+
+            $this->assertFalse($modern->isEmpty());
+            $this->assertSame($modern->data(), $legacy->data());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
     }
 
     public function testRouteWithoutPositionDataIsRejected(): void

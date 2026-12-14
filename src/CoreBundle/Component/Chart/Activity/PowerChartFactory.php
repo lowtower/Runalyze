@@ -37,7 +37,7 @@ final readonly class PowerChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $power = new DataCollector($trackdata, Trackdata::POWER, $this->translator);
+        $power = new DataCollector($trackdata, Trackdata::POWER, $this->translator, activityView: $context->configuration()?->getActivityView());
         $points = $this->trackData->points($power);
         $axisType = $power->xAxis();
         $axes = [];
@@ -91,7 +91,7 @@ final readonly class PowerChartFactory
                 continue;
             }
 
-            $collector = new DataCollector($trackdata, $trackKey, $this->translator);
+            $collector = new DataCollector($trackdata, $trackKey, $this->translator, activityView: $context->configuration()?->getActivityView());
             if ($collector->xAxis() !== $axisType) {
                 continue;
             }
