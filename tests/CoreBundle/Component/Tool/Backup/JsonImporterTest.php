@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
 use Doctrine\DBAL\Connection;
+use InvalidArgumentException;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Configuration;
@@ -113,6 +114,108 @@ final class JsonImporterTest extends KernelTestCase
 
         $this->assertEquals($numTrainings, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_training` WHERE `accountid`=' . $this->AccountID)->fetchOne());
         $this->assertEquals(0, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_user` WHERE `accountid`=' . $this->AccountID)->fetchOne());
+    }
+
+    public function testFailedImportRollsBackDeletesUpdatesAndInsertsInsideCallerTransaction(): void
+    {
+        $this->fillDummyTrainings();
+        $this->fillDummyUser();
+        $this->DB->executeStatement('INSERT INTO runalyze_conf (`category`, `key`, `value`, accountid) VALUES (?, ?, ?, ?)', ['test-data', 'ATOMIC_IMPORT', 'before', $this->AccountID]);
+
+        $trainingIds = $this->DB->fetchFirstColumn('SELECT id FROM runalyze_training WHERE accountid = ? ORDER BY id', [$this->AccountID]);
+        $bodyValues = $this->DB->fetchAllAssociative('SELECT * FROM runalyze_user WHERE accountid = ? ORDER BY id', [$this->AccountID]);
+        $selectConfig = 'SELECT `value` FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
+        $selectSport = 'SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?';
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        $lines = [
+            'version=test',
+            '',
+            '{"TABLE":"runalyze_conf"}',
+            '{"1":{"key":"ATOMIC_IMPORT","value":"after"}}',
+            '',
+            '{"TABLE":"runalyze_sport"}',
+            '{"1":{"name":"Atomic backup sport"}}',
+        ];
+
+        try {
+            $this->writeImportArchive($filename, [...$lines, '{"2":{"name":"Invalid backup sport","img":"unknown.gif"}}', '']);
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
+            $importer->enableOverwritingConfig();
+
+            try {
+                $importer->importData(deleteActivities: true, deleteBodyValues: true);
+                $this->fail('The incomplete backup must not be imported.');
+            } catch (InvalidArgumentException $exception) {
+                $this->assertSame('Backup row does not match the prepared columns.', $exception->getMessage());
+            }
+
+            $this->assertSame(1, $this->DB->getTransactionNestingLevel());
+            $this->assertSame($trainingIds, $this->DB->fetchFirstColumn('SELECT id FROM runalyze_training WHERE accountid = ? ORDER BY id', [$this->AccountID]));
+            $this->assertSame($bodyValues, $this->DB->fetchAllAssociative('SELECT * FROM runalyze_user WHERE accountid = ? ORDER BY id', [$this->AccountID]));
+            $this->assertSame('before', $this->DB->fetchOne($selectConfig, [$this->AccountID, 'ATOMIC_IMPORT']));
+            $this->assertFalse($this->DB->fetchOne($selectSport, [$this->AccountID, 'Atomic backup sport']));
+            $this->assertSame('Nothing changed.', $importer->resultsAsString());
+
+            unset($importer);
+            $this->writeImportArchive($filename, [...$lines, '']);
+
+            $retry = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
+            $retry->enableOverwritingConfig();
+            $retry->importData(deleteActivities: true, deleteBodyValues: true);
+
+            $this->assertSame(1, $this->DB->getTransactionNestingLevel());
+            $this->assertSame([], $this->DB->fetchFirstColumn('SELECT id FROM runalyze_training WHERE accountid = ?', [$this->AccountID]));
+            $this->assertSame([], $this->DB->fetchAllAssociative('SELECT * FROM runalyze_user WHERE accountid = ?', [$this->AccountID]));
+            $this->assertSame('after', $this->DB->fetchOne($selectConfig, [$this->AccountID, 'ATOMIC_IMPORT']));
+            $this->assertNotFalse($this->DB->fetchOne($selectSport, [$this->AccountID, 'Atomic backup sport']));
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    public function testFailedImportWithoutCallerTransactionRollsBackInsertedRows(): void
+    {
+        $this->DB->rollBack();
+
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_sport"}',
+                '{"1":{"name":"Rollback-only backup sport"}}',
+                '{"2":{"name":"Invalid backup sport","img":"unknown.gif"}}',
+                '',
+            ]);
+
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator());
+            try {
+                $importer->importData();
+                $this->fail('The incomplete backup must not be imported.');
+            } catch (InvalidArgumentException $exception) {
+                $this->assertSame('Backup row does not match the prepared columns.', $exception->getMessage());
+            }
+
+            $this->assertFalse($this->DB->isTransactionActive());
+            $this->assertFalse($this->DB->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$this->AccountID, 'Rollback-only backup sport']));
+            $this->assertSame('Nothing changed.', $importer->resultsAsString());
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    /**
+     * @param list<string> $lines
+     */
+    private function writeImportArchive(string $filename, array $lines): void
+    {
+        $backup = gzencode(implode("\n", $lines));
+        $this->assertNotFalse($backup);
+        $this->assertNotFalse(file_put_contents($filename, $backup));
     }
 
     public function testUpdates(): void
