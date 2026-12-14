@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
+use InvalidArgumentException;
 use LogicException;
 use Runalyze\Configuration\Handle;
 use Runalyze\Util\File\GZipReader;
@@ -217,11 +218,9 @@ class JsonImporter
         $statement = $this->prepareUpdateStatement($tableName);
 
         while (is_string($line) && $line !== '' && $line[0] === '{') {
-            $completeRow = json_decode($line, true);
-            $id = (int) key($completeRow);
-            $row = current($completeRow);
+            [$id, $row] = JsonBackupRow::decode($line);
 
-            $this->runPreparedStatement($tableName, $statement, $id, $row);
+            $this->runPreparedStatement($tableName, $statement, (int) $id, $row);
 
             $line = $this->Reader->readLine();
         }
@@ -298,16 +297,18 @@ class JsonImporter
             return;
         }
 
-        $completeRow = json_decode($line, true);
-        $row = array_shift($completeRow);
+        [, $row] = JsonBackupRow::decode($line);
         $columns = array_keys($row);
 
         $bulkInserter = new BulkInserter($this->DB, $tableName, $columns, $this->AccountID, $this->DatabasePrefix);
 
         while (is_string($line) && $line !== '' && $line[0] === '{') {
-            $completeRow = json_decode($line, true);
-            $id = key($completeRow);
-            $row = current($completeRow);
+            [$id, $row] = JsonBackupRow::decode($line);
+            if (count($row) !== count($columns) || array_diff($columns, array_keys($row)) !== []) {
+                throw new InvalidArgumentException('Backup row does not match the prepared columns.');
+            }
+
+            $row = array_replace(array_fill_keys($columns, null), $row);
             $values = array_values($row);
             $columnIds = array_flip($columns);
             if (in_array(
