@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Configuration;
@@ -692,6 +693,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $recalculationManager = self::getContainer()->get(RecalculationManager::class);
         $equipmentStatisticsUpdater = self::getContainer()->get(EquipmentStatisticsUpdater::class);
         $heartRateStatisticsUpdater = self::getContainer()->get(HeartRateStatisticsUpdater::class);
+        $legacyCache = self::getContainer()->get(LegacyCache::class);
         $translator = new FakeTranslator();
 
         foreach ([$account, $this->Account] as $owner) {
@@ -707,7 +709,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $job = new JobGeneral([
             JobGeneral::VO2MAX => true,
-        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater);
+        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater, $legacyCache);
         $job->run();
 
         $this->assertSame([
@@ -721,7 +723,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $job = new JobGeneral([
             JobGeneral::ENDURANCE => true,
-        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater);
+        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater, $legacyCache);
         $job->run();
 
         $this->assertSame([
@@ -733,7 +735,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $job = new JobGeneral([
             JobGeneral::VO2MAX_CORRECTOR => true,
             JobGeneral::MAX_TRIMP => true,
-        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater);
+        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater, $legacyCache);
         $job->run();
 
         $this->assertSame([
@@ -760,6 +762,29 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(90, $otherData->getMaximalTrimp());
     }
 
+    public function testGeneralCleanupInvalidatesTheExplicitAccountOnlyWhenRequested(): void
+    {
+        $account = $this->getEmptyAccount();
+        $cache = $this->createMock(LegacyCache::class);
+        $cache->expects($this->once())->method('clearAccount')->with($account->getId());
+
+        $recalculationManager = self::getContainer()->get(RecalculationManager::class);
+        $configuration = self::getContainer()->get(ConfigurationManager::class);
+        $equipmentStatisticsUpdater = self::getContainer()->get(EquipmentStatisticsUpdater::class);
+        $heartRateStatisticsUpdater = self::getContainer()->get(HeartRateStatisticsUpdater::class);
+        $translator = new FakeTranslator();
+
+        $job = new JobGeneral([], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater, $cache);
+        $job->run();
+        $this->assertSame([], $job->messages());
+
+        $job = new JobGeneral([
+            JobGeneral::CACHECLEAN => true,
+        ], $account, $translator, $recalculationManager, $configuration, $equipmentStatisticsUpdater, $heartRateStatisticsUpdater, $cache);
+        $job->run();
+        $this->assertSame(['Your personal cache has been cleared.'], $job->messages());
+    }
+
     public function testCleanupJobRejectsAccountWithoutId(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -772,7 +797,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             $this->createStub(RecalculationManager::class),
             $this->createStub(ConfigurationManager::class),
             self::getContainer()->get(EquipmentStatisticsUpdater::class),
-            self::getContainer()->get(HeartRateStatisticsUpdater::class)
+            self::getContainer()->get(HeartRateStatisticsUpdater::class),
+            $this->createStub(LegacyCache::class)
         );
     }
 

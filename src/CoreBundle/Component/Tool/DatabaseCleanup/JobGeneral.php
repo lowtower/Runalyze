@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Configuration;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -26,7 +27,8 @@ class JobGeneral extends Job
         private readonly RecalculationManager $recalculationManager,
         private readonly ConfigurationManager $configurationManager,
         private readonly EquipmentStatisticsUpdater $equipmentStatisticsUpdater,
-        private readonly HeartRateStatisticsUpdater $heartRateStatisticsUpdater
+        private readonly HeartRateStatisticsUpdater $heartRateStatisticsUpdater,
+        private readonly LegacyCache $legacyCache
     ) {
         $accountId = $account->getId();
         if ($accountId === null) {
@@ -167,7 +169,7 @@ class JobGeneral extends Job
 
     protected function clearCache(): void
     {
-        \Cache::clean();
+        $this->legacyCache->clearAccount($this->AccountId);
 
         $this->addMessage($this->translator->trans('Your personal cache has been cleared.'));
     }
