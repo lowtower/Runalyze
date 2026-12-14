@@ -171,6 +171,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.sqlite_mod_spatialite', '%env(string:SQLITE_MOD_SPATIALITE)%');
 
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
+    $parameters->set('app.legacy_cache_directory', LegacyCache::PATH);
 
     $parameters->set('redis.default.dsn', '%env(string:REDIS_URL)%');
 

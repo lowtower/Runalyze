@@ -11,13 +11,14 @@ declare(strict_types=1);
 use Phpfastcache\CacheManager;
 use Phpfastcache\Config\ConfigurationOption;
 use Phpfastcache\Core\Pool\ExtendedCacheItemPoolInterface;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 
 class Cache
 {
     /**
      * Absolute path for the cache directory
      */
-    public const string PATH = FRONTEND_PATH . '../var/cache/legacy';
+    public const string PATH = LegacyCache::PATH;
 
     /**
      * Last cache clean date
@@ -42,11 +43,9 @@ class Cache
             return;
         }
 
-        CacheManager::setDefaultConfig(new ConfigurationOption([
+        self::$cache = CacheManager::getInstance('files', new ConfigurationOption([
             'path' => self::PATH,
         ]));
-
-        self::$cache = CacheManager::getInstance('files');
     }
 
     private static function isDefaultScope(string $keyword, int $nousercache): bool

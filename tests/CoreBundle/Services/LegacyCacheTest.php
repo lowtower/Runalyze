@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
+use Phpfastcache\CacheManager;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -68,6 +69,20 @@ final class LegacyCacheTest extends TestCase
         $item->set($value);
 
         $pool->save($item);
+    }
+
+    public function testDifferentCachePathsDoNotShareEntriesOrChangeDefaultConfiguration(): void
+    {
+        $defaultConfig = CacheManager::getDefaultConfig();
+        $otherPath = $this->cacheDir . '/other';
+        mkdir($otherPath);
+        $otherCache = new LegacyCache($otherPath);
+
+        $this->seedCacheItem('training42', 7);
+
+        $this->assertSame($defaultConfig, CacheManager::getDefaultConfig());
+        $this->assertFalse($otherCache->delete('training42', 7));
+        $this->assertTrue($this->legacyCache->delete('training42', 7));
     }
 
     public function testDeleteReturnsFalseWhenKeyDoesNotExist(): void
