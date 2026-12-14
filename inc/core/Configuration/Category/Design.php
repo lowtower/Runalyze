@@ -41,15 +41,26 @@ class Design extends \Runalyze\Configuration\Category
         return 'assets/v2.x/img/backgrounds/' . basename($this->get('DESIGN_BG_FILE'));
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function backgroundOptions(): array
+    {
+        /** @var SelectFile $parameter */
+        $parameter = $this->object('DESIGN_BG_FILE');
+
+        return $parameter->options();
+    }
+
     protected function registerOnchangeEvents()
     {
         $this->handle('DESIGN_BG_FILE')
             ->registerOnchangeEvent(self::class . '::setBackgroundImageToBody');
     }
 
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
+    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Design'));
+        $Fieldset = new Fieldset($this->translator->trans('Design'), $legacy, $this->translator);
         $Fieldset->addHandle($this->handle('DESIGN_BG_FILE'), [
             'label' => $this->translator->trans('Background image'),
         ]);

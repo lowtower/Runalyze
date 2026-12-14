@@ -47,9 +47,9 @@ abstract class ConfigTab
     abstract public function setFieldsetsAndFields();
 
     /**
-     * Parse all post values
+     * @param array<string, mixed>|null $postData
      */
-    abstract public function parsePostData(): int;
+    abstract public function parsePostData(?array $postData = null): int;
 
     private readonly TranslatorInterface $translator;
 

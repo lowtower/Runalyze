@@ -92,9 +92,9 @@ class BasicEndurance extends \Runalyze\Configuration\Category
         return 1 - $this->percentageWeekKm();
     }
 
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
+    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Marathon shape'));
+        $Fieldset = new Fieldset($this->translator->trans('Marathon shape'), $legacy, $this->translator);
         $Fieldset->addHandle($this->handle('BE_MIN_KM_FOR_LONGJOG'), [
             'label' => $this->translator->trans('Minimal distance for longjogs'),
             'tooltip' => $this->translator->trans('Every run above this distance will be rated.'),
@@ -122,16 +122,20 @@ class BasicEndurance extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents()
     {
+        $recalculate = function (): void {
+            self::triggerRecalculation($this->translator);
+        };
+
         $this->handle('BE_MIN_KM_FOR_LONGJOG')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('BE_DAYS_FOR_LONGJOGS')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('BE_DAYS_FOR_WEEK_KM')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('BE_DAYS_FOR_WEEK_KM_MIN')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
         $this->handle('BE_PERCENTAGE_WEEK_KM')
-            ->registerOnchangeEvent(self::class . '::triggerRecalculation');
+            ->registerOnchangeEvent($recalculate);
     }
 
     public static function triggerRecalculation(TranslatorInterface $translator): void

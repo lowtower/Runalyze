@@ -96,6 +96,11 @@ class Handle
             call_user_func($this->OnchangeCallback);
         }
 
+        return $this->reloadFlag();
+    }
+
+    final public function reloadFlag(): int
+    {
         return $this->OnchangeReloadFlag === '' ? ReloadFlag::NONE : (int) $this->OnchangeReloadFlag;
     }
 }
