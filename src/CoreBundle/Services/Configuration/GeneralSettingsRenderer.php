@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
-use ConfigTabGeneral;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
@@ -23,10 +23,10 @@ final readonly class GeneralSettingsRenderer
      *
      * @throws Throwable
      */
-    public function render(Account $account, ?ConfigTabGeneral $tab, bool $submitted, bool $showContainer, array $settings, ?string $csrfToken): string
+    public function render(Account $account, ?GeneralSettingsForm $tab, bool $submitted, bool $showContainer, array $settings, ?string $csrfToken): string
     {
-        $submitted = $submitted && $tab instanceof ConfigTabGeneral;
-        $result = $submitted && $tab instanceof ConfigTabGeneral
+        $submitted = $submitted && $tab instanceof GeneralSettingsForm;
+        $result = $submitted && $tab instanceof GeneralSettingsForm
             ? $this->settingsUpdater->apply($account, $tab, $settings)
             : [
                 'reload_flag' => ReloadFlag::NONE,
@@ -36,14 +36,14 @@ final readonly class GeneralSettingsRenderer
             ];
 
         $fieldsets = [];
-        if ($tab instanceof ConfigTabGeneral) {
+        if ($tab instanceof GeneralSettingsForm) {
             foreach ($tab->createFieldsets(legacy: false) as $fieldset) {
                 $fieldsets[] = $fieldset->templateData();
             }
         }
 
         return $this->twig->render('settings/general/tab.html.twig', [
-            'has_tab' => $tab instanceof ConfigTabGeneral,
+            'has_tab' => $tab instanceof GeneralSettingsForm,
             'submitted' => $submitted,
             'show_container' => $showContainer,
             'csrf_token' => $csrfToken,

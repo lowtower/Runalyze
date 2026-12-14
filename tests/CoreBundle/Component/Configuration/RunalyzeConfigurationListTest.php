@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
+use ArrayObject;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
+use Runalyze\Configuration\Handle;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\PaceAxisType;
@@ -40,6 +44,47 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             $this->assertFalse($config->getActivityForm()->getLegacyCategory()->loadWeather());
             $this->assertSame(7, $config->getActivityView()->getElevationCalculationThreshold());
             $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
+    public function testGeneralSettingsFormsAreIndependentWithoutRegisteredTranslator(): void
+    {
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $translator = new FakeTranslator();
+            $first = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+            ]);
+            $second = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            ]);
+            /** @var ArrayObject<int, array{string, string, string}> $writes */
+            $writes = new ArrayObject();
+            $persist = static function (string $category, string $key, string $value) use ($writes): void {
+                $writes[] = [$category, $key, $value];
+            };
+            $firstForm = GeneralSettingsForm::fromConfiguration($first, [], $persist);
+            $secondForm = GeneralSettingsForm::fromConfiguration($second, [], $persist);
+            $reload = static fn (Handle $handle): int => $handle->reloadFlag();
+
+            $this->assertCount(8, $firstForm->createFieldsets(legacy: false));
+            $this->assertCount(8, $secondForm->createFieldsets(legacy: false));
+            $this->assertSame(ReloadFlag::NONE, $secondForm->applyValidatedSettings([
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            ], $reload));
+            $this->assertSame(ReloadFlag::ALL, $firstForm->applyValidatedSettings([
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            ], $reload));
+            $this->assertSame(ReloadFlag::NONE, $firstForm->applyValidatedSettings([
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            ], $reload));
+            $this->assertSame([['general', 'DISTANCE_UNIT_SYSTEM', 'imperial']], $writes->getArrayCopy());
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
             $property->setValue(null, $originalTranslator);

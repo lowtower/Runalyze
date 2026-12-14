@@ -8,6 +8,7 @@
 namespace Runalyze\Configuration;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldView;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Configuration fieldset
@@ -23,9 +24,9 @@ class Fieldset extends \FormularFieldset
      */
     private array $definitions = [];
 
-    public function __construct(string $title, bool $legacy = true)
+    public function __construct(string $title, bool $legacy = true, ?TranslatorInterface $translator = null)
     {
-        parent::__construct($title);
+        parent::__construct($title, $translator);
 
         $this->Factory = $legacy ? new FieldFactory() : null;
     }
