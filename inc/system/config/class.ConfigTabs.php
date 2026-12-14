@@ -1,44 +1,25 @@
 <?php
 
-use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
+declare(strict_types=1);
+
+use Runalyze\Bundle\CoreBundle\Services\Configuration\SettingsTabsRenderer;
+use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * This file contains class::ConfigTabs
- * @package Runalyze\System\Config
- */
-/**
- * @author Hannes Christiansen
- * @package Runalyze\System\Config
+ * @deprecated Use SettingsTabsRenderer for settings rendering.
  */
 class ConfigTabs
 {
-    private readonly TranslatorInterface $translator;
+    public static string $CONFIG_URL = 'settings';
 
-    public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+    public static string $TABS_ID = 'config-tabs';
 
     /**
-     * URL for config-window
-     * @var string
+     * @var list<string>
      */
-    public static $CONFIG_URL = 'settings';
-
-    /**
-     * HTML-ID for div
-     * @var string
-     */
-    public static $TABS_ID = 'config-tabs';
-
-    /**
-     * Messages to show after submit
-     * @var array
-     */
-    private static $Messages = [];
+    private static array $Messages = [];
 
     /**
      * @var array<string, ConfigTab>
@@ -47,18 +28,41 @@ class ConfigTabs
 
     private string $defaultKey = '';
 
-    /**
-     * Add message after submit
-     * @param string $HTMLcode HTML::info() or HTML::text() or HTML::warning() or HTML::error()
-     */
-    public static function addMessage($HTMLcode): void
+    private readonly SettingsTabsRenderer $renderer;
+
+    public function __construct(?TranslatorInterface $translator = null)
+    {
+        $this->renderer = new SettingsTabsRenderer($translator ?? TranslatorRegistry::translator(), new LegacyPluginOutputRenderer());
+    }
+
+    public static function addMessage(string $HTMLcode): void
     {
         self::$Messages[] = $HTMLcode;
     }
 
     /**
-     * Add a tab and set it as the default one
+     * @param Closure(): string $callback
      */
+    public static function withMessageScope(Closure $callback): string
+    {
+        $previousMessages = self::$Messages;
+        self::$Messages = [];
+
+        try {
+            return $callback();
+        } finally {
+            self::$Messages = $previousMessages;
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function messages(): array
+    {
+        return self::$Messages;
+    }
+
     public function addDefaultTab(ConfigTab $Tab): void
     {
         $this->defaultKey = $Tab->getKey();
@@ -70,34 +74,14 @@ class ConfigTabs
         $this->Tabs[$Tab->getKey()] = $Tab;
     }
 
-    /**
-     * Display tabs
-     */
     public function display(string $key, bool $submitted, bool $showContainer): void
     {
         $tab = $this->Tabs[$key === '' ? $this->defaultKey : $key] ?? null;
 
-        if ($submitted && $tab !== null) {
-            $flag = $tab->parsePostData();
+        $save = $submitted && $tab instanceof ConfigTab
+            ? static fn (): int => $tab->parsePostData($_POST)
+            : null;
 
-            $SubmitInfo = '<p class="okay"><em>' . $this->translator->trans('The settings have been saved.') . '</em></p>';
-
-            if (! empty(self::$Messages)) {
-                $SubmitInfo .= implode('', self::$Messages);
-            }
-
-            echo '<div class="panel-heading" id="submit-info">' . $SubmitInfo . '</div>';
-            echo ReloadCommand::render($flag);
-        }
-
-        if ($showContainer) {
-            echo '<div id="' . self::$TABS_ID . '">';
-        }
-
-        $tab?->display();
-
-        if ($showContainer) {
-            echo '</div>';
-        }
+        echo self::withMessageScope(fn (): string => $this->renderer->render($tab, $showContainer, $save, self::messages(...), self::$TABS_ID));
     }
 }

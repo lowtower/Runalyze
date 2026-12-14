@@ -1,0 +1,47 @@
+{% if submitted %}
+    {% if background is not null %}
+        <template data-runalyze-command="set-background-image" data-runalyze-background="{{ background }}"></template>
+    {% endif %}
+    {% if calendar_range is not null %}
+        <template data-runalyze-command="change-data-browser-range" data-runalyze-range="{{ calendar_range }}"></template>
+    {% endif %}
+    <div class="panel-heading" id="submit-info">
+        <p class="okay"><em>{% trans %}The settings have been saved.{% endtrans %}</em></p>
+        {% for message in messages %}
+            {% if message.type == 'sports' %}
+                {% set sports_link %}<a class="window" href="settings?key=config_tab_sports">{{ 'sports configuration'|trans }}</a>{% endset %}
+                <p class="warning">{{ 'You may want to adjust pace units in %s. They are not changed automatically.'|trans|format(sports_link)|raw }}</p>
+            {% elseif message.type == 'cleanup' %}
+                {% set cleanup_label %}<em>{{ 'Database cleanup'|trans }}</em>{% endset %}
+                <p class="warning">{{ 'You can now use the %s to recalculate the concerning values.'|trans|format(cleanup_label)|raw }}</p>
+            {% elseif message.type == 'recalculated' %}
+                <p class="info">{{ '%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'|trans|format(message.label, message.new_value|e, message.old_value|e)|raw }}</p>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {{ reload_command|raw }}
+{% endif %}
+{% if show_container %}
+    <div id="config-tabs">
+{% endif %}
+{% if has_tab %}
+    <div class="panel-heading">
+        <h1>{% trans %}General settings{% endtrans %}</h1>
+    </div>
+    <div class="panel-content">
+        <div class="panel-content">
+            <form action="settings?key=config_tab_general&amp;form=true" method="post" id="config_tab_general" class="ajax no-automatic-reload">
+                <input type="hidden" name="configTabKey" value="config_tab_general">
+                <input type="hidden" name="_token" value="{{ csrf_token }}">
+                {% for fieldset in fieldsets %}
+                    {{ include('settings/general/fieldset.html.twig', {fieldset: fieldset}, with_context: false) }}
+                {% endfor %}
+                <input type="submit" name="submit" value="{{ 'Save'|trans }}">
+            </form>
+        </div>
+    </div>
+{% endif %}
+{% if show_container %}
+    </div>
+{% endif %}
+<template data-runalyze-command="reset-overlay-classes"></template>
