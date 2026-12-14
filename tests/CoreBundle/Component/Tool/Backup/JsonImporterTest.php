@@ -310,9 +310,17 @@ final class JsonImporterTest extends KernelTestCase
         ]);
 
         foreach ([
-            'trackdata' => ['time' => '0|60|120', 'distance' => '0|0.1|0.2'],
-            'hrv' => ['data' => '800|810|790'],
-            'swimdata' => ['stroke' => '10|11', 'pool_length' => 25],
+            'trackdata' => [
+                'time' => '0|60|120',
+                'distance' => '0|0.1|0.2',
+            ],
+            'hrv' => [
+                'data' => '800|810|790',
+            ],
+            'swimdata' => [
+                'stroke' => '10|11',
+                'pool_length' => 25,
+            ],
         ] as $table => $values) {
             $this->DB->insert('runalyze_' . $table, [
                 'accountid' => $sourceAccountId,
@@ -362,10 +370,14 @@ final class JsonImporterTest extends KernelTestCase
 
             $this->assertSame(1, $this->DB->getTransactionNestingLevel());
             $restoredSportId = $this->assertRestoredEntity('sport', $sportId, $targetAccountId);
-            $restoredTypeId = $this->assertRestoredEntity('type', $typeId, $targetAccountId, ['sportid' => $restoredSportId]);
+            $restoredTypeId = $this->assertRestoredEntity('type', $typeId, $targetAccountId, [
+                'sportid' => $restoredSportId,
+            ]);
             $restoredRouteId = $this->assertRestoredEntity('route', $routeId, $targetAccountId);
             $restoredEquipmentTypeId = $this->assertRestoredEntity('equipment_type', $equipmentTypeId, $targetAccountId);
-            $restoredEquipmentId = $this->assertRestoredEntity('equipment', $equipmentId, $targetAccountId, ['typeid' => $restoredEquipmentTypeId]);
+            $restoredEquipmentId = $this->assertRestoredEntity('equipment', $equipmentId, $targetAccountId, [
+                'typeid' => $restoredEquipmentTypeId,
+            ]);
             $restoredTagId = $this->assertRestoredEntity('tag', $tagId, $targetAccountId);
             $restoredActivityId = $this->assertRestoredEntity('training', $activityId, $targetAccountId, [
                 'sportid' => $restoredSportId,
