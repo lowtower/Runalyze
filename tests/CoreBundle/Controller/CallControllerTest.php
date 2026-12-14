@@ -644,6 +644,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(2, $page->filter('#submit-info .info'));
         $this->assertStringContainsString('42.0', $page->filter('#submit-info .info')->eq(0)->text());
         $this->assertStringContainsString('85', $page->filter('#submit-info .info')->eq(1)->text());
+        $this->assertSame('2', $page->filter('#submit-info .info sub')->text());
+        $this->assertSame('0.0', $page->filter('#submit-info .info')->eq(0)->filter('strong')->text());
+        $this->assertSame('0 %', $page->filter('#submit-info .info')->eq(1)->filter('strong')->text());
 
         $this->getEntityManager()->clear();
         $repository = self::getContainer()->get(ConfRepository::class);
@@ -697,6 +700,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(2, $page->filter('#submit-info .info'));
         $this->assertStringContainsString('45', $page->filter('#submit-info .info')->eq(0)->text());
         $this->assertStringContainsString('67', $page->filter('#submit-info .info')->eq(1)->text());
+        $this->assertSame('1', $page->filter('#submit-info .info')->eq(0)->filter('strong')->text());
+        $this->assertSame('1', $page->filter('#submit-info .info')->eq(1)->filter('strong')->text());
 
         $this->getEntityManager()->clear();
         $repository = self::getContainer()->get(ConfRepository::class);
@@ -781,6 +786,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $page->filter('template[data-runalyze-command="set-background-image"][data-runalyze-background="assets/v2.x/img/backgrounds/leer.png"]'));
         $this->assertCount(1, $page->filter('template[data-runalyze-command="change-data-browser-range"][data-runalyze-range="month"]'));
         $this->assertStringContainsString('Database cleanup', $page->filter('#submit-info')->text());
+        $this->assertSame('Database cleanup', $page->filter('#submit-info .warning em')->text());
 
         $this->getEntityManager()->clear();
         $repository = self::getContainer()->get(ConfRepository::class);
@@ -794,6 +800,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('template[data-runalyze-command="set-background-image"]'));
         $this->assertCount(0, $page->filter('template[data-runalyze-command="change-data-browser-range"]'));
         $this->assertStringNotContainsString('Database cleanup', $page->filter('#submit-info')->text());
+        $this->assertCount(0, $page->filter('#submit-info .warning'));
 
         $settings['DB_DISPLAY_MODE'] = 'week';
         $page = $this->Client->xmlHttpRequest('POST', '/settings?key=config_tab_general&form=true', $settings);

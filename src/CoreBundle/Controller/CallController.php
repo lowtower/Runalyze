@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use ConfigTabGeneral;
-use ConfigTabs;
 use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -128,22 +127,20 @@ class CallController extends AbstractController
 
         new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
-        $legacyContent = ConfigTabs::withMessageScope(function () use ($key, $submitted, $showContainer, $account, $sportOptions, $generalSettingsRenderer, $generalSettings, $configurationManager, $configurationUpdater, $generalToken): string {
-            $tab = match ($key) {
-                '', 'config_tab_general' => new ConfigTabGeneral(
-                    $this->translator,
-                    $sportOptions,
-                    $configurationManager->getList($account),
-                    static function (string $category, string $key, string $value) use ($configurationUpdater, $account): void {
-                        $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
-                    },
-                    $generalToken
-                ),
-                default => null,
-            };
+        $tab = match ($key) {
+            '', 'config_tab_general' => new ConfigTabGeneral(
+                $this->translator,
+                $sportOptions,
+                $configurationManager->getList($account),
+                static function (string $category, string $key, string $value) use ($configurationUpdater, $account): void {
+                    $configurationUpdater->updateInCategoryConfiguration($account, $category, $key, $value);
+                },
+                $generalToken
+            ),
+            default => null,
+        };
 
-            return $generalSettingsRenderer->render($account, $tab, $submitted, $showContainer, $generalSettings, $generalToken);
-        });
+        $legacyContent = $generalSettingsRenderer->render($account, $tab, $submitted, $showContainer, $generalSettings, $generalToken);
 
         return $this->legacyContentResponseFactory->create($legacyContent, $request);
     }

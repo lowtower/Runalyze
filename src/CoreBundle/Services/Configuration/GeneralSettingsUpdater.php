@@ -8,7 +8,6 @@ use ConfigTabGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Configuration\Handle;
-use Runalyze\Configuration\Messages;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class GeneralSettingsUpdater
@@ -21,7 +20,7 @@ final readonly class GeneralSettingsUpdater
 
     /**
      * @param array<string, bool|int|float|string|null> $settings
-     * @return array{reload_flag: int, background: ?string, calendar_range: ?string}
+     * @return array{reload_flag: int, background: ?string, calendar_range: ?string, messages: list<array{type: 'sports'|'cleanup'}|array{type: 'recalculated', label: string, new_value: string, old_value: string}>}
      */
     public function apply(Account $account, ConfigTabGeneral $tab, array $settings): array
     {
@@ -41,11 +40,12 @@ final readonly class GeneralSettingsUpdater
             'calendar_range' => in_array('DB_DISPLAY_MODE', $changed, true)
                 ? ($configuration->getDataBrowser()->showMonth() ? 'month' : 'week')
                 : null,
+            'messages' => [],
         ];
 
         foreach ($changed as $key) {
             if ($key === 'DISTANCE_UNIT_SYSTEM') {
-                Messages::adjustPacesInSportsConfiguration($this->translator);
+                $result['messages'][] = ['type' => 'sports'];
             } elseif (in_array($key, [
                 'ELEVATION_METHOD',
                 'ELEVATION_TRESHOLD',
@@ -53,7 +53,7 @@ final readonly class GeneralSettingsUpdater
                 'VO2MAX_CORRECTION_POSITIVE_ELEVATION',
                 'VO2MAX_CORRECTION_NEGATIVE_ELEVATION',
             ], true)) {
-                Messages::useCleanup($this->translator);
+                $result['messages'][] = ['type' => 'cleanup'];
             }
         }
 
@@ -92,36 +92,36 @@ final readonly class GeneralSettingsUpdater
 
         $configuration = $this->configurationManager->getList($account);
         if ($recalculateVO2max) {
-            Messages::addValueRecalculated(
-                $this->translator,
-                $this->translator->trans('VO<sub>2</sub>max shape'),
-                number_format($configuration->getData()->getVO2maxShape(), 1),
-                number_format($oldVO2max, 1)
-            );
+            $result['messages'][] = [
+                'type' => 'recalculated',
+                'label' => $this->translator->trans('VO<sub>2</sub>max shape'),
+                'new_value' => number_format($configuration->getData()->getVO2maxShape(), 1),
+                'old_value' => number_format($oldVO2max, 1),
+            ];
         }
 
         if ($recalculateMarathon) {
-            Messages::addValueRecalculated(
-                $this->translator,
-                $this->translator->trans('Marathon shape'),
-                $configuration->get('data.BASIC_ENDURANCE') . ' &#37;',
-                $oldMarathon . ' &#37;'
-            );
+            $result['messages'][] = [
+                'type' => 'recalculated',
+                'label' => $this->translator->trans('Marathon shape'),
+                'new_value' => $configuration->get('data.BASIC_ENDURANCE') . ' %',
+                'old_value' => $oldMarathon . ' %',
+            ];
         }
 
         if ($recalculateTrimp) {
-            Messages::addValueRecalculated(
-                $this->translator,
-                $this->translator->trans('Maximal CTL'),
-                (string) max(1, (int) $configuration->get('data.MAX_CTL')),
-                (string) $oldCtl
-            );
-            Messages::addValueRecalculated(
-                $this->translator,
-                $this->translator->trans('Maximal ATL'),
-                (string) max(1, (int) $configuration->get('data.MAX_ATL')),
-                (string) $oldAtl
-            );
+            $result['messages'][] = [
+                'type' => 'recalculated',
+                'label' => $this->translator->trans('Maximal CTL'),
+                'new_value' => (string) max(1, (int) $configuration->get('data.MAX_CTL')),
+                'old_value' => (string) $oldCtl,
+            ];
+            $result['messages'][] = [
+                'type' => 'recalculated',
+                'label' => $this->translator->trans('Maximal ATL'),
+                'new_value' => (string) max(1, (int) $configuration->get('data.MAX_ATL')),
+                'old_value' => (string) $oldAtl,
+            ];
         }
 
         return $result;
