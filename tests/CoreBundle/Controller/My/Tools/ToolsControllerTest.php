@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
 use InvalidArgumentException;
-use PDO;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -692,10 +691,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         new JobGeneral(
             [],
-            $this->createStub(PDO::class),
             new Account(),
-            'runalyze_',
-            1,
             new FakeTranslator(),
             $this->createStub(RecalculationManager::class),
             $this->createStub(ConfigurationManager::class),
