@@ -30,6 +30,7 @@ use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
@@ -68,7 +69,7 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/cleanup', name: 'tools-cleanup', methods: ['GET', 'POST'])]
-    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, ?Account $account = null): Response
+    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -93,7 +94,8 @@ class ToolsController extends AbstractController
                     $this->translator,
                     $recalculationManager,
                     $this->configurationManager,
-                    $equipmentStatisticsUpdater
+                    $equipmentStatisticsUpdater,
+                    $heartRateStatisticsUpdater
                 );
             } else {
                 $job = new JobLoop($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport(), $this->translator);

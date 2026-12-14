@@ -40,6 +40,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
@@ -295,6 +296,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->load('Runalyze\Bundle\CoreBundle\Services\Configuration\\', __DIR__ . '/../src/CoreBundle/Services/Configuration/*.php');
 
+    $services->set(HeartRateStatisticsUpdater::class);
     $services->set(RecalculationManager::class);
 
     $services->set(SportSelectionFactory::class);

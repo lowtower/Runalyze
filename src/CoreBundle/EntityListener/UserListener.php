@@ -12,8 +12,7 @@ use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\Persistence\Event\LifecycleEventArgs;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\User;
-use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 
 #[AsEntityListener(event: 'postPersist', lazy: true, entity: User::class)]
 #[AsEntityListener(event: 'postUpdate', lazy: true, entity: User::class)]
@@ -21,8 +20,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 class UserListener
 {
     public function __construct(
-        protected ConfigurationUpdater $ConfigurationUpdater,
-        protected UserRepository $UserRepository
+        private readonly HeartRateStatisticsUpdater $heartRateStatisticsUpdater
     ) {}
 
     public function postPersist(User $user, PostPersistEventArgs $args): void
@@ -51,10 +49,6 @@ class UserListener
             return;
         }
 
-        $restingHeartRate = $this->UserRepository->getCurrentRestingHeartRate($account) ?: 60;
-        $maximalHeartRate = $this->UserRepository->getCurrentMaximalHeartRate($account) ?: 200;
-
-        $this->ConfigurationUpdater->updateRestingHeartRate($account, $restingHeartRate);
-        $this->ConfigurationUpdater->updateMaximalHeartRate($account, $maximalHeartRate);
+        $this->heartRateStatisticsUpdater->recalculate($account);
     }
 }
