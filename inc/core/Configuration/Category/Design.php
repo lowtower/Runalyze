@@ -41,6 +41,17 @@ class Design extends \Runalyze\Configuration\Category
         return 'assets/v2.x/img/backgrounds/' . basename($this->get('DESIGN_BG_FILE'));
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function backgroundOptions(): array
+    {
+        /** @var SelectFile $parameter */
+        $parameter = $this->object('DESIGN_BG_FILE');
+
+        return $parameter->options();
+    }
+
     protected function registerOnchangeEvents()
     {
         $this->handle('DESIGN_BG_FILE')
