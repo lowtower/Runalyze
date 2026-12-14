@@ -49,6 +49,9 @@ class Proxy(BaseHTTPRequestHandler):
 
 server = ThreadingHTTPServer(("0.0.0.0", 8443), Proxy)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+# Negotiate TLS 1.2 or newer only; PROTOCOL_TLS_SERVER alone would still
+# accept pre-1.2 handshakes depending on the OpenSSL build.
+context.minimum_version = ssl.TLSVersion.TLSv1_2
 context.load_cert_chain("/tls/cert.pem", "/tls/key.pem")
 server.socket = context.wrap_socket(server.socket, server_side=True)
 server.serve_forever()
