@@ -199,23 +199,6 @@ class Data extends \Runalyze\Configuration\Category
     }
 
     /**
-     * @return float new factor [ml/kg/min]
-     */
-    public function recalculateVO2maxCorrector(): float
-    {
-        $Corrector = new EffectiveVO2maxCorrector();
-        $Corrector->fromDatabase(
-            DB::getInstance(),
-            SessionAccountHandler::getId(),
-            Configuration::General($this->translator)->runningSport()
-        );
-
-        $this->updateVO2maxCorrector($Corrector->factor());
-
-        return $Corrector->factor();
-    }
-
-    /**
      * @return float new shape [ml/kg/min]
      */
     public function recalculateVO2maxShape(): float
