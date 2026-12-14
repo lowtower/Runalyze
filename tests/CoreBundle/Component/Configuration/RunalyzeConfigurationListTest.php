@@ -27,6 +27,32 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('kg', $config->get('general.WEIGHT_UNIT'));
     }
 
+    public function testStoredPerformanceValuesAndMinimumTrimpMaxima(): void
+    {
+        $config = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'data.VO2MAX_FORM' => '42.75',
+            'data.VO2MAX_CORRECTOR' => '0.81234',
+            'data.BASIC_ENDURANCE' => '68',
+            'data.MAX_ATL' => '12',
+            'data.MAX_CTL' => '0',
+            'data.MAX_TRIMP' => '90',
+        ]);
+        $data = $config->getData();
+
+        $this->assertSame(42.75, $data->getVO2maxShape());
+        $this->assertSame(0.81234, $data->getVO2maxCorrectionFactor());
+        $this->assertSame(68, $data->getMarathonShape());
+        $this->assertSame(12, $data->getMaximalAtl());
+        $this->assertSame(1, $data->getMaximalCtl());
+        $this->assertSame(90, $data->getMaximalTrimp());
+
+        $config->set('data.MAX_ATL', '0');
+        $config->set('data.MAX_TRIMP', '0');
+
+        $this->assertSame(1, $data->getMaximalAtl());
+        $this->assertSame(1, $data->getMaximalTrimp());
+    }
+
     public function testConfigurationAndLegacyCategoryAccessWithoutRegisteredTranslator(): void
     {
         $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
