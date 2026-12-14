@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use PDO;
 use PDOforRunalyze;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -39,7 +40,8 @@ class Factory implements DatasetMetadataProvider
 
     public function __construct(
         protected ?int $AccountID = null,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private ?LegacyCache $legacyCache = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->DB = DB::getInstance();
@@ -241,14 +243,24 @@ class Factory implements DatasetMetadataProvider
         return array_column($this->fetch($tablename, 0, true), null, $this->primaryKey($tablename));
     }
 
+    private function legacyCache(): LegacyCache
+    {
+        return $this->legacyCache ??= new LegacyCache(LegacyCache::PATH);
+    }
+
     protected function arrayByPKfromCache(string $tablename, int $id, int $cachetime): array
     {
-        $data = Cache::get($tablename . $id);
+        if ($this->AccountID === null) {
+            return $this->fetch($tablename, $id);
+        }
 
-        if ($data === null) {
+        $cache = $this->legacyCache();
+        $data = $cache->get($tablename . $id, $this->AccountID);
+
+        if (! is_array($data)) {
             $data = $this->fetch($tablename, $id);
 
-            Cache::set($tablename . $id, $data, $cachetime);
+            $cache->set($tablename . $id, $data, $cachetime, $this->AccountID);
         }
 
         return $data;
@@ -307,7 +319,11 @@ class Factory implements DatasetMetadataProvider
                 unset(self::$StaticCache[$tablename]);
             }
         } elseif ($id) {
-            Cache::delete($tablename . $id);
+            if ($this->AccountID === null) {
+                Cache::delete($tablename . $id);
+            } else {
+                $this->legacyCache()->delete($tablename . $id, $this->AccountID);
+            }
         } else {
             throw new InvalidArgumentException('Argument $id must be set, the table "' . $tablename . '" does not use a static cache.');
         }
