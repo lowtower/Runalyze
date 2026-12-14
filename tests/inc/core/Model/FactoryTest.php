@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Model;
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use SessionAccountHandler;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -80,6 +82,46 @@ final class FactoryTest extends TestCase
         $this->assertTrue($this->object->sport(1)->isEmpty());
         $this->assertTrue($this->object->equipment(1)->isEmpty());
         $this->assertTrue($this->object->tag(1)->isEmpty());
+    }
+
+    public function testPersistentCacheUsesTheFactoryAccountInsteadOfTheSessionAccount(): void
+    {
+        $cache = new LegacyCache(LegacyCache::PATH);
+        $this->DB->exec('INSERT INTO `runalyze_training` (`id`, `accountid`, `distance`, `time`, `s`) VALUES(1, ' . $this->accountID . ', 10, 1477843525, 3600)');
+        $factory = new Factory($this->accountID, legacyCache: $cache);
+
+        $cache->set('training1', [], 3600, 1);
+
+        try {
+            SessionAccountHandler::withAccountIdResolver(static fn (): int => 1, function () use ($factory, $cache): void {
+                $this->assertFalse($factory->activity(1)->isEmpty());
+                $this->assertIsArray($cache->get('training1', $this->accountID));
+                $this->assertSame([], $cache->get('training1', 1));
+
+                $this->DB->exec('UPDATE `runalyze_training` SET `distance`=20 WHERE `id`=1 AND `accountid`=' . $this->accountID);
+                $this->assertEqualsWithDelta(10.0, $factory->activity(1)->distance(), PHP_FLOAT_EPSILON);
+
+                $factory->clearCache('training', 1);
+
+                $this->assertNull($cache->get('training1', $this->accountID));
+                $this->assertSame([], $cache->get('training1', 1));
+                $this->assertEqualsWithDelta(20.0, $factory->activity(1)->distance(), PHP_FLOAT_EPSILON);
+            });
+        } finally {
+            $cache->delete('training1', $this->accountID);
+            $cache->delete('training1', 1);
+        }
+    }
+
+    public function testFactoryWithoutExplicitAccountBypassesPersistentCache(): void
+    {
+        $cache = $this->createMock(LegacyCache::class);
+        $cache->expects($this->never())->method('get');
+        $cache->expects($this->never())->method('set');
+
+        $factory = new Factory(legacyCache: $cache);
+
+        $this->assertTrue($factory->activity(1)->isEmpty());
     }
 
     public function testStaticCacheForSport(): void

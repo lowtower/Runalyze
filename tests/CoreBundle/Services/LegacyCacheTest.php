@@ -88,6 +88,23 @@ final class LegacyCacheTest extends TestCase
         $this->assertTrue($this->legacyCache->delete('training42', 7));
     }
 
+    public function testReadWriteAndDeleteUseTheSameExplicitScope(): void
+    {
+        $this->assertNull($this->legacyCache->get('training42', 7));
+
+        $this->legacyCache->set('training42', ['distance' => 10], 3600, 7);
+        $this->legacyCache->set('training42', [], 3600, 8);
+        $this->legacyCache->set('training42', false, 3600);
+
+        $this->assertSame(['distance' => 10], $this->legacyCache->get('training42', 7));
+        $this->assertSame([], $this->legacyCache->get('training42', 8));
+        $this->assertFalse($this->legacyCache->get('training42'));
+        $this->assertTrue($this->legacyCache->delete('training42', 7));
+        $this->assertNull($this->legacyCache->get('training42', 7));
+        $this->assertSame([], $this->legacyCache->get('training42', 8));
+        $this->assertFalse($this->legacyCache->get('training42'));
+    }
+
     public function testDeleteReturnsFalseWhenKeyDoesNotExist(): void
     {
         $this->assertFalse($this->legacyCache->delete('nonexistent-keyword'));
