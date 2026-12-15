@@ -85,58 +85,71 @@ class SharedController extends AbstractController
             ->getPrivacy()
             ->isListPublic();
 
-        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($activity, $activityId, $account, $publicList, $request, $sharedActivityUrls): Response {
-            $activityContext = $this->activityContextFactory
-                ->getContext($activity);
-            $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
-                ->isMapVisible($activity, $activityContext->getRaceResult());
-            $isIframe = $request->query->get('mode') == 'iframe';
-            $activityContextLegacy = null;
+        if ($request->query->get('mode') == 'iframe') {
+            return $this->renderSharedActivity($activity, $activityId, $publicList, $sharedActivityUrls, isIframe: true);
+        }
 
-            if (! $isIframe || $hasRoute) {
-                try {
-                    $activityContextLegacy = $this->activityPresentationContextFactory->create(
-                        $activityId,
-                        $account,
-                        isShared: true,
-                        ageGradeLookup: $this->ageGradeLookup->getLookup($account)
-                    );
-                } catch (ActivityPresentationNotFoundException) {
-                    return $this->render('shared/invalid_activity.html.twig');
-                }
-            }
+        return $this->sharedAthleteRequest->renderForOwner(
+            $request,
+            $account->getId(),
+            $account->getTimezone(),
+            $this->translator,
+            fn (): Response => $this->renderSharedActivity($activity, $activityId, $publicList, $sharedActivityUrls, isIframe: false)
+        );
+    }
 
-            $hasRoute = $hasRoute && $activityContextLegacy instanceof Context && $activityContextLegacy->hasRoute() && ! $activityContextLegacy->hideMap();
+    private function renderSharedActivity(Training $activity, int $activityId, bool $publicList, SharedActivityUrlGenerator $sharedActivityUrls, bool $isIframe): Response
+    {
+        $account = $activity->getAccount();
+        $activityContext = $this->activityContextFactory
+            ->getContext($activity);
+        $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
+            ->isMapVisible($activity, $activityContext->getRaceResult());
+        $activityContextLegacy = null;
 
-            if ($isIframe) {
-                return $this->render('shared/widget/iframe/base.html.twig', [
-                    'username' => $account->getUsername(),
-                    'hasPublicList' => $publicList,
-                    'context' => $activityContext,
-                    'route' => $hasRoute && $activityContextLegacy instanceof Context ? new ActivityRoute(
-                        'route-' . $activity->getId(),
-                        $activityContextLegacy->route(),
-                        $this->translator,
-                        $activityContextLegacy->trackdata(),
-                        configuration: $activityContextLegacy->configuration()
-                    ) : false,
-                ]);
-            }
-
-            if (! $activityContextLegacy instanceof Context) {
+        if (! $isIframe || $hasRoute) {
+            try {
+                $activityContextLegacy = $this->activityPresentationContextFactory->create(
+                    $activityId,
+                    $account,
+                    isShared: true,
+                    ageGradeLookup: $this->ageGradeLookup->getLookup($account)
+                );
+            } catch (ActivityPresentationNotFoundException) {
                 return $this->render('shared/invalid_activity.html.twig');
             }
+        }
 
-            return $this->render('shared/activity/base.html.twig', [
+        $hasRoute = $hasRoute && $activityContextLegacy instanceof Context && $activityContextLegacy->hasRoute() && ! $activityContextLegacy->hideMap();
+
+        if ($isIframe) {
+            return $this->render('shared/widget/iframe/base.html.twig', [
                 'username' => $account->getUsername(),
-                'activity' => $activity,
                 'hasPublicList' => $publicList,
-                'activityUrl' => $sharedActivityUrls->generate($activityId),
-                'activityHasRoute' => $hasRoute,
-                'metaTitle' => new Facebook($activityContextLegacy, translator: $this->translator)->metaTitle(),
-                'view' => new TrainingView($activityContextLegacy, translator: $this->translator),
+                'context' => $activityContext,
+                'route' => $hasRoute && $activityContextLegacy instanceof Context ? new ActivityRoute(
+                    'route-' . $activity->getId(),
+                    $activityContextLegacy->route(),
+                    $this->translator,
+                    $activityContextLegacy->trackdata(),
+                    configuration: $activityContextLegacy->configuration()
+                ) : false,
             ]);
-        });
+        }
+
+        if (! $activityContextLegacy instanceof Context) {
+            return $this->render('shared/invalid_activity.html.twig');
+        }
+
+        return $this->render('shared/activity/base.html.twig', [
+            'username' => $account->getUsername(),
+            'activity' => $activity,
+            'hasPublicList' => $publicList,
+            'activityUrl' => $sharedActivityUrls->generate($activityId),
+            'activityHasRoute' => $hasRoute,
+            'metaTitle' => new Facebook($activityContextLegacy, translator: $this->translator)->metaTitle(),
+            'view' => new TrainingView($activityContextLegacy, translator: $this->translator),
+        ]);
     }
 
     #[Route(path: '/shared/{username}/', methods: ['GET'])]
