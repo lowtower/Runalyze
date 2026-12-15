@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePanelPresenter;
@@ -73,6 +74,29 @@ final class RechenspielePanelPresenterTest extends TestCase
         $this->assertSame('48.25', $result['rows'][0]['value']);
         $this->assertSame('82 %', $result['rows'][1]['value']);
         $this->assertFalse($result['missing_vo2max']);
+    }
+
+    public function testCalculatesAndPersistsMissingMarathonShapeForTheExplicitAccount(): void
+    {
+        $account = $this->account(12);
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())
+            ->method('calculateMarathonShape')
+            ->with($account, $this->anything(), 48.25, 7, new DateTimeImmutable('2026-11-19 23:59:59 UTC')->getTimestamp(), 0)
+            ->willReturn(47);
+        $updater = $this->createMock(ConfigurationUpdater::class);
+        $updater->expects($this->once())->method('updateMarathonShape')->with($account, 47);
+
+        $result = $this->presenter($repository, [
+            'show_trimpvalues' => '0',
+            'show_trimpvalues_extra' => '0',
+        ], [
+            'general.RUNNINGSPORT' => '7',
+            'data.VO2MAX_FORM' => '48.25',
+            'data.BASIC_ENDURANCE' => '0',
+        ], updater: $updater)->present($account, $this->installation($account));
+
+        $this->assertSame('47 %', $result['rows'][1]['value']);
     }
 
     public function testAllowsAnEmptyTrainingHistoryWithoutErrors(): void
@@ -250,7 +274,8 @@ final class RechenspielePanelPresenterTest extends TestCase
         ?TrainingRepository $repository = null,
         array $pluginOptions = [],
         array $configurationOptions = [],
-        (PluginConfigurationStorageInterface&Stub)|null $storage = null
+        (PluginConfigurationStorageInterface&Stub)|null $storage = null,
+        ?ConfigurationUpdater $updater = null
     ): RechenspielePanelPresenter {
         $repository ??= $this->createStub(TrainingRepository::class);
         $clock = $this->createStub(ClockInterface::class);
@@ -264,7 +289,7 @@ final class RechenspielePanelPresenterTest extends TestCase
             5 => $pluginOptions,
         ]);
 
-        return new RechenspielePanelPresenter(new RechenspieleTrimpDataProvider($repository, $clock), new RechenspieleTrainingLoadCalculator(), $manager, $storage, $clock, new FakeTranslator());
+        return new RechenspielePanelPresenter(new RechenspieleTrimpDataProvider($repository, $clock), new RechenspieleTrainingLoadCalculator(), $manager, $storage, $clock, new FakeTranslator(), $repository, $updater ?? $this->createStub(ConfigurationUpdater::class));
     }
 
     private function account(int $id): Account
