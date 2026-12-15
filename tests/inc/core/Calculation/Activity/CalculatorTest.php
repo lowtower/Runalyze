@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Calculation\Activity;
 
+use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldFactory')]
@@ -122,5 +126,53 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
         ]));
 
         $this->assertSame($CalculatorOnlyActivity->calculateTrimp(), $CalculatorWithTrackdata->calculateTrimp());
+    }
+
+    public function testExplicitCalculatorPreservesLegacyResults(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'data.HF_MAX' => '180',
+            'vo2max.VO2MAX_CORRECTION_POSITIVE_ELEVATION' => '4',
+            'vo2max.VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => '-2',
+        ]);
+        $activity = new Model\Activity\Entity([
+            Model\Activity\Entity::DISTANCE => 10,
+            Model\Activity\Entity::TIME_IN_SECONDS => 3000,
+            Model\Activity\Entity::HR_AVG => 150,
+        ], $translator);
+        $route = new Model\Route\Entity([
+            Model\Route\Entity::ELEVATION_UP => 500,
+            Model\Route\Entity::ELEVATION_DOWN => 100,
+        ]);
+        $trackdata = new Model\Trackdata\Entity([
+            Model\Trackdata\Entity::TIME => [1500, 3000],
+            Model\Trackdata\Entity::HEARTRATE => [125, 175],
+        ], $translator);
+
+        $athlete = new Athlete(null, 180, 50);
+        $legacy = new Calculator($activity, $trackdata, $route, $translator, $configuration);
+        $calculator = new ActivityCalculator($activity, $trackdata, $route);
+
+        $this->assertSame($legacy->estimateVO2maxByTime(), $calculator->estimateVO2maxByTime());
+        $this->assertSame($legacy->estimateVO2maxByHeartRate(), $calculator->estimateVO2maxByHeartRate(180));
+        $this->assertSame($legacy->estimateVO2maxByHeartRateWithElevation(), $calculator->estimateVO2maxByHeartRateWithElevation(180, 4, -2));
+        $this->assertEqualsWithDelta($legacy->calculateTrimp($athlete, 0), $calculator->calculateTrimp($athlete, 0), PHP_FLOAT_EPSILON);
+        $this->assertFalse($calculator->needsFallbackHeartRate());
+    }
+
+    public function testExplicitCalculatorUsesProvidedFallbackHeartRate(): void
+    {
+        $translator = new FakeTranslator();
+        $activity = new Model\Activity\Entity([
+            Model\Activity\Entity::TIME_IN_SECONDS => 3600,
+        ], $translator);
+
+        $calculator = new ActivityCalculator($activity);
+        $athlete = new Athlete(null, 180, 50);
+
+        $this->assertTrue($calculator->needsFallbackHeartRate());
+        $this->assertGreaterThan(0, $calculator->calculateTrimp($athlete, 140));
+        $this->assertEqualsWithDelta(0.0, $calculator->calculateTrimp($athlete, 0), PHP_FLOAT_EPSILON);
     }
 }
