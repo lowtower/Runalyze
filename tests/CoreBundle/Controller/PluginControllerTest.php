@@ -1515,6 +1515,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $account->setGender(Gender::FEMALE)->setBirthyear(1985);
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('WEEK_START')->setValue('0'));
         $entityManager->persist(new Conf()->setAccount($other)->setCategory('general')->setKey('WEEK_START')->setValue('1'));
+
         $sports = $entityManager->getRepository(Sport::class);
         $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
         $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
