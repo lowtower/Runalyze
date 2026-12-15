@@ -78,6 +78,17 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired legacy bootstrap references
+        if: matrix.check == 'qa'
+        run: |
+          retired_class='Front''end'
+          status=0
+          git grep -n -I -F -w -e "$retired_class" -- . ':(exclude)docs/**' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired legacy bootstrap references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Validate development Compose configuration
         if: matrix.check == 'qa'
         run: bash tests/shell/development-compose-test.sh
