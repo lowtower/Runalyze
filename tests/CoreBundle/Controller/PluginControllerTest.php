@@ -2034,6 +2034,35 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertStringContainsString('The plugin could not be found.', $page->text());
             Assert::assertCount(0, $page->filter('#daytime, #weekday'));
             $assertCold();
+
+            $plugins = $doctrine->getRepository(Plugin::class);
+            $page = $client->xmlHttpRequest('GET', '/_internal/plugin/all-panels');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+
+            foreach (['Sports', 'Rechenspiele', 'Prognose', 'Equipment', 'Sportler', 'TagsSummary'] as $name) {
+                $panel = $plugins->findForAccountAndKey($account, 'RunalyzePluginPanel_' . $name);
+                Assert::assertInstanceOf(Plugin::class, $panel);
+                Assert::assertCount(1, $page->filter('#panel-' . $panel->getId() . ' .panel-heading h1'));
+                $content = $page->filter('#panel-' . $panel->getId() . ' .panel-content');
+                Assert::assertCount(1, $content);
+                if (in_array($name, ['Prognose', 'Equipment'], true)) {
+                    Assert::assertSame('display:none;', $content->attr('style'));
+                } else {
+                    Assert::assertNull($content->attr('style'));
+                }
+            }
+
+            $inactive = $plugins->findForAccountAndKey($account, 'RunalyzePluginPanel_Ziele');
+            Assert::assertInstanceOf(Plugin::class, $inactive);
+            Assert::assertCount(0, $page->filter('#panel-' . $inactive->getId()));
+
+            $foreignPanel = $plugins->findForAccountAndKey($foreignAccount, 'RunalyzePluginPanel_Sports');
+            Assert::assertInstanceOf(Plugin::class, $foreignPanel);
+            Assert::assertCount(0, $page->filter('#panel-' . $foreignPanel->getId()));
+            Assert::assertStringContainsString('12.34', $page->filter('#sports_3')->text());
+            Assert::assertStringNotContainsString('98.76', $page->filter('#sports_3')->text());
+            Assert::assertCount(1, $page->filter('#rechenspiele-values'));
+            $assertCold();
         } finally {
             $kernel->shutdown();
         }
