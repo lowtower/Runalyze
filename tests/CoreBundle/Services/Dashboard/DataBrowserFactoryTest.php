@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
 use Doctrine\DBAL\Connection;
 use Icon;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -17,8 +18,10 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Dataset\Keys;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -40,7 +43,8 @@ final class DataBrowserFactoryTest extends TestCase
             new DatasetConfigurationLoader($connection, $translator, 'custom_'),
             $configurationManager,
             $translator,
-            'custom_'
+            'custom_',
+            new MockClock('2026-12-31 23:30:00 UTC')
         );
 
         $this->expectException(InvalidArgumentException::class);
@@ -175,10 +179,37 @@ final class DataBrowserFactoryTest extends TestCase
         $this->assertSame('<small>2x</small> Running', $all['summary_rows'][0]['label_html']);
     }
 
-    private function account(): Account
+    #[DataProvider('ownerCalendarDates')]
+    public function testSharedBrowserUsesTheOwnersCalendarAtNewYear(int $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturn([]);
+        $factory = $this->factory($connection, []);
+        $account = $this->account($timezone);
+        $browser = $factory->create($account, [], '/athlete/owner');
+
+        $this->assertSame(strtotime($start . ' UTC'), $browser->getTimestampStart());
+        $this->assertSame(strtotime($end . ' UTC'), $browser->getTimestampEnd());
+        $this->assertStringContainsString('<strong>', $browser->dateString(strtotime($today . ' UTC')));
+        $this->assertStringNotContainsString('<strong>', $browser->dateString(strtotime($otherDay . ' UTC')));
+        $this->assertStringContainsString('>' . $year . '</a>', $browser->yearLinksData()[0]['link_html']);
+    }
+
+    /**
+     * @return iterable<string, array{int, string, string, string, string, string}>
+     */
+    public static function ownerCalendarDates(): iterable
+    {
+        yield 'Berlin already in January' => [Timezone::BERLIN, '2027-01-01', '2027-01-31 23:59:59', '2027-01-01', '2026-12-31', '2027'];
+        yield 'New York still in December' => [Timezone::NEW_YORK, '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
+        yield 'invalid timezone falls back to UTC' => [-1, '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
+    }
+
+    private function account(int $timezone = Timezone::UTC): Account
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(1);
+        $account->method('getTimezone')->willReturn($timezone);
 
         return $account;
     }
@@ -197,7 +228,8 @@ final class DataBrowserFactoryTest extends TestCase
             new DatasetConfigurationLoader($connection, $translator, 'custom_'),
             $manager,
             $translator,
-            'custom_'
+            'custom_',
+            new MockClock('2026-12-31 23:30:00 UTC')
         );
     }
 }
