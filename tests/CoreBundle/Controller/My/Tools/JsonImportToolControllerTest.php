@@ -560,12 +560,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
                     }
 
                     $connection->executeStatement('DELETE FROM runalyze_conf WHERE accountid IN (?, ?) AND `key` IN ("MAINSPORT", "RUNNINGSPORT", "DISTANCE_UNIT_SYSTEM")', [$accountId, $otherAccountId]);
-                    $connection->insert('runalyze_conf', [
-                        'accountid' => $otherAccountId,
-                        'category' => 'general',
-                        'key' => 'MAINSPORT',
-                        'value' => '987654',
-                    ]);
+                    $connection->executeStatement('INSERT INTO runalyze_conf (`accountid`, `category`, `key`, `value`) VALUES (?, ?, ?, ?)', [$otherAccountId, 'general', 'MAINSPORT', '987654']);
 
                     $client = $container->get('test.client');
                     $client->disableReboot();
