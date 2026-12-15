@@ -78,7 +78,6 @@ use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
 use Runalyze\Sports\ClimbQuantification\FietsIndex;
-use Runalyze\Translation\LegacyTranslationScope;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -290,8 +289,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(DataSeriesRemover::class);
 
     $services->set(SharedActivityUrlGenerator::class);
-
-    $services->set(LegacyTranslationScope::class);
 
     $services->load('Runalyze\Bundle\CoreBundle\Services\Configuration\\', __DIR__ . '/../src/CoreBundle/Services/Configuration/*.php');
 
