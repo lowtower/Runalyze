@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
-use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -42,7 +41,6 @@ class SharedController extends AbstractController
         private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private PrivacyGuard $privacyGuard,
         private ActivityFeedRenderer $activityFeed,
-        private SharedAthleteRequest $sharedAthleteRequest,
         private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
         private AgeGradeLookup $ageGradeLookup,
         private readonly TranslatorInterface $translator
@@ -85,17 +83,7 @@ class SharedController extends AbstractController
             ->getPrivacy()
             ->isListPublic();
 
-        if ($request->query->get('mode') == 'iframe') {
-            return $this->renderSharedActivity($activity, $activityId, $publicList, $sharedActivityUrls, isIframe: true);
-        }
-
-        return $this->sharedAthleteRequest->renderForOwner(
-            $request,
-            $account->getId(),
-            $account->getTimezone(),
-            $this->translator,
-            fn (): Response => $this->renderSharedActivity($activity, $activityId, $publicList, $sharedActivityUrls, isIframe: false)
-        );
+        return $this->renderSharedActivity($activity, $activityId, $publicList, $sharedActivityUrls, isIframe: $request->query->get('mode') == 'iframe');
     }
 
     private function renderSharedActivity(Training $activity, int $activityId, bool $publicList, SharedActivityUrlGenerator $sharedActivityUrls, bool $isIframe): Response
@@ -108,12 +96,15 @@ class SharedController extends AbstractController
         $activityContextLegacy = null;
 
         if (! $isIframe || $hasRoute) {
+            $referenceYear = (int) $activity->getDateTime()->format('Y');
+
             try {
                 $activityContextLegacy = $this->activityPresentationContextFactory->create(
                     $activityId,
                     $account,
                     isShared: true,
-                    ageGradeLookup: $this->ageGradeLookup->getLookup($account)
+                    ageGradeLookup: $this->ageGradeLookup->getLookup($account, $referenceYear),
+                    ageGradeReferenceYear: $referenceYear
                 );
             } catch (ActivityPresentationNotFoundException) {
                 return $this->render('shared/invalid_activity.html.twig');
