@@ -383,7 +383,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[DataProvider('iframeMapPrivacyModes')]
-    public function testPublicActivityEmbedOnlyIncludesRouteWhenAllowed(string $privacy, bool $visible): void
+    public function testPublicActivityEmbedOnlyIncludesRouteWhenAllowed(string $privacy, bool $visible, bool $race = false): void
     {
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true);
         $route = new Route()->setGeohashes(['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg']);
@@ -418,8 +418,19 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 (`id`, `accountid`, `sportid`, `routeid`, `time`, `s`, `distance`, `kcal`, `is_public`) VALUES (?, ?, ?, ?, ?, 1800, 2, 200, 1)',
                 [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $route->getId(), $activity->getTime()]
             );
+            if ($race) {
+                $db->insert(PREFIX . 'raceresult', [
+                    'activity_id' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                    'official_distance' => 2.0,
+                    'official_time' => 1800,
+                    'officially_measured' => 1,
+                    'name' => 'Public map race',
+                ]);
+            }
             $db->commit();
             unset(Factory::$StaticCache['sport']);
+            Cache::delete('raceresult' . $activity->getId());
             Cache::delete('training' . $activity->getId());
             Cache::delete('route' . $route->getId());
 
@@ -520,6 +531,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
+                $db->delete(PREFIX . 'raceresult', [
+                    'activity_id' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
                 $db->delete(PREFIX . 'trackdata', [
                     'activityid' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
@@ -543,18 +558,21 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $activity->getId());
             Cache::delete('trackdata' . $activity->getId());
+            Cache::delete('raceresult' . $activity->getId());
             Cache::delete('route' . $route->getId());
         }
     }
 
     /**
-     * @return iterable<string, array{string, bool}>
+     * @return iterable<string, array{string, bool, 2?: bool}>
      */
     public static function iframeMapPrivacyModes(): iterable
     {
         yield 'always' => [ActivityRoutePrivacy::ALWAYS, true];
         yield 'never' => [ActivityRoutePrivacy::NEVER, false];
         yield 'race only without race result' => [ActivityRoutePrivacy::RACE, false];
+        yield 'race only with race result' => [ActivityRoutePrivacy::RACE, true, true];
+        yield 'never with race result' => [ActivityRoutePrivacy::NEVER, false, true];
     }
 
     public function testOldSharedUserActionRedirectsPermanentlyToSharedAthlete(): void
