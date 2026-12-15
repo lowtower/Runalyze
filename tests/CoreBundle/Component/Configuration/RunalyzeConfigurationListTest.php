@@ -32,7 +32,9 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
     {
         $property = new ReflectionProperty(Handle::class, 'TableHandles');
         $originalReferences = $property->getValue();
-        $property->setValue(null, ['UNRELATED_REFERENCE' => 'training']);
+        $property->setValue(null, [
+            'UNRELATED_REFERENCE' => 'training',
+        ]);
 
         try {
             $config = new RunalyzeConfigurationList(new FakeTranslator());

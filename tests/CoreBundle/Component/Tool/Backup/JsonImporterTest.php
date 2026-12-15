@@ -610,7 +610,9 @@ final class JsonImporterTest extends KernelTestCase
 
             $property = new ReflectionProperty(Handle::class, 'TableHandles');
             $originalReferences = $property->getValue();
-            $property->setValue(null, ['MAINSPORT' => 'training']);
+            $property->setValue(null, [
+                'MAINSPORT' => 'training',
+            ]);
 
             try {
                 $importer = new JsonImporter($filename, $this->DB, 1, $this->Prefix, $translator, $this->legacyCache);
