@@ -127,6 +127,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 throw new RuntimeException('Unexpected legacy bootstrap before request.');
             }
 
+            $timezone = date_default_timezone_get();
             $kernel = new App\Kernel('test', true);
             $request = Symfony\Component\HttpFoundation\Request::create('http://localhost' . $argv[1]);
             $response = $kernel->handle($request, Symfony\Component\HttpKernel\HttpKernelInterface::MAIN_REQUEST, false);
@@ -138,6 +139,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S') || Runalyze\Translation\TranslatorRegistry::has()) {
                 throw new RuntimeException('The request initialized the legacy frontend.');
+            }
+
+            if (date_default_timezone_get() !== $timezone) {
+                throw new RuntimeException('The request changed the process timezone.');
             }
 
             echo $response->getContent();
@@ -640,6 +645,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame($expectedDate, $crawler->filter('#statistics-general tr')->eq(1)->filter('td')->last()->text());
+
+        $freshPage = $this->requestWithoutLegacyBootstrap('/athlete/' . $this->Account->getUsername());
+        $this->assertSame($expectedDate, $freshPage->filter('#statistics-general tr')->eq(1)->filter('td')->last()->text());
     }
 
     #[DataProvider('publicActivityListVisibility')]

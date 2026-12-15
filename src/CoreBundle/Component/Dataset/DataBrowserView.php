@@ -132,7 +132,8 @@ class DataBrowserView
         private readonly ?RunalyzeConfigurationList $configuration = null,
         private readonly ?string $athleteUrl = null,
         protected bool $isShared = false,
-        private readonly bool $showPrivateActivities = false
+        private readonly bool $showPrivateActivities = false,
+        private readonly ?int $localNow = null
     ) {
         $this->AdditionalColumns = $this->isShared ? 3 : 2;
         $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl, $this->weekStart);
@@ -160,8 +161,9 @@ class DataBrowserView
         $start = $this->query['start'] ?? null;
         $end = $this->query['end'] ?? null;
         if ($this->isShared) {
-            $this->TimestampStart = is_numeric($start) ? (int) $start : LocalTime::fromString('first day of this month 00:00:00')->getTimestamp();
-            $this->TimestampEnd = is_numeric($end) ? (int) $end : LocalTime::fromString('last day of this month 23:59:59')->getTimestamp();
+            $now = new LocalTime($this->localNow ?? LocalTime::now(), $this->translator);
+            $this->TimestampStart = is_numeric($start) ? (int) $start : $now->monthStart();
+            $this->TimestampEnd = is_numeric($end) ? (int) $end : $now->monthEnd();
         } elseif (! is_numeric($start) || ! is_numeric($end)) {
             if ($this->browserConfiguration->showMonth()) {
                 $this->TimestampStart = LocalTime::fromString('first day of this month 00:00:00')->getTimestamp();
@@ -452,7 +454,7 @@ class DataBrowserView
 
     public function title(): string
     {
-        $now = new LocalTime(translator: $this->translator)->getTimestamp();
+        $now = $this->localNow ?? new LocalTime(translator: $this->translator)->getTimestamp();
         $timestampForLinks = ($this->TimestampStart < $now && $now < $this->TimestampEnd) ? $now : $this->TimestampStart;
         $timeForLinks = new LocalTime($timestampForLinks, $this->translator);
 
@@ -646,7 +648,7 @@ class DataBrowserView
      */
     public function yearLinksData(): array
     {
-        $now = new DateTime('now', new DateTimeZone('UTC'));
+        $now = $this->localNow === null ? new DateTime('now', new DateTimeZone('UTC')) : new DateTime('@' . $this->localNow);
         $oneYear = new DateInterval('P1Y');
         $selectedYear = new LocalTime($this->TimestampStart, $this->translator)->format('Y');
 
@@ -733,7 +735,8 @@ class DataBrowserView
             $addLink = $this->getAddLinkForDate($localTime->toServerTimestamp());
         }
 
-        if ($localTime->isToday()) {
+        $isToday = $this->localNow === null ? $localTime->isToday() : gmdate('Y-m-d', $this->localNow) === $localTime->format('Y-m-d');
+        if ($isToday) {
             $weekDay = '<strong>' . $weekDay . '</strong>';
         }
 

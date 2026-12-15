@@ -179,34 +179,32 @@ class SharedController extends AbstractController
             ]);
         }
 
-        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
-            if ($privacy->isListWithStatistics()) {
-                $accountStatistics = $this->getTrainingRepository()
-                    ->getAccountStatistics($account);
-                $yearComparisonTable = $summaryTables->years($account, $configuration->getGeneral()->getRunningSport(), public: true);
-                $raceYearComparison = $this->sharedAthleteStatisticsProvider->getRaceYearComparison($account);
-                $publicList = $this->configurationManager
-                    ->getList($account)
-                    ->getPrivacy()
-                    ->isListPublic();
-            } else {
-                $accountStatistics = null;
-                $yearComparisonTable = null;
-                $raceYearComparison = null;
-                $publicList = false;
-            }
+        if ($privacy->isListWithStatistics()) {
+            $accountStatistics = $this->getTrainingRepository()
+                ->getAccountStatistics($account);
+            $yearComparisonTable = $summaryTables->years($account, $configuration->getGeneral()->getRunningSport(), public: true);
+            $raceYearComparison = $this->sharedAthleteStatisticsProvider->getRaceYearComparison($account);
+            $publicList = $this->configurationManager
+                ->getList($account)
+                ->getPrivacy()
+                ->isListPublic();
+        } else {
+            $accountStatistics = null;
+            $yearComparisonTable = null;
+            $raceYearComparison = null;
+            $publicList = false;
+        }
 
-            return $this->render('shared/athlete/base.html.twig', [
-                'account' => $account,
-                'accountStatistics' => $accountStatistics,
-                'yearComparisonTable' => $yearComparisonTable,
-                'raceYearComparison' => $raceYearComparison,
-                'dataBrowser' => $dataBrowserFactory->create($account, $request->query->all(), $athleteUrl, $privacy->isListShowingAllActivities())
-                    ->templateData($sharedActivityUrls),
-                'username' => $username,
-                'hasPublicList' => $publicList,
-            ]);
-        });
+        return $this->render('shared/athlete/base.html.twig', [
+            'account' => $account,
+            'accountStatistics' => $accountStatistics,
+            'yearComparisonTable' => $yearComparisonTable,
+            'raceYearComparison' => $raceYearComparison,
+            'dataBrowser' => $dataBrowserFactory->create($account, $request->query->all(), $athleteUrl, $privacy->isListShowingAllActivities())
+                ->templateData($sharedActivityUrls),
+            'username' => $username,
+            'hasPublicList' => $publicList,
+        ]);
     }
 
     #[Route(path: '/athlete/{username}/feed', name: 'shared-athlete-feed', methods: ['GET'])]
