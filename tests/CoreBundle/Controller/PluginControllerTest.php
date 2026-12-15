@@ -31,6 +31,7 @@ use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -1739,6 +1740,97 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="sports_0"', (string) $this->Client->getResponse()->getContent());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testPluginInstallationAndNonConfigurablePanelDoNotInitializeLegacyFrontend(): void
+    {
+        $entityManager = $this->getEntityManager();
+        $existing = $entityManager->getRepository(Plugin::class)->findOneBy([
+            'account' => $this->Account,
+            'key' => 'RunalyzePluginPanel_Sports',
+        ]);
+
+        if ($existing instanceof Plugin) {
+            $entityManager->remove($existing);
+            $entityManager->flush();
+        }
+
+        $script = <<<'PHP_WRAP'
+        use App\Kernel;
+        use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Bundle\CoreBundle\Entity\Plugin;
+        use Runalyze\Translation\TranslatorRegistry;
+        use Symfony\Component\Dotenv\Dotenv;
+
+        require 'vendor/autoload.php';
+        new Dotenv()->bootEnv('.env');
+
+        $assertCold = static function (): void {
+            Assert::assertFalse(defined('RUNALYZE'));
+            Assert::assertFalse(defined('FRONTEND_PATH'));
+            Assert::assertFalse(defined('PREFIX'));
+            Assert::assertFalse(defined('DAY_IN_S'));
+            Assert::assertFalse(TranslatorRegistry::has());
+        };
+
+        $assertCold();
+        $kernel = new Kernel('test', true);
+        $kernel->boot();
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            $doctrine = $container->get('doctrine');
+            $account = $doctrine->getRepository(Account::class)->find((int) $argv[1]);
+            Assert::assertInstanceOf(Account::class, $account);
+            $client = $container->get('test.client');
+            $client->disableReboot();
+            $client->catchExceptions(false);
+            $client->loginUser($account, 'default');
+            $assertCold();
+
+            $page = $client->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_Sports');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
+            Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+            Assert::assertCount(1, $page->filter('a[href="settings?key=config_tab_plugins&external=true"]'));
+            $assertCold();
+
+            $plugin = $doctrine->getRepository(Plugin::class)->findOneBy([
+                'account' => $account,
+                'key' => 'RunalyzePluginPanel_Sports',
+            ]);
+            Assert::assertInstanceOf(Plugin::class, $plugin);
+            Assert::assertSame(Plugin::TYPE_PANEL, $plugin->getType());
+            Assert::assertSame(Plugin::STATE_ACTIVE, $plugin->getActive());
+
+            $page = $client->xmlHttpRequest('GET', '/call/call.Plugin.config.php?id=' . $plugin->getId());
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertSame('This plugin has no configurable options.', $page->filter('p.info')->text());
+            $assertCold();
+        } finally {
+            $kernel->shutdown();
+        }
+
+        echo 'Plugin installation without legacy bootstrap passed.';
+        PHP_WRAP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d',
+            'display_errors=stderr',
+            '-r',
+            $script,
+            (string) $this->Account->getId(),
+        ], dirname(__DIR__, 3), [
+            'APP_ENV' => 'test',
+            'APP_DEBUG' => '1',
+            'TEST_SQLITE_PATH' => (string) $entityManager->getConnection()->getParams()['path'],
+            'XDEBUG_MODE' => 'off',
+        ]);
+        $process->mustRun();
+        $this->assertSame('Plugin installation without legacy bootstrap passed.', $process->getOutput());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
