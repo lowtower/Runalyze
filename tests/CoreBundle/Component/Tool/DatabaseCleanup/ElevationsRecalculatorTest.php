@@ -7,7 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\TableNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\ElevationsRecalculator;
+use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
@@ -15,10 +17,14 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
 {
     private Connection $connection;
 
+    private ActivityView $activityView;
+
     protected int $AccountId = 1;
 
     protected function setUp(): void
     {
+        $this->activityView = new ActivityView(new FakeTranslator());
+
         $this->connection = DriverManager::getConnection([
             'driver' => 'pdo_sqlite',
             'memory' => true,
@@ -47,7 +53,7 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
         $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 3,   0,   0,  0, "", "150|200|100")');
         $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(' . $this->AccountId . ', 4, 100,   0,  0, "", "")');
 
-        $Job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', new FakeTranslator());
+        $Job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', $this->activityView);
         $Job->run();
 
         $sql = 'SELECT `elevation`, `elevation_up`, `elevation_down` FROM `runalyze_route` WHERE `id`=:id';
@@ -82,7 +88,7 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
         $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|200|150", "")');
         $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(2, 2, 0, 0, 0, "100|300|150", "")');
 
-        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', new FakeTranslator());
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', $this->activityView);
         $job->run();
 
         $this->assertSame(1, $job->numberOfRoutes());
@@ -98,7 +104,7 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
         $this->connection->executeStatement('INSERT INTO runalyze_route VALUES (1, 1, 100, 100, 0, ?, ?)', ['100|200|150', '']);
         $this->connection->executeStatement('INSERT INTO runalyze_route VALUES (1, 2, 100, 100, 50, ?, ?)', ['100|200|150', '']);
 
-        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', new FakeTranslator());
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', $this->activityView);
         $job->run();
 
         $this->assertSame(1, $job->numberOfRoutes());
@@ -115,7 +121,7 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
         $this->connection->executeStatement('ALTER TABLE runalyze_route RENAME TO custom_route');
         $this->connection->executeStatement('INSERT INTO custom_route VALUES (1, 1, 0, 0, 0, ?, ?)', ['100|200|150', '']);
 
-        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'custom_', new FakeTranslator());
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'custom_', $this->activityView);
         $job->run();
 
         $this->assertSame(1, $job->numberOfRoutes());
@@ -127,17 +133,54 @@ final class ElevationsRecalculatorTest extends \PHPUnit\Framework\TestCase
 
     public function testMissingRouteTablePropagatesDatabaseException(): void
     {
-        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'missing_', new FakeTranslator());
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'missing_', $this->activityView);
 
         $this->expectException(TableNotFoundException::class);
         $job->run();
+    }
+
+    public function testExplicitSmoothingMethodAndThresholdAreApplied(): void
+    {
+        $this->connection->executeStatement('INSERT INTO runalyze_route VALUES (1, 1, 0, 0, 0, ?, ?)', ['100|105|100', '']);
+
+        $configuration = new ActivityView(new FakeTranslator(), [
+            'ELEVATION_METHOD' => ElevationMethod::THRESHOLD,
+            'ELEVATION_TRESHOLD' => '10',
+        ]);
+
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', $configuration);
+        $job->run();
+
+        $this->assertSame([
+            1 => [0, 0, 0],
+        ], $job->results());
+
+        $configuration->set('ELEVATION_TRESHOLD', '3');
+
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', $configuration);
+        $job->run();
+
+        $this->assertSame([
+            1 => [5, 5, 5],
+        ], $job->results());
+
+        $configuration->set('ELEVATION_TRESHOLD', '10');
+        $configuration->set('ELEVATION_METHOD', ElevationMethod::NONE);
+
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', $configuration);
+        $job->run();
+
+        $this->assertSame([
+            1 => [5, 5, 5],
+        ], $job->results());
+        $this->assertEquals([5, 5, 5], $this->connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = 1'));
     }
 
     public function testCorrectedElevationsTakePrecedenceOverOriginalElevations(): void
     {
         $this->connection->executeStatement('INSERT INTO `runalyze_route` VALUES(1, 1, 0, 0, 0, "100|300|150", "100|200|150")');
 
-        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', new FakeTranslator());
+        $job = new ElevationsRecalculator($this->connection, $this->AccountId, 'runalyze_', $this->activityView);
         $job->run();
 
         $this->assertSame([
