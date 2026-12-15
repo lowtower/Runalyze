@@ -97,6 +97,145 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="direct-timerange"', $content);
     }
 
+    public function testDataBrowserAndDashboardRenderOwnedActivitiesWithoutLegacyFrontend(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $entityManager = $this->getEntityManager();
+        $account = $entityManager->find(Account::class, $this->Account->getId());
+        $this->assertInstanceOf(Account::class, $account);
+
+        $configuration = self::getContainer()->get(ConfRepository::class);
+        $configuration->updateOrInsert($account, 'general', 'WEEK_START', '0');
+        $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $configuration->updateOrInsert($account, 'general', 'HEART_RATE_UNIT', 'bpm');
+
+        $script = <<<'PHP_WRAP'
+        use App\Kernel;
+        use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Profile\Sport\SportProfile;
+        use Runalyze\Translation\TranslatorRegistry;
+        use Symfony\Component\Dotenv\Dotenv;
+
+        require 'vendor/autoload.php';
+        new Dotenv()->bootEnv('.env');
+
+        $assertCold = static function (): void {
+            Assert::assertFalse(defined('RUNALYZE'));
+            Assert::assertFalse(defined('FRONTEND_PATH'));
+            Assert::assertFalse(defined('PREFIX'));
+            Assert::assertFalse(defined('DAY_IN_S'));
+            Assert::assertFalse(TranslatorRegistry::has());
+        };
+
+        $assertCold();
+        $kernel = new Kernel('test', true);
+        $kernel->boot();
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
+            Assert::assertInstanceOf(Account::class, $account);
+            $client = $container->get('test.client');
+            $client->disableReboot();
+            $client->catchExceptions(false);
+            $client->loginUser($account, 'default');
+            $assertCold();
+
+            $db = $container->get('doctrine.dbal.unittest_connection');
+            $prefix = $container->getParameter('database_prefix.unittest');
+            $db->beginTransaction();
+
+            try {
+                $sport = 'INSERT INTO `' . $prefix . 'sport` (`accountid`, `name`, `short`, `distances`, `internal_sport_id`) VALUES (?, ?, 0, 1, ?)';
+                $db->executeStatement($sport, [$account->getId(), 'Running', SportProfile::RUNNING]);
+                $sportId = (int) $db->lastInsertId();
+                $db->executeStatement($sport, [(int) $argv[2], 'Running', SportProfile::RUNNING]);
+                $foreignSportId = (int) $db->lastInsertId();
+
+                $training = 'INSERT INTO `' . $prefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`, `pulse_avg`, `is_public`) VALUES (?, ?, ?, 3600, ?, ?, ?, ?)';
+                $time = strtotime('2025-01-08 12:00:00 UTC');
+                $db->executeStatement($training, [$account->getId(), $sportId, $time, 12.34, 'Cold browser run', 145, 1]);
+                $activityId = (int) $db->lastInsertId();
+                $db->executeStatement($training, [(int) $argv[2], $foreignSportId, $time, 98.76, 'Foreign browser run', 155, 0]);
+                $foreignActivityId = (int) $db->lastInsertId();
+
+                $start = strtotime('2025-01-05 UTC');
+                $end = strtotime('2025-01-11 23:59:50 UTC');
+                $query = '?start=' . $start . '&end=' . $end;
+
+                foreach (['/databrowser', '/call/call.DataBrowser.display.php'] as $path) {
+                    $page = $path === '/databrowser'
+                        ? $client->request('GET', $path . $query)
+                        : $client->xmlHttpRequest('GET', $path . $query);
+                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                    Assert::assertCount(1, $page->filter('#data-browser-container'));
+                    Assert::assertSame((string) ($start * 1000), $page->filter('#calendar-start')->attr('value'));
+                    Assert::assertSame((string) ($end * 1000), $page->filter('#calendar-end')->attr('value'));
+                    Assert::assertCount(1, $page->filter('#data-browser-container tr.training'));
+                    $row = $page->filter('#training_' . $activityId);
+                    Assert::assertCount(1, $row);
+                    Assert::assertStringContainsString('Cold browser run', $row->text());
+                    Assert::assertStringContainsString('145', $row->text());
+                    Assert::assertStringContainsString('bpm', $row->text());
+                    Assert::assertCount(0, $page->filter('#training_' . $foreignActivityId));
+                    Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#data-browser-container')->text());
+                    Assert::assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
+                    Assert::assertSame('call/call.DataBrowser.display.php' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
+                    $assertCold();
+                }
+
+                foreach (['/dashboard', '/', '/index.php'] as $path) {
+                    $page = $path === '/dashboard'
+                        ? $client->request('GET', $path . $query)
+                        : $client->xmlHttpRequest('GET', $path . $query);
+                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                    Assert::assertCount(1, $page->filter('#data-browser-container #training_' . $activityId));
+                    Assert::assertCount(0, $page->filter('#data-browser-container #training_' . $foreignActivityId));
+                    Assert::assertCount(1, $page->filter('#panels #sports_3'));
+                    Assert::assertCount(1, $page->filter('#statistics-inner .summary-month'));
+                    Assert::assertCount($path === '/dashboard' ? 1 : 0, $page->filter('#headline'));
+                    $assertCold();
+                }
+
+                $page = $client->request('GET', '/dashboard' . $query . '&id=' . $activityId);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertStringContainsString('Cold browser run', $page->filter('#statistics-inner > .panel-heading h1')->text());
+                Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#statistics-inner')->text());
+                $assertCold();
+
+                $client->catchExceptions(true);
+                $client->request('GET', '/dashboard' . $query . '&id=' . $foreignActivityId);
+                Assert::assertSame(404, $client->getResponse()->getStatusCode());
+                $assertCold();
+            } finally {
+                $db->rollBack();
+            }
+        } finally {
+            $kernel->shutdown();
+        }
+
+        echo 'Data browser and dashboard routes without legacy bootstrap passed.';
+        PHP_WRAP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d',
+            'display_errors=stderr',
+            '-r',
+            $script,
+            (string) $account->getId(),
+            (string) $otherAccount->getId(),
+        ], dirname(__DIR__, 3), [
+            'APP_ENV' => 'test',
+            'APP_DEBUG' => '1',
+            'TEST_SQLITE_PATH' => (string) $entityManager->getConnection()->getParams()['path'],
+            'XDEBUG_MODE' => 'off',
+        ]);
+        $process->mustRun();
+        $this->assertSame('Data browser and dashboard routes without legacy bootstrap passed.', $process->getOutput());
+    }
+
     #[DataProvider('athletePageVisibility')]
     public function testDataBrowserAthleteLinkUsesTheAccountsPrivacySetting(bool $isPublic): void
     {
@@ -258,7 +397,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
-    public function testGeneralSettingsDoNotInitializeLegacyFrontend(): void
+    public function testGeneralSettingsAndSumChartsDoNotInitializeLegacyFrontend(): void
     {
         $otherAccount = $this->registerUniqueAccount();
         $account = $this->getEntityManager()->find(Account::class, $this->Account->getId());
@@ -312,6 +451,18 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $client->loginUser($account, 'default');
             $assertCold();
         
+            $page = $client->request('GET', '/call/window.plotSumData.php');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('Monthly chart:', $page->filter('.panel-heading h1')->text());
+            Assert::assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
+            $assertCold();
+        
+            $page = $client->xmlHttpRequest('GET', '/call/window.plotSumData.php?type=week');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('Weekly chart:', $page->filter('.panel-heading h1')->text());
+            Assert::assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
+            $assertCold();
+        
             $page = $client->request('GET', '/settings?key=config_tab_general&external=true');
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertCount(1, $page->filter('#headline'));
@@ -353,7 +504,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $kernel->shutdown();
         }
         
-        echo 'Settings without legacy bootstrap passed.';
+        echo 'Settings and sum charts without legacy bootstrap passed.';
         PHP_WRAP;
 
         $process = new Process([
@@ -370,7 +521,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             'XDEBUG_MODE' => 'off',
         ]);
         $process->mustRun();
-        $this->assertSame('Settings without legacy bootstrap passed.', $process->getOutput());
+        $this->assertSame('Settings and sum charts without legacy bootstrap passed.', $process->getOutput());
 
         $this->getEntityManager()->clear();
         $this->assertSame('imperial', $repository->findForAccountAndKey($account, 'DISTANCE_UNIT_SYSTEM')?->getValue());

@@ -13,8 +13,8 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyAccountFixture;
 use Runalyze\Translation\TranslatorRegistry;
-use SessionAccountHandler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -201,7 +201,7 @@ final class JsonImporterTest extends KernelTestCase
             $cache->set('training42', 'shared', 3600);
 
             $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $cache);
-            SessionAccountHandler::withAccountIdResolver(static fn (): int => 0, static function () use ($importer): void {
+            LegacyAccountFixture::runWithId(0, static function () use ($importer): void {
                 $importer->importData();
             });
 

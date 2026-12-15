@@ -27,8 +27,7 @@ class DB
      * Create connection
      *
      * A connection, once established, is kept for the remainder of the
-     * process. Repeated calls (e.g. tests/bootstrap.php followed by any
-     * Frontend instantiation within the same PHPUnit process) must not
+     * process. Repeated calls within the same PHP process must not
      * silently replace an already established connection, since PDO is
      * held in a static property shared across the whole process.
      */

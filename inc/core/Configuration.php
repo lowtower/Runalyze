@@ -2,7 +2,6 @@
 
 namespace Runalyze;
 
-use Closure;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -30,30 +29,6 @@ class Configuration
         self::$ValuesFromDB = null;
         self::$AccountID = null;
         self::$readOnly = false;
-    }
-
-    /**
-     * @template T
-     * @param Closure(): T $callback
-     * @return T
-     */
-    public static function withIsolatedState(Closure $callback): mixed
-    {
-        $previousCategories = self::$Categories;
-        $previousValues = self::$ValuesFromDB;
-        $previousAccountId = self::$AccountID;
-        $previousReadOnly = self::$readOnly;
-
-        self::reset();
-
-        try {
-            return $callback();
-        } finally {
-            self::$Categories = $previousCategories;
-            self::$ValuesFromDB = $previousValues;
-            self::$AccountID = $previousAccountId;
-            self::$readOnly = $previousReadOnly;
-        }
     }
 
     /**

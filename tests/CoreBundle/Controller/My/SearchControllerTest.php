@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -174,6 +175,92 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         } finally {
             $db->rollBack();
         }
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+    public function testSearchFormAndPopulatedResultsDoNotInitializeLegacyFrontend(): void
+    {
+        $script = <<<'PHP_WRAP'
+        use App\Kernel;
+        use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Translation\TranslatorRegistry;
+        use Symfony\Component\Dotenv\Dotenv;
+
+        require 'vendor/autoload.php';
+        new Dotenv()->bootEnv('.env');
+
+        $assertCold = static function (): void {
+            Assert::assertFalse(defined('RUNALYZE'));
+            Assert::assertFalse(defined('FRONTEND_PATH'));
+            Assert::assertFalse(defined('PREFIX'));
+            Assert::assertFalse(defined('DAY_IN_S'));
+            Assert::assertFalse(TranslatorRegistry::has());
+        };
+
+        $assertCold();
+        $kernel = new Kernel('test', true);
+        $kernel->boot();
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
+            Assert::assertInstanceOf(Account::class, $account);
+            $client = $container->get('test.client');
+            $client->disableReboot();
+            $client->catchExceptions(false);
+            $client->loginUser($account, 'default');
+            $assertCold();
+
+            $page = $client->request('GET', '/my/search');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(1, $page->filter('#search'));
+            $assertCold();
+
+            $db = $container->get('doctrine.dbal.unittest_connection');
+            $prefix = $container->getParameter('app.database_prefix');
+            $db->beginTransaction();
+            try {
+                $title = 'Cold search ' . uniqid('', true);
+                $statement = 'INSERT INTO `' . $prefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`) VALUES (?, ?, ?, 1500, 5, ?)';
+                $time = gmmktime(12, 0, 0, 6, 1, 2025);
+                $db->executeStatement($statement, [$account->getId(), 765432, $time, $title]);
+                $db->executeStatement($statement, [0, 765432, $time, $title]);
+
+                $page = $client->request('POST', '/my/search', [
+                    'title' => $title,
+                    'date-from' => '01.06.2025',
+                    'date-to' => '01.06.2025',
+                ]);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertStringContainsString('Found 1 activities', $page->filter('#searchResult')->text());
+                Assert::assertCount(1, $page->filter('#searchResult a.training[data-runalyze-close-overlay]'));
+                $assertCold();
+            } finally {
+                $db->rollBack();
+            }
+        } finally {
+            $kernel->shutdown();
+        }
+
+        echo 'Search without legacy bootstrap passed.';
+        PHP_WRAP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d',
+            'display_errors=stderr',
+            '-r',
+            $script,
+            (string) $this->Account->getId(),
+        ], dirname(__DIR__, 4), [
+            'APP_ENV' => 'test',
+            'APP_DEBUG' => '1',
+            'TEST_SQLITE_PATH' => (string) $this->getEntityManager()->getConnection()->getParams()['path'],
+            'XDEBUG_MODE' => 'off',
+        ]);
+        $process->mustRun();
+        $this->assertSame('Search without legacy bootstrap passed.', $process->getOutput());
     }
 
     public function testSearchActionRedirectsToTheMultiEditorWhenRequested(): void
