@@ -613,13 +613,9 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testDatasetSettingsRenderAllExamplesWithoutLegacyFrontend(): void
     {
-        $otherAccount = $this->registerUniqueAccount();
-        $newAccount = $this->registerUniqueAccount();
         $entityManager = $this->getEntityManager();
-        $account = $entityManager->find(Account::class, $newAccount->getId());
-        $this->assertInstanceOf(Account::class, $account);
-        $foreignAccount = $entityManager->find(Account::class, $otherAccount->getId());
-        $this->assertInstanceOf(Account::class, $foreignAccount);
+        $account = $this->getDefaultAccount();
+        $foreignAccount = $this->getEmptyAccount();
 
         $entityManager->persist(new Tag()->setAccount($account)->setTag('cold-preview'));
         $entityManager->persist(new Tag()->setAccount($foreignAccount)->setTag('foreign-preview'));
@@ -675,7 +671,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             }
 
             Assert::assertCount(count(Keys::getEnum()), $examples);
-            Assert::assertStringContainsString('km', $examples[Keys::DISTANCE]);
+            Assert::assertSame('10.000m', $examples[Keys::DISTANCE]);
             Assert::assertStringContainsString('186', $examples[Keys::HEARTRATE_AVG]);
             Assert::assertStringContainsString('bpm', $examples[Keys::HEARTRATE_AVG]);
             Assert::assertSame('#cold-preview', $examples[Keys::TAGS]);
