@@ -112,6 +112,20 @@ class RunalyzeConfigurationList extends ConfigurationList
     }
 
     /**
+     * @return array<string, string>
+     */
+    public function getTableReferences(): array
+    {
+        $references = [];
+
+        foreach (array_keys($this->CategoryMap) as $categoryName) {
+            $references = array_replace($references, $this->getCategory($categoryName)->getLegacyCategory()->getTableReferences());
+        }
+
+        return $references;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function getDataForPrefix(string $prefix): array
