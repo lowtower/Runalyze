@@ -28,6 +28,24 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('kg', $config->get('general.WEIGHT_UNIT'));
     }
 
+    public function testTableReferencesAreDerivedFromConfigurationCategories(): void
+    {
+        $property = new ReflectionProperty(Handle::class, 'TableHandles');
+        $originalReferences = $property->getValue();
+        $property->setValue(null, ['UNRELATED_REFERENCE' => 'training']);
+
+        try {
+            $config = new RunalyzeConfigurationList(new FakeTranslator());
+
+            $this->assertSame([
+                'MAINSPORT' => 'sport',
+                'RUNNINGSPORT' => 'sport',
+            ], $config->getTableReferences());
+        } finally {
+            $property->setValue(null, $originalReferences);
+        }
+    }
+
     public function testStoredPerformanceValuesAndMinimumTrimpMaxima(): void
     {
         $config = new RunalyzeConfigurationList(new FakeTranslator(), [
