@@ -137,6 +137,38 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame([], $this->TrainingRepository->findDailyTrimpForAccount($this->getEmptyAccount()));
     }
 
+    public function testDailyTrimpAggregationIncludesAllSportsAndPreservesCalendarDayGaps(): void
+    {
+        $running = $this->getDefaultAccountsRunningSport();
+        $cycling = $this->getDefaultAccountsCyclingSport();
+        $start = strtotime('2026-01-10 00:00:00 UTC');
+        $end = strtotime('2026-01-10 23:59:59 UTC');
+        $later = strtotime('2026-01-13 00:00:00 UTC');
+
+        $run = $this->insertActivityForDefaultAccount($start, 1800, 5.0, $running);
+        $bike = $this->insertActivityForDefaultAccount($end, 1800, 15.0, $cycling);
+        $laterRun = $this->insertActivityForDefaultAccount($later, 1800, 5.0, $running);
+        $run->setTrimp(30);
+        $bike->setTrimp(20);
+        $laterRun->setTrimp(70);
+        $this->getEntityManager()->flush();
+
+        $firstDay = [
+            'day' => '2026-01-10',
+            'trimp' => 50.0,
+        ];
+        $laterDay = [
+            'day' => '2026-01-13',
+            'trimp' => 70.0,
+        ];
+
+        $this->assertSame([$firstDay, $laterDay], $this->TrainingRepository->findDailyTrimpForAccount($this->Account));
+        $this->assertSame([$firstDay], $this->TrainingRepository->findDailyTrimpForAccount($this->Account, $start, $end));
+        $this->assertSame([$firstDay], $this->TrainingRepository->findDailyTrimpForAccount($this->Account, to: $end));
+        $this->assertSame([$laterDay], $this->TrainingRepository->findDailyTrimpForAccount($this->Account, from: $end + 1));
+        $this->assertSame([], $this->TrainingRepository->findDailyTrimpForAccount($this->Account, $end + 1, $later - 1));
+    }
+
     public function testShapePlotHistoryIncludesAllSportsButWeightsOnlyRunningVo2max(): void
     {
         $running = $this->getDefaultAccountsRunningSport();
