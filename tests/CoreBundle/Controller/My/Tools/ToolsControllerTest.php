@@ -19,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
@@ -588,7 +587,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $fragment->filter('form[data-runalyze-database-cleanup]'));
     }
 
-    public function testModernGeneralCleanupDoesNotInitializeLegacyFrontend(): void
+    public function testGeneralCleanupDoesNotInitializeLegacyFrontend(): void
     {
         $script = <<<'PHP_WRAP'
         use App\Kernel;
@@ -641,6 +640,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
                     'database_cleanup' => [
                         '_token' => $token,
                         'mode' => 'general',
+                        'internals' => '1',
                         'vo2maxCorrector' => '1',
                         'vo2max' => '1',
                         'endurance' => '1',
@@ -649,7 +649,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
                     ],
                 ]);
                 Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertCount(7, $page->filter('#cleanup-job-result p.okay'));
+                Assert::assertCount(8, $page->filter('#cleanup-job-result p.okay'));
                 Assert::assertNull($cache->get($keyword, $accountId));
                 Assert::assertSame('other', $cache->get($keyword, $otherAccountId));
                 Assert::assertSame('shared', $cache->get($keyword));
@@ -696,7 +696,6 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('Cleanup without legacy bootstrap passed.', $process->getOutput());
     }
 
-    #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
     public function testCleanupRecalculatesStartTimeForAuthenticatedAccount(): void
     {
         $otherAccount = $this->getEmptyAccount();
@@ -728,9 +727,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $crawler->filter('#cleanup-job-result p.okay'));
-        $this->assertSame(123456789, Configuration::Data(new FakeTranslator())->startTime());
-        $this->assertSame(200, Configuration::Data(new FakeTranslator())->HRmax());
-        $this->assertSame(60, Configuration::Data(new FakeTranslator())->HRrest());
+        $data = self::getContainer()->get(ConfigurationManager::class)->getList($this->Account)->getData();
+        $this->assertSame(123456789, $data->getStartTime());
+        $this->assertSame(200, $data->getMaximalHeartRate());
+        $this->assertSame(60, $data->getRestingHeartRate());
 
         $em = self::getContainer()->get('doctrine')->getManager();
         $em->clear();
@@ -781,8 +781,9 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $crawler->filter('#cleanup-job-result p.okay'));
-        $this->assertSame(195, Configuration::Data(new FakeTranslator())->HRmax());
-        $this->assertSame(48, Configuration::Data(new FakeTranslator())->HRrest());
+        $data = self::getContainer()->get(ConfigurationManager::class)->getList($this->Account)->getData();
+        $this->assertSame(195, $data->getMaximalHeartRate());
+        $this->assertSame(48, $data->getRestingHeartRate());
 
         $em = self::getContainer()->get('doctrine')->getManager();
         $em->clear();
