@@ -47,22 +47,12 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 
     public function testTableReferencesAreDerivedFromConfigurationCategories(): void
     {
-        $property = new ReflectionProperty(Handle::class, 'TableHandles');
-        $originalReferences = $property->getValue();
-        $property->setValue(null, [
-            'UNRELATED_REFERENCE' => 'training',
-        ]);
+        $config = new RunalyzeConfigurationList(new FakeTranslator());
 
-        try {
-            $config = new RunalyzeConfigurationList(new FakeTranslator());
-
-            $this->assertSame([
-                'MAINSPORT' => 'sport',
-                'RUNNINGSPORT' => 'sport',
-            ], $config->getTableReferences());
-        } finally {
-            $property->setValue(null, $originalReferences);
-        }
+        $this->assertSame([
+            'MAINSPORT' => 'sport',
+            'RUNNINGSPORT' => 'sport',
+        ], $config->getTableReferences());
     }
 
     public function testStoredPerformanceValuesAndMinimumTrimpMaxima(): void

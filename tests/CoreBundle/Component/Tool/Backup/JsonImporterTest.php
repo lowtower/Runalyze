@@ -12,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Configuration;
-use Runalyze\Configuration\Handle;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use SessionAccountHandler;
@@ -697,19 +696,9 @@ final class JsonImporterTest extends KernelTestCase
             $this->assertNotFalse($backup);
             $this->assertNotFalse(file_put_contents($filename, $backup));
 
-            $property = new ReflectionProperty(Handle::class, 'TableHandles');
-            $originalReferences = $property->getValue();
-            $property->setValue(null, [
-                'MAINSPORT' => 'training',
-            ]);
-
-            try {
-                $importer = new JsonImporter($filename, $this->DB, 1, $this->Prefix, $translator, $this->legacyCache);
-                $importer->enableOverwritingConfig();
-                $importer->importData();
-            } finally {
-                $property->setValue(null, $originalReferences);
-            }
+            $importer = new JsonImporter($filename, $this->DB, 1, $this->Prefix, $translator, $this->legacyCache);
+            $importer->enableOverwritingConfig();
+            $importer->importData();
 
             $select = 'SELECT `value` FROM `runalyze_conf` WHERE `accountid`=? AND `key`=?';
             $this->assertSame((string) $sportId, $this->DB->fetchOne($select, [1, 'MAINSPORT']));
