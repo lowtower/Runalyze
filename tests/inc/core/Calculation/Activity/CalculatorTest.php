@@ -159,6 +159,5 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($legacy->estimateVO2maxByHeartRateWithElevation(), $calculator->estimateVO2maxByHeartRateWithElevation(180, 4, -2));
         $this->assertEqualsWithDelta($legacy->calculateTrimp($athlete, 0), $calculator->calculateTrimp($athlete, 0), PHP_FLOAT_EPSILON);
         $this->assertFalse($calculator->needsFallbackHeartRate());
-    }
-
+     }
 }
