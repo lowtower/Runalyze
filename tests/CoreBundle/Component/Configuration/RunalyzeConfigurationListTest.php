@@ -192,6 +192,36 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame([], $processed->getArrayCopy());
     }
 
+    public function testPerformanceSettingsUseExplicitChangeProcessorWithoutLegacyRecalculation(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'trimp.ATL_DAYS' => '7',
+            'trimp.CTL_DAYS' => '42',
+        ]);
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
+        /** @var ArrayObject<int, string> $processed */
+        $processed = new ArrayObject();
+        $form = GeneralSettingsForm::fromConfiguration($configuration, [], static function (string $category, string $key, string $value) use ($writes): void {
+            $writes[] = [$category, $key, $value];
+        });
+        $processChange = static function (Handle $handle) use ($processed): int {
+            $processed[] = $handle->key();
+
+            return $handle->reloadFlag();
+        };
+
+        $this->assertSame(ReloadFlag::PLUGINS, $form->applyValidatedSettings([
+            'ATL_DAYS' => 10,
+            'CTL_DAYS' => 50,
+        ], $processChange));
+        $this->assertSame([
+            ['trimp', 'ATL_DAYS', '10'],
+            ['trimp', 'CTL_DAYS', '50'],
+        ], $writes->getArrayCopy());
+        $this->assertSame(['ATL_DAYS', 'CTL_DAYS'], $processed->getArrayCopy());
+    }
+
     public function testActivityPresentationPreferencesAreAccountSpecific(): void
     {
         $translator = new FakeTranslator();

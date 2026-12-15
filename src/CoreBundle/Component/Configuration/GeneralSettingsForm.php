@@ -73,9 +73,9 @@ final readonly class GeneralSettingsForm
 
     /**
      * @param array<string, bool|int|float|string|null> $settings
-     * @param (Closure(Handle): int)|null $processChange
+     * @param Closure(Handle): int $processChange
      */
-    public function applyValidatedSettings(array $settings, ?Closure $processChange = null): int
+    public function applyValidatedSettings(array $settings, Closure $processChange): int
     {
         $changedHandles = [];
         $defer = static function (Handle $handle) use (&$changedHandles): int {
@@ -90,7 +90,7 @@ final readonly class GeneralSettingsForm
 
         $flag = ReloadFlag::NONE;
         foreach ($changedHandles as $handle) {
-            $flag = ReloadFlag::combine($flag, $processChange instanceof Closure ? $processChange($handle) : $handle->processOnchangeEvents());
+            $flag = ReloadFlag::combine($flag, $processChange($handle));
         }
 
         return $flag;
