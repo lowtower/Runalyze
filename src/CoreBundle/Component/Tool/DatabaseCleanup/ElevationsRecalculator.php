@@ -6,8 +6,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Calculation;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ElevationsRecalculator
 {
@@ -22,11 +22,13 @@ class ElevationsRecalculator
         private readonly Connection $connection,
         protected int $AccountID,
         protected string $DatabasePrefix,
-        private readonly TranslatorInterface $translator
+        private readonly ActivityView $activityView
     ) {}
 
     public function run(): void
     {
+        $method = $this->activityView->getElevationCalculationMethod();
+        $threshold = $this->activityView->getElevationCalculationThreshold();
         $Query = $this->getQuery();
 
         try {
@@ -34,7 +36,7 @@ class ElevationsRecalculator
 
             while (($Data = $Query->fetchAssociative()) !== false) {
                 $Elevation = \Runalyze\Model\Entity::explode($Data['elevations']);
-                $Calculator = new Calculation\Elevation\Calculator($Elevation, translator: $this->translator);
+                $Calculator = new Calculation\Elevation\Calculator($Elevation, $method, $threshold);
                 $Calculator->calculate();
 
                 if ($Calculator->totalElevation() != $Data['elevation'] || $Calculator->elevationUp() != $Data['elevation_up'] || $Calculator->elevationDown() != $Data['elevation_down']) {

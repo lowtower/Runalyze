@@ -84,13 +84,19 @@ class ToolsController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $form->getData()['mode'] !== null) {
-            if ($form->getData()['mode'] !== 'general' || $form->getData()[JobGeneral::INTERNALS] === true) {
+            $requestData = $form->getData();
+            $isGeneral = $requestData['mode'] === 'general';
+            $requiresLegacyFrontend = $isGeneral
+                ? $requestData[JobGeneral::INTERNALS] === true
+                : $requestData[JobLoop::VO2MAX] === true || $requestData[JobLoop::TRIMP] === true;
+
+            if ($requiresLegacyFrontend) {
                 new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
             }
 
-            if ($form->getData()['mode'] === 'general') {
+            if ($isGeneral) {
                 $job = new JobGeneral(
-                    $form->getData(),
+                    $requestData,
                     $account,
                     $this->translator,
                     $recalculationManager,
@@ -100,7 +106,18 @@ class ToolsController extends AbstractController
                     $legacyCache
                 );
             } else {
-                $job = new JobLoop($form->getData(), $this->cleanupConnection, $account->getId(), $this->databasePrefix, $this->configurationManager->getList($account)->getGeneral()->getRunningSport(), $this->translator, $legacyCache);
+                $configuration = $this->configurationManager->getList($account);
+
+                $job = new JobLoop(
+                    $requestData,
+                    $this->cleanupConnection,
+                    $account->getId(),
+                    $this->databasePrefix,
+                    $configuration->getGeneral()->getRunningSport(),
+                    $this->translator,
+                    $legacyCache,
+                    $configuration->getActivityView()
+                );
             }
 
             $job->run();

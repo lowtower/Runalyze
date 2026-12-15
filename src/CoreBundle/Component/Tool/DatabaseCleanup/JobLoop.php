@@ -7,6 +7,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Calculation\Activity\Calculator;
 use Runalyze\Model\Activity;
@@ -40,7 +41,8 @@ class JobLoop extends Job
         protected string $DatabasePrefix,
         protected int $RunningSportId,
         TranslatorInterface $translator,
-        private readonly LegacyCache $legacyCache
+        private readonly LegacyCache $legacyCache,
+        private readonly ActivityView $activityView
     ) {
         parent::__construct($RequestData, $AccountId, $translator);
     }
@@ -65,7 +67,7 @@ class JobLoop extends Job
 
     protected function runRouteLoop(): void
     {
-        $Recalculator = new ElevationsRecalculator($this->connection, $this->AccountId, $this->DatabasePrefix, $this->translator);
+        $Recalculator = new ElevationsRecalculator($this->connection, $this->AccountId, $this->DatabasePrefix, $this->activityView);
         $Recalculator->run();
 
         $this->ElevationResults = $Recalculator->results();
@@ -83,22 +85,24 @@ class JobLoop extends Job
 
             while (($Data = $Query->fetchAssociative()) !== false) {
                 try {
-                    $Calculator = $this->calculatorFor($Data);
-                    $calculateVO2max = ($Data['sportid'] == $this->RunningSportId);
-
                     if ($this->isRequested(self::ELEVATION) && $this->isRequested(self::ELEVATION_OVERWRITE)) {
                         $elevation = $this->elevationsFor($Data)[0];
                         $Update->bindValue('elevation', $elevation, $elevation === null ? ParameterType::NULL : ParameterType::INTEGER);
                     }
 
-                    if ($this->isRequested(self::VO2MAX)) {
-                        $Update->bindValue('vo2max', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRate() : 0);
-                        $Update->bindValue('vo2max_by_time', $calculateVO2max ? $Calculator->estimateVO2maxByTime() : 0);
-                        $Update->bindValue('vo2max_with_elevation', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRateWithElevation() : 0);
-                    }
+                    if ($this->isRequested(self::VO2MAX) || $this->isRequested(self::TRIMP)) {
+                        $Calculator = $this->calculatorFor($Data);
+                        $calculateVO2max = ($Data['sportid'] == $this->RunningSportId);
 
-                    if ($this->isRequested(self::TRIMP)) {
-                        $Update->bindValue('trimp', (int) $Calculator->calculateTrimp(), ParameterType::INTEGER);
+                        if ($this->isRequested(self::VO2MAX)) {
+                            $Update->bindValue('vo2max', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRate() : 0);
+                            $Update->bindValue('vo2max_by_time', $calculateVO2max ? $Calculator->estimateVO2maxByTime() : 0);
+                            $Update->bindValue('vo2max_with_elevation', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRateWithElevation() : 0);
+                        }
+
+                        if ($this->isRequested(self::TRIMP)) {
+                            $Update->bindValue('trimp', (int) $Calculator->calculateTrimp(), ParameterType::INTEGER);
+                        }
                     }
 
                     $Update->bindValue('id', (int) $Data['id'], ParameterType::INTEGER);

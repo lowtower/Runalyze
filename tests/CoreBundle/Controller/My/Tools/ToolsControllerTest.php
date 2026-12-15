@@ -654,6 +654,18 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
                 Assert::assertSame('other', $cache->get($keyword, $otherAccountId));
                 Assert::assertSame('shared', $cache->get($keyword));
                 $assertCold();
+        
+                $cache->set($keyword, 'new-current', 3600, $accountId);
+                $page = $client->request('POST', '/my/tools/cleanup', [
+                    'database_cleanup' => [
+                        '_token' => $token,
+                        'mode' => 'loop',
+                    ],
+                ]);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertCount(0, $page->filter('#cleanup-job-result p.okay'));
+                Assert::assertSame('new-current', $cache->get($keyword, $accountId));
+                $assertCold();
             } finally {
                 $cache->delete($keyword, $accountId);
                 $cache->delete($keyword, $otherAccountId);
