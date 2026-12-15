@@ -38,8 +38,7 @@ class Handle
          * Parameter
          */
         protected Parameter $Parameter
-    ) {
-    }
+    ) {}
 
     final public function key(): string
     {
