@@ -18,6 +18,7 @@
             <file>tests/CoreBundle/Component/Activity/ActivityCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityDataviewTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/Collector/DataCollectorTest.php</file>
+            <file>tests/CoreBundle/Component/Chart/Activity/TemperatureChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DataBrowserLinkerTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DbalActivityPresentationDataProviderTest.php</file>
@@ -67,6 +68,9 @@
             <file>src/CoreBundle/Services/PrivacyGuard.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Chart/Activity/Collector</directory>
             <file>src/CoreBundle/Component/Chart/Activity/TrackChartData.php</file>
+            <file>src/CoreBundle/Component/Chart/Activity/TemperatureChartFactory.php</file>
+            <file>src/CoreBundle/Component/Chart/Activity/ActivityChart.php</file>
+            <file>src/CoreBundle/Component/Chart/ChartDefinition.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Chart/Sum</directory>
             <directory suffix=".php">inc/core/Calculation/Math</directory>
             <directory suffix=".php">inc/core/Metrics/Common/Unit</directory>

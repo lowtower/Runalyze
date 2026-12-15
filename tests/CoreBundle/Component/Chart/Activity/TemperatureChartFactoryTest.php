@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\TemperatureUnit;
@@ -27,8 +27,8 @@ final class TemperatureChartFactoryTest extends TestCase
                 2000 => null,
                 3000 => 10,
             ]),
-            new TemperatureUnit(TemperatureUnit::FAHRENHEIT),
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL),
+            new TemperatureUnit(TemperatureUnit::FAHRENHEIT, new FakeTranslator()),
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, new FakeTranslator()),
             true,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 0.1,
@@ -62,8 +62,8 @@ final class TemperatureChartFactoryTest extends TestCase
                 '1.5' => -5,
                 '0.5' => 0,
             ]),
-            new TemperatureUnit(),
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL),
+            new TemperatureUnit(translator: new FakeTranslator()),
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, new FakeTranslator()),
             false,
             $this->collector(DataCollector::X_AXIS_DISTANCE, [
                 '0.5' => 0.5,
@@ -90,43 +90,31 @@ final class TemperatureChartFactoryTest extends TestCase
     #[DataProvider('distancePrecisions')]
     public function testDistanceBasedSamplingUsesFractionalKilometerSteps(string $setting, array $expectedTimes): void
     {
+        $translator = new FakeTranslator();
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20, 30, 40, 50, 60, 70, 80],
             Trackdata::DISTANCE => [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
             Trackdata::TEMPERATURE => array_fill(0, 9, 10),
+        ], $translator);
+        $settings = new ActivityView($translator, [
+            'TRAINING_PLOT_PRECISION' => $setting,
+            'TRAINING_PLOT_XAXIS_TIME' => 'true',
         ]);
 
-        $configuration = Configuration::ActivityView();
-        $precision = $configuration->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
-        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+        $chart = new TemperatureChartFactory($translator)->create(
+            42,
+            new DataCollector($trackdata, Trackdata::TEMPERATURE, $translator, $settings),
+            new TemperatureUnit(translator: $translator),
+            new DistanceUnitSystem(translator: $translator),
+            false
+        )->templateData();
 
-        try {
-            $precision->setFromString($setting);
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => 'true',
-            ]);
-
-            $chart = new TemperatureChartFactory(new FakeTranslator())->create(
-                42,
-                new DataCollector($trackdata, Trackdata::TEMPERATURE, new FakeTranslator()),
-                new TemperatureUnit(),
-                new DistanceUnitSystem(),
-                false
-            )->templateData();
-
-            $this->assertNotNull($chart['chart']);
-            $specification = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame(
-                array_map(static fn (int $time): array => [$time, 10.0], $expectedTimes),
-                $specification['series'][0]['data']
-            );
-        } finally {
-            $precision->setFromString($previousPrecision);
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
-            ]);
-        }
+        $this->assertNotNull($chart['chart']);
+        $specification = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(
+            array_map(static fn (int $time): array => [$time, 10.0], $expectedTimes),
+            $specification['series'][0]['data']
+        );
     }
 
     /**
@@ -145,8 +133,8 @@ final class TemperatureChartFactoryTest extends TestCase
         $chart = new TemperatureChartFactory(new FakeTranslator())->create(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [0]),
-            new TemperatureUnit(),
-            new DistanceUnitSystem(),
+            new TemperatureUnit(translator: new FakeTranslator()),
+            new DistanceUnitSystem(translator: new FakeTranslator()),
             false,
             $this->collector(DataCollector::X_AXIS_INDEX, [0])
         )->templateData();
@@ -165,8 +153,8 @@ final class TemperatureChartFactoryTest extends TestCase
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 0,
             ]),
-            new TemperatureUnit(),
-            new DistanceUnitSystem(),
+            new TemperatureUnit(translator: new FakeTranslator()),
+            new DistanceUnitSystem(translator: new FakeTranslator()),
             false
         )->templateData();
 
@@ -183,8 +171,8 @@ final class TemperatureChartFactoryTest extends TestCase
                 1000 => null,
                 2000 => INF,
             ]),
-            new TemperatureUnit(),
-            new DistanceUnitSystem(),
+            new TemperatureUnit(translator: new FakeTranslator()),
+            new DistanceUnitSystem(translator: new FakeTranslator()),
             false
         )->templateData();
 
