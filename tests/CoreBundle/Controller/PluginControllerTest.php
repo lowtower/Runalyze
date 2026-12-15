@@ -1762,7 +1762,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testPluginInstallationAndConfigurationDoNotInitializeLegacyFrontend(): void
+    public function testPluginInstallationConfigurationAndDisplayDoNotInitializeLegacyFrontend(): void
     {
         $entityManager = $this->getEntityManager();
         $existing = $entityManager->getRepository(Plugin::class)->findOneBy([
@@ -1774,6 +1774,36 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $entityManager->remove($existing);
             $entityManager->flush();
         }
+
+        $otherAccount = $this->registerUniqueAccount();
+        $account = $entityManager->find(Account::class, $this->Account->getId());
+        $this->assertInstanceOf(Account::class, $account);
+
+        $sports = $entityManager->getRepository(Sport::class);
+        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
+        $otherRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
+        $this->assertInstanceOf(Sport::class, $running);
+        $this->assertInstanceOf(Sport::class, $otherRunning);
+
+        $entityManager->persist(new Training()
+            ->setAccount($account)
+            ->setSport($running)
+            ->setTime(strtotime('2025-01-08 02:00:00 UTC'))
+            ->setS(3600)
+            ->setDistance(12.34));
+        $entityManager->persist(new Training()
+            ->setAccount($otherAccount)
+            ->setSport($otherRunning)
+            ->setTime(strtotime('2025-01-08 03:15:00 UTC'))
+            ->setS(3600)
+            ->setDistance(98.76));
+        $entityManager->flush();
+
+        $foreignPlugin = $entityManager->getRepository(Plugin::class)->findOneBy([
+            'account' => $otherAccount,
+            'key' => 'RunalyzePluginStat_Trainingszeiten',
+        ]);
+        $this->assertInstanceOf(Plugin::class, $foreignPlugin);
 
         $script = <<<'PHP_WRAP'
         use App\Kernel;
@@ -1830,6 +1860,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame('This plugin has no configurable options.', $page->filter('p.info')->text());
             $assertCold();
 
+            $page = $client->request('GET', '/my/plugin/' . $plugin->getId());
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(1, $page->filter('#sports_0'));
+            Assert::assertStringContainsString('12.34', $page->filter('#sports_3')->text());
+            Assert::assertStringNotContainsString('98.76', $page->filter('#sports_3')->text());
+            $assertCold();
+
             $page = $client->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginPanel_TagsSummary');
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
@@ -1870,6 +1907,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
             $assertCold();
 
+            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $id);
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(1, $page->filter('#tags-summary'));
+            $assertCold();
+
             $page = $client->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginStat_MonthlyStats');
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
@@ -1897,6 +1939,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $page = $client->xmlHttpRequest('GET', $url . '&active=2');
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
+            $assertCold();
+
+            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId() . '?sport=all&dat=km');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(1, $page->filter('.monthly-statistics-table'));
+            Assert::assertStringContainsString('12.34', $page->filter('.monthly-statistics-table tbody')->text());
+            Assert::assertStringNotContainsString('98.76', $page->filter('.monthly-statistics-table tbody')->text());
             $assertCold();
 
             $plugin = $doctrine->getRepository(Plugin::class)->findOneBy([
@@ -1931,11 +1980,23 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertCount(1, $page->filter('input[name="show_extreme_times"][checked]'));
             Assert::assertSame('1', $doctrine->getRepository(PluginConf::class)->findValuesForPlugins([$id])[$id]['show_extreme_times']);
             $assertCold();
+
+            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $id . '?jahr=2025');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(2, $page->filter('#daytime[data-runalyze-chart], #weekday[data-runalyze-chart]'));
+            Assert::assertSame('02:00', $page->filter('.statistics-container tbody td.b')->text());
+            $assertCold();
+
+            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $argv[2]);
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('The plugin could not be found.', $page->text());
+            Assert::assertCount(0, $page->filter('#daytime, #weekday'));
+            $assertCold();
         } finally {
             $kernel->shutdown();
         }
 
-        echo 'Plugin installation and configuration without legacy bootstrap passed.';
+        echo 'Plugin installation, configuration and display without legacy bootstrap passed.';
         PHP_WRAP;
 
         $process = new Process([
@@ -1945,6 +2006,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             '-r',
             $script,
             (string) $this->Account->getId(),
+            (string) $foreignPlugin->getId(),
         ], dirname(__DIR__, 3), [
             'APP_ENV' => 'test',
             'APP_DEBUG' => '1',
@@ -1952,7 +2014,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             'XDEBUG_MODE' => 'off',
         ]);
         $process->mustRun();
-        $this->assertSame('Plugin installation and configuration without legacy bootstrap passed.', $process->getOutput());
+        $this->assertSame('Plugin installation, configuration and display without legacy bootstrap passed.', $process->getOutput());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
