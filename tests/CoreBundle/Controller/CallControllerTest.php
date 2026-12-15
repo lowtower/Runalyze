@@ -12,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -21,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Factory;
-use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
@@ -106,41 +104,15 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $account = $entityManager->find(Account::class, $this->Account->getId());
         $this->assertInstanceOf(Account::class, $account);
 
-        $sports = $entityManager->getRepository(Sport::class);
-        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
-        $otherRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
-        $this->assertInstanceOf(Sport::class, $running);
-        $this->assertInstanceOf(Sport::class, $otherRunning);
-
         $configuration = self::getContainer()->get(ConfRepository::class);
         $configuration->updateOrInsert($account, 'general', 'WEEK_START', '0');
         $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
-
-        $activity = new Training()
-            ->setAccount($account)
-            ->setSport($running)
-            ->setTime(strtotime('2025-01-08 12:00:00 UTC'))
-            ->setTitle('Cold browser run')
-            ->setS(3600)
-            ->setDistance(12.34)
-            ->setPulseAvg(145)
-            ->setPublic(true);
-
-        $foreignActivity = new Training()
-            ->setAccount($otherAccount)
-            ->setSport($otherRunning)
-            ->setTime(strtotime('2025-01-08 12:00:00 UTC'))
-            ->setTitle('Foreign browser run')
-            ->setS(3600)
-            ->setDistance(98.76);
-        $entityManager->persist($activity);
-        $entityManager->persist($foreignActivity);
-        $entityManager->flush();
 
         $script = <<<'PHP_WRAP'
         use App\Kernel;
         use PHPUnit\Framework\Assert;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Profile\Sport\SportProfile;
         use Runalyze\Translation\TranslatorRegistry;
         use Symfony\Component\Dotenv\Dotenv;
 
@@ -169,28 +141,49 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $client->loginUser($account, 'default');
             $assertCold();
 
-            $start = strtotime('2025-01-05 UTC');
-            $end = strtotime('2025-01-11 23:59:50 UTC');
-            $query = '?start=' . $start . '&end=' . $end;
+            $db = $container->get('doctrine.dbal.unittest_connection');
+            $prefix = $container->getParameter('database_prefix.unittest');
+            $db->beginTransaction();
 
-            foreach (['/databrowser', '/call/call.DataBrowser.display.php'] as $path) {
-                $page = $path === '/databrowser'
-                    ? $client->request('GET', $path . $query)
-                    : $client->xmlHttpRequest('GET', $path . $query);
-                Assert::assertSame(200, $client->getResponse()->getStatusCode());
-                Assert::assertCount(1, $page->filter('#data-browser-container'));
-                Assert::assertSame((string) ($start * 1000), $page->filter('#calendar-start')->attr('value'));
-                Assert::assertSame((string) ($end * 1000), $page->filter('#calendar-end')->attr('value'));
-                Assert::assertCount(1, $page->filter('#data-browser-container tr.training'));
-                $row = $page->filter('#training_' . $argv[2]);
-                Assert::assertCount(1, $row);
-                Assert::assertStringContainsString('Cold browser run', $row->text());
-                Assert::assertStringContainsString('145', $row->text());
-                Assert::assertCount(0, $page->filter('#training_' . $argv[3]));
-                Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#data-browser-container')->text());
-                Assert::assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
-                Assert::assertSame('call/call.DataBrowser.display.php' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
-                $assertCold();
+            try {
+                $sport = 'INSERT INTO `' . $prefix . 'sport` (`accountid`, `name`, `short`, `distances`, `internal_sport_id`) VALUES (?, ?, 0, 1, ?)';
+                $db->executeStatement($sport, [$account->getId(), 'Running', SportProfile::RUNNING]);
+                $sportId = (int) $db->lastInsertId();
+                $db->executeStatement($sport, [(int) $argv[2], 'Running', SportProfile::RUNNING]);
+                $foreignSportId = (int) $db->lastInsertId();
+
+                $training = 'INSERT INTO `' . $prefix . 'training` (`accountid`, `sportid`, `time`, `s`, `distance`, `title`, `pulse_avg`, `is_public`) VALUES (?, ?, ?, 3600, ?, ?, ?, ?)';
+                $time = strtotime('2025-01-08 12:00:00 UTC');
+                $db->executeStatement($training, [$account->getId(), $sportId, $time, 12.34, 'Cold browser run', 145, 1]);
+                $activityId = (int) $db->lastInsertId();
+                $db->executeStatement($training, [(int) $argv[2], $foreignSportId, $time, 98.76, 'Foreign browser run', 155, 0]);
+                $foreignActivityId = (int) $db->lastInsertId();
+
+                $start = strtotime('2025-01-05 UTC');
+                $end = strtotime('2025-01-11 23:59:50 UTC');
+                $query = '?start=' . $start . '&end=' . $end;
+
+                foreach (['/databrowser', '/call/call.DataBrowser.display.php'] as $path) {
+                    $page = $path === '/databrowser'
+                        ? $client->request('GET', $path . $query)
+                        : $client->xmlHttpRequest('GET', $path . $query);
+                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                    Assert::assertCount(1, $page->filter('#data-browser-container'));
+                    Assert::assertSame((string) ($start * 1000), $page->filter('#calendar-start')->attr('value'));
+                    Assert::assertSame((string) ($end * 1000), $page->filter('#calendar-end')->attr('value'));
+                    Assert::assertCount(1, $page->filter('#data-browser-container tr.training'));
+                    $row = $page->filter('#training_' . $activityId);
+                    Assert::assertCount(1, $row);
+                    Assert::assertStringContainsString('Cold browser run', $row->text());
+                    Assert::assertStringContainsString('145', $row->text());
+                    Assert::assertCount(0, $page->filter('#training_' . $foreignActivityId));
+                    Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#data-browser-container')->text());
+                    Assert::assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
+                    Assert::assertSame('call/call.DataBrowser.display.php' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
+                    $assertCold();
+                }
+            } finally {
+                $db->rollBack();
             }
         } finally {
             $kernel->shutdown();
@@ -206,8 +199,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             '-r',
             $script,
             (string) $account->getId(),
-            (string) $activity->getId(),
-            (string) $foreignActivity->getId(),
+            (string) $otherAccount->getId(),
         ], dirname(__DIR__, 3), [
             'APP_ENV' => 'test',
             'APP_DEBUG' => '1',
