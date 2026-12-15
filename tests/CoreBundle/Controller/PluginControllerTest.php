@@ -1785,18 +1785,26 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Sport::class, $running);
         $this->assertInstanceOf(Sport::class, $otherRunning);
 
-        $entityManager->persist(new Training()
+        $activity = new Training()
             ->setAccount($account)
             ->setSport($running)
             ->setTime(strtotime('2025-01-08 02:00:00 UTC'))
             ->setS(3600)
-            ->setDistance(12.34));
-        $entityManager->persist(new Training()
+            ->setDistance(12.34)
+            ->setWeatherid(WeatherConditionProfile::SUNNY);
+        $foreignActivity = new Training()
             ->setAccount($otherAccount)
             ->setSport($otherRunning)
             ->setTime(strtotime('2025-01-08 03:15:00 UTC'))
             ->setS(3600)
-            ->setDistance(98.76));
+            ->setDistance(98.76);
+        $entityManager->persist($activity);
+        $entityManager->persist($foreignActivity);
+        $entityManager->persist(new Raceresult()->fillFromActivity($activity)->setOfficialDistance(10.0)->setName('Cold <race>'));
+        $entityManager->persist(new Raceresult()->fillFromActivity($foreignActivity)->setOfficialDistance(10.0)->setName('Foreign race'));
+        $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('WEEK_START')->setValue('0'));
+        $entityManager->persist(new Conf()->setAccount($account)->setCategory('data')->setKey('VO2MAX_FORM')->setValue('48.25'));
+        $entityManager->persist(new Conf()->setAccount($otherAccount)->setCategory('data')->setKey('BASIC_ENDURANCE')->setValue('83'));
         $entityManager->flush();
 
         $foreignPlugin = $entityManager->getRepository(Plugin::class)->findOneBy([
@@ -1809,6 +1817,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         use App\Kernel;
         use PHPUnit\Framework\Assert;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Bundle\CoreBundle\Entity\Conf;
         use Runalyze\Bundle\CoreBundle\Entity\Plugin;
         use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
         use Runalyze\Translation\TranslatorRegistry;
@@ -1987,6 +1996,39 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame('02:00', $page->filter('.statistics-container tbody td.b')->text());
             $assertCold();
 
+            $plugin = $doctrine->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginStat_Wettkampf');
+            Assert::assertInstanceOf(Plugin::class, $plugin);
+            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId());
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertSame('Cold <race>', $page->filter('#all-competitions-table a.training')->text());
+            Assert::assertStringNotContainsString('Foreign race', $page->filter('#all-competitions-table')->text());
+            Assert::assertSame(
+                'call/call.DataBrowser.display.php?start=' . strtotime('2025-01-05 UTC') . '&end=' . strtotime('2025-01-11 23:59:50 UTC'),
+                $page->filter('#all-competitions-table a[rel="week-link"]')->attr('href')
+            );
+            $assertCold();
+
+            $plugin = $doctrine->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele');
+            Assert::assertInstanceOf(Plugin::class, $plugin);
+            $configuration = $doctrine->getRepository(Conf::class);
+            Assert::assertNull($configuration->findForAccountAndKey($account, 'BASIC_ENDURANCE'));
+
+            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId());
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            $rows = $page->filter('#rechenspiele-values tr');
+            Assert::assertSame('Effective VO2max', $rows->eq(0)->filter('strong')->text());
+            Assert::assertSame('48.25', $rows->eq(0)->filter('td')->last()->text());
+            Assert::assertSame('Marathon shape', $rows->eq(1)->filter('strong')->text());
+            $shape = $configuration->findForAccountAndKey($account, 'BASIC_ENDURANCE');
+            Assert::assertInstanceOf(Conf::class, $shape);
+            Assert::assertSame($shape->getValue() . ' %', $rows->eq(1)->filter('td')->last()->text());
+            $foreignAccount = $doctrine->getRepository(Account::class)->find((int) $argv[3]);
+            Assert::assertInstanceOf(Account::class, $foreignAccount);
+            $foreignShape = $configuration->findForAccountAndKey($foreignAccount, 'BASIC_ENDURANCE');
+            Assert::assertInstanceOf(Conf::class, $foreignShape);
+            Assert::assertSame('83', $foreignShape->getValue());
+            $assertCold();
+
             $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $argv[2]);
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('The plugin could not be found.', $page->text());
@@ -2007,6 +2049,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $script,
             (string) $this->Account->getId(),
             (string) $foreignPlugin->getId(),
+            (string) $otherAccount->getId(),
         ], dirname(__DIR__, 3), [
             'APP_ENV' => 'test',
             'APP_DEBUG' => '1',
