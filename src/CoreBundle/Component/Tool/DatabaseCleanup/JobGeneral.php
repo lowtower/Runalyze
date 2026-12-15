@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Configuration;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JobGeneral extends Job
@@ -89,13 +88,6 @@ class JobGeneral extends Job
         $this->recalculationManager->runScheduledTasks();
 
         $this->heartRateStatisticsUpdater->recalculate($this->account);
-        $data = $this->configurationManager->getList($this->account)->getData();
-
-        Configuration::Data($this->translator)->setValues([
-            'START_TIME' => (string) $data->getStartTime(),
-            'HF_MAX' => (string) $data->getMaximalHeartRate(),
-            'HF_REST' => (string) $data->getRestingHeartRate(),
-        ]);
 
         $this->addMessage($this->translator->trans('Internal constants have been refreshed.'));
     }

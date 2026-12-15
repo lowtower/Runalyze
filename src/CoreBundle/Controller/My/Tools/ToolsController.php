@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
@@ -37,7 +36,6 @@ use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,7 +43,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -55,8 +52,6 @@ class ToolsController extends AbstractController
         protected ManagerRegistry $doctrine,
         private readonly Availability $posterAvailability,
         private readonly TranslatorInterface $translator,
-        private readonly TokenStorageInterface $tokenStorage,
-        private readonly ParameterBagInterface $parameterBag,
         private readonly FileHandler $fileHandler,
         private readonly MessageBusInterface $messageBus,
         private readonly ConfigurationManager $configurationManager,
@@ -85,12 +80,7 @@ class ToolsController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid() && $form->getData()['mode'] !== null) {
             $requestData = $form->getData();
-            $isGeneral = $requestData['mode'] === 'general';
-            if ($isGeneral && $requestData[JobGeneral::INTERNALS] === true) {
-                new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-            }
-
-            if ($isGeneral) {
+            if ($requestData['mode'] === 'general') {
                 $job = new JobGeneral(
                     $requestData,
                     $account,
