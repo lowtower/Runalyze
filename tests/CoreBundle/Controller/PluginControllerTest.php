@@ -2043,7 +2043,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
                 $panel = $plugins->findForAccountAndKey($account, 'RunalyzePluginPanel_' . $name);
                 Assert::assertInstanceOf(Plugin::class, $panel);
                 Assert::assertCount(1, $page->filter('#panel-' . $panel->getId() . ' .panel-heading h1'));
-                $content = $page->filter('#panel-' . $panel->getId() . ' .panel-content');
+                $content = $page->filter('#panel-' . $panel->getId() . ' > .panel-content');
                 Assert::assertCount(1, $content);
                 if (in_array($name, ['Prognose', 'Equipment'], true)) {
                     Assert::assertSame('display:none;', $content->attr('style'));
