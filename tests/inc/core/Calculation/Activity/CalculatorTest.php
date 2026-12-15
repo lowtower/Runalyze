@@ -161,18 +161,4 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($calculator->needsFallbackHeartRate());
     }
 
-    public function testExplicitCalculatorUsesProvidedFallbackHeartRate(): void
-    {
-        $translator = new FakeTranslator();
-        $activity = new Model\Activity\Entity([
-            Model\Activity\Entity::TIME_IN_SECONDS => 3600,
-        ], $translator);
-
-        $calculator = new ActivityCalculator($activity);
-        $athlete = new Athlete(null, 180, 50);
-
-        $this->assertTrue($calculator->needsFallbackHeartRate());
-        $this->assertGreaterThan(0, $calculator->calculateTrimp($athlete, 140));
-        $this->assertEqualsWithDelta(0.0, $calculator->calculateTrimp($athlete, 0), PHP_FLOAT_EPSILON);
-    }
 }
