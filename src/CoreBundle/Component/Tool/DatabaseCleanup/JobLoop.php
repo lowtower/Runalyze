@@ -7,7 +7,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Calculation\Activity\Calculator;
 use Runalyze\Model\Activity;
@@ -39,10 +39,9 @@ class JobLoop extends Job
         private readonly Connection $connection,
         int $AccountId,
         protected string $DatabasePrefix,
-        protected int $RunningSportId,
         TranslatorInterface $translator,
         private readonly LegacyCache $legacyCache,
-        private readonly ActivityView $activityView
+        private readonly RunalyzeConfigurationList $configuration
     ) {
         parent::__construct($RequestData, $AccountId, $translator);
     }
@@ -67,7 +66,7 @@ class JobLoop extends Job
 
     protected function runRouteLoop(): void
     {
-        $Recalculator = new ElevationsRecalculator($this->connection, $this->AccountId, $this->DatabasePrefix, $this->activityView);
+        $Recalculator = new ElevationsRecalculator($this->connection, $this->AccountId, $this->DatabasePrefix, $this->configuration->getActivityView());
         $Recalculator->run();
 
         $this->ElevationResults = $Recalculator->results();
@@ -78,6 +77,7 @@ class JobLoop extends Job
     protected function runActivityLoop(): void
     {
         $i = 0;
+        $runningSport = $this->configuration->getGeneral()->getRunningSport();
         $Query = $this->getQuery();
 
         try {
@@ -92,7 +92,7 @@ class JobLoop extends Job
 
                     if ($this->isRequested(self::VO2MAX) || $this->isRequested(self::TRIMP)) {
                         $Calculator = $this->calculatorFor($Data);
-                        $calculateVO2max = ($Data['sportid'] == $this->RunningSportId);
+                        $calculateVO2max = ($Data['sportid'] == $runningSport);
 
                         if ($this->isRequested(self::VO2MAX)) {
                             $Update->bindValue('vo2max', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRate() : 0);
@@ -137,7 +137,8 @@ class JobLoop extends Job
                 Route\Entity::ELEVATION_UP => $elevations[1],
                 Route\Entity::ELEVATION_DOWN => $elevations[2],
             ]),
-            $this->translator
+            $this->translator,
+            $this->configuration
         );
     }
 
