@@ -109,17 +109,19 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired translation and configuration scope references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -F -w -e 'LegacyTranslation''Scope' -e 'withIsolated''State' -- . ':(exclude)docs/**' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired translation/configuration scope references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |
-          echo "::group::Scoped account, translation and configuration APIs"
-          status=0
-          git grep -n -I -E 'LegacyTranslationScope|withIsolatedState' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
           echo "::group::Remaining legacy state and connection inventory"
           status=0
           git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|TranslatorRegistry|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
