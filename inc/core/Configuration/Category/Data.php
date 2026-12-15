@@ -2,15 +2,9 @@
 
 namespace Runalyze\Configuration\Category;
 
-use DB;
-use Runalyze\Calculation\JD;
-use Runalyze\Calculation\Performance;
 use Runalyze\Configuration;
 use Runalyze\Parameter\FloatingPoint;
 use Runalyze\Parameter\Integer;
-use Runalyze\Sports\Performance\Model\TsbModel;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
-use SessionAccountHandler;
 
 class Data extends \Runalyze\Configuration\Category
 {
@@ -184,36 +178,5 @@ class Data extends \Runalyze\Configuration\Category
         $this->object('MAX_TRIMP')
             ->set($trimp);
         $this->updateValue($this->handle('MAX_TRIMP'));
-    }
-
-    public function recalculateMaxValues(): void
-    {
-        $Query = new Performance\ModelQuery(translator: $this->translator);
-        $Query->execute(DB::getInstance());
-
-        $Calc = new Performance\MaximumCalculator(fn (array $array): TsbModel => new TsbModel($array, Configuration::Trimp($this->translator)->daysForCTL(), Configuration::Trimp($this->translator)->daysForATL()), $Query->data());
-
-        $this->updateMaxCTL($Calc->maxFitness());
-        $this->updateMaxATL($Calc->maxFatigue());
-        $this->updateMaxTrimp($Calc->maxTrimp());
-    }
-
-    /**
-     * @return float new shape [ml/kg/min]
-     */
-    public function recalculateVO2maxShape(): float
-    {
-        $Shape = new JD\Shape(
-            DB::getInstance(),
-            SessionAccountHandler::getId(),
-            Configuration::General($this->translator)->runningSport(),
-            Configuration::VO2max($this->translator)
-        );
-        $Shape->setCorrector(new EffectiveVO2maxCorrector($this->vo2maxCorrectionFactor()));
-        $Shape->calculate();
-
-        $this->updateVO2maxShape($Shape->value());
-
-        return $Shape->value();
     }
 }
