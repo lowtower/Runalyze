@@ -1743,7 +1743,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testPluginInstallationAndPanelConfigurationDoNotInitializeLegacyFrontend(): void
+    public function testPluginInstallationAndConfigurationDoNotInitializeLegacyFrontend(): void
     {
         $entityManager = $this->getEntityManager();
         $existing = $entityManager->getRepository(Plugin::class)->findOneBy([
@@ -1850,11 +1850,73 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
             $assertCold();
+
+            $page = $client->request('GET', '/call/call.Plugin.install.php?key=RunalyzePluginStat_MonthlyStats');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('The plugin has been successfully installed.', $page->filter('p.okay')->text());
+            $assertCold();
+
+            $plugin = $doctrine->getRepository(Plugin::class)->findOneBy([
+                'account' => $account,
+                'key' => 'RunalyzePluginStat_MonthlyStats',
+            ]);
+            Assert::assertInstanceOf(Plugin::class, $plugin);
+            Assert::assertSame(Plugin::TYPE_STAT, $plugin->getType());
+            $url = '/call/call.Plugin.config.php?id=' . $plugin->getId();
+
+            $page = $client->xmlHttpRequest('GET', $url);
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertSame('There are no settings.', $page->filter('p.info')->text());
+            $assertCold();
+
+            $page = $client->xmlHttpRequest('GET', $url . '&active=0');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('Activate plugin', $page->filter('.panel-content')->text());
+            Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+            $assertCold();
+
+            $page = $client->xmlHttpRequest('GET', $url . '&active=2');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('Deactivate plugin', $page->filter('.panel-content')->text());
+            $assertCold();
+
+            $plugin = $doctrine->getRepository(Plugin::class)->findOneBy([
+                'account' => $account,
+                'key' => 'RunalyzePluginStat_Trainingszeiten',
+            ]);
+            Assert::assertInstanceOf(Plugin::class, $plugin);
+            $id = $plugin->getId();
+            $url = '/call/call.Plugin.config.php?id=' . $id;
+
+            $page = $client->xmlHttpRequest('GET', $url);
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(1, $page->filter('input[name="show_extreme_times"][checked]'));
+            $assertCold();
+
+            $page = $client->xmlHttpRequest('POST', $url, [
+                'edit' => 'true',
+            ]);
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(0, $page->filter('input[name="show_extreme_times"][checked]'));
+            Assert::assertCount(1, $page->filter('template[data-runalyze-command="reload-plugins"][data-runalyze-plugin-id="' . $id . '"]'));
+            $configuration = $doctrine->getRepository(PluginConf::class)->findForPluginAndKey($id, 'show_extreme_times');
+            Assert::assertInstanceOf(PluginConf::class, $configuration);
+            Assert::assertSame('0', $configuration->getValue());
+            $assertCold();
+
+            $page = $client->xmlHttpRequest('POST', $url, [
+                'edit' => 'true',
+                'show_extreme_times' => '1',
+            ]);
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertCount(1, $page->filter('input[name="show_extreme_times"][checked]'));
+            Assert::assertSame('1', $doctrine->getRepository(PluginConf::class)->findValuesForPlugins([$id])[$id]['show_extreme_times']);
+            $assertCold();
         } finally {
             $kernel->shutdown();
         }
 
-        echo 'Plugin installation and panel configuration without legacy bootstrap passed.';
+        echo 'Plugin installation and configuration without legacy bootstrap passed.';
         PHP_WRAP;
 
         $process = new Process([
@@ -1871,7 +1933,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             'XDEBUG_MODE' => 'off',
         ]);
         $process->mustRun();
-        $this->assertSame('Plugin installation and panel configuration without legacy bootstrap passed.', $process->getOutput());
+        $this->assertSame('Plugin installation and configuration without legacy bootstrap passed.', $process->getOutput());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]

@@ -205,8 +205,6 @@ class PluginController extends AbstractPluginsAwareController
         PluginInstallation $installation,
         StatisticsInterface $statistic
     ): Response {
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         $id = $installation->getId();
         assert($id !== null);
 
