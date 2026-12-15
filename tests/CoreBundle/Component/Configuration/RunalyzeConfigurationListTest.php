@@ -28,6 +28,23 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('kg', $config->get('general.WEIGHT_UNIT'));
     }
 
+    public function testCategoryDefaultsAreIndependentOfStoredConfiguration(): void
+    {
+        $config = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'custom.CUSTOM_KEY' => 'custom',
+        ]);
+
+        $defaults = $config->getDefaultVariablesByCategory();
+
+        $this->assertCount(10, $defaults);
+        $this->assertSame('metric', $defaults['general']['DISTANCE_UNIT_SYSTEM']);
+        $this->assertSame('200', $defaults['data']['HF_MAX']);
+        $this->assertSame('1', $defaults['general']['RUNNINGSPORT']);
+        $this->assertArrayNotHasKey('custom', $defaults);
+        $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
+    }
+
     public function testTableReferencesAreDerivedFromConfigurationCategories(): void
     {
         $property = new ReflectionProperty(Handle::class, 'TableHandles');
