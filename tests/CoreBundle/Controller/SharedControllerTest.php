@@ -24,9 +24,11 @@ use Runalyze\Configuration;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\Translation\TranslatorRegistry;
@@ -390,6 +392,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist($route);
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_MAP_PUBLIC_MODE')->setValue($privacy));
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('TEMPERATURE_UNIT')->setValue(TemperatureUnit::FAHRENHEIT));
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('activity-view')->setKey('TRAINING_MAP_ZOOM_ON_SCROLL')->setValue('true'));
         $em->flush();
         $this->assertNull($activity->getTrimp());
@@ -457,10 +460,70 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     json_decode((string) $freshMap->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR)
                 );
             }
+
+            // Preserve the original iframe fixture and exercise populated full-detail rendering separately.
+            $db->transactional(function (Connection $db) use ($activity): void {
+                $db->update(PREFIX . 'training', [
+                    'weatherid' => WeatherConditionProfile::SUNNY,
+                    'temperature' => 10,
+                    'wind_speed' => 12,
+                    'humidity' => 60,
+                    'elapsed_time' => 1845,
+                ], [
+                    'id' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
+                $db->insert(PREFIX . 'trackdata', [
+                    'activityid' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                    'time' => '0|900|1800',
+                    'distance' => '0|1|2',
+                    'temperature' => '10|10|10',
+                    'heartrate' => '140|150|160',
+                    'pauses' => '[{"time":900,"duration":45,"hr-start":150,"hr-end":120}]',
+                ]);
+            });
+            Cache::delete('training' . $activity->getId());
+            Cache::delete('trackdata' . $activity->getId());
+
+            $detailUrl = '/shared/' . $this->encodeActivityHash($activity->getId());
+            $detail = $this->Client->request('GET', $detailUrl);
+            $this->assertStatusCode(200, $this->Client);
+            $freshDetail = $this->requestWithoutLegacyBootstrap($detailUrl, 'Pacific/Kiritimati');
+
+            $temperatureSelector = '#temperature_' . $activity->getId() . '[data-runalyze-chart]';
+            foreach ([$detail, $freshDetail] as $page) {
+                $this->assertCount($visible ? 1 : 0, $page->filter('[data-runalyze-map]'));
+                $this->assertCount(1, $page->filter($temperatureSelector));
+                $chart = json_decode((string) $page->filter($temperatureSelector)->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
+                $this->assertSame(TemperatureUnit::FAHRENHEIT, $chart['yAxes'][0]['formatter']['unit']);
+                $this->assertNotEmpty($chart['series'][0]['data']);
+                foreach ($chart['series'][0]['data'] as $point) {
+                    $this->assertSame(50.0, $point[1]);
+                }
+
+                $this->assertSame($visible, isset($chart['route']));
+                $this->assertStringContainsString('sunny', $page->text());
+                $this->assertCount(1, $page->filter('.boxed-value')->reduce(
+                    static fn ($value): bool => $value->text() === '50 °F'
+                ));
+                $pauses = $page->filter('#training-view-tabbed-misc-pauses table tbody')->first();
+                $this->assertStringContainsString('15:00', $pauses->text());
+                $this->assertStringContainsString('0:45', $pauses->text());
+            }
+
+            $this->assertSame(
+                $detail->filter($temperatureSelector)->attr('data-runalyze-chart'),
+                $freshDetail->filter($temperatureSelector)->attr('data-runalyze-chart')
+            );
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
+                $db->delete(PREFIX . 'trackdata', [
+                    'activityid' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
                 $db->delete(PREFIX . 'training', [
                     'id' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
@@ -479,6 +542,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             }
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $activity->getId());
+            Cache::delete('trackdata' . $activity->getId());
             Cache::delete('route' . $route->getId());
         }
     }
