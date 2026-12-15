@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -23,13 +22,10 @@ use Runalyze\Bundle\CoreBundle\Services\ReloadCommand;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 class CallController extends AbstractController
@@ -37,12 +33,9 @@ class CallController extends AbstractController
     use AppServiceSubscriberTrait;
 
     public function __construct(
-        private TokenStorageInterface $tokenStorage,
-        private ParameterBagInterface $parameterBag,
         private PluginInstallationManager $pluginInstallationManager,
         private PluginSettingsProvider $pluginSettingsProvider,
-        private LegacyContentResponseFactory $legacyContentResponseFactory,
-        private readonly TranslatorInterface $translator
+        private LegacyContentResponseFactory $legacyContentResponseFactory
     ) {}
 
     /**
@@ -60,8 +53,6 @@ class CallController extends AbstractController
         if (! $account instanceof Account || $account->getId() === null) {
             throw $this->createAccessDeniedException();
         }
-
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $dataBrowserContent = $this->renderView('my/data_browser.html.twig', $dataBrowserFactory->create($account, $request->query->all())->templateData($sharedActivityUrls));
 

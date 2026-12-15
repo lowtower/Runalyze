@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
+use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
@@ -20,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Factory;
+use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
@@ -95,6 +97,125 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('zebra-style', $content);
         $this->assertStringContainsString('id="calendar-start"', $content);
         $this->assertStringContainsString('id="direct-timerange"', $content);
+    }
+
+    public function testDataBrowserRoutesRenderOwnedActivitiesWithoutLegacyFrontend(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $entityManager = $this->getEntityManager();
+        $account = $entityManager->find(Account::class, $this->Account->getId());
+        $this->assertInstanceOf(Account::class, $account);
+
+        $sports = $entityManager->getRepository(Sport::class);
+        $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
+        $otherRunning = $sports->findInternalIdFor(SportProfile::RUNNING, $otherAccount);
+        $this->assertInstanceOf(Sport::class, $running);
+        $this->assertInstanceOf(Sport::class, $otherRunning);
+
+        $configuration = self::getContainer()->get(ConfRepository::class);
+        $configuration->updateOrInsert($account, 'general', 'WEEK_START', '0');
+        $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+
+        $activity = new Training()
+            ->setAccount($account)
+            ->setSport($running)
+            ->setTime(strtotime('2025-01-08 12:00:00 UTC'))
+            ->setTitle('Cold browser run')
+            ->setS(3600)
+            ->setDistance(12.34)
+            ->setPulseAvg(145)
+            ->setPublic(true);
+
+        $foreignActivity = new Training()
+            ->setAccount($otherAccount)
+            ->setSport($otherRunning)
+            ->setTime(strtotime('2025-01-08 12:00:00 UTC'))
+            ->setTitle('Foreign browser run')
+            ->setS(3600)
+            ->setDistance(98.76);
+        $entityManager->persist($activity);
+        $entityManager->persist($foreignActivity);
+        $entityManager->flush();
+
+        $script = <<<'PHP_WRAP'
+        use App\Kernel;
+        use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Translation\TranslatorRegistry;
+        use Symfony\Component\Dotenv\Dotenv;
+
+        require 'vendor/autoload.php';
+        new Dotenv()->bootEnv('.env');
+
+        $assertCold = static function (): void {
+            Assert::assertFalse(defined('RUNALYZE'));
+            Assert::assertFalse(defined('FRONTEND_PATH'));
+            Assert::assertFalse(defined('PREFIX'));
+            Assert::assertFalse(defined('DAY_IN_S'));
+            Assert::assertFalse(TranslatorRegistry::has());
+        };
+
+        $assertCold();
+        $kernel = new Kernel('test', true);
+        $kernel->boot();
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
+            Assert::assertInstanceOf(Account::class, $account);
+            $client = $container->get('test.client');
+            $client->disableReboot();
+            $client->catchExceptions(false);
+            $client->loginUser($account, 'default');
+            $assertCold();
+
+            $start = strtotime('2025-01-05 UTC');
+            $end = strtotime('2025-01-11 23:59:50 UTC');
+            $query = '?start=' . $start . '&end=' . $end;
+
+            foreach (['/databrowser', '/call/call.DataBrowser.display.php'] as $path) {
+                $page = $path === '/databrowser'
+                    ? $client->request('GET', $path . $query)
+                    : $client->xmlHttpRequest('GET', $path . $query);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertCount(1, $page->filter('#data-browser-container'));
+                Assert::assertSame((string) ($start * 1000), $page->filter('#calendar-start')->attr('value'));
+                Assert::assertSame((string) ($end * 1000), $page->filter('#calendar-end')->attr('value'));
+                Assert::assertCount(1, $page->filter('#data-browser-container tr.training'));
+                $row = $page->filter('#training_' . $argv[2]);
+                Assert::assertCount(1, $row);
+                Assert::assertStringContainsString('Cold browser run', $row->text());
+                Assert::assertStringContainsString('145', $row->text());
+                Assert::assertCount(0, $page->filter('#training_' . $argv[3]));
+                Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#data-browser-container')->text());
+                Assert::assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
+                Assert::assertSame('call/call.DataBrowser.display.php' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
+                $assertCold();
+            }
+        } finally {
+            $kernel->shutdown();
+        }
+
+        echo 'Data browser routes without legacy bootstrap passed.';
+        PHP_WRAP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d',
+            'display_errors=stderr',
+            '-r',
+            $script,
+            (string) $account->getId(),
+            (string) $activity->getId(),
+            (string) $foreignActivity->getId(),
+        ], dirname(__DIR__, 3), [
+            'APP_ENV' => 'test',
+            'APP_DEBUG' => '1',
+            'TEST_SQLITE_PATH' => (string) $entityManager->getConnection()->getParams()['path'],
+            'XDEBUG_MODE' => 'off',
+        ]);
+        $process->mustRun();
+        $this->assertSame('Data browser routes without legacy bootstrap passed.', $process->getOutput());
     }
 
     #[DataProvider('athletePageVisibility')]
