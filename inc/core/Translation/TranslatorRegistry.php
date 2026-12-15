@@ -10,8 +10,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Static bridge to give legacy code outside the Symfony container access to the translator.
  *
- * The registry is filled by the Frontend bootstrap and must not be used by
- * modern code, which receives the translator via dependency injection instead.
+ * Legacy callers must register a translator explicitly or use an isolated
+ * translation scope. Modern code receives the translator via dependency injection instead.
  */
 final class TranslatorRegistry
 {
