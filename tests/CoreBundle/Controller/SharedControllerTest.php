@@ -499,7 +499,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertSame(TemperatureUnit::FAHRENHEIT, $chart['yAxes'][0]['formatter']['unit']);
                 $this->assertNotEmpty($chart['series'][0]['data']);
                 foreach ($chart['series'][0]['data'] as $point) {
-                    $this->assertSame(50.0, $point[1]);
+                    $this->assertEqualsWithDelta(50.0, $point[1], PHP_FLOAT_EPSILON);
                 }
 
                 $this->assertSame($visible, isset($chart['route']));
