@@ -44,7 +44,7 @@ final class TrainingViewTest extends DatabaseTestCase
             'birthyear' => 1990,
         ]);
 
-        // Normally done by Frontend::defineConsts() for every request.
+        // Initialize the legacy correction factor explicitly for this fixture.
         EffectiveVO2maxCorrector::setGlobalFactor(
             \Runalyze\Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->vo2maxCorrectionFactor()
         );
