@@ -15,6 +15,7 @@
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
             <file>tests/inc/core/Translation/TranslatorRegistryTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/ActivityCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityDataviewTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DataBrowserLinkerTest.php</file>
@@ -45,6 +46,7 @@
             <file>inc/core/Data/RPE.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
+            <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityDataview.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityLinker.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityLinkRenderer.php</file>
