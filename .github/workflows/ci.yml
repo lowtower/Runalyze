@@ -89,6 +89,26 @@ jobs:
             exit 1
           fi
 
+      - name: Inventory remaining legacy bootstrap references
+        if: matrix.check == 'qa'
+        run: |
+          echo "::group::Scoped account, translation and timezone APIs"
+          status=0
+          git grep -n -I -E 'withAccountIdResolver|LegacyTranslationScope|withIsolatedState|setMysql\(|setPHPTimezone\(' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Remaining legacy state and connection inventory"
+          status=0
+          git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|TranslatorRegistry|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          cat "${RUNNER_TEMP}/legacy-bootstrap-references.txt"
+          echo "::endgroup::"
+
       - name: Validate development Compose configuration
         if: matrix.check == 'qa'
         run: bash tests/shell/development-compose-test.sh
