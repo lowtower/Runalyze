@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -153,7 +154,7 @@ class JsonImportToolController extends AbstractController
     }
 
     #[Route(path: '/import/do', name: 'tools-backup-json-import-do', methods: ['GET', 'POST'])]
-    public function backupImportDoAction(Request $request, ?Account $account = null): RedirectResponse|Response
+    public function backupImportDoAction(Request $request, LegacyCache $legacyCache, ?Account $account = null): RedirectResponse|Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -183,7 +184,8 @@ class JsonImportToolController extends AbstractController
             $this->connection,
             $account->getId(),
             $this->parameterBag->get('app.database_prefix'),
-            $this->translator
+            $this->translator,
+            $legacyCache
         );
 
         $importer->enableOverwritingConfig((bool) $request->request->get('overwrite_config'));
