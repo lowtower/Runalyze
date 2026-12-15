@@ -1470,6 +1470,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $sharing = new Conf()->setAccount($owner)->setCategory('privacy')->setKey('TRAINING_LIST_STATISTICS')->setValue('true');
         $entityManager->persist($sharing);
         $entityManager->persist(new Conf()->setAccount($owner)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
+        $entityManager->persist(new Conf()->setAccount($owner)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
+        $entityManager->persist(new Conf()->setAccount($owner)->setCategory('activity-view')->setKey('TRAINING_DECIMALS')->setValue('2'));
+        $entityManager->persist(new Conf()->setAccount($visitor)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('metric'));
         $entityManager->persist(new Dataset()->setAccount($owner)->setKeyId(Keys::DISTANCE)->setPrivacy(true));
         $entityManager->persist(new Dataset()->setAccount($owner)->setKeyId(Keys::DURATION)->setPrivacy(false)->setPosition(1));
 
@@ -1495,7 +1498,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString($url, (string) $year->filter('a')->attr('href'));
         $this->assertSame('2x', $year->filter('td')->eq(1)->text());
         $this->assertCount(4, $year->filter('td'));
-        $this->assertStringContainsString('10,0', $year->filter('td')->last()->text());
+        $this->assertSame("6.21\u{00a0}mi", $year->filter('td')->last()->text());
 
         $sharing = $entityManager->find(Conf::class, $sharing->getId());
         $sharing->setValue('false');
@@ -1803,8 +1806,16 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->persist(new Raceresult()->fillFromActivity($activity)->setOfficialDistance(10.0)->setName('Cold <race>'));
         $entityManager->persist(new Raceresult()->fillFromActivity($foreignActivity)->setOfficialDistance(10.0)->setName('Foreign race'));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('WEEK_START')->setValue('0'));
+        $entityManager->persist(new Conf()->setAccount($account)->setCategory('activity-view')->setKey('TRAINING_DECIMALS')->setValue('2'));
+        $entityManager->persist(new Conf()->setAccount($account)->setCategory('vo2max')->setKey('VO2MAX_USE_CORRECTION_FOR_ELEVATION')->setValue('true'));
+        $entityManager->persist(new Conf()->setAccount($account)->setCategory('vo2max')->setKey('VO2MAX_MANUAL_CORRECTOR')->setValue('1'));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::DISTANCE));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(Keys::VO2MAX_VALUE)->setPosition(1));
         $entityManager->persist(new Conf()->setAccount($account)->setCategory('data')->setKey('VO2MAX_FORM')->setValue('48.25'));
         $entityManager->persist(new Conf()->setAccount($otherAccount)->setCategory('data')->setKey('BASIC_ENDURANCE')->setValue('83'));
+        $entityManager->flush();
+
+        $activity->setVO2max(40.0)->setVO2maxWithElevation(50.0)->setUseVO2max(true);
         $entityManager->flush();
 
         $foreignPlugin = $entityManager->getRepository(Plugin::class)->findOneBy([
@@ -1994,6 +2005,17 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertCount(2, $page->filter('#daytime[data-runalyze-chart], #weekday[data-runalyze-chart]'));
             Assert::assertSame('02:00', $page->filter('.statistics-container tbody td.b')->text());
+            $assertCold();
+
+            $plugin = $doctrine->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginStat_Statistiken');
+            Assert::assertInstanceOf(Plugin::class, $plugin);
+            $page = $client->xmlHttpRequest('GET', '/my/plugin/' . $plugin->getId() . '?jahr=2025');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            $january = $page->filter('.summary-month tbody tr')->last();
+            Assert::assertSame('January', $january->filter('a')->text());
+            Assert::assertSame('1x', $january->filter('td')->eq(1)->text());
+            Assert::assertStringContainsString('12,34', $january->filter('td')->eq(2)->text());
+            Assert::assertSame('50.00', $january->filter('td')->eq(3)->text());
             $assertCold();
 
             $plugin = $doctrine->getRepository(Plugin::class)->findForAccountAndKey($account, 'RunalyzePluginStat_Wettkampf');
