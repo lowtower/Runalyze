@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +28,8 @@ class SearchController extends AbstractController
         private readonly ParameterBagInterface $parameterBag,
         private readonly ConfigurationManager $configurationManager,
         private readonly Connection $searchConnection,
+        #[Autowire('%app.database_prefix%')]
+        private readonly string $databasePrefix,
         private readonly TranslatorInterface $translator
     ) {}
 
@@ -58,7 +61,7 @@ class SearchController extends AbstractController
 
         $showResults = $filters !== [];
         $page = $showResults ? (int) ($request->query->get('page') ?? $request->request->get('page') ?? 0) : 0;
-        $searchResults = new SearchResults($this->searchConnection, $configuration, $accountId, $filters, $this->translator, $page, $showResults);
+        $searchResults = new SearchResults($this->searchConnection, $configuration, $accountId, $this->databasePrefix, $filters, $this->translator, $page, $showResults);
 
         if ($showResults && $searchResults->multiEditorRequested()) {
             return $this->redirectToRoute('multi-editor', [
