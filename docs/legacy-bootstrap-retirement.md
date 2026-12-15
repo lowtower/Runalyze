@@ -29,7 +29,8 @@ Bundle 5 was 39 commits ahead and zero behind at `ae3653355cc3517f647cd770b334b5
 
 - [x] Inspect HTTP, console, kernel, legacy bootstrap, test bootstrap and autoload entry points at the recorded base.
 - [x] Compare Bundle 5 changed paths against the starting base.
-- [ ] Obtain tracked reference inventory at the exact base and current #620 head; classify HTTP, CLI, worker and test consumers.
+- [x] Review maintainer-provided tracked reference inventory from develop (initial baseline; FETCH_HEAD label only).
+- [ ] Repeat tracked reference inventory at the current #620 head and after integration; verify dynamic and indirect consumers.
 - [ ] Migrate independent callers with existing services and regression tests.
 - [ ] Verify explicit account identity, public owner separation, anonymous behavior and timezone semantics.
 - [ ] Integrate validated Bundle 5 and repeat the reference audit.
@@ -46,4 +47,19 @@ git grep -n -E 'Frontend|SessionAccountHandler|PDOforRunalyze|DB::|Configuration
 
 This is an initial broad inventory, not an exhaustive deletion proof. Review dynamic references and entry points outside these paths before removal. Preserve account-zero test fixtures and legacy connection session semantics until replacements are verified.
 
-Symfony remains 8.1.*. No production code, dependency, schema, baseline or CI changes in this initial checkpoint.
+## Initial tracked reference inventory
+
+The maintainer supplied 1,057 matching lines in 301 files (604 in 205 inc/ files, 45 in 15 src/ files, 407 in 80 test files, and one in phpunit.unit.xml.dist). The file identifies FETCH_HEAD, not its resolved SHA; its known locations agree with the recorded develop baseline. Counts are matching lines, not unique live calls; comments, imports, tests and modern DatasetConfiguration matches must be distinguished.
+
+- The production inventory contains 13 direct Frontend constructions in eight controllers. The tools and JSON import controllers are assigned to Bundle 5. The other six controllers contain 11 direct constructions at the baseline.
+- TranslatorRegistry references occur on 383 inc/ lines and 166 test lines. Most legacy consumers have optional translator fallbacks. No direct registry reference appears under src/ in this inventory.
+- Legacy static configuration remains particularly common in activity views, dataset keys, time helpers and calculations. Modern activity configuration is already optional on many paths; remove fallback branches only after their callers supply the explicit dependencies.
+- Model/Factory, static configuration persistence, legacy PDO and cache have shared contracts with Bundle 5. Do not edit them concurrently.
+- No direct matching lines were found in plugins/, bin/ or public/; this is not proof of transitive independence. The shared athlete scope still uses SessionAccountHandler and LegacyTranslationScope.
+- The full PHPUnit bootstrap and legacy database tests remain active. Preserve the existing standalone suite and legacy fixture behavior.
+
+## First independent migration
+
+Remove Frontend construction from CallController::windowsPlotSumDataAction(). SumPlotFactory already accepts Account, DBAL, explicit table prefix, translator and ConfigurationManager; weekly/monthly range calculations use explicit configuration, and the BasicEndurance target uses an explicitly supplied VO2max and pure target formula. Existing standalone SumPlotFactoryTest covers populated charts, unit conversion, explicit accounts and range handling. Extend the existing cold-process HTTP regression in CallControllerTest to check the monthly full-page and weekly XHR responses and verify that neither initializes legacy globals or the translator registry. Keep the remaining data-browser initialization and constructor dependencies.
+
+Symfony remains 8.1.*. No dependency, schema, baseline or CI changes. Full validation remains pending.
