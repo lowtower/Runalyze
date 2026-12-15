@@ -230,6 +230,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $db->beginTransaction();
         try {
             $db->executeStatement(
+                'INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)',
+                [$this->Account->getId(), $this->Account->getUsername(), $this->Account->getMail()]
+            );
+            $db->executeStatement(
                 'INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`, `internal_sport_id`) VALUES (?, ?, ?, ?)',
                 [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running', SportProfile::RUNNING]
             );
@@ -301,6 +305,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $db->delete(PREFIX . 'sport', [
                     'id' => $activity->getSport()->getId(),
                     'accountid' => $this->Account->getId(),
+                ]);
+                $db->delete(PREFIX . 'account', [
+                    'id' => $this->Account->getId(),
                 ]);
             }
             unset(Factory::$StaticCache['sport']);
