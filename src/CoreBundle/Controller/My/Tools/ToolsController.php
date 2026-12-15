@@ -88,7 +88,7 @@ class ToolsController extends AbstractController
             $isGeneral = $requestData['mode'] === 'general';
             $requiresLegacyFrontend = $isGeneral
                 ? $requestData[JobGeneral::INTERNALS] === true
-                : $requestData[JobLoop::VO2MAX] === true || $requestData[JobLoop::TRIMP] === true;
+                : $requestData[JobLoop::TRIMP] === true;
 
             if ($requiresLegacyFrontend) {
                 new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
@@ -113,10 +113,9 @@ class ToolsController extends AbstractController
                     $this->cleanupConnection,
                     $account->getId(),
                     $this->databasePrefix,
-                    $configuration->getGeneral()->getRunningSport(),
                     $this->translator,
                     $legacyCache,
-                    $configuration->getActivityView()
+                    $configuration
                 );
             }
 

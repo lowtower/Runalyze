@@ -2,6 +2,7 @@
 
 namespace Runalyze\Calculation\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Calculation\Elevation;
 use Runalyze\Calculation\Trimp;
 use Runalyze\Configuration;
@@ -19,7 +20,8 @@ class Calculator
         protected Model\Activity\Entity $Activity,
         protected ?Model\Trackdata\Entity $Trackdata = null,
         protected ?Model\Route\Entity $Route = null,
-        ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null,
+        private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
     }
@@ -52,12 +54,13 @@ class Calculator
     public function estimateVO2maxByHeartRate(?float $distance = null): string
     {
         $distance ??= $this->Activity->distance();
+        $heartRateMaximum = $this->configuration?->getMaximalHeartRate() ?? Configuration::Data($this->translator)->HRmax();
 
         $VO2max = new EffectiveVO2max();
         $VO2max->fromPaceAndHR(
             $distance,
             $this->Activity->duration(),
-            $this->Activity->hrAvg() / Configuration::Data($this->translator)->HRmax()
+            $this->Activity->hrAvg() / $heartRateMaximum
         );
 
         return $VO2max->value();
@@ -81,12 +84,21 @@ class Calculator
 
     public function estimateVO2maxByHeartRateWithElevationFor(?int $up, ?int $down): string
     {
+        $configuration = $this->configuration?->getVO2max();
+
         $Modifier = new Elevation\DistanceModifier(
             $this->Activity->distance(),
             $up,
             $down,
-            Configuration::VO2max($this->translator)
+            $configuration === null ? Configuration::VO2max($this->translator) : null
         );
+
+        if ($configuration !== null) {
+            $Modifier->setCorrectionValues(
+                $configuration->getAdditionalDistancePerPositiveElevation(),
+                $configuration->getAdditionalDistancePerNegativeElevation()
+            );
+        }
 
         return $this->estimateVO2maxByHeartRate($Modifier->correctedDistance());
     }

@@ -6,11 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Connection;
 use ReflectionProperty;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -24,13 +24,13 @@ final class JobLoopTest extends KernelTestCase
 {
     private Connection $connection;
 
-    private ActivityView $activityView;
+    private RunalyzeConfigurationList $configuration;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->activityView = new ActivityView(new FakeTranslator());
+        $this->configuration = new RunalyzeConfigurationList(new FakeTranslator());
 
         $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $connection);
@@ -56,8 +56,8 @@ final class JobLoopTest extends KernelTestCase
     {
         $this->connection->executeStatement('INSERT INTO runalyze_route (id, accountid, elevations_original) VALUES (1, 0, ?)', ['100|105|100']);
 
-        $this->activityView->set('ELEVATION_METHOD', ElevationMethod::NONE);
-        $this->activityView->set('ELEVATION_TRESHOLD', '10');
+        $this->configuration->set('activity-view.ELEVATION_METHOD', ElevationMethod::NONE);
+        $this->configuration->set('activity-view.ELEVATION_TRESHOLD', '10');
 
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')
@@ -69,7 +69,7 @@ final class JobLoopTest extends KernelTestCase
         try {
             $job = new JobLoop([
                 JobLoop::ELEVATION => true,
-            ], $this->connection, 0, 'runalyze_', 1, $translator, self::getContainer()->get(LegacyCache::class), $this->activityView);
+            ], $this->connection, 0, 'runalyze_', $translator, self::getContainer()->get(LegacyCache::class), $this->configuration);
             $job->run();
 
             $this->assertSame(['translated-Elevations have been recalculated for 1 routes.'], $job->messages());
@@ -87,7 +87,7 @@ final class JobLoopTest extends KernelTestCase
 
         $job = new JobLoop([
             JobLoop::ELEVATION => true,
-        ], $this->connection, 1, 'runalyze_', 1, new FakeTranslator(), $cache, $this->activityView);
+        ], $this->connection, 1, 'runalyze_', new FakeTranslator(), $cache, $this->configuration);
         $job->run();
     }
 
@@ -99,7 +99,7 @@ final class JobLoopTest extends KernelTestCase
         $job = new JobLoop([
             JobLoop::ELEVATION => true,
             JobLoop::TRIMP => true,
-        ], $this->connection, 0, 'runalyze_', 1, new FakeTranslator(), $cache, $this->activityView);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $cache, $this->configuration);
         $job->run();
     }
 
@@ -107,13 +107,13 @@ final class JobLoopTest extends KernelTestCase
     {
         $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 10, 3600, 150, ' . Configuration::General(new FakeTranslator())->runningSport() . ', 0, 1477839475)'
+            . 'VALUES (1, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839475)'
         );
 
         $cache = $this->createMock(LegacyCache::class);
         $cache->expects($this->never())->method('clearAccount');
 
-        $Loop = new JobLoop([], $this->connection, 0, 'runalyze_', Configuration::General(new FakeTranslator())->runningSport(), new FakeTranslator(), $cache, $this->activityView);
+        $Loop = new JobLoop([], $this->connection, 0, 'runalyze_', new FakeTranslator(), $cache, $this->configuration);
         $Loop->run();
 
         $data = $this->connection->executeQuery('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
@@ -130,7 +130,7 @@ final class JobLoopTest extends KernelTestCase
     {
         $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 10, 3600, 150, ' . Configuration::General(new FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (1, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
 
         $Loop = new JobLoop([
@@ -138,7 +138,7 @@ final class JobLoopTest extends KernelTestCase
             JobLoop::ELEVATION_OVERWRITE => true,
             JobLoop::VO2MAX => true,
             JobLoop::TRIMP => true,
-        ], $this->connection, 0, 'runalyze_', Configuration::General(new FakeTranslator())->runningSport(), new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->activityView);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration);
         $Loop->run();
 
         $data = $this->connection->executeQuery('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
@@ -152,13 +152,13 @@ final class JobLoopTest extends KernelTestCase
 
     public function testOverwriteElevation(): void
     {
-        $this->connection->executeStatement('INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `elevation`, `routeid`, `accountid`, `sportid`, `time`) VALUES (1, 10, 3600, 42, 1, 0, ' . Configuration::General(new FakeTranslator())->runningSport() . ', 1477839906)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `elevation`, `routeid`, `accountid`, `sportid`, `time`) VALUES (1, 10, 3600, 42, 1, 0, ' . $this->configuration->getGeneral()->getRunningSport() . ', 1477839906)');
         $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 123, 123, 123, 0)');
 
         $Loop = new JobLoop([
             JobLoop::ELEVATION => true,
             JobLoop::ELEVATION_OVERWRITE => true,
-        ], $this->connection, 0, 'runalyze_', Configuration::General(new FakeTranslator())->runningSport(), new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->activityView);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration);
         $Loop->run();
 
         $this->assertEquals(123, $this->connection->executeQuery(
@@ -168,12 +168,12 @@ final class JobLoopTest extends KernelTestCase
 
     public function testDontOverwriteElevation(): void
     {
-        $this->connection->executeStatement('INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `elevation`, `routeid`, `accountid`, `sportid`, `time`) VALUES (1, 10, 3600, 42, 1, 0, ' . Configuration::General(new FakeTranslator())->runningSport() . ', 1477839906)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `elevation`, `routeid`, `accountid`, `sportid`, `time`) VALUES (1, 10, 3600, 42, 1, 0, ' . $this->configuration->getGeneral()->getRunningSport() . ', 1477839906)');
         $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 123, 123, 123, 0)');
 
         $Loop = new JobLoop([
             JobLoop::ELEVATION => true,
-        ], $this->connection, 0, 'runalyze_', Configuration::General(new FakeTranslator())->runningSport(), new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->activityView);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration);
         $Loop->run();
 
         $this->assertEquals(42, $this->connection->executeQuery(
@@ -185,11 +185,11 @@ final class JobLoopTest extends KernelTestCase
     {
         $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `routeid`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 2, 10, 3600, 150, ' . Configuration::General(new FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (1, 2, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
         $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `routeid`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (2, 1, 10, 3600, 150, ' . Configuration::General(new FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (2, 1, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
         $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevations_corrected`, `accountid`) VALUES (1, "0|100", 0)');
         $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevations_corrected`, `accountid`) VALUES (2, "200|0", 0)');
@@ -198,7 +198,7 @@ final class JobLoopTest extends KernelTestCase
             JobLoop::ELEVATION => true,
             JobLoop::ELEVATION_OVERWRITE => true,
             JobLoop::VO2MAX => true,
-        ], $this->connection, 0, 'runalyze_', Configuration::General(new FakeTranslator())->runningSport(), new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->activityView);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration);
         $Loop->run();
 
         $DataDown = $this->connection->executeQuery('SELECT `elevation`, `vo2max`, `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
@@ -221,18 +221,18 @@ final class JobLoopTest extends KernelTestCase
     {
         $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `routeid`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 2, 10, 3600, 150, ' . Configuration::General(new FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (1, 2, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
         $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `routeid`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (2, 1, 10, 3600, 150, ' . Configuration::General(new FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (2, 1, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
         $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 200, 200, 0, 0)');
         $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (2, 200, 0, 200, 0)');
 
         $Loop = new JobLoop([
             JobLoop::VO2MAX => true,
-        ], $this->connection, 0, 'runalyze_', Configuration::General(new FakeTranslator())->runningSport(), new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->activityView);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration);
         $Loop->run();
 
         $vo2maxElevationDown = $this->connection->executeQuery('SELECT `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
@@ -245,7 +245,7 @@ final class JobLoopTest extends KernelTestCase
 
     public function testLoopIgnoresForeignRouteAndTrackdataAndDoesNotUpdateOtherAccounts(): void
     {
-        $runningSport = Configuration::General(new FakeTranslator())->runningSport();
+        $runningSport = $this->configuration->getGeneral()->getRunningSport();
         $this->connection->executeStatement('INSERT INTO runalyze_route (id, accountid, elevation, elevation_up, elevation_down) VALUES (1, 1, 999, 999, 999)');
         $this->connection->executeStatement('INSERT INTO runalyze_training (id, accountid, sportid, time, distance, s, pulse_avg, elevation, routeid, trimp) VALUES (1, 0, ?, 1477839906, 10, 3600, 150, 42, 1, 0), (2, 0, ?, 1477839906, 10, 3600, 150, 42, NULL, 0), (3, 1, ?, 1477839906, 10, 3600, 150, 123, 1, 17)', [$runningSport, $runningSport, $runningSport]);
         $this->connection->executeStatement('INSERT INTO runalyze_trackdata (accountid, activityid, time, heartrate) VALUES (1, 1, ?, ?)', ['0|1800|3600', '190|190|190']);
@@ -254,7 +254,7 @@ final class JobLoopTest extends KernelTestCase
             JobLoop::ELEVATION => true,
             JobLoop::ELEVATION_OVERWRITE => true,
             JobLoop::TRIMP => true,
-        ], $this->connection, 0, 'runalyze_', $runningSport, new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->activityView);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration);
         $job->run();
 
         $rows = $this->connection->fetchAllAssociative('SELECT elevation, trimp FROM runalyze_training ORDER BY id');
@@ -267,17 +267,59 @@ final class JobLoopTest extends KernelTestCase
         $this->assertSame(999, (int) $this->connection->fetchOne('SELECT elevation FROM runalyze_route WHERE id = 1'));
     }
 
+    public function testVO2maxUsesExplicitConfigurationWithoutRegistry(): void
+    {
+        $this->configuration->set('data.HF_MAX', '180');
+        $this->configuration->set('vo2max.VO2MAX_CORRECTION_POSITIVE_ELEVATION', '4');
+        $this->configuration->set('vo2max.VO2MAX_CORRECTION_NEGATIVE_ELEVATION', '-2');
+
+        $this->connection->executeStatement('INSERT INTO runalyze_route (id, accountid, elevation, elevation_up, elevation_down) VALUES (1, 0, 100, 100, 50)');
+        $this->connection->executeStatement(
+            'INSERT INTO runalyze_training (id, accountid, sportid, time, distance, s, pulse_avg, routeid) VALUES (1, 0, ?, 1477839906, 10, 3600.75, 150, 1)',
+            [$this->configuration->getGeneral()->getRunningSport()]
+        );
+
+        $expected = new EffectiveVO2max();
+        $expected->fromPace(10.0, 3600);
+        $byTime = $expected->uncorrectedValue();
+        $expected->fromPaceAndHR(10.0, 3600, 150 / 180);
+        $byHeartRate = $expected->value();
+        $expected->fromPaceAndHR(10.3, 3600, 150 / 180);
+        $withElevation = $expected->value();
+
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $job = new JobLoop([
+                JobLoop::VO2MAX => true,
+            ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration);
+            $job->run();
+
+            $data = $this->connection->fetchAssociative('SELECT vo2max, vo2max_by_time, vo2max_with_elevation FROM runalyze_training WHERE id = 1');
+            $this->assertIsArray($data);
+            $this->assertEqualsWithDelta((float) $byHeartRate, (float) $data['vo2max'], PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta((float) $byTime, (float) $data['vo2max_by_time'], PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta((float) $withElevation, (float) $data['vo2max_with_elevation'], PHP_FLOAT_EPSILON);
+            $this->assertSame(['1 activities have been updated.'], $job->messages());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
     public function testIgnoreVO2maxForNotRunning(): void
     {
         $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 10, 3600, 150, ' . (Configuration::General(new FakeTranslator())->runningSport() + 1) . ', 0, 1477839906)'
+            . 'VALUES (1, 10, 3600, 150, ' . ($this->configuration->getGeneral()->getRunningSport() + 1) . ', 0, 1477839906)'
         );
 
         $Loop = new JobLoop([
             JobLoop::VO2MAX => true,
             JobLoop::TRIMP => true,
-        ], $this->connection, 0, 'runalyze_', Configuration::General(new FakeTranslator())->runningSport(), new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->activityView);
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration);
         $Loop->run();
 
         $data = $this->connection->executeQuery('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
