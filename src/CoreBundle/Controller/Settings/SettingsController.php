@@ -2,8 +2,11 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
@@ -20,18 +23,15 @@ use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
-use Runalyze\Dataset\Context;
-use Runalyze\Dataset\DefaultConfiguration;
 use Runalyze\Dataset\Keys;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -42,8 +42,9 @@ class SettingsController extends AbstractController
     public function __construct(
         protected ManagerRegistry $doctrine,
         private TranslatorInterface $translator,
-        private TokenStorageInterface $tokenStorage,
-        private ParameterBagInterface $parameterBag,
+        private readonly Connection $connection,
+        #[Autowire(param: 'app.database_prefix')]
+        private readonly string $databasePrefix,
         private UserPasswordHasherInterface $passwordHasher,
         private AutomaticReloadFlagSetter $automaticReloadFlagSetter,
         private readonly UserLocaleSynchronizer $localeSynchronizer,
@@ -283,7 +284,9 @@ class SettingsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
+        if (! $account instanceof Account || $account->getId() === null) {
+            throw $this->createAccessDeniedException();
+        }
 
         $dataset = $this->getDatasetRepository()
             ->findAllFor($account);
@@ -305,29 +308,40 @@ class SettingsController extends AbstractController
         ]);
         $form->handleRequest($request);
 
+        $datasetKeys = [];
+        foreach ($dataset as $datasetObject) {
+            $keyId = $datasetObject->getKeyId();
+            $datasetKeys[$keyId] = Keys::get($keyId, $this->translator);
+        }
+
         return $this->render('settings/dataset.html.twig', [
             'form' => $form->createView(),
-            'datasetKeys' => new Keys(),
-            'missingKeys' => $missingKeyObjects,
-            'defaultConfiguration' => new DefaultConfiguration($this->translator)->data(),
-            'numberOfExistingKeys' => $numberOfExistingKeys,
-            'context' => new Context($this->getExampleTraining($account), $account->getId(), translator: $this->translator),
+            'dataset_keys' => $datasetKeys,
+            'missing_keys' => $missingKeyObjects,
+            'default_configuration' => DatasetConfiguration::fromRows([], $this->translator)->data(),
+            'number_of_existing_keys' => $numberOfExistingKeys,
+            'context' => new DatasetContext(
+                $this->getExampleTraining($account),
+                $this->translator,
+                new DbalDatasetMetadata($this->connection, $account->getId(), $this->databasePrefix),
+                configuration: $this->configurationManager->getList($account)
+            ),
         ]);
     }
 
     /**
      * @return array<string, mixed>
      */
-    protected function getExampleTraining(?Account $account = null): array
+    protected function getExampleTraining(Account $account): array
     {
         $configuration = $this->configurationManager
-            ->getList();
+            ->getList($account);
 
         return [
             'id' => 0,
             'sportid' => $configuration->getGeneral()
                 ->getRunningSport(),
-            'typeid' => $this->translator->trans('race'),
+            'typeid' => 0,
             'time' => time(),
             'created' => time(),
             'edited' => time(),

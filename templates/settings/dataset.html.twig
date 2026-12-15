@@ -39,7 +39,7 @@
                         {% set position = 1 %}
 
                         {% for dataset in form.datasets %}
-                            {% set key_object = datasetKeys.get(dataset.vars.value.keyid) %}
+                            {% set key_object = dataset_keys[dataset.vars.value.keyid] %}
                             {# @var key_object \Runalyze\Dataset\Keys\AbstractKey #}
                             <tr class="r" id="{{ position }}_tr">
                                 <td class="c">
@@ -49,21 +49,21 @@
                                 </td>
                                 <td class="l b">
                                     {{ key_object.label()|raw }}
-                                    {% if missingKeys[dataset.vars.value.keyid] is defined and numberOfExistingKeys > 0 %}<sup class="colored-green">{% trans %}new{% endtrans %}</sup>{% endif %}
+                                    {% if missing_keys[dataset.vars.value.keyid] is defined and number_of_existing_keys > 0 %}<sup class="colored-green">{% trans %}new{% endtrans %}</sup>{% endif %}
 
                                     {{ form_widget(dataset.keyId) }}
                                 </td>
                                 <td class="c">
-                                    {% if numberOfExistingKeys > 0 %}
+                                    {% if number_of_existing_keys > 0 %}
                                         {{ form_widget(dataset.active) }}
                                     {% else %}
-                                        {{ form_widget(dataset.active, {'checked': defaultConfiguration[key_object.id].active}) }}
+                                        {{ form_widget(dataset.active, {'checked': default_configuration[key_object.id].active}) }}
                                     {% endif %}
                                 </td>
                                 <td class="c">
-                                    {% if defaultConfiguration[key_object.id].privacyOption is defined %}
-                                        {% if missingKeys[dataset.vars.value.keyid] is defined and numberOfExistingKeys > 0 %}
-                                            {{ form_widget(dataset.privacy, {'checked': defaultConfiguration[key_object.id].privacy}) }}
+                                    {% if default_configuration[key_object.id].privacyOption is defined %}
+                                        {% if missing_keys[dataset.vars.value.keyid] is defined and number_of_existing_keys > 0 %}
+                                            {{ form_widget(dataset.privacy, {'checked': default_configuration[key_object.id].privacy}) }}
                                         {% else %}
                                             {{ form_widget(dataset.privacy) }}
                                         {% endif %}
@@ -75,10 +75,10 @@
                                     <span class="link" data-runalyze-row-move="down"><i class="fa fa-fw fa-arrow-down"></i></span>
                                 </td>
                                 <td class="c">
-                                    {% if numberOfExistingKeys > 0 %}
+                                    {% if number_of_existing_keys > 0 %}
                                         {{ form_widget(dataset.style) }}
                                     {% else %}
-                                        {{ form_widget(dataset.style, {'value': defaultConfiguration[key_object.id].style}) }}
+                                        {{ form_widget(dataset.style, {'value': default_configuration[key_object.id].style}) }}
                                     {% endif %}                    </td>
                                 <td class="{{ key_object.cssClass()|raw }}" style="{{ dataset.style.vars.data }}">
                                     {{ key_object.stringForExample(context)|raw }}

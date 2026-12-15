@@ -8,6 +8,7 @@ use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
+use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
@@ -15,6 +16,7 @@ use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\Process\Process;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -607,6 +609,101 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/dataset');
 
         $this->assertStatusCode(200, $this->Client);
+    }
+
+    public function testDatasetSettingsRenderAllExamplesWithoutLegacyFrontend(): void
+    {
+        $otherAccount = $this->registerUniqueAccount();
+        $newAccount = $this->registerUniqueAccount();
+        $entityManager = $this->getEntityManager();
+        $account = $entityManager->find(Account::class, $newAccount->getId());
+        $this->assertInstanceOf(Account::class, $account);
+        $foreignAccount = $entityManager->find(Account::class, $otherAccount->getId());
+        $this->assertInstanceOf(Account::class, $foreignAccount);
+
+        $entityManager->persist(new Tag()->setAccount($account)->setTag('cold-preview'));
+        $entityManager->persist(new Tag()->setAccount($foreignAccount)->setTag('foreign-preview'));
+        $entityManager->flush();
+
+        $configuration = self::getContainer()->get(ConfRepository::class);
+        $configuration->updateOrInsert($account, 'general', 'HEART_RATE_UNIT', 'bpm');
+        $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+
+        $script = <<<'PHP_WRAP'
+        use App\Kernel;
+        use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Dataset\Keys;
+        use Runalyze\Translation\TranslatorRegistry;
+        use Symfony\Component\Dotenv\Dotenv;
+
+        require 'vendor/autoload.php';
+        new Dotenv()->bootEnv('.env');
+
+        $assertCold = static function (): void {
+            Assert::assertFalse(defined('RUNALYZE'));
+            Assert::assertFalse(defined('FRONTEND_PATH'));
+            Assert::assertFalse(defined('PREFIX'));
+            Assert::assertFalse(defined('DAY_IN_S'));
+            Assert::assertFalse(TranslatorRegistry::has());
+        };
+
+        $assertCold();
+        $kernel = new Kernel('test', true);
+        $kernel->boot();
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
+            Assert::assertInstanceOf(Account::class, $account);
+            $client = $container->get('test.client');
+            $client->disableReboot();
+            $client->catchExceptions(false);
+            $client->loginUser($account, 'default');
+            $assertCold();
+
+            $page = $client->request('GET', '/settings/dataset');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            $rows = $page->filter('#conf-tab-dataset tbody tr');
+            Assert::assertCount(count(Keys::getEnum()), $rows);
+            $examples = [];
+
+            foreach ($rows as $node) {
+                $row = new \Symfony\Component\DomCrawler\Crawler($node);
+                $keyId = (int) $row->filter('input[name$="[keyId]"]')->attr('value');
+                $examples[$keyId] = $row->filter('td')->last()->text();
+            }
+
+            Assert::assertCount(count(Keys::getEnum()), $examples);
+            Assert::assertStringContainsString('km', $examples[Keys::DISTANCE]);
+            Assert::assertStringContainsString('186', $examples[Keys::HEARTRATE_AVG]);
+            Assert::assertStringContainsString('bpm', $examples[Keys::HEARTRATE_AVG]);
+            Assert::assertSame('#cold-preview', $examples[Keys::TAGS]);
+            Assert::assertStringNotContainsString('foreign-preview', $page->filter('#conf-tab-dataset')->text());
+            Assert::assertCount(1, $page->filter('#conf-tab-dataset tbody i.fa-cubes'));
+            $assertCold();
+        } finally {
+            $kernel->shutdown();
+        }
+
+        echo 'Dataset settings without legacy bootstrap passed.';
+        PHP_WRAP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d',
+            'display_errors=stderr',
+            '-r',
+            $script,
+            (string) $account->getId(),
+        ], dirname(__DIR__, 4), [
+            'APP_ENV' => 'test',
+            'APP_DEBUG' => '1',
+            'TEST_SQLITE_PATH' => (string) $entityManager->getConnection()->getParams()['path'],
+            'XDEBUG_MODE' => 'off',
+        ]);
+        $process->mustRun();
+        $this->assertSame('Dataset settings without legacy bootstrap passed.', $process->getOutput());
     }
 
     public function testDatasetPostActionRequiresAuthentication(): void
