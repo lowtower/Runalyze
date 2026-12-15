@@ -2,6 +2,7 @@
 
 namespace Runalyze\Calculation\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Calculation\Elevation;
 use Runalyze\Calculation\Trimp;
@@ -90,10 +91,10 @@ class Calculator
             $this->Activity->distance(),
             $up,
             $down,
-            $configuration === null ? Configuration::VO2max($this->translator) : null
+            $configuration instanceof VO2max ? null : Configuration::VO2max($this->translator)
         );
 
-        if ($configuration !== null) {
+        if ($configuration instanceof VO2max) {
             $Modifier->setCorrectionValues(
                 $configuration->getAdditionalDistancePerPositiveElevation(),
                 $configuration->getAdditionalDistancePerNegativeElevation()

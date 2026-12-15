@@ -281,6 +281,7 @@ final class JobLoopTest extends KernelTestCase
 
         $expected = new EffectiveVO2max();
         $expected->fromPace(10.0, 3600);
+
         $byTime = $expected->uncorrectedValue();
         $expected->fromPaceAndHR(10.0, 3600, 150 / 180);
         $byHeartRate = $expected->value();
