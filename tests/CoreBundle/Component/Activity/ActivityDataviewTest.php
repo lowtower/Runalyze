@@ -163,7 +163,9 @@ final class ActivityDataviewTest extends TestCase
         TranslatorRegistry::reset();
 
         try {
-            $missing = $this->context(['id' => 42], [])->dataview();
+            $missing = $this->context([
+                'id' => 42,
+            ], [])->dataview();
             $this->assertSame('', $missing->fitTrainingEffect());
             $this->assertSame('', $missing->fitAnaerobicTrainingEffect());
             $this->assertSame('', $missing->fitPerformanceCondition());
