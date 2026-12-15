@@ -108,12 +108,17 @@ class ActivityDataview
 
     public function distance(?int $decimals = null): string
     {
+        return $this->formatDistance($this->Activity->distance(), $decimals, $this->Activity->isTrack());
+    }
+
+    public function formatDistance(?float $kilometers, ?int $decimals = null, bool $isTrack = false): string
+    {
         $decimals ??= $this->settings->distanceDecimals();
 
-        if ($this->Activity->distance() > 0) {
-            $distance = new Distance($this->Activity->distance(), $this->settings->distanceUnitSystem(), $this->translator);
+        if ($kilometers > 0) {
+            $distance = new Distance($kilometers, $this->settings->distanceUnitSystem(), $this->translator);
 
-            return $this->Activity->isTrack() ? $distance->stringMeter() : $distance->string(true, $decimals);
+            return $isTrack ? $distance->stringMeter() : $distance->string(true, $decimals);
         }
 
         return '';

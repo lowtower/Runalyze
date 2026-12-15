@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Data\Weather;
 use Runalyze\Data\Weather\Sources;
+use Runalyze\Dataset\Keys\RaceResult as RaceResultKey;
 use Runalyze\Dataset\Keys\Temperature as TemperatureKey;
 use Runalyze\Dataset\Keys\Weather as WeatherKey;
 use Runalyze\Dataset\Keys\Wind as WindKey;
@@ -107,6 +108,31 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('75&nbsp;%', $ownerView->hrAvg()->string());
         $this->assertSame(360, $ownerView->paceInSecondsPerKilometer());
         $this->assertSame($ownerView->duration(), $ownerView->duration());
+    }
+
+    public function testRaceResultDatasetDistanceUsesTheAccountsUnitsAndPrecision(): void
+    {
+        $activity = [
+            'id' => 42,
+            'sportid' => 7,
+            'distance' => 10.1,
+            'race_name' => 'Race',
+            'official_distance' => 10.0,
+            'official_time' => 2400,
+        ];
+        $imperial = $this->context($activity, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'activity-view.TRAINING_DECIMALS' => '2',
+        ]);
+        $metric = $this->context($activity, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+            'activity-view.TRAINING_DECIMALS' => '1',
+        ]);
+        $key = new RaceResultKey(new FakeTranslator());
+
+        $this->assertStringContainsString('6.21&nbsp;mi', $key->stringFor($imperial));
+        $this->assertMatchesRegularExpression('/10[,.]0&nbsp;km/', $key->stringFor($metric));
+        $this->assertStringContainsString('6.21&nbsp;mi', $key->stringFor($imperial));
     }
 
     public function testMissingValuesDoNotRequireLegacyConfiguration(): void
