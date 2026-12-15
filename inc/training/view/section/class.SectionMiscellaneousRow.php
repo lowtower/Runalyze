@@ -424,7 +424,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             && $raceResult->officialDistance() >= $lookup->getMinimalDistance()
             && $raceResult->officialTime() >= 1
         ) {
-            $ageGrade = $lookup->getAgeGrade($raceResult->officialDistance(), (int) $raceResult->officialTime(), date('Y') - date('Y', $this->Context->activity()->timestamp()));
+            $ageGrade = $lookup->getAgeGrade($raceResult->officialDistance(), (int) $raceResult->officialTime(), $this->Context->ageGradeYearsAgo());
             $ageGradeIcon = new View\Icon('fa-info-circle');
             $ageGradeIcon->setTooltip(
                 $this->translator->trans('Age standard') . ': ' . Duration::format($ageGrade->getAgeStandard()) . ', '
