@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Translation;
 
+use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\Translation\TranslatorRegistry;
+use RuntimeException;
+use SessionAccountHandler;
 use Symfony\Component\Finder\Finder;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -86,6 +89,81 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('rendered', $result);
         $this->assertFalse(TranslatorRegistry::has());
+    }
+
+    public function testNestedScopeRestoresTranslatorAndConfigurationAfterException(): void
+    {
+        $scope = new LegacyTranslationScope();
+        $visitor = new FakeTranslator();
+        $owner = new FakeTranslator();
+        $otherOwner = new FakeTranslator();
+        $failure = new RuntimeException('Rendering failed');
+
+        $scope->run(function () use ($scope, $visitor, $owner, $otherOwner, $failure): void {
+            TranslatorRegistry::set($visitor);
+            $visitorData = Configuration::Data();
+            $visitorData->updateHRmax(185);
+
+            $scope->run(function () use ($scope, $owner, $otherOwner, $failure): void {
+                $this->assertFalse(TranslatorRegistry::has());
+                TranslatorRegistry::set($owner);
+                $ownerData = Configuration::Data();
+                $this->assertSame(200, $ownerData->HRmax());
+                $ownerData->updateHRmax(190);
+
+                $caughtException = null;
+                try {
+                    $scope->run(function () use ($otherOwner, $failure): never {
+                        $this->assertFalse(TranslatorRegistry::has());
+                        TranslatorRegistry::set($otherOwner);
+                        $data = Configuration::Data();
+                        $this->assertSame(200, $data->HRmax());
+                        $data->updateHRmax(195);
+
+                        throw $failure;
+                    });
+                } catch (RuntimeException $exception) {
+                    $caughtException = $exception;
+                }
+
+                $this->assertSame($failure, $caughtException);
+                $this->assertSame($owner, TranslatorRegistry::translator());
+                $this->assertSame($ownerData, Configuration::Data());
+                $this->assertSame(190, Configuration::Data()->HRmax());
+            });
+
+            $this->assertSame($visitor, TranslatorRegistry::translator());
+            $this->assertSame($visitorData, Configuration::Data());
+            $this->assertSame(185, Configuration::Data()->HRmax());
+        });
+    }
+
+    public function testNestedAccountResolversRestorePreviousStateAfterException(): void
+    {
+        $visitorId = SessionAccountHandler::getId();
+        $ownerId = $visitorId + 10;
+        $failure = new RuntimeException('Rendering failed');
+
+        $result = SessionAccountHandler::withAccountIdResolver(static fn (): int => $ownerId, function () use ($visitorId, $ownerId, $failure): int {
+            $this->assertSame($ownerId, SessionAccountHandler::getId());
+            $caughtException = null;
+            try {
+                SessionAccountHandler::withAccountIdResolver(static fn (): int => $visitorId + 20, function () use ($visitorId, $failure): never {
+                    $this->assertSame($visitorId + 20, SessionAccountHandler::getId());
+
+                    throw $failure;
+                });
+            } catch (RuntimeException $exception) {
+                $caughtException = $exception;
+            }
+
+            $this->assertSame($failure, $caughtException);
+
+            return SessionAccountHandler::getId();
+        });
+
+        $this->assertSame($ownerId, $result);
+        $this->assertSame($visitorId, SessionAccountHandler::getId());
     }
 
     public function testSetRegistersTranslator(): void
