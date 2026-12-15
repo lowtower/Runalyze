@@ -26,6 +26,7 @@ use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
 final class ActivityDataviewTest extends TestCase
@@ -190,7 +191,7 @@ final class ActivityDataviewTest extends TestCase
             $this->assertSame('8.2&nbsp;%', $view->verticalRatio());
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
-            if ($previousTranslator !== null) {
+            if ($previousTranslator instanceof TranslatorInterface) {
                 TranslatorRegistry::set($previousTranslator);
             }
         }
