@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
 use Doctrine\DBAL\Connection;
-use Frontend;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
@@ -22,14 +21,12 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/my/tools/backup-import')]
 class JsonImportToolController extends AbstractController
 {
     public function __construct(
-        private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
         private readonly RequestStack $requestStack,
         private readonly TranslatorInterface $translator,
@@ -158,6 +155,10 @@ class JsonImportToolController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
+
         $session = $this->getFlashBagAwareSession();
 
         if (! $session->getFlashBag()->has('json-import.file')) {
@@ -177,8 +178,6 @@ class JsonImportToolController extends AbstractController
             return $this->renderBadBackup($filePath . $filename, $analyzer);
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         $importer = new JsonImporter(
             $filePath . $filename,
             $this->connection,
@@ -193,7 +192,8 @@ class JsonImportToolController extends AbstractController
         $importer->enableOverwritingPlugins((bool) $request->request->get('overwrite_plugin'));
         $importer->importData(
             deleteActivities: (bool) $request->request->get('delete_trainings'),
-            deleteBodyValues: (bool) $request->request->get('delete_user_data')
+            deleteBodyValues: (bool) $request->request->get('delete_user_data'),
+            synchronizeConfiguration: true
         );
 
         return $this->render('tools/backup/import_finish.html.twig', [
