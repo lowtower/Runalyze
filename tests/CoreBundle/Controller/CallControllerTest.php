@@ -258,7 +258,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
-    public function testGeneralSettingsDoNotInitializeLegacyFrontend(): void
+    public function testGeneralSettingsAndSumChartsDoNotInitializeLegacyFrontend(): void
     {
         $otherAccount = $this->registerUniqueAccount();
         $account = $this->getEntityManager()->find(Account::class, $this->Account->getId());
@@ -312,6 +312,18 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $client->loginUser($account, 'default');
             $assertCold();
         
+            $page = $client->request('GET', '/call/window.plotSumData.php');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('Monthly chart:', $page->filter('.panel-heading h1')->text());
+            Assert::assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
+            $assertCold();
+        
+            $page = $client->xmlHttpRequest('GET', '/call/window.plotSumData.php?type=week');
+            Assert::assertSame(200, $client->getResponse()->getStatusCode());
+            Assert::assertStringContainsString('Weekly chart:', $page->filter('.panel-heading h1')->text());
+            Assert::assertGreaterThan(0, $page->filter('.panel-menu li.active')->count());
+            $assertCold();
+        
             $page = $client->request('GET', '/settings?key=config_tab_general&external=true');
             Assert::assertSame(200, $client->getResponse()->getStatusCode());
             Assert::assertCount(1, $page->filter('#headline'));
@@ -353,7 +365,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $kernel->shutdown();
         }
         
-        echo 'Settings without legacy bootstrap passed.';
+        echo 'Settings and sum charts without legacy bootstrap passed.';
         PHP_WRAP;
 
         $process = new Process([
@@ -370,7 +382,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             'XDEBUG_MODE' => 'off',
         ]);
         $process->mustRun();
-        $this->assertSame('Settings without legacy bootstrap passed.', $process->getOutput());
+        $this->assertSame('Settings and sum charts without legacy bootstrap passed.', $process->getOutput());
 
         $this->getEntityManager()->clear();
         $this->assertSame('imperial', $repository->findForAccountAndKey($account, 'DISTANCE_UNIT_SYSTEM')?->getValue());
