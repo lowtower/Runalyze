@@ -25,6 +25,7 @@ use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class ActivityDataviewTest extends TestCase
@@ -153,6 +154,46 @@ final class ActivityDataviewTest extends TestCase
         $this->assertTrue($view->heatIndex()->isUnknown());
         $this->assertSame('°F', $view->heatIndex()->unit());
         $this->assertSame('', $view->effectiveVO2maxIcon());
+    }
+
+    public function testTrainingMetricsDoNotRequireTheLegacyTranslatorRegistry(): void
+    {
+        $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
+        TranslatorRegistry::reset();
+
+        try {
+            $missing = $this->context(['id' => 42], [])->dataview();
+            $this->assertSame('', $missing->fitTrainingEffect());
+            $this->assertSame('', $missing->fitAnaerobicTrainingEffect());
+            $this->assertSame('', $missing->fitPerformanceCondition());
+            $this->assertSame('', $missing->fitPerformanceConditionStart());
+            $this->assertSame('', $missing->fitPerformanceConditionEnd());
+            $this->assertSame('', $missing->groundcontactBalance());
+            $this->assertSame('', $missing->verticalRatio());
+
+            $view = $this->context([
+                'id' => 42,
+                'fit_training_effect' => 3.2,
+                'fit_anaerobic_training_effect' => 1.4,
+                'fit_performance_condition' => 103,
+                'fit_performance_condition_end' => 97,
+                'groundcontact_balance' => 5100,
+                'vertical_ratio' => 82,
+            ], [])->dataview();
+
+            $this->assertSame('3.2', $view->fitTrainingEffect());
+            $this->assertSame('1.4', $view->fitAnaerobicTrainingEffect());
+            $this->assertSame('+3', $view->fitPerformanceConditionStart());
+            $this->assertSame('-3', $view->fitPerformanceConditionEnd());
+            $this->assertSame('+3/-3', $view->fitPerformanceCondition());
+            $this->assertSame('51.0L/49.0R&nbsp;%', $view->groundcontactBalance());
+            $this->assertSame('8.2&nbsp;%', $view->verticalRatio());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            if ($previousTranslator !== null) {
+                TranslatorRegistry::set($previousTranslator);
+            }
+        }
     }
 
     public function testWindChillRejectsUnknownWeather(): void
