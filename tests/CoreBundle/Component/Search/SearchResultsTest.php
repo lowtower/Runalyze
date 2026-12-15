@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Search;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use ReflectionProperty;
@@ -73,7 +74,7 @@ final class SearchResultsTest extends KernelTestCase
         $previousTimezone = date_default_timezone_get();
         try {
             date_default_timezone_set('Europe/Berlin');
-            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $filters, new FakeTranslator());
+            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator());
 
             $this->assertSame($valid ? [$ids[2], $ids[1]] : [], $results->getIdsForMultiEditor());
         } finally {
@@ -117,7 +118,7 @@ final class SearchResultsTest extends KernelTestCase
         $property->setValue(null, null);
 
         try {
-            $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, [
+            $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, [
                 'send-to-multi-editor' => '1',
                 'sportid' => $sportFilter,
             ], $translator);
@@ -164,10 +165,10 @@ final class SearchResultsTest extends KernelTestCase
             ],
         ];
 
-        $this->assertSame([$slower, $faster], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters, new FakeTranslator())->getIdsForMultiEditor());
+        $this->assertSame([$slower, $faster], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator())->getIdsForMultiEditor());
 
         $filters['opt']['pace'] = 'gt';
-        $this->assertSame([$slower], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters, new FakeTranslator())->getIdsForMultiEditor());
+        $this->assertSame([$slower], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator())->getIdsForMultiEditor());
     }
 
     public function testGradientFilterAcceptsDecimalCommaAndRequiresDistanceAndElevation(): void
@@ -191,11 +192,11 @@ final class SearchResultsTest extends KernelTestCase
             ],
         ];
 
-        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters, new FakeTranslator());
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator());
         $this->assertSame([$ids[0]], $results->getIdsForMultiEditor());
 
         $filters['gradient'] = '0';
-        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $filters, new FakeTranslator());
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator());
         $this->assertSame([$ids[1], $ids[0]], $results->getIdsForMultiEditor());
     }
 
@@ -214,7 +215,7 @@ final class SearchResultsTest extends KernelTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, [
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, PREFIX, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'search-sort-order' => $order,
@@ -252,7 +253,7 @@ final class SearchResultsTest extends KernelTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, [
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, PREFIX, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'search-sort-by' => $sortBy,
@@ -291,7 +292,7 @@ final class SearchResultsTest extends KernelTestCase
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
         ]);
 
-        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, [
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'vo2max' => '50',
@@ -449,7 +450,7 @@ final class SearchResultsTest extends KernelTestCase
             'equipmentid' => $equipmentIds,
             'tagid' => $tagIds,
         ];
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $filters, new FakeTranslator());
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator());
 
         $this->assertSame([$matchingId], $results->getIdsForMultiEditor());
         $this->assertSame(1, new ReflectionProperty(SearchResults::class, 'totalNumberOfTrainings')->getValue($results));
@@ -468,6 +469,42 @@ final class SearchResultsTest extends KernelTestCase
         ]));
     }
 
+    #[Group('requiresSqlite')]
+    public function testExplicitTablePrefixIsUsedForRaceAndAssociationFilters(): void
+    {
+        $connection = DriverManager::getConnection([
+            'driver' => 'pdo_sqlite',
+            'memory' => true,
+        ]);
+        try {
+            $connection->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, active INTEGER, style TEXT, privacy INTEGER, position INTEGER)');
+            $connection->executeStatement('CREATE TABLE custom_training (id INTEGER PRIMARY KEY, accountid INTEGER, sportid INTEGER, time INTEGER)');
+            $connection->executeStatement('CREATE TABLE custom_raceresult (activity_id INTEGER)');
+            $connection->executeStatement('CREATE TABLE custom_activity_tag (activityid INTEGER, tagid INTEGER)');
+            $connection->executeStatement('CREATE TABLE custom_activity_equipment (activityid INTEGER, equipmentid INTEGER)');
+            $midnight = gmmktime(0, 0, 0, 3, 31, 2024);
+            $connection->executeStatement('INSERT INTO custom_training VALUES (1, 1, 10, ?), (2, 2, 10, ?), (3, 1, 10, ?), (4, 1, 10, ?), (5, 1, 10, ?), (6, 1, 10, ?)', [$midnight, $midnight, $midnight, $midnight + 86401, $midnight, $midnight]);
+            $connection->executeStatement('INSERT INTO custom_raceresult VALUES (1), (2), (4), (5), (6)');
+            $connection->executeStatement('INSERT INTO custom_activity_tag VALUES (1, 7), (2, 7), (3, 7), (4, 7), (6, 7)');
+            $connection->executeStatement('INSERT INTO custom_activity_equipment VALUES (1, 8), (2, 8), (3, 8), (4, 8), (5, 8)');
+
+            $translator = new FakeTranslator();
+            $results = new SearchResults($connection, new RunalyzeConfigurationList($translator), 1, 'custom_', [
+                'send-to-multi-editor' => '1',
+                'sportid' => 10,
+                'is_race' => '1',
+                'tagid' => 7,
+                'equipmentid' => 8,
+                'date-from' => '31.3.2024',
+                'date-to' => '31.3.2024',
+            ], $translator);
+
+            $this->assertSame([1], $results->getIdsForMultiEditor());
+        } finally {
+            $connection->close();
+        }
+    }
+
     /**
      * @param array<string, mixed> $filters
      * @return list<int>
@@ -480,6 +517,7 @@ final class SearchResultsTest extends KernelTestCase
             $this->DB,
             $configuration ?? new RunalyzeConfigurationList($translator),
             self::ACCOUNT_ID,
+            PREFIX,
             $filters + [
                 'send-to-multi-editor' => '1',
                 'sportid' => 765432,

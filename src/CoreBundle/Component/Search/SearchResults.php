@@ -32,6 +32,8 @@ class SearchResults
 {
     public const int MAX_LIMIT_FOR_MULTI_EDITOR = 100;
 
+    private const int SECONDS_PER_DAY = 86400;
+
     /**
      * Keys that are valid for 'sort by' and for any condition.
      * sportid and time are valid anyway, they don't need to be set here.
@@ -168,6 +170,7 @@ class SearchResults
         private readonly Connection $db,
         private readonly RunalyzeConfigurationList $configuration,
         private readonly int $accountId,
+        private readonly string $tablePrefix,
         private readonly array $filters,
         private readonly TranslatorInterface $translator,
         private int $page = 0,
@@ -183,8 +186,8 @@ class SearchResults
 
     private function initDataset(): void
     {
-        $this->datasetConfig = new DatasetConfigurationLoader($this->db, $this->translator, PREFIX)->load($this->accountId);
-        $this->datasetProjection = new DatasetProjection($this->datasetConfig, $this->translator, PREFIX);
+        $this->datasetConfig = new DatasetConfigurationLoader($this->db, $this->translator, $this->tablePrefix)->load($this->accountId);
+        $this->datasetProjection = new DatasetProjection($this->datasetConfig, $this->translator, $this->tablePrefix);
 
         $this->datasetConfig->activateAllKeys();
     }
@@ -197,7 +200,7 @@ class SearchResults
         $where = $this->getWhere($parameters);
 
         $this->totalNumberOfTrainings = (int) $this->executeSearch(
-            'SELECT COUNT(DISTINCT `t`.`id`) FROM `' . PREFIX . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1',
+            'SELECT COUNT(DISTINCT `t`.`id`) FROM `' . $this->tablePrefix . 'training` AS `t` ' . $this->joinRaceResultIfRequired() . ' ' . $where . ' LIMIT 1',
             $parameters
         )->fetchOne();
 
@@ -215,7 +218,7 @@ class SearchResults
                 $this->multiEditorRequested() ? '' : ', ' . $this->datasetProjection->queryToSelectAllKeys() . ' ' . $this->datasetProjection->queryToSelectJoinedFields()
             ) . '
 				' . $this->columnFromRaceResultIfRequired() . '
-			FROM `' . PREFIX . 'training` AS `t`
+			FROM `' . $this->tablePrefix . 'training` AS `t`
 			' . $this->joinRaceResultIfRequired() . '
 			' . $this->datasetProjection->queryToJoinTables() . '
 			' . $where . ' '
@@ -253,7 +256,7 @@ class SearchResults
     private function joinRaceResultIfRequired(): string
     {
         if (isset($this->filters['is_race']) && $this->filters['is_race'] != '') {
-            return 'LEFT JOIN `' . PREFIX . 'raceresult` AS `rr` ON `t`.`id` = `rr`.`activity_id`';
+            return 'LEFT JOIN `' . $this->tablePrefix . 'raceresult` AS `rr` ON `t`.`id` = `rr`.`activity_id`';
         }
 
         return '';
@@ -480,7 +483,7 @@ class SearchResults
 
         $conditions[] = '`t`.`time` BETWEEN :dateFrom AND :dateTo';
         $parameters['dateFrom'] = $from;
-        $parameters['dateTo'] = $to + DAY_IN_S;
+        $parameters['dateTo'] = $to + self::SECONDS_PER_DAY;
     }
 
     private function parseSearchDate(mixed $value): ?int
@@ -560,7 +563,7 @@ class SearchResults
         $placeholders = $this->bindIntegerList($values, $key, $parameters);
         $conditions[] = $placeholders === ''
             ? '1 = 0'
-            : 'EXISTS (SELECT 1 FROM `' . PREFIX . $table . '` AS `association` WHERE `association`.`activityid` = `t`.`id` AND `association`.`' . $key . '` IN (' . $placeholders . '))';
+            : 'EXISTS (SELECT 1 FROM `' . $this->tablePrefix . $table . '` AS `association` WHERE `association`.`activityid` = `t`.`id` AND `association`.`' . $key . '` IN (' . $placeholders . '))';
     }
 
     private function getOrder(): string
@@ -685,7 +688,7 @@ class SearchResults
     private function rowsForTemplate(DatasetTable $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
     {
         $rows = [];
-        $metadata = new DbalDatasetMetadata($this->db, $this->accountId, PREFIX);
+        $metadata = new DbalDatasetMetadata($this->db, $this->accountId, $this->tablePrefix);
         $context = new DatasetContext(new Entity(translator: $this->translator), $this->translator, $metadata, sharedActivityUrls: $sharedActivityUrls, configuration: $this->configuration);
 
         foreach ($this->trainings as $training) {
