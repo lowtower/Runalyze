@@ -31,7 +31,7 @@ use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\LegacyTranslationScope;
+use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -345,7 +345,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->flush();
 
-        new LegacyTranslationScope()->run(function () use ($activity): void {
+        new LegacyStateFixture()->run(function () use ($activity): void {
             $translator = new FakeTranslator();
             TranslatorRegistry::set($translator);
 

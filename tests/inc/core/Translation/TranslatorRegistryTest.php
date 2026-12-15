@@ -7,7 +7,7 @@ namespace Runalyze\Tests\Translation;
 use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyAccountFixture;
-use Runalyze\Translation\LegacyTranslationScope;
+use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 use SessionAccountHandler;
@@ -80,7 +80,7 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
     {
         TranslatorRegistry::reset();
         $translator = new FakeTranslator();
-        $scope = new LegacyTranslationScope();
+        $scope = new LegacyStateFixture();
 
         $result = $scope->run(function () use ($translator): string {
             $this->assertSame($translator, TranslatorRegistry::translator());
@@ -94,7 +94,7 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
     public function testNestedScopeRestoresTranslatorAndConfigurationAfterException(): void
     {
-        $scope = new LegacyTranslationScope();
+        $scope = new LegacyStateFixture();
         $visitor = new FakeTranslator();
         $owner = new FakeTranslator();
         $otherOwner = new FakeTranslator();
