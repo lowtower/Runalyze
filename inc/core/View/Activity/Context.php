@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Configuration;
 use Runalyze\Model;
 use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -54,7 +55,8 @@ class Context
         private readonly ?Lookup $ageGradeLookup = null,
         ?TranslatorInterface $translator = null,
         private readonly ?RunalyzeConfigurationList $configuration = null,
-        private readonly ?ActivityPresentationDataProvider $dataProvider = null
+        private readonly ?ActivityPresentationDataProvider $dataProvider = null,
+        private readonly ?int $ageGradeReferenceYear = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
 
@@ -100,6 +102,19 @@ class Context
     public function ageGradeLookup(): ?Lookup
     {
         return $this->ageGradeLookup;
+    }
+
+    /**
+     * The explicit reference year is the year used to construct the lookup.
+     * Legacy callers may still supply a lookup based on the process-local current year.
+     */
+    public function ageGradeYearsAgo(): int
+    {
+        if ($this->ageGradeReferenceYear === null) {
+            return (int) date('Y') - (int) date('Y', $this->Activity->timestamp());
+        }
+
+        return $this->ageGradeReferenceYear - (int) LocalTime::date('Y', $this->Activity->timestamp());
     }
 
     public function activity(): Model\Activity\Entity

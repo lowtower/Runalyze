@@ -58,10 +58,10 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      */
-    private function getPresentationContext(int $id, Account $account, ?Lookup $ageGradeLookup = null): Context
+    private function getPresentationContext(int $id, Account $account, ?Lookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): Context
     {
         try {
-            return $this->activityPresentationContextFactory->create($id, $account, ageGradeLookup: $ageGradeLookup);
+            return $this->activityPresentationContextFactory->create($id, $account, ageGradeLookup: $ageGradeLookup, ageGradeReferenceYear: $ageGradeReferenceYear);
         } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
             throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
         }
@@ -126,7 +126,8 @@ class ViewController extends AbstractController
 
         if (! $request->query->get('silent')) {
             $owner = $activity->getAccount();
-            $context = $this->getPresentationContext($activity->getId(), $owner, $ageGradeLookup->getLookup($owner));
+            $referenceYear = (int) $activity->getDateTime()->format('Y');
+            $context = $this->getPresentationContext($activity->getId(), $owner, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
             $repository = $this->getTrainingRepository();
             $view = new TrainingView(
                 $context,

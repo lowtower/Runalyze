@@ -9,6 +9,8 @@ use Doctrine\DBAL\Connection;
 use DOMDocument;
 use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\AgeGrade\Lookup;
+use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -23,6 +25,8 @@ use Runalyze\Dataset\Keys;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\Timezone;
+use Runalyze\Profile\Athlete\Gender;
+use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\Translation\TranslatorRegistry;
@@ -116,7 +120,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request($method, $uri);
     }
 
-    private function requestWithoutLegacyBootstrap(string $uri): Crawler
+    private function requestWithoutLegacyBootstrap(string $uri, ?string $processTimezone = null): Crawler
     {
         $script = <<<'PHP'
             require 'vendor/autoload.php';
@@ -125,6 +129,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             if (defined('RUNALYZE_TEST') || defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S') || Runalyze\Translation\TranslatorRegistry::has()) {
                 throw new RuntimeException('Unexpected legacy bootstrap before request.');
+            }
+
+            if (isset($argv[2])) {
+                date_default_timezone_set($argv[2]);
             }
 
             $timezone = date_default_timezone_get();
@@ -148,7 +156,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             echo $response->getContent();
             PHP;
 
-        $process = new Process([PHP_BINARY, '-d', 'display_errors=stderr', '-r', $script, '--', $uri], dirname(__DIR__, 3), [
+        $arguments = [PHP_BINARY, '-d', 'display_errors=stderr', '-r', $script, '--', $uri];
+        if ($processTimezone !== null) {
+            $arguments[] = $processTimezone;
+        }
+
+        $process = new Process($arguments, dirname(__DIR__, 3), [
             'APP_ENV' => 'test',
             'APP_DEBUG' => '1',
         ]);
@@ -204,21 +217,30 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     #[DataProvider('publicActivityUrls')]
     public function testPublicActivityUsesItsOwnerAndCanonicalUrl(string $basePath, string $legacySuffix): void
     {
-        $activity = $this->createTrainingForAccount($this->Account, isPublic: true);
+        $this->Account->setGender(Gender::MALE)->setBirthyear(1970)->setTimezone(Timezone::NEW_YORK);
+        $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
+            ->setTime(gmmktime(0, 15, 0, 1, 1, 2020));
+        $this->getTrainingRepository()->save($activity);
+        $this->getEntityManager()->flush();
         $viewer = $this->getDefaultAccount();
         $hash = $this->encodeActivityHash($activity->getId());
+        $expectedAgeGrade = 'Age grade: ' . number_format(100 * new Lookup(new MaleTable(), 50)->getAgeGrade(5.0, 1800)->getPerformance(), 2) . ' %';
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
         try {
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)',
-                [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']
+                'INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`, `internal_sport_id`) VALUES (?, ?, ?, ?)',
+                [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running', SportProfile::RUNNING]
             );
             $db->executeStatement(
                 'INSERT INTO `' . PREFIX . 'training`
                 (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?)',
                 [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & Sam']
+            );
+            $db->executeStatement(
+                'INSERT INTO `' . PREFIX . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)',
+                [$activity->getId(), $this->Account->getId(), 5.0, 1800, 1, 'New Year race']
             );
             $db->commit();
             unset(Factory::$StaticCache['sport']);
@@ -251,19 +273,27 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 static fn ($value): bool => $value->text() === 'Alex & Sam'
             ));
             $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
+            $this->assertStringContainsString($expectedAgeGrade, $crawler->text());
 
             if ($basePath === '') {
-                $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $hash);
-                $this->assertStringContainsString('Owner running', (string) $freshPage->filter('meta[property="og:title"]')->attr('content'));
-                $this->assertCount(1, $freshPage->filter('.boxed-value')->reduce(
-                    static fn ($value): bool => $value->text() === 'Alex & Sam'
-                ));
-                $this->assertCount(0, $freshPage->filter('meta[name="runalyze-panel-write-token"]'));
+                foreach (['America/New_York', 'Pacific/Kiritimati'] as $processTimezone) {
+                    $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $hash, $processTimezone);
+                    $this->assertStringContainsString('Owner running', (string) $freshPage->filter('meta[property="og:title"]')->attr('content'));
+                    $this->assertCount(1, $freshPage->filter('.boxed-value')->reduce(
+                        static fn ($value): bool => $value->text() === 'Alex & Sam'
+                    ));
+                    $this->assertCount(0, $freshPage->filter('meta[name="runalyze-panel-write-token"]'));
+                    $this->assertStringContainsString($expectedAgeGrade, $freshPage->text());
+                }
             }
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
+                $db->delete(PREFIX . 'raceresult', [
+                    'activity_id' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
                 $db->delete(PREFIX . 'training', [
                     'id' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
@@ -275,6 +305,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             }
             unset(Factory::$StaticCache['sport']);
             Cache::delete('training' . $activity->getId());
+            Cache::delete('raceresult' . $activity->getId());
         }
     }
 
