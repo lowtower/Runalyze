@@ -15,6 +15,7 @@ use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
+use RuntimeException;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
@@ -120,6 +121,75 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         } finally {
             $property->setValue(null, $originalTranslator);
         }
+    }
+
+    public function testGeneralSettingsRunCallbacksOnlyAfterAllCategoriesHaveBeenPersisted(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
+        /** @var ArrayObject<int, string> $processed */
+        $processed = new ArrayObject();
+        $expectedWrites = [
+            ['general', 'DISTANCE_UNIT_SYSTEM', 'imperial'],
+            ['activity-form', 'PLZ', 'Berlin, de'],
+        ];
+        $form = GeneralSettingsForm::fromConfiguration($configuration, [], function (string $category, string $key, string $value) use ($writes, $processed): void {
+            $this->assertSame([], $processed->getArrayCopy());
+            $writes[] = [$category, $key, $value];
+        });
+        $processChange = function (Handle $handle) use ($writes, $processed, $expectedWrites): int {
+            $this->assertSame($expectedWrites, $writes->getArrayCopy());
+            $processed[] = $handle->key();
+
+            return $handle->reloadFlag();
+        };
+
+        $settings = [
+            'PLZ' => 'Berlin, de',
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ];
+        $this->assertSame(ReloadFlag::ALL, $form->applyValidatedSettings($settings, $processChange));
+        $this->assertSame($expectedWrites, $writes->getArrayCopy());
+        $this->assertSame(['DISTANCE_UNIT_SYSTEM', 'PLZ'], $processed->getArrayCopy());
+
+        $this->assertSame(ReloadFlag::NONE, $form->applyValidatedSettings($settings, $processChange));
+        $this->assertSame($expectedWrites, $writes->getArrayCopy());
+        $this->assertSame(['DISTANCE_UNIT_SYSTEM', 'PLZ'], $processed->getArrayCopy());
+    }
+
+    public function testGeneralSettingsDoNotRunDeferredCallbacksWhenPersistenceFails(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
+        /** @var ArrayObject<int, string> $processed */
+        $processed = new ArrayObject();
+        $form = GeneralSettingsForm::fromConfiguration($configuration, [], static function (string $category, string $key, string $value) use ($writes): void {
+            if ($category === 'activity-form') {
+                throw new RuntimeException('Persistence failed');
+            }
+
+            $writes[] = [$category, $key, $value];
+        });
+        $processChange = static function (Handle $handle) use ($processed): int {
+            $processed[] = $handle->key();
+
+            return $handle->reloadFlag();
+        };
+
+        try {
+            $form->applyValidatedSettings([
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                'PLZ' => 'Berlin, de',
+            ], $processChange);
+            $this->fail('The exception must propagate.');
+        } catch (RuntimeException $runtimeException) {
+            $this->assertSame('Persistence failed', $runtimeException->getMessage());
+        }
+
+        $this->assertSame([['general', 'DISTANCE_UNIT_SYSTEM', 'imperial']], $writes->getArrayCopy());
+        $this->assertSame([], $processed->getArrayCopy());
     }
 
     public function testActivityPresentationPreferencesAreAccountSpecific(): void
