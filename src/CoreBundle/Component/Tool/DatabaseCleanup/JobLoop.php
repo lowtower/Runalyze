@@ -8,9 +8,9 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
 use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Calculation\Activity\Calculator;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
@@ -80,6 +80,8 @@ class JobLoop extends Job
     {
         $i = 0;
         $runningSport = $this->configuration->getGeneral()->getRunningSport();
+        $heartRateMaximum = $this->configuration->getMaximalHeartRate();
+        $vo2maxConfiguration = $this->configuration->getVO2max();
 
         $athlete = new Athlete(
             $this->gender,
@@ -104,9 +106,13 @@ class JobLoop extends Job
                         $calculateVO2max = ($Data['sportid'] == $runningSport);
 
                         if ($this->isRequested(self::VO2MAX)) {
-                            $Update->bindValue('vo2max', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRate() : 0);
+                            $Update->bindValue('vo2max', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRate($heartRateMaximum) : 0);
                             $Update->bindValue('vo2max_by_time', $calculateVO2max ? $Calculator->estimateVO2maxByTime() : 0);
-                            $Update->bindValue('vo2max_with_elevation', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRateWithElevation() : 0);
+                            $Update->bindValue('vo2max_with_elevation', $calculateVO2max ? $Calculator->estimateVO2maxByHeartRateWithElevation(
+                                $heartRateMaximum,
+                                $vo2maxConfiguration->getAdditionalDistancePerPositiveElevation(),
+                                $vo2maxConfiguration->getAdditionalDistancePerNegativeElevation()
+                            ) : 0);
                         }
 
                         if ($this->isRequested(self::TRIMP)) {
@@ -131,11 +137,11 @@ class JobLoop extends Job
     /**
      * @param array<string, mixed> $data
      */
-    protected function calculatorFor(array $data): Calculator
+    protected function calculatorFor(array $data): ActivityCalculator
     {
         $elevations = $this->elevationsFor($data);
 
-        return new Calculator(
+        return new ActivityCalculator(
             new Activity\Entity($data, $this->translator),
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => $data['trackdata_time'],
@@ -145,9 +151,7 @@ class JobLoop extends Job
                 Route\Entity::ELEVATION => $elevations[0],
                 Route\Entity::ELEVATION_UP => $elevations[1],
                 Route\Entity::ELEVATION_DOWN => $elevations[2],
-            ]),
-            $this->translator,
-            $this->configuration
+            ])
         );
     }
 
