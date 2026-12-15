@@ -22,7 +22,7 @@ class SectionHeartrate extends TrainingViewSectionTabbedPlot
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context);
+        parent::__construct($Context, $this->translator);
     }
 
     protected function setHeaderAndRows()
