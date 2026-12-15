@@ -84,7 +84,9 @@ class ToolsController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $form->getData()['mode'] !== null) {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
+            if ($form->getData()['mode'] !== 'general' || $form->getData()[JobGeneral::INTERNALS] === true) {
+                new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
+            }
 
             if ($form->getData()['mode'] === 'general') {
                 $job = new JobGeneral(

@@ -25,6 +25,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
@@ -585,6 +586,102 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $fragment->filter('form[data-runalyze-database-cleanup]'));
+    }
+
+    public function testModernGeneralCleanupDoesNotInitializeLegacyFrontend(): void
+    {
+        $script = <<<'PHP_WRAP'
+        use App\Kernel;
+        use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+        use Runalyze\Translation\TranslatorRegistry;
+        use Symfony\Component\Dotenv\Dotenv;
+        
+        require 'vendor/autoload.php';
+        new Dotenv()->bootEnv('.env');
+        
+        $assertCold = static function (): void {
+            Assert::assertFalse(defined('RUNALYZE'));
+            Assert::assertFalse(defined('FRONTEND_PATH'));
+            Assert::assertFalse(defined('PREFIX'));
+            Assert::assertFalse(TranslatorRegistry::has());
+        };
+        
+        $assertCold();
+        $kernel = new Kernel('test', true);
+        $kernel->boot();
+        
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
+            Assert::assertInstanceOf(Account::class, $account);
+            $accountId = (int) $account->getId();
+            $otherAccountId = (int) $argv[2];
+            $cache = $container->get(LegacyCache::class);
+            $keyword = uniqid('cleanup-cold-', true);
+            $cache->set($keyword, 'current', 3600, $accountId);
+            $cache->set($keyword, 'other', 3600, $otherAccountId);
+            $cache->set($keyword, 'shared', 3600);
+        
+            try {
+                $client = $container->get('test.client');
+                $client->disableReboot();
+                $client->catchExceptions(false);
+                $client->loginUser($account, 'default');
+                $assertCold();
+        
+                $page = $client->request('GET', '/my/tools/cleanup');
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                $token = (string) $page->filter('input[name="database_cleanup[_token]"]')->attr('value');
+                Assert::assertNotSame('', $token);
+                $assertCold();
+        
+                $page = $client->request('POST', '/my/tools/cleanup', [
+                    'database_cleanup' => [
+                        '_token' => $token,
+                        'mode' => 'general',
+                        'vo2maxCorrector' => '1',
+                        'vo2max' => '1',
+                        'endurance' => '1',
+                        'trimp' => '1',
+                        'cacheclean' => '1',
+                    ],
+                ]);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertCount(7, $page->filter('#cleanup-job-result p.okay'));
+                Assert::assertNull($cache->get($keyword, $accountId));
+                Assert::assertSame('other', $cache->get($keyword, $otherAccountId));
+                Assert::assertSame('shared', $cache->get($keyword));
+                $assertCold();
+            } finally {
+                $cache->delete($keyword, $accountId);
+                $cache->delete($keyword, $otherAccountId);
+                $cache->delete($keyword);
+            }
+        } finally {
+            $kernel->shutdown();
+        }
+        
+        echo 'Cleanup without legacy bootstrap passed.';
+        PHP_WRAP;
+
+        $process = new Process([
+            PHP_BINARY,
+            '-d',
+            'display_errors=stderr',
+            '-r',
+            $script,
+            (string) $this->Account->getId(),
+            (string) $this->getEmptyAccount()->getId(),
+        ], dirname(__DIR__, 5), [
+            'APP_ENV' => 'test',
+            'APP_DEBUG' => '1',
+            'TEST_SQLITE_PATH' => (string) $this->getEntityManager()->getConnection()->getParams()['path'],
+            'XDEBUG_MODE' => 'off',
+        ]);
+        $process->mustRun();
+        $this->assertSame('Cleanup without legacy bootstrap passed.', $process->getOutput());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
