@@ -28,7 +28,7 @@ class SearchController extends AbstractController
         private readonly ParameterBagInterface $parameterBag,
         private readonly ConfigurationManager $configurationManager,
         private readonly Connection $searchConnection,
-        #[Autowire('%app.database_prefix%')]
+        #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
         private readonly TranslatorInterface $translator
     ) {}
