@@ -122,8 +122,8 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
                         throw $failure;
                     });
-                } catch (RuntimeException $exception) {
-                    $caughtException = $exception;
+                } catch (RuntimeException $runtimeException) {
+                    $caughtException = $runtimeException;
                 }
 
                 $this->assertSame($failure, $caughtException);
@@ -153,8 +153,8 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
                     throw $failure;
                 });
-            } catch (RuntimeException $exception) {
-                $caughtException = $exception;
+            } catch (RuntimeException $runtimeException) {
+                $caughtException = $runtimeException;
             }
 
             $this->assertSame($failure, $caughtException);
