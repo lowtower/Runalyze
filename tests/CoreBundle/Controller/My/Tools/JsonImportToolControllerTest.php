@@ -500,7 +500,11 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
                 '{"3":{"key":"DISTANCE_UNIT_SYSTEM","value":"imperial"}}',
             ],
             'runalyze_sport' => [
-                json_encode(['987654' => ['name' => $sportName]], JSON_THROW_ON_ERROR),
+                json_encode([
+                    '987654' => [
+                        'name' => $sportName,
+                    ],
+                ], JSON_THROW_ON_ERROR),
             ],
         ]);
 
