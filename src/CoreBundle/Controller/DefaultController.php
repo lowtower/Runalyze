@@ -23,7 +23,6 @@ use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
@@ -35,7 +34,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -49,19 +47,17 @@ use Twig\Environment;
 class DefaultController extends AbstractPluginsAwareController
 {
     public function __construct(
-        ManagerRegistry $doctrine,
+        private readonly ManagerRegistry $doctrine,
         PluginInstallationManager $pluginInstallationManager,
-        LegacyContentResponseFactory $legacyContentResponseFactory,
         PluginSettingsProvider $pluginSettingsProvider,
         PanelRegistry $panelRegistry,
         private readonly AuthorizationCheckerInterface $authorizationChecker,
         private readonly AuthenticationUtils $authenticationUtils,
-        TokenStorageInterface $tokenStorage,
-        ParameterBagInterface $parameterBag,
+        private readonly ParameterBagInterface $parameterBag,
         private readonly AccountMailer $accountMailer,
-        ConfigurationManager $configurationManager,
+        private readonly ConfigurationManager $configurationManager,
         StatisticsRegistry $statisticsRegistry,
-        RequestStack $requestStack,
+        private readonly RequestStack $requestStack,
         private readonly ActivityShareMenu $shareMenu,
         private readonly SharedActivityUrlGenerator $sharedActivityUrls,
         private readonly AgeGradeLookup $ageGradeLookup,
@@ -70,16 +66,10 @@ class DefaultController extends AbstractPluginsAwareController
         TranslatorInterface $translator
     ) {
         parent::__construct(
-            $doctrine,
             $pluginInstallationManager,
-            $legacyContentResponseFactory,
             $pluginSettingsProvider,
             $panelRegistry,
-            $configurationManager,
             $statisticsRegistry,
-            $tokenStorage,
-            $parameterBag,
-            $requestStack,
             $translator
         );
     }
