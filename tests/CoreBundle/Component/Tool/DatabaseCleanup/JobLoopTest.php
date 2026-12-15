@@ -336,7 +336,9 @@ final class JobLoopTest extends KernelTestCase
         $expected = [(int) round(new TrimpCalculator($athlete, $histogram)->value())];
 
         foreach ([150, 140, 130, 0, 0] as $heartRate) {
-            $expected[] = (int) round(new TrimpCalculator($athlete, [$heartRate => 3600])->value());
+            $expected[] = (int) round(new TrimpCalculator($athlete, [
+                $heartRate => 3600,
+            ])->value());
         }
 
         $expected[] = 17;
