@@ -582,6 +582,94 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertEquals([0, 'width:auto;', 42], $this->DB->executeQuery('SELECT `active`, `style`, `position` FROM `runalyze_dataset` WHERE `accountid`=' . $this->AccountID . ' AND `keyid`=1')->fetchNumeric());
     }
 
+    public function testExplicitConfigurationSynchronizationPreparesMissingSettingsForImport(): void
+    {
+        $this->DB->executeStatement('DELETE FROM runalyze_conf WHERE accountid IN (0, 1) AND `key` IN ("MAINSPORT", "RUNNINGSPORT", "DISTANCE_UNIT_SYSTEM", "OBSOLETE_IMPORT_KEY", "CUSTOM_IMPORT_KEY")');
+        $this->DB->executeStatement('INSERT INTO runalyze_conf (`category`, `key`, `value`, accountid) VALUES (?, ?, ?, ?)', ['general', 'DISTANCE_UNIT_SYSTEM', 'imperial', 1]);
+        $this->DB->executeStatement('INSERT INTO runalyze_conf (`category`, `key`, `value`, accountid) VALUES (?, ?, ?, ?)', ['general', 'OBSOLETE_IMPORT_KEY', 'obsolete', 1]);
+        $this->DB->executeStatement('INSERT INTO runalyze_conf (`category`, `key`, `value`, accountid) VALUES (?, ?, ?, ?)', ['custom', 'CUSTOM_IMPORT_KEY', 'custom', 1]);
+        $this->DB->executeStatement('INSERT INTO runalyze_conf (`category`, `key`, `value`, accountid) VALUES (?, ?, ?, ?)', ['general', 'OBSOLETE_IMPORT_KEY', 'other', 0]);
+
+        $sportId = $this->insertRoundTripEntity('sport', [
+            'accountid' => 1,
+            'name' => 'Synchronized backup sport',
+        ]);
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_sport"}',
+                '{"987654":{"name":"Synchronized backup sport"}}',
+                '',
+                '{"TABLE":"runalyze_conf"}',
+                '{"1":{"key":"MAINSPORT","value":"987654"}}',
+                '{"2":{"key":"RUNNINGSPORT","value":"987654"}}',
+                '{"3":{"key":"OBSOLETE_IMPORT_KEY","value":"ignored"}}',
+                '',
+            ]);
+
+            $importer = new JsonImporter($filename, $this->DB, 1, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer->enableOverwritingConfig();
+            $importer->importData(synchronizeConfiguration: true);
+
+            $select = 'SELECT `value` FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
+            $this->assertSame((string) $sportId, $this->DB->fetchOne($select, [1, 'MAINSPORT']));
+            $this->assertSame((string) $sportId, $this->DB->fetchOne($select, [1, 'RUNNINGSPORT']));
+            $this->assertSame('imperial', $this->DB->fetchOne($select, [1, 'DISTANCE_UNIT_SYSTEM']));
+            $this->assertFalse($this->DB->fetchOne($select, [1, 'OBSOLETE_IMPORT_KEY']));
+            $this->assertSame('custom', $this->DB->fetchOne($select, [1, 'CUSTOM_IMPORT_KEY']));
+            $this->assertSame('other', $this->DB->fetchOne($select, [0, 'OBSOLETE_IMPORT_KEY']));
+            $this->assertFalse($this->DB->fetchOne($select, [0, 'MAINSPORT']));
+
+            $rows = $this->DB->fetchAllAssociative('SELECT * FROM runalyze_conf WHERE accountid = 1 ORDER BY id');
+            $second = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, 1, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $second->importData(synchronizeConfiguration: true);
+            $this->assertSame($rows, $this->DB->fetchAllAssociative('SELECT * FROM runalyze_conf WHERE accountid = 1 ORDER BY id'));
+            $this->assertSame('Nothing changed.', $second->resultsAsString());
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    public function testConfigurationSynchronizationRollsBackWithFailedImport(): void
+    {
+        $this->DB->executeStatement('DELETE FROM runalyze_conf WHERE accountid = ? AND `key` = ?', [$this->AccountID, 'MAINSPORT']);
+        $this->DB->executeStatement('INSERT INTO runalyze_conf (`category`, `key`, `value`, accountid) VALUES (?, ?, ?, ?)', ['general', 'OBSOLETE_IMPORT_KEY', 'obsolete', $this->AccountID]);
+        $rows = $this->DB->fetchAllAssociative('SELECT * FROM runalyze_conf WHERE accountid = ? ORDER BY id', [$this->AccountID]);
+        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+        $this->assertNotFalse($filename);
+
+        try {
+            $this->writeImportArchive($filename, [
+                'version=test',
+                '',
+                '{"TABLE":"runalyze_sport"}',
+                '{"1":{"name":"Invalid configuration backup sport"}}',
+                '{"2":{"name":"Invalid second sport","img":"unknown.gif"}}',
+                '',
+            ]);
+
+            $cache = $this->createMock(LegacyCache::class);
+            $cache->expects($this->never())->method('clearAccount');
+            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $cache);
+
+            try {
+                $importer->importData(synchronizeConfiguration: true);
+                $this->fail('The incomplete backup must not be imported.');
+            } catch (InvalidArgumentException $exception) {
+                $this->assertSame('Backup row does not match the prepared columns.', $exception->getMessage());
+            }
+
+            $this->assertSame(1, $this->DB->getTransactionNestingLevel());
+            $this->assertSame($rows, $this->DB->fetchAllAssociative('SELECT * FROM runalyze_conf WHERE accountid = ? ORDER BY id', [$this->AccountID]));
+        } finally {
+            unlink($filename);
+        }
+    }
+
     public function testRemapsConfigurationReferencesOnlyForImportAccount(): void
     {
         $translator = new FakeTranslator();

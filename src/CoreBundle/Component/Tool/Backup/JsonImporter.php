@@ -94,12 +94,16 @@ class JsonImporter
     /**
      * @throws Throwable
      */
-    public function importData(bool $deleteActivities = false, bool $deleteBodyValues = false): void
+    public function importData(bool $deleteActivities = false, bool $deleteBodyValues = false, bool $synchronizeConfiguration = false): void
     {
         $previousResults = clone $this->Results;
 
         try {
-            $this->DB->transactional(function () use ($deleteActivities, $deleteBodyValues): void {
+            $this->DB->transactional(function () use ($deleteActivities, $deleteBodyValues, $synchronizeConfiguration): void {
+                if ($synchronizeConfiguration) {
+                    $this->synchronizeConfiguration();
+                }
+
                 if ($deleteActivities) {
                     $this->deleteOldActivities();
                 }
@@ -128,6 +132,37 @@ class JsonImporter
     private function truncateTable(string $table): void
     {
         $this->Results->addDeletes('runalyze_' . $table, (int) $this->DB->executeStatement('DELETE FROM `' . $this->DatabasePrefix . $table . '` WHERE `accountid`=?', [$this->AccountID]));
+    }
+
+    private function synchronizeConfiguration(): void
+    {
+        $configuration = new RunalyzeConfigurationList($this->translator);
+        $defaults = $configuration->getDefaultVariablesByCategory();
+        $table = '`' . $this->DatabasePrefix . 'conf`';
+        $existing = [];
+
+        foreach ($this->DB->fetchAllAssociative('SELECT `category`, `key` FROM ' . $table . ' WHERE `accountid` = ?', [$this->AccountID]) as $row) {
+            $category = $row['category'];
+            $key = $row['key'];
+
+            if (! isset($defaults[$category])) {
+                continue;
+            }
+
+            if (! array_key_exists($key, $defaults[$category])) {
+                $this->DB->executeStatement('DELETE FROM ' . $table . ' WHERE `accountid` = ? AND `category` = ? AND `key` = ?', [$this->AccountID, $category, $key]);
+            } else {
+                $existing[$category][$key] = true;
+            }
+        }
+
+        foreach ($defaults as $category => $values) {
+            foreach ($values as $key => $value) {
+                if (! isset($existing[$category][$key])) {
+                    $this->DB->executeStatement('INSERT INTO ' . $table . ' (`category`, `key`, `value`, `accountid`) VALUES (?, ?, ?, ?)', [$category, $key, $value, $this->AccountID]);
+                }
+            }
+        }
     }
 
     private function readExistingData(): void
