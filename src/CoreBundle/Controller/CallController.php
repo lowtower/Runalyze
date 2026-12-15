@@ -152,8 +152,6 @@ class CallController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         $plot = $plotFactory->create($account, $request->query, $this->generateUrl('runalyze_core_call_windowsplotsumdata'));
 
         return $this->legacyContentResponseFactory->create(
