@@ -14,6 +14,7 @@ use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
+use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -390,6 +391,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $activity->setRoute($route)->setDistance(2.0)->setKcal(200)->setTrimp(null);
         $em = $this->getEntityManager();
         $em->persist($route);
+        if ($race) {
+            $raceResult = new Raceresult()->setOfficialDistance(2.0)->setOfficialTime(1800)->setOfficiallyMeasured(true)->setName('Public map race');
+            $activity->setRaceresult($raceResult);
+            $em->persist($raceResult);
+        }
+
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_MAP_PUBLIC_MODE')->setValue($privacy));
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('TEMPERATURE_UNIT')->setValue(TemperatureUnit::FAHRENHEIT));
