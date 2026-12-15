@@ -78,6 +78,7 @@ final class ActivityCalculatorTest extends TestCase
 
         $this->assertFalse($calculator->needsFallbackHeartRate());
         $this->assertEqualsWithDelta(round($expected->value()), $calculator->calculateTrimp($athlete, 130), PHP_FLOAT_EPSILON);
+        $this->assertGreaterThan(new ActivityCalculator($activity)->calculateTrimp($athlete, 130), $calculator->calculateTrimp($athlete, 130));
     }
 
     public function testMeasuredAverageTakesPrecedenceWhenTrackHeartRateIsEmpty(): void
@@ -99,6 +100,7 @@ final class ActivityCalculatorTest extends TestCase
 
         $this->assertFalse($calculator->needsFallbackHeartRate());
         $this->assertEqualsWithDelta(round($expected->value()), $calculator->calculateTrimp($athlete, 130), PHP_FLOAT_EPSILON);
+        $this->assertSame(new ActivityCalculator($activity)->calculateTrimp($athlete, 130), $calculator->calculateTrimp($athlete, 130));
     }
 
     public function testInconsistentTrackHeartRateAndTimeAreRejected(): void
@@ -129,5 +131,76 @@ final class ActivityCalculatorTest extends TestCase
         $this->assertTrue($calculator->needsFallbackHeartRate());
         $this->assertGreaterThan(0, $calculator->calculateTrimp($athlete, 140));
         $this->assertEqualsWithDelta(0.0, $calculator->calculateTrimp($athlete, 0), PHP_FLOAT_EPSILON);
+    }
+
+    public function testEmptyActivityReturnsZeroEstimatesAndTrainingLoad(): void
+    {
+        $calculator = new ActivityCalculator(new ActivityEntity([], new FakeTranslator()));
+        $athlete = new Athlete(null, 200, 60);
+
+        $this->assertEqualsWithDelta(0.0, (float) $calculator->estimateVO2maxByTime(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, (float) $calculator->estimateVO2maxByHeartRate(200), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, (float) $calculator->estimateVO2maxByHeartRateWithElevation(200, 2, -1), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $calculator->calculateTrimp($athlete, 0), PHP_FLOAT_EPSILON);
+    }
+
+    public function testElevationCorrectionsPreserveAscentAndDescentSemantics(): void
+    {
+        $activity = new ActivityEntity([
+            ActivityEntity::DISTANCE => 10,
+            ActivityEntity::TIME_IN_SECONDS => 3000,
+            ActivityEntity::HR_AVG => 150,
+            ActivityEntity::ELEVATION => 100,
+        ], new FakeTranslator());
+        $onlyActivity = new ActivityCalculator($activity);
+        $onlyElevation = new ActivityCalculator($activity, route: new RouteEntity([
+            RouteEntity::ELEVATION => 500,
+        ]));
+        $ascentAndDescent = new ActivityCalculator($activity, route: new RouteEntity([
+            RouteEntity::ELEVATION_UP => 500,
+            RouteEntity::ELEVATION_DOWN => 100,
+        ]));
+        $onlyDescent = new ActivityCalculator($activity, route: new RouteEntity([
+            RouteEntity::ELEVATION => 500,
+            RouteEntity::ELEVATION_UP => 0,
+            RouteEntity::ELEVATION_DOWN => 500,
+        ]));
+
+        $this->assertSame([0, 500], $onlyDescent->elevations());
+
+        $flat = (float) $onlyActivity->estimateVO2maxByHeartRate(200);
+        $activityElevation = (float) $onlyActivity->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
+        $routeElevation = (float) $onlyElevation->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
+        $upAndDown = (float) $ascentAndDescent->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
+        $down = (float) $onlyDescent->estimateVO2maxByHeartRateWithElevation(200, 2, -1);
+
+        $this->assertGreaterThan($flat, $activityElevation);
+        $this->assertGreaterThan($activityElevation, $routeElevation);
+        $this->assertGreaterThan($routeElevation, $upAndDown);
+        $this->assertGreaterThan($down, $routeElevation);
+
+        $this->assertSame($onlyActivity->estimateVO2maxByHeartRate(200, 10.1), $onlyActivity->estimateVO2maxByHeartRateWithElevation(200, 2, -1));
+        $this->assertSame($onlyElevation->estimateVO2maxByHeartRate(200, 10.5), $onlyElevation->estimateVO2maxByHeartRateWithElevation(200, 2, -1));
+        $this->assertSame($ascentAndDescent->estimateVO2maxByHeartRate(200, 10.9), $ascentAndDescent->estimateVO2maxByHeartRateWithElevation(200, 2, -1));
+        $this->assertSame($onlyDescent->estimateVO2maxByHeartRate(200, 9.5), $onlyDescent->estimateVO2maxByHeartRateWithElevation(200, 2, -1));
+    }
+
+    public function testVO2maxAndTrainingLoadForRunningActivity(): void
+    {
+        $activity = new ActivityEntity([
+            ActivityEntity::DISTANCE => 10,
+            ActivityEntity::TIME_IN_SECONDS => 3000,
+            ActivityEntity::HR_AVG => 150,
+        ], new FakeTranslator());
+        $calculator = new ActivityCalculator($activity);
+        $athlete = new Athlete(null, 200, 60);
+
+        $byTime = (float) $calculator->estimateVO2maxByTime();
+        $byHeartRate = (float) $calculator->estimateVO2maxByHeartRate(200);
+
+        $this->assertGreaterThan(0.0, $byTime);
+        $this->assertGreaterThan($byTime, $byHeartRate);
+        $this->assertGreaterThan(0.0, (float) $calculator->estimateVO2maxByHeartRateWithElevation(200, 2, -1));
+        $this->assertGreaterThan(0.0, $calculator->calculateTrimp($athlete, 0));
     }
 }
