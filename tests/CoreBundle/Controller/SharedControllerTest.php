@@ -633,6 +633,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_ALL')->setValue($showPrivateActivities ? 'true' : 'false'));
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('HEART_RATE_UNIT')->setValue('bpm'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('activity-view')->setKey('TRAINING_DECIMALS')->setValue('2'));
         $em->flush();
 
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
