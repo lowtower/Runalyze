@@ -9,6 +9,7 @@ use DateInterval;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use Runalyze\Tests\Fake\LegacyAccountFixture;
 use SessionAccountHandler;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -167,11 +168,11 @@ final class CacheTest extends TestCase
         Cache::set($keyword, 'shared-value', 3600, 1);
 
         try {
-            SessionAccountHandler::withAccountIdResolver(static fn (): int => $otherAccountId, static function () use ($keyword): void {
+            LegacyAccountFixture::runWithId($otherAccountId, static function () use ($keyword): void {
                 Cache::set($keyword, 'other-value', 3600);
             });
 
-            SessionAccountHandler::withAccountIdResolver(static fn (): int => $accountId, function () use ($keyword, $modernCache, $accountId): void {
+            LegacyAccountFixture::runWithId($accountId, function () use ($keyword, $modernCache, $accountId): void {
                 Cache::set($keyword, 'old-value', 3600);
 
                 $this->assertTrue(Cache::is($keyword));
@@ -188,7 +189,7 @@ final class CacheTest extends TestCase
                 $this->assertNull(Cache::get($keyword));
             });
 
-            SessionAccountHandler::withAccountIdResolver(static fn (): int => $otherAccountId, function () use ($keyword): void {
+            LegacyAccountFixture::runWithId($otherAccountId, function () use ($keyword): void {
                 $this->assertSame('other-value', Cache::get($keyword));
             });
             $this->assertSame('shared-value', Cache::get($keyword, 1));

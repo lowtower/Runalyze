@@ -6,6 +6,7 @@ namespace Runalyze\Tests\Translation;
 
 use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyAccountFixture;
 use Runalyze\Translation\LegacyTranslationScope;
 use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
@@ -138,17 +139,19 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
         });
     }
 
-    public function testNestedAccountResolversRestorePreviousStateAfterException(): void
+    public function testNestedAccountFixturesRestorePreviousStateAfterException(): void
     {
         $visitorId = SessionAccountHandler::getId();
         $ownerId = $visitorId + 10;
+        $visitorLanguage = SessionAccountHandler::getLanguage();
         $failure = new RuntimeException('Rendering failed');
 
-        $result = SessionAccountHandler::withAccountIdResolver(static fn (): int => $ownerId, function () use ($visitorId, $ownerId, $failure): int {
+        $result = LegacyAccountFixture::runWithId($ownerId, function () use ($visitorId, $ownerId, $visitorLanguage, $failure): int {
             $this->assertSame($ownerId, SessionAccountHandler::getId());
+            $this->assertSame($visitorLanguage, SessionAccountHandler::getLanguage());
             $caughtException = null;
             try {
-                SessionAccountHandler::withAccountIdResolver(static fn (): int => $visitorId + 20, function () use ($visitorId, $failure): never {
+                LegacyAccountFixture::runWithId($visitorId + 20, function () use ($visitorId, $failure): never {
                     $this->assertSame($visitorId + 20, SessionAccountHandler::getId());
 
                     throw $failure;
@@ -164,6 +167,7 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame($ownerId, $result);
         $this->assertSame($visitorId, SessionAccountHandler::getId());
+        $this->assertSame($visitorLanguage, SessionAccountHandler::getLanguage());
     }
 
     public function testSetRegistersTranslator(): void
