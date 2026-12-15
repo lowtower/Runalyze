@@ -29,7 +29,9 @@ use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
+use Runalyze\Plugins\Statistics\Wettkampf\RaceStatisticsPresenter;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
 
@@ -1511,6 +1513,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $other = $this->registerUniqueAccount();
         $account = $entityManager->find(Account::class, $this->Account->getId());
         $account->setGender(Gender::FEMALE)->setBirthyear(1985);
+        $entityManager->persist(new Conf()->setAccount($account)->setCategory('general')->setKey('WEEK_START')->setValue('0'));
+        $entityManager->persist(new Conf()->setAccount($other)->setCategory('general')->setKey('WEEK_START')->setValue('1'));
         $sports = $entityManager->getRepository(Sport::class);
         $running = $sports->findInternalIdFor(SportProfile::RUNNING, $account);
         $cycling = $sports->findInternalIdFor(SportProfile::CYCLING, $account);
@@ -1546,6 +1550,20 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $dashboard = $this->Client->request('GET', '/dashboard?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Spring <race>', $dashboard->filter('#pb-table a.training')->text());
+        $this->assertSame(
+            'call/call.DataBrowser.display.php?start=' . strtotime('2025-02-09 UTC') . '&end=' . strtotime('2025-02-15 23:59:50 UTC'),
+            $dashboard->filter('#pb-table a[rel="week-link"]')->attr('href')
+        );
+
+        $foreignPlugin = $entityManager->getRepository(Plugin::class)->findForAccountAndKey($other, 'RunalyzePluginStat_Wettkampf');
+        $this->assertInstanceOf(Plugin::class, $foreignPlugin);
+        $presenter = self::getContainer()->get(RaceStatisticsPresenter::class);
+        $foreignData = $presenter->present($other, $foreignPlugin, new InputBag());
+        $this->assertSame([$otherResult], array_keys($foreignData['races']));
+        $this->assertSame(
+            'call/call.DataBrowser.display.php?start=' . strtotime('2025-02-10 UTC') . '&end=' . strtotime('2025-02-16 23:59:50 UTC'),
+            new Crawler($foreignData['races'][$otherResult]['dateLink'])->filter('a')->attr('href')
+        );
         $this->assertCount(3, $dashboard->filter('#all-competitions-table a.training'));
         $this->assertSame(
             ['false', 'false', 'false', 'false', 'false', 'germandate', 'distance', 'resulttime', 'temperature', 'false'],
