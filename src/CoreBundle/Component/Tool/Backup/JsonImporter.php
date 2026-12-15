@@ -7,8 +7,8 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
 use InvalidArgumentException;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Configuration\Handle;
 use Runalyze\Util\File\GZipReader;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
@@ -53,7 +53,7 @@ class JsonImporter
         protected Connection $DB,
         protected int $AccountID,
         protected string $DatabasePrefix,
-        TranslatorInterface $translator,
+        private readonly TranslatorInterface $translator,
         private readonly LegacyCache $legacyCache
     ) {
         $this->Reader = new GZipReader($fileName);
@@ -501,7 +501,9 @@ class JsonImporter
         $select = 'SELECT `value` FROM `' . $this->DatabasePrefix . 'conf` WHERE `accountid`=? AND `key`=? LIMIT 1';
         $update = 'UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=? AND `key`=?';
 
-        foreach (Handle::tableHandles() as $key => $table) {
+        $configuration = new RunalyzeConfigurationList($this->translator);
+
+        foreach ($configuration->getTableReferences() as $key => $table) {
             $table = 'runalyze_' . $table;
 
             if (! isset($this->ReplaceIDs[$table])) {
