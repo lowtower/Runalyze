@@ -214,6 +214,46 @@ final class SumPlotFactoryTest extends TestCase
         $this->assertStringNotContainsString('Test <sport>', (string) $data['navigation_menu']);
     }
 
+    public function testMainSportGroupingCombinesAlternativeSportsWithoutIncludingAnotherAccount(): void
+    {
+        $year = (int) gmdate('Y');
+        $time = gmmktime(12, 0, 0, 6, 15, $year);
+        $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances, is_main) VALUES (1, 1, 'Running', 1, 1), (2, 1, 'Cycling', 1, 0), (3, 1, 'Swimming', 1, 0), (4, 2, 'Foreign sport', 1, 1)");
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, trimp) VALUES (1, 1, ?, 3600, 10, 30), (1, 2, ?, 3600, 20, 40), (1, 3, ?, 3600, 2, 50), (2, 4, ?, 3600, 10, 200), (2, 1, ?, 3600, 10, 100)', [$time, $time, $time, $time, $time]);
+
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn($time);
+        $factory = $this->factory($repository);
+        $query = new InputBag([
+            'y' => (string) $year,
+            'sportid' => '1',
+            'group' => 'sport',
+            'analysis' => 'trimp',
+        ]);
+
+        $all = $factory->create($account, $query, '/plot');
+        $spec = json_decode($all['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $series = array_column($spec['series'], 'data', 'name');
+        $this->assertCount(3, $series);
+        $this->assertSame([5, 30.0], $series['Running'][5]);
+        $this->assertSame([5, 40.0], $series['Cycling'][5]);
+        $this->assertSame([5, 50.0], $series['Swimming'][5]);
+        $this->assertArrayNotHasKey('Foreign sport', $series);
+
+        $query->set('group', 'mainsport');
+        $main = $factory->create($account, $query, '/plot');
+        $spec = json_decode($main['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $series = array_column($spec['series'], 'data', 'name');
+        $this->assertCount(2, $series);
+        $this->assertSame([5, 30.0], $series['Running'][5]);
+        $this->assertSame([5, 90.0], $series['Alternative sports'][5]);
+        $this->assertEqualsWithDelta(120.0, $spec['yAxes'][0]['max'], PHP_FLOAT_EPSILON);
+        $this->assertStringContainsString('group=mainsport&amp;', (string) $main['navigation_menu']);
+        $this->assertStringNotContainsString('Foreign sport', (string) $main['navigation_menu']);
+    }
+
     public function testWeek53UsesTheConfiguredWeekStart(): void
     {
         $now = new DateTimeImmutable('2021-01-03T12:00:00+00:00');
