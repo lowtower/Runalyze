@@ -638,6 +638,7 @@ final class JsonImporterTest extends KernelTestCase
     {
         $this->DB->executeStatement('DELETE FROM runalyze_conf WHERE accountid = ? AND `key` = ?', [$this->AccountID, 'MAINSPORT']);
         $this->DB->executeStatement('INSERT INTO runalyze_conf (`category`, `key`, `value`, accountid) VALUES (?, ?, ?, ?)', ['general', 'OBSOLETE_IMPORT_KEY', 'obsolete', $this->AccountID]);
+
         $rows = $this->DB->fetchAllAssociative('SELECT * FROM runalyze_conf WHERE accountid = ? ORDER BY id', [$this->AccountID]);
         $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
         $this->assertNotFalse($filename);
