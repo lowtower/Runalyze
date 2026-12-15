@@ -7,6 +7,9 @@ namespace Runalyze\Plugins\Statistics\Statistiken;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -14,14 +17,12 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Dataset\Context;
-use Runalyze\Dataset\DefaultConfiguration;
 use Runalyze\Dataset\Keys;
 use Runalyze\Dataset\Keys\AbstractKey;
 use Runalyze\Dataset\Keys\Distance;
 use Runalyze\Model\Sport\Entity as DatasetSport;
-use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Util\Time;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SummaryTableProvider
@@ -33,11 +34,14 @@ final readonly class SummaryTableProvider
         private TrainingRepository $trainingRepository,
         private StatisticsFilterFactory $filters,
         private ConfigurationManager $configurationManager,
-        private TranslatorInterface $translator
+        private TranslatorInterface $translator,
+        #[Autowire(param: 'app.database_prefix')]
+        private string $databasePrefix
     ) {}
 
     /**
      * @return array<string, mixed>
+     * @throws LogicException if the account is not persisted
      */
     public function years(Account $account, ?int $sportId, bool $compare = false, bool $public = false): array
     {
@@ -65,6 +69,7 @@ final readonly class SummaryTableProvider
 
     /**
      * @return array<string, mixed>
+     * @throws LogicException if the account is not persisted
      */
     public function table(
         Account $account,
@@ -114,6 +119,7 @@ final readonly class SummaryTableProvider
             DatasetSport::PACE_UNIT => $sport->getSpeed(),
             DatasetSport::INTERNAL_SPORT_ID => $sport->getInternalSportId(),
         ]) : null;
+        $metadata = new DbalDatasetMetadata($this->entityManager->getConnection(), $accountId, $this->databasePrefix);
         $today = $runningAverages ? $this->filters->todayFor($account) : null;
         $sundayStart = (int) $configuration->get('general.WEEK_START') !== 1;
         $rows = [];
@@ -129,7 +135,7 @@ final readonly class SummaryTableProvider
                 }
 
                 $row['sportid'] = $sportId ?? 0;
-                $context = new Context($row, $accountId, $datasetSport, translator: $this->translator);
+                $context = new DatasetContext($row, $this->translator, $metadata, $datasetSport, isShared: $public, configuration: $configuration);
                 foreach ($columns as ['key' => $key, 'style' => $style]) {
                     $extra = $key->valueDependendCssStyle($context);
                     $cells[] = [
@@ -179,24 +185,22 @@ final readonly class SummaryTableProvider
         $dataset = $this->entityManager->getRepository(Dataset::class)->findAllFor($account);
         $definitions = [];
         foreach ($dataset as $entry) {
-            $definitions[$entry->getKeyId()] = [
+            $definitions[] = [
+                'keyid' => $entry->getKeyId(),
                 'active' => $entry->getActive(),
                 'style' => $entry->getStyle(),
                 'privacy' => $entry->getPrivacy(),
             ];
         }
 
+        $configuration = DatasetConfiguration::fromRows($definitions, $this->translator, isShared: $public);
         $columns = [];
-        foreach ($definitions ?: new DefaultConfiguration($this->translator)->data() as $id => $definition) {
-            if (! $definition['active'] || ($public && (int) $definition['privacy'] === DatasetPrivacyProfile::PRIVATE_KEY)) {
-                continue;
-            }
-
+        foreach ($configuration->activeKeys() as $id) {
             $key = Keys::get($id, $this->translator);
             if ($key->isShownInSummary()) {
                 $columns[] = [
                     'key' => $key,
-                    'style' => $definition['style'],
+                    'style' => $configuration->getStyle($id),
                 ];
             }
         }
