@@ -7,6 +7,7 @@ use Doctrine\DBAL\Exception;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Result;
 use Doctrine\DBAL\Statement;
+use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Calculation\Activity\Calculator;
@@ -41,7 +42,8 @@ class JobLoop extends Job
         protected string $DatabasePrefix,
         TranslatorInterface $translator,
         private readonly LegacyCache $legacyCache,
-        private readonly RunalyzeConfigurationList $configuration
+        private readonly RunalyzeConfigurationList $configuration,
+        private readonly ?int $gender
     ) {
         parent::__construct($RequestData, $AccountId, $translator);
     }
@@ -78,6 +80,13 @@ class JobLoop extends Job
     {
         $i = 0;
         $runningSport = $this->configuration->getGeneral()->getRunningSport();
+
+        $athlete = new Athlete(
+            $this->gender,
+            $this->configuration->getMaximalHeartRate(),
+            $this->configuration->getRestingHeartRate()
+        );
+
         $Query = $this->getQuery();
 
         try {
@@ -101,7 +110,7 @@ class JobLoop extends Job
                         }
 
                         if ($this->isRequested(self::TRIMP)) {
-                            $Update->bindValue('trimp', (int) $Calculator->calculateTrimp(), ParameterType::INTEGER);
+                            $Update->bindValue('trimp', (int) $Calculator->calculateTrimp($athlete, (int) $Data['fallback_heart_rate']), ParameterType::INTEGER);
                         }
                     }
 
@@ -207,10 +216,13 @@ class JobLoop extends Job
                 t.id, t.routeid, t.sportid, t.typeid, t.distance, t.s, t.pulse_avg,
                 t.elevation AS training_elevation,
                 r.elevation, r.elevation_up, r.elevation_down,
-                td.time AS trackdata_time, td.heartrate AS trackdata_heartrate
+                td.time AS trackdata_time, td.heartrate AS trackdata_heartrate,
+                CASE WHEN t.typeid > 0 THEN COALESCE(ty.hr_avg, 0) ELSE COALESCE(s.HFavg, 0) END AS fallback_heart_rate
             FROM `' . $this->DatabasePrefix . 'training` AS t
             LEFT JOIN `' . $this->DatabasePrefix . 'trackdata` AS td ON td.activityid = t.id AND td.accountid = t.accountid
             LEFT JOIN `' . $this->DatabasePrefix . 'route` AS r ON r.id = t.routeid AND r.accountid = t.accountid
+            LEFT JOIN `' . $this->DatabasePrefix . 'type` AS ty ON ty.id = t.typeid AND ty.accountid = t.accountid
+            LEFT JOIN `' . $this->DatabasePrefix . 'sport` AS s ON s.id = t.sportid AND s.accountid = t.accountid
             WHERE t.accountid = :accountId',
             [
                 'accountId' => $this->AccountId,

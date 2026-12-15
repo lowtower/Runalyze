@@ -86,11 +86,7 @@ class ToolsController extends AbstractController
         if ($form->isSubmitted() && $form->isValid() && $form->getData()['mode'] !== null) {
             $requestData = $form->getData();
             $isGeneral = $requestData['mode'] === 'general';
-            $requiresLegacyFrontend = $isGeneral
-                ? $requestData[JobGeneral::INTERNALS] === true
-                : $requestData[JobLoop::TRIMP] === true;
-
-            if ($requiresLegacyFrontend) {
+            if ($isGeneral && $requestData[JobGeneral::INTERNALS] === true) {
                 new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
             }
 
@@ -115,7 +111,8 @@ class ToolsController extends AbstractController
                     $this->databasePrefix,
                     $this->translator,
                     $legacyCache,
-                    $configuration
+                    $configuration,
+                    $account->getGender()
                 );
             }
 
