@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use ConfigTabPlugins;
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
 use HTML;
 use Icon;
 use InvalidArgumentException;
@@ -116,8 +115,6 @@ class PluginController extends AbstractPluginsAwareController
     public function pluginDisplayAction(int $id, Request $request, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
-
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         return $this->legacyContentResponseFactory->create(
             $this->getResponseFor($id, $request, $account)->getContent(),
