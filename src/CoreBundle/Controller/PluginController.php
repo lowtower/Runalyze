@@ -153,7 +153,6 @@ class PluginController extends AbstractPluginsAwareController
                 $panel = $this->panelRegistry->get($installation->getKey());
 
                 if ($panel instanceof PanelConfigurationInterface) {
-                    new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
                     $reloadRequired = false;
 
                     $active = $request->query->get('active');
