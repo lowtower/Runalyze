@@ -77,10 +77,10 @@ final readonly class GeneralSettingsUpdater
         }
 
         $oldVO2max = $configuration->getData()->getVO2maxShape();
-        $oldMarathon = (int) $configuration->get('data.BASIC_ENDURANCE');
+        $oldMarathon = $configuration->getData()->getMarathonShape();
 
-        $oldCtl = max(1, (int) $configuration->get('data.MAX_CTL'));
-        $oldAtl = max(1, (int) $configuration->get('data.MAX_ATL'));
+        $oldCtl = $configuration->getData()->getMaximalCtl();
+        $oldAtl = $configuration->getData()->getMaximalAtl();
 
         if ($recalculateVO2max) {
             $this->recalculationManager->scheduleEffectiveVO2maxShapeCalculation($account);
@@ -108,7 +108,7 @@ final readonly class GeneralSettingsUpdater
             $result['messages'][] = [
                 'type' => 'recalculated',
                 'label' => $this->translator->trans('Marathon shape'),
-                'new_value' => $configuration->get('data.BASIC_ENDURANCE') . ' %',
+                'new_value' => $configuration->getData()->getMarathonShape() . ' %',
                 'old_value' => $oldMarathon . ' %',
             ];
         }
@@ -117,13 +117,13 @@ final readonly class GeneralSettingsUpdater
             $result['messages'][] = [
                 'type' => 'recalculated',
                 'label' => $this->translator->trans('Maximal CTL'),
-                'new_value' => (string) max(1, (int) $configuration->get('data.MAX_CTL')),
+                'new_value' => (string) $configuration->getData()->getMaximalCtl(),
                 'old_value' => (string) $oldCtl,
             ];
             $result['messages'][] = [
                 'type' => 'recalculated',
                 'label' => $this->translator->trans('Maximal ATL'),
-                'new_value' => (string) max(1, (int) $configuration->get('data.MAX_ATL')),
+                'new_value' => (string) $configuration->getData()->getMaximalAtl(),
                 'old_value' => (string) $oldAtl,
             ];
         }

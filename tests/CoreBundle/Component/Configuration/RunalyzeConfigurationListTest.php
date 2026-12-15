@@ -15,6 +15,7 @@ use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
+use RuntimeException;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
@@ -25,6 +26,59 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('metric', $config->get('general.DISTANCE_UNIT_SYSTEM'));
         $this->assertSame('kg', $config->get('general.WEIGHT_UNIT'));
+    }
+
+    public function testCategoryDefaultsAreIndependentOfStoredConfiguration(): void
+    {
+        $config = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'custom.CUSTOM_KEY' => 'custom',
+        ]);
+
+        $defaults = $config->getDefaultVariablesByCategory();
+
+        $this->assertCount(10, $defaults);
+        $this->assertSame('metric', $defaults['general']['DISTANCE_UNIT_SYSTEM']);
+        $this->assertSame('200', $defaults['data']['HF_MAX']);
+        $this->assertSame('1', $defaults['general']['RUNNINGSPORT']);
+        $this->assertArrayNotHasKey('custom', $defaults);
+        $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
+    }
+
+    public function testTableReferencesAreDerivedFromConfigurationCategories(): void
+    {
+        $config = new RunalyzeConfigurationList(new FakeTranslator());
+
+        $this->assertSame([
+            'MAINSPORT' => 'sport',
+            'RUNNINGSPORT' => 'sport',
+        ], $config->getTableReferences());
+    }
+
+    public function testStoredPerformanceValuesAndMinimumTrimpMaxima(): void
+    {
+        $config = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'data.VO2MAX_FORM' => '42.75',
+            'data.VO2MAX_CORRECTOR' => '0.81234',
+            'data.BASIC_ENDURANCE' => '68',
+            'data.MAX_ATL' => '12',
+            'data.MAX_CTL' => '0',
+            'data.MAX_TRIMP' => '90',
+        ]);
+        $data = $config->getData();
+
+        $this->assertEqualsWithDelta(42.75, $data->getVO2maxShape(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.81234, $data->getVO2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertSame(68, $data->getMarathonShape());
+        $this->assertSame(12, $data->getMaximalAtl());
+        $this->assertSame(1, $data->getMaximalCtl());
+        $this->assertSame(90, $data->getMaximalTrimp());
+
+        $config->set('data.MAX_ATL', '0');
+        $config->set('data.MAX_TRIMP', '0');
+
+        $this->assertSame(1, $data->getMaximalAtl());
+        $this->assertSame(1, $data->getMaximalTrimp());
     }
 
     public function testConfigurationAndLegacyCategoryAccessWithoutRegisteredTranslator(): void
@@ -94,6 +148,105 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         } finally {
             $property->setValue(null, $originalTranslator);
         }
+    }
+
+    public function testGeneralSettingsRunCallbacksOnlyAfterAllCategoriesHaveBeenPersisted(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
+        /** @var ArrayObject<int, string> $processed */
+        $processed = new ArrayObject();
+        $expectedWrites = [
+            ['general', 'DISTANCE_UNIT_SYSTEM', 'imperial'],
+            ['activity-form', 'PLZ', 'Berlin, de'],
+        ];
+        $form = GeneralSettingsForm::fromConfiguration($configuration, [], function (string $category, string $key, string $value) use ($writes, $processed): void {
+            $this->assertSame([], $processed->getArrayCopy());
+            $writes[] = [$category, $key, $value];
+        });
+        $processChange = function (Handle $handle) use ($writes, $processed, $expectedWrites): int {
+            $this->assertSame($expectedWrites, $writes->getArrayCopy());
+            $processed[] = $handle->key();
+
+            return $handle->reloadFlag();
+        };
+
+        $settings = [
+            'PLZ' => 'Berlin, de',
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ];
+        $this->assertSame(ReloadFlag::ALL, $form->applyValidatedSettings($settings, $processChange));
+        $this->assertSame($expectedWrites, $writes->getArrayCopy());
+        $this->assertSame(['DISTANCE_UNIT_SYSTEM', 'PLZ'], $processed->getArrayCopy());
+
+        $this->assertSame(ReloadFlag::NONE, $form->applyValidatedSettings($settings, $processChange));
+        $this->assertSame($expectedWrites, $writes->getArrayCopy());
+        $this->assertSame(['DISTANCE_UNIT_SYSTEM', 'PLZ'], $processed->getArrayCopy());
+    }
+
+    public function testGeneralSettingsDoNotRunDeferredCallbacksWhenPersistenceFails(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
+        /** @var ArrayObject<int, string> $processed */
+        $processed = new ArrayObject();
+        $form = GeneralSettingsForm::fromConfiguration($configuration, [], static function (string $category, string $key, string $value) use ($writes): void {
+            if ($category === 'activity-form') {
+                throw new RuntimeException('Persistence failed');
+            }
+
+            $writes[] = [$category, $key, $value];
+        });
+        $processChange = static function (Handle $handle) use ($processed): int {
+            $processed[] = $handle->key();
+
+            return $handle->reloadFlag();
+        };
+
+        try {
+            $form->applyValidatedSettings([
+                'DISTANCE_UNIT_SYSTEM' => 'imperial',
+                'PLZ' => 'Berlin, de',
+            ], $processChange);
+            $this->fail('The exception must propagate.');
+        } catch (RuntimeException $runtimeException) {
+            $this->assertSame('Persistence failed', $runtimeException->getMessage());
+        }
+
+        $this->assertSame([['general', 'DISTANCE_UNIT_SYSTEM', 'imperial']], $writes->getArrayCopy());
+        $this->assertSame([], $processed->getArrayCopy());
+    }
+
+    public function testPerformanceSettingsUseExplicitChangeProcessorWithoutLegacyRecalculation(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'trimp.ATL_DAYS' => '7',
+            'trimp.CTL_DAYS' => '42',
+        ]);
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
+        /** @var ArrayObject<int, string> $processed */
+        $processed = new ArrayObject();
+        $form = GeneralSettingsForm::fromConfiguration($configuration, [], static function (string $category, string $key, string $value) use ($writes): void {
+            $writes[] = [$category, $key, $value];
+        });
+        $processChange = static function (Handle $handle) use ($processed): int {
+            $processed[] = $handle->key();
+
+            return $handle->reloadFlag();
+        };
+
+        $this->assertSame(ReloadFlag::PLUGINS, $form->applyValidatedSettings([
+            'ATL_DAYS' => 10,
+            'CTL_DAYS' => 50,
+        ], $processChange));
+        $this->assertSame([
+            ['trimp', 'ATL_DAYS', '10'],
+            ['trimp', 'CTL_DAYS', '50'],
+        ], $writes->getArrayCopy());
+        $this->assertSame(['ATL_DAYS', 'CTL_DAYS'], $processed->getArrayCopy());
     }
 
     public function testActivityPresentationPreferencesAreAccountSpecific(): void

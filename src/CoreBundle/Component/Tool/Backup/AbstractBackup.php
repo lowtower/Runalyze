@@ -2,9 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
-use PDO;
-use PDOforRunalyze;
-use PDOStatement;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Result;
 use Runalyze\Util\File\GZipWriter;
 use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
@@ -23,7 +22,7 @@ abstract class AbstractBackup
     public function __construct(
         string $filename,
         protected int $AccountID,
-        protected PDO $PDO,
+        protected Connection $connection,
         protected string $Prefix,
         protected string $RunalyzeVersion
     ) {
@@ -42,10 +41,6 @@ abstract class AbstractBackup
 
     final public function run(): void
     {
-        if ($this->PDO instanceof PDOforRunalyze) {
-            $this->PDO->stopAddingAccountID();
-        }
-
         $filesystem = new Filesystem();
 
         try {
@@ -90,10 +85,6 @@ abstract class AbstractBackup
             $this->Writer->finish();
             $filesystem->rename($this->temporaryFilename, $this->Filename);
         } finally {
-            if ($this->PDO instanceof PDOforRunalyze) {
-                $this->PDO->startAddingAccountID();
-            }
-
             $this->Writer->finish();
             $filesystem->remove($this->temporaryFilename);
         }
@@ -105,50 +96,37 @@ abstract class AbstractBackup
 
     private function saveTableRows(string $tableName): void
     {
-        $columnInfo = $this->PDO->query('SHOW COLUMNS FROM ' . $tableName)->fetchAll(PDO::FETCH_ASSOC);
-
-        $query = 'SELECT * FROM `' . $tableName . '`';
-        $ids = $this->addConditionToQuery($query, $tableName);
+        $columnInfo = $this->connection->fetchAllAssociative('SHOW COLUMNS FROM ' . $tableName);
+        $query = 'SELECT * FROM `' . $tableName . '`' . $this->accountCondition($tableName);
 
         $this->startTableRows($tableName);
 
-        if (! is_array($ids) || $ids !== []) {
-            $statement = $this->PDO->query($query);
-            $this->saveRowsFromStatement($tableName, $columnInfo, $statement);
+        $result = $this->connection->executeQuery($query, [$this->AccountID]);
+        try {
+            $this->saveRowsFromStatement($tableName, $columnInfo, $result);
+        } finally {
+            $result->free();
         }
 
         $this->finishTableRows();
     }
 
-    /**
-     * @return list<int|numeric-string>|false
-     */
-    private function addConditionToQuery(string &$query, string $tableName): array|false
+    private function accountCondition(string $tableName): string
     {
-        $ids = false;
+        return match ($tableName) {
+            $this->Prefix . 'account' => ' WHERE `id`=? LIMIT 1',
+            $this->Prefix . 'plugin_conf' => $this->relatedAccountCondition('pluginid', 'plugin'),
+            $this->Prefix . 'equipment_sport' => $this->relatedAccountCondition('equipment_typeid', 'equipment_type'),
+            $this->Prefix . 'equipment_to_sport' => $this->relatedAccountCondition('equipment_id', 'equipment'),
+            $this->Prefix . 'activity_equipment' => $this->relatedAccountCondition('equipmentid', 'equipment'),
+            $this->Prefix . 'activity_tag' => $this->relatedAccountCondition('tagid', 'tag'),
+            default => ' WHERE `accountid`=?',
+        };
+    }
 
-        if ($tableName === $this->Prefix . 'account') {
-            $query .= ' WHERE `id`=' . $this->AccountID . ' LIMIT 1';
-        } elseif ($tableName === $this->Prefix . 'plugin_conf') {
-            $ids = $this->fetchPluginIDs();
-            $query .= ' WHERE `pluginid` IN(' . implode(',', $ids) . ')';
-        } elseif ($tableName === $this->Prefix . 'equipment_sport') {
-            $ids = $this->fetchEquipmentTypeIDs();
-            $query .= ' WHERE `equipment_typeid` IN(' . implode(',', $ids) . ')';
-        } elseif ($tableName === $this->Prefix . 'equipment_to_sport') {
-            $ids = $this->fetchEquipmentIDs();
-            $query .= ' WHERE `equipment_id` IN(' . implode(',', $ids) . ')';
-        } elseif ($tableName === $this->Prefix . 'activity_equipment') {
-            $ids = $this->fetchEquipmentIDs();
-            $query .= ' WHERE `equipmentid` IN(' . implode(',', $ids) . ')';
-        } elseif ($tableName === $this->Prefix . 'activity_tag') {
-            $ids = $this->fetchTagIDs();
-            $query .= ' WHERE `tagid` IN(' . implode(',', $ids) . ')';
-        } else {
-            $query .= ' WHERE `accountid`=' . $this->AccountID;
-        }
-
-        return $ids;
+    private function relatedAccountCondition(string $column, string $table): string
+    {
+        return ' WHERE `' . $column . '` IN (SELECT `id` FROM `' . $this->Prefix . $table . '` WHERE `accountid`=?)';
     }
 
     protected function startTableRows(string $tableName): void {}
@@ -156,39 +134,7 @@ abstract class AbstractBackup
     protected function finishTableRows(): void {}
 
     /**
-     * @return list<int|numeric-string>
-     */
-    private function fetchPluginIDs(): array
-    {
-        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'plugin` WHERE `accountid`=' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
-    }
-
-    /**
-     * @return list<int|numeric-string>
-     */
-    private function fetchEquipmentIDs(): array
-    {
-        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'equipment` WHERE `accountid`=' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
-    }
-
-    /**
-     * @return list<int|numeric-string>
-     */
-    private function fetchTagIDs(): array
-    {
-        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'tag` WHERE `accountid`=' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
-    }
-
-    /**
-     * @return list<int|numeric-string>
-     */
-    private function fetchEquipmentTypeIDs(): array
-    {
-        return $this->PDO->query('SELECT `id` FROM `' . $this->Prefix . 'equipment_type` WHERE `accountid`=' . $this->AccountID)->fetchAll(PDO::FETCH_COLUMN);
-    }
-
-    /**
      * @param list<array<array-key, mixed>> $columnInfo
      */
-    abstract protected function saveRowsFromStatement(string $tableName, array $columnInfo, PDOStatement $statement): void;
+    abstract protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void;
 }

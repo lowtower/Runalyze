@@ -76,13 +76,26 @@ class RunalyzeConfigurationList extends ConfigurationList
         ];
     }
 
-    protected function loadDefaultVariablesFromCategories(): void
+    /**
+     * @return array<string, array<string, string>>
+     */
+    public function getDefaultVariablesByCategory(): array
     {
+        $defaults = [];
+
         foreach ($this->CategoryMap as $categoryKey => $className) {
             /** @var AbstractCategory<LegacyCategory> $category */
             $category = new $className($this->translator);
+            $defaults[$categoryKey] = $category->getDefaultVariables();
+        }
 
-            foreach ($category->getDefaultVariables() as $key => $defaultValue) {
+        return $defaults;
+    }
+
+    protected function loadDefaultVariablesFromCategories(): void
+    {
+        foreach ($this->getDefaultVariablesByCategory() as $categoryKey => $defaults) {
+            foreach ($defaults as $key => $defaultValue) {
                 $this->Variables[$categoryKey . '.' . $key] = $defaultValue;
             }
         }
@@ -109,6 +122,20 @@ class RunalyzeConfigurationList extends ConfigurationList
         }
 
         return $this->CategoryPool[$categoryName];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getTableReferences(): array
+    {
+        $references = [];
+
+        foreach (array_keys($this->CategoryMap) as $categoryName) {
+            $references = array_replace($references, $this->getCategory($categoryName)->getLegacyCategory()->getTableReferences());
+        }
+
+        return $references;
     }
 
     /**

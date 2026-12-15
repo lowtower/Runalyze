@@ -2,30 +2,41 @@
 
 declare(strict_types=1);
 
+namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
+
+use Doctrine\DBAL\Connection;
+use Icon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DataBrowserView;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Configuration;
-use Runalyze\Dataset\Context;
-use Runalyze\Dataset\DefaultConfiguration;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Dataset\Keys;
-use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\DataBrowserMode;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
-use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Dataset\Table;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Translation\Loader\ArrayLoader;
 use Symfony\Component\Translation\Translator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-final class DataBrowserSharedTest extends DatabaseTestCase
+#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
+#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
+final class DataBrowserSharedTest extends KernelTestCase
 {
     private const int ACCOUNT_ID = 123456;
 
@@ -39,17 +50,16 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
     private const int PRIVATE_TRAINING_ID = 222222;
 
+    private Connection $connection;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        SessionAccountHandler::setAccount([
-            'id' => self::ACCOUNT_ID,
-        ]);
-
-        // Statements that the legacy db wrapper rewrites get the id of the shared
-        // athlete, the same way a shared-page Frontend request sets it up.
-        $this->DB->setAccountID(self::ACCOUNT_ID);
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+        $this->connection = $connection;
+        $this->connection->beginTransaction();
 
         $this->insertAccount();
         $this->insertSport();
@@ -59,24 +69,13 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
     protected function tearDown(): void
     {
-        parent::tearDown();
-
-        SessionAccountHandler::setAccount([
-            'id' => 0,
-            'username' => 'runalyze',
-            'language' => 'de',
-            'timezone' => '43',
-            'mail' => 'noreply@runalyze.com',
-        ]);
-
-        // Reset the legacy db wrapper to its pristine state: as long as no
-        // account id has been set, no statement is rewritten with an accountid.
-        // Tests that run later in the same process depend on that.
-        $accountID = new ReflectionProperty(PDOforRunalyze::class, 'accountID');
-        $accountID->setValue($this->DB, false);
-
-        $addsAccountID = new ReflectionProperty(PDOforRunalyze::class, 'addsAccountID');
-        $addsAccountID->setValue($this->DB, true);
+        try {
+            if (isset($this->connection) && $this->connection->isTransactionActive()) {
+                $this->connection->rollBack();
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
     public function testThatAPublicActivityIsRenderedWithThePublicLinkColumn(): void
@@ -110,15 +109,14 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
     public function testDatasetColumnsAndControlsFollowTheBrowserVisibility(): void
     {
-        $columns = $this->DB->prepare('INSERT INTO ' . PREFIX . 'dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)');
-        $columns->execute([Keys::TITLE, self::ACCOUNT_ID, 1, DatasetPrivacyProfile::PRIVATE_KEY]);
-        $columns->execute([Keys::SETTING, self::ACCOUNT_ID, 2, DatasetPrivacyProfile::PUBLIC_KEY]);
-        $columns->execute([Keys::SHARED_LINK, self::ACCOUNT_ID, 3, DatasetPrivacyProfile::PUBLIC_KEY]);
-        $columns->execute([Keys::OPEN_TAB, self::ACCOUNT_ID, 4, DatasetPrivacyProfile::PRIVATE_KEY]);
-        $this->DB->prepare('UPDATE ' . PREFIX . 'training SET title = ? WHERE id = ?')
-            ->execute(['Private column value', self::PUBLIC_TRAINING_ID]);
+        $sql = 'INSERT INTO runalyze_dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)';
+        $this->connection->executeStatement($sql, [Keys::TITLE, self::ACCOUNT_ID, 1, DatasetPrivacyProfile::PRIVATE_KEY]);
+        $this->connection->executeStatement($sql, [Keys::SETTING, self::ACCOUNT_ID, 2, DatasetPrivacyProfile::PUBLIC_KEY]);
+        $this->connection->executeStatement($sql, [Keys::SHARED_LINK, self::ACCOUNT_ID, 3, DatasetPrivacyProfile::PUBLIC_KEY]);
+        $this->connection->executeStatement($sql, [Keys::OPEN_TAB, self::ACCOUNT_ID, 4, DatasetPrivacyProfile::PRIVATE_KEY]);
+        $this->connection->executeStatement('UPDATE runalyze_training SET title = ? WHERE id = ?', ['Private column value', self::PUBLIC_TRAINING_ID]);
 
-        $privateData = new DataBrowser(self::ACCOUNT_ID, [
+        $privateData = $this->createBrowser([
             'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
         ])->templateData($this->sharedActivityUrls());
@@ -139,7 +137,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
     public function testShortActivitiesUsePublicRoutesOnlyForPublicActivities(): void
     {
-        $this->DB->exec('UPDATE ' . PREFIX . 'sport SET short = 1 WHERE id = ' . self::SPORT_ID);
+        $this->connection->executeStatement('UPDATE runalyze_sport SET short = 1 WHERE id = ' . self::SPORT_ID);
         $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
         $shortLinks = implode('', array_column($data['days'], 'short_links_html'));
 
@@ -162,10 +160,10 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
     public function testPublicListSportLinkSelectsAnUnfilteredSport(): void
     {
-        $data = new DataBrowserShared(self::ACCOUNT_ID, [
+        $data = $this->createBrowser([
             'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
-        ], false, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator())->templateData();
+        ], self::ATHLETE_URL)->templateData();
 
         $this->assertCount(1, $data['sport_links']);
         $this->assertStringContainsString('href="' . self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]);
@@ -182,10 +180,10 @@ final class DataBrowserSharedTest extends DatabaseTestCase
             'Running' => 'Laufen',
         ], 'de');
 
-        $browser = new DataBrowserShared(self::ACCOUNT_ID, [
+        $browser = $this->createBrowser([
             'start' => LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
-        ], false, self::ATHLETE_URL, $translator);
+        ], self::ATHLETE_URL, translator: $translator);
 
         $sport = $browser->getSports()[self::SPORT_ID];
 
@@ -209,11 +207,11 @@ final class DataBrowserSharedTest extends DatabaseTestCase
     #[DataProvider('publicDateRanges')]
     public function testPublicNavigationMovesToTheAdjacentPeriod(string $start, string $end, string $nextStart, string $nextEnd): void
     {
-        $browser = new DataBrowserShared(self::ACCOUNT_ID, [
+        $browser = $this->createBrowser([
             'start' => LocalTime::fromString($start)->getTimestamp(),
             'end' => LocalTime::fromString($end)->getTimestamp(),
             'sport' => self::SPORT_ID,
-        ], false, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator());
+        ], self::ATHLETE_URL);
 
         $nextUrl = self::ATHLETE_URL . '?start=' . LocalTime::fromString($nextStart)->getTimestamp()
             . '&end=' . LocalTime::fromString($nextEnd)->getTimestamp() . '&sport=' . self::SPORT_ID;
@@ -233,7 +231,7 @@ final class DataBrowserSharedTest extends DatabaseTestCase
     {
         $start = LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp();
         $end = LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp();
-        $data = new DataBrowser(self::ACCOUNT_ID, [
+        $data = $this->createBrowser([
             'start' => (string) $start,
             'end' => (string) $end,
         ])->templateData();
@@ -245,69 +243,53 @@ final class DataBrowserSharedTest extends DatabaseTestCase
         $this->assertStringContainsString('<a data-size="small" class="window" href="activity/add"', (string) $data['icon_links'][2]);
         $this->assertStringContainsString('<a class="window tab" href="settings/dataset"', (string) $data['hover_links']);
 
-        $mode = Configuration::DataBrowser(new \Runalyze\Tests\Fake\FakeTranslator())->mode();
-        $previous = $mode->valueAsString();
-        try {
-            $mode->set(DataBrowserMode::MONTH);
-            $data = new DataBrowser(self::ACCOUNT_ID, [
-                'start' => 'invalid',
-                'end' => (string) $end,
-            ])->templateData();
+        $data = $this->createBrowser([
+            'start' => 'invalid',
+            'end' => (string) $end,
+        ], preferences: [
+            'data-browser.DB_DISPLAY_MODE' => DataBrowserMode::MONTH,
+        ])->templateData();
 
-            $this->assertSame(LocalTime::fromString('first day of this month 00:00:00')->getTimestamp(), $data['timestamp_start']);
-            $this->assertSame(LocalTime::fromString('last day of this month 23:59:59')->getTimestamp(), $data['timestamp_end']);
-        } finally {
-            $mode->set($previous);
-        }
+        $this->assertSame(LocalTime::fromString('first day of this month 00:00:00')->getTimestamp(), $data['timestamp_start']);
+        $this->assertSame(LocalTime::fromString('last day of this month 23:59:59')->getTimestamp(), $data['timestamp_end']);
     }
 
     public function testPrivateBrowserUsesTheRequestedDaysForCreationLinksAndReverseOrder(): void
     {
         $yesterday = LocalTime::fromString('yesterday 00:00:00');
         $tomorrow = LocalTime::fromString('tomorrow 23:59:59');
-        $options = Configuration::DataBrowser();
-        $previousValues = [
-            'DB_SHOW_CREATELINK_FOR_DAYS' => $options->showCreateLink() ? 'true' : 'false',
-            'DB_REVERSE_MODE' => $options->reverseMode() ? 'true' : 'false',
-            'DB_SHOW_ACTIVE_DAYS_ONLY' => $options->showActiveDaysOnly() ? 'true' : 'false',
-        ];
-        try {
-            $options->setValues([
-                'DB_SHOW_CREATELINK_FOR_DAYS' => 'true',
-                'DB_REVERSE_MODE' => 'true',
-                'DB_SHOW_ACTIVE_DAYS_ONLY' => 'false',
-            ]);
-            $data = new DataBrowser(self::ACCOUNT_ID, [
-                'start' => $yesterday->getTimestamp(),
-                'end' => $tomorrow->getTimestamp(),
-            ])->templateData();
+        $data = $this->createBrowser([
+            'start' => $yesterday->getTimestamp(),
+            'end' => $tomorrow->getTimestamp(),
+        ], preferences: [
+            'data-browser.DB_SHOW_CREATELINK_FOR_DAYS' => 'true',
+            'data-browser.DB_REVERSE_MODE' => 'true',
+            'data-browser.DB_SHOW_ACTIVE_DAYS_ONLY' => 'false',
+        ])->templateData();
 
-            $dates = array_column($data['days'], 'date_html');
-            $this->assertCount(3, $dates);
-            $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates[0]);
-            $this->assertStringNotContainsString('href=', (string) $dates[0]);
-            $this->assertStringContainsString('<a data-size="small" class="window" href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
-        } finally {
-            $options->setValues($previousValues);
-        }
+        $dates = array_column($data['days'], 'date_html');
+        $this->assertCount(3, $dates);
+        $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates[0]);
+        $this->assertStringNotContainsString('href=', (string) $dates[0]);
+        $this->assertStringContainsString('<a data-size="small" class="window" href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
     }
 
-    public function testExplicitBrowserPreferencesOverrideLegacyConfiguration(): void
+    public function testExplicitBrowserPreferencesControlSharedView(): void
     {
         $translator = new FakeTranslator();
-        $configuration = new RunalyzeConfigurationList($translator, [
+        $preferences = [
             'data-browser.DB_SHOW_DATASET_LABELS' => 'false',
             'data-browser.DB_SHOW_ACTIVE_DAYS_ONLY' => 'true',
             'data-browser.DB_REVERSE_MODE' => 'true',
             'general.WEEK_START' => '0',
-        ]);
+        ];
 
         $query = [
             'start' => LocalTime::fromString('2020-01-12 00:00:00')->getTimestamp(),
             'end' => LocalTime::fromString('2020-01-18 23:59:59')->getTimestamp(),
         ];
 
-        $browser = new DataBrowserShared(self::ACCOUNT_ID, $query, true, self::ATHLETE_URL, $translator, configuration: $configuration);
+        $browser = $this->createBrowser($query, self::ATHLETE_URL, true, $translator, $preferences);
         $data = $browser->templateData($this->sharedActivityUrls());
 
         $this->assertFalse($data['show_labels']);
@@ -320,75 +302,96 @@ final class DataBrowserSharedTest extends DatabaseTestCase
 
     public function testDatasetMetadataRemainsWithItsContextAcrossAccounts(): void
     {
-        $factory = new Factory();
-        $factory->clearCache();
-        try {
-            $viewer = $this->metadataContext(self::ACCOUNT_ID, 'Viewer', false);
+        $viewer = $this->metadataContext(self::ACCOUNT_ID, 'Viewer', false);
 
-            $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS)->stringFor($viewer));
-            $this->assertStringContainsString('Viewer shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT)->stringFor($viewer));
+        $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS)->stringFor($viewer));
+        $this->assertStringContainsString('Viewer shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT)->stringFor($viewer));
 
-            $owner = $this->metadataContext(1, 'Owner', true);
-            $table = new Table(new DefaultConfiguration());
-            $this->assertSame('#Owner tag ', Keys::get(Keys::TAGS)->stringFor($owner));
-            $this->assertSame('Owner shoes', Keys::get(Keys::MAIN_EQUIPMENT)->stringFor($owner));
-            $this->assertStringContainsString('Owner shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT)->stringFor($owner));
-            $this->assertStringContainsString('Owner sport', $table->codeForShortLink($owner));
-            $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS)->stringFor($viewer));
-        } finally {
-            $factory->clearCache();
-        }
+        $owner = $this->metadataContext(1, 'Owner', true);
+        $translator = new FakeTranslator();
+        $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
+        $this->assertSame('#Owner tag ', Keys::get(Keys::TAGS)->stringFor($owner));
+        $this->assertSame('Owner shoes', Keys::get(Keys::MAIN_EQUIPMENT)->stringFor($owner));
+        $this->assertStringContainsString('Owner shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT)->stringFor($owner));
+        $this->assertStringContainsString('Owner sport', $table->codeForShortLink($owner));
+        $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS)->stringFor($viewer));
     }
 
-    private function metadataContext(int $accountId, string $prefix, bool $isShared): Context
+    private function metadataContext(int $accountId, string $prefix, bool $isShared): DatasetContext
     {
-        $this->DB->prepare('INSERT INTO ' . PREFIX . 'equipment_type (accountid, name) VALUES (?, ?)')
-            ->execute([$accountId, 'Shoes']);
-        $equipmentTypeId = (int) $this->DB->lastInsertId();
+        $this->connection->executeStatement('INSERT INTO runalyze_equipment_type (accountid, name) VALUES (?, ?)', [$accountId, 'Shoes']);
+        $equipmentTypeId = (int) $this->connection->lastInsertId();
 
-        $this->DB->prepare('INSERT INTO ' . PREFIX . 'sport (accountid, name, main_equipmenttypeid) VALUES (?, ?, ?)')
-            ->execute([$accountId, $prefix . ' sport', $equipmentTypeId]);
-        $sportId = (int) $this->DB->lastInsertId();
+        $this->connection->executeStatement('INSERT INTO runalyze_sport (accountid, name, main_equipmenttypeid) VALUES (?, ?, ?)', [$accountId, $prefix . ' sport', $equipmentTypeId]);
+        $sportId = (int) $this->connection->lastInsertId();
 
-        $this->DB->prepare('INSERT INTO ' . PREFIX . 'equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)')
-            ->execute([$accountId, $equipmentTypeId, $prefix . ' shoes', '']);
-        $equipmentId = (int) $this->DB->lastInsertId();
+        $this->connection->executeStatement('INSERT INTO runalyze_equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)', [$accountId, $equipmentTypeId, $prefix . ' shoes', '']);
+        $equipmentId = (int) $this->connection->lastInsertId();
 
-        $this->DB->prepare('INSERT INTO ' . PREFIX . 'tag (accountid, tag) VALUES (?, ?)')
-            ->execute([$accountId, $prefix . ' tag']);
-        $tagId = (int) $this->DB->lastInsertId();
+        $this->connection->executeStatement('INSERT INTO runalyze_tag (accountid, tag) VALUES (?, ?)', [$accountId, $prefix . ' tag']);
+        $tagId = (int) $this->connection->lastInsertId();
 
-        return new Context([
+        $translator = new FakeTranslator();
+
+        return new DatasetContext([
             'sportid' => $sportId,
             's' => 1800,
             'concat_equipment' => (string) $equipmentId,
             'concat_tags' => (string) $tagId,
-        ], $accountId, isShared: $isShared);
+        ], $translator, new DbalDatasetMetadata($this->connection, $accountId, 'runalyze_'), isShared: $isShared, configuration: new RunalyzeConfigurationList($translator));
     }
 
-    private function dataBrowser(bool $showPrivateActivities): DataBrowserShared
+    private function dataBrowser(bool $showPrivateActivities): DataBrowserView
     {
-        return new DataBrowserShared(self::ACCOUNT_ID, [
+        return $this->createBrowser([
             'start' => (string) LocalTime::fromString('2020-01-13 00:00:00')->getTimestamp(),
             'end' => (string) LocalTime::fromString('2020-01-19 23:59:59')->getTimestamp(),
             'sport' => (string) self::SPORT_ID,
-        ], $showPrivateActivities, self::ATHLETE_URL, new \Runalyze\Tests\Fake\FakeTranslator());
+        ], self::ATHLETE_URL, $showPrivateActivities);
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @param array<string, mixed> $preferences
+     */
+    private function createBrowser(
+        array $query,
+        ?string $athleteUrl = null,
+        bool $showPrivateActivities = false,
+        ?TranslatorInterface $translator = null,
+        array $preferences = []
+    ): DataBrowserView {
+        $translator ??= new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, $preferences);
+        $manager = $this->createStub(ConfigurationManager::class);
+        $manager->method('getList')->willReturn($configuration);
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(self::ACCOUNT_ID);
+        $factory = new DataBrowserFactory(
+            $this->connection,
+            new DatasetConfigurationLoader($this->connection, $translator, 'runalyze_'),
+            $manager,
+            $translator,
+            'runalyze_'
+        );
+
+        return $factory->create($account, $query, $athleteUrl, $showPrivateActivities);
     }
 
     private function insertAccount(): void
     {
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (' . self::ACCOUNT_ID . ', "' . self::USERNAME . '", "' . self::USERNAME . '@example.test")');
+        $this->connection->executeStatement('INSERT INTO `runalyze_account` (`id`, `username`, `mail`) VALUES (' . self::ACCOUNT_ID . ', "' . self::USERNAME . '", "' . self::USERNAME . '@example.test")');
     }
 
     private function insertSport(): void
     {
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'sport` (`id`, `name`, `accountid`) VALUES (' . self::SPORT_ID . ', "Running", ' . self::ACCOUNT_ID . ')');
+        $this->connection->executeStatement('INSERT INTO `runalyze_sport` (`id`, `name`, `accountid`) VALUES (' . self::SPORT_ID . ', "Running", ' . self::ACCOUNT_ID . ')');
     }
 
     private function insertTraining(int $id, string $localStartTime, bool $isPublic): void
     {
-        $this->DB->exec(
-            'INSERT INTO `' . PREFIX . 'training` (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `is_public`) '
+        $this->connection->executeStatement(
+            'INSERT INTO `runalyze_training` (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `is_public`) '
             . 'VALUES (' . $id . ', ' . self::ACCOUNT_ID . ', ' . self::SPORT_ID . ', '
             . LocalTime::fromString($localStartTime)->getTimestamp() . ', 1800, 10, ' . ($isPublic ? 1 : 0) . ')'
         );

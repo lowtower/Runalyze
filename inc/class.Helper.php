@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Configuration;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Class for all helper-functions previously done by functions.php
@@ -86,60 +84,6 @@ class Helper
     public static function CommaToPoint(string $string): string
     {
         return str_replace(',', '.', $string);
-    }
-
-    public static function recalculateHFmaxAndHFrest(TranslatorInterface $translator): void
-    {
-        self::recalculateHFmax($translator);
-        self::recalculateHFrest($translator);
-    }
-
-    public static function recalculateHFmax(TranslatorInterface $translator): int
-    {
-        $HF_MAX = self::calculateHFmax();
-
-        Configuration::Data($translator)->updateHRmax($HF_MAX);
-
-        return $HF_MAX;
-    }
-
-    /**
-     * Get the HFmax from user-table
-     */
-    private static function calculateHFmax(): int
-    {
-        // TODO: Move to class::UserData - possible problem in loading order?
-        $userdata = DB::getInstance()->query('SELECT `pulse_max` FROM `' . PREFIX . 'user` WHERE `pulse_max` > 0 AND accountid = ' . SessionAccountHandler::getId() . ' ORDER BY `time` DESC LIMIT 1')->fetch();
-
-        if ($userdata === false || $userdata['pulse_max'] == 0) {
-            return 200;
-        }
-
-        return (int) $userdata['pulse_max'];
-    }
-
-    public static function recalculateHFrest(TranslatorInterface $translator): int
-    {
-        $HF_REST = self::calculateHFrest();
-
-        Configuration::Data($translator)->updateHRrest($HF_REST);
-
-        return $HF_REST;
-    }
-
-    /**
-     * Get the HFrest from user-table
-     */
-    private static function calculateHFrest(): int
-    {
-        // TODO: Move to class::UserData - possible problem in loading order?
-        $userdata = DB::getInstance()->query('SELECT `pulse_rest` FROM `' . PREFIX . 'user` WHERE `pulse_rest` > 0 AND accountid = ' . SessionAccountHandler::getId() . ' ORDER BY `time` DESC LIMIT 1')->fetch();
-
-        if ($userdata === false) {
-            return 60;
-        }
-
-        return (int) $userdata['pulse_rest'];
     }
 }
 

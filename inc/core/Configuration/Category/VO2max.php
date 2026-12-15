@@ -11,12 +11,9 @@ use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\FloatingPoint;
 use Runalyze\Parameter\Integer;
 use Runalyze\Parameter\Textline;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class VO2max extends \Runalyze\Configuration\Category
 {
-    private static bool $TRIGGERED = false;
-
     protected function key(): string
     {
         return 'vo2max';
@@ -79,21 +76,13 @@ class VO2max extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents()
     {
-        $recalculate = function (): void {
-            self::triggerRecalculation($this->translator);
-        };
-
         $useCleanup = function (): void {
             Messages::useCleanup($this->translator);
         };
 
         $this->handle('VO2MAX_DAYS')
-            ->registerOnchangeEvent($recalculate);
-        $this->handle('VO2MAX_DAYS')
             ->registerOnchangeFlag((string) ReloadFlag::ALL);
 
-        $this->handle('VO2MAX_MANUAL_CORRECTOR')
-            ->registerOnchangeEvent($recalculate);
         $this->handle('VO2MAX_MANUAL_CORRECTOR')
             ->registerOnchangeFlag((string) ReloadFlag::ALL);
 
@@ -146,19 +135,5 @@ class VO2max extends \Runalyze\Configuration\Category
         ]);
 
         return $Fieldset;
-    }
-
-    public static function triggerRecalculation(TranslatorInterface $translator): void
-    {
-        if (! self::$TRIGGERED) {
-            self::$TRIGGERED = true;
-
-            $Data = \Runalyze\Configuration::Data($translator);
-
-            $oldValue = $Data->vo2maxShape();
-            $newValue = $Data->recalculateVO2maxShape();
-
-            Messages::addValueRecalculated($translator, $translator->trans('VO<sub>2</sub>max shape'), number_format($newValue, 1), number_format($oldValue, 1));
-        }
     }
 }

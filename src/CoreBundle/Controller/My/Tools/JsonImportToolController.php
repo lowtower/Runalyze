@@ -2,13 +2,14 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
-use Frontend;
+use Doctrine\DBAL\Connection;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
@@ -20,17 +21,16 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/my/tools/backup-import')]
 class JsonImportToolController extends AbstractController
 {
     public function __construct(
-        private readonly TokenStorageInterface $tokenStorage,
         private readonly ParameterBagInterface $parameterBag,
         private readonly RequestStack $requestStack,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly Connection $connection
     ) {}
 
     protected function getImportFilePath(): string
@@ -138,14 +138,7 @@ class JsonImportToolController extends AbstractController
         $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->parameterBag->get('RUNALYZE_VERSION'));
 
         if (! $analyzer->fileIsOkay()) {
-            new Filesystem()->remove($filePath . $filename);
-
-            return $this->render('tools/backup/import_bad_file.html.twig', [
-                'file' => $fileInfo,
-                'versionIsOkay' => $analyzer->versionIsOkay(),
-                'runalyzeVersion' => $this->parameterBag->get('RUNALYZE_VERSION'),
-                'runalyzeVersionFile' => $analyzer->fileVersion(),
-            ]);
+            return $this->renderBadBackup($filePath . $filename, $analyzer);
         }
 
         $sessionFlashBag->set('json-import.file', $filename);
@@ -158,9 +151,13 @@ class JsonImportToolController extends AbstractController
     }
 
     #[Route(path: '/import/do', name: 'tools-backup-json-import-do', methods: ['GET', 'POST'])]
-    public function backupImportDoAction(Request $request, ?Account $account = null): RedirectResponse|Response
+    public function backupImportDoAction(Request $request, LegacyCache $legacyCache, ?Account $account = null): RedirectResponse|Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
 
         $session = $this->getFlashBagAwareSession();
 
@@ -174,33 +171,45 @@ class JsonImportToolController extends AbstractController
             return $this->redirectToRoute('tools-backup-json');
         }
 
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
         $filePath = $this->getImportFilePath();
+        $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->parameterBag->get('RUNALYZE_VERSION'));
+
+        if (! $analyzer->fileIsOkay()) {
+            return $this->renderBadBackup($filePath . $filename, $analyzer);
+        }
 
         $importer = new JsonImporter(
             $filePath . $filename,
-            \DB::getInstance(),
+            $this->connection,
             $account->getId(),
             $this->parameterBag->get('app.database_prefix'),
-            $this->translator
+            $this->translator,
+            $legacyCache
         );
-
-        if ($request->request->get('delete_trainings')) {
-            $importer->deleteOldActivities();
-        }
-
-        if ($request->request->get('delete_user_data')) {
-            $importer->deleteOldBodyValues();
-        }
 
         $importer->enableOverwritingConfig((bool) $request->request->get('overwrite_config'));
         $importer->enableOverwritingDataset((bool) $request->request->get('overwrite_dataset'));
         $importer->enableOverwritingPlugins((bool) $request->request->get('overwrite_plugin'));
-        $importer->importData();
+        $importer->importData(
+            deleteActivities: (bool) $request->request->get('delete_trainings'),
+            deleteBodyValues: (bool) $request->request->get('delete_user_data'),
+            synchronizeConfiguration: true
+        );
 
         return $this->render('tools/backup/import_finish.html.twig', [
             'results' => $importer->resultsAsString(),
+        ]);
+    }
+
+    private function renderBadBackup(string $filename, JsonBackupAnalyzer $analyzer): Response
+    {
+        new Filesystem()->remove($filename);
+
+        return $this->render('tools/backup/import_bad_file.html.twig', [
+            'file' => new \SplFileInfo($filename),
+            'versionIsOkay' => $analyzer->versionIsOkay(),
+            'runalyzeVersion' => $this->parameterBag->get('RUNALYZE_VERSION'),
+            'runalyzeVersionFile' => $analyzer->fileVersion(),
         ]);
     }
 

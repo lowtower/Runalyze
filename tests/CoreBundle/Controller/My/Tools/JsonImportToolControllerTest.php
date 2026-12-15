@@ -11,6 +11,7 @@ use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Process\Process;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -83,26 +84,20 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     }
 
     /**
-     * Writes a valid, gzip-compressed backup file containing only table
-     * headers (zero data rows for every table). This is enough to satisfy
-     * JsonBackupAnalyzer::fileIsOkay() and lets JsonImporter run a
-     * completely safe, side-effect-free import (nothing to insert), without
-     * needing to know the real column schema of any database table.
-     *
-     * Real backup exports always write a blank line after every table
-     * marker, even for empty tables. JsonImporter::importTable() peeks at
-     * that next line to decide whether it is a data row, so omitting the
-     * blank line would make it misinterpret the following table's marker
-     * as a data row of the current table.
-     *
      * @param string[] $tableNames
+     * @param array<string, list<string>> $rowsByTable JSON-encoded backup rows
      */
-    protected function createBackupGzipFile(string $path, array $tableNames, string $version): void
+    protected function createBackupGzipFile(string $path, array $tableNames, string $version, array $rowsByTable = []): void
     {
         $resource = gzopen($path, 'wb9');
 
         foreach ($tableNames as $tableName) {
             gzwrite($resource, '{"TABLE":"' . $tableName . '"}' . "\n");
+
+            foreach ($rowsByTable[$tableName] ?? [] as $row) {
+                gzwrite($resource, $row . "\n");
+            }
+
             gzwrite($resource, "\n");
         }
 
@@ -426,6 +421,44 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         }
     }
 
+    public function testBackupImportDoActionRejectsMalformedFileWithoutPreview(): void
+    {
+        $importPath = $this->getImportFilePath();
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($importPath);
+
+        $accountId = $this->getDefaultAccount()->getId();
+        $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $matchingVersion !== '' ? $matchingVersion : '1.0');
+
+        try {
+            $compressed = file_get_contents($localPath);
+            $this->assertIsString($compressed);
+            $contents = gzdecode($compressed);
+            $this->assertIsString($contents);
+            $malformed = gzencode(str_replace('{"TABLE":"runalyze_sport"}' . "\n", '{"TABLE":"runalyze_sport"}' . "\n" . '{"1":{"name":"Truncated"' . "\n", $contents));
+            $this->assertIsString($malformed);
+            $filesystem->dumpFile($localPath, $malformed);
+
+            $client = $this->makeAuthenticatedClient();
+            $this->uploadBackupFile($client, $localPath, 'malformed-backup.json.gz');
+            $this->assertNotNull($this->findGeneratedImportFile($importPath, $accountId));
+
+            $client->request('POST', '/my/tools/backup-import/import/do', [
+                'delete_trainings' => '1',
+                'delete_user_data' => '1',
+            ]);
+
+            $this->assertStatusCode(200, $client);
+            $this->assertStringContainsString('There is a problem with your file.', (string) $client->getResponse()->getContent());
+            $this->assertNull($this->findGeneratedImportFile($importPath, $accountId));
+        } finally {
+            $filesystem->remove($localPath);
+            $this->removeGeneratedImportFiles($importPath, $accountId);
+        }
+    }
+
     public function testBackupImportDoActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
@@ -445,6 +478,165 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client->getResponse()
                 ->headers->get('Location')
         );
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+    public function testPopulatedBackupImportDoesNotInitializeLegacyFrontend(): void
+    {
+        $filesystem = new Filesystem();
+        $importPath = $this->getImportFilePath();
+        $filesystem->mkdir($importPath);
+
+        $accountId = (int) $this->getDefaultAccount()->getId();
+        $otherAccountId = (int) $this->getEmptyAccount()->getId();
+        $matchingVersion = JsonBackupAnalyzer::extractMajorAndMinorVersion($this->getRunalyzeVersion());
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-cold-', true) . '.json.gz';
+        $sportName = uniqid('Backup sport ', true);
+
+        $this->createBackupGzipFile($localPath, $this->allExpectedBackupTables(), $matchingVersion, [
+            'runalyze_conf' => [
+                '{"1":{"key":"MAINSPORT","value":"987654"}}',
+                '{"2":{"key":"RUNNINGSPORT","value":"987654"}}',
+                '{"3":{"key":"DISTANCE_UNIT_SYSTEM","value":"imperial"}}',
+            ],
+            'runalyze_sport' => [
+                json_encode([
+                    '987654' => [
+                        'name' => $sportName,
+                    ],
+                ], JSON_THROW_ON_ERROR),
+            ],
+        ]);
+
+        $script = <<<'PHP_WRAP'
+        use App\Kernel;
+        use PHPUnit\Framework\Assert;
+        use Runalyze\Bundle\CoreBundle\Entity\Account;
+        use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+        use Runalyze\Translation\TranslatorRegistry;
+        use Symfony\Component\Dotenv\Dotenv;
+        use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+        require 'vendor/autoload.php';
+        new Dotenv()->bootEnv('.env');
+
+        $assertCold = static function (): void {
+            Assert::assertFalse(defined('RUNALYZE'));
+            Assert::assertFalse(defined('FRONTEND_PATH'));
+            Assert::assertFalse(defined('PREFIX'));
+            Assert::assertFalse(TranslatorRegistry::has());
+        };
+
+        $assertCold();
+        $kernel = new Kernel('test', true);
+        $kernel->boot();
+
+        try {
+            $container = $kernel->getContainer()->get('test.service_container');
+            $account = $container->get('doctrine')->getRepository(Account::class)->find((int) $argv[1]);
+            Assert::assertInstanceOf(Account::class, $account);
+            $accountId = (int) $account->getId();
+            $otherAccountId = (int) $argv[2];
+            $connection = $container->get('doctrine')->getConnection('unittest');
+            $cache = $container->get(LegacyCache::class);
+            $keyword = uniqid('backup-cold-', true);
+            $cache->set($keyword, 'current', 3600, $accountId);
+            $cache->set($keyword, 'other', 3600, $otherAccountId);
+            $cache->set($keyword, 'shared', 3600);
+
+            try {
+                $connection->beginTransaction();
+
+                try {
+                    foreach ([$accountId, $otherAccountId] as $ownerId) {
+                        if ($connection->fetchOne('SELECT id FROM runalyze_account WHERE id = ?', [$ownerId]) === false) {
+                            $username = uniqid('backup-', true);
+                            $connection->insert('runalyze_account', [
+                                'id' => $ownerId,
+                                'username' => $username,
+                                'mail' => $username . '@example.test',
+                            ]);
+                        }
+                    }
+
+                    $connection->executeStatement('DELETE FROM runalyze_conf WHERE accountid IN (?, ?) AND `key` IN ("MAINSPORT", "RUNNINGSPORT", "DISTANCE_UNIT_SYSTEM")', [$accountId, $otherAccountId]);
+                    $connection->executeStatement('INSERT INTO runalyze_conf (`accountid`, `category`, `key`, `value`) VALUES (?, ?, ?, ?)', [$otherAccountId, 'general', 'MAINSPORT', '987654']);
+
+                    $client = $container->get('test.client');
+                    $client->disableReboot();
+                    $client->catchExceptions(false);
+                    $client->loginUser($account, 'default');
+                    $assertCold();
+
+                    $client->request('POST', '/my/tools/backup-import/upload', [], [
+                        'qqfile' => new UploadedFile($argv[3], 'cold-backup.json.gz', null, null, true),
+                    ]);
+                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                    Assert::assertJsonStringEqualsJsonString('{"success":true}', (string) $client->getResponse()->getContent());
+                    $assertCold();
+
+                    $client->request('GET', '/my/tools/backup-import/import');
+                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                    $assertCold();
+
+                    $client->request('POST', '/my/tools/backup-import/import/do', [
+                        'overwrite_config' => '1',
+                    ]);
+                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                    Assert::assertStringContainsString('Your data has been imported.', (string) $client->getResponse()->getContent());
+                    Assert::assertStringContainsString('data-runalyze-command="reload-content"', (string) $client->getResponse()->getContent());
+
+                    $sportId = $connection->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, $argv[4]]);
+                    Assert::assertNotFalse($sportId);
+                    Assert::assertNotSame('987654', (string) $sportId);
+                    $select = 'SELECT value FROM runalyze_conf WHERE accountid = ? AND `key` = ?';
+                    Assert::assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'MAINSPORT']));
+                    Assert::assertSame((string) $sportId, $connection->fetchOne($select, [$accountId, 'RUNNINGSPORT']));
+                    Assert::assertSame('imperial', $connection->fetchOne($select, [$accountId, 'DISTANCE_UNIT_SYSTEM']));
+                    Assert::assertSame('987654', $connection->fetchOne($select, [$otherAccountId, 'MAINSPORT']));
+                    Assert::assertFalse($connection->fetchOne($select, [$otherAccountId, 'RUNNINGSPORT']));
+                    Assert::assertNull($cache->get($keyword, $accountId));
+                    Assert::assertSame('other', $cache->get($keyword, $otherAccountId));
+                    Assert::assertSame('shared', $cache->get($keyword));
+                    $assertCold();
+                } finally {
+                    $connection->rollBack();
+                }
+            } finally {
+                $cache->delete($keyword, $accountId);
+                $cache->delete($keyword, $otherAccountId);
+                $cache->delete($keyword);
+            }
+        } finally {
+            $kernel->shutdown();
+        }
+
+        echo 'Backup import without legacy bootstrap passed.';
+        PHP_WRAP;
+
+        try {
+            $process = new Process([
+                PHP_BINARY,
+                '-d',
+                'display_errors=stderr',
+                '-r',
+                $script,
+                (string) $accountId,
+                (string) $otherAccountId,
+                $localPath,
+                $sportName,
+            ], dirname(__DIR__, 5), [
+                'APP_ENV' => 'test',
+                'APP_DEBUG' => '1',
+                'TEST_SQLITE_PATH' => (string) $this->getEntityManager()->getConnection()->getParams()['path'],
+                'XDEBUG_MODE' => 'off',
+            ]);
+            $process->mustRun();
+            $this->assertSame('Backup import without legacy bootstrap passed.', $process->getOutput());
+        } finally {
+            $filesystem->remove($localPath);
+            $this->removeGeneratedImportFiles($importPath, $accountId);
+        }
     }
 
     #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -483,7 +675,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertStringContainsString('Nothing changed.', $content);
             $this->assertStringContainsString('data-runalyze-command="reload-content"', $content);
             $this->assertStringNotContainsString('Runalyze.reloadContent();', $content);
-            $this->assertSame(self::getContainer()->get('translator'), TranslatorRegistry::translator());
+            $this->assertFalse(TranslatorRegistry::has());
         } finally {
             $property->setValue(null, $originalTranslator);
             $filesystem->remove($importPath . $originalFilename);

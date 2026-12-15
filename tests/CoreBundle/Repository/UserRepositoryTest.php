@@ -9,6 +9,8 @@ use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class UserRepositoryTest extends AbstractRepositoryTestCase
@@ -174,5 +176,75 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\User::class, $latestEntry);
         $this->assertSame(0, $latestEntry->getPulseMax());
         $this->assertSame(0, $latestEntry->getPulseRest());
+    }
+
+    public function testRecalculationRestoresDefaultsForAccountWithoutMeasurements(): void
+    {
+        $account = $this->getEmptyAccount();
+        $configurationUpdater = self::getContainer()->get(ConfigurationUpdater::class);
+        $configurationUpdater->updateMaximalHeartRate($account, 180);
+        $configurationUpdater->updateRestingHeartRate($account, 45);
+
+        $this->assertNull($this->UserRepository->getCurrentMaximalHeartRate($account));
+        $this->assertNull($this->UserRepository->getCurrentRestingHeartRate($account));
+
+        self::getContainer()->get(HeartRateStatisticsUpdater::class)->recalculate($account);
+
+        /** @var ConfRepository $repository */
+        $repository = $this->EntityManager->getRepository(Conf::class);
+        $this->assertSame('200', $repository->findForAccountAndKey($account, 'HF_MAX')?->getValue());
+        $this->assertSame('60', $repository->findForAccountAndKey($account, 'HF_REST')?->getValue());
+    }
+
+    public function testRecalculationUsesLatestMeasurementIndependentlyForEachHeartRate(): void
+    {
+        $this->insertDataForDefaultAccount(180, 55, 1000000000);
+        $this->insertDataForDefaultAccount(190, 0, 1500000000);
+        $this->insertDataForDefaultAccount(0, 50, 2000000000);
+
+        $this->assertSame(190, $this->UserRepository->getCurrentMaximalHeartRate($this->Account));
+        $this->assertSame(50, $this->UserRepository->getCurrentRestingHeartRate($this->Account));
+
+        $configurationUpdater = self::getContainer()->get(ConfigurationUpdater::class);
+        $configurationUpdater->updateMaximalHeartRate($this->Account, 200);
+        $configurationUpdater->updateRestingHeartRate($this->Account, 60);
+
+        self::getContainer()->get(HeartRateStatisticsUpdater::class)->recalculate($this->Account);
+
+        /** @var ConfRepository $repository */
+        $repository = $this->EntityManager->getRepository(Conf::class);
+        $this->assertSame('190', $repository->findForAccountAndKey($this->Account, 'HF_MAX')?->getValue());
+        $this->assertSame('50', $repository->findForAccountAndKey($this->Account, 'HF_REST')?->getValue());
+    }
+
+    public function testHeartRatesAreReadAndUpdatedForTheExplicitAccountOnly(): void
+    {
+        $this->insertDataForDefaultAccount(196, 54, 1700000000);
+        $otherAccount = $this->getEmptyAccount();
+        $this->UserRepository->save(new User()
+            ->setAccount($otherAccount)
+            ->setTime(1700000000)
+            ->setPulseMax(183)
+            ->setPulseRest(47), $otherAccount);
+
+        $this->assertSame(196, $this->UserRepository->getCurrentMaximalHeartRate($this->Account));
+        $this->assertSame(54, $this->UserRepository->getCurrentRestingHeartRate($this->Account));
+        $this->assertSame(183, $this->UserRepository->getCurrentMaximalHeartRate($otherAccount));
+        $this->assertSame(47, $this->UserRepository->getCurrentRestingHeartRate($otherAccount));
+
+        $configurationUpdater = self::getContainer()->get(ConfigurationUpdater::class);
+        $configurationUpdater->updateMaximalHeartRate($this->Account, 200);
+        $configurationUpdater->updateRestingHeartRate($this->Account, 60);
+        $configurationUpdater->updateMaximalHeartRate($otherAccount, 200);
+        $configurationUpdater->updateRestingHeartRate($otherAccount, 60);
+
+        self::getContainer()->get(HeartRateStatisticsUpdater::class)->recalculate($otherAccount);
+
+        /** @var ConfRepository $repository */
+        $repository = $this->EntityManager->getRepository(Conf::class);
+        $this->assertSame('200', $repository->findForAccountAndKey($this->Account, 'HF_MAX')?->getValue());
+        $this->assertSame('60', $repository->findForAccountAndKey($this->Account, 'HF_REST')?->getValue());
+        $this->assertSame('183', $repository->findForAccountAndKey($otherAccount, 'HF_MAX')?->getValue());
+        $this->assertSame('47', $repository->findForAccountAndKey($otherAccount, 'HF_REST')?->getValue());
     }
 }
