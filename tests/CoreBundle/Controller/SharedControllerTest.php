@@ -289,8 +289,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testPublicActivityEmbedLinksToTheOwnersPublicProfile(): void
     {
+        $this->Account->setTimezone(Timezone::NEW_YORK);
         $activity = $this->createTrainingForAccount($this->Account, isPublic: true)
             ->setDistance(5.0)
+            ->setTime(gmmktime(0, 15, 0, 6, 15, 2010))
             ->setElevation(30)
             ->setKcal(250)
             ->setPulseAvg(145)
@@ -299,6 +301,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getTrainingRepository()->save($activity);
         $em = $this->getEntityManager();
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->flush();
 
         new LegacyTranslationScope()->run(function () use ($activity): void {
@@ -314,6 +317,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
             $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
             $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+            $this->assertStringContainsString('15.06.2010, 00:15', $crawler->filter('#shared-iframe .panel-heading h2')->text());
+            $this->assertSame('mi', $crawler->filter('#training-overview .boxed-value-unit')->first()->text());
             $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
             $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
             $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
@@ -329,6 +334,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
         $this->assertCount(1, $freshPage->filter('#shared-iframe #training-overview'));
+        $this->assertStringContainsString('15.06.2010, 00:15', $freshPage->filter('#shared-iframe .panel-heading h2')->text());
+        $this->assertSame('mi', $freshPage->filter('#training-overview .boxed-value-unit')->first()->text());
         $this->assertSame(
             'http://localhost/athlete/' . $this->Account->getUsername(),
             $freshPage->filter('#shared-iframe .panel-heading a')->attr('href')
@@ -344,6 +351,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em = $this->getEntityManager();
         $em->persist($route);
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_MAP_PUBLIC_MODE')->setValue($privacy));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('activity-view')->setKey('TRAINING_MAP_ZOOM_ON_SCROLL')->setValue('true'));
         $em->flush();
         $this->assertNull($activity->getTrimp());
 
@@ -377,6 +386,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
             $overview = $crawler->filter('#training-overview .boxed-value-outer');
             $this->assertCount(10, $overview);
+            $this->assertSame('mi', $overview->first()->filter('.boxed-value-unit')->text());
             foreach ([5, 6, 7, 9] as $index) {
                 $this->assertStringStartsWith('-', $overview->eq($index)->filter('.boxed-value')->text());
             }
@@ -388,6 +398,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertSame('map-' . $activity->getId(), $map->attr('id'));
                 $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
                 $this->assertTrue($data['resizeIframe']);
+                $this->assertTrue($data['scroll']);
                 $this->assertSame(0, $data['activeRoute']);
                 $this->assertCount(1, $data['routes']);
                 $this->assertSame(0, $data['routes'][0]['id']);
@@ -398,6 +409,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', (string) $this->Client->getResponse()->getContent());
 
             $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+            $this->assertSame('mi', $freshPage->filter('#training-overview .boxed-value-unit')->first()->text());
             $freshMap = $freshPage->filter('[data-runalyze-map]');
             $this->assertCount($visible ? 1 : 0, $freshMap);
             $this->assertCount($visible ? 1 : 0, $freshPage->filter('#training-map'));
