@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Configuration;
+use Runalyze\Dataset\Keys;
 use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\Timezone;
@@ -122,7 +123,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
 
-            if (defined('RUNALYZE_TEST') || defined('FRONTEND_PATH') || defined('PREFIX')) {
+            if (defined('RUNALYZE_TEST') || defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S') || Runalyze\Translation\TranslatorRegistry::has()) {
                 throw new RuntimeException('Unexpected legacy bootstrap before request.');
             }
 
@@ -135,7 +136,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 throw new RuntimeException('Unexpected status: ' . $response->getStatusCode());
             }
 
-            if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX')) {
+            if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S') || Runalyze\Translation\TranslatorRegistry::has()) {
                 throw new RuntimeException('The request initialized the legacy frontend.');
             }
 
@@ -390,6 +391,17 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             }
 
             $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', (string) $this->Client->getResponse()->getContent());
+
+            $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
+            $freshMap = $freshPage->filter('[data-runalyze-map]');
+            $this->assertCount($visible ? 1 : 0, $freshMap);
+            $this->assertCount($visible ? 1 : 0, $freshPage->filter('#training-map'));
+            if ($visible) {
+                $this->assertSame(
+                    json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR),
+                    json_decode((string) $freshMap->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR)
+                );
+            }
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();
@@ -611,14 +623,16 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame($expectedDate, $crawler->filter('#statistics-general tr')->eq(1)->filter('td')->last()->text());
     }
 
-    public function testPublicAthleteRowsOpenTheSharedActivityInTheDeploymentPath(): void
+    #[DataProvider('publicActivityListVisibility')]
+    public function testPublicAthleteRowsOpenTheSharedActivityInTheDeploymentPath(bool $showPrivateActivities): void
     {
         $publicActivity = $this->createTrainingForAccount($this->Account, isPublic: true);
         $privateActivity = $this->createTrainingForAccount($this->Account, isPublic: false);
         $em = $this->getEntityManager();
-        foreach (['TRAINING_LIST_PUBLIC', 'TRAINING_LIST_ALL'] as $key) {
-            $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey($key)->setValue('true'));
-        }
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_ALL')->setValue($showPrivateActivities ? 'true' : 'false'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('HEART_RATE_UNIT')->setValue('bpm'));
         $em->flush();
 
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
@@ -632,10 +646,14 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicActivity, $privateActivity): void {
             $db->executeStatement('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
 
-            $insert = 'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)';
-            foreach ([$publicActivity, $privateActivity] as $activity) {
-                $db->executeStatement($insert, [$activity->getId(), $accountId, $sportId, $activity->getTime(), (int) $activity->isPublic()]);
-            }
+            $dataset = 'INSERT INTO ' . PREFIX . 'dataset (accountid, keyid, active, position, style, privacy) VALUES (?, ?, 1, ?, ?, ?)';
+            $db->executeStatement($dataset, [$accountId, Keys::DISTANCE, 1, '', 1]);
+            $db->executeStatement($dataset, [$accountId, Keys::TITLE, 2, '', 1]);
+            $db->executeStatement($dataset, [$accountId, Keys::HEARTRATE_AVG, 3, 'color:rgb(17, 18, 19);', 0]);
+
+            $insert = 'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, title, pulse_avg, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)';
+            $db->executeStatement($insert, [$publicActivity->getId(), $accountId, $sportId, $publicActivity->getTime(), 'Public browser run', 177, 1]);
+            $db->executeStatement($insert, [$privateActivity->getId(), $accountId, $sportId, $privateActivity->getTime(), 'Private browser run', 188, 0]);
         });
 
         try {
@@ -650,7 +668,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStatusCode(200, $this->Client);
             $rows = $crawler->filter('#data-browser-container tr.training');
-            $this->assertCount(2, $rows);
+            $this->assertCount($showPrivateActivities ? 2 : 1, $rows);
             $this->assertCount(0, $rows->filter('[onclick]'));
             $this->assertCount(1, $rows->filter('[data-runalyze-training-id]'));
             $this->assertCount(1, $rows->filter('[data-runalyze-training-url]'));
@@ -666,18 +684,44 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $freshPage = $this->requestWithoutLegacyBootstrap('/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400));
             $freshRows = $freshPage->filter('#data-browser-container tr.training');
-            $this->assertCount(2, $freshRows);
+            $this->assertCount($showPrivateActivities ? 2 : 1, $freshRows);
             $this->assertCount(1, $freshRows->filter('#training_' . $publicId . '[data-runalyze-training-url]'));
             $this->assertCount(0, $freshRows->filter('#training_' . $privateId . '[data-runalyze-training-url]'));
+
+            foreach ([$crawler, $freshPage] as $page) {
+                $browser = $page->filter('#data-browser-container');
+                $publicRow = $browser->filter('#training_' . $publicId);
+                $this->assertStringContainsString('Public browser run', $publicRow->text());
+                $this->assertStringContainsString('3.11', $publicRow->text());
+                $this->assertStringContainsString('mi', $publicRow->text());
+                $this->assertStringNotContainsString('177', $publicRow->text());
+                $this->assertStringNotContainsString('188', $browser->filter('tr.training')->text());
+                $this->assertCount(0, $browser->filter('td[style*="color:rgb(17, 18, 19)"]'));
+                if ($showPrivateActivities) {
+                    $this->assertStringContainsString('Private browser run', $browser->text());
+                } else {
+                    $this->assertStringNotContainsString('Private browser run', $browser->text());
+                }
+            }
         } finally {
             try {
                 $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
                     $db->executeStatement('DELETE FROM ' . PREFIX . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                    $db->executeStatement('DELETE FROM ' . PREFIX . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, Keys::DISTANCE, Keys::TITLE, Keys::HEARTRATE_AVG]);
                     $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {
                 unset(Factory::$StaticCache['sport']);
             }
         }
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function publicActivityListVisibility(): iterable
+    {
+        yield 'all activities without private links' => [true];
+        yield 'public activities only' => [false];
     }
 }
