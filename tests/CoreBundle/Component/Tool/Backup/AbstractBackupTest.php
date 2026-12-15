@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Result;
 use PDOException;
-use PDOforRunalyze;
-use PDOStatement;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\AbstractBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\SqlBackup;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-final class AbstractBackupTest extends \PHPUnit\Framework\TestCase
+#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
+#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
+final class AbstractBackupTest extends KernelTestCase
 {
     private string $directory;
 
@@ -29,12 +34,21 @@ final class AbstractBackupTest extends \PHPUnit\Framework\TestCase
     protected function tearDown(): void
     {
         new Filesystem()->remove($this->directory);
+        parent::tearDown();
+    }
+
+    private function connection(): Connection
+    {
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+
+        return $connection;
     }
 
     public function testThatBackupQueriesDoWork(): void
     {
-        $backup = new class($this->filename, 1, \DB::getInstance(), 'runalyze_', '3.2.0') extends AbstractBackup {
-            protected function saveRowsFromStatement(string $tableName, array $columnInfo, PDOStatement $statement): void {}
+        $backup = new class($this->filename, 1, $this->connection(), 'runalyze_', '3.2.0') extends AbstractBackup {
+            protected function saveRowsFromStatement(string $tableName, array $columnInfo, Result $statement): void {}
         };
 
         $backup->run();
@@ -45,7 +59,8 @@ final class AbstractBackupTest extends \PHPUnit\Framework\TestCase
 
     public function testJsonBackupPublishesArchiveAndRemovesTemporaryFile(): void
     {
-        $backup = new JsonBackup($this->filename, 1, \DB::getInstance(), 'runalyze_', '3.2.0');
+        $connection = $this->connection();
+        $backup = new JsonBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0');
 
         $this->assertFileDoesNotExist($this->filename);
 
@@ -58,23 +73,181 @@ final class AbstractBackupTest extends \PHPUnit\Framework\TestCase
         $this->assertStringStartsWith("version=3.2.0\n\n{\"TABLE\":\"runalyze_account\"}\n\n", $contents);
         $this->assertStringContainsString('{"TABLE":"runalyze_sport"}', $contents);
         $this->assertSame(['.', '..', 'backup.json.gz'], scandir($this->directory));
+
+        $analyzer = new JsonBackupAnalyzer($this->filename, '3.2.0');
+        $this->assertTrue($analyzer->fileIsOkay());
+        $this->assertSame([], $analyzer->errors());
+        $this->assertSame(0, $analyzer->count('runalyze_account'));
+        $this->assertSame((int) $connection->fetchOne('SELECT COUNT(*) FROM runalyze_sport WHERE accountid = ?', [1]), $analyzer->count('runalyze_sport'));
+        $this->assertSame((int) $connection->fetchOne('SELECT COUNT(*) FROM runalyze_plugin_conf WHERE pluginid IN (SELECT id FROM runalyze_plugin WHERE accountid = ?)', [1]), $analyzer->count('runalyze_plugin_conf'));
     }
 
-    public function testFailedBackupPreservesExistingArchiveAndRestoresAccountFiltering(): void
+    public function testRelationRowsAreExportedOnlyForTheirAccountInBothFormats(): void
+    {
+        $connection = $this->connection();
+        $connection->beginTransaction();
+
+        try {
+            $firstRows = $this->createRelationRows($connection, 0);
+            $secondRows = $this->createRelationRows($connection, 1);
+
+            foreach ([0, 1] as $accountId) {
+                $ownRows = $accountId === 0 ? $firstRows : $secondRows;
+                $foreignRows = $accountId === 0 ? $secondRows : $firstRows;
+                $jsonFilename = $this->directory . '/account-' . $accountId . '.json.gz';
+                $sqlFilename = $this->directory . '/account-' . $accountId . '.sql.gz';
+                new JsonBackup($jsonFilename, $accountId, $connection, 'runalyze_', '3.2.0')->run();
+                new SqlBackup($sqlFilename, $accountId, $connection, 'runalyze_', '3.2.0')->run();
+
+                $json = $this->readArchive($jsonFilename);
+                $sql = $this->readArchive($sqlFilename);
+                foreach ($ownRows as $table => $row) {
+                    $this->assertStringContainsString($this->jsonRow($row) . "\n", $json, $table);
+                    $this->assertStringNotContainsString($this->jsonRow($foreignRows[$table]) . "\n", $json, $table);
+                    $this->assertStringContainsString($this->sqlRow($table, $row) . "\n", $sql, $table);
+                    $this->assertStringNotContainsString($this->sqlRow($table, $foreignRows[$table]) . "\n", $sql, $table);
+                }
+            }
+
+            $emptyAccountId = 2147483647;
+            $this->assertFalse($connection->fetchOne('SELECT id FROM runalyze_account WHERE id = ?', [$emptyAccountId]));
+            $jsonFilename = $this->directory . '/empty.json.gz';
+            $sqlFilename = $this->directory . '/empty.sql.gz';
+            new JsonBackup($jsonFilename, $emptyAccountId, $connection, 'runalyze_', '3.2.0')->run();
+            new SqlBackup($sqlFilename, $emptyAccountId, $connection, 'runalyze_', '3.2.0')->run();
+            $json = $this->readArchive($jsonFilename);
+            $sql = $this->readArchive($sqlFilename);
+
+            foreach (array_keys($firstRows) as $table) {
+                $this->assertStringContainsString('{"TABLE":"' . $table . '"}' . "\n\n", $json);
+                $this->assertStringNotContainsString('INSERT INTO ' . $table . ' VALUES(', $sql);
+            }
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function createRelationRows(Connection $connection, int $accountId): array
+    {
+        $connection->insert('runalyze_sport', [
+            'name' => 'Backup sport',
+            'accountid' => $accountId,
+        ]);
+        $sportId = (int) $connection->lastInsertId();
+
+        $connection->insert('runalyze_equipment_type', [
+            'name' => 'Backup equipment type',
+            'accountid' => $accountId,
+        ]);
+        $equipmentTypeId = (int) $connection->lastInsertId();
+
+        $connection->insert('runalyze_equipment', [
+            'name' => 'Backup equipment',
+            'typeid' => $equipmentTypeId,
+            'notes' => '',
+            'accountid' => $accountId,
+        ]);
+        $equipmentId = (int) $connection->lastInsertId();
+
+        $connection->insert('runalyze_training', [
+            'sportid' => $sportId,
+            'time' => 1477839906,
+            's' => 2,
+            'accountid' => $accountId,
+        ]);
+        $activityId = (int) $connection->lastInsertId();
+
+        $connection->insert('runalyze_tag', [
+            'tag' => 'Backup tag',
+            'accountid' => $accountId,
+        ]);
+        $tagId = (int) $connection->lastInsertId();
+
+        $connection->insert('runalyze_plugin', [
+            '`key`' => 'BackupPlugin',
+            'accountid' => $accountId,
+        ]);
+        $pluginId = (int) $connection->lastInsertId();
+
+        $relations = [
+            'runalyze_plugin_conf' => [
+                'pluginid' => $pluginId,
+                'config' => 'backup',
+                'value' => 'backup-' . $accountId,
+            ],
+            'runalyze_equipment_sport' => [
+                'sportid' => $sportId,
+                'equipment_typeid' => $equipmentTypeId,
+            ],
+            'runalyze_equipment_to_sport' => [
+                'sportid' => $sportId,
+                'equipment_id' => $equipmentId,
+            ],
+            'runalyze_activity_equipment' => [
+                'activityid' => $activityId,
+                'equipmentid' => $equipmentId,
+            ],
+            'runalyze_activity_tag' => [
+                'activityid' => $activityId,
+                'tagid' => $tagId,
+            ],
+        ];
+
+        $rows = [];
+        foreach ($relations as $table => $values) {
+            $connection->insert($table, $values);
+            $where = array_map(static fn (string $column): string => $column . ' = ?', array_keys($values));
+            $row = $connection->fetchAssociative('SELECT * FROM ' . $table . ' WHERE ' . implode(' AND ', $where), array_values($values));
+            $this->assertIsArray($row);
+            $rows[$table] = $row;
+        }
+
+        return $rows;
+    }
+
+    private function readArchive(string $filename): string
+    {
+        $compressed = file_get_contents($filename);
+        $this->assertIsString($compressed);
+        $contents = gzdecode($compressed);
+        $this->assertIsString($contents);
+
+        return $contents;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function jsonRow(array $row): string
+    {
+        $id = $row['id'] ?? '';
+        unset($row['id']);
+
+        return '{"' . $id . '":' . json_encode($row, JSON_THROW_ON_ERROR) . '}';
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function sqlRow(string $table, array $row): string
+    {
+        return 'INSERT INTO ' . $table . ' VALUES("' . implode('","', $row) . '");';
+    }
+
+    public function testFailedBackupPreservesExistingArchive(): void
     {
         file_put_contents($this->filename, 'existing archive');
         $failure = new PDOException('Backup query failed');
-        $pdo = $this->createMock(PDOforRunalyze::class);
-        $pdo->expects($this->once())
-            ->method('stopAddingAccountID');
-        $pdo->expects($this->once())
-            ->method('startAddingAccountID');
-        $pdo->expects($this->once())
-            ->method('query')
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())
+            ->method('fetchAllAssociative')
             ->with('SHOW COLUMNS FROM runalyze_account')
             ->willThrowException($failure);
 
-        $backup = new JsonBackup($this->filename, 1, $pdo, 'runalyze_', '3.2.0');
+        $backup = new JsonBackup($this->filename, 1, $connection, 'runalyze_', '3.2.0');
 
         try {
             $backup->run();

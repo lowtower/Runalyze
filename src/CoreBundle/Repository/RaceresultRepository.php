@@ -63,6 +63,7 @@ class RaceresultRepository extends ServiceEntityRepository
             ->addSelect('activity.id AS activityId')
             ->join('race.activity', 'activity')
             ->where('race.account = :account')
+            ->andWhere('activity.account = :account')
             ->andWhere('activity.sport = :sportId')
             ->andWhere('race.officialDistance IN (:distances)')
             ->setParameter('account', $account)
@@ -70,6 +71,7 @@ class RaceresultRepository extends ServiceEntityRepository
             ->setParameter('distances', $distances)
             ->orderBy('race.officialDistance', \SortDirection::Ascending)
             ->addOrderBy('race.officialTime', \SortDirection::Ascending)
+            ->addOrderBy('activity.id', \SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
 

@@ -8,21 +8,15 @@ declare(strict_types=1);
  * @package Runalyze\System
  */
 
-use Phpfastcache\CacheManager;
-use Phpfastcache\Config\ConfigurationOption;
 use Phpfastcache\Core\Pool\ExtendedCacheItemPoolInterface;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 
 class Cache
 {
     /**
      * Absolute path for the cache directory
      */
-    public const string PATH = FRONTEND_PATH . '../var/cache/legacy';
-
-    /**
-     * Last cache clean date
-     */
-    private static int $LASTCLEAN = 0;
+    public const string PATH = LegacyCache::PATH;
 
     /**
      * @var string[]
@@ -42,11 +36,7 @@ class Cache
             return;
         }
 
-        CacheManager::setDefaultConfig(new ConfigurationOption([
-            'path' => self::PATH,
-        ]));
-
-        self::$cache = CacheManager::getInstance('files');
+        self::$cache = LegacyCache::createPool(self::PATH);
     }
 
     private static function isDefaultScope(string $keyword, int $nousercache): bool
@@ -56,9 +46,7 @@ class Cache
 
     private static function resolveKey(string $keyword, int $nousercache): string
     {
-        return self::isDefaultScope($keyword, $nousercache)
-            ? $keyword . SessionAccountHandler::getId()
-            : $keyword;
+        return LegacyCache::cacheKey(self::$cache, $keyword, self::isDefaultScope($keyword, $nousercache) ? SessionAccountHandler::getId() : false);
     }
 
     /**
@@ -86,11 +74,6 @@ class Cache
             return null;
         }
 
-        if (self::isDefaultScope($keyword, $nousercache) && self::$LASTCLEAN === 0) {
-            $lastItem = self::$cache->getItem('LASTCLEAN' . SessionAccountHandler::getId());
-            self::$LASTCLEAN = $lastItem->isHit() ? $lastItem->get() : 0;
-        }
-
         return $item->get();
     }
 
@@ -109,14 +92,12 @@ class Cache
      */
     public static function clean(): void
     {
-        self::$LASTCLEAN = time();
+        $accountId = SessionAccountHandler::getId();
 
-        if (SessionAccountHandler::getId() === 0) {
+        if ($accountId === 0) {
             self::$cache->clear();
         } else {
-            $item = self::$cache->getItem('LASTCLEAN' . SessionAccountHandler::getId());
-            $item->set(self::$LASTCLEAN);
-            self::$cache->save($item);
+            LegacyCache::invalidateAccount(self::$cache, $accountId);
         }
     }
 

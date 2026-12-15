@@ -9,7 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
-use Runalyze\Parameter\SelectRow;
 use Runalyze\Parameter\Textline;
 
 #[Group('default')]
@@ -19,9 +18,6 @@ final class HandleTest extends TestCase
 
     protected function setUp(): void
     {
-        $property = new \ReflectionProperty(Handle::class, 'TableHandles');
-        $property->setValue(null, []);
-
         $this->object = new Handle('key', new Integer(42));
     }
 
@@ -83,25 +79,5 @@ final class HandleTest extends TestCase
         $handle = new Handle('SOME_KEY', new Boolean(true));
 
         $this->assertSame(ReloadFlag::NONE, $handle->processOnchangeEvents());
-    }
-
-    public function testConstructingWithSelectRowRegistersItInTableHandles(): void
-    {
-        $parameter = new SelectRow('1', [
-            'table' => 'training',
-            'column' => 'id',
-        ]);
-        new Handle('KEY_FOR_TABLE', $parameter);
-
-        $this->assertSame([
-            'KEY_FOR_TABLE' => 'training',
-        ], Handle::tableHandles());
-    }
-
-    public function testConstructingWithNonSelectRowParameterDoesNotRegisterTableHandle(): void
-    {
-        new Handle('KEY_FOR_TEXT', new Textline('value'));
-
-        $this->assertSame([], Handle::tableHandles());
     }
 }

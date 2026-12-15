@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
@@ -47,6 +48,20 @@ final class DatasetConfigurationLoaderTest extends TestCase
     {
         $configuration = $this->loader->load(1);
 
+        $this->assertFalse($configuration->isEmpty());
+        $this->assertFalse($configuration->isDefault());
+        $this->assertTrue($configuration->exists(Keys::DURATION));
+        $this->assertTrue($configuration->exists(Keys::PACE));
+        $this->assertTrue($configuration->exists(Keys::DISTANCE));
+        $this->assertFalse($configuration->exists(Keys::TITLE));
+        $this->assertFalse($configuration->exists(-1));
+        $this->assertTrue($configuration->isActive(Keys::DURATION));
+        $this->assertTrue($configuration->isActive(Keys::DISTANCE));
+        $this->assertFalse($configuration->isActive(Keys::PACE));
+        $this->assertSame('', $configuration->getStyle(Keys::DURATION));
+        $this->assertSame('', $configuration->getStyle(Keys::PACE));
+        $this->assertSame(1, $configuration->getPrivacy(Keys::DURATION));
+        $this->assertSame(1, $configuration->getPrivacy(Keys::PACE));
         $this->assertSame([Keys::DURATION, Keys::PACE, Keys::DISTANCE], $configuration->allKeys());
         $this->assertSame([Keys::DURATION, Keys::DISTANCE], $configuration->activeKeys());
         $this->assertSame('color: red', $configuration->getStyle(Keys::DISTANCE));
@@ -61,9 +76,34 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $this->assertFalse($configuration->isActive(Keys::PACE));
     }
 
+    public function testUnknownKeyCannotBeReadForPrivacy(): void
+    {
+        $configuration = $this->loader->load(1);
+
+        $this->expectException(InvalidArgumentException::class);
+        $configuration->getPrivacy(Keys::TITLE);
+    }
+
+    public function testUnknownKeyCannotBeReadForActiveState(): void
+    {
+        $configuration = $this->loader->load(1);
+
+        $this->expectException(InvalidArgumentException::class);
+        $configuration->isActive(Keys::TITLE);
+    }
+
+    public function testUnknownKeyCannotBeReadForStyle(): void
+    {
+        $configuration = $this->loader->load(1);
+
+        $this->expectException(InvalidArgumentException::class);
+        $configuration->getStyle(Keys::TITLE);
+    }
+
     public function testMissingConfigurationUsesDefaultsOnlyWhenRequested(): void
     {
         $configuration = $this->loader->load(3);
+        $this->assertFalse($configuration->isEmpty());
         $this->assertContains(Keys::DURATION, $configuration->activeKeys());
         $this->assertContains(Keys::VO2MAX_VALUE, $configuration->allKeys());
 
