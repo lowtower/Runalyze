@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
@@ -19,33 +19,20 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class CompositeChartFactoryTest extends TestCase
 {
-    private string $previousPrecision;
+    private FakeTranslator $translator;
 
-    private bool $previousTimeAxis;
+    private CompositeChartFactory $factory;
 
     protected function setUp(): void
     {
-        $configuration = Configuration::ActivityView();
-        $this->previousPrecision = $configuration->plotPrecision()->valueAsString();
-        $this->previousTimeAxis = $configuration->usesTimeAsXAxis();
-        $configuration->plotPrecision()->setFromString('200points');
-        $configuration->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => 'true',
-        ]);
-    }
-
-    protected function tearDown(): void
-    {
-        $configuration = Configuration::ActivityView();
-        $configuration->plotPrecision()->setFromString($this->previousPrecision);
-        $configuration->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => $this->previousTimeAxis ? 'true' : 'false',
-        ]);
+        $this->translator = new FakeTranslator();
+        $this->factory = new CompositeChartFactory($this->translator);
     }
 
     public function testPaceAndHeartRateShareTheConfiguredPaceAxisWithGap(): void
@@ -94,9 +81,9 @@ final class CompositeChartFactoryTest extends TestCase
         $this->assertCount(4, $spec['series'][2]['markings']);
         $this->assertSame([], $spec['series'][2]['annotations']);
 
-        $pace = $this->specification(new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
+        $pace = $this->specification(new PaceChartFactory($this->translator)->create(
             $context,
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             false,
             PaceAxisType::AS_SPEED,
             false,
@@ -123,7 +110,7 @@ final class CompositeChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20, 30],
             Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
-        ]);
+        ], $this->translator);
         $spec = $this->specification($this->chart($this->context($trackdata, $this->route()), true));
 
         $this->assertSame(['Elevation', 'Gradient', 'Pace', 'Grade adjusted pace (beta)'], array_column($spec['series'], 'name'));
@@ -137,7 +124,7 @@ final class CompositeChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20],
             Trackdata::HEARTRATE => [120, 130, 140],
-        ]);
+        ], $this->translator);
         $spec = $this->specification($this->chart($this->context($trackdata), false));
 
         $this->assertSame(['Heartrate'], array_column($spec['series'], 'name'));
@@ -157,19 +144,50 @@ final class CompositeChartFactoryTest extends TestCase
 
     public function testEmptyActivityDoesNotProduceAChart(): void
     {
-        $chart = $this->chart($this->context(new Trackdata()), true);
+        $chart = $this->chart($this->context(new Trackdata([], $this->translator)), true);
 
         $this->assertNull($chart->templateData()['chart']);
     }
 
+    public function testCompositeSeriesAndRouteUseTheSameAccountAxis(): void
+    {
+        $trackdata = $this->trackdata();
+        $route = $this->route();
+        $time = new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
+        $distance = new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'false',
+        ]);
+
+        foreach ([$time, $distance, $time] as $configuration) {
+            $spec = $this->specification($this->chart($this->context($trackdata, $route, configuration: $configuration), true));
+            $expected = $configuration === $time ? [10000, 20000, 30000] : [0.1, 0.2, 0.3];
+
+            $this->assertCount(5, $spec['series']);
+            foreach ($spec['series'] as $series) {
+                $this->assertSame($expected, array_column($series['data'], 0));
+            }
+
+            $this->assertSame($configuration === $time ? 'time' : 'distance', $spec['route']['mode']);
+            if ($configuration === $time) {
+                $this->assertSame($expected, array_column($spec['route']['distanceByTime'], 0));
+            } else {
+                $this->assertArrayNotHasKey('distanceByTime', $spec['route']);
+            }
+        }
+    }
+
     private function chart(Context $context, bool $withElevation): ActivityChart
     {
-        $unit = new HeartRateUnit();
+        $unit = new HeartRateUnit($this->translator);
         $unit->setFromString(HeartRateUnit::BPM);
 
-        return new CompositeChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
+        return $this->factory->create(
             $context,
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             $unit,
             200,
             40,
@@ -188,7 +206,7 @@ final class CompositeChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 10, 20, 30],
             Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
             Trackdata::HEARTRATE => [120, 130, 140, 150],
-        ]);
+        ], $this->translator);
     }
 
     private function route(): Route
@@ -200,11 +218,15 @@ final class CompositeChartFactoryTest extends TestCase
         ]);
     }
 
-    private function context(Trackdata $trackdata, ?Route $route = null, bool $hideMap = false): Context
+    private function context(Trackdata $trackdata, ?Route $route = null, bool $hideMap = false, ?RunalyzeConfigurationList $configuration = null): Context
     {
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
+        ], $this->translator));
+        $context->method('configuration')->willReturn($configuration ?? new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
         ]));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => (string) PaceEnum::SECONDS_PER_KILOMETER,
