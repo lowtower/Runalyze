@@ -97,7 +97,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="direct-timerange"', $content);
     }
 
-    public function testDataBrowserRoutesRenderOwnedActivitiesWithoutLegacyFrontend(): void
+    public function testDataBrowserAndDashboardRenderOwnedActivitiesWithoutLegacyFrontend(): void
     {
         $otherAccount = $this->registerUniqueAccount();
         $entityManager = $this->getEntityManager();
@@ -184,6 +184,30 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                     Assert::assertSame('call/call.DataBrowser.display.php' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
                     $assertCold();
                 }
+
+                foreach (['/dashboard', '/', '/index.php'] as $path) {
+                    $page = $path === '/dashboard'
+                        ? $client->request('GET', $path . $query)
+                        : $client->xmlHttpRequest('GET', $path . $query);
+                    Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                    Assert::assertCount(1, $page->filter('#data-browser-container #training_' . $activityId));
+                    Assert::assertCount(0, $page->filter('#data-browser-container #training_' . $foreignActivityId));
+                    Assert::assertCount(1, $page->filter('#panels #sports_3'));
+                    Assert::assertCount(1, $page->filter('#statistics-inner .summary-month'));
+                    Assert::assertCount($path === '/dashboard' ? 1 : 0, $page->filter('#headline'));
+                    $assertCold();
+                }
+
+                $page = $client->request('GET', '/dashboard' . $query . '&id=' . $activityId);
+                Assert::assertSame(200, $client->getResponse()->getStatusCode());
+                Assert::assertStringContainsString('Cold browser run', $page->filter('#statistics-inner > .panel-heading h1')->text());
+                Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#statistics-inner')->text());
+                $assertCold();
+
+                $client->catchExceptions(true);
+                $client->request('GET', '/dashboard' . $query . '&id=' . $foreignActivityId);
+                Assert::assertSame(404, $client->getResponse()->getStatusCode());
+                $assertCold();
             } finally {
                 $db->rollBack();
             }
@@ -191,7 +215,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $kernel->shutdown();
         }
 
-        echo 'Data browser routes without legacy bootstrap passed.';
+        echo 'Data browser and dashboard routes without legacy bootstrap passed.';
         PHP_WRAP;
 
         $process = new Process([
@@ -209,7 +233,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             'XDEBUG_MODE' => 'off',
         ]);
         $process->mustRun();
-        $this->assertSame('Data browser routes without legacy bootstrap passed.', $process->getOutput());
+        $this->assertSame('Data browser and dashboard routes without legacy bootstrap passed.', $process->getOutput());
     }
 
     #[DataProvider('athletePageVisibility')]
