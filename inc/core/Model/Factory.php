@@ -299,6 +299,11 @@ class Factory implements DatasetMetadataProvider
         return $allObjects;
     }
 
+    public static function clearStaticCacheForAccount(string $tablename, int $accountId): void
+    {
+        unset(self::$StaticCache[$tablename][$accountId]);
+    }
+
     /**
      * @param string|false $tablename false clears the cache for every full-fetch/static-cache table
      * @param int|false $id can be omitted (false) if the table uses a full fetch and static cache

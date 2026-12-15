@@ -38,7 +38,7 @@ final readonly class EquipmentStatisticsUpdater
             [ParameterType::INTEGER, ParameterType::INTEGER]
         );
 
-        unset(Factory::$StaticCache['equipment']);
+        Factory::clearStaticCacheForAccount('equipment', $accountId);
 
         return $affectedRows;
     }

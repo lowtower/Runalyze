@@ -124,10 +124,39 @@ final class EquipmentStatisticsUpdaterTest extends KernelTestCase
         $previousCache = Factory::$StaticCache;
 
         try {
-            Factory::$StaticCache['equipment'][$accountId] = [];
+            $expectedCache = [
+                'equipment' => [
+                    $otherAccountId => [
+                        $otherEquipmentId => [
+                            'distance' => 42,
+                            'time' => 123,
+                        ],
+                    ],
+                ],
+                'sport' => [
+                    $accountId => [
+                        $sportId => [
+                            'name' => 'Test',
+                        ],
+                    ],
+                    $otherAccountId => [
+                        $otherSportId => [
+                            'name' => 'Other',
+                        ],
+                    ],
+                ],
+            ];
+            Factory::$StaticCache = $expectedCache;
+            Factory::$StaticCache['equipment'][$accountId] = [
+                $equipmentIds[0] => [
+                    'distance' => 10,
+                    'time' => 100,
+                ],
+            ];
 
             $this->assertSame(3, $updater->recalculate($accountId));
-            $this->assertArrayNotHasKey('equipment', Factory::$StaticCache);
+            $this->assertArrayNotHasKey($accountId, Factory::$StaticCache['equipment']);
+            $this->assertSame($expectedCache, Factory::$StaticCache);
             $this->assertEquals([10, 3600], $this->statisticsFor($equipmentIds[0]));
             $this->assertEquals([30, 10800], $this->statisticsFor($equipmentIds[1]));
             $this->assertEquals([0, 0], $this->statisticsFor($equipmentIds[2]));
