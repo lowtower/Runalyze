@@ -8,14 +8,18 @@ use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\MockObject\MockObject;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter\Application\Timezone;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\Security\Core\Authentication\Token\PreAuthenticatedToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -38,7 +42,7 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new PreAuthenticatedToken($this->Account, 'bar'));
 
-        $this->ConfigurationManager = new ConfigurationManager($confRepository, $tokenStorage, new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->ConfigurationManager = new ConfigurationManager($confRepository, $tokenStorage, new FakeTranslator());
         $list = $this->ConfigurationManager->getList();
         $list->set('data.START_TIME', '0');
         $list->set('data.VO2MAX_FORM', '0');
@@ -228,6 +232,73 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('26', $configuration->get('data.MAX_CTL'));
         $this->assertSame('90', $configuration->get('data.MAX_TRIMP'));
         $this->assertSame(0, $manager->getNumberOfScheduledTasksFor($this->Account));
+    }
+
+    public function testGeneralSettingsRecalculatePerformanceValuesOnceAfterPersistence(): void
+    {
+        $configuration = $this->ConfigurationManager->getList($this->Account);
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())
+            ->method('calculateVO2maxShape')
+            ->with($this->Account, $this->anything(), $this->anything(), $this->anything())
+            ->willReturnCallback(function () use ($configuration): float {
+                $this->assertSame('14', $configuration->get('vo2max.VO2MAX_DAYS'));
+                $this->assertSame('0.85', $configuration->get('vo2max.VO2MAX_MANUAL_CORRECTOR'));
+
+                return 42.0;
+            });
+        $repository->expects($this->once())
+            ->method('calculateMarathonShape')
+            ->with($this->Account, $this->anything(), 35.7, $this->anything(), $this->anything(), $this->anything())
+            ->willReturn(68);
+        $repository->expects($this->once())
+            ->method('findDailyTrimpForAccount')
+            ->with($this->Account)
+            ->willReturn([
+                [
+                    'day' => '2025-01-01',
+                    'trimp' => 90.0,
+                ],
+                [
+                    'day' => '2025-01-02',
+                    'trimp' => 60.0,
+                ],
+            ]);
+
+        $manager = new RecalculationManager(
+            $this->ConfigurationManager,
+            $this->ConfigurationUpdater,
+            $repository,
+            $this->getRaceResultRepositoryStub()
+        );
+        $updater = new GeneralSettingsUpdater($this->ConfigurationManager, $manager, new FakeTranslator());
+        $form = GeneralSettingsForm::fromConfiguration($configuration, [], function (string $category, string $key, string $value): void {
+            $this->ConfigurationUpdater->updateInCategoryConfiguration($this->Account, $category, $key, $value);
+        });
+        $settings = [
+            'VO2MAX_DAYS' => 14,
+            'VO2MAX_MANUAL_CORRECTOR' => 0.85,
+            'BE_MIN_KM_FOR_LONGJOG' => 15,
+            'ATL_DAYS' => 5,
+            'CTL_DAYS' => 9,
+        ];
+
+        $result = $updater->apply($this->Account, $form, $settings);
+
+        $this->assertSame(ReloadFlag::ALL, $result['reload_flag']);
+        $this->assertSame('35.7', $configuration->get('data.VO2MAX_FORM'));
+        $this->assertSame('68', $configuration->get('data.BASIC_ENDURANCE'));
+        $this->assertSame('40', $configuration->get('data.MAX_ATL'));
+        $this->assertSame('26', $configuration->get('data.MAX_CTL'));
+        $this->assertSame('90', $configuration->get('data.MAX_TRIMP'));
+        $this->assertSame('15', $configuration->get('basic-endurance.BE_MIN_KM_FOR_LONGJOG'));
+        $this->assertCount(4, $result['messages']);
+        $this->assertSame(0, $manager->getNumberOfScheduledTasksFor($this->Account));
+
+        $unchanged = $updater->apply($this->Account, $form, $settings);
+
+        $this->assertSame(ReloadFlag::NONE, $unchanged['reload_flag']);
+        $this->assertSame([], $unchanged['messages']);
     }
 
     public function testThatStartTimeCanBeUpdatedWithoutFullRecalculation(): void

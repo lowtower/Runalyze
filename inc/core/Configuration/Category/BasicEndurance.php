@@ -9,13 +9,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration\Category;
 
-use Runalyze\Calculation\BasicEndurance as CalculationBasicEndurance;
 use Runalyze\Configuration\Fieldset;
-use Runalyze\Configuration\Messages;
 use Runalyze\Metrics\Distance\Unit\Kilometer;
 use Runalyze\Parameter\FloatingPoint;
 use Runalyze\Parameter\Integer;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Configuration category: basic endurance
@@ -24,11 +21,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class BasicEndurance extends \Runalyze\Configuration\Category
 {
-    /**
-     * Flag: recalculation triggered?
-     */
-    private static bool $TRIGGERED = false;
-
     /**
      * Internal key
      */
@@ -118,36 +110,5 @@ class BasicEndurance extends \Runalyze\Configuration\Category
         ]);
 
         return $Fieldset;
-    }
-
-    protected function registerOnchangeEvents()
-    {
-        $recalculate = function (): void {
-            self::triggerRecalculation($this->translator);
-        };
-
-        $this->handle('BE_MIN_KM_FOR_LONGJOG')
-            ->registerOnchangeEvent($recalculate);
-        $this->handle('BE_DAYS_FOR_LONGJOGS')
-            ->registerOnchangeEvent($recalculate);
-        $this->handle('BE_DAYS_FOR_WEEK_KM')
-            ->registerOnchangeEvent($recalculate);
-        $this->handle('BE_DAYS_FOR_WEEK_KM_MIN')
-            ->registerOnchangeEvent($recalculate);
-        $this->handle('BE_PERCENTAGE_WEEK_KM')
-            ->registerOnchangeEvent($recalculate);
-    }
-
-    public static function triggerRecalculation(TranslatorInterface $translator): void
-    {
-        if (! self::$TRIGGERED) {
-            self::$TRIGGERED = true;
-
-            $oldValue = CalculationBasicEndurance::getConst($translator);
-            CalculationBasicEndurance::recalculateValue($translator);
-            $newValue = CalculationBasicEndurance::getConst($translator);
-
-            Messages::addValueRecalculated($translator, $translator->trans('Marathon shape'), $newValue . ' &#37;', $oldValue . ' &#37;');
-        }
     }
 }
