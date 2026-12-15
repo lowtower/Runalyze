@@ -2,6 +2,7 @@
 
 namespace Runalyze\Calculation\Activity;
 
+use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\VO2max;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Calculation\Elevation;
@@ -104,7 +105,7 @@ class Calculator
         return $this->estimateVO2maxByHeartRate($Modifier->correctedDistance());
     }
 
-    public function calculateTrimp(): float
+    public function calculateTrimp(?Athlete $athlete = null, ?int $fallbackHeartRate = null): float
     {
         if ($this->knowsTrackdata() && $this->Trackdata->has(Model\Trackdata\Entity::HEARTRATE)) {
             $Collector = new Trimp\DataCollector($this->Trackdata->heartRate(), $this->Trackdata->time());
@@ -112,6 +113,10 @@ class Calculator
         } elseif ($this->Activity->hrAvg() > 0) {
             $data = [
                 $this->Activity->hrAvg() => $this->Activity->duration(),
+            ];
+        } elseif ($fallbackHeartRate !== null) {
+            $data = [
+                $fallbackHeartRate => $this->Activity->duration(),
             ];
         } else {
             $Factory = Context::Factory($this->translator);
@@ -129,8 +134,9 @@ class Calculator
             }
         }
 
-        $Athlete = Context::Athlete($this->translator);
-        $Calculator = new Trimp\Calculator($Athlete, $data);
+        $athlete ??= Context::Athlete($this->translator);
+
+        $Calculator = new Trimp\Calculator($athlete, $data);
 
         return round($Calculator->value());
     }
