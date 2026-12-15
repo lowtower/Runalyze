@@ -27,8 +27,13 @@ final readonly class ActivityPresentationContextFactory
      * @throws InvalidArgumentException if the account has no ID
      * @throws ActivityPresentationNotFoundException if the activity does not belong to the account
      */
-    public function create(int $activityId, Account $account, bool $isShared = false, ?Lookup $ageGradeLookup = null): Context
-    {
+    public function create(
+        int $activityId,
+        Account $account,
+        bool $isShared = false,
+        ?Lookup $ageGradeLookup = null,
+        ?int $ageGradeReferenceYear = null
+    ): Context {
         $accountId = $account->getId();
 
         if ($accountId === null) {
@@ -44,7 +49,8 @@ final readonly class ActivityPresentationContextFactory
             $ageGradeLookup,
             $this->translator,
             $configuration,
-            new DbalActivityPresentationDataProvider($this->connection, $accountId, $this->databasePrefix, $this->translator, $configuration)
+            new DbalActivityPresentationDataProvider($this->connection, $accountId, $this->databasePrefix, $this->translator, $configuration),
+            $ageGradeReferenceYear
         );
     }
 }

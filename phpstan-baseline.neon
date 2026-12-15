@@ -1,19 +1,6 @@
 parameters:
     ignoreErrors:
         # ---------------------------------------------------------------
-        # Intentional constructor/hook side-effect calls, no return value
-        # needed. new SessionAccountHandler() sets up a session-scoped
-        # singleton-like state via its constructor; the instance itself is
-        # never used afterwards. This is analogous to the Entity::synchronize()
-        # template-method pattern below.
-        # ---------------------------------------------------------------
-        -
-            message: '#^Call to new SessionAccountHandler\(\) on a separate line has no effect\.$#'
-            identifier: new.resultUnused
-            count: 1
-            path: inc/class.Frontend.php
-
-        # ---------------------------------------------------------------
         # Intentional trait-contract guard: method_exists() here protects against
         # a FUTURE class using this trait without implementing the required
         # getEnum() method. PHPStan can only verify this against the currently

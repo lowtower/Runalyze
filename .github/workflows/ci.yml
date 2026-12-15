@@ -67,6 +67,70 @@ jobs:
         uses: actions/checkout@v7
 
       # Static analysis and standalone checks (no database services).
+      - name: Check retired shared activity scope references
+        if: matrix.check == 'qa'
+        run: |
+          retired_class='SharedAthlete''Request'
+          status=0
+          git grep -n -I -F -e "$retired_class" -- . ':(exclude)docs/**' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired shared activity scope references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired legacy bootstrap references
+        if: matrix.check == 'qa'
+        run: |
+          retired_class='Front''end'
+          status=0
+          git grep -n -I -F -w -e "$retired_class" -- . ':(exclude)docs/**' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired legacy bootstrap references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired timezone setter references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -F -w -e 'set''Mysql' -e 'set''PHPTimezone' -- . ':(exclude)docs/**' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired timezone setter references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired account resolver references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -F -w -e 'withAccountId''Resolver' -e 'accountId''Resolver' -- . ':(exclude)docs/**' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired account resolver references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired translation and configuration scope references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -F -w -e 'LegacyTranslation''Scope' -e 'withIsolated''State' -- . ':(exclude)docs/**' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired translation/configuration scope references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Inventory remaining legacy bootstrap references
+        if: matrix.check == 'qa'
+        run: |
+          echo "::group::Remaining legacy state and connection inventory"
+          status=0
+          git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|TranslatorRegistry|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          cat "${RUNNER_TEMP}/legacy-bootstrap-references.txt"
+          echo "::endgroup::"
+
       - name: Validate development Compose configuration
         if: matrix.check == 'qa'
         run: bash tests/shell/development-compose-test.sh

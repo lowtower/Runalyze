@@ -6,7 +6,7 @@ namespace Runalyze\Model;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use SessionAccountHandler;
+use Runalyze\Tests\Fake\LegacyAccountFixture;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -95,7 +95,7 @@ final class FactoryTest extends TestCase
         $cache->set('training1', [], 3600, 1);
 
         try {
-            SessionAccountHandler::withAccountIdResolver(static fn (): int => 1, function () use ($factory, $cache): void {
+            LegacyAccountFixture::runWithId(1, function () use ($factory, $cache): void {
                 $this->assertFalse($factory->activity(1)->isEmpty());
                 $this->assertIsArray($cache->get('training1', $this->accountID));
                 $this->assertSame([], $cache->get('training1', 1));

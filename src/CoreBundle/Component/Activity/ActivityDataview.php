@@ -108,12 +108,17 @@ class ActivityDataview
 
     public function distance(?int $decimals = null): string
     {
+        return $this->formatDistance($this->Activity->distance(), $decimals, $this->Activity->isTrack());
+    }
+
+    public function formatDistance(?float $kilometers, ?int $decimals = null, bool $isTrack = false): string
+    {
         $decimals ??= $this->settings->distanceDecimals();
 
-        if ($this->Activity->distance() > 0) {
-            $distance = new Distance($this->Activity->distance(), $this->settings->distanceUnitSystem(), $this->translator);
+        if ($kilometers > 0) {
+            $distance = new Distance($kilometers, $this->settings->distanceUnitSystem(), $this->translator);
 
-            return $this->Activity->isTrack() ? $distance->stringMeter() : $distance->string(true, $decimals);
+            return $isTrack ? $distance->stringMeter() : $distance->string(true, $decimals);
         }
 
         return '';
@@ -220,7 +225,7 @@ class ActivityDataview
 
     public function fitTrainingEffect(): string
     {
-        return TrainingEffect::format($this->Activity->fitTrainingEffect());
+        return new TrainingEffect($this->Activity->fitTrainingEffect(), $this->translator)->string();
     }
 
     /**
@@ -228,7 +233,7 @@ class ActivityDataview
      */
     public function fitAnaerobicTrainingEffect(): string
     {
-        return AnaerobicTrainingEffect::format($this->Activity->fitAnaerobicTrainingEffect());
+        return new AnaerobicTrainingEffect($this->Activity->fitAnaerobicTrainingEffect(), $this->translator)->string();
     }
 
     public function fitPerformanceCondition(): string
@@ -245,12 +250,12 @@ class ActivityDataview
 
     public function fitPerformanceConditionStart(): string
     {
-        return PerformanceCondition::format($this->Activity->fitPerformanceCondition());
+        return new PerformanceCondition($this->Activity->fitPerformanceCondition(), $this->translator)->string();
     }
 
     public function fitPerformanceConditionEnd(): string
     {
-        return PerformanceCondition::format($this->Activity->fitPerformanceConditionEnd());
+        return new PerformanceCondition($this->Activity->fitPerformanceConditionEnd(), $this->translator)->string();
     }
 
     /**
@@ -283,7 +288,7 @@ class ActivityDataview
     public function groundcontactBalance(): string
     {
         if ($this->Activity->groundContactBalance() > 0) {
-            return GroundcontactBalance::format($this->Activity->groundContactBalance());
+            return new GroundcontactBalance($this->Activity->groundContactBalance(), $this->translator)->string();
         }
 
         return '';
@@ -304,7 +309,7 @@ class ActivityDataview
     public function verticalRatio(): string
     {
         if ($this->Activity->verticalRatio() > 0) {
-            return VerticalRatio::format($this->Activity->verticalRatio());
+            return new VerticalRatio($this->Activity->verticalRatio(), $this->translator)->string();
         }
 
         return '';

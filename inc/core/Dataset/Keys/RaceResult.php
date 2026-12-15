@@ -113,7 +113,7 @@ class RaceResult extends AbstractKey
                         $TooltipCode .= $RaceResult->name() . '<br>';
                     }
 
-                    $TooltipCode .= $this->translator->trans('Official distance') . ': ' . $RaceResultView->officialDistance() . '<br>';
+                    $TooltipCode .= $this->translator->trans('Official distance') . ': ' . $context->dataview()->formatDistance($RaceResult->officialDistance()) . '<br>';
                     $TooltipCode .= $this->translator->trans('Official time') . ': ' . $RaceResultView->officialTime()->string(Activity\Duration::FORMAT_COMPETITION) . '<br>';
 
                     if ($context->hasData('place_total')) {

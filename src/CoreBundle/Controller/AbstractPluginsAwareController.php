@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Doctrine\Persistence\ManagerRegistry;
 use HTML;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -12,34 +11,21 @@ use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRequestHandlerInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRequestHandlerInterface;
-use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 abstract class AbstractPluginsAwareController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
-        protected ManagerRegistry $doctrine,
         protected PluginInstallationManager $pluginInstallationManager,
-        protected LegacyContentResponseFactory $legacyContentResponseFactory,
         protected PluginSettingsProvider $pluginSettingsProvider,
         protected PanelRegistry $panelRegistry,
-        protected ConfigurationManager $configurationManager,
         protected StatisticsRegistry $statisticsRegistry,
-        protected TokenStorageInterface $tokenStorage,
-        protected ParameterBagInterface $parameterBag,
-        protected RequestStack $requestStack,
         protected readonly TranslatorInterface $translator
     ) {}
 
