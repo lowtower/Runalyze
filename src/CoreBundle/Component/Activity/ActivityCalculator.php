@@ -90,7 +90,7 @@ final readonly class ActivityCalculator
         } else {
             $heartRate = $this->activity->hrAvg() > 0 ? $this->activity->hrAvg() : $fallbackHeartRate;
             $data = [
-                (int) $heartRate => $this->activity->duration(),
+                $heartRate => $this->activity->duration(),
             ];
         }
 
