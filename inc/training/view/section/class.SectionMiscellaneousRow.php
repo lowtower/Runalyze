@@ -445,7 +445,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         if ($raceResult->officialDistance()) {
             $items[] = [
                 'label' => $this->translator->trans('Official distance'),
-                'content' => $RaceResultView->officialDistance(),
+                'content' => $this->Context->dataview()->formatDistance($raceResult->officialDistance()),
             ];
         }
 

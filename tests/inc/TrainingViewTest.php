@@ -179,6 +179,46 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertTrue($sharedOwner->hideMap());
     }
 
+    #[DataProvider('raceDistanceSettings')]
+    public function testRaceResultUsesExplicitDistanceUnitsAndPrecision(string $unit, string $decimals, string $expected): void
+    {
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, 10.0, 1800, 1, 'Test race']);
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => $unit,
+            'activity-view.TRAINING_DECIMALS' => $decimals,
+        ]);
+
+        $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true, translator: $translator, configuration: $configuration);
+        $data = new TrainingView($context, translator: $translator)->templateData();
+
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if ($tab['key'] === 'notes') {
+                        $this->assertNotNull($tab['table']['race_result']);
+                        $items = array_column($tab['table']['race_result']['items'], 'content', 'label');
+                        $this->assertMatchesRegularExpression($expected, $items['Official distance']);
+                        $this->assertSame('30:00', $items['Official time']);
+                        return;
+                    }
+                }
+            }
+        }
+
+        $this->fail('The race result is missing from the notes tab.');
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function raceDistanceSettings(): iterable
+    {
+        yield 'imperial with two decimals' => ['imperial', '2', '/^6\\.21&nbsp;mi$/'];
+        yield 'metric with one decimal' => ['metric', '1', '/^10[,.]0&nbsp;km$/'];
+    }
+
     public function testTrainingViewUsesDeclarativePowerTemperatureRespirationAndHrvChartsWithDatabaseMeasurements(): void
     {
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`, `respiration_rate`, `power`) VALUES (?, ?, ?, ?, ?, ?)')
