@@ -171,15 +171,15 @@ class SharedController extends AbstractController
             'username' => $account->getUsername(),
         ]);
 
-        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
-            if ($request->query->has('type')) {
-                return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
-                    'username' => $username,
-                    'hasPublicList' => true,
-                    'plot' => $plotFactory->create($account, $request->query, $athleteUrl, isShared: true),
-                ]);
-            }
+        if ($request->query->has('type')) {
+            return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
+                'username' => $username,
+                'hasPublicList' => true,
+                'plot' => $plotFactory->create($account, $request->query, $athleteUrl, isShared: true),
+            ]);
+        }
 
+        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
             if ($privacy->isListWithStatistics()) {
                 $accountStatistics = $this->getTrainingRepository()
                     ->getAccountStatistics($account);

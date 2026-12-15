@@ -525,7 +525,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEqualsWithDelta(0.0, new DOMXPath($document)->evaluate('count(/rss/channel/item)'), PHP_FLOAT_EPSILON);
     }
 
-    public function testPublicWeeklyPlotKeepsItsOwnerAndFiltersInNavigation(): void
+    #[DataProvider('publicSumPlotPeriods')]
+    public function testPublicSumPlotKeepsItsOwnerAndFiltersInNavigation(string $period, string $title): void
     {
         $em = $this->getEntityManager();
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
@@ -559,24 +560,42 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(100, $privateActivity->getTrimp());
         $this->assertSame(100, $olderPrivateActivity->getTrimp());
         $this->loginClient($this->Client, $viewer, 'default');
-        $query = '?type=week&y=' . $year . '&sportid=' . $sport . '&group=types&analysis=trimp';
+        $query = '?type=' . $period . '&y=' . $year . '&sportid=' . $sport . '&group=types&analysis=trimp';
         $crawler = $this->Client->request('GET', $url . $query, server: [
             'SCRIPT_NAME' => '/runalyze/index.php',
             'SCRIPT_FILENAME' => '/var/www/public/index.php',
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('Weekly chart:', $crawler->filter('.panel-heading h1')->text());
+        $this->assertStringContainsString($title, $crawler->filter('.panel-heading h1')->text());
         $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
         $this->assertCount(0, $crawler->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
         $chart = $crawler->filter('[data-runalyze-chart]');
         $this->assertCount(1, $chart);
-        $this->assertSame('weekKM' . $year . '_' . $sport, $chart->attr('id'));
+        $this->assertSame($period . 'KM' . $year . '_' . $sport, $chart->attr('id'));
         $spec = json_decode((string) $chart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame('category', $spec['xAxis']['type']);
         $this->assertSame('bar', $spec['series'][0]['type']);
         $this->assertEqualsWithDelta(42.0, array_sum(array_column($spec['series'][0]['data'], 1)), PHP_FLOAT_EPSILON);
         $this->assertStringNotContainsString('RunalyzePlot.preparePlot(', (string) $this->Client->getResponse()->getContent());
+
+        $publicUrl = '/athlete/' . $this->Account->getUsername();
+        $freshPage = $this->requestWithoutLegacyBootstrap($publicUrl . $query);
+        $this->assertStringContainsString($title, $freshPage->filter('.panel-heading h1')->text());
+        $this->assertGreaterThan(0, $freshPage->filter('.panel-menu li.active a[href="' . $publicUrl . $query . '"]')->count());
+        $this->assertCount(0, $freshPage->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
+        $freshChart = $freshPage->filter('[data-runalyze-chart]');
+        $this->assertCount(1, $freshChart);
+        $this->assertSame($spec, json_decode((string) $freshChart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function publicSumPlotPeriods(): iterable
+    {
+        yield 'weekly totals' => ['week', 'Weekly chart:'];
+        yield 'monthly totals' => ['month', 'Monthly chart:'];
     }
 
     /**
