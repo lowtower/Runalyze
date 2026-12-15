@@ -107,6 +107,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $configuration = self::getContainer()->get(ConfRepository::class);
         $configuration->updateOrInsert($account, 'general', 'WEEK_START', '0');
         $configuration->updateOrInsert($account, 'general', 'DISTANCE_UNIT_SYSTEM', 'metric');
+        $configuration->updateOrInsert($account, 'general', 'HEART_RATE_UNIT', 'bpm');
 
         $script = <<<'PHP_WRAP'
         use App\Kernel;
@@ -176,6 +177,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                     Assert::assertCount(1, $row);
                     Assert::assertStringContainsString('Cold browser run', $row->text());
                     Assert::assertStringContainsString('145', $row->text());
+                    Assert::assertStringContainsString('bpm', $row->text());
                     Assert::assertCount(0, $page->filter('#training_' . $foreignActivityId));
                     Assert::assertStringNotContainsString('Foreign browser run', $page->filter('#data-browser-container')->text());
                     Assert::assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
