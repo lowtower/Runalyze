@@ -4,53 +4,85 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
-use PDO;
-use PDOStatement;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Statement;
+use InvalidArgumentException;
 
 class BulkInserter
 {
-    protected PDOStatement $Statement;
+    private readonly Statement $statement;
+
+    private readonly bool $includeAccount;
+
+    private readonly bool $generatesId;
+
+    private readonly int $columnCount;
 
     /**
      * @param list<string> $columns
+     * @throws Exception
      */
     public function __construct(
-        private readonly PDO $DB,
+        private readonly Connection $connection,
         string $tableName,
         array $columns,
-        int $accountID,
+        private readonly int $accountID,
         string $databasePrefix
     ) {
-        $this->prepareStatement($tableName, $columns, $accountID, $databasePrefix);
-    }
+        $this->columnCount = count($columns);
+        $this->includeAccount = ! in_array($tableName, [
+            'runalyze_equipment_sport',
+            'runalyze_equipment_to_sport',
+            'runalyze_activity_equipment',
+            'runalyze_activity_tag',
+        ], true);
+        $this->generatesId = $this->includeAccount && ! in_array($tableName, [
+            'runalyze_trackdata',
+            'runalyze_swimdata',
+            'runalyze_hrv',
+            'runalyze_raceresult',
+        ], true);
 
-    /**
-     * @param list<string> $columns
-     */
-    protected function prepareStatement(string $tableName, array $columns, int $accountID, string $databasePrefix): void
-    {
-        $tableName = str_replace('runalyze_', $databasePrefix, $tableName);
-        $PreparedColumns = '`' . implode('`,`', $columns) . '`';
-        $PreparedValues = implode(',', array_fill(0, count($columns), '?'));
-
-        if (
-            ! in_array($tableName, [$databasePrefix . 'equipment_sport', $databasePrefix . 'equipment_to_sport', $databasePrefix . 'activity_equipment', $databasePrefix . 'activity_tag'], true)
-        ) {
-            $PreparedColumns .= ',`accountid`';
-            $PreparedValues .= ',' . $accountID;
+        if ($this->includeAccount) {
+            $columns[] = 'accountid';
         }
 
-        $this->Statement = $this->DB->prepare('INSERT INTO `' . $tableName . '` (' . $PreparedColumns . ') VALUES (' . $PreparedValues . ')');
+        $tableName = str_replace('runalyze_', $databasePrefix, $tableName);
+        $preparedColumns = implode(',', array_map($connection->quoteSingleIdentifier(...), $columns));
+        $preparedValues = implode(',', array_fill(0, count($columns), '?'));
+
+        $this->statement = $connection->prepare('INSERT INTO ' . $connection->quoteSingleIdentifier($tableName) . ' (' . $preparedColumns . ') VALUES (' . $preparedValues . ')');
     }
 
     /**
      * @param list<mixed> $values
-     * @return int last inserted ID
+     * @return int generated ID, or zero for tables without an identity column
+     * @throws Exception
+     * @throws InvalidArgumentException
      */
     public function insert(array $values): int
     {
-        $this->Statement->execute($values);
+        if (count($values) !== $this->columnCount) {
+            throw new InvalidArgumentException('Backup row does not match the prepared columns.');
+        }
 
-        return (int) $this->DB->lastInsertId();
+        if ($this->includeAccount) {
+            $values[] = $this->accountID;
+        }
+
+        foreach ($values as $index => $value) {
+            $this->statement->bindValue($index + 1, $value, match (true) {
+                $value === null => ParameterType::NULL,
+                is_int($value) => ParameterType::INTEGER,
+                is_bool($value) => ParameterType::BOOLEAN,
+                default => ParameterType::STRING,
+            });
+        }
+
+        $this->statement->executeStatement();
+
+        return $this->generatesId ? (int) $this->connection->lastInsertId() : 0;
     }
 }

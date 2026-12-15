@@ -4,45 +4,65 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
-use PDOforRunalyze;
+use Doctrine\DBAL\Connection;
 use ReflectionProperty;
+use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
-use Runalyze\Configuration;
-use Runalyze\Tests\DatabaseTestCase;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use Runalyze\Calculation\Trimp\Calculator as TrimpCalculator;
+use Runalyze\Calculation\Trimp\DataCollector;
+use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Profile\Athlete\Gender;
+use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-final class JobLoopTest extends DatabaseTestCase
+#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
+#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
+final class JobLoopTest extends KernelTestCase
 {
-    protected PDOforRunalyze $PDO;
+    private Connection $connection;
+
+    private RunalyzeConfigurationList $configuration;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->PDO = \DB::getInstance();
-        $this->PDO->stopAddingAccountID();
-        $this->PDO->exec('TRUNCATE TABLE `runalyze_route`');
-        $this->PDO->exec('TRUNCATE TABLE `runalyze_trackdata`');
-        $this->PDO->exec('DELETE FROM `runalyze_training`');
-        $this->PDO->startAddingAccountID();
+        $this->configuration = new RunalyzeConfigurationList(new FakeTranslator());
+
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+        $this->connection = $connection;
+        $this->connection->beginTransaction();
+        $this->connection->executeStatement('DELETE FROM `runalyze_trackdata`');
+        $this->connection->executeStatement('DELETE FROM `runalyze_training`');
+        $this->connection->executeStatement('DELETE FROM `runalyze_route`');
     }
 
     protected function tearDown(): void
     {
-        parent::tearDown();
-
-        $this->PDO->stopAddingAccountID();
-        $this->PDO->exec('TRUNCATE TABLE `runalyze_route`');
-        $this->PDO->exec('TRUNCATE TABLE `runalyze_trackdata`');
-        $this->PDO->exec('DELETE FROM `runalyze_training`');
-        $this->PDO->startAddingAccountID();
+        try {
+            if (isset($this->connection) && $this->connection->isTransactionActive()) {
+                $this->connection->rollBack();
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
-    public function testRouteLoopUsesExplicitTranslatorWithoutRegistry(): void
+    public function testRouteLoopUsesExplicitTranslatorAndConfigurationWithoutRegistry(): void
     {
+        $this->connection->executeStatement('INSERT INTO runalyze_route (id, accountid, elevations_original) VALUES (1, 0, ?)', ['100|105|100']);
+
+        $this->configuration->set('activity-view.ELEVATION_METHOD', ElevationMethod::NONE);
+        $this->configuration->set('activity-view.ELEVATION_TRESHOLD', '10');
+
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')
             ->willReturnCallback(static fn (string $id): string => 'translated-' . $id);
@@ -53,28 +73,56 @@ final class JobLoopTest extends DatabaseTestCase
         try {
             $job = new JobLoop([
                 JobLoop::ELEVATION => true,
-            ], $this->PDO, 0, 'runalyze_', 1, $translator);
+            ], $this->connection, 0, 'runalyze_', $translator, self::getContainer()->get(LegacyCache::class), $this->configuration, null);
             $job->run();
 
-            $this->assertSame(['translated-Elevations have been recalculated for 0 routes.'], $job->messages());
+            $this->assertSame(['translated-Elevations have been recalculated for 1 routes.'], $job->messages());
+            $this->assertEquals([5, 5, 5], $this->connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = 1'));
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
             $property->setValue(null, $originalTranslator);
         }
     }
 
+    public function testRouteOnlyCleanupInvalidatesTheExplicitAccount(): void
+    {
+        $cache = $this->createMock(LegacyCache::class);
+        $cache->expects($this->once())->method('clearAccount')->with(1);
+
+        $job = new JobLoop([
+            JobLoop::ELEVATION => true,
+        ], $this->connection, 1, 'runalyze_', new FakeTranslator(), $cache, $this->configuration, null);
+        $job->run();
+    }
+
+    public function testCombinedCleanupInvalidatesOnlyOnce(): void
+    {
+        $cache = $this->createMock(LegacyCache::class);
+        $cache->expects($this->once())->method('clearAccount')->with(0);
+
+        $job = new JobLoop([
+            JobLoop::ELEVATION => true,
+            JobLoop::TRIMP => true,
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $cache, $this->configuration, null);
+        $job->run();
+    }
+
     public function testNoLoopForSingleActivity(): void
     {
-        $this->PDO->exec(
+        $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 10, 3600, 150, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 0, 1477839475)'
+            . 'VALUES (1, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839475)'
         );
 
-        $Loop = new JobLoop([], $this->PDO, 0, 'runalyze_', Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), new \Runalyze\Tests\Fake\FakeTranslator());
+        $cache = $this->createMock(LegacyCache::class);
+        $cache->expects($this->never())->method('clearAccount');
+
+        $Loop = new JobLoop([], $this->connection, 0, 'runalyze_', new FakeTranslator(), $cache, $this->configuration, null);
         $Loop->run();
 
-        $data = $this->PDO->query('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
-            ->fetch();
+        $data = $this->connection->executeQuery('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
+            ->fetchAssociative();
+        $this->assertIsArray($data);
         $this->assertEquals(0, $data['elevation']);
         $this->assertEquals(0, $data['vo2max']);
         $this->assertEquals(0, $data['vo2max_by_time']);
@@ -84,9 +132,9 @@ final class JobLoopTest extends DatabaseTestCase
 
     public function testCompleteLoopForSingleActivity(): void
     {
-        $this->PDO->exec(
+        $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 10, 3600, 150, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (1, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
 
         $Loop = new JobLoop([
@@ -94,11 +142,12 @@ final class JobLoopTest extends DatabaseTestCase
             JobLoop::ELEVATION_OVERWRITE => true,
             JobLoop::VO2MAX => true,
             JobLoop::TRIMP => true,
-        ], $this->PDO, 0, 'runalyze_', Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
         $Loop->run();
 
-        $data = $this->PDO->query('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
-            ->fetch();
+        $data = $this->connection->executeQuery('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
+            ->fetchAssociative();
+        $this->assertIsArray($data);
         $this->assertNotEquals(0, $data['vo2max']);
         $this->assertNotEquals(0, $data['vo2max_by_time']);
         $this->assertNotEquals(0, $data['vo2max_with_elevation']);
@@ -107,59 +156,61 @@ final class JobLoopTest extends DatabaseTestCase
 
     public function testOverwriteElevation(): void
     {
-        $this->PDO->exec('INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `elevation`, `routeid`, `accountid`, `sportid`, `time`) VALUES (1, 10, 3600, 42, 1, 0, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 1477839906)');
-        $this->PDO->exec('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 123, 123, 123, 0)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `elevation`, `routeid`, `accountid`, `sportid`, `time`) VALUES (1, 10, 3600, 42, 1, 0, ' . $this->configuration->getGeneral()->getRunningSport() . ', 1477839906)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 123, 123, 123, 0)');
 
         $Loop = new JobLoop([
             JobLoop::ELEVATION => true,
             JobLoop::ELEVATION_OVERWRITE => true,
-        ], $this->PDO, 0, 'runalyze_', Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
         $Loop->run();
 
-        $this->assertEquals(123, $this->PDO->query(
+        $this->assertEquals(123, $this->connection->executeQuery(
             'SELECT `elevation` FROM `runalyze_training` WHERE `id`=1 LIMIT 1'
-        )->fetchColumn());
+        )->fetchOne());
     }
 
     public function testDontOverwriteElevation(): void
     {
-        $this->PDO->exec('INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `elevation`, `routeid`, `accountid`, `sportid`, `time`) VALUES (1, 10, 3600, 42, 1, 0, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 1477839906)');
-        $this->PDO->exec('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 123, 123, 123, 0)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `elevation`, `routeid`, `accountid`, `sportid`, `time`) VALUES (1, 10, 3600, 42, 1, 0, ' . $this->configuration->getGeneral()->getRunningSport() . ', 1477839906)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 123, 123, 123, 0)');
 
         $Loop = new JobLoop([
             JobLoop::ELEVATION => true,
-        ], $this->PDO, 0, 'runalyze_', Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
         $Loop->run();
 
-        $this->assertEquals(42, $this->PDO->query(
+        $this->assertEquals(42, $this->connection->executeQuery(
             'SELECT `elevation` FROM `runalyze_training` WHERE `id`=1 LIMIT 1'
-        )->fetchColumn());
+        )->fetchOne());
     }
 
     public function testUsageOfCorrectElevation(): void
     {
-        $this->PDO->exec(
+        $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `routeid`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 2, 10, 3600, 150, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (1, 2, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
-        $this->PDO->exec(
+        $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `routeid`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (2, 1, 10, 3600, 150, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (2, 1, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
-        $this->PDO->exec('INSERT INTO `runalyze_route` (`id`, `elevations_corrected`, `accountid`) VALUES (1, "0|100", 0)');
-        $this->PDO->exec('INSERT INTO `runalyze_route` (`id`, `elevations_corrected`, `accountid`) VALUES (2, "200|0", 0)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevations_corrected`, `accountid`) VALUES (1, "0|100", 0)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevations_corrected`, `accountid`) VALUES (2, "200|0", 0)');
 
         $Loop = new JobLoop([
             JobLoop::ELEVATION => true,
             JobLoop::ELEVATION_OVERWRITE => true,
             JobLoop::VO2MAX => true,
-        ], $this->PDO, 0, 'runalyze_', Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
         $Loop->run();
 
-        $DataDown = $this->PDO->query('SELECT `elevation`, `vo2max`, `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
-            ->fetch();
-        $DataUp = $this->PDO->query('SELECT `elevation`, `vo2max`, `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=2 LIMIT 1')
-            ->fetch();
+        $DataDown = $this->connection->executeQuery('SELECT `elevation`, `vo2max`, `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
+            ->fetchAssociative();
+        $this->assertIsArray($DataDown);
+        $DataUp = $this->connection->executeQuery('SELECT `elevation`, `vo2max`, `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=2 LIMIT 1')
+            ->fetchAssociative();
+        $this->assertIsArray($DataUp);
 
         $this->assertEquals($DataUp['vo2max'], $DataDown['vo2max']);
         $this->assertEquals(100, $DataUp['elevation']);
@@ -172,45 +223,160 @@ final class JobLoopTest extends DatabaseTestCase
      */
     public function testUsageOfCorrectElevationForVO2max(): void
     {
-        $this->PDO->exec(
+        $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `routeid`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 2, 10, 3600, 150, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (1, 2, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
-        $this->PDO->exec(
+        $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `routeid`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (2, 1, 10, 3600, 150, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 0, 1477839906)'
+            . 'VALUES (2, 1, 10, 3600, 150, ' . $this->configuration->getGeneral()->getRunningSport() . ', 0, 1477839906)'
         );
-        $this->PDO->exec('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 200, 200, 0, 0)');
-        $this->PDO->exec('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (2, 200, 0, 200, 0)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (1, 200, 200, 0, 0)');
+        $this->connection->executeStatement('INSERT INTO `runalyze_route` (`id`, `elevation`, `elevation_up`, `elevation_down`, `accountid`) VALUES (2, 200, 0, 200, 0)');
 
         $Loop = new JobLoop([
             JobLoop::VO2MAX => true,
-        ], $this->PDO, 0, 'runalyze_', Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
         $Loop->run();
 
-        $vo2maxElevationDown = $this->PDO->query('SELECT `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
-            ->fetchColumn();
-        $vo2maxElevationUp = $this->PDO->query('SELECT `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=2 LIMIT 1')
-            ->fetchColumn();
+        $vo2maxElevationDown = $this->connection->executeQuery('SELECT `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
+            ->fetchOne();
+        $vo2maxElevationUp = $this->connection->executeQuery('SELECT `vo2max_with_elevation` FROM `runalyze_training` WHERE `id`=2 LIMIT 1')
+            ->fetchOne();
 
         $this->assertGreaterThan($vo2maxElevationDown, $vo2maxElevationUp);
     }
 
+    public function testLoopIgnoresForeignRouteAndTrackdataAndDoesNotUpdateOtherAccounts(): void
+    {
+        $runningSport = $this->configuration->getGeneral()->getRunningSport();
+        $this->connection->executeStatement('INSERT INTO runalyze_route (id, accountid, elevation, elevation_up, elevation_down) VALUES (1, 1, 999, 999, 999)');
+        $this->connection->executeStatement('INSERT INTO runalyze_training (id, accountid, sportid, time, distance, s, pulse_avg, elevation, routeid, trimp) VALUES (1, 0, ?, 1477839906, 10, 3600, 150, 42, 1, 0), (2, 0, ?, 1477839906, 10, 3600, 150, 42, NULL, 0), (3, 1, ?, 1477839906, 10, 3600, 150, 123, 1, 17)', [$runningSport, $runningSport, $runningSport]);
+        $this->connection->executeStatement('INSERT INTO runalyze_trackdata (accountid, activityid, time, heartrate) VALUES (1, 1, ?, ?)', ['0|1800|3600', '190|190|190']);
+
+        $job = new JobLoop([
+            JobLoop::ELEVATION => true,
+            JobLoop::ELEVATION_OVERWRITE => true,
+            JobLoop::TRIMP => true,
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
+        $job->run();
+
+        $rows = $this->connection->fetchAllAssociative('SELECT elevation, trimp FROM runalyze_training ORDER BY id');
+        $this->assertCount(3, $rows);
+        $this->assertSame(42, (int) $rows[0]['elevation']);
+        $this->assertGreaterThan(0, (int) $rows[0]['trimp']);
+        $this->assertSame((int) $rows[1]['trimp'], (int) $rows[0]['trimp']);
+        $this->assertSame(123, (int) $rows[2]['elevation']);
+        $this->assertSame(17, (int) $rows[2]['trimp']);
+        $this->assertSame(999, (int) $this->connection->fetchOne('SELECT elevation FROM runalyze_route WHERE id = 1'));
+    }
+
+    public function testVO2maxUsesExplicitConfigurationWithoutRegistry(): void
+    {
+        $this->configuration->set('data.HF_MAX', '180');
+        $this->configuration->set('vo2max.VO2MAX_CORRECTION_POSITIVE_ELEVATION', '4');
+        $this->configuration->set('vo2max.VO2MAX_CORRECTION_NEGATIVE_ELEVATION', '-2');
+
+        $this->connection->executeStatement('INSERT INTO runalyze_route (id, accountid, elevation, elevation_up, elevation_down) VALUES (1, 0, 100, 100, 50)');
+        $this->connection->executeStatement(
+            'INSERT INTO runalyze_training (id, accountid, sportid, time, distance, s, pulse_avg, routeid) VALUES (1, 0, ?, 1477839906, 10, 3600.75, 150, 1)',
+            [$this->configuration->getGeneral()->getRunningSport()]
+        );
+
+        $expected = new EffectiveVO2max();
+        $expected->fromPace(10.0, 3600);
+
+        $byTime = $expected->uncorrectedValue();
+        $expected->fromPaceAndHR(10.0, 3600, 150 / 180);
+        $byHeartRate = $expected->value();
+        $expected->fromPaceAndHR(10.3, 3600, 150 / 180);
+        $withElevation = $expected->value();
+
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $job = new JobLoop([
+                JobLoop::VO2MAX => true,
+            ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
+            $job->run();
+
+            $data = $this->connection->fetchAssociative('SELECT vo2max, vo2max_by_time, vo2max_with_elevation FROM runalyze_training WHERE id = 1');
+            $this->assertIsArray($data);
+            $this->assertEqualsWithDelta((float) $byHeartRate, (float) $data['vo2max'], PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta((float) $byTime, (float) $data['vo2max_by_time'], PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta((float) $withElevation, (float) $data['vo2max_with_elevation'], PHP_FLOAT_EPSILON);
+            $this->assertSame(['1 activities have been updated.'], $job->messages());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
+    public function testTrimpUsesExplicitAthleteAndAccountScopedHeartRateFallbacks(): void
+    {
+        $this->configuration->set('data.HF_MAX', '180');
+        $this->configuration->set('data.HF_REST', '50');
+
+        $this->connection->executeStatement("INSERT INTO runalyze_sport (id, name, accountid, HFavg) VALUES (900001, 'Local sport', 0, 130), (900002, 'Foreign sport', 1, 170)");
+        $this->connection->executeStatement("INSERT INTO runalyze_type (id, name, sportid, accountid, hr_avg) VALUES (900001, 'Local type', 900001, 0, 140), (900002, 'Foreign type', 900002, 1, 170)");
+        $this->connection->executeStatement('INSERT INTO runalyze_training (id, accountid, sportid, typeid, time, s, pulse_avg, trimp) VALUES
+            (1, 0, 900001, 900001, 1477839906, 3600.75, 150, 0),
+            (2, 0, 900001, 900001, 1477839906, 3600.75, 150, 0),
+            (3, 0, 900001, 900001, 1477839906, 3600.75, NULL, 0),
+            (4, 0, 900001, NULL, 1477839906, 3600.75, NULL, 0),
+            (5, 0, 900001, 900002, 1477839906, 3600.75, NULL, 0),
+            (6, 0, 900002, NULL, 1477839906, 3600.75, NULL, 0),
+            (7, 1, 900002, 900002, 1477839906, 3600.75, NULL, 17)');
+        $this->connection->executeStatement('INSERT INTO runalyze_trackdata (accountid, activityid, time, heartrate) VALUES (0, 1, ?, ?)', ['0|1800|3600', '160|160|160']);
+
+        $athlete = new Athlete(Gender::FEMALE, 180, 50);
+        $histogram = new DataCollector([160, 160, 160], [0, 1800, 3600])->result();
+        $expected = [(int) round(new TrimpCalculator($athlete, $histogram)->value())];
+
+        foreach ([150, 140, 130, 0, 0] as $heartRate) {
+            $expected[] = (int) round(new TrimpCalculator($athlete, [
+                $heartRate => 3600,
+            ])->value());
+        }
+
+        $expected[] = 17;
+
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $job = new JobLoop([
+                JobLoop::TRIMP => true,
+            ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, Gender::FEMALE);
+            $job->run();
+
+            $this->assertSame($expected, array_map(intval(...), $this->connection->fetchFirstColumn('SELECT trimp FROM runalyze_training ORDER BY id')));
+            $this->assertSame(['6 activities have been updated.'], $job->messages());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
     public function testIgnoreVO2maxForNotRunning(): void
     {
-        $this->PDO->exec(
+        $this->connection->executeStatement(
             'INSERT INTO `runalyze_training` (`id`, `distance`, `s`, `pulse_avg`, `sportid`, `accountid`, `time`) '
-            . 'VALUES (1, 10, 3600, 150, ' . (Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() + 1) . ', 0, 1477839906)'
+            . 'VALUES (1, 10, 3600, 150, ' . ($this->configuration->getGeneral()->getRunningSport() + 1) . ', 0, 1477839906)'
         );
 
         $Loop = new JobLoop([
             JobLoop::VO2MAX => true,
             JobLoop::TRIMP => true,
-        ], $this->PDO, 0, 'runalyze_', Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport(), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
         $Loop->run();
 
-        $data = $this->PDO->query('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
-            ->fetch();
+        $data = $this->connection->executeQuery('SELECT * FROM `runalyze_training` WHERE `id`=1 LIMIT 1')
+            ->fetchAssociative();
+        $this->assertIsArray($data);
         $this->assertEquals(0, $data['vo2max']);
         $this->assertEquals(0, $data['vo2max_by_time']);
         $this->assertEquals(0, $data['vo2max_with_elevation']);

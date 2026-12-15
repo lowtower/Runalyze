@@ -6,6 +6,13 @@ namespace Runalyze\Dataset;
 
 final class DefaultConfigurationTest extends \PHPUnit\Framework\TestCase
 {
+    public function testDefaultConfigurationIsRecognizedAsDefault(): void
+    {
+        $configuration = new DefaultConfiguration(new \Runalyze\Tests\Fake\FakeTranslator());
+
+        $this->assertTrue($configuration->isDefault());
+    }
+
     public function testThatAllKeysFromEnumAppearInDefaultConfiguration(): void
     {
         $allKeys = new DefaultConfiguration(new \Runalyze\Tests\Fake\FakeTranslator())->allKeys();

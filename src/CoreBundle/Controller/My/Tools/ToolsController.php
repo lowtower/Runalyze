@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
-use DB;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
+use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
@@ -29,12 +29,13 @@ use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Sports\Running\Prognosis\VO2max;
 use Runalyze\Sports\Running\VO2max\VO2maxVelocity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -42,7 +43,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -52,11 +52,10 @@ class ToolsController extends AbstractController
         protected ManagerRegistry $doctrine,
         private readonly Availability $posterAvailability,
         private readonly TranslatorInterface $translator,
-        private readonly TokenStorageInterface $tokenStorage,
-        private readonly ParameterBagInterface $parameterBag,
         private readonly FileHandler $fileHandler,
         private readonly MessageBusInterface $messageBus,
         private readonly ConfigurationManager $configurationManager,
+        private readonly Connection $cleanupConnection,
         #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
         #[Autowire(param: 'app.poster_storage_period')]
@@ -67,7 +66,7 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/cleanup', name: 'tools-cleanup', methods: ['GET', 'POST'])]
-    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, ?Account $account = null): Response
+    public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, LegacyCache $legacyCache, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -80,21 +79,31 @@ class ToolsController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $form->getData()['mode'] !== null) {
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
-            if ($form->getData()['mode'] === 'general') {
+            $requestData = $form->getData();
+            if ($requestData['mode'] === 'general') {
                 $job = new JobGeneral(
-                    $form->getData(),
-                    DB::getInstance(),
+                    $requestData,
                     $account,
-                    $this->databasePrefix,
-                    $this->configurationManager->getList($account)->getGeneral()->getRunningSport(),
                     $this->translator,
                     $recalculationManager,
-                    $this->configurationManager
+                    $this->configurationManager,
+                    $equipmentStatisticsUpdater,
+                    $heartRateStatisticsUpdater,
+                    $legacyCache
                 );
             } else {
-                $job = new JobLoop($form->getData(), DB::getInstance(), $account->getId(), $this->databasePrefix, $this->configurationManager->getList()->getGeneral()->getRunningSport(), $this->translator);
+                $configuration = $this->configurationManager->getList($account);
+
+                $job = new JobLoop(
+                    $requestData,
+                    $this->cleanupConnection,
+                    $account->getId(),
+                    $this->databasePrefix,
+                    $this->translator,
+                    $legacyCache,
+                    $configuration,
+                    $account->getGender()
+                );
             }
 
             $job->run();

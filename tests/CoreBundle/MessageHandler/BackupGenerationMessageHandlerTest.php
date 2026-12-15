@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\MessageHandler;
 
 use Doctrine\DBAL\Connection;
-use LogicException;
-use PDO;
+use PDOException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use ReflectionObject;
@@ -18,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Translation\TranslatorRegistry;
-use stdClass;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -76,7 +74,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             ->method('sendBackupGeneratedTo');
 
         $connection = $this->createMock(Connection::class);
-        $connection->expects($this->never())->method('getNativeConnection');
+        $connection->expects($this->never())->method('fetchAllAssociative');
 
         $handler = $this->createHandler($accountRepository, $notificationRepository, $accountMailer, $connection);
         $message = new BackupGenerationMessage(42, 'json');
@@ -84,15 +82,36 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $handler($message);
     }
 
-    public function testInvokeRejectsNonPdoConnection(): void
+    public function testFailedExportDoesNotNotifyAccount(): void
     {
         $this->accountRepositoryMock->method('find')->willReturn(new Account());
-        $this->connectionMock->method('getNativeConnection')->willReturn(new stdClass());
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->never())->method('getNativeConnection');
+        $connection->expects($this->once())->method('fetchAllAssociative')->willThrowException(new PDOException('Backup query failed'));
 
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessageIsOrContains('Backup generation requires a PDO database connection.');
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository->expects($this->never())->method('save');
 
-        ($this->createHandler())(new BackupGenerationMessage(42, 'json'));
+        $accountMailer = $this->createMock(AccountMailer::class);
+        $accountMailer->expects($this->never())->method('sendBackupGeneratedTo');
+
+        $filesystem = new Filesystem();
+        $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
+        $filesystem->mkdir($directory . '/backup-tool/backup');
+
+        try {
+            $this->expectException(PDOException::class);
+            $this->expectExceptionMessageIsOrContains('Backup query failed');
+
+            ($this->createHandler(
+                notificationRepository: $notificationRepository,
+                accountMailer: $accountMailer,
+                connection: $connection,
+                dataDirectory: $directory
+            ))(new BackupGenerationMessage(42, 'json'));
+        } finally {
+            $filesystem->remove($directory);
+        }
     }
 
     #[Group('requiresKernel')]
@@ -102,7 +121,6 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
     {
         $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $connection);
-        $this->assertInstanceOf(PDO::class, $connection->getNativeConnection());
 
         $filesystem = new Filesystem();
         $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));

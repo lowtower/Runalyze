@@ -9,7 +9,6 @@ namespace Runalyze\Configuration;
 
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
-use Runalyze\Parameter\SelectRow;
 
 /**
  * Configuration handle
@@ -31,20 +30,6 @@ class Handle
     protected $OnchangeReloadFlag = '';
 
     /**
-     * Array with all values
-     */
-    private static array $TableHandles = [];
-
-    /**
-     * All table handles
-     * @return array array('key' => 'table')
-     */
-    public static function tableHandles(): array
-    {
-        return self::$TableHandles;
-    }
-
-    /**
      * Construct
      */
     public function __construct(
@@ -53,11 +38,7 @@ class Handle
          * Parameter
          */
         protected Parameter $Parameter
-    ) {
-        if ($this->Parameter instanceof SelectRow) {
-            self::$TableHandles[$this->Key] = $this->Parameter->table();
-        }
-    }
+    ) {}
 
     final public function key(): string
     {

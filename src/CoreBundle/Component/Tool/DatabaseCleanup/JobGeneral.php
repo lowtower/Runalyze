@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
+use Doctrine\DBAL\Exception;
 use InvalidArgumentException;
-use PDO;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
-use Runalyze\Calculation\BasicEndurance;
-use Runalyze\Configuration;
-use Runalyze\Model\Equipment;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class JobGeneral extends Job
@@ -22,20 +21,20 @@ class JobGeneral extends Job
      */
     public function __construct(
         array $RequestData,
-        PDO $PDO,
         private readonly Account $account,
-        string $DatabasePrefix,
-        int $RunningSportId,
         TranslatorInterface $translator,
         private readonly RecalculationManager $recalculationManager,
-        private readonly ConfigurationManager $configurationManager
+        private readonly ConfigurationManager $configurationManager,
+        private readonly EquipmentStatisticsUpdater $equipmentStatisticsUpdater,
+        private readonly HeartRateStatisticsUpdater $heartRateStatisticsUpdater,
+        private readonly LegacyCache $legacyCache
     ) {
         $accountId = $account->getId();
         if ($accountId === null) {
             throw new InvalidArgumentException('Cannot run database cleanup for an account without an ID.');
         }
 
-        parent::__construct($RequestData, $PDO, $accountId, $DatabasePrefix, $RunningSportId, $translator);
+        parent::__construct($RequestData, $accountId, $translator);
     }
 
     public const string INTERNALS = 'internals';
@@ -88,64 +87,72 @@ class JobGeneral extends Job
         $this->recalculationManager->scheduleStartTimeCalculation($this->account);
         $this->recalculationManager->runScheduledTasks();
 
-        Configuration::Data($this->translator)->setValues([
-            'START_TIME' => (string) $this->configurationManager->getList($this->account)->getData()->getStartTime(),
-        ]);
-        \Helper::recalculateHFmaxAndHFrest($this->translator);
+        $this->heartRateStatisticsUpdater->recalculate($this->account);
 
         $this->addMessage($this->translator->trans('Internal constants have been refreshed.'));
     }
 
     protected function recalculateEquipmentStatistics(): void
     {
-        $Updater = new Equipment\StatisticsUpdater($this->PDO, $this->AccountId, $this->DatabasePrefix);
-        $num = $Updater->run();
-
-        if ($num === false) {
+        try {
+            $num = $this->equipmentStatisticsUpdater->recalculate($this->AccountId);
+        } catch (Exception) {
             $this->addMessage($this->translator->trans('There was a problem while recalculating your equipment statistics'));
-        } else {
-            $this->addMessage(sprintf($this->translator->trans('Statistics have been recalculated for all <strong>%s</strong> pieces of equipment.'), $num));
+
+            return;
         }
+
+        $this->addMessage(sprintf($this->translator->trans('Statistics have been recalculated for all <strong>%s</strong> pieces of equipment.'), $num));
     }
 
     protected function recalculateVO2maxshape(): void
     {
-        $oldValue = Configuration::Data($this->translator)->vo2maxShape();
-        $newValue = Configuration::Data($this->translator)->recalculateVO2maxShape();
+        $oldValue = $this->configurationManager->getList($this->account)->getData()->getVO2maxShape();
+        $this->recalculationManager->scheduleVO2maxShapeCalculation($this->account);
+        $this->recalculationManager->runScheduledTasks();
+
+        $newValue = $this->configurationManager->getList($this->account)->getData()->getVO2maxShape();
 
         $this->addSuccessMessage($this->translator->trans('VO<sub>2</sub>max shape'), number_format($oldValue, 1), number_format($newValue, 1));
     }
 
     protected function recalculateVO2maxcorrector(): void
     {
-        $oldValue = Configuration::Data($this->translator)->vo2maxCorrector();
-        $newValue = Configuration::Data($this->translator)->recalculateVO2maxCorrector();
+        $oldValue = $this->configurationManager->getList($this->account)->getData()->getVO2maxCorrectionFactor();
+        $this->recalculationManager->scheduleEffectiveVO2maxCorrectionFactorCalculation($this->account);
+        $this->recalculationManager->runScheduledTasks();
+
+        $newValue = $this->configurationManager->getList($this->account)->getData()->getVO2maxCorrectionFactor();
 
         $this->addSuccessMessage($this->translator->trans('VO<sub>2</sub>max corrector'), number_format($oldValue, 4), number_format($newValue, 4));
     }
 
     protected function recalculateBasicEndurance(): void
     {
-        $oldValue = Configuration::Data($this->translator)->basicEndurance();
-        BasicEndurance::recalculateValue($this->translator);
-        $newValue = Configuration::Data($this->translator)->basicEndurance();
+        $oldValue = $this->configurationManager->getList($this->account)->getData()->getMarathonShape();
+        $this->recalculationManager->scheduleMarathonShapeCalculation($this->account);
+        $this->recalculationManager->runScheduledTasks();
+
+        $newValue = $this->configurationManager->getList($this->account)->getData()->getMarathonShape();
 
         $this->addSuccessMessage($this->translator->trans('Marathon shape'), $oldValue, $newValue);
     }
 
     protected function recalculateMaximalPerformanceValues(): void
     {
-        $Data = Configuration::Data($this->translator);
+        $data = $this->configurationManager->getList($this->account)->getData();
 
-        $oldCTL = $Data->maxCTL();
-        $oldATL = $Data->maxATL();
-        $oldTRIMP = $Data->maxTrimp();
+        $oldCTL = $data->getMaximalCtl();
+        $oldATL = $data->getMaximalAtl();
+        $oldTRIMP = $data->getMaximalTrimp();
 
-        $Data->recalculateMaxValues();
+        $this->recalculationManager->scheduleTrimpMaximaCalculation($this->account);
+        $this->recalculationManager->runScheduledTasks();
 
-        $newCTL = $Data->maxCTL();
-        $newATL = $Data->maxATL();
-        $newTRIMP = $Data->maxTrimp();
+        $data = $this->configurationManager->getList($this->account)->getData();
+        $newCTL = $data->getMaximalCtl();
+        $newATL = $data->getMaximalAtl();
+        $newTRIMP = $data->getMaximalTrimp();
 
         $this->addSuccessMessage($this->translator->trans('Maximal CTL'), $oldCTL, $newCTL);
         $this->addSuccessMessage($this->translator->trans('Maximal ATL'), $oldATL, $newATL);
@@ -154,7 +161,7 @@ class JobGeneral extends Job
 
     protected function clearCache(): void
     {
-        \Cache::clean();
+        $this->legacyCache->clearAccount($this->AccountId);
 
         $this->addMessage($this->translator->trans('Your personal cache has been cleared.'));
     }

@@ -11,11 +11,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * Compatibility adapter for consumers of the default configuration.
  */
-class DefaultConfiguration extends Configuration
+class DefaultConfiguration extends DatasetConfiguration
 {
     public function __construct(?TranslatorInterface $translator = null)
     {
-        DatasetConfiguration::__construct(self::defaultData($translator ?? TranslatorRegistry::translator()));
+        parent::__construct(self::defaultData($translator ?? TranslatorRegistry::translator()));
     }
 
     public function isDefault(): bool

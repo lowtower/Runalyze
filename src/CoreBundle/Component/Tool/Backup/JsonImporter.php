@@ -2,10 +2,16 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Backup;
 
-use PDOforRunalyze;
-use Runalyze\Configuration\Handle;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Statement;
+use InvalidArgumentException;
+use LogicException;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Util\File\GZipReader;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Throwable;
 
 class JsonImporter
 {
@@ -26,6 +32,11 @@ class JsonImporter
      */
     protected array $InternalSportIds = [];
 
+    /**
+     * @var array<int, array{defaultTypeId: int, mainEquipmentTypeId: int}>
+     */
+    private array $newSportReferences = [];
+
     protected JsonImporterResults $Results;
 
     protected bool $OverwriteConfig = false;
@@ -39,10 +50,11 @@ class JsonImporter
      */
     public function __construct(
         string $fileName,
-        protected PDOforRunalyze $DB,
+        protected Connection $DB,
         protected int $AccountID,
         protected string $DatabasePrefix,
-        TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly LegacyCache $legacyCache
     ) {
         $this->Reader = new GZipReader($fileName);
         $this->Results = new JsonImporterResults($translator);
@@ -79,13 +91,39 @@ class JsonImporter
         $this->truncateTable('user');
     }
 
-    public function importData(): void
+    /**
+     * @throws Throwable
+     */
+    public function importData(bool $deleteActivities = false, bool $deleteBodyValues = false, bool $synchronizeConfiguration = false): void
     {
-        $this->readExistingData();
-        $this->readFile();
-        $this->correctConfigReferences();
+        $previousResults = clone $this->Results;
 
-        \Cache::clean();
+        try {
+            $this->DB->transactional(function () use ($deleteActivities, $deleteBodyValues, $synchronizeConfiguration): void {
+                if ($synchronizeConfiguration) {
+                    $this->synchronizeConfiguration();
+                }
+
+                if ($deleteActivities) {
+                    $this->deleteOldActivities();
+                }
+
+                if ($deleteBodyValues) {
+                    $this->deleteOldBodyValues();
+                }
+
+                $this->readExistingData();
+                $this->readFile();
+                $this->correctSportReferences();
+                $this->correctConfigReferences();
+            });
+        } catch (Throwable $throwable) {
+            $this->Results = $previousResults;
+
+            throw $throwable;
+        }
+
+        $this->legacyCache->clearAccount($this->AccountID);
     }
 
     /**
@@ -93,7 +131,38 @@ class JsonImporter
      */
     private function truncateTable(string $table): void
     {
-        $this->Results->addDeletes('runalyze_' . $table, $this->DB->query('DELETE FROM `' . $this->DatabasePrefix . $table . '` WHERE `accountid`="' . $this->AccountID . '"')->rowCount());
+        $this->Results->addDeletes('runalyze_' . $table, (int) $this->DB->executeStatement('DELETE FROM `' . $this->DatabasePrefix . $table . '` WHERE `accountid`=?', [$this->AccountID]));
+    }
+
+    private function synchronizeConfiguration(): void
+    {
+        $configuration = new RunalyzeConfigurationList($this->translator);
+        $defaults = $configuration->getDefaultVariablesByCategory();
+        $table = '`' . $this->DatabasePrefix . 'conf`';
+        $existing = [];
+
+        foreach ($this->DB->fetchAllAssociative('SELECT `category`, `key` FROM ' . $table . ' WHERE `accountid` = ?', [$this->AccountID]) as $row) {
+            $category = $row['category'];
+            $key = $row['key'];
+
+            if (! isset($defaults[$category])) {
+                continue;
+            }
+
+            if (! array_key_exists($key, $defaults[$category])) {
+                $this->DB->executeStatement('DELETE FROM ' . $table . ' WHERE `accountid` = ? AND `category` = ? AND `key` = ?', [$this->AccountID, $category, $key]);
+            } else {
+                $existing[$category][$key] = true;
+            }
+        }
+
+        foreach ($defaults as $category => $values) {
+            foreach ($values as $key => $value) {
+                if (! isset($existing[$category][$key])) {
+                    $this->DB->executeStatement('INSERT INTO ' . $table . ' (`category`, `key`, `value`, `accountid`) VALUES (?, ?, ?, ?)', [$category, $key, $value, $this->AccountID]);
+                }
+            }
+        }
     }
 
     private function readExistingData(): void
@@ -110,32 +179,27 @@ class JsonImporter
         foreach ($Tables as $Table => $Column) {
             $this->ExistingData['runalyze_' . $Table] = [];
             if ($Table === 'sport') {
-                $statement = $this->DB->query('SELECT `id`, `internal_sport_id`, `' . $Column . '` FROM `' . $this->DatabasePrefix . $Table . '` WHERE `accountid`=' . $this->AccountID);
+                $statement = $this->DB->executeQuery('SELECT `id`, `internal_sport_id`, `' . $Column . '` FROM `' . $this->DatabasePrefix . $Table . '` WHERE `accountid`=?', [$this->AccountID]);
             } else {
-                $statement = $this->DB->query('SELECT `id`,`' . $Column . '` FROM `' . $this->DatabasePrefix . $Table . '` WHERE `accountid`=' . $this->AccountID);
+                $statement = $this->DB->executeQuery('SELECT `id`,`' . $Column . '` FROM `' . $this->DatabasePrefix . $Table . '` WHERE `accountid`=?', [$this->AccountID]);
             }
 
-            while ($row = $statement->fetch()) {
-                $this->ExistingData['runalyze_' . $Table][$row[$Column]] = $row['id'];
+            while ($row = $statement->fetchAssociative()) {
+                $this->ExistingData['runalyze_' . $Table][$row[$Column]] = (int) $row['id'];
                 if ($Table === 'sport' && ! empty($row['internal_sport_id'])) {
-                    $this->InternalSportIds[$row['internal_sport_id']] = $row['id'];
+                    $this->InternalSportIds[$row['internal_sport_id']] = (int) $row['id'];
                 }
             }
         }
 
-        $FetchEquipmentSportRelation = $this->DB->query('SELECT CONCAT(`sportid`, "-", `equipment_typeid`) FROM `' . $this->DatabasePrefix . 'equipment_sport`');
-        $this->ExistingData['runalyze_equipment_sport'] = [];
-
-        while ($Relation = $FetchEquipmentSportRelation->fetchColumn()) {
-            $this->ExistingData['runalyze_equipment_sport'][] = $Relation;
-        }
-
-        $FetchEquipmentSporRelation = $this->DB->query('SELECT CONCAT(`sportid`, "-", `equipment_id`) FROM `' . $this->DatabasePrefix . 'equipment_to_sport`');
-        $this->ExistingData['runalyze_equipment_to_sport'] = [];
-
-        while ($Relation = $FetchEquipmentSporRelation->fetchColumn()) {
-            $this->ExistingData['runalyze_equipment_to_sport'][] = $Relation;
-        }
+        $this->ExistingData['runalyze_equipment_sport'] = $this->DB->fetchFirstColumn(
+            'SELECT CONCAT(`sportid`, "-", `equipment_typeid`) FROM `' . $this->DatabasePrefix . 'equipment_sport` WHERE `equipment_typeid` IN (SELECT `id` FROM `' . $this->DatabasePrefix . 'equipment_type` WHERE `accountid`=?)',
+            [$this->AccountID]
+        );
+        $this->ExistingData['runalyze_equipment_to_sport'] = $this->DB->fetchFirstColumn(
+            'SELECT CONCAT(`sportid`, "-", `equipment_id`) FROM `' . $this->DatabasePrefix . 'equipment_to_sport` WHERE `equipment_id` IN (SELECT `id` FROM `' . $this->DatabasePrefix . 'equipment` WHERE `accountid`=?)',
+            [$this->AccountID]
+        );
     }
 
     private function readFile(): void
@@ -194,66 +258,50 @@ class JsonImporter
             return;
         }
 
-        $startedTransaction = ! $this->DB->inTransaction();
-        if ($startedTransaction) {
-            $this->DB->beginTransaction();
-        }
-
         $statement = $this->prepareUpdateStatement($tableName);
 
         while (is_string($line) && $line !== '' && $line[0] === '{') {
-            $completeRow = json_decode($line, true);
-            $id = (int) key($completeRow);
-            $row = current($completeRow);
+            [$id, $row] = JsonBackupRow::decode($line);
 
-            $this->runPreparedStatement($tableName, $statement, $id, $row);
+            $this->runPreparedStatement($tableName, $statement, (int) $id, $row);
 
             $line = $this->Reader->readLine();
-        }
-
-        if ($startedTransaction) {
-            $this->DB->commit();
         }
     }
 
     /**
      * @param 'runalyze_conf'|'runalyze_dataset'|'runalyze_plugin'|'runalyze_plugin_conf' $tableName
-     * @throws \LogicException
+     * @throws LogicException
      */
-    private function prepareUpdateStatement(string $tableName): \PDOStatement
+    private function prepareUpdateStatement(string $tableName): Statement
     {
         return match ($tableName) {
-            'runalyze_conf' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=' . $this->AccountID . ' AND `key`=?'),
+            'runalyze_conf' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=? AND `key`=?'),
             'runalyze_dataset' => $this->DB->prepare('
                         UPDATE `' . $this->DatabasePrefix . 'dataset`
                         SET
                             `active`=?,
                             `style`=?,
                             `position`=?
-                        WHERE `accountid`=' . $this->AccountID . ' AND `keyid`=?'),
-            'runalyze_plugin' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'plugin` SET `active`=?, `order`=? WHERE `accountid`=' . $this->AccountID . ' AND `key`=?'),
-            'runalyze_plugin_conf' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'plugin_conf` SET `value`=? WHERE `pluginid`=? AND `config`=?'),
-            default => throw new \LogicException('Unhandled table name'),
+                        WHERE `accountid`=? AND `keyid`=?'),
+            'runalyze_plugin' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'plugin` SET `active`=?, `order`=? WHERE `accountid`=? AND `key`=?'),
+            'runalyze_plugin_conf' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'plugin_conf` SET `value`=? WHERE `pluginid`=? AND `config`=? AND `pluginid` IN (SELECT `id` FROM `' . $this->DatabasePrefix . 'plugin` WHERE `accountid`=?)'),
+            default => throw new LogicException('Unhandled table name'),
         };
     }
 
     /**
      * @param array<string, mixed> $row
      */
-    private function runPreparedStatement(string $tableName, \PDOStatement $statement, int $id, array $row): void
+    private function runPreparedStatement(string $tableName, Statement $statement, int $id, array $row): void
     {
         switch ($tableName) {
             case 'runalyze_conf':
-                $statement->execute([$row['value'], $row['key']]);
+                $values = [$row['value'], $this->AccountID, $row['key']];
                 break;
 
             case 'runalyze_dataset':
-                $statement->execute([
-                    $row['active'],
-                    $row['style'],
-                    $row['position'],
-                    $row['keyid'],
-                ]);
+                $values = [$row['active'], $row['style'], $row['position'], $this->AccountID, $row['keyid']];
                 break;
 
             case 'runalyze_plugin':
@@ -261,23 +309,27 @@ class JsonImporter
                     $this->ExistingData['runalyze_plugin'][$id] = $this->ExistingData['runalyze_plugin'][$row['key']];
                 }
 
-                $statement->execute([$row['active'], $row['order'], $row['key']]);
+                $values = [$row['active'], $row['order'], $this->AccountID, $row['key']];
                 break;
 
             case 'runalyze_plugin_conf':
                 $pluginId = $this->ExistingData['runalyze_plugin'][$row['pluginid']] ?? null;
                 if ($pluginId === null) {
-                    break;
+                    return;
                 }
 
-                $statement->execute([$row['value'], $pluginId, $row['config']]);
+                $values = [$row['value'], $pluginId, $row['config'], $this->AccountID];
                 break;
 
             default:
                 return;
         }
 
-        $this->Results->addUpdates($tableName, $statement->rowCount());
+        foreach ($values as $index => $value) {
+            $statement->bindValue($index + 1, $value, $value === null ? ParameterType::NULL : ParameterType::STRING);
+        }
+
+        $this->Results->addUpdates($tableName, (int) $statement->executeStatement());
     }
 
     private function importTable(string $tableName): void
@@ -288,16 +340,18 @@ class JsonImporter
             return;
         }
 
-        $completeRow = json_decode($line, true);
-        $row = array_shift($completeRow);
+        [, $row] = JsonBackupRow::decode($line);
         $columns = array_keys($row);
 
         $bulkInserter = new BulkInserter($this->DB, $tableName, $columns, $this->AccountID, $this->DatabasePrefix);
 
         while (is_string($line) && $line !== '' && $line[0] === '{') {
-            $completeRow = json_decode($line, true);
-            $id = key($completeRow);
-            $row = current($completeRow);
+            [$id, $row] = JsonBackupRow::decode($line);
+            if (count($row) !== count($columns) || array_diff($columns, array_keys($row)) !== []) {
+                throw new InvalidArgumentException('Backup row does not match the prepared columns.');
+            }
+
+            $row = array_replace(array_fill_keys($columns, null), $row);
             $values = array_values($row);
             $columnIds = array_flip($columns);
             if (in_array(
@@ -327,9 +381,21 @@ class JsonImporter
                 if (isset($this->ExistingData[$tableName][$values[0]])) {
                     $this->ReplaceIDs[$tableName][$id] = $this->ExistingData[$tableName][$values[0]];
                 } else {
+                    $originalRow = $row;
                     $this->correctValues($tableName, $row);
 
                     $this->ReplaceIDs[$tableName][$id] = $bulkInserter->insert(array_values($row));
+                    if ($tableName === 'runalyze_sport') {
+                        $defaultTypeId = (int) ($originalRow['default_typeid'] ?? 0);
+                        $mainEquipmentTypeId = (int) ($originalRow['main_equipmenttypeid'] ?? 0);
+                        if ($defaultTypeId !== 0 || $mainEquipmentTypeId !== 0) {
+                            $this->newSportReferences[$this->ReplaceIDs[$tableName][$id]] = [
+                                'defaultTypeId' => $defaultTypeId,
+                                'mainEquipmentTypeId' => $mainEquipmentTypeId,
+                            ];
+                        }
+                    }
+
                     $this->Results->addInserts($tableName, 1);
                 }
             } elseif (
@@ -445,25 +511,41 @@ class JsonImporter
         return $this->ReplaceIDs[$table][$id] ?? 0;
     }
 
+    private function correctSportReferences(): void
+    {
+        foreach ($this->newSportReferences as $sportId => $references) {
+            $defaultTypeId = $this->ReplaceIDs['runalyze_type'][$references['defaultTypeId']] ?? null;
+            $mainEquipmentTypeId = $this->ReplaceIDs['runalyze_equipment_type'][$references['mainEquipmentTypeId']] ?? null;
+
+            $this->DB->executeStatement(
+                'UPDATE `' . $this->DatabasePrefix . 'sport`
+                SET `default_typeid` = (SELECT `id` FROM `' . $this->DatabasePrefix . 'type` WHERE `id` = ? AND `accountid` = ? AND `sportid` = ?),
+                    `main_equipmenttypeid` = (SELECT `id` FROM `' . $this->DatabasePrefix . 'equipment_type` WHERE `id` = ? AND `accountid` = ?)
+                WHERE `id` = ? AND `accountid` = ?',
+                [$defaultTypeId, $this->AccountID, $sportId, $mainEquipmentTypeId, $this->AccountID, $sportId, $this->AccountID]
+            );
+        }
+    }
+
     private function correctConfigReferences(): void
     {
         if (! $this->OverwriteConfig) {
             return;
         }
 
-        $select = $this->DB->prepare('SELECT `value` FROM `' . $this->DatabasePrefix . 'conf` WHERE `accountid`=? AND `key`=? LIMIT 1');
-        $update = $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=? AND `key`=?');
+        $select = 'SELECT `value` FROM `' . $this->DatabasePrefix . 'conf` WHERE `accountid`=? AND `key`=? LIMIT 1';
+        $update = 'UPDATE `' . $this->DatabasePrefix . 'conf` SET `value`=? WHERE `accountid`=? AND `key`=?';
 
-        foreach (Handle::tableHandles() as $key => $table) {
+        $configuration = new RunalyzeConfigurationList($this->translator);
+
+        foreach ($configuration->getTableReferences() as $key => $table) {
             $table = 'runalyze_' . $table;
 
             if (! isset($this->ReplaceIDs[$table])) {
                 continue;
             }
 
-            $select->execute([$this->AccountID, $key]);
-            $oldValue = $select->fetchColumn();
-            $select->closeCursor();
+            $oldValue = $this->DB->fetchOne($select, [$this->AccountID, $key]);
 
             if (! is_numeric($oldValue)) {
                 continue;
@@ -472,7 +554,7 @@ class JsonImporter
             $newValue = $this->correctID($table, (int) $oldValue);
 
             if ($newValue !== 0) {
-                $update->execute([$newValue, $this->AccountID, $key]);
+                $this->DB->executeStatement($update, [$newValue, $this->AccountID, $key]);
             }
         }
     }

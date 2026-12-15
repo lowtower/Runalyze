@@ -6,7 +6,6 @@ namespace Runalyze\Configuration;
 
 use ArrayObject;
 use ConfigTab;
-use ConfigTabGeneral;
 use ConfigTabs;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -316,67 +315,6 @@ final class CategoryTest extends TestCase
         $this->assertFalse($this->object->flag());
         $this->assertSame(ReloadFlag::NONE, $this->object->updateFromValidatedValues($values, $persist));
         $this->assertSame([['key', 'TEST', '43'], ['key', 'FLAG', 'false']], $writes->getArrayCopy());
-    }
-
-    #[Group('dependsOnOldDatabase')]
-    public function testGeneralSettingsRunCallbacksOnlyAfterAllCategoriesHaveBeenPersisted(): void
-    {
-        LegacyConfiguration::withIsolatedState(function (): void {
-            ConfigTabs::withMessageScope(function (): string {
-                /** @var ArrayObject<int, array{string, string, string}> $writes */
-                $writes = new ArrayObject();
-                $tab = new ConfigTabGeneral(new Translator('en'), persist: function (string $category, string $key, string $value) use ($writes): void {
-                    $this->assertSame([], ConfigTabs::messages());
-                    $writes[] = [$category, $key, $value];
-                });
-
-                $settings = [
-                    'PLZ' => 'Berlin, de',
-                    'DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
-                ];
-                $this->assertSame(ReloadFlag::ALL, $tab->applyValidatedSettings($settings));
-                $this->assertSame([
-                    ['general', 'DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::IMPERIAL],
-                    ['activity-form', 'PLZ', 'Berlin, de'],
-                ], $writes->getArrayCopy());
-                $this->assertCount(1, ConfigTabs::messages());
-                $this->assertStringContainsString('sports configuration', ConfigTabs::messages()[0]);
-
-                $this->assertSame(ReloadFlag::NONE, $tab->applyValidatedSettings($settings));
-                $this->assertCount(2, $writes);
-                $this->assertCount(1, ConfigTabs::messages());
-
-                return '';
-            });
-        });
-    }
-
-    #[Group('dependsOnOldDatabase')]
-    public function testGeneralSettingsDoNotRunDeferredCallbacksWhenPersistenceFails(): void
-    {
-        LegacyConfiguration::withIsolatedState(function (): void {
-            ConfigTabs::withMessageScope(function (): string {
-                $tab = new ConfigTabGeneral(new Translator('en'), persist: static function (string $category, string $key, string $value): void {
-                    if ($category === 'activity-form') {
-                        throw new RuntimeException('Persistence failed');
-                    }
-                });
-
-                try {
-                    $tab->applyValidatedSettings([
-                        'DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
-                        'PLZ' => 'Berlin, de',
-                    ]);
-                    $this->fail('The exception must propagate.');
-                } catch (RuntimeException $runtimeException) {
-                    $this->assertSame('Persistence failed', $runtimeException->getMessage());
-                }
-
-                $this->assertSame([], ConfigTabs::messages());
-
-                return '';
-            });
-        });
     }
 
     public function testDistanceUnitChangeUsesTheCategoryTranslator(): void

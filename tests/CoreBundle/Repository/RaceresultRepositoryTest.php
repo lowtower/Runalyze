@@ -108,6 +108,65 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         ));
     }
 
+    public function testFindPersonalBestDetailsForDistancesPrefersFirstActivityIdForIdenticalTimes(): void
+    {
+        $sport = $this->getDefaultAccountsRunningSport();
+
+        $first = $this->getActivityForDefaultAccount(1700000200, 180, 1.0, $sport);
+        $this->insertRace('First recorded race', $first);
+        $second = $this->getActivityForDefaultAccount(1700000100, 180, 1.0, $sport);
+        $this->insertRace('Second recorded race', $second);
+
+        $this->assertSame([
+            '1.00' => [
+                'activity_id' => $first->getId(),
+                'seconds' => 180.0,
+            ],
+        ], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
+            $this->Account,
+            $sport->getId(),
+            [1.0]
+        ));
+    }
+
+    public function testFindPersonalBestDetailsForDistancesReflectsNewFasterRace(): void
+    {
+        $sport = $this->getDefaultAccountsRunningSport();
+        $this->assertSame([], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
+            $this->Account,
+            $sport->getId(),
+            [1.0]
+        ));
+
+        $first = $this->getActivityForDefaultAccount(1700000100, 200, 1.0, $sport);
+        $this->insertRace('Initial best', $first);
+
+        $this->assertSame([
+            '1.00' => [
+                'activity_id' => $first->getId(),
+                'seconds' => 200.0,
+            ],
+        ], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
+            $this->Account,
+            $sport->getId(),
+            [1.0]
+        ));
+
+        $faster = $this->getActivityForDefaultAccount(1700000200, 180, 1.0, $sport);
+        $this->insertRace('New best', $faster);
+
+        $this->assertSame([
+            '1.00' => [
+                'activity_id' => $faster->getId(),
+                'seconds' => 180.0,
+            ],
+        ], $this->RaceresultRepository->findPersonalBestDetailsForDistances(
+            $this->Account,
+            $sport->getId(),
+            [1.0]
+        ));
+    }
+
     public function testFindPersonalBestDetailsForDistancesReturnsNoResultsForInvalidDistances(): void
     {
         $this->assertSame([], $this->RaceresultRepository->findPersonalBestDetailsForDistances($this->Account, 1, []));

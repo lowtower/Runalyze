@@ -16,10 +16,7 @@ abstract class Job
      */
     public function __construct(
         private array $RequestData,
-        protected \PDO $PDO,
         protected int $AccountId,
-        protected string $DatabasePrefix,
-        protected int $RunningSportId,
         protected readonly TranslatorInterface $translator
     ) {}
 

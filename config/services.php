@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
+use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\Availability;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
@@ -39,6 +40,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Import\GeoTiffReader;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
@@ -169,6 +171,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.sqlite_mod_spatialite', '%env(string:SQLITE_MOD_SPATIALITE)%');
 
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
+    $parameters->set('app.legacy_cache_directory', LegacyCache::PATH);
 
     $parameters->set('redis.default.dsn', '%env(string:REDIS_URL)%');
 
@@ -262,6 +265,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(LegacyCache::class);
 
+    $services->set(EquipmentStatisticsUpdater::class)
+        ->arg('$databasePrefix', '%app.database_prefix%');
+
     if (in_array($containerConfigurator->env(), ['dev', 'test', 'test_empty'], true)) {
         $services->set(LoadAccountData::class);
     }
@@ -291,6 +297,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->load('Runalyze\Bundle\CoreBundle\Services\Configuration\\', __DIR__ . '/../src/CoreBundle/Services/Configuration/*.php');
 
+    $services->set(HeartRateStatisticsUpdater::class);
     $services->set(RecalculationManager::class);
 
     $services->set(SportSelectionFactory::class);

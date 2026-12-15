@@ -109,17 +109,15 @@ class RecalculationManager
 
     public function scheduleEffectiveVO2maxShapeCalculation(Account $account): void
     {
-        if (! $this->isTaskScheduled($account, VO2maxShapeCalculation::class)) {
-            if ($this->isTaskScheduled($account, MarathonShapeCalculation::class)) {
-                // #TSC: fix: remove here existing MarathonShapeCalculation, than add VO2max and add MarathonShapeCalculation again (order is importent because Marathon based on VO2max)
-                $this->Tasks->offsetUnset($this->AccountRelatedTaskNames[$account->getId()][MarathonShapeCalculation::class]);
-                unset($this->AccountRelatedTaskNames[$account->getId()][MarathonShapeCalculation::class]);
-            }
+        $this->scheduleVO2maxShapeCalculation($account);
+        $this->scheduleMarathonShapeCalculation($account);
+    }
 
+    public function scheduleVO2maxShapeCalculation(Account $account): void
+    {
+        if (! $this->isTaskScheduled($account, VO2maxShapeCalculation::class)) {
             $task = new VO2maxShapeCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater);
             $this->scheduleTaskForAccount($account, $task);
-
-            $this->scheduleMarathonShapeCalculation($account);
         }
     }
 
