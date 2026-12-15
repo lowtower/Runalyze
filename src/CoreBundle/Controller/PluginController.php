@@ -72,8 +72,6 @@ class PluginController extends AbstractPluginsAwareController
                 throw $this->createNotFoundException('Unknown or already installed plugin.');
             }
 
-            new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
-
             echo '<h1>' . $this->translator->trans('Install') . ' ' . $pluginKey . '</h1>';
 
             if ($this->pluginInstallationManager->install($pluginKey)) {
@@ -191,8 +189,6 @@ class PluginController extends AbstractPluginsAwareController
 
                     return $this->legacyContentResponseFactory->create($content, $request);
                 }
-
-                new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
                 return $this->legacyContentResponseFactory->create(
                     HTML::info($this->translator->trans('This plugin has no configurable options.')),
