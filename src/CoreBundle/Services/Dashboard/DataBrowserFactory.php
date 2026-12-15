@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Dashboard;
 
+use DateInvalidTimeZoneException;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DataBrowserView;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetQuery;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DataBrowserFactory
@@ -21,7 +24,8 @@ final readonly class DataBrowserFactory
         private DatasetConfigurationLoader $configurationLoader,
         private ConfigurationManager $configurationManager,
         private TranslatorInterface $translator,
-        private string $databasePrefix
+        private string $databasePrefix,
+        private ClockInterface $clock
     ) {}
 
     /**
@@ -59,7 +63,19 @@ final readonly class DataBrowserFactory
             $configuration,
             $athleteUrl,
             $athleteUrl !== null,
-            $showPrivateActivities
+            $showPrivateActivities,
+            $athleteUrl !== null ? $this->localNow($account) : null
         );
+    }
+
+    private function localNow(Account $account): int
+    {
+        $now = $this->clock->now();
+
+        try {
+            return AccountLocalDate::localTimeFromInstant($account, $now)->getTimestamp();
+        } catch (InvalidArgumentException|DateInvalidTimeZoneException) {
+            return $now->getTimestamp();
+        }
     }
 }

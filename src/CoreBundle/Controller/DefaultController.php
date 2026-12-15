@@ -3,9 +3,9 @@
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
-use Frontend;
 use Runalyze\Activity\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\FeedbackType;
@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsRegistry;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
+use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityShareMenu;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
@@ -22,19 +23,17 @@ use Runalyze\Bundle\CoreBundle\Services\AjaxLoginResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DashboardStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
-use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
-use Runalyze\View\Activity\Context as ActivityContext;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -48,36 +47,29 @@ use Twig\Environment;
 class DefaultController extends AbstractPluginsAwareController
 {
     public function __construct(
-        ManagerRegistry $doctrine,
+        private readonly ManagerRegistry $doctrine,
         PluginInstallationManager $pluginInstallationManager,
-        LegacyContentResponseFactory $legacyContentResponseFactory,
         PluginSettingsProvider $pluginSettingsProvider,
         PanelRegistry $panelRegistry,
         private readonly AuthorizationCheckerInterface $authorizationChecker,
         private readonly AuthenticationUtils $authenticationUtils,
-        TokenStorageInterface $tokenStorage,
-        ParameterBagInterface $parameterBag,
+        private readonly ParameterBagInterface $parameterBag,
         private readonly AccountMailer $accountMailer,
-        ConfigurationManager $configurationManager,
+        private readonly ConfigurationManager $configurationManager,
         StatisticsRegistry $statisticsRegistry,
-        RequestStack $requestStack,
+        private readonly RequestStack $requestStack,
         private readonly ActivityShareMenu $shareMenu,
         private readonly SharedActivityUrlGenerator $sharedActivityUrls,
         private readonly AgeGradeLookup $ageGradeLookup,
         private readonly DataBrowserFactory $dataBrowserFactory,
+        private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         TranslatorInterface $translator
     ) {
         parent::__construct(
-            $doctrine,
             $pluginInstallationManager,
-            $legacyContentResponseFactory,
             $pluginSettingsProvider,
             $panelRegistry,
-            $configurationManager,
             $statisticsRegistry,
-            $tokenStorage,
-            $parameterBag,
-            $requestStack,
             $translator
         );
     }
@@ -101,17 +93,22 @@ class DefaultController extends AbstractPluginsAwareController
 
     /**
      * @return array{navigation: string, content: string}
+     * @throws NotFoundHttpException if the selected activity does not belong to the account
      */
     private function getDashboardStatisticsContent(
         DashboardStatisticsProvider $provider,
         Request $request,
-        Account $account,
-        int $accountId
+        Account $account
     ): array {
         $statistics = $provider->getStatistics($request);
 
         if ($statistics->activityId !== null) {
-            $context = new ActivityContext($statistics->activityId, $accountId, ageGradeLookup: $this->ageGradeLookup->getLookup($account), translator: $this->translator);
+            try {
+                $context = $this->activityPresentationContextFactory->create($statistics->activityId, $account, ageGradeLookup: $this->ageGradeLookup->getLookup($account));
+            } catch (ActivityPresentationNotFoundException $activityPresentationNotFoundException) {
+                throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
+            }
+
             /** @var TrainingRepository $repository */
             $repository = $this->doctrine->getRepository(Training::class);
             $time = $context->activity()->timestamp();
@@ -261,18 +258,15 @@ class DefaultController extends AbstractPluginsAwareController
      */
     private function renderDashboard(Request $request, DashboardStatisticsProvider $dashboardStatisticsProvider, ?Account $account): Response
     {
-        $accountId = $account?->getId();
-        if ($accountId === null) {
+        if (! $account instanceof Account || $account->getId() === null) {
             throw $this->createAccessDeniedException();
         }
-
-        new Frontend($this->tokenStorage, $this->parameterBag, translator: $this->translator);
 
         $dataBrowserContent = $this->renderView('my/data_browser.html.twig', $this->dataBrowserFactory->create($account, $request->query->all())->templateData($this->sharedActivityUrls));
 
         $panelsContent = $this->getResponseForAllEnabledPanels($request, $account)
             ->getContent();
-        $dashboardStatistics = $this->getDashboardStatisticsContent($dashboardStatisticsProvider, $request, $account, $accountId);
+        $dashboardStatistics = $this->getDashboardStatisticsContent($dashboardStatisticsProvider, $request, $account);
 
         return $this->render('dashboard/base.html.twig', [
             'dataBrowserContent' => $dataBrowserContent,

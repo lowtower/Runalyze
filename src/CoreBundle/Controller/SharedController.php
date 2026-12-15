@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
-use Runalyze\Bundle\CoreBundle\Component\Activity\SharedAthleteRequest;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -42,7 +41,6 @@ class SharedController extends AbstractController
         private ActivityPresentationContextFactory $activityPresentationContextFactory,
         private PrivacyGuard $privacyGuard,
         private ActivityFeedRenderer $activityFeed,
-        private SharedAthleteRequest $sharedAthleteRequest,
         private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
         private AgeGradeLookup $ageGradeLookup,
         private readonly TranslatorInterface $translator
@@ -85,58 +83,64 @@ class SharedController extends AbstractController
             ->getPrivacy()
             ->isListPublic();
 
-        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($activity, $activityId, $account, $publicList, $request, $sharedActivityUrls): Response {
-            $activityContext = $this->activityContextFactory
-                ->getContext($activity);
-            $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
-                ->isMapVisible($activity, $activityContext->getRaceResult());
-            $isIframe = $request->query->get('mode') == 'iframe';
-            $activityContextLegacy = null;
+        return $this->renderSharedActivity($activity, $activityId, $publicList, $sharedActivityUrls, isIframe: $request->query->get('mode') == 'iframe');
+    }
 
-            if (! $isIframe || $hasRoute) {
-                try {
-                    $activityContextLegacy = $this->activityPresentationContextFactory->create(
-                        $activityId,
-                        $account,
-                        isShared: true,
-                        ageGradeLookup: $this->ageGradeLookup->getLookup($account)
-                    );
-                } catch (ActivityPresentationNotFoundException) {
-                    return $this->render('shared/invalid_activity.html.twig');
-                }
-            }
+    private function renderSharedActivity(Training $activity, int $activityId, bool $publicList, SharedActivityUrlGenerator $sharedActivityUrls, bool $isIframe): Response
+    {
+        $account = $activity->getAccount();
+        $activityContext = $this->activityContextFactory
+            ->getContext($activity);
+        $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
+            ->isMapVisible($activity, $activityContext->getRaceResult());
+        $activityContextLegacy = null;
 
-            $hasRoute = $hasRoute && $activityContextLegacy instanceof Context && $activityContextLegacy->hasRoute() && ! $activityContextLegacy->hideMap();
+        if (! $isIframe || $hasRoute) {
+            $referenceYear = (int) $activity->getDateTime()->format('Y');
 
-            if ($isIframe) {
-                return $this->render('shared/widget/iframe/base.html.twig', [
-                    'username' => $account->getUsername(),
-                    'hasPublicList' => $publicList,
-                    'context' => $activityContext,
-                    'route' => $hasRoute && $activityContextLegacy instanceof Context ? new ActivityRoute(
-                        'route-' . $activity->getId(),
-                        $activityContextLegacy->route(),
-                        $this->translator,
-                        $activityContextLegacy->trackdata(),
-                        configuration: $activityContextLegacy->configuration()
-                    ) : false,
-                ]);
-            }
-
-            if (! $activityContextLegacy instanceof Context) {
+            try {
+                $activityContextLegacy = $this->activityPresentationContextFactory->create(
+                    $activityId,
+                    $account,
+                    isShared: true,
+                    ageGradeLookup: $this->ageGradeLookup->getLookup($account, $referenceYear),
+                    ageGradeReferenceYear: $referenceYear
+                );
+            } catch (ActivityPresentationNotFoundException) {
                 return $this->render('shared/invalid_activity.html.twig');
             }
+        }
 
-            return $this->render('shared/activity/base.html.twig', [
+        $hasRoute = $hasRoute && $activityContextLegacy instanceof Context && $activityContextLegacy->hasRoute() && ! $activityContextLegacy->hideMap();
+
+        if ($isIframe) {
+            return $this->render('shared/widget/iframe/base.html.twig', [
                 'username' => $account->getUsername(),
-                'activity' => $activity,
                 'hasPublicList' => $publicList,
-                'activityUrl' => $sharedActivityUrls->generate($activityId),
-                'activityHasRoute' => $hasRoute,
-                'metaTitle' => new Facebook($activityContextLegacy, translator: $this->translator)->metaTitle(),
-                'view' => new TrainingView($activityContextLegacy, translator: $this->translator),
+                'context' => $activityContext,
+                'route' => $hasRoute && $activityContextLegacy instanceof Context ? new ActivityRoute(
+                    'route-' . $activity->getId(),
+                    $activityContextLegacy->route(),
+                    $this->translator,
+                    $activityContextLegacy->trackdata(),
+                    configuration: $activityContextLegacy->configuration()
+                ) : false,
             ]);
-        });
+        }
+
+        if (! $activityContextLegacy instanceof Context) {
+            return $this->render('shared/invalid_activity.html.twig');
+        }
+
+        return $this->render('shared/activity/base.html.twig', [
+            'username' => $account->getUsername(),
+            'activity' => $activity,
+            'hasPublicList' => $publicList,
+            'activityUrl' => $sharedActivityUrls->generate($activityId),
+            'activityHasRoute' => $hasRoute,
+            'metaTitle' => new Facebook($activityContextLegacy, translator: $this->translator)->metaTitle(),
+            'view' => new TrainingView($activityContextLegacy, translator: $this->translator),
+        ]);
     }
 
     #[Route(path: '/shared/{username}/', methods: ['GET'])]
@@ -171,42 +175,40 @@ class SharedController extends AbstractController
             'username' => $account->getUsername(),
         ]);
 
-        return $this->sharedAthleteRequest->renderForOwner($request, $account->getId(), $account->getTimezone(), $this->translator, function () use ($account, $username, $privacy, $configuration, $request, $summaryTables, $plotFactory, $athleteUrl, $sharedActivityUrls, $dataBrowserFactory): Response {
-            if ($request->query->has('type')) {
-                return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
-                    'username' => $username,
-                    'hasPublicList' => true,
-                    'plot' => $plotFactory->create($account, $request->query, $athleteUrl, isShared: true),
-                ]);
-            }
-
-            if ($privacy->isListWithStatistics()) {
-                $accountStatistics = $this->getTrainingRepository()
-                    ->getAccountStatistics($account);
-                $yearComparisonTable = $summaryTables->years($account, $configuration->getGeneral()->getRunningSport(), public: true);
-                $raceYearComparison = $this->sharedAthleteStatisticsProvider->getRaceYearComparison($account);
-                $publicList = $this->configurationManager
-                    ->getList($account)
-                    ->getPrivacy()
-                    ->isListPublic();
-            } else {
-                $accountStatistics = null;
-                $yearComparisonTable = null;
-                $raceYearComparison = null;
-                $publicList = false;
-            }
-
-            return $this->render('shared/athlete/base.html.twig', [
-                'account' => $account,
-                'accountStatistics' => $accountStatistics,
-                'yearComparisonTable' => $yearComparisonTable,
-                'raceYearComparison' => $raceYearComparison,
-                'dataBrowser' => $dataBrowserFactory->create($account, $request->query->all(), $athleteUrl, $privacy->isListShowingAllActivities())
-                    ->templateData($sharedActivityUrls),
+        if ($request->query->has('type')) {
+            return $this->render('shared/athlete/base_plot_sum_data.html.twig', [
                 'username' => $username,
-                'hasPublicList' => $publicList,
+                'hasPublicList' => true,
+                'plot' => $plotFactory->create($account, $request->query, $athleteUrl, isShared: true),
             ]);
-        });
+        }
+
+        if ($privacy->isListWithStatistics()) {
+            $accountStatistics = $this->getTrainingRepository()
+                ->getAccountStatistics($account);
+            $yearComparisonTable = $summaryTables->years($account, $configuration->getGeneral()->getRunningSport(), public: true);
+            $raceYearComparison = $this->sharedAthleteStatisticsProvider->getRaceYearComparison($account);
+            $publicList = $this->configurationManager
+                ->getList($account)
+                ->getPrivacy()
+                ->isListPublic();
+        } else {
+            $accountStatistics = null;
+            $yearComparisonTable = null;
+            $raceYearComparison = null;
+            $publicList = false;
+        }
+
+        return $this->render('shared/athlete/base.html.twig', [
+            'account' => $account,
+            'accountStatistics' => $accountStatistics,
+            'yearComparisonTable' => $yearComparisonTable,
+            'raceYearComparison' => $raceYearComparison,
+            'dataBrowser' => $dataBrowserFactory->create($account, $request->query->all(), $athleteUrl, $privacy->isListShowingAllActivities())
+                ->templateData($sharedActivityUrls),
+            'username' => $username,
+            'hasPublicList' => $publicList,
+        ]);
     }
 
     #[Route(path: '/athlete/{username}/feed', name: 'shared-athlete-feed', methods: ['GET'])]

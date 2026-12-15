@@ -12,7 +12,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldView;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\SelectRow;
 use Runalyze\Parameter\Textline;
-use SessionAccountHandler;
+use Runalyze\Tests\Fake\LegacyAccountFixture;
 use Symfony\Component\DomCrawler\Crawler;
 
 final class FormularFieldWithUnitAndSizeFixture extends \FormularField
@@ -162,8 +162,8 @@ final class FieldFactoryTest extends TestCase
                 'table' => 'sport',
                 'column' => 'name',
             ]));
-            $render = fn (int $accountId): Crawler => SessionAccountHandler::withAccountIdResolver(
-                static fn (): int => $accountId,
+            $render = fn (int $accountId): Crawler => LegacyAccountFixture::runWithId(
+                $accountId,
                 fn (): Crawler => new Crawler($this->factory->FieldFor($handle)->getCode())
             );
 

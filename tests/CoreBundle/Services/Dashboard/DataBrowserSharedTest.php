@@ -20,10 +20,12 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\DataBrowserMode;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -367,12 +369,14 @@ final class DataBrowserSharedTest extends KernelTestCase
         $manager->method('getList')->willReturn($configuration);
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn(self::ACCOUNT_ID);
+        $account->method('getTimezone')->willReturn(Timezone::UTC);
         $factory = new DataBrowserFactory(
             $this->connection,
             new DatasetConfigurationLoader($this->connection, $translator, 'runalyze_'),
             $manager,
             $translator,
-            'runalyze_'
+            'runalyze_',
+            new MockClock('2026-12-31 23:30:00 UTC')
         );
 
         return $factory->create($account, $query, $athleteUrl, $showPrivateActivities);

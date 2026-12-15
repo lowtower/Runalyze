@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Translation;
+namespace Runalyze\Tests\Fake;
 
 use Closure;
+use ReflectionProperty;
 use Runalyze\Configuration;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Isolates the legacy translation and configuration state during scoped rendering.
+ * Temporary translation and configuration state for tests of legacy code.
  */
-final class LegacyTranslationScope
+final class LegacyStateFixture
 {
     /**
      * @template T
@@ -22,6 +24,11 @@ final class LegacyTranslationScope
     {
         $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
 
+        $previousConfiguration = [];
+        foreach (['Categories', 'ValuesFromDB', 'AccountID', 'readOnly'] as $name) {
+            $previousConfiguration[$name] = new ReflectionProperty(Configuration::class, $name)->getValue();
+        }
+
         TranslatorRegistry::reset();
 
         try {
@@ -29,8 +36,14 @@ final class LegacyTranslationScope
                 TranslatorRegistry::set($translator);
             }
 
-            return Configuration::withIsolatedState($callback);
+            Configuration::reset();
+
+            return $callback();
         } finally {
+            foreach ($previousConfiguration as $name => $value) {
+                new ReflectionProperty(Configuration::class, $name)->setValue(null, $value);
+            }
+
             if (! $previousTranslator instanceof TranslatorInterface) {
                 TranslatorRegistry::reset();
             } else {

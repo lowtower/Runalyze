@@ -22,11 +22,6 @@ class SessionAccountHandler
     private static array $Account = [];
 
     /**
-     * @var (Closure(): ?int)|null
-     */
-    private static ?Closure $accountIdResolver = null;
-
-    /**
      * Is anyone logged in?
      */
     public static function isLoggedIn(): bool
@@ -43,31 +38,11 @@ class SessionAccountHandler
     }
 
     /**
-     * @template T
-     * @param Closure(): ?int $resolveAccountId
-     * @param Closure(): T $callback
-     * @return T
-     */
-    public static function withAccountIdResolver(Closure $resolveAccountId, Closure $callback): mixed
-    {
-        $previousResolver = self::$accountIdResolver;
-        self::$accountIdResolver = $resolveAccountId;
-
-        try {
-            return $callback();
-        } finally {
-            self::$accountIdResolver = $previousResolver;
-        }
-    }
-
-    /**
      * Get ID of current user
      */
     public static function getId(): int
     {
-        $accountId = self::$accountIdResolver instanceof \Closure ? (self::$accountIdResolver)() : null;
-
-        return $accountId ?? self::$Account['id'] ?? -1;
+        return self::$Account['id'] ?? -1;
     }
 
     /**

@@ -9,7 +9,6 @@ namespace Runalyze;
 
 use DateTime;
 use DateTimeZone;
-use DB;
 use Runalyze\Parameter\Application\Timezone as TimezoneEnum;
 use Runalyze\Util\InterfaceChoosable;
 
@@ -24,32 +23,6 @@ class Timezone implements InterfaceChoosable
     public static function getChoices(): array
     {
         return array_flip(self::listTimezones());
-    }
-
-    /**
-     * Set server timezone to given enum
-     *
-     * This sets only a default timezone if the given identifier is valid
-     *
-     * @param int $timezone
-     */
-    public static function setPHPTimezone($timezone): void
-    {
-        if (TimezoneEnum::isValidValue((int) $timezone)) {
-            $timezoneName = TimezoneEnum::getFullNameByEnum((int) $timezone);
-
-            if (self::isValidTimezone($timezoneName)) {
-                date_default_timezone_set($timezoneName);
-            }
-        }
-    }
-
-    /**
-     * Set MySQL timezone to UTC
-     */
-    public static function setMysql(): void
-    {
-        DB::getInstance()->exec("SET time_zone = '+00:00'");
     }
 
     /**

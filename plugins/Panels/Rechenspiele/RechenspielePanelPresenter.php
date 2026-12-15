@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Rechenspiele;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelInterface;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Calculation\BasicEndurance;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -32,7 +34,9 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
         private ConfigurationManager $configurationManager,
         private PluginConfigurationStorageInterface $configurationStorage,
         private ClockInterface $clock,
-        private TranslatorInterface $translator
+        private TranslatorInterface $translator,
+        private TrainingRepository $trainingRepository,
+        private ConfigurationUpdater $configurationUpdater
     ) {}
 
     public function getKey(): string
@@ -184,7 +188,15 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
         if ($showEndurance) {
             $endurance = (int) $accountConfiguration->get('data.BASIC_ENDURANCE');
             if ($endurance === 0) {
-                $endurance = (int) BasicEndurance::getConst($this->translator);
+                $endurance = $this->trainingRepository->calculateMarathonShape(
+                    $account,
+                    $accountConfiguration->getBasicEndurance(),
+                    $accountConfiguration->getCurrentVO2maxShape(),
+                    $accountConfiguration->getGeneral()->getRunningSport(),
+                    AccountLocalDate::fromInstant($account, $this->clock->now())->setTime(23, 59, 59)->getTimestamp(),
+                    $data->getStartTime()
+                );
+                $this->configurationUpdater->updateMarathonShape($account, $endurance);
             }
 
             $rows[] = $this->row('Marathon shape', '', $endurance . ' %', $endurance, 'blue', 'marathon-shape');
