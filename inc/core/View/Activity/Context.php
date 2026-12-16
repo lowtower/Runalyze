@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvid
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Configuration;
 use Runalyze\Model;
 use Runalyze\Translation\TranslatorRegistry;
@@ -98,6 +99,13 @@ class Context
     public function activityPlotSettings(): ActivityPlotSettings
     {
         return $this->configuration?->getActivityView() ?? Configuration::ActivityView($this->translator);
+    }
+
+    public function activityMapSettings(): ActivityMapSettings
+    {
+        return $this->configuration === null
+            ? new LegacyActivityViewSettings($this->translator)->mapSettings()
+            : ActivityMapSettings::fromConfiguration($this->configuration);
     }
 
     public function accountId(): int
