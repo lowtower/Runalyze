@@ -1,44 +1,47 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Symfony\Component\Console\Attribute\Argument;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
-use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:cleanup:registrations', description: 'Delete not activated account (default: older than 7 days).')]
-class CleanupRegistrationsCommand extends Command
+final readonly class CleanupRegistrationsCommand
 {
     public function __construct(
-        private readonly ManagerRegistry $doctrine
-    ) {
-        parent::__construct();
-    }
+        private AccountRepository $accountRepository,
+    ) {}
 
-    protected function configure(): void
-    {
-        $this
-            ->addArgument('days', InputArgument::OPTIONAL, 'min. age of not activated accounts')
-        ;
-    }
+    #[AsCommand(name: 'runalyze:cleanup:registrations', description: 'Delete not activated account (default: older than 7 days).')]
+    public function __invoke(
+        OutputInterface $output,
+        #[Argument(description: 'min. age of not activated accounts')]
+        ?string $days = null,
+    ): int {
+        $days = filter_var(ltrim($days ?: '7', '0'), FILTER_VALIDATE_INT, [
+            'options' => [
+                'min_range' => 1,
+                'max_range' => intdiv(PHP_INT_MAX, 86400),
+            ],
+        ]);
 
-    protected function execute(InputInterface $input, OutputInterface $output): int
-    {
-        $days = $input->getArgument('days') ?: 7;
+        if ($days === false) {
+            $output->writeln('<error>Days must be a positive integer.</error>');
+
+            return Command::INVALID;
+        }
 
         $output->writeln('<info>Delete all not activated accounts older than ' . $days . ' days</info>');
         $output->writeln('');
 
-        /** @var AccountRepository $repository */
-        $repository = $this->doctrine->getRepository(Account::class);
-        $delete = $repository->deleteNotActivatedAccounts($days);
+        $delete = $this->accountRepository->deleteNotActivatedAccounts($days);
         $output->writeln('<info>' . count($delete) . ' deleted accounts</info>');
         $output->writeln('');
 
-        return \Symfony\Component\Console\Command\Command::SUCCESS;
+        return Command::SUCCESS;
     }
 }

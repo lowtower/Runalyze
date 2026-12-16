@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkImportCommand;
 use Runalyze\Bundle\CoreBundle\Command\MaxZoneHR;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\User;
+use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
@@ -21,7 +24,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityCo
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Symfony\Component\Console\Output\BufferedOutput;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
@@ -29,13 +31,12 @@ final class MaxZoneHRTest extends TestCase
 {
     private function createMaxZoneHRWithImportFlag(bool $import): MaxZoneHR
     {
-        $reflectionClass = new \ReflectionClass(MaxZoneHR::class);
-        $instance = $reflectionClass->newInstanceWithoutConstructor();
+        $account = new Account();
+        $repository = $this->createStub(ConfRepository::class);
+        $repository->method('findForAccountAndKey')
+            ->willReturn(new Conf()->setValue($import ? 'true' : 'false'));
 
-        $importProperty = $reflectionClass->getProperty('import');
-        $importProperty->setValue($instance, $import);
-
-        return $instance;
+        return new MaxZoneHR($account, $repository);
     }
 
     private function createMainSportActivity(bool $isMain): Stub&Training
@@ -67,6 +68,22 @@ final class MaxZoneHRTest extends TestCase
         $this->assertFalse($maxZoneHR->isCollected());
         $this->assertSame(0, $maxZoneHR->MaxHR);
         $this->assertNull($maxZoneHR->Time);
+    }
+
+    public function testMissingImportConfigurationDisablesCollection(): void
+    {
+        $account = new Account();
+        $repository = $this->createMock(ConfRepository::class);
+        $repository
+            ->expects($this->once())
+            ->method('findForAccountAndKey')
+            ->with($account, 'IMPORT_MAX_HR_USER')
+            ->willReturn(null);
+
+        $maxZoneHR = new MaxZoneHR($account, $repository);
+        $maxZoneHR->collect($this->createMainSportActivity(true), $this->createContainer(190, 1_700_000_000));
+
+        $this->assertFalse($maxZoneHR->isCollected());
     }
 
     public function testCollectDoesNothingWhenImportIsDisabled(): void
@@ -166,34 +183,23 @@ final class MaxZoneHRTest extends TestCase
 
 final class ActivityBulkImportCommandAdditionalTest extends TestCase
 {
-    /**
-     * $doctrine is declared `private readonly` in ActivityBulkImportCommand.
-     * Reflection cannot overwrite an already-initialized readonly property
-     * (only uninitialized ones, as used for MaxZoneHR's $import above), so
-     * any test-specific ManagerRegistry must be passed in directly at
-     * construction time via this optional parameter, rather than injected
-     * afterwards.
-     */
-    private function createCommand(?ManagerRegistry $doctrine = null): ActivityBulkImportCommand
+    private function createCommand(?UserRepository $userRepository = null): ActivityBulkImportCommand
     {
-        return new ActivityBulkImportCommand($this->createStub(ParameterBagInterface::class), $doctrine ?? $this->createStub(ManagerRegistry::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class), new \Runalyze\Tests\Fake\FakeTranslator());
-    }
-
-    /**
-     * Replaces ->with(User::class): a stub has no with(), so the check
-     * is an assertion inside the callback.
-     */
-    private function createDoctrineReturning(UserRepository $userRepository): ManagerRegistry
-    {
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine->method('getRepository')
-            ->willReturnCallback(function (string $className) use ($userRepository): UserRepository {
-                $this->assertSame(User::class, $className);
-
-                return $userRepository;
-            });
-
-        return $doctrine;
+        return new ActivityBulkImportCommand(
+            sys_get_temp_dir(),
+            $this->createStub(AccountRepository::class),
+            $this->createStub(TrainingRepository::class),
+            $this->createStub(ConfRepository::class),
+            $userRepository ?? $this->createStub(UserRepository::class),
+            $this->createStub(TokenStorageInterface::class),
+            $this->createStub(Filesystem::class),
+            $this->createStub(FileImporter::class),
+            $this->createStub(ActivityDataContainerFilter::class),
+            $this->createStub(ActivityDataContainerToActivityContextConverter::class),
+            $this->createStub(ActivityContextAdapterFactory::class),
+            $this->createStub(ConfigurationManager::class),
+            new \Runalyze\Tests\Fake\FakeTranslator()
+        );
     }
 
     private function invokeCheckStoreMaxZoneHR(
@@ -208,11 +214,10 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
 
     private function createMaxZoneHRWithValues(int $maxHR, ?int $time): MaxZoneHR
     {
-        $reflectionClass = new \ReflectionClass(MaxZoneHR::class);
-        $instance = $reflectionClass->newInstanceWithoutConstructor();
-
-        $importProperty = $reflectionClass->getProperty('import');
-        $importProperty->setValue($instance, true);
+        $repository = $this->createStub(ConfRepository::class);
+        $repository->method('findForAccountAndKey')
+            ->willReturn(new Conf()->setValue('true'));
+        $instance = new MaxZoneHR(new Account(), $repository);
 
         $instance->MaxHR = $maxHR;
         $instance->Time = $time;
@@ -228,7 +233,7 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
             ->willReturn(null);
         $userRepository->expects($this->never())->method('save');
 
-        $command = $this->createCommand($this->createDoctrineReturning($userRepository));
+        $command = $this->createCommand($userRepository);
 
         $account = $this->createStub(Account::class);
         $maxZoneHR = $this->createMaxZoneHRWithValues(190, 1_700_000_000);
@@ -249,7 +254,7 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
             ->willReturn($oldUser);
         $userRepository->expects($this->never())->method('save');
 
-        $command = $this->createCommand($this->createDoctrineReturning($userRepository));
+        $command = $this->createCommand($userRepository);
 
         $account = $this->createStub(Account::class);
         $maxZoneHR = $this->createMaxZoneHRWithValues(190, 1_700_000_000);
@@ -280,7 +285,7 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
             ->willReturn($oldUser);
         $userRepository->expects($this->once())->method('save')->with($newUser, $account);
 
-        $command = $this->createCommand($this->createDoctrineReturning($userRepository));
+        $command = $this->createCommand($userRepository);
 
         $maxZoneHR = $this->createMaxZoneHRWithValues(200, 1_700_000_000);
 

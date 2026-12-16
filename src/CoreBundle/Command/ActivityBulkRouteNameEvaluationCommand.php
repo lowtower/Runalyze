@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -26,7 +25,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
     private bool $override = false;
 
     public function __construct(
-        private readonly ManagerRegistry $doctrine,
+        private readonly AccountRepository $accountRepository,
         #[Autowire(param: 'app.osm_overpass_url')]
         private readonly string $osmOverpassUrl,
         private readonly TrainingRepository $trainingRepository,
@@ -52,14 +51,12 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        /** @var AccountRepository $repository */
-        $repository = $this->doctrine->getRepository(Account::class);
-        $user = $repository->loadUserByUsername($input->getArgument('username'));
+        $user = $this->accountRepository->loadUserByUsername($input->getArgument('username'));
         $activityId = (int) $input->getArgument('id');
         $nexted = $input->getOption('nexted') ? 1 : 0;
         $this->override = (bool) $input->getOption('override');
 
-        if ($user === null) {
+        if (! $user instanceof Account) {
             $output->writeln('<fg=red>Unknown User</>');
 
             return Command::FAILURE;
