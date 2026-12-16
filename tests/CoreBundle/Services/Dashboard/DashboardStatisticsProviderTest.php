@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Dashboard;
 
-use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -152,9 +151,6 @@ final class DashboardStatisticsProviderTest extends TestCase
         $repository = $this->createStub(PluginRepository::class);
         $repository->method('findDataForAccount')->willReturn($data);
 
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine->method('getRepository')->willReturn($repository);
-
         $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn(new Account());
 
@@ -168,7 +164,7 @@ final class DashboardStatisticsProviderTest extends TestCase
         $statistics = new StatisticsRegistry([$statistic]);
 
         return new DashboardStatisticsProvider(new PluginSettingsProvider(
-            new PluginInstallationManager($doctrine, $tokenStorage, $panels, $statistics),
+            new PluginInstallationManager($repository, $tokenStorage, $panels, $statistics),
             new PluginDiscovery($panels, $statistics),
             $panels,
             $statistics
