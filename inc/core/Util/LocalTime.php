@@ -126,9 +126,9 @@ class LocalTime extends DateTime
         return $asObject ? $date : $date->getTimestamp();
     }
 
-    public function week(): int
+    public function week(?WeekStart $weekStart = null): int
     {
-        return Configuration::General($this->translator ?? TranslatorRegistry::translator())->weekStart()->phpWeek($this->toServerTimestamp());
+        return ($weekStart ?? Configuration::General($this->translator ?? TranslatorRegistry::translator())->weekStart())->phpWeek($this->toServerTimestamp());
     }
 
     /**

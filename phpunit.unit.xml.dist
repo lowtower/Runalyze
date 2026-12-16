@@ -53,6 +53,13 @@
             <file>tests/inc/core/Data/Laps/LapsSplitsOnlyRegressionTest.php</file>
             <file>tests/inc/core/View/Activity/Box/AveragePaceTest.php</file>
             <file>tests/inc/core/View/Activity/Box/GradeAdjustedPaceTest.php</file>
+            <file>tests/inc/core/Util/TimeTest.php</file>
+            <file>tests/inc/core/Util/LocalTimeTest.php</file>
+            <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
+            <file>tests/inc/core/Model/LoopTest.php</file>
+            <file>tests/inc/core/Model/Route/LoopTest.php</file>
+            <file>tests/inc/core/Model/Swimdata/LoopTest.php</file>
+            <directory suffix="Test.php">tests/inc/core/Calculation/Elevation</directory>
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/BulkInserterTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/FilenameHandlerTest.php</file>
