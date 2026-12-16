@@ -130,6 +130,19 @@ jobs:
           fi
           echo "::endgroup::"
 
+          echo "::group::Activity presentation context and legacy route reference inventory"
+          status=0
+          git grep -n -I -F -e 'Runalyze\View\Activity\Context' -e 'Runalyze\View\Leaflet\Activity' -e 'extends ActivityRoute' -- '*.php' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          status=0
+          git grep -n -I -E 'new[[:space:]]+.*Context[[:space:]]*\(' -- '*.php' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
           echo "::group::Remaining legacy state and connection inventory"
           status=0
           git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|TranslatorRegistry|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?

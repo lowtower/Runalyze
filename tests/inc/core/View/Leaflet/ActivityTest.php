@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity;
@@ -53,7 +54,7 @@ final class ActivityTest extends TestCase
         TranslatorRegistry::reset();
 
         try {
-            $modern = new ActivityRoute('test', $route, $translator, configuration: $configuration);
+            $modern = new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($configuration));
             $legacy = new Activity('test', $route, translator: $translator, configuration: $configuration);
 
             $this->assertFalse($modern->isEmpty());
