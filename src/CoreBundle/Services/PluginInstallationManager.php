@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
-use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -18,7 +17,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final readonly class PluginInstallationManager
 {
     public function __construct(
-        private ManagerRegistry $doctrine,
+        private PluginRepository $pluginRepository,
         private TokenStorageInterface $tokenStorage,
         private PanelRegistry $panelRegistry,
         private StatisticsRegistry $statisticsRegistry
@@ -33,7 +32,7 @@ final readonly class PluginInstallationManager
     {
         $account = $this->getAccount();
 
-        return $this->getPluginRepository()->findKeysForAccount($account);
+        return $this->pluginRepository->findKeysForAccount($account);
     }
 
     /**
@@ -45,7 +44,7 @@ final readonly class PluginInstallationManager
     {
         $account = $this->getAccount();
 
-        return $this->getPluginRepository()->findDataForAccount($account);
+        return $this->pluginRepository->findDataForAccount($account);
     }
 
     /**
@@ -68,7 +67,7 @@ final readonly class PluginInstallationManager
             }
         }
 
-        return $this->getPluginRepository()->updateSettingsForAccount($account, $settings);
+        return $this->pluginRepository->updateSettingsForAccount($account, $settings);
     }
 
     /**
@@ -87,12 +86,12 @@ final readonly class PluginInstallationManager
 
         $account = $this->getAccount();
 
-        return $this->getPluginRepository()->setActiveForAccount($account, $pluginId, $active);
+        return $this->pluginRepository->setActiveForAccount($account, $pluginId, $active);
     }
 
     public function getInstallationForAccount(Account $account, int $pluginId): ?Plugin
     {
-        return $this->getPluginRepository()->findForAccountAndId($account, $pluginId);
+        return $this->pluginRepository->findForAccountAndId($account, $pluginId);
     }
 
     /**
@@ -102,29 +101,29 @@ final readonly class PluginInstallationManager
     {
         $account = $this->getAccount();
 
-        return $this->getPluginRepository()->findForAccountAndKey($account, $key) instanceof Plugin;
+        return $this->pluginRepository->findForAccountAndKey($account, $key) instanceof Plugin;
     }
 
     /**
      * @throws LogicException if there is no authenticated account
-     * @throws \InvalidArgumentException if the plugin implementation is invalid
+     * @throws InvalidArgumentException if the plugin implementation is invalid
      */
     public function install(string $key): bool
     {
         $account = $this->getAccount();
 
-        if ($this->getPluginRepository()->findForAccountAndKey($account, $key) instanceof Plugin) {
+        if ($this->pluginRepository->findForAccountAndKey($account, $key) instanceof Plugin) {
             return false;
         }
 
         if ($this->panelRegistry->has($key)) {
-            $this->getPluginRepository()->installForAccount($account, $key, Plugin::TYPE_PANEL);
+            $this->pluginRepository->installForAccount($account, $key, Plugin::TYPE_PANEL);
 
             return true;
         }
 
         if ($this->statisticsRegistry->find($key) instanceof StatisticsInterface) {
-            $this->getPluginRepository()->installForAccount($account, $key, Plugin::TYPE_STAT);
+            $this->pluginRepository->installForAccount($account, $key, Plugin::TYPE_STAT);
 
             return true;
         }
@@ -144,13 +143,5 @@ final readonly class PluginInstallationManager
         }
 
         return $user;
-    }
-
-    private function getPluginRepository(): PluginRepository
-    {
-        $repository = $this->doctrine->getRepository(Plugin::class);
-        assert($repository instanceof PluginRepository);
-
-        return $repository;
     }
 }
