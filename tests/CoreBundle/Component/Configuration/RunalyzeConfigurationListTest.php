@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
 use ArrayObject;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
@@ -53,6 +54,54 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             'MAINSPORT' => 'sport',
             'RUNNINGSPORT' => 'sport',
         ], $config->getTableReferences());
+    }
+
+    public function testActivityPresentationSettingsAreIsolatedBetweenAccounts(): void
+    {
+        $translator = new FakeTranslator();
+        $owner = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_MODE' => ActivityPlotMode::PACE_HR_ELEVATION,
+            'activity-view.TRAINING_MAP_SHOW_FIRST' => 'true',
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'true',
+            'activity-view.PACE_Y_LIMIT_MIN' => '180',
+            'activity-view.PACE_Y_LIMIT_MAX' => '480',
+            'activity-view.PACE_Y_AXIS_TYPE' => PaceAxisType::REVERSE,
+            'activity-view.PACE_HIDE_OUTLIERS' => 'true',
+            'activity-view.TRAINING_PLOT_SPLITS_ZERO' => 'false',
+            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
+            'activity-view.ELEVATION_TRESHOLD' => '7',
+            'activity-form.TRAINING_DO_ELEVATION' => 'false',
+            'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
+            'vo2max.VO2MAX_CORRECTION_POSITIVE_ELEVATION' => '5',
+            'vo2max.VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => '-3',
+        ]));
+        $viewer = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator));
+
+        $this->assertTrue($owner->plotSettings()->showMapFirst());
+        $this->assertTrue($owner->plotSettings()->getPlotMode()->showCollection());
+        $this->assertTrue($owner->plotSettings()->shouldSmoothCurves());
+        $this->assertSame('180', $owner->plotSettings()->getPaceAxisMinimum()->valueAsString());
+        $this->assertSame('480', $owner->plotSettings()->getPaceAxisMaximum()->valueAsString());
+        $this->assertSame(PaceAxisType::REVERSE, $owner->plotSettings()->getPaceAxisType()->valueAsString());
+        $this->assertTrue($owner->plotSettings()->ignorePaceOutliers());
+        $this->assertFalse($owner->plotSettings()->startSplitsAtZero());
+        $this->assertTrue($owner->plotSettings()->showSectionsFullheight());
+        $this->assertFalse($owner->isAutomaticElevationCorrectionActivated());
+        $this->assertSame(7, $owner->elevationCalculationThreshold());
+        $this->assertTrue($owner->elevationCalculationMethod()->usesThreshold());
+        $this->assertTrue($owner->useElevationCorrection());
+        $this->assertSame(5, $owner->additionalDistancePerPositiveElevation());
+        $this->assertSame(-3, $owner->additionalDistancePerNegativeElevation());
+
+        $this->assertFalse($viewer->plotSettings()->showMapFirst());
+        $this->assertTrue($viewer->plotSettings()->getPlotMode()->showSeperated());
+        $this->assertFalse($viewer->plotSettings()->shouldSmoothCurves());
+        $this->assertTrue($viewer->plotSettings()->startSplitsAtZero());
+        $this->assertTrue($viewer->isAutomaticElevationCorrectionActivated());
+        $this->assertSame(3, $viewer->elevationCalculationThreshold());
+        $this->assertFalse($viewer->useElevationCorrection());
+        $this->assertSame(2, $viewer->additionalDistancePerPositiveElevation());
+        $this->assertSame(-1, $viewer->additionalDistancePerNegativeElevation());
     }
 
     public function testStoredMarathonShapeUpdatesAreAccountLocal(): void
