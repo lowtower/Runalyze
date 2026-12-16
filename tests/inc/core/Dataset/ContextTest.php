@@ -106,7 +106,9 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
 
-        $context->setActivityData([Activity\Entity::DISTANCE => 4.0]);
+        $context->setActivityData([
+            Activity\Entity::DISTANCE => 4.0,
+        ]);
 
         $this->assertSame('2.49&nbsp;mi', $context->dataview()->distance());
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
