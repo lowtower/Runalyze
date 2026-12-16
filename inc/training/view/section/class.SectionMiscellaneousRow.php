@@ -92,7 +92,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::PERFORMANCE_CONDITION)) {
-            $this->addRightContent('performancecondition', $this->translator->trans('Leistungszustand'), new SensorChartFactory($this->translator)->createPerformanceCondition(
+            $this->addRightContent('performancecondition', $this->translator->trans('Performance condition'), new SensorChartFactory($this->translator)->createPerformanceCondition(
                 $this->Context,
                 $this->Context->viewSettings()->distanceUnitSystem(),
                 $this->Context->activityPlotSettings()->shouldSmoothCurves()
