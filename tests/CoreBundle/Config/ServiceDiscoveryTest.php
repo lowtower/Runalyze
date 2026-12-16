@@ -23,6 +23,7 @@ use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
+use Runalyze\Bundle\CoreBundle\Repository\RouteRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsRenderer;
@@ -129,6 +130,12 @@ final class ServiceDiscoveryTest extends TestCase
 
         $this->assertEqualsCanonicalizing($expected, $actual);
         $this->assertSame($environment !== 'prod', $container->hasDefinition(LoadAccountData::class));
+
+        $routeRepository = $container->getDefinition(RouteRepository::class);
+        $this->assertTrue($routeRepository->isAutowired());
+        $this->assertTrue($routeRepository->isAutoconfigured());
+        $this->assertFalse($routeRepository->isPublic());
+        $this->assertTrue($routeRepository->isShared());
         $this->assertTrue($container->getDefinition(TimezoneLookup::class)->getArgument('$SilentExceptions'));
 
         $reader = $container->getDefinition(GeoTiff::class)->getArgument('$Reader');
