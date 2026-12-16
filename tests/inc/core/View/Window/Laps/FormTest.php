@@ -5,14 +5,20 @@ declare(strict_types=1);
 namespace Runalyze\View\Window\Laps;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 
+#[Group('default')]
 final class FormTest extends TestCase
 {
     #[DataProvider('submittedOptions')]
-    public function testManualSplitOverrideRetainsItsSubmittedState(bool $checked): void
+    public function testManualSplitOverrideRetainsItsSubmittedState(bool $checked, string $unitSystem, string $unit): void
     {
         $previousPost = $_POST;
         $_POST = [
@@ -21,9 +27,15 @@ final class FormTest extends TestCase
         ];
         ob_start();
         try {
-            $form = new Form(new LapWindowOptions(calculateForSplits: $checked), hasHandmadeSplits: true);
-            $form->activateHandmadeDifference();
-            $form->display('/activity/42/splits-info', 42);
+            new LegacyStateFixture()->run(function () use ($checked, $unitSystem): void {
+                $translator = new FakeTranslator();
+                $distanceUnit = new DistanceUnitSystem($unitSystem, $translator);
+                $form = new Form(new LapWindowOptions(calculateForSplits: $checked), true, $translator, $distanceUnit);
+                $form->activateHandmadeDifference();
+                $form->display('/activity/42/splits-info', 42);
+
+                $this->assertFalse(TranslatorRegistry::has());
+            });
             $html = (string) ob_get_contents();
         } finally {
             ob_end_clean();
@@ -36,6 +48,8 @@ final class FormTest extends TestCase
         $this->assertSame('checkbox', $checkbox->attr('type'));
         $this->assertSame($checked, $checkbox->attr('checked') !== null);
         $this->assertSame('', $page->filter('input[name="distance"]')->attr('value'));
+        $this->assertSame($unit, $page->filter('label.input-unit[for="distance"]')->text());
+        $this->assertSame($unit, $page->filter('label.input-unit[for="manual-distances"]')->text());
         $this->assertCount(1, $page->filter('form#rounds-configurator[data-runalyze-laps-form]'));
         $legend = $page->filter('fieldset > legend[data-runalyze-fieldset-toggle]');
         $this->assertCount(1, $legend);
@@ -50,11 +64,13 @@ final class FormTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{bool}>
+     * @return iterable<string, array{bool, string, string}>
      */
     public static function submittedOptions(): iterable
     {
-        yield 'unchecked by default' => [false];
-        yield 'checked on resubmission' => [true];
+        yield 'unchecked metric' => [false, DistanceUnitSystem::METRIC, 'km'];
+        yield 'checked metric' => [true, DistanceUnitSystem::METRIC, 'km'];
+        yield 'unchecked imperial' => [false, DistanceUnitSystem::IMPERIAL, 'mi'];
+        yield 'checked imperial' => [true, DistanceUnitSystem::IMPERIAL, 'mi'];
     }
 }

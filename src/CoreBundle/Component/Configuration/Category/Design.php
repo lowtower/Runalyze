@@ -21,6 +21,16 @@ class Design extends AbstractCategory
         ];
     }
 
+    public function getBackgroundImage(): string
+    {
+        return self::backgroundImagePath((string) $this->Variables['DESIGN_BG_FILE']);
+    }
+
+    public static function backgroundImagePath(string $file): string
+    {
+        return 'assets/v2.x/img/backgrounds/' . basename($file);
+    }
+
     protected function getLegacyCategoryName(): string
     {
         return LegacyDesign::class;

@@ -35,7 +35,7 @@ final readonly class GeneralSettingsUpdater
         $result = [
             'reload_flag' => $flag,
             'background' => in_array('DESIGN_BG_FILE', $changed, true)
-                ? 'assets/v2.x/img/backgrounds/' . basename((string) $configuration->get('design.DESIGN_BG_FILE'))
+                ? $configuration->getDesign()->getBackgroundImage()
                 : null,
             'calendar_range' => in_array('DB_DISPLAY_MODE', $changed, true)
                 ? ($configuration->getDataBrowser()->showMonth() ? 'month' : 'week')

@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Configuration;
 use Runalyze\Model;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
 
 #[Group('default')]
 final class ContextTest extends TestCase
@@ -202,6 +203,31 @@ final class ContextTest extends TestCase
         $this->assertSame(Configuration::ActivityView($translator)->elevationMinDiff(), $legacy->elevationCalculationThreshold());
         $this->assertSame(Configuration::VO2max($translator)->correctionForPositiveElevation(), $legacy->additionalDistancePerPositiveElevation());
         $this->assertSame(Configuration::VO2max($translator)->correctionForNegativeElevation(), $legacy->additionalDistancePerNegativeElevation());
+    }
+
+    public function testLegacyVo2maxDisplayAndIconUseTheSameConfiguredFactor(): void
+    {
+        $translator = new FakeTranslator();
+        new LegacyStateFixture()->run(function () use ($translator): void {
+            $data = Configuration::Data($translator);
+            $data->updateVO2maxCorrector(1.25);
+            $settings = new LegacyActivityViewSettings($translator);
+
+            $this->assertEqualsWithDelta(1.25, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta(1.25, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
+
+            $data->updateVO2maxCorrector(0.0);
+
+            $this->assertEqualsWithDelta(0.0, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta(0.0, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
+
+            Configuration::VO2max($translator)->setValues([
+                'VO2MAX_MANUAL_CORRECTOR' => '0.9',
+            ]);
+
+            $this->assertEqualsWithDelta(0.9, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta(0.9, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
+        }, $translator);
     }
 
     public function testLegacyContextRetainsCurrentPlotSettings(): void

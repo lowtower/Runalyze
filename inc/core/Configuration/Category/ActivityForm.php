@@ -7,8 +7,7 @@
 
 namespace Runalyze\Configuration\Category;
 
-use FormularInput;
-use Runalyze\Configuration\Fieldset;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Parameter\Application\ActivityCreationMode;
 use Runalyze\Parameter\Application\DatabaseOrder;
 use Runalyze\Parameter\Boolean;
@@ -64,7 +63,6 @@ class ActivityForm extends \Runalyze\Configuration\Category
     public function update(string $Key, string $flag): void
     {
         $this->object('FORMULAR_SHOW_' . $Key)->setFromString($flag);
-        $this->updateValue($this->handle('FORMULAR_SHOW_' . $Key));
     }
 
     private function createHandlesForSettings(): void
@@ -157,60 +155,60 @@ class ActivityForm extends \Runalyze\Configuration\Category
         return $this->get('DETECT_PAUSES');
     }
 
-    public function Fieldset(bool $legacy = true): Fieldset
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Activity form'), $legacy, $this->translator);
+        $fieldset = new SettingsFieldset($this->translator->trans('Activity form'));
 
-        $Fieldset->addHandle($this->handle('TRAINING_CREATE_MODE'), [
+        $fieldset->addHandle($this->handle('TRAINING_CREATE_MODE'), [
             'label' => $this->translator->trans('Default window'),
         ]);
 
-        $Fieldset->addHandle($this->handle('COMPUTE_KCAL'), [
+        $fieldset->addHandle($this->handle('COMPUTE_KCAL'), [
             'label' => $this->translator->trans('Calculate energy'),
             'tooltip' => $this->translator->trans('Recalculate energy after changing duration by hand'),
         ]);
 
-        $Fieldset->addHandle($this->handle('DETECT_PAUSES'), [
+        $fieldset->addHandle($this->handle('DETECT_PAUSES'), [
             'label' => $this->translator->trans('Detect pauses'),
             'tooltip' => $this->translator->trans('Detect pauses (distance not increasing) when importing training'),
         ]);
 
         // #TSC
-        $Fieldset->addHandle($this->handle('IMPORT_MAX_HR_USER'), [
+        $fieldset->addHandle($this->handle('IMPORT_MAX_HR_USER'), [
             'label' => 'Import max heart-rate',
             'tooltip' => 'If the imported (FIT) activity has a general maximal HR of the user it will set the users max HR',
         ]);
 
-        $this->addHandlesForWeatherTo($Fieldset);
-        $this->addHandlesForElevationTo($Fieldset);
-        $this->addHandlesForSortingTo($Fieldset);
+        $this->addHandlesForWeatherTo($fieldset);
+        $this->addHandlesForElevationTo($fieldset);
+        $this->addHandlesForSortingTo($fieldset);
 
-        return $Fieldset;
+        return $fieldset;
     }
 
     /**
      * Add handles for weather to fieldset
      */
-    private function addHandlesForWeatherTo(Fieldset $Fieldset): void
+    private function addHandlesForWeatherTo(SettingsFieldset $fieldset): void
     {
-        $Fieldset->addHandle($this->handle('TRAINING_LOAD_WEATHER'), [
+        $fieldset->addHandle($this->handle('TRAINING_LOAD_WEATHER'), [
             'label' => $this->translator->trans('Automatically load weather conditions'),
             'tooltip' => $this->translator->trans('via openweathermap.org'),
         ]);
 
-        $Fieldset->addHandle($this->handle('PLZ'), [
+        $fieldset->addHandle($this->handle('PLZ'), [
             'label' => $this->translator->trans('for weather: Location'),
             'tooltip' => $this->translator->trans('For loading weather data from openweathermap.org<br>e.g. <em>Berlin, de</em>'),
-            'size' => FormularInput::$SIZE_MIDDLE,
+            'size' => 'middle-size',
         ]);
     }
 
     /**
      * Add handles for elevation to fieldset
      */
-    private function addHandlesForElevationTo(Fieldset $Fieldset): void
+    private function addHandlesForElevationTo(SettingsFieldset $fieldset): void
     {
-        $Fieldset->addHandle($this->handle('TRAINING_DO_ELEVATION'), [
+        $fieldset->addHandle($this->handle('TRAINING_DO_ELEVATION'), [
             'label' => $this->translator->trans('Automatically correct elevation data'),
             'tooltip' => $this->translator->trans('Instead of using gps-elevation a correction via external services is possible.'),
         ]);
@@ -219,17 +217,17 @@ class ActivityForm extends \Runalyze\Configuration\Category
     /**
      * Add handles for sorting to fieldset
      */
-    private function addHandlesForSortingTo(Fieldset $Fieldset): void
+    private function addHandlesForSortingTo(SettingsFieldset $fieldset): void
     {
-        $Fieldset->addHandle($this->handle('TRAINING_SORT_SPORTS'), [
+        $fieldset->addHandle($this->handle('TRAINING_SORT_SPORTS'), [
             'label' => $this->translator->trans('Sort: sports'),
         ]);
 
-        $Fieldset->addHandle($this->handle('TRAINING_SORT_TYPES'), [
+        $fieldset->addHandle($this->handle('TRAINING_SORT_TYPES'), [
             'label' => $this->translator->trans('Sort: activity types'),
         ]);
 
-        $Fieldset->addHandle($this->handle('TRAINING_SORT_SHOES'), [
+        $fieldset->addHandle($this->handle('TRAINING_SORT_SHOES'), [
             'label' => $this->translator->trans('Sort: equipment'),
         ]);
     }
