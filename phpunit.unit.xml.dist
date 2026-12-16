@@ -31,6 +31,7 @@
             <file>tests/CoreBundle/Component/Chart/Activity/HrvChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/PaceChartAxisTest.php</file>
             <file>tests/inc/core/View/Leaflet/ActivityDistanceMarkerTest.php</file>
+            <file>tests/inc/core/View/Leaflet/ActivityTest.php</file>
             <file>tests/CoreBundle/Component/Map/MapTest.php</file>
             <file>tests/CoreBundle/Component/Map/RouteTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
