@@ -432,10 +432,18 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
                 . '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="week"></template>'
             );
 
-            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues(['DB_DISPLAY_MODE' => 'month']));
-            $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues(['DESIGN_BG_FILE' => 'folder/test&name.jpg']));
-            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues(['DB_DISPLAY_MODE' => 'week']));
-            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues(['DB_DISPLAY_MODE' => 'week']));
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+                'DB_DISPLAY_MODE' => 'month',
+            ]));
+            $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues([
+                'DESIGN_BG_FILE' => 'folder/test&name.jpg',
+            ]));
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+                'DB_DISPLAY_MODE' => 'week',
+            ]));
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+                'DB_DISPLAY_MODE' => 'week',
+            ]));
             $this->assertSame('assets/v2.x/img/backgrounds/test&name.jpg', $design->backgroundImage());
             $this->assertSame('assets/v2.x/img/backgrounds/runalyze.jpg', $configuration->getDesign()->getBackgroundImage());
             $this->assertFalse(TranslatorRegistry::has());
