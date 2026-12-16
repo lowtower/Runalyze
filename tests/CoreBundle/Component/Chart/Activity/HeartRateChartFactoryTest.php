@@ -9,28 +9,22 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class HeartRateChartFactoryTest extends TestCase
 {
-    private string $previousPrecision;
+    private FakeTranslator $translator;
 
     protected function setUp(): void
     {
-        $precision = Configuration::ActivityView()->plotPrecision();
-        $this->previousPrecision = $precision->valueAsString();
-        $precision->setFromString('200points');
-    }
-
-    protected function tearDown(): void
-    {
-        Configuration::ActivityView()->plotPrecision()->setFromString($this->previousPrecision);
+        $this->translator = new FakeTranslator();
     }
 
     public function testBpmChartPreservesLeadingGapsAndDoesNotMutateMeasurements(): void
@@ -38,14 +32,14 @@ final class HeartRateChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 1, 2, 3, 4, 5],
             Trackdata::HEARTRATE => [0, 0, 120, 0, null, 150],
-        ]);
+        ], $this->translator);
         $original = $trackdata->get(Trackdata::HEARTRATE);
-        $chart = new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
+        $chart = new HeartRateChartFactory($this->translator)->create(
             $this->context($trackdata, 135),
             $this->unit(HeartRateUnit::BPM),
             200,
             40,
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             true
         );
         $spec = $this->specification($chart);
@@ -78,13 +72,13 @@ final class HeartRateChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 1, 2],
             Trackdata::HEARTRATE => [100, 140, 180],
-        ]);
-        $chart = new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
+        ], $this->translator);
+        $chart = new HeartRateChartFactory($this->translator)->create(
             $this->context($trackdata, 150),
             $this->unit($mode),
             $maximum,
             $resting,
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             false
         );
         $spec = $this->specification($chart);
@@ -111,15 +105,15 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testMeasurementsAboveConfiguredMaximumRemainVisible(): void
     {
-        $spec = $this->specification(new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
+        $spec = $this->specification(new HeartRateChartFactory($this->translator)->create(
             $this->context(new Trackdata([
                 Trackdata::TIME => [0, 1, 2],
                 Trackdata::HEARTRATE => [180, 200, 210],
-            ])),
+            ], $this->translator)),
             $this->unit(HeartRateUnit::BPM),
             190,
             40,
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             false
         ));
 
@@ -130,11 +124,11 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testCombinedSeriesRetainsZonesWithoutAverageAnnotation(): void
     {
-        $definition = new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->heartRate(
+        $definition = new HeartRateChartFactory($this->translator)->heartRate(
             $this->context(new Trackdata([
                 Trackdata::TIME => [0, 1],
                 Trackdata::HEARTRATE => [100, 140],
-            ])),
+            ], $this->translator)),
             $this->unit(HeartRateUnit::HRMAX),
             200,
             40,
@@ -148,16 +142,16 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testMissingHeartRateDoesNotProduceAChart(): void
     {
-        foreach ([new Trackdata(), new Trackdata([
+        foreach ([new Trackdata([], $this->translator), new Trackdata([
             Trackdata::TIME => [0, 1, 2],
             Trackdata::HEARTRATE => [0, null, 0],
-        ])] as $trackdata) {
-            $chart = new HeartRateChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
+        ], $this->translator)] as $trackdata) {
+            $chart = new HeartRateChartFactory($this->translator)->create(
                 $this->context($trackdata),
                 $this->unit(HeartRateUnit::BPM),
                 200,
                 40,
-                new DistanceUnitSystem(),
+                new DistanceUnitSystem(translator: $this->translator),
                 false
             );
 
@@ -165,13 +159,53 @@ final class HeartRateChartFactoryTest extends TestCase
         }
     }
 
-    private function context(Trackdata $trackdata, ?int $average = null): Context
+    public function testAccountAxisPreferencesAreIsolated(): void
+    {
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [0, 1, 2],
+            Trackdata::DISTANCE => [0.0, 0.125, 0.25],
+            Trackdata::HEARTRATE => [100, 140, 180],
+        ], $this->translator);
+        $factory = new HeartRateChartFactory($this->translator);
+        $time = new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
+        $distance = new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'false',
+        ]);
+
+        foreach ([$time, $distance, $time] as $configuration) {
+            $definition = $factory->heartRate(
+                $this->context($trackdata, configuration: $configuration),
+                $this->unit(HeartRateUnit::BPM),
+                200,
+                40,
+                false
+            );
+
+            $this->assertNotNull($definition);
+            $this->assertSame(
+                $configuration === $time ? [1000, 2000] : [0.125, 0.25],
+                array_column($definition['series']['data'], 0)
+            );
+        }
+    }
+
+    private function context(Trackdata $trackdata, ?int $average = null, ?RunalyzeConfigurationList $configuration = null): Context
     {
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
             Activity::HR_AVG => $average,
-        ]));
+        ], $this->translator));
+
+        $configuration ??= new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+        ]);
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasRoute')->willReturn(false);
 
@@ -180,7 +214,7 @@ final class HeartRateChartFactoryTest extends TestCase
 
     private function unit(string $mode): HeartRateUnit
     {
-        $unit = new HeartRateUnit();
+        $unit = new HeartRateUnit($this->translator);
         $unit->setFromString($mode);
 
         return $unit;
