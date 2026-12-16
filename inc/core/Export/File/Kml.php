@@ -8,10 +8,10 @@
 namespace Runalyze\Export\File;
 
 use League\Geotools\Coordinate\CoordinateInterface;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -25,7 +25,7 @@ class Kml extends AbstractFileExporter
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?Context $Context,
+        ?ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

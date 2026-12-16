@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -20,7 +21,7 @@ abstract class TrainingViewSectionTabbedPlot extends TrainingViewSection
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?\Runalyze\View\Activity\Context $Context = null,
+        ?ActivityPresentationContext $Context = null,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
