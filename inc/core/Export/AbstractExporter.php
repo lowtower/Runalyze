@@ -11,7 +11,6 @@ namespace Runalyze\Export;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 
-
 /**
  * Create exporter for given type
  *
