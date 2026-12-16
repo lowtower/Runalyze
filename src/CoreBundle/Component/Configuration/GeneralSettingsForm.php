@@ -8,7 +8,6 @@ use Closure;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Category;
 use Runalyze\Configuration\Category\General;
-use Runalyze\Configuration\Fieldset;
 use Runalyze\Configuration\Handle;
 
 final readonly class GeneralSettingsForm
@@ -43,15 +42,15 @@ final readonly class GeneralSettingsForm
     }
 
     /**
-     * @return list<Fieldset>
+     * @return list<SettingsFieldset>
      */
     public function createFieldsets(): array
     {
         $fieldsets = [];
         foreach ($this->categories as $category) {
             $fieldset = $category instanceof General
-                ? $category->Fieldset($this->sportOptions, false)
-                : $category->Fieldset(false);
+                ? $category->createSettingsFieldset($this->sportOptions)
+                : $category->createSettingsFieldset();
 
             if ($fieldset->getId() === '') {
                 $fieldset->setId('_legend_' . count($fieldsets));

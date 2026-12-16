@@ -7,8 +7,8 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration\Fieldset;
 use Runalyze\Configuration\Messages;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
@@ -193,41 +193,41 @@ class General extends \Runalyze\Configuration\Category
     }
 
     /**
-     * @param array<int, string>|null $sportOptions
+     * @param array<int, string> $sportOptions
      */
-    public function Fieldset(?array $sportOptions = null, bool $legacy = true): \Runalyze\Configuration\Fieldset
+    public function createSettingsFieldset(array $sportOptions): SettingsFieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('General settings'), $legacy, $this->translator);
+        $fieldset = new SettingsFieldset($this->translator->trans('General settings'));
 
-        $Fieldset->addHandle($this->handle('WEEK_START'), [
+        $fieldset->addHandle($this->handle('WEEK_START'), [
             'label' => $this->translator->trans('Beginning of the week'),
         ]);
 
-        $Fieldset->addHandle($this->handle('DISTANCE_UNIT_SYSTEM'), [
+        $fieldset->addHandle($this->handle('DISTANCE_UNIT_SYSTEM'), [
             'label' => $this->translator->trans('Unit system for distances'),
             'tooltip' => $this->translator->trans('Changing the unit system for distances does not change pace units. You have to adjust them in sports configuration.'),
         ]);
 
-        $Fieldset->addHandle($this->handle('WEIGHT_UNIT'), [
+        $fieldset->addHandle($this->handle('WEIGHT_UNIT'), [
             'label' => $this->translator->trans('Weight unit'),
         ]);
 
-        $Fieldset->addHandle($this->handle('ENERGY_UNIT'), [
+        $fieldset->addHandle($this->handle('ENERGY_UNIT'), [
             'label' => $this->translator->trans('Energy unit'),
         ]);
 
-        $Fieldset->addHandle($this->handle('TEMPERATURE_UNIT'), [
+        $fieldset->addHandle($this->handle('TEMPERATURE_UNIT'), [
             'label' => $this->translator->trans('Temperature unit'),
         ]);
 
-        $Fieldset->addHandle($this->handle('HEART_RATE_UNIT'), [
+        $fieldset->addHandle($this->handle('HEART_RATE_UNIT'), [
             'label' => $this->translator->trans('Heart rate unit'),
         ]);
 
-        $Fieldset->addHandle($this->handle('MAINSPORT'), [
+        $fieldset->addHandle($this->handle('MAINSPORT'), [
             'label' => $this->translator->trans('Main sport'),
         ], $sportOptions);
 
-        return $Fieldset;
+        return $fieldset;
     }
 }

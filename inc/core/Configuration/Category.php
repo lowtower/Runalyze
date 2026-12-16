@@ -122,11 +122,6 @@ abstract class Category
 
     protected function registerOnchangeEvents() {}
 
-    public function Fieldset(): ?\Runalyze\Configuration\Fieldset
-    {
-        return null;
-    }
-
     final protected function addHandle(Handle $Handle): void
     {
         $this->Handles[$Handle->key()] = $Handle;

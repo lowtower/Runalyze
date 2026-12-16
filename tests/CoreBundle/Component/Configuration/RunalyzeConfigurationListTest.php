@@ -195,8 +195,11 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             foreach ([$firstForm, $secondForm] as $form) {
                 $fieldsets = $form->createFieldsets();
                 $this->assertCount(8, $fieldsets);
-                foreach ($fieldsets as $fieldset) {
-                    $this->assertNotEmpty($fieldset->templateData()['fields']);
+                foreach ($fieldsets as $index => $fieldset) {
+                    $data = $fieldset->templateData();
+                    $this->assertSame('_legend_' . $index, $data['id']);
+                    $this->assertSame($index !== 0, $data['collapsed']);
+                    $this->assertNotEmpty($data['fields']);
                 }
             }
             $this->assertSame(ReloadFlag::NONE, $secondForm->applyValidatedSettings([

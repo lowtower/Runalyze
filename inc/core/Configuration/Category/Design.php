@@ -8,7 +8,7 @@
 namespace Runalyze\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\Design as DesignSettings;
-use Runalyze\Configuration\Fieldset;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Parameter\SelectFile;
 
 /**
@@ -59,14 +59,14 @@ class Design extends \Runalyze\Configuration\Category
             ->registerOnchangeEvent($this->setBackgroundImageToBody(...));
     }
 
-    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Design'), $legacy, $this->translator);
-        $Fieldset->addHandle($this->handle('DESIGN_BG_FILE'), [
+        $fieldset = new SettingsFieldset($this->translator->trans('Design'));
+        $fieldset->addHandle($this->handle('DESIGN_BG_FILE'), [
             'label' => $this->translator->trans('Background image'),
         ]);
 
-        return $Fieldset;
+        return $fieldset;
     }
 
     public function setBackgroundImageToBody(): void

@@ -214,11 +214,6 @@ final class CategoryTest extends TestCase
         $this->object->rawHandle('UNKNOWN_KEY');
     }
 
-    public function testDefaultFieldsetImplementationReturnsNull(): void
-    {
-        $this->assertNull($this->object->Fieldset());
-    }
-
     public function testSetValuesUpdatesRegisteredHandleFromString(): void
     {
         $this->object->setValues([

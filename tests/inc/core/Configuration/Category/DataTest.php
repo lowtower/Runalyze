@@ -200,9 +200,4 @@ final class DataTest extends \PHPUnit\Framework\TestCase
             'MAX_TRIMP',
         ], $this->object->keys());
     }
-
-    public function testDefaultFieldsetImplementationReturnsNull(): void
-    {
-        $this->assertNull($this->object->Fieldset());
-    }
 }
