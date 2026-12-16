@@ -14,6 +14,7 @@ use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -73,7 +74,6 @@ final class TrainingViewTest extends DatabaseTestCase
             'timezone' => '43',
             'mail' => 'noreply@runalyze.com',
         ]);
-        \Runalyze\Context::reset();
 
         // Reset the legacy db wrapper to its pristine state: as long as no
         // account id has been set, no statement is rewritten with an accountid.
@@ -85,6 +85,54 @@ final class TrainingViewTest extends DatabaseTestCase
         $addsAccountID->setValue($this->DB, true);
 
         $this->clearLegacyCaches();
+    }
+
+    public function testLegacyAthleteSettingsReflectCurrentAccountAndHeartRates(): void
+    {
+        $translator = new FakeTranslator();
+        $settings = new LegacyActivityViewSettings($translator);
+        $data = Configuration::Data($translator);
+        $previousValues = [
+            'HF_MAX' => (string) $data->HRmax(),
+            'HF_REST' => (string) $data->HRrest(),
+        ];
+
+        try {
+            $data->setValues([
+                'HF_MAX' => '190',
+                'HF_REST' => '50',
+            ]);
+            $first = $settings->athlete();
+
+            SessionAccountHandler::setAccount([
+                'id' => self::ACCOUNT_ID + 1,
+                'gender' => Gender::FEMALE,
+                'birthyear' => 1985,
+            ]);
+            $data->setValues([
+                'HF_MAX' => '175',
+                'HF_REST' => '65',
+            ]);
+            $second = $settings->athlete();
+
+            $this->assertNotSame($first, $second);
+            $this->assertSame(190, $first->maximalHR());
+            $this->assertSame(50, $first->restingHR());
+            $this->assertSame(1990, $first->birthyear());
+            $this->assertSame(175, $second->maximalHR());
+            $this->assertSame(65, $second->restingHR());
+            $this->assertSame(Gender::FEMALE, $second->gender());
+            $this->assertSame(1985, $second->birthyear());
+            $this->assertSame($data->vo2max(), $second->vo2max());
+        } finally {
+            $data->setValues($previousValues);
+            SessionAccountHandler::setAccount([
+                'id' => self::ACCOUNT_ID,
+                'username' => self::USERNAME,
+                'gender' => 0,
+                'birthyear' => 1990,
+            ]);
+        }
     }
 
     public function testThatTheActivityViewProvidesTitleToolbarNavigationAndSections(): void
