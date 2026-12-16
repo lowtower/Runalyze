@@ -7,7 +7,6 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
-use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Linker;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -34,8 +33,8 @@ class SectionLapsRowManual extends TrainingViewSectionRow
     {
         $this->Plot = new LapChartFactory($this->translator)->createManual(
             $this->Context,
-            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-            $this->Context->configuration()?->getActivityView()->startSplitsAtZero() ?? Configuration::ActivityView($this->translator)->startSplitsAtZero()
+            $this->Context->viewSettings()->distanceUnitSystem(),
+            $this->Context->activityPlotSettings()->startSplitsAtZero()
         );
     }
 

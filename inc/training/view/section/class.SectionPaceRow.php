@@ -7,7 +7,6 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
-use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
@@ -37,15 +36,15 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     protected function setRightContent()
     {
         if ($this->Context->trackdata()->has(\Runalyze\Model\Trackdata\Entity::PACE)) {
-            $configuration = $this->Context->configuration()?->getActivityView();
-            $minimum = $configuration?->getPaceAxisMinimum() ?? Configuration::ActivityView($this->translator)->paceYaxisMinimum();
-            $maximum = $configuration?->getPaceAxisMaximum() ?? Configuration::ActivityView($this->translator)->paceYaxisMaximum();
+            $configuration = $this->Context->activityPlotSettings();
+            $minimum = $configuration->getPaceAxisMinimum();
+            $maximum = $configuration->getPaceAxisMaximum();
             $this->addRightContent('plot', $this->translator->trans('Pace plot'), new PaceChartFactory($this->translator)->create(
                 $this->Context,
-                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-                $configuration?->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves(),
-                ($configuration?->getPaceAxisType() ?? Configuration::ActivityView($this->translator)->paceAxisType())->valueAsString(),
-                $configuration?->ignorePaceOutliers() ?? Configuration::ActivityView($this->translator)->ignorePaceOutliers(),
+                $this->Context->viewSettings()->distanceUnitSystem(),
+                $configuration->shouldSmoothCurves(),
+                $configuration->getPaceAxisType()->valueAsString(),
+                $configuration->ignorePaceOutliers(),
                 $minimum->automatic() ? null : (int) $minimum->value(),
                 $maximum->automatic() ? null : (int) $maximum->value()
             ));

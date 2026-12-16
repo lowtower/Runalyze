@@ -5,13 +5,19 @@ declare(strict_types=1);
 namespace Runalyze\Dataset;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Dataset\Keys\Pace;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Tests\Fake\FakeTranslator;
 
+#[Group('default')]
 final class PaceKeyTest extends TestCase
 {
     /**
@@ -31,13 +37,14 @@ final class PaceKeyTest extends TestCase
             Sport::PACE_UNIT => $unit,
         ]);
 
-        $context = new Context([
+        $translator = new FakeTranslator();
+        $context = new DatasetContext([
             Activity::DISTANCE => $distance,
             Activity::TIME_IN_SECONDS => $duration,
             Pace::DURATION_SUM_WITH_DISTANCE_KEY => $durationWithDistance,
-        ], 0, $sport);
+        ], $translator, $this->createStub(DatasetMetadataProvider::class), $sport, configuration: new RunalyzeConfigurationList($translator));
 
-        $key = new Pace(new \Runalyze\Tests\Fake\FakeTranslator());
+        $key = new Pace($translator);
         $this->assertSame($expectedText, $key->stringFor($context));
         $this->assertSame($expectedBar, $key->valueDependendCssStyle($context));
     }

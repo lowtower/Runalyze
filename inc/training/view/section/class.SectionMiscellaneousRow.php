@@ -19,7 +19,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Configuration;
 use Runalyze\Data\Cadence;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Trackdata;
@@ -68,14 +67,14 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         if ($this->showCadence && $this->Context->trackdata()->has(Trackdata\Entity::CADENCE)) {
             $activity = $this->Context->activity();
-            $cadence = $activity->sportid() === ($this->Context->configuration()?->getGeneral()->getRunningSport() ?? Configuration::General($this->translator)->runningSport()) ? new Cadence\Running(translator: $this->translator) : new Cadence\General(translator: $this->translator);
+            $cadence = $activity->sportid() === $this->Context->viewSettings()->runningSport() ? new Cadence\Running(translator: $this->translator) : new Cadence\General(translator: $this->translator);
 
             $this->addRightContent('cadence', $this->translator->trans('Cadence plot'), new TrackMetricChartFactory($this->translator)->createCadence(
                 $activity->id(),
                 new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE, $this->translator, activityView: $this->Context->activityPlotSettings()),
                 $cadence,
                 $activity->cadence(),
-                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
+                $this->Context->viewSettings()->distanceUnitSystem(),
                 new TrackChartData($this->translator)->routeDistance($this->Context)
             ));
         }
@@ -83,8 +82,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::POWER)) {
             $this->addRightContent('power', $this->translator->trans('Power plot'), new PowerChartFactory($this->translator)->create(
                 $this->Context,
-                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-                $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
+                $this->Context->viewSettings()->distanceUnitSystem(),
+                $this->Context->activityPlotSettings()->shouldSmoothCurves()
             ));
         }
 
@@ -95,8 +94,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::PERFORMANCE_CONDITION)) {
             $this->addRightContent('performancecondition', $this->translator->trans('Leistungszustand'), new SensorChartFactory($this->translator)->createPerformanceCondition(
                 $this->Context,
-                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-                $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
+                $this->Context->viewSettings()->distanceUnitSystem(),
+                $this->Context->activityPlotSettings()->shouldSmoothCurves()
             ));
         }
 
@@ -107,8 +106,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             || $trackdata->has(Trackdata\Entity::THB_1)) {
             $this->addRightContent('smo2AndThb', $this->translator->trans('SmO2') . ' / ' . $this->translator->trans('THb'), new SensorChartFactory($this->translator)->createMuscleOxygenation(
                 $this->Context,
-                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-                $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
+                $this->Context->viewSettings()->distanceUnitSystem(),
+                $this->Context->activityPlotSettings()->shouldSmoothCurves()
             ));
         }
 
@@ -127,9 +126,9 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         return new TemperatureChartFactory($this->translator)->create(
             $this->Context->activity()->id(),
             new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE, $this->translator, activityView: $this->Context->activityPlotSettings()),
-            $this->Context->configuration()?->getGeneral()->getTemperatureUnit() ?? Configuration::General($this->translator)->temperatureUnit(),
-            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-            $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves(),
+            $this->Context->viewSettings()->temperatureUnit(),
+            $this->Context->viewSettings()->distanceUnitSystem(),
+            $this->Context->activityPlotSettings()->shouldSmoothCurves(),
             $routeDistance
         );
     }

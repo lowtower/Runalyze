@@ -10,7 +10,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
-use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
@@ -66,7 +65,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function setRightContent()
     {
-        if (($this->Context->configuration()?->getActivityView()->getPlotMode() ?? Configuration::ActivityView($this->translator)->plotMode())->showCollection() && ($this->Context->configuration()?->getActivityView()->showMapFirst() ?? Configuration::ActivityView($this->translator)->mapFirst())) {
+        if ($this->Context->activityPlotSettings()->getPlotMode()->showCollection() && $this->Context->activityPlotSettings()->showMapFirst()) {
             $this->addMap();
         }
 
@@ -87,20 +86,21 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
 
     protected function getPlot(): ActivityChart
     {
-        $configuration = $this->Context->configuration()?->getActivityView();
-        $minimum = $configuration?->getPaceAxisMinimum() ?? Configuration::ActivityView($this->translator)->paceYaxisMinimum();
-        $maximum = $configuration?->getPaceAxisMaximum() ?? Configuration::ActivityView($this->translator)->paceYaxisMaximum();
+        $configuration = $this->Context->activityPlotSettings();
+        $minimum = $configuration->getPaceAxisMinimum();
+        $maximum = $configuration->getPaceAxisMaximum();
+        $athlete = $this->Context->viewSettings()->athlete();
 
         return new CompositeChartFactory($this->translator)->create(
             $this->Context,
-            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-            $this->Context->configuration()?->getGeneral()->getHeartRateUnit() ?? Configuration::General($this->translator)->heartRateUnit(),
-            $this->Context->configuration()?->getMaximalHeartRate() ?? Configuration::Data($this->translator)->HRmax(),
-            $this->Context->configuration()?->getRestingHeartRate() ?? Configuration::Data($this->translator)->HRrest(),
-            $configuration?->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves(),
-            ($configuration?->getPaceAxisType() ?? Configuration::ActivityView($this->translator)->paceAxisType())->valueAsString(),
-            $configuration?->ignorePaceOutliers() ?? Configuration::ActivityView($this->translator)->ignorePaceOutliers(),
-            ($configuration?->getPlotMode() ?? Configuration::ActivityView($this->translator)->plotMode())->showCollection(),
+            $this->Context->viewSettings()->distanceUnitSystem(),
+            $this->Context->viewSettings()->heartRateUnit(),
+            $athlete->maximalHR(),
+            $athlete->restingHR(),
+            $configuration->shouldSmoothCurves(),
+            $configuration->getPaceAxisType()->valueAsString(),
+            $configuration->ignorePaceOutliers(),
+            $configuration->getPlotMode()->showCollection(),
             $minimum->automatic() ? null : (int) $minimum->value(),
             $maximum->automatic() ? null : (int) $maximum->value()
         );
@@ -108,9 +108,9 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
 
     protected function setContent()
     {
-        $showElevation = ($this->Context->configuration()?->getActivityView()->getPlotMode() ?? Configuration::ActivityView($this->translator)->plotMode())->showCollection();
+        $showElevation = $this->Context->activityPlotSettings()->getPlotMode()->showCollection();
 
-        if (($this->Context->configuration()?->getActivityView()->getPlotMode() ?? Configuration::ActivityView($this->translator)->plotMode())->showCollection() && ($this->Context->configuration()?->getActivityView()->showMapFirst() ?? Configuration::ActivityView($this->translator)->mapFirst())) {
+        if ($this->Context->activityPlotSettings()->getPlotMode()->showCollection() && $this->Context->activityPlotSettings()->showMapFirst()) {
             $this->BoxedValues[] = new Box\Distance($this->Context, $this->translator);
             $this->BoxedValues[] = new BoxedValue($this->Context->dataview()->duration()->string(), '', $this->translator->trans('Time'));
         }
@@ -130,7 +130,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
             $this->addElevation();
         }
 
-        if (($this->Context->configuration()?->getActivityView()->getPlotMode() ?? Configuration::ActivityView($this->translator)->plotMode())->showCollection() && ($this->Context->configuration()?->getActivityView()->showMapFirst() ?? Configuration::ActivityView($this->translator)->mapFirst())) {
+        if ($this->Context->activityPlotSettings()->getPlotMode()->showCollection() && $this->Context->activityPlotSettings()->showMapFirst()) {
             $this->BoxedValues[] = new BoxedValue($this->Context->dataview()->elapsedTime(), '', $this->translator->trans('Elapsed time'));
         }
 
@@ -245,7 +245,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addElevation()
     {
         if ($this->Context->activity()->distance() > 0 || $this->Context->activity()->elevation() > 0) {
-            if ($this->Context->activity()->distance() > 0 && (! ($this->Context->configuration()?->getActivityView()->getPlotMode() ?? Configuration::ActivityView($this->translator)->plotMode())->showCollection() || ! ($this->Context->configuration()?->getActivityView()->showMapFirst() ?? Configuration::ActivityView($this->translator)->mapFirst()))) {
+            if ($this->Context->activity()->distance() > 0 && (! $this->Context->activityPlotSettings()->getPlotMode()->showCollection() || ! $this->Context->activityPlotSettings()->showMapFirst())) {
                 $this->BoxedValues[] = new Box\Distance($this->Context, $this->translator);
             }
 
@@ -290,7 +290,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
 
         if ($this->Context->route()->hasCorrectedElevations()) {
             $this->Footer .= HTML::info($this->translator->trans('Elevation data were corrected.'));
-        } elseif ($this->Context->route()->hasOriginalElevations() && ($this->Context->configuration()?->getActivityForm()->isAutomaticElevationCorrectionActivated() ?? Configuration::ActivityForm($this->translator)->correctElevation())) {
+        } elseif ($this->Context->route()->hasOriginalElevations() && $this->Context->isAutomaticElevationCorrectionActivated()) {
             $this->Footer .= HTML::warning($this->translator->trans('Elevation data are not corrected.'));
         }
 

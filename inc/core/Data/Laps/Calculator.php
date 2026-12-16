@@ -9,7 +9,6 @@ namespace Runalyze\Data\Laps;
 
 use Runalyze\Activity\Duration;
 use Runalyze\Calculation;
-use Runalyze\Configuration;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
@@ -216,11 +215,11 @@ class Calculator
             return;
         }
 
-        $activityView = $this->Laps->configuration()?->getActivityView();
+        $settings = $this->Laps->viewSettings();
         $Calculator = new Calculation\Elevation\Calculator(
             $this->RouteLoop->sliceElevation(),
-            $activityView?->getElevationCalculationMethod(),
-            $activityView?->getElevationCalculationThreshold(),
+            $settings->elevationCalculationMethod(),
+            $settings->elevationCalculationThreshold(),
             $this->translator
         );
         $Calculator->calculate();
@@ -347,15 +346,14 @@ class Calculator
      */
     protected function addVO2maxToDataFrom(Lap $Lap, array &$AdditionalData)
     {
-        $configuration = $this->Laps->configuration();
+        $settings = $this->Laps->viewSettings();
         $distance = $Lap->distance()->kilometer();
 
-        if (($configuration?->useVO2maxCorrectionForElevation() ?? Configuration::VO2max($this->translator)->useElevationCorrection()) && $Lap->hasElevation()) {
+        if ($settings->useElevationCorrection() && $Lap->hasElevation()) {
             $modifier = new Calculation\Elevation\DistanceModifier($distance, $Lap->elevationUp(), $Lap->elevationDown());
-            $vo2maxSettings = $configuration?->getVO2max();
             $modifier->setCorrectionValues(
-                $vo2maxSettings?->getAdditionalDistancePerPositiveElevation() ?? Configuration::VO2max($this->translator)->correctionForPositiveElevation(),
-                $vo2maxSettings?->getAdditionalDistancePerNegativeElevation() ?? Configuration::VO2max($this->translator)->correctionForNegativeElevation()
+                $settings->additionalDistancePerPositiveElevation(),
+                $settings->additionalDistancePerNegativeElevation()
             );
             $distance = $modifier->correctedDistance();
         }

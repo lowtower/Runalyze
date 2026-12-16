@@ -18,4 +18,6 @@ interface ActivityPresentationSettings extends ActivityViewSettings
     public function mapSettings(): ActivityMapSettings;
 
     public function routePrivacy(): ActivityRoutePrivacy;
+
+    public function isAutomaticElevationCorrectionActivated(): bool;
 }

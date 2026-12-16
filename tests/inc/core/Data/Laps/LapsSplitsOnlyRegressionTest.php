@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Laps;
 
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Splits;
@@ -15,13 +18,15 @@ use Runalyze\Tests\Fake\FakeTranslator;
  * Regression test for Lap objects created from splits-only data
  * (i.e. without any Trackdata\Entity)
  */
+#[Group('default')]
 final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
 {
     protected Laps $Laps;
 
     protected function setUp(): void
     {
-        $this->Laps = new Laps(new \Runalyze\Tests\Fake\FakeTranslator());
+        $translator = new FakeTranslator();
+        $this->Laps = new Laps($translator, new RunalyzeConfigurationList($translator));
     }
 
     private function createSingleSplit(): Splits\Entity
@@ -30,6 +35,37 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
         $Splits->add(new Splits\Split(1.0, 300, false));
 
         return $Splits;
+    }
+
+    public function testEmptyLapsCollectionHasNoObjects(): void
+    {
+        $this->assertSame(0, $this->Laps->num());
+        $this->assertSame([], $this->Laps->objects());
+        $this->assertFalse($this->Laps->hasMoreThanActiveOrRestLaps());
+    }
+
+    #[DataProvider('invalidIndices')]
+    public function testInvalidLapIndicesAreRejected(int $numberOfLaps, int $index): void
+    {
+        if ($numberOfLaps > 0) {
+            $this->Laps->readFrom($this->createSingleSplit());
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Index out of bounds.');
+
+        $this->Laps->at($index);
+    }
+
+    /**
+     * @return iterable<string, array{int, int}>
+     */
+    public static function invalidIndices(): iterable
+    {
+        yield 'empty collection' => [0, 0];
+        yield 'negative index' => [1, -1];
+        yield 'one past last index' => [1, 1];
+        yield 'larger index' => [1, 2];
     }
 
     public function testLapFromSplitsOnlyReportsNoTrackValuesInsteadOfCrashing(): void
@@ -75,9 +111,12 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
 
     public function testPacePreservesRoundingAndMissingDistance(): void
     {
-        $this->assertSame(301, new Lap(300.5, 1.0)->paceInSecondsPerKilometer());
-        $this->assertSame(0, new Lap(0.0, 1.0)->paceInSecondsPerKilometer());
-        $this->assertNull(new Lap(300.0, 0.0)->paceInSecondsPerKilometer());
+        $translator = new FakeTranslator();
+        $settings = $this->Laps->viewSettings();
+
+        $this->assertSame(301, new Lap(300.5, 1.0, translator: $translator, settings: $settings)->paceInSecondsPerKilometer());
+        $this->assertSame(0, new Lap(0.0, 1.0, translator: $translator, settings: $settings)->paceInSecondsPerKilometer());
+        $this->assertNull(new Lap(300.0, 0.0, translator: $translator, settings: $settings)->paceInSecondsPerKilometer());
     }
 
     public function testTrackDurationOnSplitsOnlyLapThrowsRuntimeException(): void
@@ -122,7 +161,7 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
 
     public function testLapWithExplicitlySetTrackValuesAndHrReportsTrue(): void
     {
-        $Lap = new Lap(300.0, 1.0);
+        $Lap = new Lap(300.0, 1.0, translator: new FakeTranslator(), settings: $this->Laps->viewSettings());
         $Lap->setTrackDuration(305.0);
         $Lap->setTrackDistance(1.02);
         $Lap->setHR(140.0, 165.0);

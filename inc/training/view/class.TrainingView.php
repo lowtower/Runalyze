@@ -8,7 +8,6 @@
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Configuration;
 use Runalyze\Export;
 use Runalyze\Model;
 use Runalyze\Translation\TranslatorRegistry;
@@ -148,9 +147,9 @@ class TrainingView
 
     protected function initSections(): void
     {
-        $activityView = $this->Context->configuration()?->getActivityView();
-        $mapFirst = $activityView?->showMapFirst() ?? Configuration::ActivityView($this->translator)->mapFirst();
-        $plotMode = $activityView?->getPlotMode() ?? Configuration::ActivityView($this->translator)->plotMode();
+        $activityView = $this->Context->activityPlotSettings();
+        $mapFirst = $activityView->showMapFirst();
+        $plotMode = $activityView->getPlotMode();
 
         if ($mapFirst && $plotMode->showCollection()) {
             $this->Sections[] = new SectionComposite($this->Context, $this->translator);

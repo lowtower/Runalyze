@@ -145,6 +145,36 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
         return $parameter;
     }
 
+    public function showMapFirst(): bool
+    {
+        return $this->mapFirst();
+    }
+
+    public function getPlotMode(): ActivityPlotMode
+    {
+        return $this->plotMode();
+    }
+
+    public function shouldSmoothCurves(): bool
+    {
+        return $this->smoothCurves();
+    }
+
+    public function getPaceAxisMinimum(): PaceAxisMinimum
+    {
+        return $this->paceYaxisMinimum();
+    }
+
+    public function getPaceAxisMaximum(): PaceAxisMaximum
+    {
+        return $this->paceYaxisMaximum();
+    }
+
+    public function getPaceAxisType(): PaceAxisType
+    {
+        return $this->paceAxisType();
+    }
+
     public function getPlotPrecision(): ActivityPlotPrecision
     {
         return $this->plotPrecision();

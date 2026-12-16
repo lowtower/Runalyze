@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset;
 
-final class KeysTest extends \PHPUnit\Framework\TestCase
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
+
+#[Group('default')]
+final class KeysTest extends TestCase
 {
     public function testAllIDs(): void
     {
         foreach (Keys::getEnum() as $id) {
-            $this->assertEquals($id, Keys::get($id)->id());
+            $this->assertEquals($id, Keys::get($id, new FakeTranslator())->id());
         }
     }
 
@@ -24,17 +29,14 @@ final class KeysTest extends \PHPUnit\Framework\TestCase
     public function testThatSummaryWorksForAllKeys(): void
     {
         foreach (Keys::getEnum() as $key) {
-            $KeyObject = Keys::get($key);
-            $column = is_array($KeyObject->column()) ? $KeyObject->column()[0] : $KeyObject->column();
+            $KeyObject = Keys::get($key, new FakeTranslator());
+            $column = (array) $KeyObject->column();
 
             if ($KeyObject->isInDatabase() && $KeyObject->isShownInSummary()) {
-                $result = SummaryMode::query(
-                    $KeyObject->summaryMode(),
-                    $column,
-                    null,
-                    new \Runalyze\Tests\Fake\FakeTranslator()
-                );
-                $this->assertNotSame('', $result, sprintf('SummaryMode::query() returned an empty string for key "%s" (mode "%s") — the summary mode is likely not handled in SummaryMode::query().', $key, $KeyObject->summaryMode()));
+                foreach ($column as $field) {
+                    $result = SummaryMode::query($KeyObject->summaryMode(), $field, false);
+                    $this->assertNotSame('', $result, sprintf('SummaryMode::query() returned an empty string for key "%s" (mode "%s").', $key, $KeyObject->summaryMode()));
+                }
             }
         }
     }
@@ -42,14 +44,14 @@ final class KeysTest extends \PHPUnit\Framework\TestCase
     public function testThatLabelIsNeverEmpty(): void
     {
         foreach (Keys::getEnum() as $id) {
-            $this->assertNotEmpty(Keys::get($id)->label());
+            $this->assertNotEmpty(Keys::get($id, new FakeTranslator())->label());
         }
     }
 
     public function testEmptyKeysForValuesNotInDatabase(): void
     {
         foreach (Keys::getEnum() as $id) {
-            $Key = Keys::get($id);
+            $Key = Keys::get($id, new FakeTranslator());
 
             if (! $Key->isInDatabase()) {
                 $this->assertEquals('', $Key->column());
@@ -57,9 +59,20 @@ final class KeysTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testVO2maxKeysDeclareBothColumnsIndependentlyOfAccountSettings(): void
+    {
+        $translator = new FakeTranslator();
+
+        foreach ([Keys::VO2MAX_ICON, Keys::VO2MAX_VALUE] as $id) {
+            $key = Keys::get($id, $translator);
+            $this->assertSame(['vo2max', 'vo2max_with_elevation'], $key->column());
+            $this->assertSame(SummaryMode::VO2MAX, $key->summaryMode());
+        }
+    }
+
     public function testInvalidKeyForGet(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        Keys::get('key-ids-are-integers');
+        Keys::get('key-ids-are-integers', new FakeTranslator());
     }
 }

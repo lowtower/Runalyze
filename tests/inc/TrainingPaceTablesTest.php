@@ -156,6 +156,10 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertSame($ownerPauses, new TablePauses($settingsOnlyContext, $translator)->templateData());
         $this->assertSame($ownerLaps, new TableLapsComputed($settingsOnlyContext, $translator)->templateData());
         $this->assertSame(
+            new TableZonesHeartrate($ownerContext, $translator)->templateData(),
+            new TableZonesHeartrate($settingsOnlyContext, $translator)->templateData()
+        );
+        $this->assertSame(
             new TableZonesPace($ownerContext, $translator)->templateData(),
             new TableZonesPace($settingsOnlyContext, $translator)->templateData()
         );

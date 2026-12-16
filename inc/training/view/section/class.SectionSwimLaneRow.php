@@ -7,7 +7,6 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
-use Runalyze\Configuration;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -33,7 +32,7 @@ class SectionSwimLaneRow extends TrainingViewSectionRowTabbedPlot
     protected function setRightContent(): void
     {
         $factory = new TrackMetricChartFactory($this->translator);
-        $distanceUnit = $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
         $this->addRightContent('stroke', $this->translator->trans('Stroke'), $factory->createSwimming($this->Context, Swimdata::STROKE, $distanceUnit));
         $this->addRightContent('swolf', $this->translator->trans('SWOLF'), $factory->createSwimming($this->Context, Swimdata::SWOLF, $distanceUnit));
         $this->addRightContent('swolfcycles', $this->translator->trans('SWOLFcycles'), $factory->createSwimming($this->Context, Swimdata::SWOLFCYCLES, $distanceUnit));

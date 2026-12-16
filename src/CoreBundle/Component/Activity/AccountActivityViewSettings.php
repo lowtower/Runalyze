@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
@@ -73,6 +74,31 @@ final readonly class AccountActivityViewSettings implements ActivityPresentation
     public function athlete(): Athlete
     {
         return new Athlete(maximalHR: $this->configuration->getMaximalHeartRate(), restingHR: $this->configuration->getRestingHeartRate());
+    }
+
+    public function isAutomaticElevationCorrectionActivated(): bool
+    {
+        return $this->configuration->getActivityForm()->isAutomaticElevationCorrectionActivated();
+    }
+
+    public function elevationCalculationMethod(): ElevationMethod
+    {
+        return $this->configuration->getActivityView()->getElevationCalculationMethod();
+    }
+
+    public function elevationCalculationThreshold(): int
+    {
+        return $this->configuration->getActivityView()->getElevationCalculationThreshold();
+    }
+
+    public function additionalDistancePerPositiveElevation(): int
+    {
+        return $this->configuration->getVO2max()->getAdditionalDistancePerPositiveElevation();
+    }
+
+    public function additionalDistancePerNegativeElevation(): int
+    {
+        return $this->configuration->getVO2max()->getAdditionalDistancePerNegativeElevation();
     }
 
     public function useElevationCorrection(): bool

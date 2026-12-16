@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Box;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
@@ -13,12 +14,15 @@ use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Tests\Fake\FakeTranslator;
 
+#[Group('default')]
 final class GradeAdjustedPaceTest extends TestCase
 {
     #[DataProvider('units')]
     public function testDisplaysAdjustedPaceInTheSportUnit(int $unit, string $expectedValue, string $expectedUnit, string $expectedLabel): void
     {
+        $translator = new FakeTranslator();
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('sport')->willReturn(new Sport([
             Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
@@ -27,11 +31,11 @@ final class GradeAdjustedPaceTest extends TestCase
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 1.0,
             Activity::TIME_IN_SECONDS => 360,
-        ]));
+        ], $translator));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 100, 200, 300],
             Trackdata::DISTANCE => [0, 0.3, 0.6, 1],
-        ]));
+        ], $translator));
         $context->method('route')->willReturn(new Route([
             Route::ELEVATIONS_ORIGINAL => [125, 125, 125, 125],
         ]));
@@ -39,7 +43,7 @@ final class GradeAdjustedPaceTest extends TestCase
         $context->method('hasTrackdata')->willReturn(true);
 
         $this->assertTrue(GradeAdjustedPace::hasPace($context));
-        $data = new GradeAdjustedPace($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData();
+        $data = new GradeAdjustedPace($context, $translator)->templateData();
 
         $this->assertSame($expectedValue, $data['value']);
         $this->assertSame($expectedUnit, $data['unit']);
