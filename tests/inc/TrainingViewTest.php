@@ -234,13 +234,7 @@ final class TrainingViewTest extends DatabaseTestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.WEEK_START' => '0',
         ]);
-        $context = new class(
-            self::TRAINING_ID,
-            self::ACCOUNT_ID,
-            $translator,
-            new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator),
-            new AccountActivityViewSettings($configuration)
-        ) extends ActivityPresentationContext {
+        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
             #[\Override]
             public function configuration(): ?RunalyzeConfigurationList
             {

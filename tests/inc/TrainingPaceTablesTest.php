@@ -15,6 +15,8 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\LegacyActivityViewSettings;
 
 #[Group('default')]
@@ -46,6 +48,36 @@ final class TrainingPaceTablesTest extends TestCase
         $heartRateRows = new TableZonesHeartrate($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['rows'];
         $this->assertSame($emptyAverage, $heartRateRows[0]['average']);
         $this->assertSame(substr($zone, strlen('&gt; ')), $heartRateRows[1]['average']);
+    }
+
+    public function testRowUsesContextPlotSettingsWithoutRegisteredTranslator(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'false',
+            ]);
+            $context = $this->createStub(ActivityPresentationContext::class);
+            $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
+
+            $row = new class($context) extends TrainingViewSectionRow {
+                protected function setContent(): void
+                {
+                    $this->withShadow = true;
+                }
+
+                protected function setPlot(): void {}
+            };
+
+            $this->assertSame('with-shadow', $row->templateData()['info']['class']);
+            $this->assertTrue($row->templateData()['with_shadow']);
+
+            $configuration->set('activity-view.SHOW_SECTIONS_FULLHEIGHT', 'true');
+
+            $this->assertSame('fullheight', $row->templateData()['info']['class']);
+            $this->assertFalse($row->templateData()['with_shadow']);
+            $this->assertFalse(TranslatorRegistry::has());
+        });
     }
 
     public function testZoneTablesUseExplicitAccountSettingsAndPreserveRecordedMaximum(): void
