@@ -18,8 +18,8 @@ class NotificationsController extends AbstractController
 {
     public function __construct(
         private readonly NotificationRepository $notificationRepository,
-        private TranslatorInterface $translator,
-        private UrlGeneratorInterface $urlGenerator
+        private readonly TranslatorInterface $translator,
+        private readonly UrlGeneratorInterface $urlGenerator
     ) {}
 
     /**
