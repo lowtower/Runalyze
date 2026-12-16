@@ -7,8 +7,8 @@ declare(strict_types=1);
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -37,7 +37,7 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
     protected string $cssID = '';
 
     public function __construct(
-        ?Context $Context = null,
+        ?ActivityPresentationContext $Context = null,
         ?TranslatorInterface $translator = null
     ) {
         parent::__construct($Context, $translator);

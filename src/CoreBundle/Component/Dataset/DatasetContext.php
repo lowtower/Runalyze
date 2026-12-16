@@ -9,6 +9,7 @@ use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Data\Weather;
@@ -16,8 +17,7 @@ use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\View\Activity\Dataview as LegacyDataview;
-use Runalyze\View\Activity\Linker as LegacyLinker;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetContext
@@ -39,6 +39,8 @@ class DatasetContext
 
     protected bool $IsRunning = false;
 
+    private readonly ActivityViewSettings $viewSettings;
+
     /**
      * @param array<string, mixed>|ActivityEntity $dataOrObject
      * @throws InvalidArgumentException
@@ -52,6 +54,10 @@ class DatasetContext
         private readonly bool $isShared = false,
         private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
+        $this->viewSettings = $this->configuration instanceof RunalyzeConfigurationList
+            ? new AccountActivityViewSettings($this->configuration)
+            : new LegacyActivityViewSettings($this->translator);
+
         if (is_array($dataOrObject)) {
             $this->setActivityData($dataOrObject);
         } else {
@@ -62,13 +68,9 @@ class DatasetContext
     public function setActivity(ActivityEntity $object): void
     {
         $this->Activity = $object;
-        if ($this->configuration instanceof RunalyzeConfigurationList) {
-            $this->Dataview = new ActivityDataview($object, $this->translator, new AccountActivityViewSettings($this->configuration));
-            $this->Linker = new ActivityLinker($object, $this->translator, $this->configuration->getGeneral()->getWeekStart());
-        } else {
-            $this->Dataview = new LegacyDataview($object, $this->translator);
-            $this->Linker = new LegacyLinker($object, $this->translator);
-        }
+        $this->Dataview = new ActivityDataview($object, $this->translator, $this->viewSettings);
+
+        $this->Linker = new ActivityLinker($object, $this->translator, $this->configuration?->getGeneral()->getWeekStart());
 
         $this->Sport = $this->summarySport ?? ($object->sportid() > 0 ? $this->metadata()->sport($object->sportid()) : null);
         $this->Type = $object->typeid() > 0 ? $this->metadata()->type($object->typeid()) : null;

@@ -6,11 +6,14 @@ namespace Runalyze\Export\Share;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
-use Runalyze\View\Activity\Context;
-use Runalyze\View\Activity\Dataview;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class AbstractSharerTestFixture extends AbstractSharer
 {
@@ -57,7 +60,7 @@ final class AbstractSharerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->sharer = new AbstractSharerTestFixture(null);
+        $this->sharer = new AbstractSharerTestFixture(null, translator: new FakeTranslator());
     }
 
     public function testExternalLinkUsesNameWhenNoTextIsGiven(): void
@@ -96,18 +99,19 @@ final class AbstractSharerTest extends TestCase
 
     public function testShareTextUsesTheSportPaceUnit(): void
     {
+        $translator = new FakeTranslator();
         $activity = new Activity([
             Activity::DISTANCE => 5.0,
             Activity::TIME_IN_SECONDS => 1500,
-        ]);
-        $context = $this->createStub(Context::class);
+        ], $translator);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
         $context->method('titleByTypeOrSport')->willReturn('Running');
-        $context->method('dataview')->willReturn(new Dataview($activity));
+        $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator))));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => PaceEnum::SECONDS_PER_MILE,
         ]));
 
-        $this->assertStringContainsString('(8:03/mi)', new AbstractSharerTestFixture($context)->exposeText());
+        $this->assertStringContainsString('(8:03/mi)', new AbstractSharerTestFixture($context, translator: $translator)->exposeText());
     }
 }

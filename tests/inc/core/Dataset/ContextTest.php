@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class ContextTest extends \PHPUnit\Framework\TestCase
 {
@@ -43,7 +47,9 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(42, $Context->data('more-data'));
         $this->assertFalse($Context->hasSport());
         $this->assertFalse($Context->hasType());
+        $this->assertSame(ActivityDataview::class, $Context->dataview()::class);
         $this->assertSame('30.10.2015', $Context->dataview()->date());
+        $this->assertSame(ActivityLinker::class, $Context->linker()::class);
         $this->assertSame('activity/' . $Context->activity()->id() . '/edit', $Context->linker()->editUrl());
     }
 
@@ -87,6 +93,30 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
         new Context([], 0);
+    }
+
+    public function testReplacingActivityRetainsAccountPresentationSettings(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'activity-view.TRAINING_DECIMALS' => '2',
+        ]);
+        $context = new Context([
+            Activity\Entity::DISTANCE => 2.0,
+        ], 0, translator: $translator, configuration: $configuration);
+
+        $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
+
+        $context->setActivityData([
+            Activity\Entity::DISTANCE => 4.0,
+        ]);
+
+        $this->assertSame('2.49&nbsp;mi', $context->dataview()->distance());
+        $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
+
+        $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
+        $this->assertEqualsWithDelta(4.0, $context->activity()->distance(), PHP_FLOAT_EPSILON);
     }
 
     public function testSettingNewActivityAfterConstructor(): void

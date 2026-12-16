@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity\Box;
 
-use Runalyze\View\Activity\Context;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 
 /**
  * Boxed value for energy
@@ -21,7 +21,7 @@ use Runalyze\View\Activity\Context;
 class Energy extends ValueBox
 {
     public function __construct(
-        Context $Context
+        ActivityPresentationContext $Context
     ) {
         parent::__construct(
             $Context->dataview()->energy()

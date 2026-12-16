@@ -12,8 +12,9 @@ use Helper;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Elevation;
 use Runalyze\Activity\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Activity;
@@ -22,7 +23,6 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Dataview;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -58,6 +58,8 @@ class Table
 
     private readonly DistanceUnitSystem $distanceUnit;
 
+    private readonly ActivityViewSettings $viewSettings;
+
     public function __construct(
         protected Laps $Laps,
         protected Duration $DemandedTime,
@@ -68,7 +70,8 @@ class Table
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->distanceUnit = $this->Laps->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        $this->viewSettings = $this->Laps->viewSettings();
+        $this->distanceUnit = $this->viewSettings->distanceUnitSystem();
         $this->paceFormatter = new PaceFormatter($paceUnit);
         $this->defineAdditionalKeys($internalSportProfileEnum === SportProfile::RUNNING);
 
@@ -228,10 +231,10 @@ class Table
             return $Code;
         }
 
-        $View = new Dataview(new Activity\Entity(
+        $View = new ActivityDataview(new Activity\Entity(
             $Lap->additionalValues(),
             $this->translator
-        ), $this->translator, $this->Laps->configuration());
+        ), $this->translator, $this->viewSettings);
 
         foreach ($this->AdditionalKeys as $key) {
             match ($key) {

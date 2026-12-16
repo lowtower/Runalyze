@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Export\Share;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -25,7 +25,7 @@ class GooglePlus extends AbstractSocialSharer
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?Context $context,
+        ?ActivityPresentationContext $context,
         ?string $publicActivityUrl = null,
         ?string $shareImageUrl = null,
         ?TranslatorInterface $translator = null

@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace Runalyze\Export\Share;
 
-use Runalyze\View\Activity\Context;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Tests\Fake\FakeTranslator;
 
-#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnOldFactory')]
-final class TypesTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class TypesTest extends TestCase
 {
     public function testAllConstructors(): void
     {
-        $context = new Context(0, 0, translator: new \Runalyze\Tests\Fake\FakeTranslator());
+        $context = $this->createStub(ActivityPresentationContext::class);
 
         $expected = [
             Types::TWITTER => Twitter::class,
@@ -24,7 +26,7 @@ final class TypesTest extends \PHPUnit\Framework\TestCase
         $actual = [];
 
         foreach (Types::getEnum() as $typeid) {
-            $actual[$typeid] = Types::get($typeid, $context)::class;
+            $actual[$typeid] = Types::get($typeid, $context, translator: new FakeTranslator())::class;
         }
 
         $this->assertEquals($expected, $actual);

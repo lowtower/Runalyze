@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Export;
 
-use Runalyze\View\Activity\Context;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 
 /**
  * Create exporter for given type
@@ -20,7 +20,7 @@ use Runalyze\View\Activity\Context;
 abstract class AbstractExporter
 {
     public function __construct(
-        protected ?Context $Context
+        protected ?ActivityPresentationContext $Context
     ) {}
 
     abstract public function iconClass(): string;

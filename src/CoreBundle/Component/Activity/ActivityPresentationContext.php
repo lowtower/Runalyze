@@ -1,32 +1,20 @@
 <?php
 
-/**
- * This file contains class::Context
- * @package Runalyze\View\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\View\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
+use LogicException;
 use Runalyze\AgeGrade\Lookup;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
-use Runalyze\Configuration;
 use Runalyze\Model;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * Activity context
- *
- * @author Hannes Christiansen
- * @package Runalyze\View\Activity
- */
-class Context
+class ActivityPresentationContext
 {
     protected Model\Activity\Entity $Activity;
 
@@ -42,9 +30,7 @@ class Context
 
     protected Model\RaceResult\Entity $RaceResult;
 
-    protected \Runalyze\View\Activity\Dataview $Dataview;
-
-    protected readonly TranslatorInterface $translator;
+    protected ActivityDataview $Dataview;
 
     /**
      * @throws InvalidArgumentException if the provider belongs to another account
@@ -53,59 +39,67 @@ class Context
     public function __construct(
         int $activityID,
         protected readonly int $accountID,
+        protected readonly TranslatorInterface $translator,
+        protected readonly ActivityPresentationDataProvider $dataProvider,
+        protected readonly ActivityPresentationSettings $settings,
         protected readonly bool $isShared = false,
-        private readonly ?Lookup $ageGradeLookup = null,
-        ?TranslatorInterface $translator = null,
-        private readonly ?RunalyzeConfigurationList $configuration = null,
-        private readonly ?ActivityPresentationDataProvider $dataProvider = null,
-        private readonly ?int $ageGradeReferenceYear = null
+        protected readonly ?Lookup $ageGradeLookup = null,
+        protected readonly ?int $ageGradeReferenceYear = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-
-        if ($this->dataProvider instanceof ActivityPresentationDataProvider && $this->dataProvider->accountId() !== $accountID) {
+        if ($this->dataProvider->accountId() !== $accountID) {
             throw new InvalidArgumentException('The activity presentation provider belongs to another account.');
         }
 
-        $Factory = $this->dataProvider ?? new Model\Factory($accountID, $this->translator);
-
-        $this->Activity = $Factory->activity($activityID);
-        $this->Trackdata = $Factory->trackdata($activityID);
-        $this->Swimdata = $Factory->swimdata($activityID);
-        $this->RaceResult = $Factory->raceResult($activityID);
-        $this->Route = $this->Activity->get(Model\Activity\Entity::ROUTEID) ? $Factory->route($this->Activity->get(Model\Activity\Entity::ROUTEID)) : null;
-        $this->HRV = $Factory->hrv($activityID);
-        $this->Sport = $Factory->sport($this->Activity->sportid());
+        $this->Activity = $this->dataProvider->activity($activityID);
+        $this->Trackdata = $this->dataProvider->trackdata($activityID);
+        $this->Swimdata = $this->dataProvider->swimdata($activityID);
+        $this->RaceResult = $this->dataProvider->raceResult($activityID);
+        $routeId = (int) $this->Activity->get(Model\Activity\Entity::ROUTEID);
+        $this->Route = $routeId !== 0 ? $this->dataProvider->route($routeId) : null;
+        $this->HRV = $this->dataProvider->hrv($activityID);
+        $this->Sport = $this->dataProvider->sport($this->Activity->sportid());
 
         $this->Swimdata->fillDistanceArray($this->Trackdata);
         $this->Swimdata->fillSwolfArray($this->Trackdata);
 
-        $this->Dataview = new Dataview($this->Activity, $this->translator, $this->configuration);
+        $this->Dataview = $this->createDataview();
     }
 
-    public function __clone()
+    protected function createDataview(): ActivityDataview
     {
-        foreach (get_object_vars($this) as $property => $value) {
-            if (! in_array($property, ['translator', 'ageGradeLookup', 'configuration', 'dataProvider'], true) && is_object($value)) {
-                $this->{$property} = clone $value;
-            }
-        }
+        return new ActivityDataview($this->Activity, $this->translator, $this->settings);
+    }
+
+    public function __clone(): void
+    {
+        $this->Activity = clone $this->Activity;
+        $this->Trackdata = clone $this->Trackdata;
+        $this->Swimdata = $this->Swimdata instanceof Model\Swimdata\Entity ? clone $this->Swimdata : null;
+        $this->Route = $this->Route instanceof Model\Route\Entity ? clone $this->Route : null;
+        $this->HRV = clone $this->HRV;
+        $this->Sport = clone $this->Sport;
+        $this->RaceResult = clone $this->RaceResult;
+        $this->Dataview = $this->createDataview();
+    }
+
+    public function viewSettings(): ActivityViewSettings
+    {
+        return $this->settings;
     }
 
     public function configuration(): ?RunalyzeConfigurationList
     {
-        return $this->configuration;
+        return $this->settings->configuration();
     }
 
     public function activityPlotSettings(): ActivityPlotSettings
     {
-        return $this->configuration?->getActivityView() ?? Configuration::ActivityView($this->translator);
+        return $this->settings->plotSettings();
     }
 
     public function activityMapSettings(): ActivityMapSettings
     {
-        return $this->configuration instanceof RunalyzeConfigurationList
-            ? ActivityMapSettings::fromConfiguration($this->configuration)
-            : new LegacyActivityViewSettings($this->translator)->mapSettings();
+        return $this->settings->mapSettings();
     }
 
     public function accountId(): int
@@ -141,9 +135,12 @@ class Context
         return $this->Trackdata;
     }
 
+    /**
+     * @throws LogicException
+     */
     public function swimdata(): Model\Swimdata\Entity
     {
-        return $this->Swimdata;
+        return $this->Swimdata ?? throw new LogicException('The activity has no swim data.');
     }
 
     public function hrv(): Model\HRV\Entity
@@ -156,9 +153,12 @@ class Context
         return $this->Sport;
     }
 
+    /**
+     * @throws LogicException
+     */
     public function route(): Model\Route\Entity
     {
-        return $this->Route;
+        return $this->Route ?? throw new LogicException('The activity has no route.');
     }
 
     public function raceResult(): Model\RaceResult\Entity
@@ -177,21 +177,12 @@ class Context
             return [];
         }
 
-        if ($this->dataProvider instanceof ActivityPresentationDataProvider) {
-            return $this->dataProvider->equipmentForActivity($id);
-        }
-
-        /** @var list<Model\Equipment\Entity> $equipment */
-        $equipment = new Model\Factory($this->accountId(), $this->translator)->equipmentForActivity($id);
-
-        return $equipment;
+        return $this->dataProvider->equipmentForActivity($id);
     }
 
     public function equipmentType(int $typeId): Model\EquipmentType\Entity
     {
-        $provider = $this->dataProvider ?? new Model\Factory($this->accountId(), $this->translator);
-
-        return $provider->equipmentType($typeId);
+        return $this->dataProvider->equipmentType($typeId);
     }
 
     /**
@@ -205,14 +196,7 @@ class Context
             return [];
         }
 
-        if ($this->dataProvider instanceof ActivityPresentationDataProvider) {
-            return $this->dataProvider->tagForActivity($id);
-        }
-
-        /** @var list<Model\Tag\Entity> $tags */
-        $tags = new Model\Factory($this->accountId(), $this->translator)->tagForActivity($id);
-
-        return $tags;
+        return $this->dataProvider->tagForActivity($id);
     }
 
     public function titleByTypeOrSport(): string
@@ -223,9 +207,7 @@ class Context
             return $this->sport()->name();
         }
 
-        $provider = $this->dataProvider ?? new Model\Factory($this->accountId(), $this->translator);
-
-        return $provider->type($typeId)->name();
+        return $this->dataProvider->type($typeId)->name();
     }
 
     public function titleWithComment(): string
@@ -236,7 +218,7 @@ class Context
         return $comment === '' ? $label : $label . ': ' . $comment;
     }
 
-    public function dataview(): \Runalyze\View\Activity\Dataview
+    public function dataview(): ActivityDataview
     {
         return $this->Dataview;
     }
@@ -277,7 +259,7 @@ class Context
             return false;
         }
 
-        $RoutePrivacy = $this->configuration?->getPrivacy()->getRoutePrivacy() ?? Configuration::Privacy($this->translator)->RoutePrivacy();
+        $RoutePrivacy = $this->settings->routePrivacy();
 
         if ($RoutePrivacy->showAlways()) {
             return false;

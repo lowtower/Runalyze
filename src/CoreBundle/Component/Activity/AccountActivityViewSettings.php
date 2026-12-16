@@ -5,17 +5,40 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
+use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
 
-final readonly class AccountActivityViewSettings implements ActivityViewSettings
+final readonly class AccountActivityViewSettings implements ActivityPresentationSettings
 {
     public function __construct(
         private RunalyzeConfigurationList $configuration
     ) {}
+
+    public function configuration(): RunalyzeConfigurationList
+    {
+        return $this->configuration;
+    }
+
+    public function plotSettings(): ActivityPlotSettings
+    {
+        return $this->configuration->getActivityView();
+    }
+
+    public function mapSettings(): ActivityMapSettings
+    {
+        return ActivityMapSettings::fromConfiguration($this->configuration);
+    }
+
+    public function routePrivacy(): ActivityRoutePrivacy
+    {
+        return $this->configuration->getPrivacy()->getRoutePrivacy();
+    }
 
     public function distanceDecimals(): int
     {
