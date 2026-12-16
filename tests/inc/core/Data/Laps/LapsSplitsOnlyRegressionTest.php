@@ -13,6 +13,8 @@ use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Runalyze\Translation\TranslatorRegistry;
 
 /**
  * Regression test for Lap objects created from splits-only data
@@ -107,6 +109,29 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($recorded->at(0)->distance()->string(), $computed->at(0)->distance()->string());
         $this->assertSame(300, $computed->at(0)->paceInSecondsPerKilometer());
         $this->assertSame('67&nbsp;%', $computed->at(0)->HRavg()->string());
+    }
+
+    public function testExplicitLapSettingsDoNotRequireRegisteredTranslator(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+                'general.HEART_RATE_UNIT' => HeartRateUnit::HRRESERVE,
+                'data.HF_MAX' => '200',
+                'data.HF_REST' => '50',
+            ]);
+            $lap = new Lap(300.0, 1.0, $translator, new AccountActivityViewSettings($configuration));
+            $lap->setTrackDistance(2.0);
+            $lap->setHR(150.0, 170.0);
+
+            $this->assertSame('mi', $lap->distance()->unit());
+            $this->assertSame('mi', $lap->trackDistance()->unit());
+            $this->assertSame('67&nbsp;%', $lap->HRavg()->string());
+            $this->assertSame('80&nbsp;%', $lap->HRmax()->string());
+            $this->assertTrue($lap->isActive());
+            $this->assertFalse(TranslatorRegistry::has());
+        });
     }
 
     public function testPacePreservesRoundingAndMissingDistance(): void
