@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -110,6 +111,65 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('75&nbsp;%', $ownerView->hrAvg()->string());
         $this->assertSame(360, $ownerView->paceInSecondsPerKilometer());
         $this->assertSame($ownerView->duration(), $ownerView->duration());
+    }
+
+    public function testDatasetUsesExplicitViewSettingsForUnitsAndCalendarLinks(): void
+    {
+        $translator = new FakeTranslator();
+        $settings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'general.TEMPERATURE_UNIT' => '°F',
+            'general.WEEK_START' => '0',
+            'activity-view.TRAINING_DECIMALS' => '2',
+        ]));
+        $context = new DatasetContext([
+            'id' => 42,
+            'time' => gmmktime(12, 0, 0, 1, 4, 2024),
+            'distance' => 5.0,
+            'temperature' => 20.0,
+        ], $translator, $this->createStub(DatasetMetadataProvider::class), configuration: new RunalyzeConfigurationList($translator), settings: $settings);
+
+        $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame('68&nbsp;°F', $context->weather()?->temperature()->string());
+        $this->assertSame('68&nbsp;°F', $context->activity()->weather()?->temperature()->string());
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $context->linker()->weekLink('Week'));
+
+        $context->setActivityData([
+            'id' => 43,
+            'distance' => 10.0,
+            'temperature' => 20.0,
+        ]);
+
+        $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame('68&nbsp;°F', $context->weather()?->temperature()->string());
+    }
+
+    public function testDatasetWithoutConfigurationUsesIndependentDefaults(): void
+    {
+        $translator = new FakeTranslator();
+        $previousFactor = new EffectiveVO2maxCorrector()->factor();
+        $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
+        TranslatorRegistry::reset();
+
+        try {
+            EffectiveVO2maxCorrector::setGlobalFactor(1.5);
+            $context = new DatasetContext([
+                'id' => 42,
+                'distance' => 5.0,
+                'temperature' => 20.0,
+                'vo2max' => 40.0,
+            ], $translator, $this->createStub(DatasetMetadataProvider::class));
+
+            $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
+            $this->assertSame('20&nbsp;°C', $context->weather()?->temperature()->string());
+            $this->assertEqualsWithDelta(40.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            EffectiveVO2maxCorrector::setGlobalFactor($previousFactor);
+            if ($previousTranslator instanceof TranslatorInterface) {
+                TranslatorRegistry::set($previousTranslator);
+            }
+        }
     }
 
     public function testRaceResultDatasetDistanceUsesTheAccountsUnitsAndPrecision(): void

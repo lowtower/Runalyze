@@ -16,6 +16,7 @@ use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Parameter\Application\WeekStart;
 use SessionAccountHandler;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -76,6 +77,11 @@ final readonly class LegacyActivityViewSettings implements ActivityPresentationS
     public function temperatureUnit(): TemperatureUnit
     {
         return Configuration::General($this->translator)->temperatureUnit();
+    }
+
+    public function weekStart(): WeekStart
+    {
+        return Configuration::General($this->translator)->weekStart();
     }
 
     public function runningSport(): int

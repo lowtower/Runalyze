@@ -17,7 +17,6 @@ use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetContext
@@ -52,11 +51,10 @@ class DatasetContext
         private readonly ?SportEntity $summarySport = null,
         private readonly ?SharedActivityUrlGenerator $sharedActivityUrls = null,
         private readonly bool $isShared = false,
-        private readonly ?RunalyzeConfigurationList $configuration = null
+        ?RunalyzeConfigurationList $configuration = null,
+        ?ActivityViewSettings $settings = null
     ) {
-        $this->viewSettings = $this->configuration instanceof RunalyzeConfigurationList
-            ? new AccountActivityViewSettings($this->configuration)
-            : new LegacyActivityViewSettings($this->translator);
+        $this->viewSettings = $settings ?? new AccountActivityViewSettings($configuration ?? new RunalyzeConfigurationList($this->translator));
 
         if (is_array($dataOrObject)) {
             $this->setActivityData($dataOrObject);
@@ -70,7 +68,7 @@ class DatasetContext
         $this->Activity = $object;
         $this->Dataview = new ActivityDataview($object, $this->translator, $this->viewSettings);
 
-        $this->Linker = new ActivityLinker($object, $this->translator, $this->configuration?->getGeneral()->getWeekStart());
+        $this->Linker = new ActivityLinker($object, $this->translator, $this->viewSettings->weekStart());
 
         $this->Sport = $this->summarySport ?? ($object->sportid() > 0 ? $this->metadata()->sport($object->sportid()) : null);
         $this->Type = $object->typeid() > 0 ? $this->metadata()->type($object->typeid()) : null;
@@ -88,8 +86,7 @@ class DatasetContext
             throw new InvalidArgumentException('Provided data must not be empty.');
         }
 
-        $general = $this->configuration?->getGeneral();
-        $this->setActivity(new ActivityEntity($data, $this->translator, $general?->getTemperatureUnit(), $general?->getDistanceUnitSystem()));
+        $this->setActivity(new ActivityEntity($data, $this->translator, $this->viewSettings->temperatureUnit(), $this->viewSettings->distanceUnitSystem()));
         $this->ActivityData = $data;
     }
 
@@ -105,9 +102,7 @@ class DatasetContext
 
     public function weather(): ?Weather
     {
-        return $this->configuration instanceof RunalyzeConfigurationList
-            ? $this->Dataview->weather()
-            : $this->Activity->weather();
+        return $this->Dataview->weather();
     }
 
     public function dataview(): ActivityDataview

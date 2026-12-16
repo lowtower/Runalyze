@@ -10,6 +10,7 @@ use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Parameter\Application\WeekStart;
 
 interface ActivityViewSettings
 {
@@ -22,6 +23,8 @@ interface ActivityViewSettings
     public function heartRateUnit(): HeartRateUnit;
 
     public function temperatureUnit(): TemperatureUnit;
+
+    public function weekStart(): WeekStart;
 
     public function runningSport(): int;
 
