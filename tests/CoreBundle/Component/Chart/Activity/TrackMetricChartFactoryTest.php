@@ -353,10 +353,13 @@ final class TrackMetricChartFactoryTest extends TestCase
             'id' => 42,
             Activity::SWOLF => 49,
         ], $this->translator));
-        $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator, [
+
+        $configuration = new RunalyzeConfigurationList($this->translator, [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
             'activity-view.TRAINING_PLOT_XAXIS_TIME' => $timeAxis ? 'true' : 'false',
-        ]));
+        ]);
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('swimdata')->willReturn($swimdata);
         $context->method('hasTrackdata')->willReturn(! $trackdata->isEmpty());

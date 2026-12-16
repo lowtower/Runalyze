@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Route\Loop;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
@@ -28,7 +28,7 @@ class DataCollectorWithRoute extends DataCollector
         string $key,
         Route $route,
         TranslatorInterface $translator,
-        ?ActivityView $activityView = null
+        ActivityPlotSettings $activityView
     ) {
         $this->translator = $translator;
         if (! $route->has($key)) {
