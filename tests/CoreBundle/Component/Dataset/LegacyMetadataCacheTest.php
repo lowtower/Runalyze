@@ -15,8 +15,12 @@ final class LegacyMetadataCacheTest extends TestCase
     {
         $cache = new LegacyMetadataCache();
         $ascending = [
-            1 => ['name' => 'A'],
-            2 => ['name' => 'B'],
+            1 => [
+                'name' => 'A',
+            ],
+            2 => [
+                'name' => 'B',
+            ],
         ];
         $descending = array_reverse($ascending, true);
 
