@@ -6,6 +6,7 @@ namespace Runalyze\View\Activity;
 
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Configuration;
 use Runalyze\Context as GeneralContext;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
@@ -19,6 +20,19 @@ final readonly class LegacyActivityViewSettings implements ActivityViewSettings
     public function __construct(
         private TranslatorInterface $translator
     ) {}
+
+    public function mapSettings(): ActivityMapSettings
+    {
+        $view = Configuration::ActivityView($this->translator);
+
+        return new ActivityMapSettings(
+            $view->mapLayer(),
+            $view->mapZoomOnScroll(),
+            $view->routePrecision(),
+            $view->routeBreak(),
+            $this->distanceUnitSystem()
+        );
+    }
 
     public function distanceDecimals(): int
     {

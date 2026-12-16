@@ -7,7 +7,6 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
-use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -34,11 +33,12 @@ class SectionRouteRowMap extends TrainingViewSectionRowFullwidth
         $this->id = 'training-map';
 
         if ($this->Context->hasRoute() && $this->Context->route()->hasPositionData() && ! $this->Context->hideMap()) {
-            $configuration = $this->Context->configuration()?->getActivityView();
+            $settings = $this->Context->activityMapSettings();
+
             $map = new Map(
                 'map-' . $this->Context->activity()->id(),
-                $configuration?->getMapLayer() ?? Configuration::ActivityView($this->translator)->mapLayer(),
-                $configuration?->isMapZoomOnScrollEnabled() ?? Configuration::ActivityView($this->translator)->mapZoomOnScroll(),
+                $settings->layer,
+                $settings->zoomOnScroll,
                 $this->translator->trans('There was a problem trying to show the map.')
             );
             $map->addRoute(
@@ -46,8 +46,8 @@ class SectionRouteRowMap extends TrainingViewSectionRowFullwidth
                     'route-' . $this->Context->activity()->id(),
                     $this->Context->route(),
                     $this->translator,
-                    $this->Context->trackdata(),
-                    configuration: $this->Context->configuration()
+                    $settings,
+                    $this->Context->trackdata()
                 )
             );
 

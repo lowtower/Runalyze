@@ -122,8 +122,8 @@ class SharedController extends AbstractController
                     'route-' . $activity->getId(),
                     $activityContextLegacy->route(),
                     $this->translator,
-                    $activityContextLegacy->trackdata(),
-                    configuration: $activityContextLegacy->configuration()
+                    $activityContextLegacy->activityMapSettings(),
+                    $activityContextLegacy->trackdata()
                 ) : false,
             ]);
         }
