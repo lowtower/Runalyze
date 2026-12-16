@@ -49,7 +49,7 @@ class Context extends DatasetContext
             $sharedActivityUrls,
             $isShared,
             $configuration,
-            $configuration === null ? new LegacyActivityViewSettings($translator) : null
+            $configuration instanceof RunalyzeConfigurationList ? null : new LegacyActivityViewSettings($translator)
         );
     }
 
