@@ -11,12 +11,8 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\HeartRate;
 use Runalyze\Activity\LapIntensity;
-use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -61,25 +57,14 @@ class Lap
 
     protected \Runalyze\Athlete $Athlete;
 
-    private readonly TranslatorInterface $translator;
-
-    private readonly ActivityViewSettings $settings;
-
     public function __construct(
-        float $duration = 0.0,
-        float $distance = 0.0,
-        ?LapIntensity $mode = null,
-        ?TranslatorInterface $translator = null,
-        ?RunalyzeConfigurationList $configuration = null,
-        ?ActivityViewSettings $settings = null
+        float $duration,
+        float $distance,
+        private readonly TranslatorInterface $translator,
+        private readonly ActivityViewSettings $settings,
+        ?LapIntensity $mode = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->settings = $settings ?? ($configuration instanceof RunalyzeConfigurationList
-            ? new AccountActivityViewSettings($configuration)
-            : new LegacyActivityViewSettings($this->translator));
-        if (! $mode instanceof \Runalyze\Activity\LapIntensity) {
-            $mode = LapIntensity::getInstanceActive();
-        }
+        $mode ??= LapIntensity::getInstanceActive();
 
         $this->setDuration($duration);
         $this->setDistance($distance);
