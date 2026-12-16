@@ -8,9 +8,9 @@ use DateTimeImmutable;
 use Runalyze\Activity\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
-use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Sports\Running\MarathonShape;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -552,11 +552,9 @@ abstract class SumChartData
     private function addTarget(): void
     {
         if ($this->showsTarget()) {
-            $BasicEndurance = new BasicEndurance($this->translator);
-            $vo2max = $this->configuration->getVO2max();
-            $BasicEndurance->setEffectiveVO2max($vo2max->useManualValue() ? $vo2max->getManualValue() : $this->configuration->getData()->getVO2maxShape());
+            $shape = new MarathonShape($this->configuration->getCurrentVO2maxShape(), $this->configuration->getBasicEndurance());
 
-            $target = new Distance($this->factorForWeekKm() * $BasicEndurance->getTargetWeekKm(), $this->configuration->getGeneral()->getDistanceUnitSystem(), $this->translator);
+            $target = new Distance($this->factorForWeekKm() * $shape->getTargetForWeeklyMileage(), $this->configuration->getGeneral()->getDistanceUnitSystem(), $this->translator);
             $labelKeys = array_keys($this->getXLabels());
 
             $value = round($target->valueInPreferredUnit());
