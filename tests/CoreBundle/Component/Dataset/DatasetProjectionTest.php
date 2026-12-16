@@ -49,8 +49,18 @@ final class DatasetProjectionTest extends TestCase
     {
         $translator = new FakeTranslator();
         $configuration = DatasetConfiguration::fromRows([
-            ['keyid' => Keys::VO2MAX_ICON, 'active' => 1, 'style' => '', 'privacy' => 1],
-            ['keyid' => Keys::VO2MAX_VALUE, 'active' => 1, 'style' => '', 'privacy' => 1],
+            [
+                'keyid' => Keys::VO2MAX_ICON,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => Keys::VO2MAX_VALUE,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
         ], $translator);
         $projection = new DatasetProjection($configuration, $translator, 'custom_');
 
