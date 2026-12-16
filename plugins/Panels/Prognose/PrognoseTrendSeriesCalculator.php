@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Calculation\BasicEndurance;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
+use Runalyze\Sports\Running\MarathonShape;
 use Runalyze\Sports\Running\Prognosis\VO2max;
 
 /**
@@ -24,7 +25,7 @@ final readonly class PrognoseTrendSeriesCalculator
     public function calculate(
         array $history,
         float $distance,
-        BasicEndurance $endurance,
+        BasicEndurance $configuration,
         float $vo2maxFactor,
         int $vo2maxDays,
         string $today
@@ -46,9 +47,11 @@ final readonly class PrognoseTrendSeriesCalculator
         $timeSum = 0.0;
         $kmSum = 0.0;
 
-        $kmDays = $endurance->getDaysForWeekKm();
-        $longJogDays = $endurance->getDaysToRecognizeForLongjogs();
-        $minimalLongJogKm = $endurance->getMinimalDistanceForLongjogs();
+        // The historical prognosis uses the minimum mileage window, not the current account age.
+        $kmDays = $configuration->getDaysToConsiderForWeeklyMileage(0);
+        $longJogDays = $configuration->getDaysToConsiderForLongJogs();
+        $minimalLongJogKm = $configuration->getMinimalDistanceForLongJog();
+        $shape = new MarathonShape(0.0, $configuration);
 
         if ($history[count($history) - 1]['date_age'] < 0) {
             $history[] = [
@@ -93,12 +96,9 @@ final readonly class PrognoseTrendSeriesCalculator
                     * max(0, $history[$i]['distance'] - $minimalLongJogKm) ** 2;
             }
 
-            $endurance->setEffectiveVO2max($effectiveVO2max);
-            $longJogPoints /= $endurance->getTargetLongjogKmPerWeek() ** 2;
-            $marathonShape = $endurance->asArray(0, [
-                'km' => $kmSum,
-                'sum' => $longJogPoints,
-            ])['percentage'];
+            $shape->setEffectiveVO2max($effectiveVO2max);
+            $longJogPoints /= ($shape->getTargetForLongJogEachWeek() - $minimalLongJogKm) ** 2;
+            $marathonShape = $shape->getShapeFor($kmSum, $longJogPoints, 0);
 
             $model->setEffectiveVO2max($effectiveVO2max);
             $model->setMarathonShape($marathonShape);
