@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Sports\Running;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\BasicEndurance;
@@ -15,8 +17,8 @@ class MarathonShape
      * @param float $EffectiveVO2max [ml/kg/min]
      */
     public function __construct(
-        protected $EffectiveVO2max,
-        protected BasicEndurance $Configuration
+        protected float $EffectiveVO2max,
+        protected readonly BasicEndurance $Configuration
     ) {}
 
     /**

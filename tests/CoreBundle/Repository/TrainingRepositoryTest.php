@@ -1019,6 +1019,47 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         ), 0.01);
     }
 
+    public function testMarathonShapeMileageIsScopedToAccountSportAndInclusiveWindow(): void
+    {
+        $timestamp = 1768046400;
+        $configuration = new BasicEndurance(new FakeTranslator());
+        $configuration->set('BE_DAYS_FOR_WEEK_KM', '7');
+        $configuration->set('BE_DAYS_FOR_LONGJOGS', '7');
+        $configuration->set('BE_PERCENTAGE_WEEK_KM', '1.00');
+
+        $runningSport = $this->getDefaultAccountsRunningSport();
+        $cyclingSport = $this->getDefaultAccountsCyclingSport();
+        $start = $timestamp - 7 * 86400;
+
+        $this->insertActivityForDefaultAccount($start - 1, 1800, 40.0, $runningSport);
+        $this->insertActivityForDefaultAccount($start, 1800, 20.0, $runningSport);
+        $this->insertActivityForDefaultAccount($timestamp, 1800, 32.0, $runningSport);
+        $this->insertActivityForDefaultAccount($timestamp + 1, 1800, 40.0, $runningSport);
+        $this->insertActivityForDefaultAccount($timestamp, 1800, 40.0, $cyclingSport);
+
+        $otherAccount = $this->getEmptyAccount();
+        $otherSport = new Sport()->setAccount($otherAccount)->setName('Other running sport');
+        $em = $this->getEntityManager();
+        $em->persist($otherSport);
+        $em->persist(new Training()->setAccount($otherAccount)->setSport($otherSport)->setTime($timestamp)->setS(1800.0)->setDistance(100.0));
+        $em->flush();
+
+        $this->assertSame(50, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $configuration,
+            60.0,
+            $runningSport->getId(),
+            $timestamp
+        ));
+        $this->assertSame(0, $this->TrainingRepository->calculateMarathonShape(
+            $otherAccount,
+            $configuration,
+            60.0,
+            $runningSport->getId(),
+            $timestamp
+        ));
+    }
+
     public function testMarathonShapeCalculationForEmptyAccount(): void
     {
         $this->assertEqualsWithDelta(0.0, $this->TrainingRepository->calculateMarathonShape(
