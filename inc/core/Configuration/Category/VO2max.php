@@ -5,7 +5,6 @@ namespace Runalyze\Configuration\Category;
 use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration\Messages;
 use Runalyze\Metrics\Distance\Unit\Meter;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\FloatingPoint;
@@ -76,10 +75,6 @@ class VO2max extends \Runalyze\Configuration\Category
 
     protected function registerOnchangeEvents()
     {
-        $useCleanup = function (): void {
-            Messages::useCleanup($this->translator);
-        };
-
         $this->handle('VO2MAX_DAYS')
             ->registerOnchangeFlag((string) ReloadFlag::ALL);
 
@@ -88,13 +83,6 @@ class VO2max extends \Runalyze\Configuration\Category
 
         $this->handle('VO2MAX_MANUAL_VALUE')
             ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
-
-        $this->handle('VO2MAX_USE_CORRECTION_FOR_ELEVATION')
-            ->registerOnchangeEvent($useCleanup);
-        $this->handle('VO2MAX_CORRECTION_POSITIVE_ELEVATION')
-            ->registerOnchangeEvent($useCleanup);
-        $this->handle('VO2MAX_CORRECTION_NEGATIVE_ELEVATION')
-            ->registerOnchangeEvent($useCleanup);
     }
 
     public function createSettingsFieldset(): SettingsFieldset

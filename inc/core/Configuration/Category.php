@@ -131,7 +131,7 @@ abstract class Category
     /**
      * @param array<string, bool|int|float|string|null> $values
      * @param (Closure(string, string, string): void)|null $persist
-     * @param (Closure(Handle): int)|null $processChange Receives a changed handle after persistence, instead of running its callback immediately.
+     * @param (Closure(Handle): int)|null $processChange Receives a changed handle after persistence; otherwise its reload flag is used.
      */
     final public function updateFromValidatedValues(array $values, ?Closure $persist = null, ?Closure $processChange = null): int
     {
@@ -163,6 +163,6 @@ abstract class Category
             $persist($this->key(), $handle->key(), $handle->object()->valueAsString());
         }
 
-        return $processChange instanceof Closure ? $processChange($handle) : $handle->processOnchangeEvents();
+        return $processChange instanceof Closure ? $processChange($handle) : $handle->reloadFlag();
     }
 }

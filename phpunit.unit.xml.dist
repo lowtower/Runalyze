@@ -55,6 +55,7 @@
             <file>tests/inc/core/View/Activity/Box/GradeAdjustedPaceTest.php</file>
             <file>tests/inc/core/ConfigurationTest.php</file>
             <file>tests/inc/html/FormularSelectBoxTest.php</file>
+            <file>tests/inc/html/FormularTest.php</file>
             <file>tests/inc/core/Configuration/CategoryTest.php</file>
             <file>tests/inc/core/Configuration/HandleTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/SettingsFieldViewTest.php</file>

@@ -79,9 +79,6 @@ class DataBrowser extends \Runalyze\Configuration\Category
             ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
         $this->handle('DB_REVERSE_MODE')
             ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
-
-        $this->handle('DB_DISPLAY_MODE')
-            ->registerOnchangeEvent($this->showNewTimerangeInDB(...));
     }
 
     public function createSettingsFieldset(): SettingsFieldset

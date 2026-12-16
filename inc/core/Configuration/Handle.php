@@ -18,12 +18,6 @@ use Runalyze\Parameter;
 class Handle
 {
     /**
-     * Onchange callback
-     * @var callable|string
-     */
-    protected $OnchangeCallback = '';
-
-    /**
      * Onchange reload flag
      * @var mixed enum
      */
@@ -58,26 +52,9 @@ class Handle
         return $this->Parameter->value();
     }
 
-    /**
-     * @param callable $callback
-     */
-    final public function registerOnchangeEvent($callback): void
-    {
-        $this->OnchangeCallback = $callback;
-    }
-
     final public function registerOnchangeFlag(string $flag): void
     {
         $this->OnchangeReloadFlag = $flag;
-    }
-
-    final public function processOnchangeEvents(): int
-    {
-        if (! empty($this->OnchangeCallback)) {
-            call_user_func($this->OnchangeCallback);
-        }
-
-        return $this->reloadFlag();
     }
 
     final public function reloadFlag(): int

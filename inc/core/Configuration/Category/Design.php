@@ -53,12 +53,6 @@ class Design extends \Runalyze\Configuration\Category
         return $parameter->options();
     }
 
-    protected function registerOnchangeEvents(): void
-    {
-        $this->handle('DESIGN_BG_FILE')
-            ->registerOnchangeEvent($this->setBackgroundImageToBody(...));
-    }
-
     public function createSettingsFieldset(): SettingsFieldset
     {
         $fieldset = new SettingsFieldset($this->translator->trans('Design'));

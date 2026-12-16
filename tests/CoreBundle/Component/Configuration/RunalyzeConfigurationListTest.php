@@ -418,7 +418,7 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('15', $settings->getRouteBreak()->valueAsString());
     }
 
-    public function testLegacyCalendarAndDesignCallbacksUseTheirOwnCategoryValues(): void
+    public function testLegacyCalendarAndDesignUpdatesDoNotRenderOutput(): void
     {
         $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
         $originalTranslator = $property->getValue();
@@ -429,15 +429,12 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             $browser = $configuration->getDataBrowser()->getLegacyCategory();
             $design = $configuration->getDesign()->getLegacyCategory();
 
-            $this->expectOutputString(
-                '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="month"></template>'
-                . '<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/test&amp;name.jpg"></template>'
-                . '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="week"></template>'
-            );
+            $this->expectOutputString('');
 
             $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
                 'DB_DISPLAY_MODE' => 'month',
             ]));
+            $this->assertTrue($browser->mode()->showMonth());
             $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues([
                 'DESIGN_BG_FILE' => 'folder/test&name.jpg',
             ]));
@@ -447,6 +444,7 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
                 'DB_DISPLAY_MODE' => 'week',
             ]));
+            $this->assertFalse($browser->mode()->showMonth());
             $this->assertSame('assets/v2.x/img/backgrounds/test&name.jpg', $design->backgroundImage());
             $this->assertSame('assets/v2.x/img/backgrounds/runalyze.jpg', $configuration->getDesign()->getBackgroundImage());
             $this->assertFalse(TranslatorRegistry::has());
