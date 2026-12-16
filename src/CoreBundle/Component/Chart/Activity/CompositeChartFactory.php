@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class CompositeChartFactory
@@ -34,7 +34,7 @@ final readonly class CompositeChartFactory
     }
 
     public function create(
-        Context $context,
+        ActivityPresentationContext $context,
         DistanceUnitSystem $distanceUnit,
         HeartRateUnit $heartRateUnit,
         ?int $maximumHeartRate,
