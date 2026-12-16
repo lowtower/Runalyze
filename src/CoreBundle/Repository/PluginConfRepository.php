@@ -2,17 +2,23 @@
 
 namespace Runalyze\Bundle\CoreBundle\Repository;
 
-use Doctrine\ORM\EntityRepository;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\NoResultException;
+use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
 
 /**
- * @extends EntityRepository<PluginConf>
+ * @extends ServiceEntityRepository<PluginConf>
  */
-class PluginConfRepository extends EntityRepository
+class PluginConfRepository extends ServiceEntityRepository
 {
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, PluginConf::class);
+    }
+
     /**
      * @param int[] $pluginIds
      * @return array<int, array<string, string>>
