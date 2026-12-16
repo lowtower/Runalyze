@@ -7,6 +7,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
@@ -101,7 +102,7 @@ class ActivityBulkImportCommand extends Command
     {
         $user = $this->accountRepository->loadUserByUsername($input->getArgument('username'));
 
-        if ($user === null) {
+        if (! $user instanceof Account) {
             $output->writeln('<fg=red>Unknown User</>');
 
             return \Symfony\Component\Console\Command\Command::FAILURE;
@@ -321,7 +322,7 @@ class ActivityBulkImportCommand extends Command
         $oldUser = $this->userRepository->getLatestEntryFor($account);
 
         // if new max differs from the stored one
-        if ($oldUser !== null && $maxZoneHR->MaxHR != $oldUser->getPulseMax()) {
+        if ($oldUser instanceof User && $maxZoneHR->MaxHR != $oldUser->getPulseMax()) {
             // clone current user and create a new one
             $newuser = $oldUser->cloneObjectForForm();
             $newuser->setTime($maxZoneHR->Time);

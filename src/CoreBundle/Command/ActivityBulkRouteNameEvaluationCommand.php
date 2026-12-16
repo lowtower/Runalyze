@@ -56,7 +56,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
         $nexted = $input->getOption('nexted') ? 1 : 0;
         $this->override = (bool) $input->getOption('override');
 
-        if ($user === null) {
+        if (! $user instanceof Account) {
             $output->writeln('<fg=red>Unknown User</>');
 
             return Command::FAILURE;
