@@ -34,10 +34,12 @@ final class AveragePaceTest extends TestCase
             Activity::DISTANCE => 5.0,
             Activity::TIME_IN_SECONDS => 1500,
         ], $translator);
+        $settings = new AccountActivityViewSettings($configuration);
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
-        $context->method('configuration')->willReturn($configuration);
-        $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, new AccountActivityViewSettings($configuration)));
+        $context->method('viewSettings')->willReturn($settings);
+        $context->method('activityPlotSettings')->willReturn($settings->plotSettings());
+        $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, $settings));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $sportUnit,
         ]));

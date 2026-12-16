@@ -136,7 +136,8 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
 
         $flatLap = $flatLaps->at(0);
         $hillLap = $hillLaps->at(0);
-        $this->assertSame(0, $flatLap->elevationUp());
+        $this->assertSame(15, $flatLap->elevationUp());
+        $this->assertSame(0, $flatLap->elevationDown());
         $this->assertSame(20, $hillLap->elevationUp());
         $this->assertSame(5, $hillLap->elevationDown());
         $this->assertTrue($flatLap->hasAdditionalValue(Activity\Entity::VO2MAX));
