@@ -14,6 +14,7 @@ use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Parameter\Application\WeekStart;
 
 final readonly class AccountActivityViewSettings implements ActivityPresentationSettings
 {
@@ -64,6 +65,11 @@ final readonly class AccountActivityViewSettings implements ActivityPresentation
     public function temperatureUnit(): TemperatureUnit
     {
         return $this->configuration->getGeneral()->getTemperatureUnit();
+    }
+
+    public function weekStart(): WeekStart
+    {
+        return $this->configuration->getGeneral()->getWeekStart();
     }
 
     public function runningSport(): int

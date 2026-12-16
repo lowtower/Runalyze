@@ -28,49 +28,33 @@ final class EffectiveVO2maxCorrectorTest extends \PHPUnit\Framework\TestCase
 
         $this->DB->exec('DELETE FROM `runalyze_raceresult`');
         $this->DB->exec('DELETE FROM `runalyze_training`');
-
-        EffectiveVO2maxCorrector::setGlobalFactor(1.0);
     }
 
     protected function tearDown(): void
     {
         $this->DB->exec('DELETE FROM `runalyze_raceresult`');
         $this->DB->exec('DELETE FROM `runalyze_training`');
-
-        EffectiveVO2maxCorrector::setGlobalFactor(1.0);
     }
 
-    public function testConstructorUsesDefaultGlobalFactor(): void
+    public function testConstructorUsesNeutralDefaultFactor(): void
     {
-        $corrector = new EffectiveVO2maxCorrector();
-
-        $this->assertEqualsWithDelta(1.0, $corrector->factor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.0, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
     }
 
-    public function testConstructorUsesConfiguredGlobalFactor(): void
+    public function testExplicitFactorsAreIndependent(): void
     {
-        EffectiveVO2maxCorrector::setGlobalFactor(1.25);
+        $first = new EffectiveVO2maxCorrector(1.25);
+        $second = new EffectiveVO2maxCorrector(1.5);
 
-        $corrector = new EffectiveVO2maxCorrector();
-
-        $this->assertEqualsWithDelta(1.25, $corrector->factor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.25, $first->factor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.5, $second->factor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.0, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
     }
 
-    public function testConstructorUsesExplicitFactorInsteadOfGlobalFactor(): void
+    public function testExplicitZeroRemainsZero(): void
     {
-        EffectiveVO2maxCorrector::setGlobalFactor(1.25);
-
-        $corrector = new EffectiveVO2maxCorrector(1.5);
-
-        $this->assertEqualsWithDelta(1.5, $corrector->factor(), PHP_FLOAT_EPSILON);
-    }
-
-    public function testExplicitZeroDoesNotSelectTheGlobalFactor(): void
-    {
-        EffectiveVO2maxCorrector::setGlobalFactor(1.25);
-
         $this->assertEqualsWithDelta(0.0, new EffectiveVO2maxCorrector(0.0)->factor(), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(1.25, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.0, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
     }
 
     public function testFactorIsCalculatedFromActivity(): void

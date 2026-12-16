@@ -4,19 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Util;
 
-use Runalyze\Configuration;
+use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Tests\Fake\FakeTranslator;
 
-/**
- * Test class for Time
- */
+#[Group('default')]
 final class TimeTest extends \PHPUnit\Framework\TestCase
 {
-    protected function tearDown(): void
-    {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::MONDAY);
-    }
-
     public function testDiffInDays(): void
     {
         $this->assertEquals(0, Time::diffInDays(mktime(0, 0, 0, 12, 5, 2000), mktime(0, 0, 0, 12, 5, 2000)));
@@ -50,38 +44,38 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekend(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::MONDAY);
+        $weekStart = new WeekStart(WeekStart::MONDAY, new FakeTranslator());
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
         $start = mktime(0, 0, 0, 9, 14, 2015);
         $end = mktime(23, 59, 50, 9, 20, 2015);
 
-        $this->assertEquals($start, Time::weekstart($today));
-        $this->assertEquals($end, Time::weekend($today));
+        $this->assertEquals($start, Time::weekstart($today, weekStart: $weekStart));
+        $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
     }
 
     public function testWeekstartAndWeekendForSundaySimple(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
+        $weekStart = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
         $start = mktime(0, 0, 0, 9, 13, 2015);
         $end = mktime(23, 59, 50, 9, 19, 2015);
 
-        $this->assertEquals($start, Time::weekstart($today));
-        $this->assertEquals($end, Time::weekend($today));
+        $this->assertEquals($start, Time::weekstart($today, weekStart: $weekStart));
+        $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
     }
 
     public function testWeekstartAndWeekendForSundayBug(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
+        $weekStart = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
 
         $today = mktime(0, 0, 0, 10, 25, 2015);
         $end = mktime(23, 59, 50, 10, 31, 2015);
 
-        $this->assertEquals($today, Time::weekstart($today));
-        $this->assertEquals($today, Time::weekstart($end));
-        $this->assertEquals($end, Time::weekend($today));
-        $this->assertEquals($end, Time::weekend($end));
+        $this->assertEquals($today, Time::weekstart($today, weekStart: $weekStart));
+        $this->assertEquals($today, Time::weekstart($end, weekStart: $weekStart));
+        $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
+        $this->assertEquals($end, Time::weekend($end, weekStart: $weekStart));
     }
 }
