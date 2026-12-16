@@ -40,7 +40,7 @@ interface ActivityViewSettings
 
     public function additionalDistancePerNegativeElevation(): int;
 
-    public function vo2maxCorrectionFactor(): ?float;
+    public function vo2maxCorrectionFactor(): float;
 
     public function vo2maxIconCorrectionFactor(): float;
 

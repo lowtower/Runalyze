@@ -24,7 +24,6 @@ use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -147,12 +146,10 @@ final class ActivityDataviewTest extends TestCase
     public function testDatasetWithoutConfigurationUsesIndependentDefaults(): void
     {
         $translator = new FakeTranslator();
-        $previousFactor = new EffectiveVO2maxCorrector()->factor();
         $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
         TranslatorRegistry::reset();
 
         try {
-            EffectiveVO2maxCorrector::setGlobalFactor(1.5);
             $context = new DatasetContext([
                 'id' => 42,
                 'distance' => 5.0,
@@ -165,7 +162,6 @@ final class ActivityDataviewTest extends TestCase
             $this->assertEqualsWithDelta(40.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
-            EffectiveVO2maxCorrector::setGlobalFactor($previousFactor);
             if ($previousTranslator instanceof TranslatorInterface) {
                 TranslatorRegistry::set($previousTranslator);
             }
@@ -353,29 +349,26 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('77&nbsp;°F', $view->temperature()->string());
     }
 
-    public function testExplicitZeroVo2maxFactorNeverUsesAnotherAccountsGlobalFactor(): void
+    public function testExplicitZeroVo2maxFactorRemainsIndependentOfOtherAccounts(): void
     {
-        $previousFactor = new EffectiveVO2maxCorrector()->factor();
+        $activity = [
+            'id' => 42,
+            'vo2max' => 40.0,
+            'use_vo2max' => 1,
+        ];
+        $other = $this->context($activity, [
+            'data.VO2MAX_CORRECTOR' => '1.5',
+        ])->dataview();
+        $zero = $this->context($activity, [
+            'data.VO2MAX_CORRECTOR' => '0.0',
+        ])->dataview();
+        $default = $this->context($activity, [])->dataview();
 
-        try {
-            EffectiveVO2maxCorrector::setGlobalFactor(1.5);
-            $activity = [
-                'id' => 42,
-                'vo2max' => 40.0,
-                'use_vo2max' => 1,
-            ];
-            $zero = $this->context($activity, [
-                'data.VO2MAX_CORRECTOR' => '0.0',
-            ])->dataview();
-            $default = $this->context($activity, [])->dataview();
-
-            $this->assertEqualsWithDelta(0.0, $zero->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
-            $this->assertSame('', $zero->effectiveVO2maxIcon());
-            $this->assertEqualsWithDelta(40.0, $default->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
-            $this->assertEqualsWithDelta(1.5, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
-        } finally {
-            EffectiveVO2maxCorrector::setGlobalFactor($previousFactor);
-        }
+        $this->assertEqualsWithDelta(60.0, $other->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $zero->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertSame('', $zero->effectiveVO2maxIcon());
+        $this->assertEqualsWithDelta(40.0, $default->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(60.0, $other->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
     }
 
     /**

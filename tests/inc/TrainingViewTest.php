@@ -15,7 +15,6 @@ use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyFactoryActivityDataProvider;
@@ -50,11 +49,6 @@ final class TrainingViewTest extends DatabaseTestCase
             'gender' => 0,
             'birthyear' => 1990,
         ]);
-
-        // Initialize the legacy correction factor explicitly for this fixture.
-        EffectiveVO2maxCorrector::setGlobalFactor(
-            \Runalyze\Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->vo2maxCorrectionFactor()
-        );
 
         $this->clearLegacyCaches();
 

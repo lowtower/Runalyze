@@ -133,14 +133,14 @@ final readonly class LegacyActivityViewSettings implements ActivityPresentationS
         return Configuration::VO2max($this->translator)->useElevationCorrection();
     }
 
-    public function vo2maxCorrectionFactor(): ?float
+    public function vo2maxCorrectionFactor(): float
     {
-        return null;
+        return Configuration::Data($this->translator)->vo2maxCorrectionFactor();
     }
 
     public function vo2maxIconCorrectionFactor(): float
     {
-        return Configuration::Data($this->translator)->vo2maxCorrectionFactor();
+        return $this->vo2maxCorrectionFactor();
     }
 
     public function currentVO2maxShape(): float

@@ -12,21 +12,11 @@ class EffectiveVO2maxCorrector
      */
     public const int DB_LOOKUP_LIMIT = 3;
 
-    private static float $GlobalFactor = 1.0;
-
     protected float $Factor;
 
-    public static function setGlobalFactor(float $factor): void
+    public function __construct(float $factor = 1.0)
     {
-        self::$GlobalFactor = $factor;
-    }
-
-    /**
-     * @param float|null $factor Null selects the legacy global factor.
-     */
-    public function __construct(?float $factor = null)
-    {
-        $this->Factor = $factor ?? self::$GlobalFactor;
+        $this->Factor = $factor;
     }
 
     public function factor(): float
