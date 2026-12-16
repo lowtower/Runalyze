@@ -415,6 +415,45 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('15', $settings->getRouteBreak()->valueAsString());
     }
 
+    public function testLegacyCalendarAndDesignCallbacksUseTheirOwnCategoryValues(): void
+    {
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $configuration = new RunalyzeConfigurationList(new FakeTranslator());
+            $browser = $configuration->getDataBrowser()->getLegacyCategory();
+            $design = $configuration->getDesign()->getLegacyCategory();
+
+            $this->expectOutputString(
+                '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="month"></template>'
+                . '<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/test&amp;name.jpg"></template>'
+                . '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="week"></template>'
+            );
+
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues(['DB_DISPLAY_MODE' => 'month']));
+            $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues(['DESIGN_BG_FILE' => 'folder/test&name.jpg']));
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues(['DB_DISPLAY_MODE' => 'week']));
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues(['DB_DISPLAY_MODE' => 'week']));
+            $this->assertSame('assets/v2.x/img/backgrounds/test&name.jpg', $design->backgroundImage());
+            $this->assertSame('assets/v2.x/img/backgrounds/runalyze.jpg', $configuration->getDesign()->getBackgroundImage());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
+    public function testDesignPathUsesOnlyTheConfiguredFilename(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'design.DESIGN_BG_FILE' => 'public/assets/v2.x/img/backgrounds/example.jpg',
+        ]);
+
+        $this->assertSame('assets/v2.x/img/backgrounds/example.jpg', $configuration->getDesign()->getBackgroundImage());
+        $this->assertSame($configuration->getDesign()->getBackgroundImage(), $configuration->getDesign()->getLegacyCategory()->backgroundImage());
+    }
+
     public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void
     {
         $translator = new FakeTranslator();

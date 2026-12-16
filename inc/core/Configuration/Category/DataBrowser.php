@@ -27,7 +27,7 @@ class DataBrowser extends \Runalyze\Configuration\Category
         return 'data-browser';
     }
 
-    protected function createHandles()
+    protected function createHandles(): void
     {
         $this->createHandle('DB_DISPLAY_MODE', new DataBrowserMode($this->translator));
         $this->createHandle('DB_SHOW_DATASET_LABELS', new Boolean(true));
@@ -36,12 +36,9 @@ class DataBrowser extends \Runalyze\Configuration\Category
         $this->createHandle('DB_REVERSE_MODE', new Boolean(false));
     }
 
-    /**
-     * @return DataBrowserMode
-     */
-    public function mode(): \Runalyze\Parameter
+    public function mode(): DataBrowserMode
     {
-        /** @var \Runalyze\Parameter\Application\DataBrowserMode $parameter */
+        /** @var DataBrowserMode $parameter */
         $parameter = $this->object('DB_DISPLAY_MODE');
         return $parameter;
     }
@@ -50,38 +47,38 @@ class DataBrowser extends \Runalyze\Configuration\Category
      * Show dataset labels
      * @return bool
      */
-    public function showLabels(): mixed
+    public function showLabels(): bool
     {
-        return $this->get('DB_SHOW_DATASET_LABELS');
+        return (bool) $this->get('DB_SHOW_DATASET_LABELS');
     }
 
     /**
      * @return bool
      */
-    public function showCreateLink(): mixed
+    public function showCreateLink(): bool
     {
-        return $this->get('DB_SHOW_CREATELINK_FOR_DAYS');
-    }
-
-    /**
-     * Show days with activities only
-     * @return bool
-     */
-    public function showActiveDaysOnly(): mixed
-    {
-        return $this->get('DB_SHOW_ACTIVE_DAYS_ONLY');
+        return (bool) $this->get('DB_SHOW_CREATELINK_FOR_DAYS');
     }
 
     /**
      * Show days with activities only
      * @return bool
      */
-    public function reverseMode(): mixed
+    public function showActiveDaysOnly(): bool
     {
-        return $this->get('DB_REVERSE_MODE');
+        return (bool) $this->get('DB_SHOW_ACTIVE_DAYS_ONLY');
     }
 
-    protected function registerOnchangeEvents()
+    /**
+     * Show days with activities only
+     * @return bool
+     */
+    public function reverseMode(): bool
+    {
+        return (bool) $this->get('DB_REVERSE_MODE');
+    }
+
+    protected function registerOnchangeEvents(): void
     {
         $this->handle('DB_SHOW_DATASET_LABELS')
             ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
@@ -93,7 +90,7 @@ class DataBrowser extends \Runalyze\Configuration\Category
             ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
 
         $this->handle('DB_DISPLAY_MODE')
-            ->registerOnchangeEvent(self::class . '::showNewTimerangeInDB');
+            ->registerOnchangeEvent($this->showNewTimerangeInDB(...));
     }
 
     public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
@@ -129,11 +126,9 @@ class DataBrowser extends \Runalyze\Configuration\Category
     /**
      * Reload data browser for new timerange
      */
-    public static function showNewTimerangeInDB(): void
+    public function showNewTimerangeInDB(): void
     {
-        $mode = \Runalyze\Configuration::DataBrowser()->mode();
-
-        $range = $mode->showMonth() ? 'month' : 'week';
+        $range = $this->mode()->showMonth() ? DataBrowserMode::MONTH : DataBrowserMode::WEEK;
 
         echo '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="' . $range . '"></template>';
     }

@@ -7,6 +7,7 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\Design as DesignSettings;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\SelectFile;
 
@@ -25,7 +26,7 @@ class Design extends \Runalyze\Configuration\Category
         return 'design';
     }
 
-    protected function createHandles()
+    protected function createHandles(): void
     {
         $this->createHandle('DESIGN_BG_FILE', new SelectFile('public/assets/v2.x/img/backgrounds/runalyze.jpg', [
             'folder' => 'public/assets/v2.x/img/backgrounds/',
@@ -38,7 +39,7 @@ class Design extends \Runalyze\Configuration\Category
      */
     public function backgroundImage(): string
     {
-        return 'assets/v2.x/img/backgrounds/' . basename($this->get('DESIGN_BG_FILE'));
+        return DesignSettings::backgroundImagePath((string) $this->get('DESIGN_BG_FILE'));
     }
 
     /**
@@ -52,10 +53,10 @@ class Design extends \Runalyze\Configuration\Category
         return $parameter->options();
     }
 
-    protected function registerOnchangeEvents()
+    protected function registerOnchangeEvents(): void
     {
         $this->handle('DESIGN_BG_FILE')
-            ->registerOnchangeEvent(self::class . '::setBackgroundImageToBody');
+            ->registerOnchangeEvent($this->setBackgroundImageToBody(...));
     }
 
     public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
@@ -68,9 +69,9 @@ class Design extends \Runalyze\Configuration\Category
         return $Fieldset;
     }
 
-    public static function setBackgroundImageToBody(): void
+    public function setBackgroundImageToBody(): void
     {
-        $url = \Runalyze\Configuration::Design()->backgroundImage();
+        $url = $this->backgroundImage();
 
         echo '<template data-runalyze-command="set-background-image" data-runalyze-background="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></template>';
     }
