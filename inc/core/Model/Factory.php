@@ -8,6 +8,7 @@ use DB;
 use InvalidArgumentException;
 use PDO;
 use PDOforRunalyze;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Configuration;
@@ -36,12 +37,18 @@ class Factory implements DatasetMetadataProvider
      */
     public static array $StaticCache = [];
 
+    /**
+     * @var array<string, array<int, string>>
+     */
+    private static array $staticCacheOrder = [];
+
     private readonly TranslatorInterface $translator;
 
     public function __construct(
         protected ?int $AccountID = null,
         ?TranslatorInterface $translator = null,
-        private ?LegacyCache $legacyCache = null
+        private ?LegacyCache $legacyCache = null,
+        private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->DB = DB::getInstance();
@@ -235,6 +242,10 @@ class Factory implements DatasetMetadataProvider
 
     protected function arrayByPKfromStaticCache(string $tablename, int $id): array
     {
+        if ($this->AccountID !== null && isset(self::$StaticCache[$tablename][$this->AccountID])) {
+            return self::$StaticCache[$tablename][$this->AccountID][$id] ?? [];
+        }
+
         return $this->allData($tablename)[$id] ?? [];
     }
 
@@ -279,7 +290,14 @@ class Factory implements DatasetMetadataProvider
             return $this->fetchIndexedData($tablename);
         }
 
-        return self::$StaticCache[$tablename][$this->AccountID] ??= $this->fetchIndexedData($tablename);
+        $order = $this->orderBy($tablename);
+
+        if (! isset(self::$StaticCache[$tablename][$this->AccountID]) || (self::$staticCacheOrder[$tablename][$this->AccountID] ?? null) !== $order) {
+            self::$StaticCache[$tablename][$this->AccountID] = $this->fetchIndexedData($tablename);
+            self::$staticCacheOrder[$tablename][$this->AccountID] = $order;
+        }
+
+        return self::$StaticCache[$tablename][$this->AccountID];
     }
 
     /**
@@ -301,7 +319,7 @@ class Factory implements DatasetMetadataProvider
 
     public static function clearStaticCacheForAccount(string $tablename, int $accountId): void
     {
-        unset(self::$StaticCache[$tablename][$accountId]);
+        unset(self::$StaticCache[$tablename][$accountId], self::$staticCacheOrder[$tablename][$accountId]);
     }
 
     /**
@@ -320,9 +338,7 @@ class Factory implements DatasetMetadataProvider
         }
 
         if (isset($this->UseStaticCacheAndFullFetch[$tablename])) {
-            if (isset(self::$StaticCache[$tablename])) {
-                unset(self::$StaticCache[$tablename]);
-            }
+            unset(self::$StaticCache[$tablename], self::$staticCacheOrder[$tablename]);
         } elseif ($id) {
             if ($this->AccountID === null) {
                 Cache::delete($tablename . $id);
@@ -378,9 +394,9 @@ class Factory implements DatasetMetadataProvider
     protected function orderBy(string $tablename): string
     {
         return match ($tablename) {
-            'sport' => Configuration::ActivityForm($this->translator)->orderSports()->asQuery(),
-            'type' => Configuration::ActivityForm($this->translator)->orderTypes()->asQuery(),
-            'equipment' => Configuration::ActivityForm($this->translator)->orderEquipment()->asQuery(),
+            'sport' => ($this->configuration?->getActivityForm()->getDatabaseOrderForSport() ?? Configuration::ActivityForm($this->translator)->orderSports())->asQuery(),
+            'type' => ($this->configuration?->getActivityForm()->getDatabaseOrderForTypes() ?? Configuration::ActivityForm($this->translator)->orderTypes())->asQuery(),
+            'equipment' => ($this->configuration?->getActivityForm()->getDatabaseOrderForEquipment() ?? Configuration::ActivityForm($this->translator)->orderEquipment())->asQuery(),
             default => '',
         };
     }
