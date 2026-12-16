@@ -2,7 +2,6 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
-use Runalyze\Configuration;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -67,8 +66,8 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
     protected function setRightContent(): void
     {
         $factory = new SensorChartFactory($this->translator);
-        $distanceUnit = $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
-        $smooth = $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves();
+        $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
+        $smooth = $this->Context->activityPlotSettings()->shouldSmoothCurves();
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::IMPACT_GS_LEFT) || $this->Context->trackdata()->has(Trackdata\Entity::IMPACT_GS_RIGHT)) {
             $this->addRightContent('impact_gs', $this->translator->trans('Impact Gs'), $factory->createRunScribe(
