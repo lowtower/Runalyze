@@ -6,6 +6,7 @@ namespace Runalyze\Model;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Dataset\Context;
 use Runalyze\Parameter\Application\DatabaseOrder;
@@ -186,7 +187,7 @@ final class FactoryTest extends TestCase
 
         $this->assertEquals([$second->sport(3), $second->sport(1), $second->sport(2)], $second->allSports());
 
-        Factory::clearStaticCacheForAccount('sport', $this->accountID);
+        LegacyMetadataCache::shared()->clearAccount('sport', $this->accountID);
 
         $this->assertEquals([$second->sport(3), $second->sport(1), $second->sport(2)], $second->allSports());
     }

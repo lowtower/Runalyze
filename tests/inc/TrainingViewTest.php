@@ -8,7 +8,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Model\Factory;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\HeartRateUnit;
@@ -945,9 +945,7 @@ final class TrainingViewTest extends DatabaseTestCase
      */
     private function clearLegacyCaches(): void
     {
-        // Model\Factory::clearCache() is not static, the static cache itself is
-        // public and can be unset directly.
-        unset(Factory::$StaticCache['sport']);
+        LegacyMetadataCache::shared()->clearTable('sport');
 
         foreach ([self::TRAINING_ID, self::NEXT_TRAINING_ID] as $trainingId) {
             \Cache::delete('training' . $trainingId);

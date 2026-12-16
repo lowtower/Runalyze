@@ -10,6 +10,7 @@ use PDO;
 use PDOforRunalyze;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
@@ -30,17 +31,7 @@ class Factory implements DatasetMetadataProvider
      */
     protected array $UseStaticCacheAndFullFetch;
 
-    /**
-     * Metadata rows indexed by table and account ID.
-     *
-     * @var array<string, array<int, array<int, array<string, mixed>>>>
-     */
-    public static array $StaticCache = [];
-
-    /**
-     * @var array<string, array<int, string>>
-     */
-    private static array $staticCacheOrder = [];
+    private readonly LegacyMetadataCache $metadataCache;
 
     private readonly TranslatorInterface $translator;
 
@@ -48,10 +39,12 @@ class Factory implements DatasetMetadataProvider
         protected ?int $AccountID = null,
         ?TranslatorInterface $translator = null,
         private ?LegacyCache $legacyCache = null,
-        private readonly ?RunalyzeConfigurationList $configuration = null
+        private readonly ?RunalyzeConfigurationList $configuration = null,
+        ?LegacyMetadataCache $metadataCache = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->DB = DB::getInstance();
+        $this->metadataCache = $metadataCache ?? LegacyMetadataCache::shared();
         $this->UseStaticCacheAndFullFetch = [
             'sport' => true,
             'type' => true,
@@ -242,8 +235,12 @@ class Factory implements DatasetMetadataProvider
 
     protected function arrayByPKfromStaticCache(string $tablename, int $id): array
     {
-        if ($this->AccountID !== null && isset(self::$StaticCache[$tablename][$this->AccountID])) {
-            return self::$StaticCache[$tablename][$this->AccountID][$id] ?? [];
+        if ($this->AccountID !== null) {
+            $rows = $this->metadataCache->rows($tablename, $this->AccountID);
+
+            if ($rows !== null) {
+                return $rows[$id] ?? [];
+            }
         }
 
         return $this->allData($tablename)[$id] ?? [];
@@ -292,12 +289,14 @@ class Factory implements DatasetMetadataProvider
 
         $order = $this->orderBy($tablename);
 
-        if (! isset(self::$StaticCache[$tablename][$this->AccountID]) || (self::$staticCacheOrder[$tablename][$this->AccountID] ?? null) !== $order) {
-            self::$StaticCache[$tablename][$this->AccountID] = $this->fetchIndexedData($tablename);
-            self::$staticCacheOrder[$tablename][$this->AccountID] = $order;
+        $rows = $this->metadataCache->rows($tablename, $this->AccountID, $order);
+
+        if ($rows === null) {
+            $rows = $this->fetchIndexedData($tablename);
+            $this->metadataCache->store($tablename, $this->AccountID, $order, $rows);
         }
 
-        return self::$StaticCache[$tablename][$this->AccountID];
+        return $rows;
     }
 
     /**
@@ -317,11 +316,6 @@ class Factory implements DatasetMetadataProvider
         return $allObjects;
     }
 
-    public static function clearStaticCacheForAccount(string $tablename, int $accountId): void
-    {
-        unset(self::$StaticCache[$tablename][$accountId], self::$staticCacheOrder[$tablename][$accountId]);
-    }
-
     /**
      * @param string|false $tablename false clears the cache for every full-fetch/static-cache table
      * @param int|false $id can be omitted (false) if the table uses a full fetch and static cache
@@ -338,7 +332,7 @@ class Factory implements DatasetMetadataProvider
         }
 
         if (isset($this->UseStaticCacheAndFullFetch[$tablename])) {
-            unset(self::$StaticCache[$tablename], self::$staticCacheOrder[$tablename]);
+            $this->metadataCache->clearTable($tablename);
         } elseif ($id) {
             if ($this->AccountID === null) {
                 Cache::delete($tablename . $id);

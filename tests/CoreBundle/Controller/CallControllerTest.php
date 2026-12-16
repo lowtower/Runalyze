@@ -19,7 +19,7 @@ use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
-use Runalyze\Model\Factory;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
@@ -296,7 +296,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $publicId);
             Cache::delete('training' . $privateId);
 
@@ -330,7 +330,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                     $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {
-                unset(Factory::$StaticCache['sport']);
+                LegacyMetadataCache::shared()->clearTable('sport');
                 Cache::delete('training' . $publicId);
                 Cache::delete('training' . $privateId);
             }
