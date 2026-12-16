@@ -50,33 +50,33 @@ class FieldFactory
 
         if ($Parameter instanceof SelectRow) {
             if ($rowOptions !== null) {
-                $Field = new \FormularSelectBox($Handle->key(), $label, $Handle->value());
+                $Field = new \FormularSelectBox($Handle->key(), $label, $Handle->value(), readPost: false);
                 $Field->setOptions($rowOptions);
 
                 return $Field;
             }
 
-            $Field = new \FormularSelectDb($Handle->key(), $label, $Handle->value());
+            $Field = new \FormularSelectDb($Handle->key(), $label, $Handle->value(), readPost: false);
             $Field->loadOptionsFrom($Parameter->table(), $Parameter->column());
 
             return $Field;
         }
 
         if ($Parameter instanceof Select) {
-            $Field = new \FormularSelectBox($Handle->key(), $label, $Handle->value());
+            $Field = new \FormularSelectBox($Handle->key(), $label, $Handle->value(), readPost: false);
             $Field->setOptions($Parameter->options());
 
             return $Field;
         }
 
         if ($Parameter instanceof Boolean) {
-            $Field = new \FormularCheckbox($Handle->key(), $label, $Handle->value());
+            $Field = new \FormularCheckbox($Handle->key(), $label, $Handle->value(), readPost: false);
             $Field->addHiddenSentValue();
 
             return $Field;
         }
 
-        return new \FormularInput($Handle->key(), $label, $Handle->object()->valueAsString());
+        return new \FormularInput($Handle->key(), $label, $Handle->object()->valueAsString(), readPost: false);
     }
 
     /**

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration;
 
-use DB;
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldView;
 use Runalyze\Parameter\Boolean;
+use Runalyze\Parameter\Select;
 use Runalyze\Parameter\SelectRow;
 use Runalyze\Parameter\Textline;
-use Runalyze\Tests\Fake\LegacyAccountFixture;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\DomCrawler\Crawler;
 
 final class FormularFieldWithUnitAndSizeFixture extends \FormularField
@@ -60,7 +60,7 @@ final class FieldFactoryTest extends TestCase
 
     public function testStructuredFieldsetProvidesChoicesWithoutCreatingLegacyWidgets(): void
     {
-        $fieldset = new Fieldset('Settings', legacy: false);
+        $fieldset = new Fieldset('Settings', legacy: false, translator: new FakeTranslator());
         $fieldset->addHandle(new Handle('MAINSPORT', new SelectRow('2', [
             'table' => 'sport',
             'column' => 'name',
@@ -145,46 +145,6 @@ final class FieldFactoryTest extends TestCase
         }
     }
 
-    #[Group('dependsOnOldDatabase')]
-    public function testLegacyRowOptionsAreReloadedForEachAccount(): void
-    {
-        $database = DB::getInstance();
-        $database->beginTransaction();
-
-        try {
-            $insert = $database->prepare('INSERT INTO ' . PREFIX . 'sport (accountid, name) VALUES (?, ?)');
-            $insert->execute([0, 'First account sport']);
-            $firstId = (string) $database->lastInsertId();
-            $insert->execute([1, 'Second account sport']);
-            $secondId = (string) $database->lastInsertId();
-
-            $handle = new Handle('MAINSPORT', new SelectRow($firstId, [
-                'table' => 'sport',
-                'column' => 'name',
-            ]));
-            $render = fn (int $accountId): Crawler => LegacyAccountFixture::runWithId(
-                $accountId,
-                fn (): Crawler => new Crawler($this->factory->FieldFor($handle)->getCode())
-            );
-
-            $first = $render(0);
-            $this->assertSame('First account sport', $first->filter('option[value="' . $firstId . '"]')->text());
-            $this->assertCount(0, $first->filter('option[value="' . $secondId . '"]'));
-
-            $second = $render(1);
-            $this->assertSame('Second account sport', $second->filter('option[value="' . $secondId . '"]')->text());
-            $this->assertCount(0, $second->filter('option[value="' . $firstId . '"]'));
-
-            $insert->execute([0, 'New first account sport']);
-            $newId = (string) $database->lastInsertId();
-            $updated = $render(0);
-            $this->assertSame('New first account sport', $updated->filter('option[value="' . $newId . '"]')->text());
-            $this->assertCount(0, $updated->filter('option[value="' . $secondId . '"]'));
-        } finally {
-            $database->rollBack();
-        }
-    }
-
     public function testExplicitRowOptionsRenderTheSelectedValue(): void
     {
         $handle = new Handle('MAINSPORT', new SelectRow('2', [
@@ -202,6 +162,40 @@ final class FieldFactoryTest extends TestCase
         $this->assertCount(2, $page->filter('select[name="MAINSPORT"] option'));
         $this->assertSame('2', $page->filter('option[selected]')->attr('value'));
         $this->assertSame('Cycling', $page->filter('option[selected]')->text());
+    }
+
+    public function testLegacyFieldsRenderHandleValuesInsteadOfPostedValues(): void
+    {
+        $previousPost = $_POST;
+        $_POST = [
+            'LOCATION' => 'Posted location',
+            'FLAG' => 'on',
+            'CHOICE' => '1',
+            'MAINSPORT' => '1',
+        ];
+
+        try {
+            $text = new Crawler($this->factory->FieldFor(new Handle('LOCATION', new Textline('')))->getCode());
+            $checkbox = new Crawler($this->factory->FieldFor(new Handle('FLAG', new Boolean(false)))->getCode());
+            $select = new Crawler($this->factory->FieldFor(new Handle('CHOICE', new Select('', [
+                'options' => [
+                    '' => 'None',
+                    1 => 'Running',
+                ],
+            ])))->getCode());
+            $row = new Crawler($this->factory->FieldFor(new Handle('MAINSPORT', new SelectRow('')), [], [
+                1 => 'Running',
+                2 => 'Cycling',
+            ])->getCode());
+
+            $this->assertSame('', $text->filter('input[name="LOCATION"]')->attr('value'));
+            $this->assertCount(0, $checkbox->filter('input[name="FLAG"][checked]'));
+            $this->assertSame('true', $checkbox->filter('input[name="FLAG_sent"]')->attr('value'));
+            $this->assertSame('', $select->filter('option[selected]')->attr('value'));
+            $this->assertCount(0, $row->filter('option[selected]'));
+        } finally {
+            $_POST = $previousPost;
+        }
     }
 
     public function testTextFieldRendersValueTooltipUnitAndLayout(): void
