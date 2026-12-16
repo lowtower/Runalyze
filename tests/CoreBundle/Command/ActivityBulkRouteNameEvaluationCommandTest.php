@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
@@ -48,12 +47,7 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
     ): ActivityBulkRouteNameEvaluationCommand {
         $accountRepository ??= $this->accountRepository;
 
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine
-            ->method('getRepository')
-            ->willReturn($accountRepository);
-
-        return new ActivityBulkRouteNameEvaluationCommand($doctrine, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory, new FakeTranslator());
+        return new ActivityBulkRouteNameEvaluationCommand($accountRepository, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory, new FakeTranslator());
     }
 
     public function testCommandConfiguration(): void

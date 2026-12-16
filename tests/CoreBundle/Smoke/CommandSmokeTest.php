@@ -99,4 +99,27 @@ final class CommandSmokeTest extends KernelTestCase
             );
         }
     }
+
+    public function testMethodBasedCleanupCommandsAreRegistered(): void
+    {
+        $application = new Application(self::getContainer()->get('kernel'));
+
+        foreach (['runalyze:cleanup:backups', 'runalyze:cleanup:posters', 'runalyze:cleanup:registrations'] as $name) {
+            $command = $application->find($name);
+
+            $this->assertSame($name, $command->getName());
+            $this->assertTrue($command->getDefinition()->hasArgument('days'));
+            $this->assertFalse($command->getDefinition()->getArgument('days')->isRequired());
+        }
+    }
+
+    public function testInvokableNotificationCleanupCommandIsRegistered(): void
+    {
+        $application = new Application(self::getContainer()->get('kernel'));
+        $command = $application->find('runalyze:notifications:clear');
+
+        $this->assertSame('runalyze:notifications:clear', $command->getName());
+        $this->assertSame('Delete all expired notifications', $command->getDescription());
+        $this->assertSame([], $command->getDefinition()->getArguments());
+    }
 }

@@ -4,22 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Command\CleanupBackupCommand;
+use Runalyze\Bundle\CoreBundle\Command\CleanupCommands;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
 use Symfony\Component\Finder\Finder;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class CleanupBackupCommandTest extends TestCase
 {
-    private ParameterBagInterface&Stub $parameterBag;
-
     private Filesystem $filesystem;
-
-    private FinderFactoryInterface&Stub $finderFactory;
 
     private string $tempDataDirectory;
 
@@ -27,13 +26,7 @@ final class CleanupBackupCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->parameterBag = $this->createStub(ParameterBagInterface::class);
         $this->filesystem = new Filesystem();
-        $this->finderFactory = $this->createStub(FinderFactoryInterface::class);
-
-        $this->finderFactory
-            ->method('create')
-            ->willReturnCallback(static fn (): Finder => new Finder());
 
         $this->tempDataDirectory = sys_get_temp_dir() . '/cleanup-backup-command-test-' . bin2hex(random_bytes(8));
         $this->backupPath = $this->tempDataDirectory . '/backup-tool/backup';
@@ -48,15 +41,20 @@ final class CleanupBackupCommandTest extends TestCase
         }
     }
 
-    private function createCommand(
-        ?ParameterBagInterface $parameterBag = null,
-        ?FinderFactoryInterface $finderFactory = null
-    ): CleanupBackupCommand {
-        return new CleanupBackupCommand(
-            $parameterBag ?? $this->parameterBag,
+    private function createCommand(?FinderFactoryInterface $finderFactory = null): Command
+    {
+        $commands = new CleanupCommands(
             $this->filesystem,
-            $finderFactory ?? $this->finderFactory
+            $finderFactory ?? new FinderFactory(),
+            $this->tempDataDirectory,
+            15,
+            20,
         );
+
+        $application = new Application();
+        $application->addCommand($commands->backups(...));
+
+        return $application->get('runalyze:cleanup:backups');
     }
 
     /**
@@ -82,45 +80,63 @@ final class CleanupBackupCommandTest extends TestCase
 
         $this->assertTrue($definition->hasArgument('days'));
         $this->assertFalse($definition->getArgument('days')->isRequired());
+        $this->assertSame('min. age backups', $definition->getArgument('days')->getDescription());
     }
 
     public function testExecuteUsesProvidedDaysArgumentInsteadOfConfiguredPeriod(): void
     {
-        $parameterBag = $this->createMock(ParameterBagInterface::class);
-        $parameterBag
-            ->expects($this->once())
-            ->method('get')
-            ->with('app.data_directory')
-            ->willReturn($this->tempDataDirectory);
+        $backup = $this->createBackupFile('backup.gz', 20);
 
-        $tester = new CommandTester($this->createCommand($parameterBag));
+        $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
             'days' => '30',
         ]);
 
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('Delete all backups older than 30 days', $tester->getDisplay());
+        $this->assertFileExists($backup);
     }
 
     public function testExecuteFallsBackToConfiguredBackupStoragePeriodWhenDaysArgumentOmitted(): void
     {
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([['app.data_directory', $this->tempDataDirectory], ['app.backup_storage_period', 15]]);
+        $file = $this->createBackupFile('expired.gz', 17);
 
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([]);
 
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('Delete all backups older than 15 days', $tester->getDisplay());
+        $this->assertFileDoesNotExist($file);
+    }
+
+    public function testExecuteUsesConfiguredPeriodWhenDaysArgumentIsZero(): void
+    {
+        $file = $this->createBackupFile('recent.gz', 2);
+
+        $tester = new CommandTester($this->createCommand());
+        $exitCode = $tester->execute([
+            'days' => '0',
+        ]);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('Delete all backups older than 15 days', $tester->getDisplay());
+        $this->assertFileExists($file);
+    }
+
+    public function testExecuteFailsWhenDirectoryDoesNotExist(): void
+    {
+        $this->filesystem->remove($this->backupPath);
+
+        $tester = new CommandTester($this->createCommand());
+
+        $this->expectException(DirectoryNotFoundException::class);
+        $tester->execute([
+            'days' => '30',
+        ]);
     }
 
     public function testExecuteReportsZeroDeletedBackupsForEmptyDirectory(): void
     {
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([['app.data_directory', $this->tempDataDirectory]]);
-
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
             'days' => '30',
@@ -135,10 +151,6 @@ final class CleanupBackupCommandTest extends TestCase
         $oldBackup = $this->createBackupFile('old-backup.gz', 40);
         $recentBackup = $this->createBackupFile('recent-backup.gz', 5);
         $oldNonGzFile = $this->createBackupFile('old-notes.txt', 40);
-
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([['app.data_directory', $this->tempDataDirectory]]);
 
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
@@ -159,10 +171,6 @@ final class CleanupBackupCommandTest extends TestCase
         $oldBackup2 = $this->createBackupFile('old-backup-2.gz', 60);
         $recentBackup = $this->createBackupFile('recent-backup.gz', 1);
 
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([['app.data_directory', $this->tempDataDirectory]]);
-
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
             'days' => '30',
@@ -176,6 +184,30 @@ final class CleanupBackupCommandTest extends TestCase
         $this->assertFileExists($recentBackup);
     }
 
+    public function testRepeatedExecutionUsesIndependentFinderCriteria(): void
+    {
+        $oldBackup = $this->createBackupFile('old-backup.gz', 40);
+        $intermediateBackup = $this->createBackupFile('intermediate-backup.gz', 20);
+        $recentBackup = $this->createBackupFile('recent-backup.gz', 5);
+
+        $tester = new CommandTester($this->createCommand());
+        $this->assertSame(0, $tester->execute([
+            'days' => '30',
+        ]));
+
+        $this->assertFileDoesNotExist($oldBackup);
+        $this->assertFileExists($intermediateBackup);
+        $this->assertFileExists($recentBackup);
+
+        $this->assertSame(0, $tester->execute([
+            'days' => '10',
+        ]));
+
+        $this->assertStringContainsString('1 deleted backups', $tester->getDisplay());
+        $this->assertFileDoesNotExist($intermediateBackup);
+        $this->assertFileExists($recentBackup);
+    }
+
     public function testExecuteRequestsExactlyOneFinderFromTheFactory(): void
     {
         $finderFactory = $this->createMock(FinderFactoryInterface::class);
@@ -184,11 +216,7 @@ final class CleanupBackupCommandTest extends TestCase
             ->method('create')
             ->willReturn(new Finder());
 
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([['app.data_directory', $this->tempDataDirectory]]);
-
-        $tester = new CommandTester($this->createCommand(null, $finderFactory));
+        $tester = new CommandTester($this->createCommand($finderFactory));
         $tester->execute([
             'days' => '30',
         ]);

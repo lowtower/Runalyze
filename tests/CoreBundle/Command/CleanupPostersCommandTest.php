@@ -4,22 +4,21 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Bundle\CoreBundle\Command\CleanupPostersCommand;
+use Runalyze\Bundle\CoreBundle\Command\CleanupCommands;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
 use Symfony\Component\Finder\Finder;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class CleanupPostersCommandTest extends TestCase
 {
-    private ParameterBagInterface&Stub $parameterBag;
-
     private Filesystem $filesystem;
-
-    private FinderFactoryInterface&Stub $finderFactory;
 
     private string $tempDataDirectory;
 
@@ -27,13 +26,7 @@ final class CleanupPostersCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->parameterBag = $this->createStub(ParameterBagInterface::class);
         $this->filesystem = new Filesystem();
-        $this->finderFactory = $this->createStub(FinderFactoryInterface::class);
-
-        $this->finderFactory
-            ->method('create')
-            ->willReturnCallback(static fn (): Finder => new Finder());
 
         $this->tempDataDirectory = sys_get_temp_dir() . '/cleanup-posters-command-test-' . bin2hex(random_bytes(8));
         $this->posterPath = $this->tempDataDirectory . '/poster/';
@@ -48,9 +41,20 @@ final class CleanupPostersCommandTest extends TestCase
         }
     }
 
-    private function createCommand(?FinderFactoryInterface $finderFactory = null): CleanupPostersCommand
+    private function createCommand(?FinderFactoryInterface $finderFactory = null): Command
     {
-        return new CleanupPostersCommand($this->parameterBag, $this->filesystem, $finderFactory ?? $this->finderFactory);
+        $commands = new CleanupCommands(
+            $this->filesystem,
+            $finderFactory ?? new FinderFactory(),
+            $this->tempDataDirectory,
+            15,
+            20,
+        );
+
+        $application = new Application();
+        $application->addCommand($commands->posters(...));
+
+        return $application->get('runalyze:cleanup:posters');
     }
 
     /**
@@ -65,15 +69,6 @@ final class CleanupPostersCommandTest extends TestCase
         return $path;
     }
 
-    private function configureDataDirectory(): void
-    {
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([
-                ['app.data_directory', $this->tempDataDirectory],
-            ]);
-    }
-
     public function testCommandConfiguration(): void
     {
         $command = $this->createCommand();
@@ -85,11 +80,12 @@ final class CleanupPostersCommandTest extends TestCase
 
         $this->assertTrue($definition->hasArgument('days'));
         $this->assertFalse($definition->getArgument('days')->isRequired());
+        $this->assertSame('min. age posters', $definition->getArgument('days')->getDescription());
     }
 
     public function testExecuteUsesProvidedDaysArgumentInsteadOfConfiguredPeriod(): void
     {
-        $this->configureDataDirectory();
+        $poster = $this->createPosterFile('poster.png', 25);
 
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
@@ -98,25 +94,49 @@ final class CleanupPostersCommandTest extends TestCase
 
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('Delete all posters older than 30 days', $tester->getDisplay());
+        $this->assertFileExists($poster);
     }
 
     public function testExecuteFallsBackToConfiguredPosterStoragePeriodWhenDaysArgumentOmitted(): void
     {
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([['app.data_directory', $this->tempDataDirectory], ['app.poster_storage_period', 20]]);
+        $file = $this->createPosterFile('expired.png', 22);
 
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([]);
 
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('Delete all posters older than 20 days', $tester->getDisplay());
+        $this->assertFileDoesNotExist($file);
+    }
+
+    public function testExecuteUsesConfiguredPeriodWhenDaysArgumentIsZero(): void
+    {
+        $file = $this->createPosterFile('recent.png', 2);
+
+        $tester = new CommandTester($this->createCommand());
+        $exitCode = $tester->execute([
+            'days' => '0',
+        ]);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('Delete all posters older than 20 days', $tester->getDisplay());
+        $this->assertFileExists($file);
+    }
+
+    public function testExecuteFailsWhenDirectoryDoesNotExist(): void
+    {
+        $this->filesystem->remove($this->posterPath);
+
+        $tester = new CommandTester($this->createCommand());
+
+        $this->expectException(DirectoryNotFoundException::class);
+        $tester->execute([
+            'days' => '30',
+        ]);
     }
 
     public function testExecuteReportsZeroDeletedPostersForEmptyDirectory(): void
     {
-        $this->configureDataDirectory();
-
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
             'days' => '30',
@@ -131,8 +151,6 @@ final class CleanupPostersCommandTest extends TestCase
         $oldPoster = $this->createPosterFile('old-poster.png', 40);
         $recentPoster = $this->createPosterFile('recent-poster.png', 5);
         $oldNonPngFile = $this->createPosterFile('old-notes.txt', 40);
-
-        $this->configureDataDirectory();
 
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
@@ -152,8 +170,6 @@ final class CleanupPostersCommandTest extends TestCase
         $oldPoster1 = $this->createPosterFile('old-poster-1.png', 45);
         $oldPoster2 = $this->createPosterFile('old-poster-2.png', 60);
         $recentPoster = $this->createPosterFile('recent-poster.png', 1);
-
-        $this->configureDataDirectory();
 
         $tester = new CommandTester($this->createCommand());
         $exitCode = $tester->execute([
@@ -175,8 +191,6 @@ final class CleanupPostersCommandTest extends TestCase
             ->expects($this->once())
             ->method('create')
             ->willReturn(new Finder());
-
-        $this->configureDataDirectory();
 
         $tester = new CommandTester($this->createCommand($finderFactory));
         $tester->execute([

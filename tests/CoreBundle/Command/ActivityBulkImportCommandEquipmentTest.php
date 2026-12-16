@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -17,6 +16,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Repository\UserRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
@@ -26,15 +29,15 @@ use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\Console\Output\BufferedOutput;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 final class ActivityBulkImportCommandEquipmentTest extends TestCase
 {
-    private function createCommand(): ActivityBulkImportCommand
+    private function createCommand(?AccountRepository $accountRepository = null): ActivityBulkImportCommand
     {
-        return new ActivityBulkImportCommand($this->createStub(ParameterBagInterface::class), $this->createStub(ManagerRegistry::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class), new FakeTranslator());
+        return new ActivityBulkImportCommand(sys_get_temp_dir(), $accountRepository ?? $this->createStub(AccountRepository::class), $this->createStub(TrainingRepository::class), $this->createStub(ConfRepository::class), $this->createStub(UserRepository::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class), new FakeTranslator());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -52,6 +55,25 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
         } finally {
             $property->setValue(null, $originalTranslator);
         }
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('default')]
+    public function testExecuteFailsForUnknownAccount(): void
+    {
+        $repository = $this->createMock(AccountRepository::class);
+        $repository
+            ->expects($this->once())
+            ->method('loadUserByUsername')
+            ->with('unknown-user')
+            ->willReturn(null);
+
+        $tester = new CommandTester($this->createCommand($repository));
+
+        $this->assertSame(1, $tester->execute([
+            'username' => 'unknown-user',
+            'path' => sys_get_temp_dir(),
+        ]));
+        $this->assertStringContainsString('Unknown User', $tester->getDisplay());
     }
 
     private function invokeCreateEquiqmentArray(ActivityBulkImportCommand $command, Account $account, BufferedOutput $output): void
