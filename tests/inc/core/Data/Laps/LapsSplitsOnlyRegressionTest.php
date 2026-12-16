@@ -57,6 +57,7 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
         $settings = new AccountActivityViewSettings($configuration);
         $recorded = new Laps($translator, settings: $settings);
         $recorded->readFrom($this->createSingleSplit());
+
         $computed = new Laps($translator, settings: $settings);
         $computed->calculateFrom([1.0], new Trackdata([
             Trackdata::TIME => [0, 150, 300],

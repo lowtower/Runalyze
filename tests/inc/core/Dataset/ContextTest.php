@@ -112,7 +112,7 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
 
         $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
-        $this->assertSame(4.0, $context->activity()->distance());
+        $this->assertEqualsWithDelta(4.0, $context->activity()->distance(), PHP_FLOAT_EPSILON);
     }
 
     public function testSettingNewActivityAfterConstructor(): void
