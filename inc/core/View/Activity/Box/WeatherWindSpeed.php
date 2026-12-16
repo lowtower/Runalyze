@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::WeatherWindSpeed
  * @package Runalyze\View\Activity\Box
  */
-
 namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
