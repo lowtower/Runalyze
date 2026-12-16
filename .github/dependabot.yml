@@ -16,14 +16,16 @@ updates:
         patterns:
           - "*"
 
-  # PHP dependencies. The framework minor is pinned in composer.json and
-  # enforced for transitive packages by CI. Do not ignore all symfony/*
-  # minor updates: independently versioned packages need their own updates.
+  # PHP dependencies. Keep manifest constraints unchanged in automated updates.
+  # Framework minor upgrades require a coordinated manual change; CI also
+  # checks transitive framework packages. Independently versioned packages
+  # can still update within their existing constraints.
   - package-ecosystem: composer
     directory: /
     schedule:
       interval: weekly
       day: monday
+    versioning-strategy: lockfile-only
     groups:
       composer:
         patterns:

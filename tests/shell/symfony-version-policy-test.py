@@ -71,10 +71,17 @@ class SymfonyVersionPolicyTest(unittest.TestCase):
             self.lock["packages"].append({"name": name, "version": version})
         self.assertEqual([], policy.violations(self.manifest, self.lock))
 
-    def test_phpunit_bridge_can_use_a_newer_minor_in_development(self):
-        self.manifest["require-dev"][policy.PHPUNIT_BRIDGE] = "^8.2"
-        self.lock["packages-dev"].append({"name": policy.PHPUNIT_BRIDGE, "version": "v8.2.1"})
+    def test_phpunit_bridge_must_match_the_framework_minor_in_development(self):
+        self.manifest["require-dev"][policy.PHPUNIT_BRIDGE] = "8.1.*"
+        package = {"name": policy.PHPUNIT_BRIDGE, "version": "v8.1.14"}
+        self.lock["packages-dev"].append(package)
         self.assertEqual([], policy.violations(self.manifest, self.lock))
+
+        self.manifest["require-dev"][policy.PHPUNIT_BRIDGE] = "^8.2"
+        self.assertEqual(1, len(policy.violations(self.manifest, self.lock)))
+        self.manifest["require-dev"][policy.PHPUNIT_BRIDGE] = "8.1.*"
+        package["version"] = "v8.2.1"
+        self.assertEqual(1, len(policy.violations(self.manifest, self.lock)))
 
     def test_phpunit_bridge_is_rejected_in_production(self):
         self.manifest["require"][policy.PHPUNIT_BRIDGE] = "^8.2"

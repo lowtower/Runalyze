@@ -19,7 +19,6 @@ def is_framework_package(name: str) -> bool:
     return (
         name.startswith("symfony/")
         and name not in INDEPENDENT_PACKAGES
-        and name != PHPUNIT_BRIDGE
         and not name.startswith("symfony/polyfill-")
         and not name.endswith("-contracts")
     )

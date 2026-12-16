@@ -74,7 +74,7 @@ final class AbstractFileExporterTest extends TestCase
 
         $contentDisposition = $response->headers->get('Content-Disposition');
         $this->assertStringStartsWith('attachment', $contentDisposition);
-        $this->assertStringContainsString('undefined.txt', (string) $contentDisposition);
+        $this->assertStringContainsString('undefined.txt', $contentDisposition);
     }
 
     public function testToResponseCallsCreateFileExactlyOnce(): void
