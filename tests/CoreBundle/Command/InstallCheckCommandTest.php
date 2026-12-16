@@ -6,21 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Result;
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\InstallCheckCommand;
 use Symfony\Component\Console\Tester\CommandTester;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 final class InstallCheckCommandTest extends TestCase
 {
-    // Stubs by default. The one test that needs expects() on the connection
-    // builds its own mock and passes it in through a separate ManagerRegistry stub.
-    private ParameterBagInterface&Stub $parameterBag;
-
-    private ManagerRegistry&Stub $doctrine;
-
     private Connection&Stub $connection;
 
     private string $tempRootDirectory;
@@ -41,20 +33,10 @@ final class InstallCheckCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->parameterBag = $this->createStub(ParameterBagInterface::class);
-        $this->doctrine = $this->createStub(ManagerRegistry::class);
         $this->connection = $this->createStub(Connection::class);
-
-        $this->doctrine
-            ->method('getConnection')
-            ->willReturn($this->connection);
 
         $this->tempRootDirectory = sys_get_temp_dir() . '/install-check-command-test-' . bin2hex(random_bytes(8));
         mkdir($this->tempRootDirectory, 0777, true);
-        // This "app" subdirectory simulates the value InstallCheckCommand::directoriesAreWritable()
-        // receives as kernel.project_dir (see configureKernelRootDir() below) - it is named
-        // "app" only because that is the directory configureKernelRootDir() points the mock
-        // at, not because of any remaining Symfony kernel.root_dir semantics.
         mkdir($this->tempRootDirectory . '/app', 0777, true);
     }
 
@@ -85,12 +67,6 @@ final class InstallCheckCommandTest extends TestCase
     }
 
     /**
-     * Directories must be created under $tempRootDirectory . '/app', not directly under
-     * $tempRootDirectory, because 'app' is exactly the path configureKernelRootDir() mocks
-     * kernel.project_dir to resolve to - and InstallCheckCommand::directoriesAreWritable()
-     * checks each entry relative to that parameter's value, not relative to some directory
-     * above it.
-     *
      * @param string[] $directoriesToCreate
      */
     private function createRequiredDirectories(array $directoriesToCreate): void
@@ -98,15 +74,6 @@ final class InstallCheckCommandTest extends TestCase
         foreach ($directoriesToCreate as $relativePath) {
             mkdir($this->tempRootDirectory . '/app/' . $relativePath, 0777, true);
         }
-    }
-
-    private function configureKernelRootDir(): void
-    {
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([
-                ['kernel.project_dir', $this->tempRootDirectory . '/app'],
-            ]);
     }
 
     private function mockPrefixQuery(int $matchingTableCount): void
@@ -120,9 +87,9 @@ final class InstallCheckCommandTest extends TestCase
             ->willReturn($result);
     }
 
-    private function createCommand(?ManagerRegistry $doctrine = null): InstallCheckCommand
+    private function createCommand(?Connection $connection = null, string $databasePrefix = 'runalyze_'): InstallCheckCommand
     {
-        return new InstallCheckCommand($this->parameterBag, $doctrine ?? $this->doctrine);
+        return new InstallCheckCommand($this->tempRootDirectory . '/app', $databasePrefix, $connection ?? $this->connection);
     }
 
     public function testCommandConfiguration(): void
@@ -135,7 +102,6 @@ final class InstallCheckCommandTest extends TestCase
 
     public function testExecuteAllChecksPassProducesSuccessMessageAndZeroExitCode(): void
     {
-        $this->configureKernelRootDir();
         $this->mockPrefixQuery(0);
         $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
 
@@ -152,7 +118,6 @@ final class InstallCheckCommandTest extends TestCase
 
     public function testExecuteReturnsFailureExitCodeWhenPrefixIsAlreadyUsed(): void
     {
-        $this->configureKernelRootDir();
         $this->mockPrefixQuery(2);
         $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
 
@@ -167,7 +132,6 @@ final class InstallCheckCommandTest extends TestCase
 
     public function testExecuteReportsWarningButStillSucceedsWhenADirectoryIsMissing(): void
     {
-        $this->configureKernelRootDir();
         $this->mockPrefixQuery(0);
 
         $directoriesMinusOne = self::REQUIRED_WRITABLE_DIRECTORIES;
@@ -185,7 +149,6 @@ final class InstallCheckCommandTest extends TestCase
 
     public function testExecutePrioritisesErrorMessageOverWarningWhenBothOccur(): void
     {
-        $this->configureKernelRootDir();
         $this->mockPrefixQuery(1);
 
         $directoriesMinusOne = self::REQUIRED_WRITABLE_DIRECTORIES;
@@ -201,11 +164,25 @@ final class InstallCheckCommandTest extends TestCase
         $this->assertStringNotContainsString('There were some warnings, installation may still be possible.', $display);
     }
 
+    public function testRepeatedExecutionDoesNotRetainEarlierErrors(): void
+    {
+        $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
+
+        $used = $this->createStub(Result::class);
+        $used->method('rowCount')->willReturn(1);
+        $unused = $this->createStub(Result::class);
+        $unused->method('rowCount')->willReturn(0);
+        $this->connection->method('executeQuery')->willReturn($used, $unused);
+
+        $tester = new CommandTester($this->createCommand());
+
+        $this->assertSame(InstallCheckCommand::CHECK_FAILED, $tester->execute([]));
+        $this->assertSame(0, $tester->execute([]));
+        $this->assertStringContainsString('All requirements are fulfilled.', $tester->getDisplay());
+    }
+
     public function testExecuteQueriesForTablesMatchingConfiguredDatabasePrefix(): void
     {
-        $this->parameterBag
-            ->method('get')
-            ->willReturnMap([['kernel.project_dir', $this->tempRootDirectory . '/app'], ['app.database_prefix', 'custom_prefix_']]);
         $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
 
         $result = $this->createStub(Result::class);
@@ -220,18 +197,13 @@ final class InstallCheckCommandTest extends TestCase
             ->with(self::stringContains('custom_prefix_%'))
             ->willReturn($result);
 
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine
-            ->method('getConnection')
-            ->willReturn($connection);
-
-        $tester = new CommandTester($this->createCommand($doctrine));
+        $tester = new CommandTester($this->createCommand($connection, 'custom_prefix_'));
         $tester->execute([]);
     }
 
     public function testEvaluatePhpVersionReturnsOkayWhenRunningVersionMeetsRequirement(): void
     {
-        $command = new TestableInstallCheckCommand($this->parameterBag, $this->doctrine);
+        $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
 
         $this->assertSame(InstallCheckCommand::OKAY, $command->evaluatePhpVersionPublic(InstallCheckCommand::REQUIRED_PHP_VERSION));
         $this->assertSame(InstallCheckCommand::OKAY, $command->evaluatePhpVersionPublic('8.5.13'));
@@ -239,7 +211,7 @@ final class InstallCheckCommandTest extends TestCase
 
     public function testEvaluatePhpVersionReturnsErrorWhenRunningVersionIsTooOld(): void
     {
-        $command = new TestableInstallCheckCommand($this->parameterBag, $this->doctrine);
+        $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
 
         [$requiredMajor] = explode('.', InstallCheckCommand::REQUIRED_PHP_VERSION);
         $belowRequiredMajor = max(0, ((int) $requiredMajor) - 1);
@@ -251,18 +223,17 @@ final class InstallCheckCommandTest extends TestCase
 
     public function testCheckPhpVersionUsesTheActualRunningPhpVersion(): void
     {
-        $command = new TestableInstallCheckCommand($this->parameterBag, $this->doctrine);
+        $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
 
         $this->assertSame(InstallCheckCommand::OKAY, $command->checkPhpVersionPublic());
     }
 
     public function testExecuteFailsOverallWhenPhpVersionCheckReturnsError(): void
     {
-        $this->configureKernelRootDir();
         $this->mockPrefixQuery(0);
         $this->createRequiredDirectories(self::REQUIRED_WRITABLE_DIRECTORIES);
 
-        $command = new TestableInstallCheckCommandForcingPhpVersionError($this->parameterBag, $this->doctrine);
+        $command = new TestableInstallCheckCommandForcingPhpVersionError($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
 
         $tester = new CommandTester($command);
         $exitCode = $tester->execute([]);
