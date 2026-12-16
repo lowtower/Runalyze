@@ -19,6 +19,31 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
         $this->object = new ActivityView(new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
+    public function testPresentationPlotSettingsReflectLegacyHandles(): void
+    {
+        $this->object->setValues([
+            'TRAINING_MAP_SHOW_FIRST' => 'true',
+            'TRAINING_PLOT_MODE' => ActivityPlotMode::PACE_HR_ELEVATION,
+            'TRAINING_PLOT_SMOOTH' => 'true',
+            'PACE_Y_LIMIT_MIN' => '180',
+            'PACE_Y_LIMIT_MAX' => '480',
+            'PACE_Y_AXIS_TYPE' => PaceAxisType::REVERSE,
+            'PACE_HIDE_OUTLIERS' => 'true',
+            'TRAINING_PLOT_SPLITS_ZERO' => 'false',
+            'SHOW_SECTIONS_FULLHEIGHT' => 'true',
+        ]);
+
+        $this->assertTrue($this->object->showMapFirst());
+        $this->assertTrue($this->object->getPlotMode()->showCollection());
+        $this->assertTrue($this->object->shouldSmoothCurves());
+        $this->assertSame('180', $this->object->getPaceAxisMinimum()->valueAsString());
+        $this->assertSame('480', $this->object->getPaceAxisMaximum()->valueAsString());
+        $this->assertSame(PaceAxisType::REVERSE, $this->object->getPaceAxisType()->valueAsString());
+        $this->assertTrue($this->object->ignorePaceOutliers());
+        $this->assertFalse($this->object->startSplitsAtZero());
+        $this->assertTrue($this->object->showSectionsFullheight());
+    }
+
     public function testRoutePrecisionReturnsConfiguredParameterWithDefaultValue(): void
     {
         $this->assertSame('5', $this->object->routePrecision()->value());

@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Athlete;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
@@ -26,7 +27,15 @@ interface ActivityViewSettings
 
     public function athlete(): Athlete;
 
+    public function elevationCalculationMethod(): ElevationMethod;
+
+    public function elevationCalculationThreshold(): int;
+
     public function useElevationCorrection(): bool;
+
+    public function additionalDistancePerPositiveElevation(): int;
+
+    public function additionalDistancePerNegativeElevation(): int;
 
     public function vo2maxCorrectionFactor(): ?float;
 

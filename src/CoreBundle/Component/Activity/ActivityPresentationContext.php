@@ -97,6 +97,11 @@ class ActivityPresentationContext
         return $this->settings->plotSettings();
     }
 
+    public function isAutomaticElevationCorrectionActivated(): bool
+    {
+        return $this->settings->isAutomaticElevationCorrectionActivated();
+    }
+
     public function activityMapSettings(): ActivityMapSettings
     {
         return $this->settings->mapSettings();

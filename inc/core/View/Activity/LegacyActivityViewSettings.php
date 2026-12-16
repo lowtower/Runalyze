@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
@@ -94,6 +95,31 @@ final readonly class LegacyActivityViewSettings implements ActivityPresentationS
             SessionAccountHandler::getBirthYear(),
             $data->vo2max()
         );
+    }
+
+    public function isAutomaticElevationCorrectionActivated(): bool
+    {
+        return Configuration::ActivityForm($this->translator)->correctElevation();
+    }
+
+    public function elevationCalculationMethod(): ElevationMethod
+    {
+        return Configuration::ActivityView($this->translator)->elevationMethod();
+    }
+
+    public function elevationCalculationThreshold(): int
+    {
+        return Configuration::ActivityView($this->translator)->elevationMinDiff();
+    }
+
+    public function additionalDistancePerPositiveElevation(): int
+    {
+        return Configuration::VO2max($this->translator)->correctionForPositiveElevation();
+    }
+
+    public function additionalDistancePerNegativeElevation(): int
+    {
+        return Configuration::VO2max($this->translator)->correctionForNegativeElevation();
     }
 
     public function useElevationCorrection(): bool
