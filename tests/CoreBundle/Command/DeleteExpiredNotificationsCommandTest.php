@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\DeleteExpiredNotificationsCommand;
-use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
+use RuntimeException;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class DeleteExpiredNotificationsCommandTest extends TestCase
 {
-    // Stub by default. Tests that need expects() build their own mocks
-    // and pass them to createCommand().
     private NotificationRepository&Stub $notificationRepository;
 
     protected function setUp(): void
@@ -23,29 +23,13 @@ final class DeleteExpiredNotificationsCommandTest extends TestCase
         $this->notificationRepository = $this->createStub(NotificationRepository::class);
     }
 
-    /**
-     * Replaces ->with(Notification::class): a stub has no with(), so the
-     * check is an assertion inside the callback.
-     */
-    private function createDoctrine(NotificationRepository $notificationRepository): ManagerRegistry
+    private function createCommand(?NotificationRepository $notificationRepository = null): Command
     {
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine
-            ->method('getRepository')
-            ->willReturnCallback(function (string $className) use ($notificationRepository): NotificationRepository {
-                $this->assertSame(Notification::class, $className);
+        $command = new DeleteExpiredNotificationsCommand($notificationRepository ?? $this->notificationRepository);
+        $application = new Application();
+        $application->addCommand($command->__invoke(...));
 
-                return $notificationRepository;
-            });
-
-        return $doctrine;
-    }
-
-    private function createCommand(?NotificationRepository $notificationRepository = null, ?ManagerRegistry $doctrine = null): DeleteExpiredNotificationsCommand
-    {
-        $notificationRepository ??= $this->notificationRepository;
-
-        return new DeleteExpiredNotificationsCommand($doctrine ?? $this->createDoctrine($notificationRepository));
+        return $application->get('runalyze:notifications:clear');
     }
 
     public function testCommandConfiguration(): void
@@ -84,20 +68,16 @@ final class DeleteExpiredNotificationsCommandTest extends TestCase
         $this->assertStringContainsString('0 notifications have been removed.', $tester->getDisplay());
     }
 
-    public function testExecuteFetchesRepositoryForNotificationEntity(): void
+    public function testExecutePropagatesRepositoryFailure(): void
     {
         $this->notificationRepository
             ->method('removeExpiredNotifications')
-            ->willReturn(1);
+            ->willThrowException(new RuntimeException('Cleanup failed.'));
 
-        $doctrine = $this->createMock(ManagerRegistry::class);
-        $doctrine
-            ->expects($this->once())
-            ->method('getRepository')
-            ->with(Notification::class)
-            ->willReturn($this->notificationRepository);
+        $tester = new CommandTester($this->createCommand());
 
-        $tester = new CommandTester($this->createCommand(doctrine: $doctrine));
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cleanup failed.');
         $tester->execute([]);
     }
 }
