@@ -135,7 +135,9 @@ final class DatasetContextTest extends TestCase
 
     public function testEmptyReplacementData(): void
     {
-        $context = $this->createContext([Activity\Entity::DISTANCE => 2.0]);
+        $context = $this->createContext([
+            Activity\Entity::DISTANCE => 2.0,
+        ]);
 
         $this->expectException(InvalidArgumentException::class);
         $context->setActivityData([]);
@@ -143,7 +145,9 @@ final class DatasetContextTest extends TestCase
 
     public function testMissingSport(): void
     {
-        $context = $this->createContext([Activity\Entity::DISTANCE => 2.0]);
+        $context = $this->createContext([
+            Activity\Entity::DISTANCE => 2.0,
+        ]);
 
         $this->expectException(LogicException::class);
         $context->sport();
@@ -151,7 +155,9 @@ final class DatasetContextTest extends TestCase
 
     public function testMissingType(): void
     {
-        $context = $this->createContext([Activity\Entity::DISTANCE => 2.0]);
+        $context = $this->createContext([
+            Activity\Entity::DISTANCE => 2.0,
+        ]);
 
         $this->expectException(LogicException::class);
         $context->type();
@@ -182,7 +188,9 @@ final class DatasetContextTest extends TestCase
         $this->assertTrue($context->hasData('additional'));
         $this->assertSame(42, $context->data('additional'));
 
-        $context->setActivityData([Activity\Entity::DISTANCE => 2.0]);
+        $context->setActivityData([
+            Activity\Entity::DISTANCE => 2.0,
+        ]);
 
         $this->assertFalse($context->hasSport());
         $this->assertFalse($context->hasType());
