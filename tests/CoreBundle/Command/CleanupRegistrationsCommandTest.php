@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\CleanupRegistrationsCommand;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class CleanupRegistrationsCommandTest extends TestCase
 {
-    // Stub by default. Tests that need expects() on the repository build
-    // their own mock and pass it to createCommand().
     private AccountRepository&Stub $accountRepository;
 
     protected function setUp(): void
@@ -23,27 +21,9 @@ final class CleanupRegistrationsCommandTest extends TestCase
         $this->accountRepository = $this->createStub(AccountRepository::class);
     }
 
-    /**
-     * Replaces ->with(Account::class): a stub has no with(), so the check
-     * is an assertion inside the callback.
-     */
-    private function createDoctrine(AccountRepository $accountRepository): ManagerRegistry
-    {
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine
-            ->method('getRepository')
-            ->willReturnCallback(function (string $className) use ($accountRepository): AccountRepository {
-                $this->assertSame(Account::class, $className);
-
-                return $accountRepository;
-            });
-
-        return $doctrine;
-    }
-
     private function createCommand(?AccountRepository $accountRepository = null): CleanupRegistrationsCommand
     {
-        return new CleanupRegistrationsCommand($this->createDoctrine($accountRepository ?? $this->accountRepository));
+        return new CleanupRegistrationsCommand($accountRepository ?? $this->accountRepository);
     }
 
     public function testCommandConfiguration(): void
@@ -140,5 +120,18 @@ final class CleanupRegistrationsCommandTest extends TestCase
         ]);
 
         $this->assertSame(0, $exitCode);
+    }
+
+    public function testExecutePropagatesRepositoryFailure(): void
+    {
+        $this->accountRepository
+            ->method('deleteNotActivatedAccounts')
+            ->willThrowException(new RuntimeException('Cleanup failed.'));
+
+        $tester = new CommandTester($this->createCommand());
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cleanup failed.');
+        $tester->execute([]);
     }
 }
