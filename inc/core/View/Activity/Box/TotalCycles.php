@@ -6,7 +6,6 @@ namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 
-
 class TotalCycles extends AbstractBox
 {
     public function __construct(ActivityPresentationContext $context)
