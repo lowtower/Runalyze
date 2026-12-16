@@ -2,11 +2,11 @@
 
 namespace Runalyze\Bundle\CoreBundle\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:install:check', description: 'Check requirements for installing RUNALYZE.')]
 class InstallCheckCommand extends Command
@@ -81,14 +81,18 @@ class InstallCheckCommand extends Command
     ];
 
     public function __construct(
-        private readonly ParameterBagInterface $parameterBag,
-        private readonly ManagerRegistry $doctrine
+        #[Autowire(param: 'kernel.project_dir')]
+        private readonly string $projectDirectory,
+        #[Autowire(param: 'app.database_prefix')]
+        private readonly string $databasePrefix,
+        private readonly Connection $connection
     ) {
         parent::__construct();
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $this->ReturnCode = self::OKAY;
         $output->writeln('<info>Check requirements...</info>');
         $output->writeln('');
 
@@ -166,11 +170,7 @@ class InstallCheckCommand extends Command
 
     protected function prefixIsNotUsed(): int
     {
-        /** @var \Doctrine\DBAL\Connection $connection */
-        $connection = $this->doctrine->getConnection();
-        $prefix = $this->parameterBag->get('app.database_prefix');
-
-        if ($connection->executeQuery('SHOW TABLES LIKE "' . $prefix . '%"')->rowCount() !== 0) {
+        if ($this->connection->executeQuery('SHOW TABLES LIKE "' . $this->databasePrefix . '%"')->rowCount() !== 0) {
             return self::ERROR;
         }
 
@@ -179,7 +179,7 @@ class InstallCheckCommand extends Command
 
     protected function directoriesAreWritable(): int
     {
-        $root = $this->parameterBag->get('kernel.project_dir') . '/';
+        $root = $this->projectDirectory . '/';
 
         foreach ($this->DirectoriesThatMustBeWritable as $directory) {
             if (! is_writable($root . $directory)) {

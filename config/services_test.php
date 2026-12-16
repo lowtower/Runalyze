@@ -43,6 +43,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters = $containerConfigurator->parameters();
 
+    // PHPUnit and CLI subprocesses may load different PHP-Parser copies through Rector.
+    $parameters->set('.container.dumper.inline_class_loader', false);
+
     $parameters->set('app.database_host', '%env(string:DB_TEST_HOST)%');
 
     $parameters->set('app.database_port', '%env(int:DB_TEST_PORT)%');
