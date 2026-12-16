@@ -71,7 +71,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
             $this->addRightContent('cadence', $this->translator->trans('Cadence plot'), new TrackMetricChartFactory($this->translator)->createCadence(
                 $activity->id(),
-                new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE, $this->translator, activityView: $this->Context->configuration()?->getActivityView()),
+                new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE, $this->translator, activityView: $this->Context->activityPlotSettings()),
                 $cadence,
                 $activity->cadence(),
                 $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
@@ -125,7 +125,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         return new TemperatureChartFactory($this->translator)->create(
             $this->Context->activity()->id(),
-            new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE, $this->translator, activityView: $this->Context->configuration()?->getActivityView()),
+            new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE, $this->translator, activityView: $this->Context->activityPlotSettings()),
             $this->Context->configuration()?->getGeneral()->getTemperatureUnit() ?? Configuration::General($this->translator)->temperatureUnit(),
             $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
             $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves(),

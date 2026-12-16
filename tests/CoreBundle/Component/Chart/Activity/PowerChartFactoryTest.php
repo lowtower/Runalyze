@@ -266,10 +266,13 @@ final class PowerChartFactoryTest extends TestCase
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
         ], $this->translator));
-        $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator, [
+
+        $configuration = new RunalyzeConfigurationList($this->translator, [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
             'activity-view.TRAINING_PLOT_XAXIS_TIME' => $timeAxis ? 'true' : 'false',
-        ]));
+        ]);
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasTrackdata')->willReturn(! $trackdata->isEmpty());
         $context->method('hasRoute')->willReturn($route instanceof Route);

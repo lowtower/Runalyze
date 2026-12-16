@@ -340,7 +340,7 @@ final readonly class TrackMetricChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $collector = new DataCollectorWithSwimdata($trackdata, $key, $swimdata, $this->translator, activityView: $context->configuration()?->getActivityView());
+        $collector = new DataCollectorWithSwimdata($trackdata, $key, $swimdata, $this->translator, activityView: $context->activityPlotSettings());
 
         return $this->create(
             $key,

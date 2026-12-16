@@ -11,6 +11,7 @@ use InvalidArgumentException;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Model;
@@ -92,6 +93,11 @@ class Context
     public function configuration(): ?RunalyzeConfigurationList
     {
         return $this->configuration;
+    }
+
+    public function activityPlotSettings(): ActivityPlotSettings
+    {
+        return $this->configuration?->getActivityView() ?? Configuration::ActivityView($this->translator);
     }
 
     public function accountId(): int
