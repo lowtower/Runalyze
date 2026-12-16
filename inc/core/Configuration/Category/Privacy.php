@@ -8,7 +8,6 @@
 namespace Runalyze\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Boolean;
 
@@ -57,38 +56,9 @@ class Privacy extends \Runalyze\Configuration\Category
         return $parameter;
     }
 
-    protected function registerOnchangeEvents()
+    protected function registerReloadFlags(): void
     {
         $this->handle('TRAINING_LIST_PUBLIC')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
-    }
-
-    public function Fieldset(): \Runalyze\Configuration\Fieldset
-    {
-        $Fieldset = new Fieldset($this->translator->trans('Privacy'));
-
-        $Fieldset->addInfo($this->translator->trans('You can define the default privacy of new activities by sport type in the associated sport configuration.'));
-
-        $Fieldset->addHandle($this->handle('TRAINING_LIST_PUBLIC'), [
-            'label' => $this->translator->trans('Public athlete page: active'),
-            'tooltip' => $this->translator->trans('If activated: Everyone can see a list of all your (public) activities.'),
-        ]);
-
-        $Fieldset->addHandle($this->handle('TRAINING_LIST_ALL'), [
-            'label' => $this->translator->trans('Public athlete page: private workouts'),
-            'tooltip' => $this->translator->trans('If activated: Display a summary for each private activity in the public activity list.'),
-        ]);
-
-        $Fieldset->addHandle($this->handle('TRAINING_LIST_STATISTICS'), [
-            'label' => $this->translator->trans('Public athlete page: general statistics'),
-            'tooltip' => $this->translator->trans('Show some general statistics above the activity list'),
-        ]);
-
-        $Fieldset->addHandle($this->handle('TRAINING_MAP_PUBLIC_MODE'), [
-            'label' => $this->translator->trans('Public activities: show map'),
-            'tooltip' => $this->translator->trans('You can hide the map for public activities'),
-        ]);
-
-        return $Fieldset;
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
     }
 }

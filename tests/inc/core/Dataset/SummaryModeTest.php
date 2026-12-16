@@ -97,6 +97,22 @@ final class SummaryModeTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsWithDelta(2.5, $this->fetchResult(SummaryMode::AVG_WITH_ZERO), PHP_FLOAT_EPSILON);
     }
 
+    public function testVO2maxSummaryUsesExplicitElevationCorrection(): void
+    {
+        $this->PDO->exec('ALTER TABLE testtable ADD COLUMN vo2max float');
+        $this->PDO->exec('ALTER TABLE testtable ADD COLUMN vo2max_with_elevation float');
+        $this->PDO->exec('ALTER TABLE testtable ADD COLUMN use_vo2max integer');
+        $this->PDO->exec('INSERT INTO testtable (s, vo2max, vo2max_with_elevation, use_vo2max) VALUES (1, 40, 48, 1), (3, 60, 0, 1), (5, 90, 100, 0), (5, 0, 100, 1)');
+
+        $uncorrected = $this->PDO->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value', false) . ' FROM testtable')->fetchColumn();
+        $corrected = $this->PDO->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value', true) . ' FROM testtable')->fetchColumn();
+        $default = $this->PDO->query('SELECT ' . SummaryMode::query(SummaryMode::VO2MAX, 'value') . ' FROM testtable')->fetchColumn();
+
+        $this->assertEquals(55, $uncorrected);
+        $this->assertEquals(57, $corrected);
+        $this->assertSame($uncorrected, $default);
+    }
+
     public function testDurationWeightedAverageOfMultipleColumns(): void
     {
         $this->PDO->exec('ALTER TABLE testtable ADD COLUMN other_value float');

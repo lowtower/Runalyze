@@ -6,16 +6,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyFactoryActivityDataProvider;
@@ -50,11 +49,6 @@ final class TrainingViewTest extends DatabaseTestCase
             'gender' => 0,
             'birthyear' => 1990,
         ]);
-
-        // Initialize the legacy correction factor explicitly for this fixture.
-        EffectiveVO2maxCorrector::setGlobalFactor(
-            \Runalyze\Configuration::Data(new \Runalyze\Tests\Fake\FakeTranslator())->vo2maxCorrectionFactor()
-        );
 
         $this->clearLegacyCaches();
 
@@ -951,9 +945,7 @@ final class TrainingViewTest extends DatabaseTestCase
      */
     private function clearLegacyCaches(): void
     {
-        // Model\Factory::clearCache() is not static, the static cache itself is
-        // public and can be unset directly.
-        unset(Factory::$StaticCache['sport']);
+        LegacyMetadataCache::shared()->clearTable('sport');
 
         foreach ([self::TRAINING_ID, self::NEXT_TRAINING_ID] as $trainingId) {
             \Cache::delete('training' . $trainingId);

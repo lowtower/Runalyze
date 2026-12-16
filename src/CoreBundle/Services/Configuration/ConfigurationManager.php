@@ -7,9 +7,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\TokenStorageAwareServiceTrait;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class ConfigurationManager
+class ConfigurationManager implements ResetInterface
 {
     use TokenStorageAwareServiceTrait;
 
@@ -70,6 +71,11 @@ class ConfigurationManager
         } else {
             $this->CurrentConfigurationList = new RunalyzeConfigurationList(translator: $this->translator);
         }
+    }
+
+    public function reset(): void
+    {
+        $this->reloadCurrentList();
     }
 
     public function reloadCurrentList(): void

@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -23,7 +24,6 @@ use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -110,6 +110,62 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('75&nbsp;%', $ownerView->hrAvg()->string());
         $this->assertSame(360, $ownerView->paceInSecondsPerKilometer());
         $this->assertSame($ownerView->duration(), $ownerView->duration());
+    }
+
+    public function testDatasetUsesExplicitViewSettingsForUnitsAndCalendarLinks(): void
+    {
+        $translator = new FakeTranslator();
+        $settings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'general.TEMPERATURE_UNIT' => '°F',
+            'general.WEEK_START' => '0',
+            'activity-view.TRAINING_DECIMALS' => '2',
+        ]));
+        $context = new DatasetContext([
+            'id' => 42,
+            'time' => gmmktime(12, 0, 0, 1, 4, 2024),
+            'distance' => 5.0,
+            'temperature' => 20.0,
+        ], $translator, $this->createStub(DatasetMetadataProvider::class), configuration: new RunalyzeConfigurationList($translator), settings: $settings);
+
+        $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame('68&nbsp;°F', $context->weather()?->temperature()->string());
+        $this->assertSame('68&nbsp;°F', $context->activity()->weather()?->temperature()->string());
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $context->linker()->weekLink('Week'));
+
+        $context->setActivityData([
+            'id' => 43,
+            'distance' => 10.0,
+            'temperature' => 20.0,
+        ]);
+
+        $this->assertSame('6.21&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame('68&nbsp;°F', $context->weather()?->temperature()->string());
+    }
+
+    public function testDatasetWithoutConfigurationUsesIndependentDefaults(): void
+    {
+        $translator = new FakeTranslator();
+        $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
+        TranslatorRegistry::reset();
+
+        try {
+            $context = new DatasetContext([
+                'id' => 42,
+                'distance' => 5.0,
+                'temperature' => 20.0,
+                'vo2max' => 40.0,
+            ], $translator, $this->createStub(DatasetMetadataProvider::class));
+
+            $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
+            $this->assertSame('20&nbsp;°C', $context->weather()?->temperature()->string());
+            $this->assertEqualsWithDelta(40.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            if ($previousTranslator instanceof TranslatorInterface) {
+                TranslatorRegistry::set($previousTranslator);
+            }
+        }
     }
 
     public function testRaceResultDatasetDistanceUsesTheAccountsUnitsAndPrecision(): void
@@ -293,29 +349,26 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('77&nbsp;°F', $view->temperature()->string());
     }
 
-    public function testExplicitZeroVo2maxFactorNeverUsesAnotherAccountsGlobalFactor(): void
+    public function testExplicitZeroVo2maxFactorRemainsIndependentOfOtherAccounts(): void
     {
-        $previousFactor = new EffectiveVO2maxCorrector()->factor();
+        $activity = [
+            'id' => 42,
+            'vo2max' => 40.0,
+            'use_vo2max' => 1,
+        ];
+        $other = $this->context($activity, [
+            'data.VO2MAX_CORRECTOR' => '1.5',
+        ])->dataview();
+        $zero = $this->context($activity, [
+            'data.VO2MAX_CORRECTOR' => '0.0',
+        ])->dataview();
+        $default = $this->context($activity, [])->dataview();
 
-        try {
-            EffectiveVO2maxCorrector::setGlobalFactor(1.5);
-            $activity = [
-                'id' => 42,
-                'vo2max' => 40.0,
-                'use_vo2max' => 1,
-            ];
-            $zero = $this->context($activity, [
-                'data.VO2MAX_CORRECTOR' => '0.0',
-            ])->dataview();
-            $default = $this->context($activity, [])->dataview();
-
-            $this->assertEqualsWithDelta(0.0, $zero->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
-            $this->assertSame('', $zero->effectiveVO2maxIcon());
-            $this->assertEqualsWithDelta(40.0, $default->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
-            $this->assertEqualsWithDelta(1.5, new EffectiveVO2maxCorrector()->factor(), PHP_FLOAT_EPSILON);
-        } finally {
-            EffectiveVO2maxCorrector::setGlobalFactor($previousFactor);
-        }
+        $this->assertEqualsWithDelta(60.0, $other->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $zero->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertSame('', $zero->effectiveVO2maxIcon());
+        $this->assertEqualsWithDelta(40.0, $default->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(60.0, $other->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
     }
 
     /**

@@ -74,22 +74,7 @@ class PDOforRunalyze extends PDO
     }
 
     /**
-     * Fetch row by id
-     * @param string $table without PREFIX
-     */
-    public function fetchByID(string $table, int $ID): array
-    {
-        $table = str_replace(PREFIX, '', $table);
-
-        if ($table == 'account' || $table == 'plugin_conf') {
-            return $this->query('SELECT * FROM `' . PREFIX . $table . '` WHERE `id`=' . $ID . ' LIMIT 1')->fetch();
-        }
-
-        return $this->query('SELECT * FROM `' . PREFIX . $table . '` WHERE `id`=' . $ID . ' AND `accountid`="' . SessionAccountHandler::getId() . '" LIMIT 1')->fetch();
-    }
-
-    /**
-     * Fetch row by id
+     * Delete row by id
      * @param string $table without PREFIX
      */
     public function deleteByID(string $table, int $ID): PDOStatement

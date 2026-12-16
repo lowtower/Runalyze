@@ -49,8 +49,6 @@ final class ShapeTest extends \PHPUnit\Framework\TestCase
             `vo2max_with_elevation` decimal(5,2)
             );
         ');
-
-        EffectiveVO2maxCorrector::setGlobalFactor(1.0);
     }
 
     protected function tearDown(): void

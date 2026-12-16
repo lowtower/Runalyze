@@ -5,25 +5,19 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use Cache;
-use ConfigTabPlugins;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
-use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
-use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
-use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
-use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
-use Runalyze\Model\Factory;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
-use Twig\Environment;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -296,7 +290,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $publicId);
             Cache::delete('training' . $privateId);
 
@@ -330,7 +324,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                     $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {
-                unset(Factory::$StaticCache['sport']);
+                LegacyMetadataCache::shared()->clearTable('sport');
                 Cache::delete('training' . $publicId);
                 Cache::delete('training' . $privateId);
             }
@@ -1147,7 +1141,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $otherAccount = $this->registerUniqueAccount();
 
-        foreach ([$this->Account, $otherAccount, $this->Account] as $account) {
+        foreach ([$this->Account, $otherAccount, $this->Account] as $index => $account) {
             $sports = $this->getEntityManager()->getRepository(Sport::class)->findBy([
                 'account' => $account->getId(),
             ], [
@@ -1163,6 +1157,18 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame($expected, $page->filter('select[name="MAINSPORT"] option')->each(
                 static fn (Crawler $option): ?string => $option->attr('value')
             ));
+
+            if ($index === 0) {
+                $entityManager = $this->getEntityManager();
+                $owner = $entityManager->find(Account::class, $account->getId());
+                $this->assertInstanceOf(Account::class, $owner);
+
+                $sport = new Sport()
+                    ->setAccount($owner)
+                    ->setName('New account sport');
+                $entityManager->persist($sport);
+                $entityManager->flush();
+            }
         }
     }
 
@@ -1282,62 +1288,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(Plugin::class, $saved);
         $this->assertSame(Plugin::STATE_INACTIVE, $saved->getActive());
         $this->assertSame(255, $saved->getOrder());
-    }
-
-    public function testLegacyPluginTabPreservesRenderingAndExplicitSettingsUpdates(): void
-    {
-        $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->xmlHttpRequest('GET', '/settings?key=config_tab_general');
-        $this->assertStatusCode(200, $this->Client);
-
-        $container = self::getContainer();
-        $tab = new ConfigTabPlugins(
-            $container->get(PluginInstallationManager::class),
-            $container->get(PluginSettingsProvider::class),
-            $container->get(Environment::class),
-            'legacy-token'
-        );
-
-        $this->assertSame('settings?key=config_tab_plugins&external=true', ConfigTabPlugins::getExternalUrl());
-        $renderer = new LegacyPluginOutputRenderer();
-        $page = new Crawler((string) $renderer->render($tab->display(...))->getContent());
-        $form = $page->filter('form#config_tab_plugins');
-        $this->assertCount(1, $form);
-        $this->assertSame('settings?key=config_tab_plugins&form=true', $form->attr('action'));
-        $this->assertCount(1, $form->filter('input[name="_token"][value="legacy-token"]'));
-        $this->assertCount(3, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
-        $this->assertCount(2, $form->filter('fieldset.collapsed'));
-
-        $select = $form->filter('select[name^="plugin_modus_"]')->first();
-        $this->assertCount(1, $select);
-        $id = (int) substr((string) $select->attr('name'), strlen('plugin_modus_'));
-        $plugin = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
-        $this->assertInstanceOf(Plugin::class, $plugin);
-        $active = $plugin->getActive() === Plugin::STATE_ACTIVE ? Plugin::STATE_HIDDEN : Plugin::STATE_ACTIVE;
-        $order = $plugin->getOrder() + 1;
-
-        $this->assertSame(ReloadFlag::NONE, $tab->parsePostData([]));
-        $this->assertSame(ReloadFlag::NONE, $tab->parsePostData([
-            'plugin_modus_' . $id => (string) $active,
-        ]));
-        $this->getEntityManager()->clear();
-        $unchanged = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
-        $this->assertInstanceOf(Plugin::class, $unchanged);
-        $this->assertSame($plugin->getActive(), $unchanged->getActive());
-        $this->assertSame($plugin->getOrder(), $unchanged->getOrder());
-
-        $settings = [
-            'plugin_modus_' . $id => (string) $active,
-            'plugin_order_' . $id => (string) $order,
-        ];
-        $this->assertSame(ReloadFlag::ALL, $tab->parsePostData($settings));
-        $this->assertSame(ReloadFlag::NONE, $tab->parsePostData($settings));
-
-        $this->getEntityManager()->clear();
-        $saved = $this->getEntityManager()->getRepository(Plugin::class)->find($id);
-        $this->assertInstanceOf(Plugin::class, $saved);
-        $this->assertSame($active, $saved->getActive());
-        $this->assertSame($order, $saved->getOrder());
     }
 
     public function testPluginSettingsCanBeOpenedAsFullPage(): void

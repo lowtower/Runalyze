@@ -37,7 +37,7 @@ final readonly class GeneralSettingsRenderer
 
         $fieldsets = [];
         if ($tab instanceof GeneralSettingsForm) {
-            foreach ($tab->createFieldsets(legacy: false) as $fieldset) {
+            foreach ($tab->createFieldsets() as $fieldset) {
                 $fieldsets[] = $fieldset->templateData();
             }
         }

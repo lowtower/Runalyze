@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Parameter\Application\PaceAxisLimit;
@@ -89,6 +90,17 @@ final class ActivityViewTest extends \PHPUnit\Framework\TestCase
     public function testPlotModeReturnsConfiguredParameterWithDefaultValue(): void
     {
         $this->assertSame(ActivityPlotMode::SEPERATED, $this->object->plotMode()->value());
+    }
+
+    public function testPlotModeChangeReloadsTrainingOnly(): void
+    {
+        $values = [
+            'TRAINING_PLOT_MODE' => ActivityPlotMode::PACE_HR_ELEVATION,
+        ];
+
+        $this->assertSame(ReloadFlag::TRAINING, $this->object->updateFromValidatedValues($values));
+        $this->assertTrue($this->object->plotMode()->showCollection());
+        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromValidatedValues($values));
     }
 
     public function testPlotPrecisionReturnsConfiguredParameterWithDefaultValue(): void

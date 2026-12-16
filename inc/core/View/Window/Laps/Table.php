@@ -116,7 +116,7 @@ class Table
      */
     public function display(): void
     {
-        $Fieldset = new FormularFieldset($this->translator->trans('Laps'), $this->translator);
+        $Fieldset = new FormularFieldset($this->translator->trans('Laps'));
         $Fieldset->setId('rounds');
         $Fieldset->setHtmlCode($this->html());
         $Fieldset->display();

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Util;
 
+use PHPUnit\Framework\Attributes\Group;
 use ReflectionProperty;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 
+#[Group('default')]
 final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 {
     /**
@@ -153,35 +155,35 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForMonday(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::MONDAY);
+        $weekStart = new WeekStart(WeekStart::MONDAY, new FakeTranslator());
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
 
-        $this->assertSame('14.09.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true)->format('d.m.Y H:i:s'));
-        $this->assertSame('20.09.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true)->format('d.m.Y H:i:s'));
+        $this->assertSame('14.09.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true, $weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('20.09.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
     }
 
     public function testWeekstartAndWeekendForSunday(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
+        $weekStart = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
 
-        $this->assertSame('13.09.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true)->format('d.m.Y H:i:s'));
-        $this->assertSame('19.09.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true)->format('d.m.Y H:i:s'));
+        $this->assertSame('13.09.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true, $weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('19.09.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
     }
 
     public function testWeekstartAndWeekendForSundayThatWasABug(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->weekStart()->set(WeekStart::SUNDAY);
+        $weekStart = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
 
         $today = mktime(0, 0, 0, 10, 25, 2015);
         $end = mktime(23, 59, 50, 10, 31, 2015);
 
-        $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true)->format('d.m.Y H:i:s'));
-        $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($end)->weekstart(true)->format('d.m.Y H:i:s'));
-        $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true)->format('d.m.Y H:i:s'));
-        $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($end)->weekend(true)->format('d.m.Y H:i:s'));
+        $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($today)->weekstart(true, $weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('25.10.2015 00:00:00', LocalTime::fromServerTime($end)->weekstart(true, $weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($today)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
+        $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($end)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
     }
 
     public function testServerTimeWeekCalculationsUseExplicitTranslatorWithoutRegistry(): void
@@ -205,6 +207,19 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
             $weekStart->set($originalWeekStart);
             $property->setValue(null, $originalTranslator);
         }
+    }
+
+    public function testWeekNumberUsesExplicitWeekStartAtTheYearBoundary(): void
+    {
+        $translator = new FakeTranslator();
+        $date = LocalTime::fromString('2016-01-03 12:00:00');
+        $monday = new WeekStart(WeekStart::MONDAY, $translator);
+        $sunday = new WeekStart(WeekStart::SUNDAY, $translator);
+
+        $this->assertSame(53, $date->week($monday));
+        $this->assertSame(1, $date->week($sunday));
+        $this->assertSame('2015-12-28', $date->weekstart(true, $monday)->format('Y-m-d'));
+        $this->assertSame('2016-01-03', $date->weekstart(true, $sunday)->format('Y-m-d'));
     }
 
     public function testToday(): void
