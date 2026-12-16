@@ -69,7 +69,7 @@ final readonly class CleanupCommands
         $deleted = $finder->count();
 
         foreach ($finder as $file) {
-            $this->filesystem->remove($file);
+            $this->filesystem->remove($file->getPathname());
         }
 
         $output->writeln(sprintf('<info>%s deleted %s</info>', $deleted, $kind));
