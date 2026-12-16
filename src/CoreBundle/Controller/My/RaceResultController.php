@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
 use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -25,12 +24,10 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(path: '/my/raceresult')]
 class RaceResultController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private LegacyCache $legacyCache,
-        private AgeGradeLookup $ageGradeLookup
+        private readonly LegacyCache $legacyCache,
+        private readonly AgeGradeLookup $ageGradeLookup
     ) {}
 
     protected function getRaceresultRepository(): RaceresultRepository

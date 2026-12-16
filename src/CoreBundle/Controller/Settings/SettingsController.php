@@ -7,7 +7,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
@@ -37,20 +36,18 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SettingsController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private TranslatorInterface $translator,
+        private readonly TranslatorInterface $translator,
         private readonly Connection $connection,
         #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
-        private UserPasswordHasherInterface $passwordHasher,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
         private readonly UserLocaleSynchronizer $localeSynchronizer,
-        private AccountMailer $accountMailer,
-        private ConfigurationManager $configurationManager,
-        private ConfigurationUpdater $configurationUpdater
+        private readonly AccountMailer $accountMailer,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly ConfigurationUpdater $configurationUpdater
     ) {}
 
     /**

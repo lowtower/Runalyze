@@ -133,6 +133,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertStringEndsWith('/my/tools/backup-import/upload', (string) $upload->attr('data-upload-endpoint'));
         $this->assertStringEndsWith('/my/tools/backup-import/import', (string) $upload->attr('data-import-url'));
         $this->assertCount(1, $upload->filter('#file-upload'));
+        $this->assertStringContainsString('v' . $this->getRunalyzeVersion(), $page->filter('#backup-import')->text());
         $this->assertStringNotContainsString('new qq.FineUploaderBasic', (string) $client->getResponse()->getContent());
 
         $fragment = $client->xmlHttpRequest('GET', '/my/tools/backup-import');
@@ -162,6 +163,56 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client->getResponse()
                 ->getContent()
         );
+    }
+
+    public function testBackupUploadActionRejectsControlCharactersInFilename(): void
+    {
+        $filesystem = new Filesystem();
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $filesystem->dumpFile($localPath, 'backup content');
+
+        try {
+            $client = $this->makeAuthenticatedClient();
+            $this->uploadBackupFile($client, $localPath, "invalid\x1F-name.json.gz");
+
+            $this->assertStatusCode(200, $client);
+            $this->assertJsonStringEqualsJsonString('{"error":"Invalid file name."}', (string) $client->getResponse()->getContent());
+            $this->assertFileExists($localPath);
+
+            $client->request('GET', '/my/tools/backup-import/import');
+
+            $this->assertStatusCode(302, $client);
+            $this->assertSame('/my/tools/backup-import', $client->getResponse()->headers->get('Location'));
+        } finally {
+            $filesystem->remove($localPath);
+        }
+    }
+
+    public function testBackupUploadActionDoesNotQueuePartiallyUploadedFile(): void
+    {
+        $filesystem = new Filesystem();
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        $filesystem->dumpFile($localPath, 'partial backup content');
+
+        try {
+            $client = $this->makeAuthenticatedClient();
+            $client->request('POST', '/my/tools/backup-import/upload', [], [
+                'qqfile' => new UploadedFile($localPath, 'partial-backup.json.gz', null, UPLOAD_ERR_PARTIAL, true),
+            ]);
+
+            $this->assertStatusCode(200, $client);
+            $response = json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+            $this->assertArrayNotHasKey('success', $response);
+            $this->assertStringStartsWith('Moving file did not work.', $response['error']);
+            $this->assertFileExists($localPath);
+
+            $client->request('GET', '/my/tools/backup-import/import');
+
+            $this->assertStatusCode(302, $client);
+            $this->assertSame('/my/tools/backup-import', $client->getResponse()->headers->get('Location'));
+        } finally {
+            $filesystem->remove($localPath);
+        }
     }
 
     public function testBackupUploadActionReturnsErrorJsonForWrongFileExtension(): void

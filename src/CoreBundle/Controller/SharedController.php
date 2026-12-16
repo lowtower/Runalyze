@@ -32,17 +32,15 @@ use TrainingView;
 
 class SharedController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private ConfigurationManager $configurationManager,
-        private ActivityContextFactory $activityContextFactory,
-        private ActivityPresentationContextFactory $activityPresentationContextFactory,
-        private PrivacyGuard $privacyGuard,
-        private ActivityFeedRenderer $activityFeed,
-        private SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
-        private AgeGradeLookup $ageGradeLookup,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly ActivityContextFactory $activityContextFactory,
+        private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
+        private readonly PrivacyGuard $privacyGuard,
+        private readonly ActivityFeedRenderer $activityFeed,
+        private readonly SharedAthleteStatisticsProvider $sharedAthleteStatisticsProvider,
+        private readonly AgeGradeLookup $ageGradeLookup,
         private readonly TranslatorInterface $translator
     ) {}
 
