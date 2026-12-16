@@ -45,16 +45,12 @@ class DataBrowser extends \Runalyze\Configuration\Category
 
     /**
      * Show dataset labels
-     * @return bool
      */
     public function showLabels(): bool
     {
         return (bool) $this->get('DB_SHOW_DATASET_LABELS');
     }
 
-    /**
-     * @return bool
-     */
     public function showCreateLink(): bool
     {
         return (bool) $this->get('DB_SHOW_CREATELINK_FOR_DAYS');
@@ -62,17 +58,12 @@ class DataBrowser extends \Runalyze\Configuration\Category
 
     /**
      * Show days with activities only
-     * @return bool
      */
     public function showActiveDaysOnly(): bool
     {
         return (bool) $this->get('DB_SHOW_ACTIVE_DAYS_ONLY');
     }
 
-    /**
-     * Show days with activities only
-     * @return bool
-     */
     public function reverseMode(): bool
     {
         return (bool) $this->get('DB_REVERSE_MODE');
