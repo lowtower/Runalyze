@@ -39,14 +39,14 @@ class CreateController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private FileImporter $fileImporter,
-        private ActivityDataContainerFilter $activityDataContainerFilter,
-        private ConfigurationManager $configurationManager,
-        private ActivityDataContainerToActivityContextConverter $activityDataContainerToActivityContextConverter,
-        private ActivityCache $activityCache,
-        private TranslatorInterface $translator,
-        private ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly FileImporter $fileImporter,
+        private readonly ActivityDataContainerFilter $activityDataContainerFilter,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly ActivityDataContainerToActivityContextConverter $activityDataContainerToActivityContextConverter,
+        private readonly ActivityCache $activityCache,
+        private readonly TranslatorInterface $translator,
+        private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
 
     protected function getTrainingRepository(): TrainingRepository

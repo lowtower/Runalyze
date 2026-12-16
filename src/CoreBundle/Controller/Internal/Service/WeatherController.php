@@ -29,9 +29,9 @@ use Throwable;
 class WeatherController extends AbstractController
 {
     public function __construct(
-        private TranslatorInterface $translator,
-        private WeatherForecast $weatherForecast,
-        private ConfigurationManager $configurationManager
+        private readonly TranslatorInterface $translator,
+        private readonly WeatherForecast $weatherForecast,
+        private readonly ConfigurationManager $configurationManager
     ) {}
 
     /**

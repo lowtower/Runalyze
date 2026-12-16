@@ -24,8 +24,8 @@ class EquipmentController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private ConfigurationManager $configurationManager,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly ConfigurationManager $configurationManager,
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
 
     protected function getEquipmentRepository(): EquipmentRepository
