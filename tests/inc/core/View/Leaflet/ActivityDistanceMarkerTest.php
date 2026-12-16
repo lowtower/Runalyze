@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Leaflet;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
-use Runalyze\Configuration;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
@@ -21,28 +22,23 @@ final class ActivityDistanceMarkerTest extends TestCase
     #[DataProvider('distanceUnits')]
     public function testDistanceMarkersDisplaySplitAndCumulativeTimes(string $system, float $step, string $unit): void
     {
+        $translator = new FakeTranslator();
         $route = new RouteEntity([
             RouteEntity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
         ]);
         $trackdata = new Entity([
             Entity::TIME => [0, 300, 300],
             Entity::DISTANCE => [0, $step, 2 * $step],
+        ], $translator);
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => $system,
+            'activity-view.GMAP_PATH_PRECISION' => '1',
         ]);
-        $distanceUnitSystem = Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->distanceUnitSystem();
-        $precision = Configuration::ActivityView(new \Runalyze\Tests\Fake\FakeTranslator())->routePrecision();
-        $previousSystem = $distanceUnitSystem->valueAsString();
-        $previousPrecision = $precision->valueAsString();
+        $settings = ActivityMapSettings::fromConfiguration($configuration);
 
-        try {
-            $distanceUnitSystem->set($system);
-            $precision->set('1');
-            $activity = new Activity('test', $route, $trackdata);
-            $data = $activity->data();
-            $factor = $distanceUnitSystem->distanceToPreferredUnitFactor();
-        } finally {
-            $distanceUnitSystem->set($previousSystem);
-            $precision->set($previousPrecision);
-        }
+        $activity = new ActivityRoute('test', $route, $translator, $settings, $trackdata);
+        $data = $activity->data();
+        $factor = $settings->distanceUnit->distanceToPreferredUnitFactor();
 
         $this->assertSame(0, $data['id']);
         $this->assertSame(['distance', 'distance', 'start', 'end'], array_column(array_column($data['markers'], 'icon'), 'type'));
@@ -95,8 +91,8 @@ final class ActivityDistanceMarkerTest extends TestCase
             'activity-view.GMAP_PATH_BREAK' => 'no',
         ]);
 
-        $metricData = new ActivityRoute('test', $route, $translator, $trackdata, configuration: $metric)->data();
-        $imperialData = new ActivityRoute('test', $route, $translator, $trackdata, configuration: $imperial)->data();
+        $metricData = new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($metric), $trackdata)->data();
+        $imperialData = new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($imperial), $trackdata)->data();
 
         $this->assertCount(3, $metricData['segments'][0]);
         $this->assertCount(2, $imperialData['segments'][0]);
@@ -106,7 +102,48 @@ final class ActivityDistanceMarkerTest extends TestCase
         $this->assertSame('mi', $imperialData['segmentsInfoFormatters'][0]['unit']);
         $this->assertStringContainsString('1. mi', $imperialData['markers'][0]['tooltip']);
         $this->assertStringContainsString('mi', $imperialData['markers'][2]['tooltip']);
-        $this->assertSame($metricData, new ActivityRoute('test', $route, $translator, $trackdata, configuration: $metric)->data());
+        $this->assertSame($metricData, new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($metric), $trackdata)->data());
+    }
+
+    public function testRouteBreakPreferenceControlsSegmentationWithoutChangingSamples(): void
+    {
+        $translator = new FakeTranslator();
+        $route = new RouteEntity([
+            RouteEntity::GEOHASHES => ['u0v90mey4wr9', 'u0v90rp9092c', 'u0v90xh7kdtg'],
+        ]);
+        $trackdata = new Entity([
+            Entity::TIME => [0, 300, 600],
+            Entity::DISTANCE => [0.0, 1.0, 2.0],
+        ], $translator);
+        $continuous = new RunalyzeConfigurationList($translator, [
+            'activity-view.GMAP_PATH_PRECISION' => '1',
+            'activity-view.GMAP_PATH_BREAK' => 'no',
+        ]);
+        $segmented = new RunalyzeConfigurationList($translator, [
+            'activity-view.GMAP_PATH_PRECISION' => '1',
+            'activity-view.GMAP_PATH_BREAK' => '15',
+        ]);
+
+        $continuousData = new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($continuous), $trackdata)->data();
+        $segmentedData = new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($segmented), $trackdata)->data();
+
+        $this->assertCount(1, $continuousData['segments']);
+        $this->assertCount(3, $segmentedData['segments']);
+        $this->assertSame($continuousData['segments'][0], array_merge(...$segmentedData['segments']));
+        $this->assertSame($continuousData['segmentsInfo'][0], array_merge(...$segmentedData['segmentsInfo']));
+        $this->assertSame($continuousData['markers'], $segmentedData['markers']);
+        $this->assertSame($continuousData, new ActivityRoute('test', $route, $translator, ActivityMapSettings::fromConfiguration($continuous), $trackdata)->data());
+    }
+
+    public function testRouteWithoutPositionDataIsRejected(): void
+    {
+        $translator = new FakeTranslator();
+        $settings = ActivityMapSettings::fromConfiguration(new RunalyzeConfigurationList($translator));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Route needs position data.');
+
+        new ActivityRoute('test', new RouteEntity(), $translator, $settings);
     }
 
     /**

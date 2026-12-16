@@ -401,6 +401,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('TEMPERATURE_UNIT')->setValue(TemperatureUnit::FAHRENHEIT));
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('activity-view')->setKey('TRAINING_MAP_ZOOM_ON_SCROLL')->setValue('true'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('activity-view')->setKey('TRAINING_LEAFLET_LAYER')->setValue('OpenTopoMap'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('activity-view')->setKey('GMAP_PATH_PRECISION')->setValue('1'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('activity-view')->setKey('GMAP_PATH_BREAK')->setValue('no'));
         $em->flush();
         $this->assertNull($activity->getTrimp());
 
@@ -458,10 +461,12 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
                 $this->assertTrue($data['resizeIframe']);
                 $this->assertTrue($data['scroll']);
+                $this->assertSame('OpenTopoMap', $data['layer']);
                 $this->assertSame(0, $data['activeRoute']);
                 $this->assertCount(1, $data['routes']);
                 $this->assertSame(0, $data['routes'][0]['id']);
-                $this->assertNotEmpty($data['routes'][0]['segments']);
+                $this->assertCount(1, $data['routes'][0]['segments']);
+                $this->assertCount(3, $data['routes'][0]['segments'][0]);
                 $this->assertSame(['start', 'end'], array_column(array_column($data['routes'][0]['markers'], 'icon'), 'type'));
             }
 
@@ -511,7 +516,18 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $temperatureSelector = '#temperature_' . $activity->getId() . '[data-runalyze-chart]';
             foreach ([$detail, $freshDetail] as $page) {
-                $this->assertCount($visible ? 1 : 0, $page->filter('[data-runalyze-map]'));
+                $detailMap = $page->filter('[data-runalyze-map]');
+                $this->assertCount($visible ? 1 : 0, $detailMap);
+
+                if ($visible) {
+                    $mapData = json_decode((string) $detailMap->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
+                    $this->assertSame('OpenTopoMap', $mapData['layer']);
+                    $this->assertTrue($mapData['scroll']);
+                    $this->assertCount(1, $mapData['routes']);
+                    $this->assertCount(3, array_merge(...$mapData['routes'][0]['segments']));
+                    $this->assertSame('mi', $mapData['routes'][0]['segmentsInfoFormatters'][0]['unit']);
+                }
+
                 $this->assertCount(1, $page->filter($temperatureSelector));
                 $chart = json_decode((string) $page->filter($temperatureSelector)->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
                 $this->assertSame(TemperatureUnit::FAHRENHEIT, $chart['yAxes'][0]['formatter']['unit']);

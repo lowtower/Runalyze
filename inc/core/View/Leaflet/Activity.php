@@ -6,10 +6,12 @@ namespace Runalyze\View\Leaflet;
 
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity as TrackdataEntity;
 use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -28,13 +30,18 @@ class Activity extends ActivityRoute
         ?TranslatorInterface $translator = null,
         ?RunalyzeConfigurationList $configuration = null
     ) {
+        $translator ??= TranslatorRegistry::translator();
+        $settings = $configuration instanceof RunalyzeConfigurationList
+            ? ActivityMapSettings::fromConfiguration($configuration)
+            : new LegacyActivityViewSettings($translator)->mapSettings();
+
         parent::__construct(
             $id,
             $route,
-            $translator ?? TranslatorRegistry::translator(),
+            $translator,
+            $settings,
             $Trackdata,
-            $addIconsAndInfo,
-            $configuration
+            $addIconsAndInfo
         );
     }
 }

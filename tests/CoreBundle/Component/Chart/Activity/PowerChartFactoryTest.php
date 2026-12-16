@@ -11,38 +11,22 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class PowerChartFactoryTest extends TestCase
 {
-    private string $previousPrecision;
-
-    private bool $previousTimeAxis;
+    private FakeTranslator $translator;
 
     protected function setUp(): void
     {
-        $configuration = Configuration::ActivityView();
-        $this->previousPrecision = $configuration->plotPrecision()->valueAsString();
-        $this->previousTimeAxis = $configuration->usesTimeAsXAxis();
-        $configuration->plotPrecision()->setFromString('200points');
-        $configuration->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => 'true',
-        ]);
-    }
-
-    protected function tearDown(): void
-    {
-        $configuration = Configuration::ActivityView();
-        $configuration->plotPrecision()->setFromString($this->previousPrecision);
-        $configuration->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => $this->previousTimeAxis ? 'true' : 'false',
-        ]);
+        $this->translator = new FakeTranslator();
     }
 
     public function testCorrectedElevationAndAuxiliarySeriesKeepTheirOwnAxes(): void
@@ -52,7 +36,7 @@ final class PowerChartFactoryTest extends TestCase
             Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
         ]);
         $context = $this->context($this->trackdata(), $route);
-        $chart = new PowerChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create($context, new DistanceUnitSystem(), true);
+        $chart = new PowerChartFactory($this->translator)->create($context, new DistanceUnitSystem(translator: $this->translator), true);
         $spec = $this->specification($chart);
 
         $this->assertSame('power_42', $chart->templateData()['css_id']);
@@ -84,15 +68,12 @@ final class PowerChartFactoryTest extends TestCase
 
     public function testImperialElevationAndDistanceAxisUsePreferredUnits(): void
     {
-        Configuration::ActivityView()->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => 'false',
-        ]);
         $route = new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
-        $spec = $this->specification(new PowerChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
-            $this->context($this->trackdata(), $route),
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL),
+        $spec = $this->specification(new PowerChartFactory($this->translator)->create(
+            $this->context($this->trackdata(), $route, timeAxis: false),
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator),
             false
         ));
 
@@ -109,9 +90,9 @@ final class PowerChartFactoryTest extends TestCase
         foreach ([null, new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120],
         ])] as $route) {
-            $spec = $this->specification(new PowerChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
+            $spec = $this->specification(new PowerChartFactory($this->translator)->create(
                 $this->context($this->trackdata(), $route),
-                new DistanceUnitSystem(),
+                new DistanceUnitSystem(translator: $this->translator),
                 false
             ));
 
@@ -128,7 +109,7 @@ final class PowerChartFactoryTest extends TestCase
             Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
             Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
         ]);
-        $data = new TrackChartData(new \Runalyze\Tests\Fake\FakeTranslator());
+        $data = new TrackChartData($this->translator);
         $collector = $data->elevation($this->context($this->trackdata(), $route), true);
 
         $this->assertInstanceOf(DataCollector::class, $collector);
@@ -141,10 +122,10 @@ final class PowerChartFactoryTest extends TestCase
             Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
             Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
         ]));
-        $unit = new DistanceUnitSystem();
-        $chart = new TerrainChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create($context, $unit, true);
+        $unit = new DistanceUnitSystem(translator: $this->translator);
+        $chart = new TerrainChartFactory($this->translator)->create($context, $unit, true);
         $terrain = $this->specification($chart);
-        $power = $this->specification(new PowerChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create($context, $unit, true));
+        $power = $this->specification(new PowerChartFactory($this->translator)->create($context, $unit, true));
 
         $this->assertSame('elevation_42', $chart->templateData()['css_id']);
         $this->assertSame(['Elevation', 'Gradient'], array_column($terrain['series'], 'name'));
@@ -161,10 +142,10 @@ final class PowerChartFactoryTest extends TestCase
     {
         $context = $this->context(new Trackdata([
             Trackdata::TIME => [0, 10, 20],
-        ]), new Route([
+        ], $this->translator), new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 100, 100],
         ]));
-        $spec = $this->specification(new TerrainChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create($context, new DistanceUnitSystem(), false));
+        $spec = $this->specification(new TerrainChartFactory($this->translator)->create($context, new DistanceUnitSystem(translator: $this->translator), false));
 
         $this->assertSame(['Elevation'], array_column($spec['series'], 'name'));
         $this->assertLessThan(100.0, $spec['yAxes'][0]['min']);
@@ -174,7 +155,7 @@ final class PowerChartFactoryTest extends TestCase
 
     public function testTerrainWithoutRouteDoesNotProduceAChart(): void
     {
-        $chart = new TerrainChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create($this->context($this->trackdata()), new DistanceUnitSystem(), false);
+        $chart = new TerrainChartFactory($this->translator)->create($this->context($this->trackdata()), new DistanceUnitSystem(translator: $this->translator), false);
 
         $this->assertNull($chart->templateData()['chart']);
     }
@@ -185,7 +166,7 @@ final class PowerChartFactoryTest extends TestCase
             Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
             Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
         ]);
-        $chart = new TerrainChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createAlgorithms($this->context($this->trackdata(), $route), new DistanceUnitSystem(), 5);
+        $chart = new TerrainChartFactory($this->translator)->createAlgorithms($this->context($this->trackdata(), $route), new DistanceUnitSystem(translator: $this->translator), 5);
         $spec = $this->specification($chart);
 
         $this->assertSame('elevation-algorithms_42', $chart->templateData()['css_id']);
@@ -204,15 +185,12 @@ final class PowerChartFactoryTest extends TestCase
 
     public function testElevationAlgorithmsUseImperialDistanceAndElevationWithoutOriginalOverlay(): void
     {
-        Configuration::ActivityView()->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => 'false',
-        ]);
         $context = $this->context($this->trackdata(), new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
-        ]));
-        $spec = $this->specification(new TerrainChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createAlgorithms(
+        ]), timeAxis: false);
+        $spec = $this->specification(new TerrainChartFactory($this->translator)->createAlgorithms(
             $context,
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL),
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator),
             5
         ));
 
@@ -228,20 +206,49 @@ final class PowerChartFactoryTest extends TestCase
         $context = $this->context($this->trackdata(), new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120],
         ]));
-        $chart = new TerrainChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createAlgorithms($context, new DistanceUnitSystem(), 5);
+        $chart = new TerrainChartFactory($this->translator)->createAlgorithms($context, new DistanceUnitSystem(translator: $this->translator), 5);
 
         $this->assertNull($chart->templateData()['chart']);
     }
 
     public function testMissingPowerDoesNotProduceAChart(): void
     {
-        $chart = new PowerChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
-            $this->context(new Trackdata()),
-            new DistanceUnitSystem(),
+        $chart = new PowerChartFactory($this->translator)->create(
+            $this->context(new Trackdata([], $this->translator)),
+            new DistanceUnitSystem(translator: $this->translator),
             false
         );
 
         $this->assertNull($chart->templateData()['chart']);
+    }
+
+    public function testPowerAndTerrainSeriesFollowAccountAxisPreferences(): void
+    {
+        $trackdata = $this->trackdata();
+        $route = new Route([
+            Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
+            Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
+        ]);
+        $power = new PowerChartFactory($this->translator);
+        $terrain = new TerrainChartFactory($this->translator);
+        $unit = new DistanceUnitSystem(translator: $this->translator);
+
+        foreach ([true, false, true] as $timeAxis) {
+            $context = $this->context($trackdata, $route, $timeAxis);
+            $powerSpec = $this->specification($power->create($context, $unit, false));
+            $terrainSpec = $this->specification($terrain->create($context, $unit, false));
+            $expected = $timeAxis ? [10000, 20000, 30000] : [0.1, 0.2, 0.3];
+
+            $this->assertSame(['Elevation', 'Gradient', 'Power', 'Time', 'Distance'], array_column($powerSpec['series'], 'name'));
+            $this->assertSame(['Elevation', 'Gradient'], array_column($terrainSpec['series'], 'name'));
+
+            foreach ([...$powerSpec['series'], ...$terrainSpec['series']] as $series) {
+                $this->assertSame($expected, array_column($series['data'], 0));
+            }
+
+            $this->assertSame($powerSpec['series'][0]['data'], $terrainSpec['series'][0]['data']);
+            $this->assertSame($powerSpec['series'][1]['data'], $terrainSpec['series'][1]['data']);
+        }
     }
 
     private function trackdata(): Trackdata
@@ -250,15 +257,22 @@ final class PowerChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 10, 20, 30],
             Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
             Trackdata::POWER => [100, 200, null, 0],
-        ]);
+        ], $this->translator);
     }
 
-    private function context(Trackdata $trackdata, ?Route $route = null): Context
+    private function context(Trackdata $trackdata, ?Route $route = null, bool $timeAxis = true): Context
     {
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
-        ]));
+        ], $this->translator));
+
+        $configuration = new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => $timeAxis ? 'true' : 'false',
+        ]);
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasTrackdata')->willReturn(! $trackdata->isEmpty());
         $context->method('hasRoute')->willReturn($route instanceof Route);

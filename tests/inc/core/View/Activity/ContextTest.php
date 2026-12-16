@@ -6,7 +6,10 @@ namespace Runalyze\View\Activity;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Configuration;
 use Runalyze\Model;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class ContextTest extends TestCase
@@ -109,6 +112,72 @@ final class ContextTest extends TestCase
         $this->setProperty('Swimdata', null);
 
         $this->assertFalse($this->context->hasSwimdata());
+    }
+
+    public function testExplicitPlotSettingsAreReturnedWithoutLegacyConfiguration(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '50m',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
+        $this->setProperty('translator', $translator);
+        $this->setProperty('configuration', $configuration);
+
+        $this->assertSame($configuration->getActivityView(), $this->context->activityPlotSettings());
+        $this->assertSame('50m', $this->context->activityPlotSettings()->getPlotPrecision()->valueAsString());
+        $this->assertTrue($this->context->activityPlotSettings()->usesTimeAsXAxis());
+    }
+
+    public function testLegacyContextRetainsCurrentPlotSettings(): void
+    {
+        $translator = new FakeTranslator();
+        $this->setProperty('translator', $translator);
+        $this->setProperty('configuration', null);
+
+        $legacy = Configuration::ActivityView($translator);
+
+        $this->assertSame($legacy, $this->context->activityPlotSettings());
+        $this->assertSame($legacy->plotPrecision(), $this->context->activityPlotSettings()->getPlotPrecision());
+        $this->assertSame($legacy->usesTimeAsXAxis(), $this->context->activityPlotSettings()->usesTimeAsXAxis());
+    }
+
+    public function testExplicitMapSettingsUseAccountConfiguration(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_LEAFLET_LAYER' => 'OpenTopoMap',
+            'activity-view.TRAINING_MAP_ZOOM_ON_SCROLL' => 'true',
+            'activity-view.GMAP_PATH_PRECISION' => '2',
+            'activity-view.GMAP_PATH_BREAK' => 'no',
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ]);
+        $this->setProperty('translator', $translator);
+        $this->setProperty('configuration', $configuration);
+
+        $settings = $this->context->activityMapSettings();
+
+        $this->assertSame('OpenTopoMap', $settings->layer);
+        $this->assertTrue($settings->zoomOnScroll);
+        $this->assertSame('2', $settings->routePrecision->valueAsString());
+        $this->assertTrue($settings->routeBreak->never());
+        $this->assertTrue($settings->distanceUnit->isImperial());
+    }
+
+    public function testLegacyMapSettingsRetainCurrentConfiguration(): void
+    {
+        $translator = new FakeTranslator();
+        $this->setProperty('translator', $translator);
+        $this->setProperty('configuration', null);
+
+        $legacy = Configuration::ActivityView($translator);
+        $settings = $this->context->activityMapSettings();
+
+        $this->assertSame($legacy->mapLayer(), $settings->layer);
+        $this->assertSame($legacy->mapZoomOnScroll(), $settings->zoomOnScroll);
+        $this->assertSame($legacy->routePrecision(), $settings->routePrecision);
+        $this->assertSame($legacy->routeBreak(), $settings->routeBreak);
+        $this->assertSame(Configuration::General($translator)->distanceUnitSystem(), $settings->distanceUnit);
     }
 
     private function newInstanceOf(string $class): object
