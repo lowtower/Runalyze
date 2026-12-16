@@ -82,6 +82,11 @@ class ActivityPresentationContext
         $this->Dataview = $this->createDataview();
     }
 
+    public function viewSettings(): ActivityViewSettings
+    {
+        return $this->settings;
+    }
+
     public function configuration(): ?RunalyzeConfigurationList
     {
         return $this->settings->configuration();
