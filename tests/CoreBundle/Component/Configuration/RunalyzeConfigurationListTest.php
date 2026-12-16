@@ -193,10 +193,13 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             $reload = static fn (Handle $handle): int => $handle->reloadFlag();
 
             foreach ([$firstForm, $secondForm] as $form) {
-                $fieldsets = $form->createFieldsets(legacy: false);
+                $fieldsets = $form->createFieldsets();
                 $this->assertCount(8, $fieldsets);
-                foreach ($fieldsets as $fieldset) {
-                    $this->assertNotEmpty($fieldset->templateData()['fields']);
+                foreach ($fieldsets as $index => $fieldset) {
+                    $data = $fieldset->templateData();
+                    $this->assertSame('_legend_' . $index, $data['id']);
+                    $this->assertSame($index !== 0, $data['collapsed']);
+                    $this->assertNotEmpty($data['fields']);
                 }
             }
             $this->assertSame(ReloadFlag::NONE, $secondForm->applyValidatedSettings([
@@ -413,6 +416,51 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(200, $settings->getPlotPrecision()->numberOfPoints());
         $this->assertSame('5', $settings->getRoutePrecision()->valueAsString());
         $this->assertSame('15', $settings->getRouteBreak()->valueAsString());
+    }
+
+    public function testLegacyCalendarAndDesignUpdatesDoNotRenderOutput(): void
+    {
+        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
+        $originalTranslator = $property->getValue();
+        $property->setValue(null, null);
+
+        try {
+            $configuration = new RunalyzeConfigurationList(new FakeTranslator());
+            $browser = $configuration->getDataBrowser()->getLegacyCategory();
+            $design = $configuration->getDesign()->getLegacyCategory();
+
+            $this->expectOutputString('');
+
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+                'DB_DISPLAY_MODE' => 'month',
+            ]));
+            $this->assertTrue($browser->mode()->showMonth());
+            $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues([
+                'DESIGN_BG_FILE' => 'folder/test&name.jpg',
+            ]));
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+                'DB_DISPLAY_MODE' => 'week',
+            ]));
+            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+                'DB_DISPLAY_MODE' => 'week',
+            ]));
+            $this->assertFalse($browser->mode()->showMonth());
+            $this->assertSame('assets/v2.x/img/backgrounds/test&name.jpg', $design->backgroundImage());
+            $this->assertSame('assets/v2.x/img/backgrounds/runalyze.jpg', $configuration->getDesign()->getBackgroundImage());
+            $this->assertFalse(TranslatorRegistry::has());
+        } finally {
+            $property->setValue(null, $originalTranslator);
+        }
+    }
+
+    public function testDesignPathUsesOnlyTheConfiguredFilename(): void
+    {
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'design.DESIGN_BG_FILE' => 'public/assets/v2.x/img/backgrounds/example.jpg',
+        ]);
+
+        $this->assertSame('assets/v2.x/img/backgrounds/example.jpg', $configuration->getDesign()->getBackgroundImage());
+        $this->assertSame($configuration->getDesign()->getBackgroundImage(), $configuration->getDesign()->getLegacyCategory()->backgroundImage());
     }
 
     public function testBrowserPreferencesAndWeekStartUseTheAccountConfiguration(): void

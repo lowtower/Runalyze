@@ -13,6 +13,7 @@ use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Factory;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Context extends DatasetContext
@@ -38,9 +39,18 @@ class Context extends DatasetContext
         }
 
         $translator ??= TranslatorRegistry::translator();
-        $this->legacyMetadata = new LegacyDatasetMetadata($accountID, $translator);
+        $this->legacyMetadata = new LegacyDatasetMetadata($accountID, $translator, $configuration);
 
-        parent::__construct($dataOrObject, $translator, $metadata ?? $this->legacyMetadata, $summarySport, $sharedActivityUrls, $isShared, $configuration);
+        parent::__construct(
+            $dataOrObject,
+            $translator,
+            $metadata ?? $this->legacyMetadata,
+            $summarySport,
+            $sharedActivityUrls,
+            $isShared,
+            $configuration,
+            $configuration instanceof RunalyzeConfigurationList ? null : new LegacyActivityViewSettings($translator)
+        );
     }
 
     public function factory(): Factory

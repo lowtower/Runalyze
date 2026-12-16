@@ -8,6 +8,7 @@
 namespace Runalyze\Util;
 
 use Runalyze\Configuration;
+use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -52,13 +53,11 @@ class Time
     /**
      * Get the timestamp of the start of the week
      */
-    public static function weekstart(int $time, ?TranslatorInterface $translator = null): int
+    public static function weekstart(int $time, ?TranslatorInterface $translator = null, ?WeekStart $weekStart = null): int
     {
-        $translator ??= TranslatorRegistry::translator();
-
         $w = date('w', $time);
 
-        if (Configuration::General($translator)->weekStart()->isMonday()) {
+        if (($weekStart ?? Configuration::General($translator ?? TranslatorRegistry::translator())->weekStart())->isMonday()) {
             if ($w == 0) {
                 $w = 6;
             } else {
@@ -72,11 +71,9 @@ class Time
     /**
      * Get the timestamp of the end of the week
      */
-    public static function weekend(int $time, ?TranslatorInterface $translator = null): int
+    public static function weekend(int $time, ?TranslatorInterface $translator = null, ?WeekStart $weekStart = null): int
     {
-        $translator ??= TranslatorRegistry::translator();
-
-        $start = self::weekstart($time, $translator);
+        $start = self::weekstart($time, $translator, $weekStart);
 
         return mktime(23, 59, 50, (int) date('m', $start), (int) date('d', $start) + 6, (int) date('Y', $start));
     }

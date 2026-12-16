@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Connection;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
-use Runalyze\Model\Factory;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
@@ -120,50 +120,44 @@ final class EquipmentStatisticsUpdaterTest extends KernelTestCase
             ]);
         }
 
-        $updater = new EquipmentStatisticsUpdater($this->connection, 'runalyze_');
-        $previousCache = Factory::$StaticCache;
+        $cache = new LegacyMetadataCache();
+        $updater = new EquipmentStatisticsUpdater($this->connection, 'runalyze_', $cache);
+        $ownerEquipment = [
+            $equipmentIds[0] => [
+                'distance' => 10,
+                'time' => 100,
+            ],
+        ];
+        $otherEquipment = [
+            $otherEquipmentId => [
+                'distance' => 42,
+                'time' => 123,
+            ],
+        ];
+        $ownerSports = [
+            $sportId => [
+                'name' => 'Test',
+            ],
+        ];
+        $otherSports = [
+            $otherSportId => [
+                'name' => 'Other',
+            ],
+        ];
+        $cache->store('equipment', $accountId, '', $ownerEquipment);
+        $cache->store('equipment', $otherAccountId, '', $otherEquipment);
+        $cache->store('sport', $accountId, '', $ownerSports);
+        $cache->store('sport', $otherAccountId, '', $otherSports);
 
-        try {
-            $expectedCache = [
-                'equipment' => [
-                    $otherAccountId => [
-                        $otherEquipmentId => [
-                            'distance' => 42,
-                            'time' => 123,
-                        ],
-                    ],
-                ],
-                'sport' => [
-                    $accountId => [
-                        $sportId => [
-                            'name' => 'Test',
-                        ],
-                    ],
-                    $otherAccountId => [
-                        $otherSportId => [
-                            'name' => 'Other',
-                        ],
-                    ],
-                ],
-            ];
-            Factory::$StaticCache = $expectedCache;
-            Factory::$StaticCache['equipment'][$accountId] = [
-                $equipmentIds[0] => [
-                    'distance' => 10,
-                    'time' => 100,
-                ],
-            ];
-
-            $this->assertSame(3, $updater->recalculate($accountId));
-            $this->assertArrayNotHasKey($accountId, Factory::$StaticCache['equipment']);
-            $this->assertSame($expectedCache, Factory::$StaticCache);
-            $this->assertEquals([10, 3600], $this->statisticsFor($equipmentIds[0]));
-            $this->assertEquals([30, 10800], $this->statisticsFor($equipmentIds[1]));
-            $this->assertEquals([0, 0], $this->statisticsFor($equipmentIds[2]));
-            $this->assertEquals([42, 123], $this->statisticsFor($otherEquipmentId));
-        } finally {
-            Factory::$StaticCache = $previousCache;
-        }
+        $this->assertSame(3, $updater->recalculate($accountId));
+        $this->assertNull($cache->rows('equipment', $accountId));
+        $this->assertSame($otherEquipment, $cache->rows('equipment', $otherAccountId));
+        $this->assertSame($ownerSports, $cache->rows('sport', $accountId));
+        $this->assertSame($otherSports, $cache->rows('sport', $otherAccountId));
+        $this->assertEquals([10, 3600], $this->statisticsFor($equipmentIds[0]));
+        $this->assertEquals([30, 10800], $this->statisticsFor($equipmentIds[1]));
+        $this->assertEquals([0, 0], $this->statisticsFor($equipmentIds[2]));
+        $this->assertEquals([42, 123], $this->statisticsFor($otherEquipmentId));
     }
 
     /**

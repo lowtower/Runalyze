@@ -46,6 +46,7 @@
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
             <file>tests/inc/core/Dataset/KeysTest.php</file>
+            <file>tests/inc/core/Dataset/SummaryModeTest.php</file>
             <file>tests/inc/core/Dataset/DefaultConfigurationTest.php</file>
             <file>tests/inc/core/Dataset/PaceKeyTest.php</file>
             <file>tests/inc/core/Data/Laps/CalculatorTest.php</file>
@@ -53,7 +54,30 @@
             <file>tests/inc/core/Data/Laps/LapsSplitsOnlyRegressionTest.php</file>
             <file>tests/inc/core/View/Activity/Box/AveragePaceTest.php</file>
             <file>tests/inc/core/View/Activity/Box/GradeAdjustedPaceTest.php</file>
+            <file>tests/inc/core/ConfigurationTest.php</file>
+            <file>tests/inc/html/FormularSelectBoxTest.php</file>
+            <file>tests/inc/html/FormularTest.php</file>
+            <file>tests/inc/html/FormularFieldsetTest.php</file>
+            <file>tests/inc/core/View/Window/Laps/FormTest.php</file>
+            <file>tests/inc/core/Configuration/CategoryTest.php</file>
+            <file>tests/inc/core/Configuration/HandleTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/SettingsFieldViewTest.php</file>
+            <file>tests/inc/core/Parameter/SelectRowTest.php</file>
+            <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
+            <file>tests/inc/core/Activity/ElevationTest.php</file>
+            <file>tests/inc/core/Activity/EnergyTest.php</file>
+            <file>tests/inc/core/Activity/TemperatureTest.php</file>
+            <file>tests/inc/core/Activity/WeightTest.php</file>
+            <file>tests/inc/core/Util/TimeTest.php</file>
+            <file>tests/inc/core/Util/LocalTimeTest.php</file>
+            <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
+            <file>tests/inc/core/Model/LoopTest.php</file>
+            <directory suffix="Test.php">tests/inc/core/Model/Activity/Splits</directory>
+            <file>tests/inc/core/Model/Route/LoopTest.php</file>
+            <file>tests/inc/core/Model/Swimdata/LoopTest.php</file>
+            <directory suffix="Test.php">tests/inc/core/Calculation/Elevation</directory>
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/LegacyMetadataCacheTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/BulkInserterTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/FilenameHandlerTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzerTest.php</file>
