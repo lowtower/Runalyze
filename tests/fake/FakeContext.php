@@ -5,6 +5,7 @@ namespace Runalyze\View\Activity;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity;
 use Runalyze\Model\HRV;
+use Runalyze\Model\RaceResult;
 use Runalyze\Model\Route;
 use Runalyze\Model\Sport;
 use Runalyze\Model\Swimdata;
@@ -30,12 +31,16 @@ final class FakeContext extends Context
         $this->accountID = 0;
         $this->isShared = false;
         $this->translator = new FakeTranslator();
+        $this->settings = new LegacyActivityViewSettings($this->translator);
+        $this->ageGradeLookup = null;
+        $this->ageGradeReferenceYear = null;
         $this->Activity = $activity;
         $this->Trackdata = $trackdata;
         $this->Swimdata = $swimdata;
         $this->Route = $route;
         $this->HRV = $hrv;
         $this->Sport = $sport;
+        $this->RaceResult = new RaceResult\Entity();
 
         $this->Swimdata->fillDistanceArray($this->Trackdata);
         $this->Swimdata->fillSwolfArray($this->Trackdata);

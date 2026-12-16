@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
@@ -20,7 +21,6 @@ use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class CompositeChartFactoryTest extends TestCase
@@ -180,7 +180,7 @@ final class CompositeChartFactoryTest extends TestCase
         }
     }
 
-    private function chart(Context $context, bool $withElevation): ActivityChart
+    private function chart(ActivityPresentationContext $context, bool $withElevation): ActivityChart
     {
         $unit = new HeartRateUnit($this->translator);
         $unit->setFromString(HeartRateUnit::BPM);
@@ -218,9 +218,9 @@ final class CompositeChartFactoryTest extends TestCase
         ]);
     }
 
-    private function context(Trackdata $trackdata, ?Route $route = null, bool $hideMap = false, ?RunalyzeConfigurationList $configuration = null): Context
+    private function context(Trackdata $trackdata, ?Route $route = null, bool $hideMap = false, ?RunalyzeConfigurationList $configuration = null): ActivityPresentationContext
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
         ], $this->translator));

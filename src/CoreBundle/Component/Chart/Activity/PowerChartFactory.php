@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PowerChartFactory
@@ -26,7 +26,7 @@ final readonly class PowerChartFactory
         $this->terrainCharts = $terrainCharts ?? new TerrainChartFactory($translator);
     }
 
-    public function create(Context $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
+    public function create(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
     {
         $key = 'power';
         $activityId = $context->activity()->id();

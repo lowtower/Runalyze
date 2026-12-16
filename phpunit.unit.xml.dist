@@ -62,6 +62,7 @@
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityDataview.php</file>
+            <file>src/CoreBundle/Component/Activity/ActivityPresentationContext.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityLinker.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityLinkRenderer.php</file>
             <file>src/CoreBundle/Component/Activity/DataBrowserLinker.php</file>

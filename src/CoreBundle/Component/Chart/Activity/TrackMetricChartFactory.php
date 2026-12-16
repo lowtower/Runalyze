@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithSwimdata;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
@@ -12,7 +13,6 @@ use Runalyze\Data\Cadence\AbstractCadence;
 use Runalyze\Data\Cadence\Running;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TrackMetricChartFactory
@@ -319,7 +319,7 @@ final readonly class TrackMetricChartFactory
     /**
      * @throws InvalidArgumentException
      */
-    public function createSwimming(Context $context, string $key, DistanceUnitSystem $distanceUnit): ActivityChart
+    public function createSwimming(ActivityPresentationContext $context, string $key, DistanceUnitSystem $distanceUnit): ActivityChart
     {
         [$label, $unit, $average] = match ($key) {
             Swimdata::STROKE => [$this->translator->trans('Stroke'), $this->translator->trans('strokes'), null],

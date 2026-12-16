@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class HeartRateChartFactory
@@ -24,7 +24,7 @@ final readonly class HeartRateChartFactory
     }
 
     public function create(
-        Context $context,
+        ActivityPresentationContext $context,
         HeartRateUnit $unit,
         ?int $maximum,
         ?int $resting,
@@ -59,7 +59,7 @@ final readonly class HeartRateChartFactory
      * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: string, smooth: bool, data: list<array{int|float, float|null}>, markings: list<array{axis: string, from: int|float, to?: int|float, color: string}>, annotations: list<array{x: int|float, y: int|float, text: string}>}}|null
      */
     public function heartRate(
-        Context $context,
+        ActivityPresentationContext $context,
         HeartRateUnit $unit,
         ?int $maximum,
         ?int $resting,

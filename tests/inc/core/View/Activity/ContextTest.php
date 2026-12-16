@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Model;
@@ -114,6 +116,26 @@ final class ContextTest extends TestCase
         $this->assertFalse($this->context->hasSwimdata());
     }
 
+    public function testRouteAccessWithoutRouteIsRejected(): void
+    {
+        $this->setProperty('Route', null);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The activity has no route.');
+
+        $this->context->route();
+    }
+
+    public function testSwimdataAccessWithoutSwimdataIsRejected(): void
+    {
+        $this->setProperty('Swimdata', null);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The activity has no swim data.');
+
+        $this->context->swimdata();
+    }
+
     public function testExplicitPlotSettingsAreReturnedWithoutLegacyConfiguration(): void
     {
         $translator = new FakeTranslator();
@@ -122,7 +144,7 @@ final class ContextTest extends TestCase
             'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
         ]);
         $this->setProperty('translator', $translator);
-        $this->setProperty('configuration', $configuration);
+        $this->setProperty('settings', new AccountActivityViewSettings($configuration));
 
         $this->assertSame($configuration->getActivityView(), $this->context->activityPlotSettings());
         $this->assertSame('50m', $this->context->activityPlotSettings()->getPlotPrecision()->valueAsString());
@@ -133,7 +155,7 @@ final class ContextTest extends TestCase
     {
         $translator = new FakeTranslator();
         $this->setProperty('translator', $translator);
-        $this->setProperty('configuration', null);
+        $this->setProperty('settings', new LegacyActivityViewSettings($translator));
 
         $legacy = Configuration::ActivityView($translator);
 
@@ -153,7 +175,7 @@ final class ContextTest extends TestCase
             'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
         ]);
         $this->setProperty('translator', $translator);
-        $this->setProperty('configuration', $configuration);
+        $this->setProperty('settings', new AccountActivityViewSettings($configuration));
 
         $settings = $this->context->activityMapSettings();
 
@@ -168,7 +190,7 @@ final class ContextTest extends TestCase
     {
         $translator = new FakeTranslator();
         $this->setProperty('translator', $translator);
-        $this->setProperty('configuration', null);
+        $this->setProperty('settings', new LegacyActivityViewSettings($translator));
 
         $legacy = Configuration::ActivityView($translator);
         $settings = $this->context->activityMapSettings();
