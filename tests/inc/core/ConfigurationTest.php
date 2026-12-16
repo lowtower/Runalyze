@@ -60,6 +60,47 @@ final class ConfigurationTest extends TestCase
         });
     }
 
+    public function testRemainingLegacyCategoriesAreCachedUntilReset(): void
+    {
+        $translator = new FakeTranslator();
+        new LegacyStateFixture()->run(function () use ($translator): void {
+            $browser = Configuration::DataBrowser($translator);
+            $privacy = Configuration::Privacy($translator);
+            $trimp = Configuration::Trimp($translator);
+            $endurance = Configuration::BasicEndurance($translator);
+
+            $this->assertFalse($browser->reverseMode());
+            $this->assertFalse($privacy->listIsPublic());
+            $this->assertSame(7, $trimp->daysForATL());
+            $this->assertContains('BE_DAYS_FOR_WEEK_KM', $endurance->keys());
+
+            $browser->setValues([
+                'DB_REVERSE_MODE' => 'true',
+            ]);
+            $privacy->setValues([
+                'TRAINING_LIST_PUBLIC' => 'true',
+            ]);
+            $trimp->setValues([
+                'ATL_DAYS' => '10',
+            ]);
+
+            $this->assertSame($browser, Configuration::DataBrowser($translator));
+            $this->assertSame($privacy, Configuration::Privacy($translator));
+            $this->assertSame($trimp, Configuration::Trimp($translator));
+            $this->assertSame($endurance, Configuration::BasicEndurance($translator));
+            $this->assertTrue(Configuration::DataBrowser($translator)->reverseMode());
+            $this->assertTrue(Configuration::Privacy($translator)->listIsPublic());
+            $this->assertSame(10, Configuration::Trimp($translator)->daysForATL());
+
+            Configuration::reset();
+
+            $this->assertFalse(Configuration::DataBrowser($translator)->reverseMode());
+            $this->assertFalse(Configuration::Privacy($translator)->listIsPublic());
+            $this->assertSame(7, Configuration::Trimp($translator)->daysForATL());
+            $this->assertNotSame($endurance, Configuration::BasicEndurance($translator));
+        }, $translator);
+    }
+
     public function testFailedCategoryCreationDoesNotCacheIncompleteCategory(): void
     {
         $translator = new FakeTranslator();
