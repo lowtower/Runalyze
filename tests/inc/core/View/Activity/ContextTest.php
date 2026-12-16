@@ -177,6 +177,33 @@ final class ContextTest extends TestCase
         $this->assertTrue($this->context->activityPlotSettings()->usesTimeAsXAxis());
     }
 
+    public function testElevationSettingsAreResolvedByThePresentationSettings(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-form.TRAINING_DO_ELEVATION' => 'false',
+            'activity-view.ELEVATION_TRESHOLD' => '7',
+            'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
+            'vo2max.VO2MAX_CORRECTION_POSITIVE_ELEVATION' => '5',
+            'vo2max.VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => '-3',
+        ]);
+        $this->setProperty('settings', new AccountActivityViewSettings($configuration));
+
+        $this->assertFalse($this->context->isAutomaticElevationCorrectionActivated());
+        $this->assertSame(7, $this->context->viewSettings()->elevationCalculationThreshold());
+        $this->assertTrue($this->context->viewSettings()->elevationCalculationMethod()->usesThreshold());
+        $this->assertTrue($this->context->viewSettings()->useElevationCorrection());
+        $this->assertSame(5, $this->context->viewSettings()->additionalDistancePerPositiveElevation());
+        $this->assertSame(-3, $this->context->viewSettings()->additionalDistancePerNegativeElevation());
+
+        $legacy = new LegacyActivityViewSettings($translator);
+        $this->assertSame(Configuration::ActivityForm($translator)->correctElevation(), $legacy->isAutomaticElevationCorrectionActivated());
+        $this->assertSame(Configuration::ActivityView($translator)->elevationMethod(), $legacy->elevationCalculationMethod());
+        $this->assertSame(Configuration::ActivityView($translator)->elevationMinDiff(), $legacy->elevationCalculationThreshold());
+        $this->assertSame(Configuration::VO2max($translator)->correctionForPositiveElevation(), $legacy->additionalDistancePerPositiveElevation());
+        $this->assertSame(Configuration::VO2max($translator)->correctionForNegativeElevation(), $legacy->additionalDistancePerNegativeElevation());
+    }
+
     public function testLegacyContextRetainsCurrentPlotSettings(): void
     {
         $translator = new FakeTranslator();
