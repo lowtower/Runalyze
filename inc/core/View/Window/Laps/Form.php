@@ -56,7 +56,7 @@ class Form
      */
     protected function createFieldset()
     {
-        $this->Fieldset = new FormularFieldset($this->translator->trans('Calculate laps'));
+        $this->Fieldset = new FormularFieldset($this->translator->trans('Calculate laps'), $this->translator);
         $this->Fieldset->addField($this->lapDistanceField());
         $this->Fieldset->addField($this->lapTimeField());
         $this->Fieldset->addField($this->distancesField());

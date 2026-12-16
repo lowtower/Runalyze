@@ -8,7 +8,6 @@ declare(strict_types=1);
  */
 
 use Runalyze\Configuration;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -81,16 +80,13 @@ class FormularFieldset extends HtmlTag
      */
     private string $confValueToSaveStatus = '';
 
-    private readonly TranslatorInterface $translator;
-
     /**
      * Constructor for a new fieldset
      */
     public function __construct(
         string $title = '',
-        ?TranslatorInterface $translator = null
+        private readonly ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         if (! empty($title)) {
             $this->setTitle($title);
         }
