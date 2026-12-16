@@ -36,6 +36,11 @@ final class PluginConfRepositoryTest extends AbstractRepositoryTestCase
         $this->pluginId = $pluginId;
     }
 
+    public function testDoctrineAndContainerResolveTheSameRepository(): void
+    {
+        $this->assertSame($this->repository, self::getContainer()->get(PluginConfRepository::class));
+    }
+
     public function testFindValuesForPluginsGroupsValuesByPluginId(): void
     {
         $this->repository->save(

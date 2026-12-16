@@ -2,16 +2,22 @@
 
 namespace Runalyze\Bundle\CoreBundle\Repository;
 
-use Doctrine\ORM\EntityRepository;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use SortDirection;
 
 /**
- * @extends EntityRepository<Plugin>
+ * @extends ServiceEntityRepository<Plugin>
  */
-class PluginRepository extends EntityRepository
+class PluginRepository extends ServiceEntityRepository
 {
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Plugin::class);
+    }
+
     /**
      * @return list<string>
      */
