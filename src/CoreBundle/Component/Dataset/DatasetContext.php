@@ -16,7 +16,7 @@ use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\View\Activity\Dataview as LegacyDataview;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Runalyze\View\Activity\Linker as LegacyLinker;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -62,11 +62,14 @@ class DatasetContext
     public function setActivity(ActivityEntity $object): void
     {
         $this->Activity = $object;
+        $settings = $this->configuration instanceof RunalyzeConfigurationList
+            ? new AccountActivityViewSettings($this->configuration)
+            : new LegacyActivityViewSettings($this->translator);
+        $this->Dataview = new ActivityDataview($object, $this->translator, $settings);
+
         if ($this->configuration instanceof RunalyzeConfigurationList) {
-            $this->Dataview = new ActivityDataview($object, $this->translator, new AccountActivityViewSettings($this->configuration));
             $this->Linker = new ActivityLinker($object, $this->translator, $this->configuration->getGeneral()->getWeekStart());
         } else {
-            $this->Dataview = new LegacyDataview($object, $this->translator);
             $this->Linker = new LegacyLinker($object, $this->translator);
         }
 

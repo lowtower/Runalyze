@@ -23,7 +23,6 @@ use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Equipment\Entity as EquipmentEntity;
 use Runalyze\Model\Tag\Entity as TagEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 #[Group('requiresSqlite')]
 final class DbalActivityPresentationDataProviderTest extends TestCase
@@ -165,8 +164,8 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $ownerProvider = $this->provider(10);
         $viewerProvider = $this->provider(20);
         $translator = new FakeTranslator();
-        $ownerContext = new Context(42, 10, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $ownerProvider);
-        $viewerContext = new Context(43, 20, isShared: true, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $viewerProvider);
+        $ownerContext = new ActivityPresentationContext(42, 10, $translator, $ownerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
+        $viewerContext = new ActivityPresentationContext(43, 20, $translator, $viewerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)), isShared: true);
 
         $this->assertSame([21, 25], array_map(static fn (EquipmentEntity $equipment): ?int => $equipment->id(), $ownerContext->equipment()));
         $this->assertSame('Road <2026>', $ownerContext->equipment()[0]->name());
@@ -203,7 +202,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $translator = new FakeTranslator();
 
         $this->expectException(InvalidArgumentException::class);
-        new Context(42, 10, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $this->provider(20));
+        new ActivityPresentationContext(42, 10, $translator, $this->provider(20), new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
     }
 
     public function testFactoryRejectsAnAccountWithoutAnId(): void

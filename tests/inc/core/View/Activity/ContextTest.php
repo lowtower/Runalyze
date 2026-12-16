@@ -8,6 +8,8 @@ use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
@@ -17,11 +19,11 @@ use Runalyze\Tests\Fake\FakeTranslator;
 #[Group('default')]
 final class ContextTest extends TestCase
 {
-    private Context $context;
+    private ActivityPresentationContext $context;
 
     protected function setUp(): void
     {
-        $this->context = new \ReflectionClass(Context::class)
+        $this->context = new \ReflectionClass(ActivityPresentationContext::class)
             ->newInstanceWithoutConstructor();
     }
 
@@ -83,7 +85,7 @@ final class ContextTest extends TestCase
 
     public function testDataviewReturnsThePropertySetViaConstructor(): void
     {
-        $dataview = $this->newInstanceOf(Dataview::class);
+        $dataview = $this->newInstanceOf(ActivityDataview::class);
         $this->setProperty('Dataview', $dataview);
 
         $this->assertSame($dataview, $this->context->dataview());
@@ -233,7 +235,7 @@ final class ContextTest extends TestCase
 
     private function setProperty(string $name, mixed $value): void
     {
-        $property = new \ReflectionProperty(Context::class, $name);
+        $property = new \ReflectionProperty(ActivityPresentationContext::class, $name);
         $property->setValue($this->context, $value);
     }
 }

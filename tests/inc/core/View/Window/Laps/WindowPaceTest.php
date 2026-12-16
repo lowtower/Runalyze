@@ -62,6 +62,7 @@ final class WindowPaceTest extends TestCase
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 280, 590],
             Trackdata::DISTANCE => [0, 1, 2],
+            Trackdata::POWER => [230, 230, 230],
         ]));
         $context->method('titleWithComment')->willReturn('Lap pace test');
 
@@ -83,6 +84,7 @@ final class WindowPaceTest extends TestCase
         $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
         $data = $window->templateData();
         $this->assertSame('1', $data['distance']);
+        $this->assertStringContainsString('<td>230&nbsp;W</td>', (string) $data['table_html']);
         $this->assertStringContainsString('<td>130&nbsp;bpm</td>', (string) $data['table_html']);
         $this->assertStringContainsString('<td>140&nbsp;bpm</td>', (string) $data['table_html']);
         $this->assertStringContainsString('&lt;img src=x&gt;', (string) $data['table_html']);

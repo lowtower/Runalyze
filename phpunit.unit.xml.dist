@@ -13,6 +13,8 @@
             <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
             <file>tests/inc/core/Data/RPETest.php</file>
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
+            <file>tests/inc/core/Export/File/TypesTest.php</file>
+            <file>tests/inc/core/Export/Share/TypesTest.php</file>
             <file>tests/inc/core/Translation/TranslatorRegistryTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityCalculatorTest.php</file>
@@ -58,6 +60,8 @@
         <include>
             <directory suffix=".php">inc/core/Mathematics</directory>
             <file>inc/core/Data/RPE.php</file>
+            <file>inc/core/Export/File/Types.php</file>
+            <file>inc/core/Export/Share/Types.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>

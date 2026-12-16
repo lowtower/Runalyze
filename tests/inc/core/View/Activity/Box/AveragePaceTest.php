@@ -6,14 +6,16 @@ namespace Runalyze\View\Activity\Box;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\View\Activity\Dataview;
+use Runalyze\Tests\Fake\FakeTranslator;
 use SectionPaceRow;
 
 final class AveragePaceTest extends TestCase
@@ -24,27 +26,24 @@ final class AveragePaceTest extends TestCase
     #[DataProvider('units')]
     public function testActivityPaceRowUsesTheSportUnitAndItsComplement(string $system, int $sportUnit, array $expected): void
     {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => $system,
+        ]);
         $activity = new Activity([
             Activity::DISTANCE => 5.0,
             Activity::TIME_IN_SECONDS => 1500,
-        ]);
+        ], $translator);
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
-        $context->method('dataview')->willReturn(new Dataview($activity, new \Runalyze\Tests\Fake\FakeTranslator()));
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, new AccountActivityViewSettings($configuration)));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $sportUnit,
         ]));
-        $context->method('trackdata')->willReturn(new Trackdata());
+        $context->method('trackdata')->willReturn(new Trackdata([], $translator));
 
-        $distanceUnitSystem = Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->distanceUnitSystem();
-        $previous = $distanceUnitSystem->valueAsString();
-        $distanceUnitSystem->set($system);
-
-        try {
-            $boxes = new SectionPaceRow($context)->templateData()['info']['boxed_values'];
-        } finally {
-            $distanceUnitSystem->set($previous);
-        }
+        $boxes = new SectionPaceRow($context, $translator)->templateData()['info']['boxed_values'];
 
         $this->assertSame($expected, array_map(
             static fn (array $box): array => [$box['value'], $box['unit']],
