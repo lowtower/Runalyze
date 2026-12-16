@@ -29,7 +29,7 @@ class SportController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
 
     protected function getSportRepository(): SportRepository

@@ -38,15 +38,15 @@ class EditController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private DataSeriesRemover $dataSeriesRemover,
-        private LegacyCache $legacyCache,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter,
-        private ActivityContextFactory $activityContextFactory,
-        private ElevationCorrection $elevationCorrection,
-        private ConfigurationManager $configurationManager,
-        private GeoTiff $elevationCorrectionGeoTiff,
-        private Geonames $elevationCorrectionGeonames,
-        private GoogleMaps $elevationCorrectionGoogleMaps,
+        private readonly DataSeriesRemover $dataSeriesRemover,
+        private readonly LegacyCache $legacyCache,
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly ActivityContextFactory $activityContextFactory,
+        private readonly ElevationCorrection $elevationCorrection,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly GeoTiff $elevationCorrectionGeoTiff,
+        private readonly Geonames $elevationCorrectionGeonames,
+        private readonly GoogleMaps $elevationCorrectionGoogleMaps,
         private readonly TranslatorInterface $translator
     ) {}
 
