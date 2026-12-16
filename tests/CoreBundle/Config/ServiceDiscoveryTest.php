@@ -23,6 +23,13 @@ use Runalyze\Bundle\CoreBundle\EventListener\UserTimezoneListener;
 use Runalyze\Bundle\CoreBundle\EventListener\WorkerReadinessListener;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
+use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
+use Runalyze\Bundle\CoreBundle\Repository\HrvRepository;
+use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
+use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
+use Runalyze\Bundle\CoreBundle\Repository\RouteRepository;
+use Runalyze\Bundle\CoreBundle\Repository\SwimdataRepository;
+use Runalyze\Bundle\CoreBundle\Repository\TrackdataRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsRenderer;
@@ -129,6 +136,23 @@ final class ServiceDiscoveryTest extends TestCase
 
         $this->assertEqualsCanonicalizing($expected, $actual);
         $this->assertSame($environment !== 'prod', $container->hasDefinition(LoadAccountData::class));
+
+        foreach ([
+            DatasetRepository::class,
+            HrvRepository::class,
+            PluginConfRepository::class,
+            PluginRepository::class,
+            RouteRepository::class,
+            SwimdataRepository::class,
+            TrackdataRepository::class,
+        ] as $repositoryClass) {
+            $repository = $container->getDefinition($repositoryClass);
+            $this->assertTrue($repository->isAutowired(), $repositoryClass);
+            $this->assertTrue($repository->isAutoconfigured(), $repositoryClass);
+            $this->assertFalse($repository->isPublic(), $repositoryClass);
+            $this->assertTrue($repository->isShared(), $repositoryClass);
+        }
+
         $this->assertTrue($container->getDefinition(TimezoneLookup::class)->getArgument('$SilentExceptions'));
 
         $reader = $container->getDefinition(GeoTiff::class)->getArgument('$Reader');

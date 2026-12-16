@@ -30,6 +30,11 @@ final class SwimdataRepositoryTest extends AbstractRepositoryTestCase
         $this->Account = $this->getDefaultAccount();
     }
 
+    public function testDoctrineAndContainerResolveTheSameRepository(): void
+    {
+        $this->assertSame($this->SwimdataRepository, self::getContainer()->get(SwimdataRepository::class));
+    }
+
     public function testEmptyDatabase(): void
     {
         $this->assertNull($this->SwimdataRepository->findForActivity(1));
