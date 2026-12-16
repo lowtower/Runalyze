@@ -17,9 +17,9 @@ use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyFactoryActivityDataProvider;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Activity\LegacyActivityPresentationDataProvider;
 use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -880,7 +880,7 @@ final class TrainingViewTest extends DatabaseTestCase
             $trainingId,
             self::ACCOUNT_ID,
             $translator,
-            new LegacyActivityPresentationDataProvider(self::ACCOUNT_ID, $translator),
+            new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator),
             $configuration instanceof RunalyzeConfigurationList
                 ? new AccountActivityViewSettings($configuration)
                 : new LegacyActivityViewSettings($translator),

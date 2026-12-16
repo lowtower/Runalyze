@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Activity;
+namespace Runalyze\Tests\Fake;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
 use Runalyze\Model;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-final readonly class LegacyActivityPresentationDataProvider implements ActivityPresentationDataProvider
+/**
+ * Adapter for integration tests that still share the legacy PDO transaction.
+ */
+final readonly class LegacyFactoryActivityDataProvider implements ActivityPresentationDataProvider
 {
     private Model\Factory $factory;
 
