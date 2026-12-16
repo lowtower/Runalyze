@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Calculation\Elevation\Calculator;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\ElevationMethod;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TerrainChartFactory
@@ -24,7 +24,7 @@ final readonly class TerrainChartFactory
         $this->trackData = $trackData ?? new TrackChartData($translator);
     }
 
-    public function create(Context $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
+    public function create(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
     {
         $key = 'elevation';
         $activityId = $context->activity()->id();
@@ -67,7 +67,7 @@ final readonly class TerrainChartFactory
         ));
     }
 
-    public function createAlgorithms(Context $context, DistanceUnitSystem $distanceUnit, int $threshold): ActivityChart
+    public function createAlgorithms(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, int $threshold): ActivityChart
     {
         $key = 'elevation-algorithms';
         $activityId = $context->activity()->id();
@@ -158,7 +158,7 @@ final readonly class TerrainChartFactory
     /**
      * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: string, fillOpacity: float, smooth: bool, data: list<array{int|float, float|null}>}}|null
      */
-    public function elevation(Context $context, DistanceUnitSystem $distanceUnit, bool $smooth, bool $forceOriginal = false): ?array
+    public function elevation(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, bool $smooth, bool $forceOriginal = false): ?array
     {
         $collector = $this->trackData->elevation($context, $forceOriginal);
         if (! $collector instanceof DataCollector) {
@@ -202,7 +202,7 @@ final readonly class TerrainChartFactory
     /**
      * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: string, smooth: bool, data: list<array{int|float, float|null}>}}|null
      */
-    public function gradient(Context $context, bool $smooth = false): ?array
+    public function gradient(ActivityPresentationContext $context, bool $smooth = false): ?array
     {
         $collector = $this->trackData->gradient($context);
         if (! $collector instanceof DataCollector) {

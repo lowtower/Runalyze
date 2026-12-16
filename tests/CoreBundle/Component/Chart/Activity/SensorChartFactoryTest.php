@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -15,7 +16,6 @@ use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class SensorChartFactoryTest extends TestCase
@@ -207,9 +207,9 @@ final class SensorChartFactoryTest extends TestCase
         }
     }
 
-    private function context(Trackdata $trackdata, ?RunalyzeConfigurationList $configuration = null): Context
+    private function context(Trackdata $trackdata, ?RunalyzeConfigurationList $configuration = null): ActivityPresentationContext
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
         ], $this->translator));

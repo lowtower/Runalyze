@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
@@ -15,7 +16,6 @@ use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class LapChartFactoryTest extends TestCase
@@ -30,7 +30,7 @@ final class LapChartFactoryTest extends TestCase
     #[DataProvider('paceFormats')]
     public function testRendersBarsAndThresholds(int $unit, string $barValue, int $target, int $manualAverage, int $computedAverage, string $label): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator));
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 2.0,
@@ -76,7 +76,7 @@ final class LapChartFactoryTest extends TestCase
 
     public function testManualChartFiltersRestLapsAndKeepsUnweightedAverage(): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator));
         $context->method('activity')->willReturn(new Activity([
             Activity::SPLITS => '1|5:00-R0.2|2:00-2|12:00',
@@ -97,7 +97,7 @@ final class LapChartFactoryTest extends TestCase
 
     public function testComputedChartRetainsPartialFinalLap(): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator));
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 2.5,
@@ -121,7 +121,7 @@ final class LapChartFactoryTest extends TestCase
 
     public function testMissingLapDataProducesSpecificErrors(): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator));
         $context->method('activity')->willReturn(new Activity([], $this->translator));
         $context->method('trackdata')->willReturn(new Trackdata([], $this->translator));

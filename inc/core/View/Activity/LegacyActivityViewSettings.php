@@ -5,21 +5,39 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity;
 
 use Runalyze\Athlete;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationSettings;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Configuration;
 use Runalyze\Context as GeneralContext;
+use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-final readonly class LegacyActivityViewSettings implements ActivityViewSettings
+final readonly class LegacyActivityViewSettings implements ActivityPresentationSettings
 {
     public function __construct(
         private TranslatorInterface $translator
     ) {}
+
+    public function configuration(): ?RunalyzeConfigurationList
+    {
+        return null;
+    }
+
+    public function plotSettings(): ActivityPlotSettings
+    {
+        return Configuration::ActivityView($this->translator);
+    }
+
+    public function routePrivacy(): ActivityRoutePrivacy
+    {
+        return Configuration::Privacy($this->translator)->RoutePrivacy();
+    }
 
     public function mapSettings(): ActivityMapSettings
     {
