@@ -99,4 +99,17 @@ final class CommandSmokeTest extends KernelTestCase
             );
         }
     }
+
+    public function testMethodBasedCleanupCommandsAreRegistered(): void
+    {
+        $application = new Application(self::getContainer()->get('kernel'));
+
+        foreach (['runalyze:cleanup:backups', 'runalyze:cleanup:posters'] as $name) {
+            $command = $application->find($name);
+
+            $this->assertSame($name, $command->getName());
+            $this->assertTrue($command->getDefinition()->hasArgument('days'));
+            $this->assertFalse($command->getDefinition()->getArgument('days')->isRequired());
+        }
+    }
 }
