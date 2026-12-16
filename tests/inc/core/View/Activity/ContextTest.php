@@ -216,12 +216,17 @@ final class ContextTest extends TestCase
             $this->assertEqualsWithDelta(1.25, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
             $this->assertEqualsWithDelta(1.25, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
 
-            Configuration::VO2max($translator)->setValues([
-                'VO2MAX_MANUAL_CORRECTOR' => '0.0',
-            ]);
+            $data->updateVO2maxCorrector(0.0);
 
             $this->assertEqualsWithDelta(0.0, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
             $this->assertEqualsWithDelta(0.0, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
+
+            Configuration::VO2max($translator)->setValues([
+                'VO2MAX_MANUAL_CORRECTOR' => '0.9',
+            ]);
+
+            $this->assertEqualsWithDelta(0.9, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+            $this->assertEqualsWithDelta(0.9, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
         }, $translator);
     }
 
