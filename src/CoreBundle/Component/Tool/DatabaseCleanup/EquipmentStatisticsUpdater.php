@@ -6,13 +6,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
-use Runalyze\Model\Factory;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 
 final readonly class EquipmentStatisticsUpdater
 {
     public function __construct(
         private Connection $connection,
-        private string $databasePrefix
+        private string $databasePrefix,
+        private LegacyMetadataCache $metadataCache
     ) {}
 
     public function recalculate(int $accountId): int
@@ -38,7 +39,7 @@ final readonly class EquipmentStatisticsUpdater
             [ParameterType::INTEGER, ParameterType::INTEGER]
         );
 
-        Factory::clearStaticCacheForAccount('equipment', $accountId);
+        $this->metadataCache->clearAccount('equipment', $accountId);
 
         return $affectedRows;
     }

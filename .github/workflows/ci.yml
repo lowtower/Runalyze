@@ -31,8 +31,8 @@ jobs:
     outputs:
       coverage_report: ${{ steps.coverage.outputs.report }}
     strategy:
-      # Preserve complete diagnostics for branch pushes and manual release runs.
-      fail-fast: ${{ github.event_name == 'pull_request' }}
+      # Preserve independent QA diagnostics when database or container setup fails.
+      fail-fast: false
       matrix:
         include:
           - check: qa

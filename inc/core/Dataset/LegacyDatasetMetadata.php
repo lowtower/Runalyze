@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Model\Equipment\Entity as EquipmentEntity;
 use Runalyze\Model\Factory;
@@ -18,12 +19,13 @@ final class LegacyDatasetMetadata implements DatasetMetadataProvider
 
     public function __construct(
         private readonly int $accountId,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly ?RunalyzeConfigurationList $configuration = null
     ) {}
 
     public function factory(): Factory
     {
-        return $this->factory ??= new Factory($this->accountId, $this->translator);
+        return $this->factory ??= new Factory($this->accountId, $this->translator, configuration: $this->configuration);
     }
 
     public function sport(int $sportid): SportEntity

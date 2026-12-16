@@ -7,8 +7,8 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\Application\DataBrowserMode;
 use Runalyze\Parameter\Boolean;
 
@@ -27,7 +27,7 @@ class DataBrowser extends \Runalyze\Configuration\Category
         return 'data-browser';
     }
 
-    protected function createHandles()
+    protected function createHandles(): void
     {
         $this->createHandle('DB_DISPLAY_MODE', new DataBrowserMode($this->translator));
         $this->createHandle('DB_SHOW_DATASET_LABELS', new Boolean(true));
@@ -36,105 +36,78 @@ class DataBrowser extends \Runalyze\Configuration\Category
         $this->createHandle('DB_REVERSE_MODE', new Boolean(false));
     }
 
-    /**
-     * @return DataBrowserMode
-     */
-    public function mode(): \Runalyze\Parameter
+    public function mode(): DataBrowserMode
     {
-        /** @var \Runalyze\Parameter\Application\DataBrowserMode $parameter */
+        /** @var DataBrowserMode $parameter */
         $parameter = $this->object('DB_DISPLAY_MODE');
         return $parameter;
     }
 
     /**
      * Show dataset labels
-     * @return bool
      */
-    public function showLabels(): mixed
+    public function showLabels(): bool
     {
-        return $this->get('DB_SHOW_DATASET_LABELS');
+        return (bool) $this->get('DB_SHOW_DATASET_LABELS');
     }
 
-    /**
-     * @return bool
-     */
-    public function showCreateLink(): mixed
+    public function showCreateLink(): bool
     {
-        return $this->get('DB_SHOW_CREATELINK_FOR_DAYS');
+        return (bool) $this->get('DB_SHOW_CREATELINK_FOR_DAYS');
     }
 
     /**
      * Show days with activities only
-     * @return bool
      */
-    public function showActiveDaysOnly(): mixed
+    public function showActiveDaysOnly(): bool
     {
-        return $this->get('DB_SHOW_ACTIVE_DAYS_ONLY');
+        return (bool) $this->get('DB_SHOW_ACTIVE_DAYS_ONLY');
     }
 
-    /**
-     * Show days with activities only
-     * @return bool
-     */
-    public function reverseMode(): mixed
+    public function reverseMode(): bool
     {
-        return $this->get('DB_REVERSE_MODE');
+        return (bool) $this->get('DB_REVERSE_MODE');
     }
 
-    protected function registerOnchangeEvents()
+    protected function registerReloadFlags(): void
     {
         $this->handle('DB_SHOW_DATASET_LABELS')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $this->handle('DB_SHOW_CREATELINK_FOR_DAYS')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $this->handle('DB_SHOW_ACTIVE_DAYS_ONLY')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $this->handle('DB_REVERSE_MODE')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
-
-        $this->handle('DB_DISPLAY_MODE')
-            ->registerOnchangeEvent(self::class . '::showNewTimerangeInDB');
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
     }
 
-    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Calendar view'), $legacy, $this->translator);
+        $fieldset = new SettingsFieldset($this->translator->trans('Calendar view'));
 
-        $Fieldset->addHandle($this->handle('DB_DISPLAY_MODE'), [
+        $fieldset->addHandle($this->handle('DB_DISPLAY_MODE'), [
             'label' => $this->translator->trans('Calendar: mode'),
             'tooltip' => $this->translator->trans('Default mode for the calendar'),
         ]);
 
-        $Fieldset->addHandle($this->handle('DB_SHOW_DATASET_LABELS'), [
+        $fieldset->addHandle($this->handle('DB_SHOW_DATASET_LABELS'), [
             'label' => $this->translator->trans('Calendar: show labels for dataset'),
         ]);
 
-        $Fieldset->addHandle($this->handle('DB_SHOW_ACTIVE_DAYS_ONLY'), [
+        $fieldset->addHandle($this->handle('DB_SHOW_ACTIVE_DAYS_ONLY'), [
             'label' => $this->translator->trans('Calendar: show days with activities only'),
         ]);
 
-        $Fieldset->addHandle($this->handle('DB_SHOW_CREATELINK_FOR_DAYS'), [
+        $fieldset->addHandle($this->handle('DB_SHOW_CREATELINK_FOR_DAYS'), [
             'label' => $this->translator->trans('Calendar: create button'),
             'tooltip' => $this->translator->trans('Add a link for every day to create a new activity.'),
         ]);
 
-        $Fieldset->addHandle($this->handle('DB_REVERSE_MODE'), [
+        $fieldset->addHandle($this->handle('DB_REVERSE_MODE'), [
             'label' => $this->translator->trans('Calendar') . ': ' . $this->translator->trans('reverse order'),
             'tooltip' => $this->translator->trans('Show days in reverse orders'),
         ]);
 
-        return $Fieldset;
-    }
-
-    /**
-     * Reload data browser for new timerange
-     */
-    public static function showNewTimerangeInDB(): void
-    {
-        $mode = \Runalyze\Configuration::DataBrowser()->mode();
-
-        $range = $mode->showMonth() ? 'month' : 'week';
-
-        echo '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="' . $range . '"></template>';
+        return $fieldset;
     }
 }

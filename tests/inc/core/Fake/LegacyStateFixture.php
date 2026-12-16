@@ -24,10 +24,8 @@ final class LegacyStateFixture
     {
         $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
 
-        $previousConfiguration = [];
-        foreach (['Categories', 'ValuesFromDB', 'AccountID', 'readOnly'] as $name) {
-            $previousConfiguration[$name] = new ReflectionProperty(Configuration::class, $name)->getValue();
-        }
+        $configurationProperty = new ReflectionProperty(Configuration::class, 'Categories');
+        $previousConfiguration = $configurationProperty->getValue();
 
         TranslatorRegistry::reset();
 
@@ -40,9 +38,7 @@ final class LegacyStateFixture
 
             return $callback();
         } finally {
-            foreach ($previousConfiguration as $name => $value) {
-                new ReflectionProperty(Configuration::class, $name)->setValue(null, $value);
-            }
+            $configurationProperty->setValue(null, $previousConfiguration);
 
             if (! $previousTranslator instanceof TranslatorInterface) {
                 TranslatorRegistry::reset();
