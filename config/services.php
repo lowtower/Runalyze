@@ -265,7 +265,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(LegacyCache::class);
 
     $services->set(LegacyMetadataCache::class)
-        ->factory([LegacyMetadataCache::class, 'shared']);
+        ->factory(LegacyMetadataCache::shared(...));
 
     $services->set(EquipmentStatisticsUpdater::class)
         ->arg('$databasePrefix', '%app.database_prefix%');
