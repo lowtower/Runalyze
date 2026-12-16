@@ -209,6 +209,35 @@ final class ConfigurationManagerTest extends TestCase
         $this->assertTrue($general->getDistanceUnitSystem()->isImperial());
     }
 
+    public function testResetReloadsConfigurationEvenWhenTheAccountDoesNotChange(): void
+    {
+        $account = new Account();
+        $this->setAccountId($account, 5);
+
+        $imperial = new Conf();
+        $imperial->setCategory('general');
+        $imperial->setKey('DISTANCE_UNIT_SYSTEM');
+        $imperial->setValue('imperial');
+
+        $repository = $this->createMock(ConfRepository::class);
+        $repository->expects($this->exactly(2))
+            ->method('findForAccount')
+            ->with($account)
+            ->willReturnOnConsecutiveCalls([], [$imperial]);
+
+        $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($account), new FakeTranslator());
+        $before = $manager->getList();
+
+        $this->assertSame('metric', $before->get('general.DISTANCE_UNIT_SYSTEM'));
+
+        $manager->reset();
+
+        $after = $manager->getList();
+        $this->assertNotSame($before, $after);
+        $this->assertSame('imperial', $after->get('general.DISTANCE_UNIT_SYSTEM'));
+        $this->assertSame($after, $manager->getList());
+    }
+
     public function testResetToDefaultsReloadsCurrentConfiguration(): void
     {
         $user = new Account();

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
+use Symfony\Contracts\Service\ResetInterface;
+
 /**
  * Process-local metadata cache shared with manually constructed legacy factories.
  */
-final class LegacyMetadataCache
+final class LegacyMetadataCache implements ResetInterface
 {
     private static ?self $shared = null;
 
@@ -54,6 +56,11 @@ final class LegacyMetadataCache
     public function clearTable(string $table): void
     {
         unset($this->entries[$table]);
+    }
+
+    public function reset(): void
+    {
+        $this->clear();
     }
 
     public function clear(): void
