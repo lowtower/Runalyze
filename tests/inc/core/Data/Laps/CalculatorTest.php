@@ -97,7 +97,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
     public function testUnsortedDistancesAreRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Calculator needs sorted array of distances');
+        $this->expectExceptionMessageIsOrContains('Calculator needs sorted array of distances');
 
         $this->object->setDistances([2.0, 1.0]);
     }
@@ -105,7 +105,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
     public function testUnsortedTimesAreRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Calculator needs sorted array of times');
+        $this->expectExceptionMessageIsOrContains('Calculator needs sorted array of times');
 
         $this->object->setTimes([300, 100]);
     }
