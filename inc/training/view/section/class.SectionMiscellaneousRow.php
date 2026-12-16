@@ -9,6 +9,7 @@ use Runalyze\Activity as runActivity;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
@@ -43,7 +44,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
      * @param bool $showCadence
      */
     public function __construct(
-        ?Activity\Context $Context = null,
+        ?ActivityPresentationContext $Context = null,
         protected $showCadence = true,
         ?TranslatorInterface $translator = null
     ) {

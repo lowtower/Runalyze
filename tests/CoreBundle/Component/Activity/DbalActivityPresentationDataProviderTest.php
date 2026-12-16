@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
@@ -79,6 +80,10 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $ownerContext = $factory->create(42, $owner, isShared: true);
         $viewerContext = $factory->create(43, $viewer, isShared: true);
 
+        $this->assertSame(ActivityPresentationContext::class, $ownerContext::class);
+        $this->assertSame(ActivityDataview::class, $ownerContext->dataview()::class);
+        $this->assertSame($ownerConfiguration, $ownerContext->configuration());
+        $this->assertSame($viewerConfiguration, $viewerContext->configuration());
         $this->assertSame(10, $ownerContext->accountId());
         $this->assertSame(42, $ownerContext->activity()->id());
         $this->assertSame('Race: Morning', $ownerContext->titleWithComment());

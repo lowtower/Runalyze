@@ -5,6 +5,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
@@ -28,7 +29,6 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
-use Runalyze\View\Activity\Context;
 use Runalyze\View\Window\Laps\Window;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -58,7 +58,7 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      */
-    private function getPresentationContext(int $id, Account $account, ?Lookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): Context
+    private function getPresentationContext(int $id, Account $account, ?Lookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): ActivityPresentationContext
     {
         try {
             return $this->activityPresentationContextFactory->create($id, $account, ageGradeLookup: $ageGradeLookup, ageGradeReferenceYear: $ageGradeReferenceYear);

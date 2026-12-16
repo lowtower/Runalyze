@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+
 /**
  * This file contains class::TableLapsAbstract
  * @package Runalyze\DataObjects\Training\View\Section
@@ -23,7 +25,7 @@ abstract class TableLapsAbstract
     protected string $Code = '';
 
     public function __construct(
-        protected \Runalyze\View\Activity\Context $Context
+        protected ActivityPresentationContext $Context
     ) {
         $this->setCode();
     }

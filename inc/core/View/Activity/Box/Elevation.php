@@ -9,7 +9,8 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity\Box;
 
-use Runalyze\View\Activity\Context;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+
 
 /**
  * Boxed value for elevation
@@ -19,7 +20,7 @@ use Runalyze\View\Activity\Context;
  */
 class Elevation extends ValueBox
 {
-    public function __construct(Context $Context)
+    public function __construct(ActivityPresentationContext $Context)
     {
         parent::__construct(
             $Context->dataview()

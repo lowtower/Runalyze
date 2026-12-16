@@ -7,12 +7,12 @@
 
 namespace Runalyze\Calculation\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Calculation;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -55,7 +55,7 @@ class GradeAdjustedPaceCalculator
      * Calculate the pace
      */
     public function __construct(
-        Activity\Context $context,
+        ActivityPresentationContext $context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

@@ -7,11 +7,12 @@ namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Runalyze\AgeGrade\Lookup;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ActivityPresentationContextFactory
@@ -33,7 +34,7 @@ final readonly class ActivityPresentationContextFactory
         bool $isShared = false,
         ?Lookup $ageGradeLookup = null,
         ?int $ageGradeReferenceYear = null
-    ): Context {
+    ): ActivityPresentationContext {
         $accountId = $account->getId();
 
         if ($accountId === null) {
@@ -42,14 +43,14 @@ final readonly class ActivityPresentationContextFactory
 
         $configuration = $this->configurationManager->getList($account);
 
-        return new Context(
+        return new ActivityPresentationContext(
             $activityId,
             $accountId,
+            $this->translator,
+            new DbalActivityPresentationDataProvider($this->connection, $accountId, $this->databasePrefix, $this->translator, $configuration),
+            new AccountActivityViewSettings($configuration),
             $isShared,
             $ageGradeLookup,
-            $this->translator,
-            $configuration,
-            new DbalActivityPresentationDataProvider($this->connection, $accountId, $this->databasePrefix, $this->translator, $configuration),
             $ageGradeReferenceYear
         );
     }
