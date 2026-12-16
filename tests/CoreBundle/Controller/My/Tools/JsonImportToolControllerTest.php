@@ -133,6 +133,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         $this->assertStringEndsWith('/my/tools/backup-import/upload', (string) $upload->attr('data-upload-endpoint'));
         $this->assertStringEndsWith('/my/tools/backup-import/import', (string) $upload->attr('data-import-url'));
         $this->assertCount(1, $upload->filter('#file-upload'));
+        $this->assertStringContainsString('v' . $this->getRunalyzeVersion(), $page->filter('#backup-import')->text());
         $this->assertStringNotContainsString('new qq.FineUploaderBasic', (string) $client->getResponse()->getContent());
 
         $fragment = $client->xmlHttpRequest('GET', '/my/tools/backup-import');
