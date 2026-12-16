@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Box;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
@@ -18,6 +19,7 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 use SectionPaceRow;
 
+#[Group('default')]
 final class AveragePaceTest extends TestCase
 {
     /**

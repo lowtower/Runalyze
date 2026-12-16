@@ -48,6 +48,11 @@
             <file>tests/inc/core/Dataset/KeysTest.php</file>
             <file>tests/inc/core/Dataset/DefaultConfigurationTest.php</file>
             <file>tests/inc/core/Dataset/PaceKeyTest.php</file>
+            <file>tests/inc/core/Data/Laps/CalculatorTest.php</file>
+            <file>tests/inc/core/Data/Laps/SplitsReaderTest.php</file>
+            <file>tests/inc/core/Data/Laps/LapsSplitsOnlyRegressionTest.php</file>
+            <file>tests/inc/core/View/Activity/Box/AveragePaceTest.php</file>
+            <file>tests/inc/core/View/Activity/Box/GradeAdjustedPaceTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/BulkInserterTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/FilenameHandlerTest.php</file>
