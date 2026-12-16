@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\CleanupCommands;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
@@ -20,8 +20,6 @@ final class CleanupPostersCommandTest extends TestCase
 {
     private Filesystem $filesystem;
 
-    private FinderFactoryInterface&Stub $finderFactory;
-
     private string $tempDataDirectory;
 
     private string $posterPath;
@@ -29,11 +27,6 @@ final class CleanupPostersCommandTest extends TestCase
     protected function setUp(): void
     {
         $this->filesystem = new Filesystem();
-        $this->finderFactory = $this->createStub(FinderFactoryInterface::class);
-
-        $this->finderFactory
-            ->method('create')
-            ->willReturnCallback(static fn (): Finder => new Finder());
 
         $this->tempDataDirectory = sys_get_temp_dir() . '/cleanup-posters-command-test-' . bin2hex(random_bytes(8));
         $this->posterPath = $this->tempDataDirectory . '/poster/';
@@ -52,7 +45,7 @@ final class CleanupPostersCommandTest extends TestCase
     {
         $commands = new CleanupCommands(
             $this->filesystem,
-            $finderFactory ?? $this->finderFactory,
+            $finderFactory ?? new FinderFactory(),
             $this->tempDataDirectory,
             15,
             20,

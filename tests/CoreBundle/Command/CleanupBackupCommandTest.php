@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\CleanupCommands;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
@@ -20,8 +20,6 @@ final class CleanupBackupCommandTest extends TestCase
 {
     private Filesystem $filesystem;
 
-    private FinderFactoryInterface&Stub $finderFactory;
-
     private string $tempDataDirectory;
 
     private string $backupPath;
@@ -29,11 +27,6 @@ final class CleanupBackupCommandTest extends TestCase
     protected function setUp(): void
     {
         $this->filesystem = new Filesystem();
-        $this->finderFactory = $this->createStub(FinderFactoryInterface::class);
-
-        $this->finderFactory
-            ->method('create')
-            ->willReturnCallback(static fn (): Finder => new Finder());
 
         $this->tempDataDirectory = sys_get_temp_dir() . '/cleanup-backup-command-test-' . bin2hex(random_bytes(8));
         $this->backupPath = $this->tempDataDirectory . '/backup-tool/backup';
@@ -52,7 +45,7 @@ final class CleanupBackupCommandTest extends TestCase
     {
         $commands = new CleanupCommands(
             $this->filesystem,
-            $finderFactory ?? $this->finderFactory,
+            $finderFactory ?? new FinderFactory(),
             $this->tempDataDirectory,
             15,
             20,
@@ -188,6 +181,30 @@ final class CleanupBackupCommandTest extends TestCase
 
         $this->assertFileDoesNotExist($oldBackup1);
         $this->assertFileDoesNotExist($oldBackup2);
+        $this->assertFileExists($recentBackup);
+    }
+
+    public function testRepeatedExecutionUsesIndependentFinderCriteria(): void
+    {
+        $oldBackup = $this->createBackupFile('old-backup.gz', 40);
+        $intermediateBackup = $this->createBackupFile('intermediate-backup.gz', 20);
+        $recentBackup = $this->createBackupFile('recent-backup.gz', 5);
+
+        $tester = new CommandTester($this->createCommand());
+        $this->assertSame(0, $tester->execute([
+            'days' => '30',
+        ]));
+
+        $this->assertFileDoesNotExist($oldBackup);
+        $this->assertFileExists($intermediateBackup);
+        $this->assertFileExists($recentBackup);
+
+        $this->assertSame(0, $tester->execute([
+            'days' => '10',
+        ]));
+
+        $this->assertStringContainsString('1 deleted backups', $tester->getDisplay());
+        $this->assertFileDoesNotExist($intermediateBackup);
         $this->assertFileExists($recentBackup);
     }
 
