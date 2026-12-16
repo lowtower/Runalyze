@@ -11,7 +11,6 @@ namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 
-
 /**
  * Boxed value for energy
  *
