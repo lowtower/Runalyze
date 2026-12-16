@@ -164,7 +164,7 @@ class Window
      */
     protected function constructLaps()
     {
-        $this->Laps = new Laps($this->translator, $this->Context->configuration(), $this->Context->viewSettings());
+        $this->Laps = new Laps($this->translator, $this->Context->viewSettings());
         $this->Laps->enableCalculationOfAdditionalValues();
 
         if (
