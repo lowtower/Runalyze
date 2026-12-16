@@ -2,8 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -14,7 +12,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class CleanupRegistrationsCommand extends Command
 {
     public function __construct(
-        private readonly ManagerRegistry $doctrine
+        private readonly AccountRepository $accountRepository
     ) {
         parent::__construct();
     }
@@ -33,9 +31,7 @@ class CleanupRegistrationsCommand extends Command
         $output->writeln('<info>Delete all not activated accounts older than ' . $days . ' days</info>');
         $output->writeln('');
 
-        /** @var AccountRepository $repository */
-        $repository = $this->doctrine->getRepository(Account::class);
-        $delete = $repository->deleteNotActivatedAccounts($days);
+        $delete = $this->accountRepository->deleteNotActivatedAccounts($days);
         $output->writeln('<info>' . count($delete) . ' deleted accounts</info>');
         $output->writeln('');
 
