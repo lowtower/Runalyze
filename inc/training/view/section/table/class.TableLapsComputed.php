@@ -9,7 +9,6 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
@@ -40,7 +39,7 @@ class TableLapsComputed extends TableLapsAbstract
 
     protected function constructLaps()
     {
-        $singleDistance = ($this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem())->distanceToKmFactor();
+        $singleDistance = $this->Context->viewSettings()->distanceUnitSystem()->distanceToKmFactor();
         $totalDistance = $this->Context->trackdata()
             ->totalDistance();
 
@@ -54,7 +53,7 @@ class TableLapsComputed extends TableLapsAbstract
             }
         }
 
-        $this->Laps = new Laps($this->translator, $this->Context->configuration());
+        $this->Laps = new Laps($this->translator, $this->Context->configuration(), $this->Context->viewSettings());
         $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
     }
 
@@ -85,7 +84,7 @@ class TableLapsComputed extends TableLapsAbstract
         }
 
         $rows = [];
-        $distanceUnit = $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
         $paceFormatter = new PaceFormatter($this->Context->sport()->getSpeedUnit());
         foreach ($this->Laps->objects() as $Lap) {
             $pace = $Lap->paceInSecondsPerKilometer();

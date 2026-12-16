@@ -9,6 +9,7 @@ use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Data\Weather;
@@ -39,6 +40,8 @@ class DatasetContext
 
     protected bool $IsRunning = false;
 
+    private readonly ActivityViewSettings $viewSettings;
+
     /**
      * @param array<string, mixed>|ActivityEntity $dataOrObject
      * @throws InvalidArgumentException
@@ -52,6 +55,10 @@ class DatasetContext
         private readonly bool $isShared = false,
         private readonly ?RunalyzeConfigurationList $configuration = null
     ) {
+        $this->viewSettings = $this->configuration instanceof RunalyzeConfigurationList
+            ? new AccountActivityViewSettings($this->configuration)
+            : new LegacyActivityViewSettings($this->translator);
+
         if (is_array($dataOrObject)) {
             $this->setActivityData($dataOrObject);
         } else {
@@ -62,10 +69,7 @@ class DatasetContext
     public function setActivity(ActivityEntity $object): void
     {
         $this->Activity = $object;
-        $settings = $this->configuration instanceof RunalyzeConfigurationList
-            ? new AccountActivityViewSettings($this->configuration)
-            : new LegacyActivityViewSettings($this->translator);
-        $this->Dataview = new ActivityDataview($object, $this->translator, $settings);
+        $this->Dataview = new ActivityDataview($object, $this->translator, $this->viewSettings);
 
         if ($this->configuration instanceof RunalyzeConfigurationList) {
             $this->Linker = new ActivityLinker($object, $this->translator, $this->configuration->getGeneral()->getWeekStart());

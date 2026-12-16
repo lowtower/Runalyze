@@ -9,12 +9,15 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Laps;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -27,11 +30,22 @@ class Laps
 {
     private readonly TranslatorInterface $translator;
 
+    private readonly ActivityViewSettings $viewSettings;
+
     public function __construct(
         ?TranslatorInterface $translator = null,
-        private readonly ?RunalyzeConfigurationList $configuration = null
+        private readonly ?RunalyzeConfigurationList $configuration = null,
+        ?ActivityViewSettings $settings = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
+        $this->viewSettings = $settings ?? ($configuration instanceof RunalyzeConfigurationList
+            ? new AccountActivityViewSettings($configuration)
+            : new LegacyActivityViewSettings($this->translator));
+    }
+
+    public function viewSettings(): ActivityViewSettings
+    {
+        return $this->viewSettings;
     }
 
     public function configuration(): ?RunalyzeConfigurationList
