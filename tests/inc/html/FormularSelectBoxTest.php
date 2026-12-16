@@ -9,7 +9,9 @@ use Symfony\Component\DomCrawler\Crawler;
 #[Group('default')]
 final class FormularSelectBoxTest extends TestCase
 {
-    /** @var array<string, mixed> */
+    /**
+     * @var array<string, mixed>
+     */
     private array $previousPost;
 
     protected function setUp(): void
