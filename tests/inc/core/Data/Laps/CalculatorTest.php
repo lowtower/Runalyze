@@ -28,8 +28,9 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
      */
     protected function setUp(): void
     {
-        $this->Laps = new Laps(new \Runalyze\Tests\Fake\FakeTranslator());
-        $this->object = new Calculator($this->Laps, new \Runalyze\Tests\Fake\FakeTranslator());
+        $translator = new FakeTranslator();
+        $this->Laps = new Laps($translator, new RunalyzeConfigurationList($translator));
+        $this->object = new Calculator($this->Laps, $translator);
     }
 
     protected function trackdata(): \Runalyze\Model\Trackdata\Entity
@@ -59,7 +60,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
                 185, 180, 175,
                 170, 160, 150, 140, 130,
             ],
-        ]);
+        ], new FakeTranslator());
     }
 
     protected function route(): \Runalyze\Model\Route\Entity
@@ -91,6 +92,22 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
             $this->assertEquals($Lap[6], $this->Laps->at($i)->elevationUp());
             $this->assertEquals($Lap[7], $this->Laps->at($i)->elevationDown());
         }
+    }
+
+    public function testUnsortedDistancesAreRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Calculator needs sorted array of distances');
+
+        $this->object->setDistances([2.0, 1.0]);
+    }
+
+    public function testUnsortedTimesAreRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Calculator needs sorted array of times');
+
+        $this->object->setTimes([300, 100]);
     }
 
     public function testSimpleExample(): void
@@ -271,7 +288,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
                     150,
                     150,
                 ],
-            ])
+            ], new FakeTranslator())
         );
 
         $this->assertSame(10, $this->Laps->num());
