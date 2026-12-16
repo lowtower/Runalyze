@@ -35,7 +35,7 @@ final class IFrameTest extends \PHPUnit\Framework\TestCase
         $output = ob_get_clean();
 
         $this->assertNotEmpty($output, 'Output should not be empty after displaying the IFrame.');
-        $this->assertStringContainsString('<iframe', (string) $output, 'Output should contain an iframe tag.');
+        $this->assertStringContainsString('<iframe', $output, 'Output should contain an iframe tag.');
         $this->assertFalse($context->activity()->isPublic());
     }
 }
