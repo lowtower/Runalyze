@@ -63,7 +63,6 @@ class ActivityForm extends \Runalyze\Configuration\Category
     public function update(string $Key, string $flag): void
     {
         $this->object('FORMULAR_SHOW_' . $Key)->setFromString($flag);
-        $this->updateValue($this->handle('FORMULAR_SHOW_' . $Key));
     }
 
     private function createHandlesForSettings(): void

@@ -8,7 +8,6 @@
 namespace Runalyze\Configuration;
 
 use Closure;
-use DB;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
 use Runalyze\Translation\TranslatorRegistry;
@@ -27,43 +26,14 @@ abstract class Category
      */
     private ?array $Handles = null;
 
-    /**
-     * User id
-     * @todo use instead a user object
-     */
-    private ?int $UserID = null;
-
-    private bool $readOnly = false;
-
     protected readonly TranslatorInterface $translator;
 
-    /**
-     * To load values from database, make sure to call
-     * <code>$Category->setUserID($id);</code>
-     *
-     * Otherwise this object will only contain default values
-     *
-     * @todo require database as parameter
-     */
     public function __construct(
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->createHandles();
         $this->registerOnchangeEvents();
-    }
-
-    /**
-     * @param array $data values from database
-     */
-    final public function setUserID(?int $id, ?array $data = null, bool $readOnly = false): void
-    {
-        $this->readOnly = $readOnly;
-
-        if ($id !== $this->UserID && $id >= 0) {
-            $this->UserID = $id;
-            $this->loadValues($data);
-        }
     }
 
     public function setValues(array $data): void
@@ -73,19 +43,6 @@ abstract class Category
                 $this->Handles[$key]->object()->setFromString($value);
             }
         }
-    }
-
-    /**
-     * Has user ID?
-     */
-    private function hasUserID(): bool
-    {
-        return is_numeric($this->UserID);
-    }
-
-    private function userID(): ?int
-    {
-        return $this->UserID;
     }
 
     final public function keys(): array
@@ -192,16 +149,6 @@ abstract class Category
         return $flag;
     }
 
-    final protected function updateValue(Handle $Handle): void
-    {
-        if ($this->hasUserID() && ! $this->readOnly) {
-            $where = '`accountid`=' . $this->userID();
-            $where .= ' AND `key`=' . DB::getInstance()->escape($Handle->key());
-
-            DB::getInstance()->updateWhere('conf', $where, 'value', $Handle->object()->valueAsString());
-        }
-    }
-
     /**
      * @param (Closure(string, string, string): void)|null $persist
      * @param (Closure(Handle): int)|null $processChange
@@ -212,77 +159,10 @@ abstract class Category
             return ReloadFlag::NONE;
         }
 
-        if ($persist instanceof Closure && ! $this->readOnly) {
+        if ($persist instanceof Closure) {
             $persist($this->key(), $handle->key(), $handle->object()->valueAsString());
-        } else {
-            $this->updateValue($handle);
         }
 
         return $processChange instanceof Closure ? $processChange($handle) : $handle->processOnchangeEvents();
-    }
-
-    /**
-     * @param array $data values from database
-     */
-    private function loadValues(?array $data = null)
-    {
-        $KeysInDatabase = [];
-        $Values = $data ?? $this->fetchValues();
-
-        foreach ($Values as $Value) {
-            if (! isset($Value['category']) || $Value['category'] == $this->key()) {
-                $KeysInDatabase[] = $Value['key'];
-
-                if (isset($this->Handles[$Value['key']])) {
-                    $this->Handles[$Value['key']]->object()->setFromString($Value['value']);
-                }
-            }
-        }
-
-        if ($this->hasUserID() && ! $this->readOnly) {
-            $this->correctDatabaseFor($KeysInDatabase);
-        }
-    }
-
-    private function fetchValues(): array
-    {
-        return DB::getInstance()->query('SELECT `key`,`value` FROM ' . PREFIX . 'conf WHERE `accountid`="' . $this->userID() . '" AND `category`="' . $this->key() . '"')->fetchAll();
-    }
-
-    /**
-     * Correct database
-     */
-    private function correctDatabaseFor(array $KeysInDatabase): void
-    {
-        $WantedKeys = array_keys($this->Handles);
-        $UnusedKeys = array_diff($KeysInDatabase, $WantedKeys);
-        $MissingKeys = array_diff($WantedKeys, $KeysInDatabase);
-
-        foreach ($UnusedKeys as $Key) {
-            $this->deleteKeyFromDatabase($Key);
-        }
-
-        foreach ($MissingKeys as $Key) {
-            $this->insertKeyToDatabase($Key);
-        }
-    }
-
-    private function deleteKeyFromDatabase(string $Key): void
-    {
-        DB::getInstance()->exec('DELETE FROM ' . PREFIX . 'conf WHERE `accountid`="' . $this->userID() . '" AND `category`="' . $this->key() . '" AND `key`="' . $Key . '"');
-    }
-
-    private function insertKeyToDatabase(string $Key): void
-    {
-        DB::getInstance()->insert(
-            'conf',
-            ['key', 'value', 'category', 'accountid'],
-            [
-                $this->Handles[$Key]->key(),
-                $this->Handles[$Key]->object()->valueAsString(),
-                $this->key(),
-                $this->userID(),
-            ]
-        );
     }
 }

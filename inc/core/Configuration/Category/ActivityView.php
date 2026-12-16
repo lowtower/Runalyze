@@ -94,7 +94,6 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
     {
         $this->object('TRAINING_LEAFLET_LAYER')
             ->set($layer);
-        $this->updateValue($this->handle('TRAINING_LEAFLET_LAYER'));
     }
 
     /**
