@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Internal\Service;
 
 use DateTime;
 use GuzzleHttp\Exception\BadResponseException;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
@@ -29,12 +28,10 @@ use Throwable;
 #[Route(path: '/_internal/service/weather')]
 class WeatherController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
-        private TranslatorInterface $translator,
-        private WeatherForecast $weatherForecast,
-        private ConfigurationManager $configurationManager
+        private readonly TranslatorInterface $translator,
+        private readonly WeatherForecast $weatherForecast,
+        private readonly ConfigurationManager $configurationManager
     ) {}
 
     /**

@@ -5,7 +5,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -37,19 +36,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class EditController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private DataSeriesRemover $dataSeriesRemover,
-        private LegacyCache $legacyCache,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter,
-        private ActivityContextFactory $activityContextFactory,
-        private ElevationCorrection $elevationCorrection,
-        private ConfigurationManager $configurationManager,
-        private GeoTiff $elevationCorrectionGeoTiff,
-        private Geonames $elevationCorrectionGeonames,
-        private GoogleMaps $elevationCorrectionGoogleMaps,
+        private readonly DataSeriesRemover $dataSeriesRemover,
+        private readonly LegacyCache $legacyCache,
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly ActivityContextFactory $activityContextFactory,
+        private readonly ElevationCorrection $elevationCorrection,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly GeoTiff $elevationCorrectionGeoTiff,
+        private readonly Geonames $elevationCorrectionGeonames,
+        private readonly GoogleMaps $elevationCorrectionGoogleMaps,
         private readonly TranslatorInterface $translator
     ) {}
 

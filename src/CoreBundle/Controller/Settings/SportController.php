@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -28,11 +27,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route(path: '/settings/sport')]
 class SportController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
 
     protected function getSportRepository(): SportRepository

@@ -6,7 +6,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
@@ -38,18 +37,16 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class CreateController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private FileImporter $fileImporter,
-        private ActivityDataContainerFilter $activityDataContainerFilter,
-        private ConfigurationManager $configurationManager,
-        private ActivityDataContainerToActivityContextConverter $activityDataContainerToActivityContextConverter,
-        private ActivityCache $activityCache,
-        private TranslatorInterface $translator,
-        private ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly FileImporter $fileImporter,
+        private readonly ActivityDataContainerFilter $activityDataContainerFilter,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly ActivityDataContainerToActivityContextConverter $activityDataContainerToActivityContextConverter,
+        private readonly ActivityCache $activityCache,
+        private readonly TranslatorInterface $translator,
+        private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
 
     protected function getTrainingRepository(): TrainingRepository
