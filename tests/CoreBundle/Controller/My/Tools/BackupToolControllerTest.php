@@ -79,6 +79,32 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
     }
 
+    public function testBackupListOnlyShowsFilesForTheCurrentAccount(): void
+    {
+        $filesystem = new Filesystem();
+        $backupPath = $this->getPathToBackupFiles();
+        $filesystem->mkdir($backupPath);
+        $ownFilename = 'own-list-' . bin2hex(random_bytes(8)) . '.sql.gz';
+        $otherFilename = 'other-list-' . bin2hex(random_bytes(8)) . '.sql.gz';
+        $ownPath = $backupPath . new FilenameHandler($this->Account->getId())->transformPublicToInternalFilename($ownFilename);
+        $otherPath = $backupPath . new FilenameHandler($this->getEmptyAccount()->getId())->transformPublicToInternalFilename($otherFilename);
+
+        try {
+            $filesystem->dumpFile($ownPath, 'own backup');
+            $filesystem->dumpFile($otherPath, 'other backup');
+
+            $client = $this->makeAuthenticatedClient();
+            $page = $client->request('GET', '/my/tools/backup');
+
+            $this->assertStatusCode(200, $client);
+            $list = $page->filter('#backup-list')->text();
+            $this->assertStringContainsString($ownFilename, $list);
+            $this->assertStringNotContainsString($otherFilename, $list);
+        } finally {
+            $filesystem->remove([$ownPath, $otherPath]);
+        }
+    }
+
     public function testSubmittingValidBackupFormRedirectsToSamePage(): void
     {
         $client = $this->makeAuthenticatedClient();
