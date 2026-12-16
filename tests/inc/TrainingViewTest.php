@@ -16,6 +16,7 @@ use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
@@ -241,6 +242,55 @@ final class TrainingViewTest extends DatabaseTestCase
             $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
         } finally {
             $legacyWeekStart->setFromString($previousWeekStart);
+        }
+    }
+
+    public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void
+    {
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `temperature` = ?, `windspeed` = ? WHERE `id` = ?')
+            ->execute([10, 16, self::TRAINING_ID]);
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+        ]);
+        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
+            #[\Override]
+            public function configuration(): ?RunalyzeConfigurationList
+            {
+                return null;
+            }
+        };
+        $legacyTemperature = Configuration::General($translator)->temperatureUnit();
+        $legacyDistance = Configuration::General($translator)->distanceUnitSystem();
+        $previousTemperature = $legacyTemperature->valueAsString();
+        $previousDistance = $legacyDistance->valueAsString();
+
+        try {
+            $legacyTemperature->setFromString(TemperatureUnit::CELSIUS);
+            $legacyDistance->setFromString(DistanceUnitSystem::METRIC);
+
+            $data = new SectionMiscellaneousRow($context, translator: $translator)->templateData();
+            $values = array_column($data['info']['boxed_values'], null, 'info');
+            $this->assertSame('50', $values['Temperature']['value']);
+            $this->assertSame(TemperatureUnit::FAHRENHEIT, $values['Temperature']['unit']);
+            $this->assertSame('10', $values['Wind Speed']['value']);
+            $this->assertSame('mph', $values['Wind Speed']['unit']);
+
+            $configuration->set('general.TEMPERATURE_UNIT', TemperatureUnit::CELSIUS);
+            $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
+            $legacyTemperature->setFromString(TemperatureUnit::FAHRENHEIT);
+            $legacyDistance->setFromString(DistanceUnitSystem::IMPERIAL);
+
+            $data = new SectionMiscellaneousRow($context, translator: $translator)->templateData();
+            $values = array_column($data['info']['boxed_values'], null, 'info');
+            $this->assertSame('10', $values['Temperature']['value']);
+            $this->assertSame(TemperatureUnit::CELSIUS, $values['Temperature']['unit']);
+            $this->assertSame('16', $values['Wind Speed']['value']);
+            $this->assertSame('km/h', $values['Wind Speed']['unit']);
+        } finally {
+            $legacyTemperature->setFromString($previousTemperature);
+            $legacyDistance->setFromString($previousDistance);
         }
     }
 
