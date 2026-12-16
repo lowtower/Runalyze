@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Runalyze\Tests\Fake\LegacyAccountFixture;
+
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
@@ -85,6 +87,26 @@ final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(0, $this->object->query('SELECT COUNT(*) FROM `runalyze_training`')->fetchColumn());
 
         $this->object->exec('DELETE FROM `runalyze_training`');
+    }
+
+    public function testFetchByIDUsesExplicitAccountInsteadOfSessionAndConnectionScope(): void
+    {
+        $this->object->exec('INSERT INTO `runalyze_training` (`id`, `s`, `accountid`, `sportid`, `time`) VALUES(1, 100, 0, 0, 1477843525), (2, 200, 1, 0, 1477843525), (3, 300, 2, 0, 1477843525)');
+        $this->object->setAccountID(2);
+        $this->object->startAddingAccountID();
+
+        try {
+            LegacyAccountFixture::runWithId(1, function (): void {
+                $this->assertEquals(100, $this->object->fetchByID('training', 1, 0)['s']);
+                $this->assertEquals(200, $this->object->fetchByID('training', 2)['s']);
+                $this->assertEquals(300, $this->object->fetchByID('training', 3, 2)['s']);
+                $this->assertSame([], $this->object->fetchByID('training', 2, 0));
+                $this->assertSame([], $this->object->fetchByID('training', 999, 0));
+            });
+        } finally {
+            $this->object->stopAddingAccountID();
+            $this->object->setAccountID(0);
+        }
     }
 
     public function testUpdate(): void
