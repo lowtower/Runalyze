@@ -103,9 +103,9 @@ class Context
 
     public function activityMapSettings(): ActivityMapSettings
     {
-        return $this->configuration === null
-            ? new LegacyActivityViewSettings($this->translator)->mapSettings()
-            : ActivityMapSettings::fromConfiguration($this->configuration);
+        return $this->configuration instanceof RunalyzeConfigurationList
+            ? ActivityMapSettings::fromConfiguration($this->configuration)
+            : new LegacyActivityViewSettings($this->translator)->mapSettings();
     }
 
     public function accountId(): int
