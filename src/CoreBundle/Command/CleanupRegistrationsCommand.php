@@ -22,7 +22,7 @@ final readonly class CleanupRegistrationsCommand
         #[Argument(description: 'min. age of not activated accounts')]
         ?string $days = null,
     ): int {
-        $days = filter_var($days ?: '7', FILTER_VALIDATE_INT, [
+        $days = filter_var(ltrim($days ?: '7', '0'), FILTER_VALIDATE_INT, [
             'options' => [
                 'min_range' => 1,
                 'max_range' => intdiv(PHP_INT_MAX, 86400),
