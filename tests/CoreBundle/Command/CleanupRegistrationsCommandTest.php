@@ -9,6 +9,8 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\CleanupRegistrationsCommand;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use RuntimeException;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -21,9 +23,13 @@ final class CleanupRegistrationsCommandTest extends TestCase
         $this->accountRepository = $this->createStub(AccountRepository::class);
     }
 
-    private function createCommand(?AccountRepository $accountRepository = null): CleanupRegistrationsCommand
+    private function createCommand(?AccountRepository $accountRepository = null): Command
     {
-        return new CleanupRegistrationsCommand($accountRepository ?? $this->accountRepository);
+        $command = new CleanupRegistrationsCommand($accountRepository ?? $this->accountRepository);
+        $application = new Application();
+        $application->addCommand($command->__invoke(...));
+
+        return $application->get('runalyze:cleanup:registrations');
     }
 
     public function testCommandConfiguration(): void
@@ -93,6 +99,21 @@ final class CleanupRegistrationsCommandTest extends TestCase
 
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('Delete all not activated accounts older than 7 days', $tester->getDisplay());
+    }
+
+    public function testInvalidRetentionDoesNotDeleteAccounts(): void
+    {
+        $repository = $this->createMock(AccountRepository::class);
+        $repository->expects($this->never())->method('deleteNotActivatedAccounts');
+
+        foreach (['-1', '0.0', '1.5', 'invalid', (string) PHP_INT_MAX] as $days) {
+            $tester = new CommandTester($this->createCommand($repository));
+
+            $this->assertSame(Command::INVALID, $tester->execute([
+                'days' => $days,
+            ]));
+            $this->assertStringContainsString('Days must be a positive integer.', $tester->getDisplay());
+        }
     }
 
     public function testExecuteReportsZeroDeletedAccountsWhenNoneMatch(): void

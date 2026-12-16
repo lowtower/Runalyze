@@ -122,8 +122,10 @@ final class CreateNotificationCommandTest extends TestCase
         $notificationRepository
             ->expects($this->once())
             ->method('save')
-            ->with($this->callback(static fn (Notification $notification): bool => $notification->getAccount() === $account
-                && $notification->getData() === self::TEMPLATE));
+            ->willReturnCallback(function (Notification $notification) use ($account): void {
+                $this->assertSame($account, $notification->getAccount());
+                $this->assertSame(self::TEMPLATE, $notification->getData());
+            });
 
         $tester = new CommandTester($this->createCommand($accountRepository, $notificationRepository));
 
