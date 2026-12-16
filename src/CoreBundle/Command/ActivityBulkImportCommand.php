@@ -2,14 +2,11 @@
 
 namespace Runalyze\Bundle\CoreBundle\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
@@ -20,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImportResult;
-use Runalyze\Parameter\Boolean;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -28,7 +24,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -50,17 +46,10 @@ class MaxZoneHR
 
     public function __construct(
         Account $account,
-        private readonly ManagerRegistry $doctrine
+        ConfRepository $confRepository
     ) {
-        /** @var ConfRepository $repository */
-        $repository = $this->doctrine->getRepository(Conf::class);
-
-        $conf = $repository->findForAccountAndKey($account, 'IMPORT_MAX_HR_USER');
-        // some confuse logic with the Conf boolean parameter...to get the boolean value from the Conf
-        $bool = new Boolean(false);
-        $bool->setFromString($conf?->getValue() ?? '');
-
-        $this->import = $bool->value();
+        $conf = $confRepository->findForAccountAndKey($account, 'IMPORT_MAX_HR_USER');
+        $this->import = $conf?->getValue() === 'true';
     }
 
     public function collect(object|string $activity, ActivityDataContainer $container): void
@@ -102,8 +91,12 @@ class ActivityBulkImportCommand extends Command
     private array $sportEquipment = [];
 
     public function __construct(
-        private readonly ParameterBagInterface $parameterBag,
-        private readonly ManagerRegistry $doctrine,
+        #[Autowire(param: 'app.data_directory')]
+        private readonly string $dataDirectory,
+        private readonly AccountRepository $accountRepository,
+        private readonly TrainingRepository $trainingRepository,
+        private readonly ConfRepository $confRepository,
+        private readonly UserRepository $userRepository,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly Filesystem $filesystem,
         private readonly FileImporter $fileImporter,
@@ -129,7 +122,7 @@ class ActivityBulkImportCommand extends Command
 
     protected function getTrainingRepository(): TrainingRepository
     {
-        return $this->doctrine->getRepository(Training::class);
+        return $this->trainingRepository;
     }
 
     /**
@@ -150,9 +143,7 @@ class ActivityBulkImportCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        /** @var AccountRepository $repository */
-        $repository = $this->doctrine->getRepository(Account::class);
-        $user = $repository->loadUserByUsername($input->getArgument('username'));
+        $user = $this->accountRepository->loadUserByUsername($input->getArgument('username'));
 
         if ($user === null) {
             $output->writeln('<fg=red>Unknown User</>');
@@ -166,7 +157,6 @@ class ActivityBulkImportCommand extends Command
         $token = new UsernamePasswordToken($user, 'main', $user->getRoles());
         $this->tokenStorage->setToken($token);
 
-        $dataDirectory = $this->parameterBag->get('app.data_directory');
         $path = $input->getArgument('path');
 
         // #TSC - new arguments/options
@@ -195,8 +185,8 @@ class ActivityBulkImportCommand extends Command
             // TSC: do not use "'bulk-import'.uniqid()" for bulk uploads, because the filename is set in the activity title
             // $filename = 'bulk-import'.uniqid().$file;
             $filename = $file;
-            $this->filesystem->copy($path . '/' . $file, $dataDirectory . '/import/' . $filename);
-            $files[] = $dataDirectory . '/import/' . $filename;
+            $this->filesystem->copy($path . '/' . $file, $this->dataDirectory . '/import/' . $filename);
+            $files[] = $this->dataDirectory . '/import/' . $filename;
         }
 
         asort($files);
@@ -209,7 +199,7 @@ class ActivityBulkImportCommand extends Command
             ->getActivityForm()
             ->getDefaultLocationForWeatherForecast();
 
-        $maxZoneHR = new MaxZoneHR($user, $this->doctrine);
+        $maxZoneHR = new MaxZoneHR($user, $this->confRepository);
 
         /** @var FileImportResult $result */
         foreach ($importResult as $result) {
@@ -372,9 +362,7 @@ class ActivityBulkImportCommand extends Command
      */
     private function checkStoreMaxZoneHR(Account $account, OutputInterface $output, MaxZoneHR $maxZoneHR): void
     {
-        /** @var UserRepository $repository */
-        $repository = $this->doctrine->getRepository(User::class);
-        $oldUser = $repository->getLatestEntryFor($account);
+        $oldUser = $this->userRepository->getLatestEntryFor($account);
 
         // if new max differs from the stored one
         if ($oldUser !== null && $maxZoneHR->MaxHR != $oldUser->getPulseMax()) {
@@ -383,7 +371,7 @@ class ActivityBulkImportCommand extends Command
             $newuser->setTime($maxZoneHR->Time);
             $newuser->setPulseMax($maxZoneHR->MaxHR);
             $newuser->setNotes('New max pulse is set while importing main-sports activity.');
-            $repository->save($newuser, $account);
+            $this->userRepository->save($newuser, $account);
 
             $output->writeln('<fg=yellow>Max heart-rate of user is changed from ' . $oldUser->getPulseMax() . ' to ' . $maxZoneHR->MaxHR . '</>');
         }

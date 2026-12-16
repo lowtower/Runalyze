@@ -4,18 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
-use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\InstallFilesystemCommand;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\HttpKernel\KernelInterface;
 
 final class InstallFilesystemCommandTest extends TestCase
 {
     private Filesystem $filesystem;
-
-    private KernelInterface&Stub $kernel;
 
     private string $tempProjectDirectory;
 
@@ -25,11 +21,6 @@ final class InstallFilesystemCommandTest extends TestCase
 
         $this->tempProjectDirectory = sys_get_temp_dir() . '/install-filesystem-command-test-' . bin2hex(random_bytes(8));
         mkdir($this->tempProjectDirectory, 0777, true);
-
-        $this->kernel = $this->createStub(\Symfony\Component\HttpKernel\Kernel::class);
-        $this->kernel
-            ->method('getProjectDir')
-            ->willReturn($this->tempProjectDirectory);
     }
 
     protected function tearDown(): void
@@ -41,7 +32,7 @@ final class InstallFilesystemCommandTest extends TestCase
 
     private function createCommand(): InstallFilesystemCommand
     {
-        return new InstallFilesystemCommand($this->filesystem, $this->kernel);
+        return new InstallFilesystemCommand($this->filesystem, $this->tempProjectDirectory);
     }
 
     public function testCommandConfiguration(): void

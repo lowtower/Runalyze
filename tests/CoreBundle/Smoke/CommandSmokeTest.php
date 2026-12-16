@@ -104,7 +104,7 @@ final class CommandSmokeTest extends KernelTestCase
     {
         $application = new Application(self::getContainer()->get('kernel'));
 
-        foreach (['runalyze:cleanup:backups', 'runalyze:cleanup:posters'] as $name) {
+        foreach (['runalyze:cleanup:backups', 'runalyze:cleanup:posters', 'runalyze:cleanup:registrations'] as $name) {
             $command = $application->find($name);
 
             $this->assertSame($name, $command->getName());
