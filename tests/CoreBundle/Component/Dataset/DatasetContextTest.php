@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
+
+use InvalidArgumentException;
+use LogicException;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Dataset\Keys;
+use Runalyze\Model\Activity;
+use Runalyze\Model\Sport\Entity as Sport;
+use Runalyze\Model\Type\Entity as Type;
+use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Tests\Fake\FakeTranslator;
+use TypeError;
+
+#[Group('default')]
+final class DatasetContextTest extends TestCase
+{
+    public function testThatAllStringMethodsWork(): void
+    {
+        $Context = $this->createContext([
+            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+            Activity\Entity::TIME_IN_SECONDS => 3600,
+            Activity\Entity::DISTANCE => 12.3,
+            Keys\Pace::DURATION_SUM_WITH_DISTANCE_KEY => 42,
+        ]);
+
+        $translator = new FakeTranslator();
+        $Configuration = DatasetConfiguration::fromRows([], $translator);
+
+        foreach ($Configuration->allKeys() as $keyid) {
+            $stringValue = Keys::get($keyid, $translator)->stringFor($Context);
+            $this->assertTrue(
+                is_string($stringValue) || $stringValue === null,
+                'stringFor() should return a string or null for key ' . $keyid
+            );
+        }
+    }
+
+    public function testContextFromArrayWithoutSportAndType(): void
+    {
+        $Context = $this->createContext([
+            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+            Activity\Entity::TIME_IN_SECONDS => 3600,
+            Activity\Entity::DISTANCE => 12.3,
+            'more-data' => 42,
+        ]);
+
+        $this->assertSame('30.10.2015', date('d.m.Y', $Context->activity()->timestamp()));
+        $this->assertSame(3600, $Context->activity()->duration());
+        $this->assertEqualsWithDelta(12.3, $Context->activity()->distance(), PHP_FLOAT_EPSILON);
+        $this->assertEquals(42, $Context->data('more-data'));
+        $this->assertFalse($Context->hasSport());
+        $this->assertFalse($Context->hasType());
+        $this->assertSame(ActivityDataview::class, $Context->dataview()::class);
+        $this->assertSame('30.10.2015', $Context->dataview()->date());
+        $this->assertSame(ActivityLinker::class, $Context->linker()::class);
+        $this->assertSame('activity/' . $Context->activity()->id() . '/edit', $Context->linker()->editUrl());
+    }
+
+    public function testContextFromObject(): void
+    {
+        $Context = $this->createContext(new Activity\Entity([
+            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        ], new FakeTranslator()));
+
+        $this->assertSame('30.10.2015', date('d.m.Y', $Context->activity()->timestamp()));
+    }
+
+    public function testUnknownData(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $Context = $this->createContext(new Activity\Entity([
+            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        ], new FakeTranslator()));
+
+        $Context->data('non-existing-key');
+    }
+
+    public function testUnknownDataWithNull(): void
+    {
+        $Context = $this->createContext(new Activity\Entity([
+            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+            'null-data' => null,
+        ], new FakeTranslator()));
+
+        $this->assertNull($Context->data('null-data', true));
+    }
+
+    public function testWrongConstructor(): void
+    {
+        $this->expectException(TypeError::class);
+        // @phpstan-ignore argument.type (Intentionally invalid input to verify the constructor type contract.)
+        new DatasetContext(0, new FakeTranslator(), $this->createStub(DatasetMetadataProvider::class));
+    }
+
+    public function testEmptyConstructorData(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->createContext([]);
+    }
+
+    public function testReplacingActivityRetainsAccountPresentationSettings(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'activity-view.TRAINING_DECIMALS' => '2',
+        ]);
+        $context = $this->createContext([
+            Activity\Entity::DISTANCE => 2.0,
+        ], $configuration);
+
+        $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
+
+        $context->setActivityData([
+            Activity\Entity::DISTANCE => 4.0,
+        ]);
+
+        $this->assertSame('2.49&nbsp;mi', $context->dataview()->distance());
+        $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
+
+        $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
+        $this->assertEqualsWithDelta(4.0, $context->activity()->distance(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testEmptyReplacementData(): void
+    {
+        $context = $this->createContext([Activity\Entity::DISTANCE => 2.0]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $context->setActivityData([]);
+    }
+
+    public function testMissingSport(): void
+    {
+        $context = $this->createContext([Activity\Entity::DISTANCE => 2.0]);
+
+        $this->expectException(LogicException::class);
+        $context->sport();
+    }
+
+    public function testMissingType(): void
+    {
+        $context = $this->createContext([Activity\Entity::DISTANCE => 2.0]);
+
+        $this->expectException(LogicException::class);
+        $context->type();
+    }
+
+    public function testMetadataAndRunningStateAreUpdatedWhenActivityChanges(): void
+    {
+        $translator = new FakeTranslator();
+        $sport = new Sport([
+            Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
+        ]);
+        $type = new Type([]);
+        $metadata = $this->createStub(DatasetMetadataProvider::class);
+        $metadata->method('sport')->willReturn($sport);
+        $metadata->method('type')->willReturn($type);
+        $context = new DatasetContext([
+            Activity\Entity::SPORTID => 2,
+            Activity\Entity::TYPEID => 3,
+        ], $translator, $metadata);
+
+        $this->assertSame($metadata, $context->metadata());
+        $this->assertTrue($context->hasSport());
+        $this->assertTrue($context->hasType());
+        $this->assertTrue($context->isRunning());
+        $this->assertSame($sport, $context->sport());
+        $this->assertSame($type, $context->type());
+        $context->setData('additional', 42);
+        $this->assertTrue($context->hasData('additional'));
+        $this->assertSame(42, $context->data('additional'));
+
+        $context->setActivityData([Activity\Entity::DISTANCE => 2.0]);
+
+        $this->assertFalse($context->hasSport());
+        $this->assertFalse($context->hasType());
+        $this->assertFalse($context->isRunning());
+        $this->assertFalse($context->hasData('additional'));
+    }
+
+    public function testSettingNewActivityAfterConstructor(): void
+    {
+        $Context = $this->createContext(new Activity\Entity([
+            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 10, 30, 2015),
+        ], new FakeTranslator()));
+        $Context->setActivityData([
+            Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 11, 11, 2015),
+        ]);
+
+        $this->assertSame('11.11.2015', date('d.m.Y', $Context->activity()->timestamp()));
+    }
+
+    /**
+     * @param array<string, mixed>|Activity\Entity $data
+     */
+    private function createContext(array|Activity\Entity $data, ?RunalyzeConfigurationList $configuration = null): DatasetContext
+    {
+        return new DatasetContext($data, new FakeTranslator(), $this->createStub(DatasetMetadataProvider::class), configuration: $configuration);
+    }
+}
