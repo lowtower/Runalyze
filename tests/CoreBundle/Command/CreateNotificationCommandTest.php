@@ -5,28 +5,30 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use Doctrine\DBAL\Configuration;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Schema\DefaultSchemaManagerFactory;
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\CreateNotificationCommand;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
 
+#[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
 final class CreateNotificationCommandTest extends TestCase
 {
-    private \Doctrine\DBAL\Connection $connection;
+    private const string TEMPLATE = '../../../tests/CoreBundle/DataFixtures/messages/test-message.yml';
+
+    private Connection $connection;
 
     private TestableCreateNotificationCommand $command;
 
     protected function setUp(): void
     {
-        $parameterBag = $this->createStub(ParameterBagInterface::class);
-        $parameterBag
-            ->method('get')
-            ->willReturn('runalyze_');
-
         $configuration = new Configuration();
         $configuration->setSchemaManagerFactory(new DefaultSchemaManagerFactory());
 
@@ -37,12 +39,99 @@ final class CreateNotificationCommandTest extends TestCase
 
         $this->createSchema();
 
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine
-            ->method('getConnection')
-            ->willReturn($this->connection);
+        $this->command = $this->createCommand();
+    }
 
-        $this->command = new TestableCreateNotificationCommand($parameterBag, $doctrine);
+    private function createCommand(
+        ?AccountRepository $accountRepository = null,
+        ?NotificationRepository $notificationRepository = null
+    ): TestableCreateNotificationCommand {
+        return new TestableCreateNotificationCommand(
+            'runalyze_',
+            $this->connection,
+            $accountRepository ?? $this->createStub(AccountRepository::class),
+            $notificationRepository ?? $this->createStub(NotificationRepository::class)
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        $this->connection->close();
+    }
+
+    public function testExecuteRejectsUnknownTemplate(): void
+    {
+        $tester = new CommandTester($this->command);
+
+        $this->assertSame(Command::FAILURE, $tester->execute([
+            'template' => 'nonexistent-test-notification.yml',
+            '--force' => true,
+        ]));
+        $this->assertStringContainsString('Invalid input: Template must exist', $tester->getDisplay());
+        $this->assertCount(0, $this->connection->fetchAllAssociative('SELECT * FROM `runalyze_notification`'));
+    }
+
+    public function testExecuteDoesNotInsertNotificationsWhenConfirmationIsDeclined(): void
+    {
+        $this->insertAccount('de', 1_650_000_000, 1_600_000_000);
+
+        $tester = new CommandTester($this->command);
+        $tester->setInputs(['no']);
+
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'template' => self::TEMPLATE,
+        ]));
+        $this->assertCount(0, $this->connection->fetchAllAssociative('SELECT * FROM `runalyze_notification`'));
+    }
+
+    public function testExecuteCreatesNotificationsOnlyForMatchingLanguages(): void
+    {
+        $matchingId = $this->insertAccount('de', 1_650_000_000, 1_600_000_000);
+        $this->insertAccount('en', 1_650_000_000, 1_600_000_000);
+
+        $tester = new CommandTester($this->command);
+
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'template' => self::TEMPLATE,
+            '--lang' => ['de'],
+            '--force' => true,
+        ]));
+        $this->assertStringContainsString('1 notifications have been created.', $tester->getDisplay());
+
+        $rows = $this->connection->fetchAllAssociative('SELECT * FROM `runalyze_notification`');
+        $this->assertCount(1, $rows);
+        $this->assertSame($matchingId, (int) $rows[0]['account_id']);
+        $this->assertSame(self::TEMPLATE, $rows[0]['data']);
+    }
+
+    public function testExecuteCreatesNotificationsForExplicitExistingAccountsOnly(): void
+    {
+        $account = new Account();
+        $accountRepository = $this->createMock(AccountRepository::class);
+        $accountRepository
+            ->expects($this->exactly(2))
+            ->method('find')
+            ->willReturnMap([
+                ['1', null, null, $account],
+                ['2', null, null, null],
+            ]);
+
+        $notificationRepository = $this->createMock(NotificationRepository::class);
+        $notificationRepository
+            ->expects($this->once())
+            ->method('save')
+            ->with($this->callback(static fn (Notification $notification): bool => $notification->getAccount() === $account
+                && $notification->getData() === self::TEMPLATE));
+
+        $tester = new CommandTester($this->createCommand($accountRepository, $notificationRepository));
+
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'template' => self::TEMPLATE,
+            '--account' => ['1', '2'],
+            '--force' => true,
+        ]));
+        $this->assertStringContainsString('1 notifications have been created.', $tester->getDisplay());
+        $this->assertCount(0, $this->connection->fetchAllAssociative('SELECT * FROM `runalyze_notification`'));
     }
 
     private function createSchema(): void

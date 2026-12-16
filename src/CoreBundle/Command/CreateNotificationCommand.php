@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Command;
 
-use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\DBAL\Connection;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\TemplateBasedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
@@ -15,14 +15,17 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:notifications:create', description: 'Create global notifications')]
 class CreateNotificationCommand extends Command
 {
     public function __construct(
-        private readonly ParameterBagInterface $parameterBag,
-        private readonly ManagerRegistry $doctrine
+        #[Autowire(param: 'app.database_prefix')]
+        private readonly string $databasePrefix,
+        private readonly Connection $connection,
+        private readonly AccountRepository $accountRepository,
+        private readonly NotificationRepository $notificationRepository
     ) {
         parent::__construct();
     }
@@ -157,21 +160,16 @@ class CreateNotificationCommand extends Command
      */
     protected function insertSingleNotifications(Notification $notification, array $accountIds): int
     {
-        /** @var NotificationRepository $notificationRepository */
-        $notificationRepository = $this->doctrine->getRepository(Notification::class);
-
-        /** @var AccountRepository $accountRepository */
-        $accountRepository = $this->doctrine->getRepository(Account::class);
         $num = 0;
 
         foreach ($accountIds as $id) {
-            $account = $accountRepository->find($id);
+            $account = $this->accountRepository->find($id);
 
             if ($account !== null) {
                 $accountsNotification = clone $notification;
                 $accountsNotification->setAccount($account);
 
-                $notificationRepository->save($accountsNotification);
+                $this->notificationRepository->save($accountsNotification);
                 $num++;
             }
         }
@@ -197,13 +195,12 @@ class CreateNotificationCommand extends Command
         $registrationBefore,
         $registrationAfter
     ): int {
-        $prefix = $this->parameterBag->get('app.database_prefix');
         $accountWhere = $this->getWhereToFindRelevantAccounts($lang, $excludeLang, $lastActionBefore, $lastActionAfter, $registrationBefore, $registrationAfter);
 
-        return $this->doctrine->getConnection()
+        return $this->connection
             ->executeStatement(
-                'INSERT INTO `' . $prefix . 'notification` (`messageType`, `createdAt`, `expirationAt`, `data`, `account_id`) '
-                            . 'SELECT ?, ?, ?, ?, `a`.`id` FROM `' . $prefix . 'account` AS `a` WHERE ' . $accountWhere,
+                'INSERT INTO `' . $this->databasePrefix . 'notification` (`messageType`, `createdAt`, `expirationAt`, `data`, `account_id`) '
+                            . 'SELECT ?, ?, ?, ?, `a`.`id` FROM `' . $this->databasePrefix . 'account` AS `a` WHERE ' . $accountWhere,
                 [
                     $notification->getMessageType(),
                     $notification->getCreatedAt(),
