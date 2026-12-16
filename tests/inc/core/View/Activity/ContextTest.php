@@ -8,6 +8,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Model;
@@ -114,6 +115,29 @@ final class ContextTest extends TestCase
         $this->setProperty('Swimdata', null);
 
         $this->assertFalse($this->context->hasSwimdata());
+    }
+
+    public function testUnsavedActivityDoesNotLoadEquipmentOrTags(): void
+    {
+        $provider = $this->createMock(ActivityPresentationDataProvider::class);
+        $provider->expects($this->never())->method('equipmentForActivity');
+        $provider->expects($this->never())->method('tagForActivity');
+        $this->setProperty('dataProvider', $provider);
+        $this->setProperty('Activity', new Model\Activity\Entity(translator: new FakeTranslator()));
+
+        $this->assertSame([], $this->context->equipment());
+        $this->assertSame([], $this->context->tags());
+    }
+
+    public function testLegacyAgeGradeYearsAgoUsesTheCurrentCalendarYear(): void
+    {
+        $activity = new Model\Activity\Entity([
+            Model\Activity\Entity::TIMESTAMP => gmmktime(12, 0, 0, 6, 15, 2020),
+        ], new FakeTranslator());
+        $this->setProperty('Activity', $activity);
+        $this->setProperty('ageGradeReferenceYear', null);
+
+        $this->assertSame((int) date('Y') - 2020, $this->context->ageGradeYearsAgo());
     }
 
     public function testRouteAccessWithoutRouteIsRejected(): void

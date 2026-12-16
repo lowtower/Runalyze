@@ -6,7 +6,9 @@ namespace Runalyze\Model;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyAccountFixture;
+use Runalyze\View\Activity\LegacyActivityPresentationDataProvider;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -82,6 +84,16 @@ final class FactoryTest extends TestCase
         $this->assertTrue($this->object->sport(1)->isEmpty());
         $this->assertTrue($this->object->equipment(1)->isEmpty());
         $this->assertTrue($this->object->tag(1)->isEmpty());
+    }
+
+    public function testLegacyPresentationProviderPreservesMissingEntities(): void
+    {
+        $provider = new LegacyActivityPresentationDataProvider($this->accountID, new FakeTranslator());
+
+        $this->assertSame($this->accountID, $provider->accountId());
+        $this->assertTrue($provider->route(1)->isEmpty());
+        $this->assertTrue($provider->type(1)->isEmpty());
+        $this->assertTrue($provider->equipmentType(1)->isEmpty());
     }
 
     public function testPersistentCacheUsesTheFactoryAccountInsteadOfTheSessionAccount(): void
@@ -217,6 +229,11 @@ final class FactoryTest extends TestCase
         ], $this->object->equipmentForActivity(3));
 
         $this->assertEquals([], $this->object->allTypes());
+
+        $provider = new LegacyActivityPresentationDataProvider($this->accountID, new FakeTranslator());
+
+        $this->assertSame('Equipment Type AB', $provider->equipmentType(1)->name());
+        $this->assertSame('Equipment Type C', $provider->equipmentType(2)->name());
 
         $this->assertEquals([
             $this->object->sport(1), $this->object->sport(2), $this->object->sport(3),
