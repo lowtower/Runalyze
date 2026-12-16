@@ -12,10 +12,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Configuration;
 use Runalyze\Model;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 
 #[Group('default')]
 final class ContextTest extends TestCase
@@ -197,50 +195,59 @@ final class ContextTest extends TestCase
         $this->assertSame(5, $this->context->viewSettings()->additionalDistancePerPositiveElevation());
         $this->assertSame(-3, $this->context->viewSettings()->additionalDistancePerNegativeElevation());
 
-        $legacy = new LegacyActivityViewSettings($translator);
-        $this->assertSame(Configuration::ActivityForm($translator)->correctElevation(), $legacy->isAutomaticElevationCorrectionActivated());
-        $this->assertSame(Configuration::ActivityView($translator)->elevationMethod(), $legacy->elevationCalculationMethod());
-        $this->assertSame(Configuration::ActivityView($translator)->elevationMinDiff(), $legacy->elevationCalculationThreshold());
-        $this->assertSame(Configuration::VO2max($translator)->correctionForPositiveElevation(), $legacy->additionalDistancePerPositiveElevation());
-        $this->assertSame(Configuration::VO2max($translator)->correctionForNegativeElevation(), $legacy->additionalDistancePerNegativeElevation());
+        $configuration->set('activity-form.TRAINING_DO_ELEVATION', 'true');
+        $configuration->set('activity-view.ELEVATION_TRESHOLD', '12');
+        $configuration->set('vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION', 'false');
+        $configuration->set('vo2max.VO2MAX_CORRECTION_POSITIVE_ELEVATION', '3');
+        $configuration->set('vo2max.VO2MAX_CORRECTION_NEGATIVE_ELEVATION', '-2');
+
+        $this->assertTrue($this->context->isAutomaticElevationCorrectionActivated());
+        $this->assertSame(12, $this->context->viewSettings()->elevationCalculationThreshold());
+        $this->assertFalse($this->context->viewSettings()->useElevationCorrection());
+        $this->assertSame(3, $this->context->viewSettings()->additionalDistancePerPositiveElevation());
+        $this->assertSame(-2, $this->context->viewSettings()->additionalDistancePerNegativeElevation());
     }
 
-    public function testLegacyVo2maxDisplayAndIconUseTheSameConfiguredFactor(): void
+    public function testVo2maxDisplayAndIconUseTheSameConfiguredFactor(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            $data = Configuration::Data($translator);
-            $data->updateVO2maxCorrector(1.25);
-            $settings = new LegacyActivityViewSettings($translator);
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'data.VO2MAX_CORRECTOR' => '1.25',
+            'vo2max.VO2MAX_MANUAL_CORRECTOR' => '',
+        ]);
+        $settings = new AccountActivityViewSettings($configuration);
 
-            $this->assertEqualsWithDelta(1.25, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
-            $this->assertEqualsWithDelta(1.25, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.25, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.25, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
 
-            $data->updateVO2maxCorrector(0.0);
+        $configuration->set('data.VO2MAX_CORRECTOR', '0.0');
 
-            $this->assertEqualsWithDelta(0.0, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
-            $this->assertEqualsWithDelta(0.0, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.0, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
 
-            Configuration::VO2max($translator)->setValues([
-                'VO2MAX_MANUAL_CORRECTOR' => '0.9',
-            ]);
+        $configuration->set('vo2max.VO2MAX_MANUAL_CORRECTOR', '0.9');
 
-            $this->assertEqualsWithDelta(0.9, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
-            $this->assertEqualsWithDelta(0.9, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
-        }, $translator);
+        $this->assertEqualsWithDelta(0.9, $settings->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.9, $settings->vo2maxIconCorrectionFactor(), PHP_FLOAT_EPSILON);
     }
 
-    public function testLegacyContextRetainsCurrentPlotSettings(): void
+    public function testContextRetainsUpdatedPlotSettings(): void
     {
         $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '50m',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
         $this->setProperty('translator', $translator);
-        $this->setProperty('settings', new LegacyActivityViewSettings($translator));
+        $this->setProperty('settings', new AccountActivityViewSettings($configuration));
+        $plotSettings = $this->context->activityPlotSettings();
 
-        $legacy = Configuration::ActivityView($translator);
+        $configuration->set('activity-view.TRAINING_PLOT_PRECISION', '200points');
+        $configuration->set('activity-view.TRAINING_PLOT_XAXIS_TIME', 'false');
 
-        $this->assertSame($legacy, $this->context->activityPlotSettings());
-        $this->assertSame($legacy->plotPrecision(), $this->context->activityPlotSettings()->getPlotPrecision());
-        $this->assertSame($legacy->usesTimeAsXAxis(), $this->context->activityPlotSettings()->usesTimeAsXAxis());
+        $this->assertSame($plotSettings, $this->context->activityPlotSettings());
+        $this->assertSame('200points', $plotSettings->getPlotPrecision()->valueAsString());
+        $this->assertFalse($plotSettings->usesTimeAsXAxis());
     }
 
     public function testExplicitMapSettingsUseAccountConfiguration(): void
@@ -265,20 +272,32 @@ final class ContextTest extends TestCase
         $this->assertTrue($settings->distanceUnit->isImperial());
     }
 
-    public function testLegacyMapSettingsRetainCurrentConfiguration(): void
+    public function testMapSettingsReflectUpdatedAccountConfiguration(): void
     {
         $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_LEAFLET_LAYER' => 'OpenTopoMap',
+            'activity-view.TRAINING_MAP_ZOOM_ON_SCROLL' => 'true',
+            'activity-view.GMAP_PATH_PRECISION' => '2',
+            'activity-view.GMAP_PATH_BREAK' => 'no',
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ]);
         $this->setProperty('translator', $translator);
-        $this->setProperty('settings', new LegacyActivityViewSettings($translator));
+        $this->setProperty('settings', new AccountActivityViewSettings($configuration));
 
-        $legacy = Configuration::ActivityView($translator);
+        $configuration->set('activity-view.TRAINING_LEAFLET_LAYER', 'OpenStreetMap');
+        $configuration->set('activity-view.TRAINING_MAP_ZOOM_ON_SCROLL', 'false');
+        $configuration->set('activity-view.GMAP_PATH_PRECISION', '5');
+        $configuration->set('activity-view.GMAP_PATH_BREAK', '15');
+        $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
+
         $settings = $this->context->activityMapSettings();
 
-        $this->assertSame($legacy->mapLayer(), $settings->layer);
-        $this->assertSame($legacy->mapZoomOnScroll(), $settings->zoomOnScroll);
-        $this->assertSame($legacy->routePrecision(), $settings->routePrecision);
-        $this->assertSame($legacy->routeBreak(), $settings->routeBreak);
-        $this->assertSame(Configuration::General($translator)->distanceUnitSystem(), $settings->distanceUnit);
+        $this->assertSame('OpenStreetMap', $settings->layer);
+        $this->assertFalse($settings->zoomOnScroll);
+        $this->assertSame('5', $settings->routePrecision->valueAsString());
+        $this->assertSame('15', $settings->routeBreak->valueAsString());
+        $this->assertFalse($settings->distanceUnit->isImperial());
     }
 
     private function newInstanceOf(string $class): object
