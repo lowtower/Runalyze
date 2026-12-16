@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Command;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:install:filesystem', description: 'Setup RUNALYZE file system.')]
 class InstallFilesystemCommand extends Command
