@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
@@ -15,7 +17,11 @@ use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
+use Runalyze\View\Activity\LegacyActivityPresentationDataProvider;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -126,8 +132,8 @@ final class TrainingViewTest extends DatabaseTestCase
     {
         $routePrivacy = \Runalyze\Configuration::Privacy()->RoutePrivacy();
         $previousValue = $routePrivacy->value();
-        $shared = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true);
-        $private = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID);
+        $shared = $this->presentationContext(self::TRAINING_ID, isShared: true);
+        $private = $this->presentationContext(self::TRAINING_ID);
 
         try {
             $routePrivacy->set(ActivityRoutePrivacy::NEVER);
@@ -160,9 +166,9 @@ final class TrainingViewTest extends DatabaseTestCase
             'activity-view.TRAINING_DECIMALS' => '1',
             'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::ALWAYS,
         ]);
-        $sharedOwner = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true, translator: $translator, configuration: $owner);
-        $sharedViewer = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true, translator: $translator, configuration: $viewer);
-        $private = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $owner);
+        $sharedOwner = $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator, configuration: $owner);
+        $sharedViewer = $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator, configuration: $viewer);
+        $private = $this->presentationContext(self::TRAINING_ID, translator: $translator, configuration: $owner);
 
         $this->assertTrue($sharedOwner->hideMap());
         $this->assertFalse($sharedViewer->hideMap());
@@ -190,7 +196,7 @@ final class TrainingViewTest extends DatabaseTestCase
             'activity-view.TRAINING_DECIMALS' => $decimals,
         ]);
 
-        $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, isShared: true, translator: $translator, configuration: $configuration);
+        $context = $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator, configuration: $configuration);
         $data = new TrainingView($context, translator: $translator)->templateData();
 
         foreach ($data['sections'] as $section) {
@@ -360,7 +366,7 @@ final class TrainingViewTest extends DatabaseTestCase
     private function activityChartFor(RunalyzeConfigurationList $configuration, string $key): array
     {
         $translator = new FakeTranslator();
-        $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $configuration);
+        $context = $this->presentationContext(self::TRAINING_ID, translator: $translator, configuration: $configuration);
         $data = new TrainingView($context, translator: $translator)->templateData();
 
         foreach ($data['sections'] as $section) {
@@ -595,7 +601,7 @@ final class TrainingViewTest extends DatabaseTestCase
             'activity-view.TRAINING_PLOT_SPLITS_ZERO' => 'false',
             'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
         ]);
-        $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $configuration);
+        $context = $this->presentationContext(self::TRAINING_ID, translator: $translator, configuration: $configuration);
         $data = new TrainingView($context, translator: $translator)->templateData();
         $charts = [];
         foreach ($data['sections'] as $section) {
@@ -862,10 +868,30 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertGreaterThan(0, $rowsWithBoxedValues, 'At least one row with boxed values must be part of the sections.');
     }
 
+    private function presentationContext(
+        int $trainingId,
+        bool $isShared = false,
+        ?TranslatorInterface $translator = null,
+        ?RunalyzeConfigurationList $configuration = null
+    ): ActivityPresentationContext {
+        $translator ??= TranslatorRegistry::translator();
+
+        return new ActivityPresentationContext(
+            $trainingId,
+            self::ACCOUNT_ID,
+            $translator,
+            new LegacyActivityPresentationDataProvider(self::ACCOUNT_ID, $translator),
+            $configuration instanceof RunalyzeConfigurationList
+                ? new AccountActivityViewSettings($configuration)
+                : new LegacyActivityViewSettings($translator),
+            $isShared
+        );
+    }
+
     private function trainingViewFor(int $trainingId, bool $isShared = false): TrainingView
     {
         return new TrainingView(
-            new \Runalyze\View\Activity\Context($trainingId, self::ACCOUNT_ID, $isShared),
+            $this->presentationContext($trainingId, $isShared),
             nextActivityId: self::NEXT_TRAINING_ID
         );
     }

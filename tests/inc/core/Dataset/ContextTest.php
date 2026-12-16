@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Dataset;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Model\Activity;
 
 final class ContextTest extends \PHPUnit\Framework\TestCase
@@ -43,6 +44,7 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(42, $Context->data('more-data'));
         $this->assertFalse($Context->hasSport());
         $this->assertFalse($Context->hasType());
+        $this->assertSame(ActivityDataview::class, $Context->dataview()::class);
         $this->assertSame('30.10.2015', $Context->dataview()->date());
         $this->assertSame('activity/' . $Context->activity()->id() . '/edit', $Context->linker()->editUrl());
     }

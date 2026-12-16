@@ -6,9 +6,12 @@ namespace Runalyze\Data\Weather;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Activity\Temperature as ActivityTemperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity;
 use Runalyze\Parameter\Application\TemperatureUnit;
-use Runalyze\View\Activity\Dataview;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
 {
@@ -28,14 +31,17 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
     #[DataProvider('activitySpeeds')]
     public function testActivityWindChillUsesTheRoundedSpeed(?float $distance, float $windSpeed, float $expectedTemperature): void
     {
+        $translator = new FakeTranslator();
         $activity = new Entity([
             Entity::TIME_IN_SECONDS => 1014,
             Entity::DISTANCE => $distance,
             Entity::TEMPERATURE => -5.0,
             Entity::WINDSPEED => $windSpeed,
-        ]);
+        ], $translator);
 
-        $this->assertSame($expectedTemperature, new Dataview($activity, new \Runalyze\Tests\Fake\FakeTranslator())->windChillFactor()->value());
+        $view = new ActivityDataview($activity, $translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
+
+        $this->assertSame($expectedTemperature, $view->windChillFactor()->value());
     }
 
     /**
