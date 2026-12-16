@@ -2,17 +2,17 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
-use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\Tools\BackupExportType;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\RouteRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -29,14 +29,17 @@ use Symfony\Component\Routing\Attribute\Route;
 class BackupToolController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly TrainingRepository $trainingRepository,
+        #[Autowire(param: 'app.data_directory')]
+        private readonly string $dataDirectory,
         private readonly MessageBusInterface $messageBus,
         private readonly RequestStack $requestStack
     ) {}
 
     protected function getPathToBackupFiles(): string
     {
-        return $this->getParameter('app.data_directory') . '/backup-tool/backup/';
+        return $this->dataDirectory . '/backup-tool/backup/';
     }
 
     /**
@@ -106,15 +109,9 @@ class BackupToolController extends AbstractController
         }
 
         /** @var RouteRepository $repository */
-        $repository = $this->doctrine
-            ->getManager()
-            ->getRepository(RouteEntity::class);
+        $repository = $this->entityManager->getRepository(RouteEntity::class);
         $lockedRoutes = $repository->accountHasLockedRoutes($account);
-        /** @var TrainingRepository $repository */
-        $repository = $this->doctrine
-            ->getManager()
-            ->getRepository(Training::class);
-        $hasLockedTrainings = $repository->accountHasLockedTrainings($account);
+        $hasLockedTrainings = $this->trainingRepository->accountHasLockedTrainings($account);
 
         $fileHandler = new FilenameHandler($account->getId());
         $finder = new Finder();

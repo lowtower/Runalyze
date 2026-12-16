@@ -63,6 +63,7 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('1', $crawler->filter('#new-notifications-menu')->attr('data-notifications-since'));
         $this->assertCount(1, $crawler->filter('#new-notifications-menu button[type="button"][data-notifications-permission]'));
         $this->assertCount(1, $crawler->filter('#full-notifications-list[data-notifications-list]'));
+        $this->assertCount(2, $crawler->filter('#full-notifications-list li[data-id]'));
         $this->assertStringNotContainsString('Runalyze.Notifications.setLastRequestTime(', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.Notifications.bindToList(', (string) $this->Client->getResponse()->getContent());
 
