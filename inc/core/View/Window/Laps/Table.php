@@ -297,7 +297,7 @@ class Table
         $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(
             null,
             translator: $this->translator,
-            preferredUnit: $this->Laps->configuration()?->getGeneral()->getHeartRateUnit()
+            preferredUnit: $this->viewSettings->heartRateUnit()
         );
 
         foreach ($this->splitsAdditional['keys'] as $key) {
