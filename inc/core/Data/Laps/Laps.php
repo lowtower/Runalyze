@@ -56,7 +56,7 @@ class Laps
     /**
      * @var \Runalyze\Data\Laps\Lap[]
      */
-    protected array $Objects;
+    protected array $Objects = [];
 
     protected bool $CalculateAdditionalValues = false;
 
@@ -97,7 +97,7 @@ class Laps
      */
     public function at(int $index): \Runalyze\Data\Laps\Lap
     {
-        if ($index < 0 || $index > $this->num()) {
+        if ($index < 0 || $index >= $this->num()) {
             throw new \InvalidArgumentException('Index out of bounds.');
         }
 
