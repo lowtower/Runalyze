@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
+use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -75,6 +76,7 @@ final class CreateNotificationCommandTest extends TestCase
     {
         $this->insertAccount('de', 1_650_000_000, 1_600_000_000);
 
+        $this->command->setApplication(new Application());
         $tester = new CommandTester($this->command);
         $tester->setInputs(['no']);
 
