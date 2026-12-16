@@ -52,18 +52,18 @@ class Trimp extends \Runalyze\Configuration\Category
         return $this->get('TSB_IN_PERCENT');
     }
 
-    protected function registerOnchangeEvents(): void
+    protected function registerReloadFlags(): void
     {
         $this->handle('ATL_DAYS')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
 
         $this->handle('CTL_DAYS')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
 
         $this->handle('TRIMP_MODEL_IN_PERCENT')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
         $this->handle('TSB_IN_PERCENT')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
     }
 
     public function createSettingsFieldset(): SettingsFieldset

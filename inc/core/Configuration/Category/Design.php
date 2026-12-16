@@ -62,11 +62,4 @@ class Design extends \Runalyze\Configuration\Category
 
         return $fieldset;
     }
-
-    public function setBackgroundImageToBody(): void
-    {
-        $url = $this->backgroundImage();
-
-        echo '<template data-runalyze-command="set-background-image" data-runalyze-background="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"></template>';
-    }
 }

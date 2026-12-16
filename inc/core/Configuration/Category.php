@@ -33,7 +33,7 @@ abstract class Category
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->createHandles();
-        $this->registerOnchangeEvents();
+        $this->registerReloadFlags();
     }
 
     public function setValues(array $data): void
@@ -77,7 +77,7 @@ abstract class Category
      */
     abstract protected function createHandles();
 
-    protected function registerOnchangeEvents() {}
+    protected function registerReloadFlags(): void {}
 
     final protected function addHandle(Handle $Handle): void
     {

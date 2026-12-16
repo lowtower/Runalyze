@@ -63,9 +63,15 @@ final class HandleTest extends TestCase
     public function testReloadFlagReturnsRegisteredFlag(): void
     {
         $handle = new Handle('SOME_KEY', new Boolean(true));
-        $handle->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $handle->setReloadFlag(ReloadFlag::TRAINING);
 
         $this->assertSame(ReloadFlag::TRAINING, $handle->reloadFlag());
+
+        $handle->setReloadFlag(ReloadFlag::PAGE);
+        $this->assertSame(ReloadFlag::PAGE, $handle->reloadFlag());
+
+        $handle->setReloadFlag(ReloadFlag::NONE);
+        $this->assertSame(ReloadFlag::NONE, $handle->reloadFlag());
     }
 
     public function testReloadFlagDefaultsToNone(): void

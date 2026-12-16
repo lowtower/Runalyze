@@ -69,16 +69,16 @@ class DataBrowser extends \Runalyze\Configuration\Category
         return (bool) $this->get('DB_REVERSE_MODE');
     }
 
-    protected function registerOnchangeEvents(): void
+    protected function registerReloadFlags(): void
     {
         $this->handle('DB_SHOW_DATASET_LABELS')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $this->handle('DB_SHOW_CREATELINK_FOR_DAYS')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $this->handle('DB_SHOW_ACTIVE_DAYS_ONLY')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $this->handle('DB_REVERSE_MODE')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
     }
 
     public function createSettingsFieldset(): SettingsFieldset
@@ -109,15 +109,5 @@ class DataBrowser extends \Runalyze\Configuration\Category
         ]);
 
         return $fieldset;
-    }
-
-    /**
-     * Reload data browser for new timerange
-     */
-    public function showNewTimerangeInDB(): void
-    {
-        $range = $this->mode()->showMonth() ? DataBrowserMode::MONTH : DataBrowserMode::WEEK;
-
-        echo '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="' . $range . '"></template>';
     }
 }

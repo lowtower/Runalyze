@@ -73,16 +73,16 @@ class VO2max extends \Runalyze\Configuration\Category
         return $this->get('VO2MAX_CORRECTION_NEGATIVE_ELEVATION');
     }
 
-    protected function registerOnchangeEvents()
+    protected function registerReloadFlags(): void
     {
         $this->handle('VO2MAX_DAYS')
-            ->registerOnchangeFlag((string) ReloadFlag::ALL);
+            ->setReloadFlag(ReloadFlag::ALL);
 
         $this->handle('VO2MAX_MANUAL_CORRECTOR')
-            ->registerOnchangeFlag((string) ReloadFlag::ALL);
+            ->setReloadFlag(ReloadFlag::ALL);
 
         $this->handle('VO2MAX_MANUAL_VALUE')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
     }
 
     public function createSettingsFieldset(): SettingsFieldset

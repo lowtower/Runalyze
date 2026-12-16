@@ -8,8 +8,6 @@ use ArrayObject;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration\Category\DataBrowser;
-use Runalyze\Configuration\Category\Design;
 use Runalyze\Parameter;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
@@ -134,8 +132,8 @@ final class CategoryTest extends TestCase
             'FLAG' => '1',
         ];
 
-        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
-        $this->object->rawHandle('SECOND')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+        $this->object->rawHandle('TEST')->setReloadFlag(ReloadFlag::TRAINING);
+        $this->object->rawHandle('SECOND')->setReloadFlag(ReloadFlag::DATA_BROWSER);
 
         $data = [
             'TEST' => 43,
@@ -158,7 +156,7 @@ final class CategoryTest extends TestCase
     {
         /** @var ArrayObject<int, array{string, string, string}> $writes */
         $writes = new ArrayObject();
-        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $this->object->rawHandle('TEST')->setReloadFlag(ReloadFlag::TRAINING);
         $processChange = function (Handle $handle) use ($writes): int {
             $this->assertSame([['key', 'TEST', '43']], $writes->getArrayCopy());
             $this->assertSame('TEST', $handle->key());
@@ -187,8 +185,8 @@ final class CategoryTest extends TestCase
 
         /** @var ArrayObject<int, array{string, string, string}> $writes */
         $writes = new ArrayObject();
-        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
-        $this->object->rawHandle('FLAG')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+        $this->object->rawHandle('TEST')->setReloadFlag(ReloadFlag::TRAINING);
+        $this->object->rawHandle('FLAG')->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $processChange = function (Handle $handle) use ($writes): int {
             if ($handle->key() === 'TEST') {
                 $this->assertSame([['key', 'TEST', '43']], $writes->getArrayCopy());
@@ -217,48 +215,6 @@ final class CategoryTest extends TestCase
         $this->assertSame([['key', 'TEST', '43'], ['key', 'FLAG', 'false']], $writes->getArrayCopy());
     }
 
-    public function testDataBrowserRangeChangeEmitsDeclarativeCommands(): void
-    {
-        $category = new DataBrowser(new Translator('en'));
-        $previous = $category->mode()->value();
-
-        try {
-            $this->expectOutputString('<template data-runalyze-command="change-data-browser-range" data-runalyze-range="month"></template><template data-runalyze-command="change-data-browser-range" data-runalyze-range="week"></template>');
-
-            $category->setValues([
-                'DB_DISPLAY_MODE' => 'month',
-            ]);
-            $category->showNewTimerangeInDB();
-            $category->setValues([
-                'DB_DISPLAY_MODE' => 'week',
-            ]);
-            $category->showNewTimerangeInDB();
-        } finally {
-            $category->setValues([
-                'DB_DISPLAY_MODE' => $previous,
-            ]);
-        }
-    }
-
-    public function testBackgroundImageChangeEscapesTheDeclarativePath(): void
-    {
-        $category = new Design(new Translator('en'));
-        $previous = basename($category->backgroundImage());
-
-        try {
-            $category->setValues([
-                'DESIGN_BG_FILE' => 'A & "B".png',
-            ]);
-            $this->expectOutputString('<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/A &amp; &quot;B&quot;.png"></template>');
-
-            $category->setBackgroundImageToBody();
-        } finally {
-            $category->setValues([
-                'DESIGN_BG_FILE' => $previous,
-            ]);
-        }
-    }
-
     public function testValidatedValuesCanSetBooleanAndClearText(): void
     {
         $this->object->updateFromValidatedValues([
@@ -278,8 +234,8 @@ final class CategoryTest extends TestCase
 
     public function testValidatedValuesCombineOnlyChangedReloadFlags(): void
     {
-        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
-        $this->object->rawHandle('SECOND')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $this->object->rawHandle('TEST')->setReloadFlag(ReloadFlag::DATA_BROWSER);
+        $this->object->rawHandle('SECOND')->setReloadFlag(ReloadFlag::TRAINING);
         $values = [
             'TEST' => 43,
             'SECOND' => 'changed',

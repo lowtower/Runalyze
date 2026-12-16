@@ -169,22 +169,22 @@ class General extends \Runalyze\Configuration\Category
         return (int) $this->get('RUNNINGSPORT');
     }
 
-    protected function registerOnchangeEvents()
+    protected function registerReloadFlags(): void
     {
         $this->handle('DISTANCE_UNIT_SYSTEM')
-            ->registerOnchangeFlag((string) ReloadFlag::ALL);
+            ->setReloadFlag(ReloadFlag::ALL);
         $this->handle('ENERGY_UNIT')
-            ->registerOnchangeFlag((string) ReloadFlag::ALL);
+            ->setReloadFlag(ReloadFlag::ALL);
         $this->handle('WEIGHT_UNIT')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
         $this->handle('TEMPERATURE_UNIT')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $this->handle('HEART_RATE_UNIT')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
         $this->handle('WEEK_START')
-            ->registerOnchangeFlag((string) ReloadFlag::PAGE);
+            ->setReloadFlag(ReloadFlag::PAGE);
         $this->handle('MAINSPORT')
-            ->registerOnchangeFlag((string) ReloadFlag::PAGE);
+            ->setReloadFlag(ReloadFlag::PAGE);
     }
 
     /**

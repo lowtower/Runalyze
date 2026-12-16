@@ -56,9 +56,9 @@ class Privacy extends \Runalyze\Configuration\Category
         return $parameter;
     }
 
-    protected function registerOnchangeEvents()
+    protected function registerReloadFlags(): void
     {
         $this->handle('TRAINING_LIST_PUBLIC')
-            ->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+            ->setReloadFlag(ReloadFlag::DATA_BROWSER);
     }
 }

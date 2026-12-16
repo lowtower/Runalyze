@@ -301,42 +301,40 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
         return $this->get('ELEVATION_TRESHOLD');
     }
 
-    protected function registerOnchangeEvents(): void
+    protected function registerReloadFlags(): void
     {
-        $this->handle('TRAINING_PLOT_MODE')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING_AND_DATA_BROWSER);
         $this->handle('TRAINING_MAP_SHOW_FIRST')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('TRAINING_MAP_ZOOM_ON_SCROLL')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
 
         $this->handle('TRAINING_PLOT_XAXIS_TIME')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('TRAINING_PLOT_MODE')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('TRAINING_PLOT_SMOOTH')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('PACE_Y_LIMIT_MIN')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('PACE_Y_LIMIT_MAX')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('PACE_Y_AXIS_TYPE')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('PACE_HIDE_OUTLIERS')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('TRAINING_PLOT_SPLITS_ZERO')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
 
         $this->handle('TRAINING_PLOT_PRECISION')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
 
         $this->handle('GMAP_PATH_BREAK')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
         $this->handle('GMAP_PATH_PRECISION')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
 
         $this->handle('SHOW_SECTIONS_FULLHEIGHT')
-            ->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+            ->setReloadFlag(ReloadFlag::TRAINING);
     }
 
     public function createSettingsFieldset(): SettingsFieldset

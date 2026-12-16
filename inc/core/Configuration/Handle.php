@@ -1,36 +1,18 @@
 <?php
 
-/**
- * This file contains class::Handle
- * @package Runalyze\Configuration
- */
+declare(strict_types=1);
 
 namespace Runalyze\Configuration;
 
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
 
-/**
- * Configuration handle
- * @author Hannes Christiansen
- * @package Runalyze\Configuration
- */
 class Handle
 {
-    /**
-     * Onchange reload flag
-     * @var mixed enum
-     */
-    protected $OnchangeReloadFlag = '';
+    protected int $reloadFlag = ReloadFlag::NONE;
 
-    /**
-     * Construct
-     */
     public function __construct(
         protected string $Key,
-        /**
-         * Parameter
-         */
         protected Parameter $Parameter
     ) {}
 
@@ -39,10 +21,7 @@ class Handle
         return $this->Key;
     }
 
-    /**
-     * Parameter object
-     */
-    final public function object(): \Runalyze\Parameter
+    final public function object(): Parameter
     {
         return $this->Parameter;
     }
@@ -52,13 +31,13 @@ class Handle
         return $this->Parameter->value();
     }
 
-    final public function registerOnchangeFlag(string $flag): void
+    final public function setReloadFlag(int $flag): void
     {
-        $this->OnchangeReloadFlag = $flag;
+        $this->reloadFlag = $flag;
     }
 
     final public function reloadFlag(): int
     {
-        return $this->OnchangeReloadFlag === '' ? ReloadFlag::NONE : (int) $this->OnchangeReloadFlag;
+        return $this->reloadFlag;
     }
 }
