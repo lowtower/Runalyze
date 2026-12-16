@@ -20,10 +20,30 @@ final class RouteRepositoryTest extends AbstractRepositoryTestCase
             ->getRepository(Route::class);
     }
 
+    public function testDoctrineAndContainerResolveTheSameRepository(): void
+    {
+        $this->assertSame($this->RouteRepository, self::getContainer()->get(RouteRepository::class));
+    }
+
+    public function testStartCoordinatesAreAbsentForMissingRoutesAndRoutesWithoutGeohashes(): void
+    {
+        $this->assertNull($this->RouteRepository->getStartCoordinatesFor(0));
+
+        $route = new Route()->setAccount($this->getDefaultAccount());
+        $this->RouteRepository->save($route);
+
+        $this->assertNull($this->RouteRepository->getStartCoordinatesFor($route->getId()));
+    }
+
     public function testCheckingForLockedRoutes(): void
     {
         $account = $this->getDefaultAccount();
 
+        $this->assertFalse($this->RouteRepository->accountHasLockedRoutes($account));
+
+        $otherAccount = $this->getEmptyAccount();
+        $this->RouteRepository->save(new Route()->setAccount($otherAccount)->setLock(true));
+        $this->assertTrue($this->RouteRepository->accountHasLockedRoutes($otherAccount));
         $this->assertFalse($this->RouteRepository->accountHasLockedRoutes($account));
 
         $this->RouteRepository->save(new Route()->setAccount($account));
