@@ -14,13 +14,12 @@ class VO2maxValue extends AbstractKey
         return \Runalyze\Dataset\Keys::VO2MAX_VALUE;
     }
 
-    public function column(): string
+    /**
+     * @return list<string>
+     */
+    public function column(): array
     {
-        if (\Runalyze\Configuration::VO2max($this->translator)->useElevationCorrection()) {
-            return 'vo2max_with_elevation';
-        }
-
-        return 'vo2max';
+        return ['vo2max', 'vo2max_with_elevation'];
     }
 
     /**

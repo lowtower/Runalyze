@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Dataset;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetProjection;
 use Runalyze\Dataset\Keys;
 use Runalyze\Tests\Fake\FakeTranslator;
 
+#[Group('default')]
 final class DatasetProjectionTest extends TestCase
 {
     public function testProjectsBothVO2maxValuesWithoutGlobalConfiguration(): void
@@ -41,6 +43,19 @@ final class DatasetProjectionTest extends TestCase
         $this->assertSame('`t`.`sportid`, `t`.`time`, `t`.`use_vo2max`, `t`.`is_track`, `t`.`typeid`, `t`.`distance`, `t`.`is_public`, `t`.`vo2max`, `t`.`vo2max_with_elevation`', $projection->queryToSelectActiveKeys());
         $this->assertSame($projection->queryToSelectActiveKeys(), $projection->queryToSelectAllKeys());
         $this->assertSame('', $projection->queryToGroupByActivity());
+    }
+
+    public function testBothActiveVO2maxKeysDoNotDuplicateProjectedColumns(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = DatasetConfiguration::fromRows([
+            ['keyid' => Keys::VO2MAX_ICON, 'active' => 1, 'style' => '', 'privacy' => 1],
+            ['keyid' => Keys::VO2MAX_VALUE, 'active' => 1, 'style' => '', 'privacy' => 1],
+        ], $translator);
+        $projection = new DatasetProjection($configuration, $translator, 'custom_');
+
+        $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`vo2max`'));
+        $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`vo2max_with_elevation`'));
     }
 
     public function testJoinsAreUniqueAndUseTheExplicitPrefix(): void

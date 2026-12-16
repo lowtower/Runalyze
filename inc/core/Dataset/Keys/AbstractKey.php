@@ -39,7 +39,7 @@ abstract class AbstractKey
     /**
      * Database column
      *
-     * Warning: Summary mode must be 'NO' (or a special one which can handle multiple keys) if an array is returned.
+     * For keys with multiple columns, the summary mode must support selecting the appropriate summary columns.
      * @return string|array
      */
     abstract public function column();
