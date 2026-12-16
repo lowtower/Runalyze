@@ -39,6 +39,11 @@ final class PluginRepositoryTest extends AbstractRepositoryTestCase
         return $panel;
     }
 
+    public function testDoctrineAndContainerResolveTheSameRepository(): void
+    {
+        $this->assertSame($this->PluginRepository, self::getContainer()->get(PluginRepository::class));
+    }
+
     public function testFindKeysForAccountReturnsInstalledPluginKeys(): void
     {
         $this->insertPanel(1, 'first-plugin');
