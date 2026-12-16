@@ -55,6 +55,22 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         ], $config->getTableReferences());
     }
 
+    public function testStoredMarathonShapeUpdatesAreAccountLocal(): void
+    {
+        $translator = new FakeTranslator();
+        $first = new RunalyzeConfigurationList($translator);
+        $second = new RunalyzeConfigurationList($translator, [
+            'data.BASIC_ENDURANCE' => '42',
+        ]);
+
+        $this->assertSame(0, $first->getData()->getMarathonShape());
+
+        $first->set('data.BASIC_ENDURANCE', '75');
+
+        $this->assertSame(75, $first->getData()->getMarathonShape());
+        $this->assertSame(42, $second->getData()->getMarathonShape());
+    }
+
     public function testStoredPerformanceValuesAndMinimumTrimpMaxima(): void
     {
         $config = new RunalyzeConfigurationList(new FakeTranslator(), [
