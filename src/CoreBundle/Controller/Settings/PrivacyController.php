@@ -20,9 +20,9 @@ class PrivacyController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private ConfigurationUpdater $configurationUpdater,
-        private TranslatorInterface $translator,
-        private ConfigurationManager $configurationManager
+        private readonly ConfigurationUpdater $configurationUpdater,
+        private readonly TranslatorInterface $translator,
+        private readonly ConfigurationManager $configurationManager
     ) {}
 
     protected function getConfRepository(): ConfRepository

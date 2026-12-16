@@ -26,8 +26,8 @@ class RaceResultController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private LegacyCache $legacyCache,
-        private AgeGradeLookup $ageGradeLookup
+        private readonly LegacyCache $legacyCache,
+        private readonly AgeGradeLookup $ageGradeLookup
     ) {}
 
     protected function getRaceresultRepository(): RaceresultRepository

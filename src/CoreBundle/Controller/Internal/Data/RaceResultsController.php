@@ -20,7 +20,7 @@ class RaceResultsController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private AgeGradeLookup $ageGradeLookup,
+        private readonly AgeGradeLookup $ageGradeLookup,
         private readonly TranslatorInterface $translator
     ) {}
 

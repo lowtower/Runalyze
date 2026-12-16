@@ -44,11 +44,11 @@ class ViewController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private ActivityContextFactory $activityContextFactory,
-        private ActivityPresentationContextFactory $activityPresentationContextFactory,
-        private ConfigurationManager $configurationManager,
-        private LegacyCache $legacyCache,
-        private LegacyContentResponseFactory $legacyContentResponseFactory,
+        private readonly ActivityContextFactory $activityContextFactory,
+        private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly LegacyCache $legacyCache,
+        private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly TranslatorInterface $translator
     ) {}
 

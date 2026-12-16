@@ -38,16 +38,16 @@ class SettingsController extends AbstractController
 {
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private TranslatorInterface $translator,
+        private readonly TranslatorInterface $translator,
         private readonly Connection $connection,
         #[Autowire(param: 'app.database_prefix')]
         private readonly string $databasePrefix,
-        private UserPasswordHasherInterface $passwordHasher,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly UserPasswordHasherInterface $passwordHasher,
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
         private readonly UserLocaleSynchronizer $localeSynchronizer,
-        private AccountMailer $accountMailer,
-        private ConfigurationManager $configurationManager,
-        private ConfigurationUpdater $configurationUpdater
+        private readonly AccountMailer $accountMailer,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly ConfigurationUpdater $configurationUpdater
     ) {}
 
     /**
