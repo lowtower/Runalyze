@@ -101,12 +101,29 @@ final class CleanupRegistrationsCommandTest extends TestCase
         $this->assertStringContainsString('Delete all not activated accounts older than 7 days', $tester->getDisplay());
     }
 
+    public function testExecuteAcceptsPositiveRetentionWithLeadingZeros(): void
+    {
+        $repository = $this->createMock(AccountRepository::class);
+        $repository
+            ->expects($this->once())
+            ->method('deleteNotActivatedAccounts')
+            ->with(30)
+            ->willReturn([]);
+
+        $tester = new CommandTester($this->createCommand($repository));
+
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'days' => '030',
+        ]));
+        $this->assertStringContainsString('Delete all not activated accounts older than 30 days', $tester->getDisplay());
+    }
+
     public function testInvalidRetentionDoesNotDeleteAccounts(): void
     {
         $repository = $this->createMock(AccountRepository::class);
         $repository->expects($this->never())->method('deleteNotActivatedAccounts');
 
-        foreach (['-1', '0.0', '1.5', 'invalid', (string) PHP_INT_MAX] as $days) {
+        foreach (['-1', '00', '0.0', '1.5', 'invalid', (string) PHP_INT_MAX] as $days) {
             $tester = new CommandTester($this->createCommand($repository));
 
             $this->assertSame(Command::INVALID, $tester->execute([

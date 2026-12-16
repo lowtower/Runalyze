@@ -30,50 +30,6 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * Internal class represents a maximal zone-target heart-rate.
- * #TSC
- */
-class MaxZoneHR
-{
-    private readonly bool $import;
-
-    // is import allowed by configuration
-    public int $MaxHR = 0;
-
-    // max HR of all imported activities
-    public ?int $Time = null; // timestamp of the first highest HR
-
-    public function __construct(
-        Account $account,
-        ConfRepository $confRepository
-    ) {
-        $conf = $confRepository->findForAccountAndKey($account, 'IMPORT_MAX_HR_USER');
-        $this->import = $conf?->getValue() === 'true';
-    }
-
-    public function collect(object|string $activity, ActivityDataContainer $container): void
-    {
-        // used this HR if
-        // 1. import is allowed by configuration (=IMPORT_MAX_HR_USER)
-        // 2. it's the main sport (in normal cases 'running')
-        // 3. a MaxZoneHR is in the import/FIT and its the highest of all the imported
-        if ($this->import
-            && method_exists($activity, 'getSport') && $activity->getSport()
-                ->isMain()
-            && $container->ActivityData->MaxHeartRateUser !== null
-            && $container->ActivityData->MaxHeartRateUser > $this->MaxHR) {
-            $this->MaxHR = $container->ActivityData->MaxHeartRateUser;
-            $this->Time = $container->Metadata->getTimestamp();
-        }
-    }
-
-    public function isCollected(): bool
-    {
-        return $this->MaxHR > 0;
-    }
-}
-
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:activity:bulk-import', description: 'Bulk import of activity files')]
 class ActivityBulkImportCommand extends Command
 {
