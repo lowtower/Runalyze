@@ -5,7 +5,6 @@ namespace Runalyze;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Throwable;
 
 /**
  * @deprecated since v3.1
@@ -17,77 +16,9 @@ class Configuration
      */
     private static array $Categories = [];
 
-    private static ?array $ValuesFromDB = null;
-
-    private static ?int $AccountID = null;
-
-    private static bool $readOnly = false;
-
     public static function reset(): void
     {
         self::$Categories = [];
-        self::$ValuesFromDB = null;
-        self::$AccountID = null;
-        self::$readOnly = false;
-    }
-
-    /**
-     * @param mixed $accountid
-     * @throws Throwable if the configuration cannot be initialized
-     */
-    public static function loadAll(?TranslatorInterface $translator = null, $accountid = 'auto', bool $readOnly = false): void
-    {
-        self::reset();
-
-        try {
-            $translator ??= TranslatorRegistry::translator();
-            self::$readOnly = $readOnly;
-
-            if ($accountid === 'auto') {
-                self::$AccountID = self::loadAccountID();
-            } else {
-                self::$AccountID = $accountid;
-            }
-
-            self::fetchAllValues();
-            self::initAllCategories($translator);
-        } catch (Throwable $throwable) {
-            self::reset();
-
-            throw $throwable;
-        }
-    }
-
-    private static function initAllCategories(TranslatorInterface $translator): void
-    {
-        self::ActivityForm($translator);
-        self::ActivityView($translator);
-        self::Data($translator);
-        self::DataBrowser($translator);
-        self::Design($translator);
-        self::General($translator);
-        self::Privacy($translator);
-        self::Trimp($translator);
-        self::VO2max($translator);
-        self::BasicEndurance($translator);
-    }
-
-    private static function fetchAllValues(): void
-    {
-        if (self::$AccountID !== null) {
-            self::$ValuesFromDB = \DB::getInstance()->query('SELECT `key`,`value`,`category` FROM ' . PREFIX . 'conf WHERE `accountid`="' . self::$AccountID . '"')->fetchAll();
-        } else {
-            self::$ValuesFromDB = [];
-        }
-    }
-
-    private static function loadAccountID(): ?int
-    {
-        if (defined('RUNALYZE_TEST')) {
-            return null;
-        }
-
-        return \SessionAccountHandler::getId();
     }
 
     private static function get(?TranslatorInterface $translator, string $categoryName): \Runalyze\Configuration\Category
@@ -97,7 +28,6 @@ class Configuration
         if (! isset(self::$Categories[$categoryName])) {
             $className = 'Runalyze\\Configuration\\Category\\' . $categoryName;
             $Category = new $className($translator);
-            $Category->setUserID(self::$AccountID, self::$ValuesFromDB, self::$readOnly);
 
             self::$Categories[$categoryName] = $Category;
         }

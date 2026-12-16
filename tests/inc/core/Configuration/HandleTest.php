@@ -60,24 +60,22 @@ final class HandleTest extends TestCase
         $this->assertTrue($handle->value());
     }
 
-    public function testProcessOnchangeEventsInvokesRegisteredCallback(): void
+    public function testReloadFlagReturnsRegisteredFlag(): void
     {
         $handle = new Handle('SOME_KEY', new Boolean(true));
-        $wasCalled = false;
+        $handle->setReloadFlag(ReloadFlag::TRAINING);
 
-        $handle->registerOnchangeEvent(function () use (&$wasCalled): void {
-            $wasCalled = true;
-        });
-        $handle->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $this->assertSame(ReloadFlag::TRAINING, $handle->reloadFlag());
 
-        $this->assertSame(ReloadFlag::TRAINING, $handle->processOnchangeEvents());
-        $this->assertTrue($wasCalled);
+        $handle->setReloadFlag(ReloadFlag::PAGE);
+        $this->assertSame(ReloadFlag::PAGE, $handle->reloadFlag());
+
+        $handle->setReloadFlag(ReloadFlag::NONE);
+        $this->assertSame(ReloadFlag::NONE, $handle->reloadFlag());
     }
 
-    public function testProcessOnchangeEventsWithoutRegisteredCallbackDoesNothing(): void
+    public function testReloadFlagDefaultsToNone(): void
     {
-        $handle = new Handle('SOME_KEY', new Boolean(true));
-
-        $this->assertSame(ReloadFlag::NONE, $handle->processOnchangeEvents());
+        $this->assertSame(ReloadFlag::NONE, $this->object->reloadFlag());
     }
 }

@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration\Category;
 
-use Runalyze\Configuration\Fieldset;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Metrics\Distance\Unit\Kilometer;
 use Runalyze\Parameter\FloatingPoint;
 use Runalyze\Parameter\Integer;
@@ -38,31 +38,31 @@ class BasicEndurance extends \Runalyze\Configuration\Category
         $this->createHandle('BE_PERCENTAGE_WEEK_KM', new FloatingPoint(0.67));
     }
 
-    public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('Marathon shape'), $legacy, $this->translator);
-        $Fieldset->addHandle($this->handle('BE_MIN_KM_FOR_LONGJOG'), [
+        $fieldset = new SettingsFieldset($this->translator->trans('Marathon shape'));
+        $fieldset->addHandle($this->handle('BE_MIN_KM_FOR_LONGJOG'), [
             'label' => $this->translator->trans('Minimal distance for longjogs'),
             'tooltip' => $this->translator->trans('Every run above this distance will be rated.'),
             'unit' => new Kilometer()->getAppendix(),
         ]);
-        $Fieldset->addHandle($this->handle('BE_DAYS_FOR_LONGJOGS'), [
+        $fieldset->addHandle($this->handle('BE_DAYS_FOR_LONGJOGS'), [
             'label' => $this->translator->trans('Days for longjogs'),
             'tooltip' => $this->translator->trans('Number of days to look at for longjog goal.'),
         ]);
-        $Fieldset->addHandle($this->handle('BE_DAYS_FOR_WEEK_KM'), [
+        $fieldset->addHandle($this->handle('BE_DAYS_FOR_WEEK_KM'), [
             'label' => $this->translator->trans('Days for week kilometer'),
             'tooltip' => $this->translator->trans('Number of days to look at for weekly kilometer goal.'),
         ]);
-        $Fieldset->addHandle($this->handle('BE_DAYS_FOR_WEEK_KM_MIN'), [
+        $fieldset->addHandle($this->handle('BE_DAYS_FOR_WEEK_KM_MIN'), [
             'label' => $this->translator->trans('Days for week kilometer (minimum)'),
             'tooltip' => $this->translator->trans('This value will be used if not enough data is available.'),
         ]);
-        $Fieldset->addHandle($this->handle('BE_PERCENTAGE_WEEK_KM'), [
+        $fieldset->addHandle($this->handle('BE_PERCENTAGE_WEEK_KM'), [
             'label' => $this->translator->trans('Factor for week kilometers'),
             'tooltip' => $this->translator->trans('Percentage as value between 0.00 and 1.00.'),
         ]);
 
-        return $Fieldset;
+        return $fieldset;
     }
 }

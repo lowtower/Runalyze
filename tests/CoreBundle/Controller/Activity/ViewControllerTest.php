@@ -10,13 +10,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Model\Factory;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -168,7 +168,6 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $activity->getId();
         $ownerId = $owner->getId();
         $sportId = $activity->getSport()->getId();
-        $factory = new Factory($ownerId);
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $typeId = null;
@@ -227,7 +226,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             );
 
             $db->commit();
-            $factory->clearCache();
+            LegacyMetadataCache::shared()->clear();
             Cache::delete('training' . $id);
             Cache::delete('raceresult' . $id);
 
@@ -310,7 +309,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $ownerId,
                 ]);
             }
-            $factory->clearCache();
+            LegacyMetadataCache::shared()->clear();
             Cache::delete('training' . $id);
             Cache::delete('raceresult' . $id);
         }
@@ -339,7 +338,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $db->commit();
             Cache::delete('training' . $id);
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://' . $host . '/runalyze';
@@ -385,7 +384,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'accountid' => $accountId,
                 ]);
             }
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $id);
         }
     }
@@ -657,7 +656,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 [$id, $accountId, '0|280|450|590', '0|1|1.5|2']
             );
             $db->commit();
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $id);
             Cache::delete('trackdata' . $id);
 
@@ -710,7 +709,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $accountId,
                 ]);
             }
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $id);
             Cache::delete('trackdata' . $id);
         }
@@ -786,7 +785,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 [$id, $accountId, '0|900|1800', '0|1|2']
             );
             $db->commit();
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $id);
             Cache::delete('trackdata' . $id);
             Cache::delete('route' . $routeId);
@@ -844,7 +843,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $accountId,
                 ]);
             }
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $id);
             Cache::delete('trackdata' . $id);
             if ($routeId !== null) {

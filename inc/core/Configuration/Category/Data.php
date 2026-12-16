@@ -42,7 +42,6 @@ class Data extends \Runalyze\Configuration\Category
     {
         $this->object('START_TIME')
             ->set($starttime);
-        $this->updateValue($this->handle('START_TIME'));
     }
 
     /**
@@ -60,7 +59,6 @@ class Data extends \Runalyze\Configuration\Category
     {
         $this->object('HF_MAX')
             ->set($heartrate);
-        $this->updateValue($this->handle('HF_MAX'));
     }
 
     /**
@@ -78,7 +76,6 @@ class Data extends \Runalyze\Configuration\Category
     {
         $this->object('HF_REST')
             ->set($heartrate);
-        $this->updateValue($this->handle('HF_REST'));
     }
 
     /**
@@ -108,7 +105,6 @@ class Data extends \Runalyze\Configuration\Category
     {
         $this->object('VO2MAX_FORM')
             ->set($shape);
-        $this->updateValue($this->handle('VO2MAX_FORM'));
     }
 
     public function vo2maxCorrector(): float
@@ -129,7 +125,6 @@ class Data extends \Runalyze\Configuration\Category
     {
         $this->object('VO2MAX_CORRECTOR')
             ->set($factor);
-        $this->updateValue($this->handle('VO2MAX_CORRECTOR'));
     }
 
     public function maxATL(): int
@@ -141,7 +136,6 @@ class Data extends \Runalyze\Configuration\Category
     {
         $this->object('MAX_ATL')
             ->set($atl);
-        $this->updateValue($this->handle('MAX_ATL'));
     }
 
     public function maxCTL(): int
@@ -153,7 +147,6 @@ class Data extends \Runalyze\Configuration\Category
     {
         $this->object('MAX_CTL')
             ->set($ctl);
-        $this->updateValue($this->handle('MAX_CTL'));
     }
 
     public function maxTrimp(): int
@@ -165,6 +158,5 @@ class Data extends \Runalyze\Configuration\Category
     {
         $this->object('MAX_TRIMP')
             ->set($trimp);
-        $this->updateValue($this->handle('MAX_TRIMP'));
     }
 }

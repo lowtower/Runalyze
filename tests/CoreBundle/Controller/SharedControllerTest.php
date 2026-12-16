@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -23,7 +24,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Configuration;
 use Runalyze\Dataset\Keys;
-use Runalyze\Model\Factory;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Parameter\Application\Timezone;
@@ -250,7 +250,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 [$activity->getId(), $this->Account->getId(), 5.0, 1800, 1, 'New Year race']
             );
             $db->commit();
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $activity->getId());
 
             $client = $this->makeAuthenticatedClient();
@@ -313,7 +313,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $activity->getId());
             Cache::delete('raceresult' . $activity->getId());
         }
@@ -439,7 +439,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 ]);
             }
             $db->commit();
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('raceresult' . $activity->getId());
             Cache::delete('training' . $activity->getId());
             Cache::delete('route' . $route->getId());
@@ -578,7 +578,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
             Cache::delete('training' . $activity->getId());
             Cache::delete('trackdata' . $activity->getId());
             Cache::delete('raceresult' . $activity->getId());
@@ -840,7 +840,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            unset(Factory::$StaticCache['sport']);
+            LegacyMetadataCache::shared()->clearTable('sport');
 
             $base = 'https://example.test/runalyze';
             $time = $publicActivity->getTime();
@@ -894,7 +894,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {
-                unset(Factory::$StaticCache['sport']);
+                LegacyMetadataCache::shared()->clearTable('sport');
             }
         }
     }

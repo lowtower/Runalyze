@@ -7,8 +7,8 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration\Fieldset;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
 
@@ -52,47 +52,47 @@ class Trimp extends \Runalyze\Configuration\Category
         return $this->get('TSB_IN_PERCENT');
     }
 
-    protected function registerOnchangeEvents(): void
+    protected function registerReloadFlags(): void
     {
         $this->handle('ATL_DAYS')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
 
         $this->handle('CTL_DAYS')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
 
         $this->handle('TRIMP_MODEL_IN_PERCENT')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
         $this->handle('TSB_IN_PERCENT')
-            ->registerOnchangeFlag((string) ReloadFlag::PLUGINS);
+            ->setReloadFlag(ReloadFlag::PLUGINS);
     }
 
-    public function Fieldset(bool $legacy = true): Fieldset
+    public function createSettingsFieldset(): SettingsFieldset
     {
-        $Fieldset = new Fieldset($this->translator->trans('TRIMP'), $legacy, $this->translator);
+        $fieldset = new SettingsFieldset($this->translator->trans('TRIMP'));
 
-        $Fieldset->addHandle($this->handle('ATL_DAYS'), [
+        $fieldset->addHandle($this->handle('ATL_DAYS'), [
             'label' => $this->translator->trans('Days for ATL'),
             'tooltip' => $this->translator->trans('Number of days for ATL time constant'),
         ]);
 
-        $Fieldset->addHandle($this->handle('CTL_DAYS'), [
+        $fieldset->addHandle($this->handle('CTL_DAYS'), [
             'label' => $this->translator->trans('Days for CTL'),
             'tooltip' => $this->translator->trans('Number of days for CTL time constant'),
         ]);
 
-        $Fieldset->addHandle($this->handle('TRIMP_MODEL_IN_PERCENT'), [
+        $fieldset->addHandle($this->handle('TRIMP_MODEL_IN_PERCENT'), [
             'label' => $this->translator->trans('Show ATL/CTL in percent of your maximum'),
             'tooltip' => $this->translator->trans('By default ATL/CTL are scaled based on your historical maximum. '
                             . 'This can lead to wrong assumptions if you were overtrained. '
                             . 'Deactivate this option in that case.'),
         ]);
 
-        $Fieldset->addHandle($this->handle('TSB_IN_PERCENT'), [
+        $fieldset->addHandle($this->handle('TSB_IN_PERCENT'), [
             'label' => $this->translator->trans('Show TSB in percent of ATL/CTL'),
             'tooltip' => $this->translator->trans('The scale of TSB values depends on your ATL/CTL. '
                             . 'You can display TSB as percentage of your current ATL/CTL to keep consistency.'),
         ]);
 
-        return $Fieldset;
+        return $fieldset;
     }
 }

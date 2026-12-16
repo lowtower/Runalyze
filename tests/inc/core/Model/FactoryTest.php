@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Model;
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+use Runalyze\Dataset\Context;
+use Runalyze\Parameter\Application\DatabaseOrder;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyAccountFixture;
 use Runalyze\Tests\Fake\LegacyFactoryActivityDataProvider;
@@ -154,6 +158,38 @@ final class FactoryTest extends TestCase
         $this->object->clearCache('sport');
         $this->assertTrue($this->object->sport(2)->isEmpty());
         $this->assertSame('Test C', $this->object->sport(3)->name());
+    }
+
+    public function testDatasetFactoryUsesExplicitOrderingEvenWhenTheAccountCacheWasPrimed(): void
+    {
+        $this->DB->exec('INSERT INTO `runalyze_sport` (`id`, `name`, `accountid`) VALUES(1, "Beta", ' . $this->accountID . ')');
+        $this->DB->exec('INSERT INTO `runalyze_sport` (`id`, `name`, `accountid`) VALUES(2, "Zulu", ' . $this->accountID . ')');
+        $this->DB->exec('INSERT INTO `runalyze_sport` (`id`, `name`, `accountid`) VALUES(3, "Alpha", ' . $this->accountID . ')');
+
+        $translator = new FakeTranslator();
+        $ascending = new RunalyzeConfigurationList($translator, [
+            'activity-form.TRAINING_SORT_SPORTS' => DatabaseOrder::ASC,
+        ]);
+        $descending = new RunalyzeConfigurationList($translator, [
+            'activity-form.TRAINING_SORT_SPORTS' => DatabaseOrder::DESC,
+        ]);
+        $first = new Factory($this->accountID, $translator, configuration: $ascending);
+        $context = new Context([
+            Activity\Entity::DISTANCE => 2.0,
+        ], $this->accountID, translator: $translator, configuration: $descending);
+        $second = $context->factory();
+
+        $this->assertEquals([$first->sport(1), $first->sport(2), $first->sport(3)], $first->allSports());
+        $this->assertEquals([$second->sport(3), $second->sport(2), $second->sport(1)], $second->allSports());
+        $this->assertEquals([$first->sport(1), $first->sport(2), $first->sport(3)], $first->allSports());
+
+        $descending->set('activity-form.TRAINING_SORT_SPORTS', DatabaseOrder::ALPHA);
+
+        $this->assertEquals([$second->sport(3), $second->sport(1), $second->sport(2)], $second->allSports());
+
+        LegacyMetadataCache::shared()->clearAccount('sport', $this->accountID);
+
+        $this->assertEquals([$second->sport(3), $second->sport(1), $second->sport(2)], $second->allSports());
     }
 
     public function testTags(): void

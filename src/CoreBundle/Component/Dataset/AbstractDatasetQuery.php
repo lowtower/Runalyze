@@ -201,7 +201,7 @@ abstract class AbstractDatasetQuery extends DatasetProjection
                 : (array) $key->column();
 
             foreach ($fields as $field) {
-                $columns[$field] = SummaryMode::query($mode, $field, $elevationCorrection, $this->translator);
+                $columns[$field] = SummaryMode::query($mode, $field, $elevationCorrection);
             }
         }
 

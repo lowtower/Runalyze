@@ -91,7 +91,7 @@ class Shape
      * VO2max shape
      *
      * This value is already corrected.
-     * If no corrector was set, the global/static one is used.
+     * If no corrector was set, the neutral factor 1.0 is used.
      *
      * @return float [ml/kg/min]
      */

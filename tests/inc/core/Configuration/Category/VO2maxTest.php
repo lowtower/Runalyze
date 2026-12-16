@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
+use Runalyze\Tests\Fake\FakeTranslator;
+
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class VO2maxTest extends \PHPUnit\Framework\TestCase
 {
@@ -11,7 +14,7 @@ final class VO2maxTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new VO2max();
+        $this->object = new VO2max(new FakeTranslator());
     }
 
     public function testDaysDefaultsToThirty(): void
@@ -152,17 +155,11 @@ final class VO2maxTest extends \PHPUnit\Framework\TestCase
         ], $this->object->keys());
     }
 
-    public function testUpdateFromPostForManualValueOnlySetsReloadFlagWithoutError(): void
+    public function testValidatedManualValueChangeRequestsPluginReload(): void
     {
-        $backup = $_POST;
-        $_POST = [
+        $this->assertSame(ReloadFlag::PLUGINS, $this->object->updateFromValidatedValues([
             'VO2MAX_MANUAL_VALUE' => '60',
-        ];
-
-        $this->object->updateFromPost();
-
+        ]));
         $this->assertEqualsWithDelta(60.0, $this->object->manualValue(), PHP_FLOAT_EPSILON);
-
-        $_POST = $backup;
     }
 }

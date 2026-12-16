@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
+use Runalyze\Tests\Fake\FakeTranslator;
+
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class TrimpTest extends \PHPUnit\Framework\TestCase
 {
@@ -11,7 +14,7 @@ final class TrimpTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new Trimp();
+        $this->object = new Trimp(new FakeTranslator());
     }
 
     public function testDaysForATLDefaultsToSeven(): void
@@ -80,18 +83,11 @@ final class TrimpTest extends \PHPUnit\Framework\TestCase
         ], $this->object->keys());
     }
 
-    public function testUpdateFromPostForPercentFlagsOnlySetsReloadFlagWithoutError(): void
+    public function testValidatedPercentFlagChangesRequestPluginReload(): void
     {
-        $backup = $_POST;
-        $_POST = [
-            'TSB_IN_PERCENT' => '1',
-            'TSB_IN_PERCENT_sent' => '1',
-        ];
-
-        $this->object->updateFromPost();
-
+        $this->assertSame(ReloadFlag::PLUGINS, $this->object->updateFromValidatedValues([
+            'TSB_IN_PERCENT' => true,
+        ]));
         $this->assertTrue($this->object->showTSBinPercent());
-
-        $_POST = $backup;
     }
 }
