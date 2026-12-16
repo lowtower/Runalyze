@@ -11,7 +11,6 @@ use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Configuration;
 use Runalyze\Data\Laps\Calculator;
 use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
@@ -82,7 +81,7 @@ class Window
 
     private function distanceUnit(): DistanceUnitSystem
     {
-        return $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        return $this->Context->viewSettings()->distanceUnitSystem();
     }
 
     /**
@@ -165,7 +164,7 @@ class Window
      */
     protected function constructLaps()
     {
-        $this->Laps = new Laps($this->translator, $this->Context->configuration());
+        $this->Laps = new Laps($this->translator, $this->Context->configuration(), $this->Context->viewSettings());
         $this->Laps->enableCalculationOfAdditionalValues();
 
         if (

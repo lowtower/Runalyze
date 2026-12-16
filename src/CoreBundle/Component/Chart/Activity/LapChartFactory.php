@@ -45,7 +45,7 @@ final readonly class LapChartFactory
             }
         }
 
-        $laps = new Laps($this->translator, $context->configuration());
+        $laps = new Laps($this->translator, $context->configuration(), $context->viewSettings());
         $laps->calculateFrom($distances, $trackdata);
 
         $count = $laps->num();

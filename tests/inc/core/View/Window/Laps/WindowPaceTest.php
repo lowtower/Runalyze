@@ -6,6 +6,7 @@ namespace Runalyze\View\Window\Laps;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -56,6 +57,7 @@ final class WindowPaceTest extends TestCase
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
         $context->method('configuration')->willReturn($configuration);
+        $context->method('viewSettings')->willReturn(new AccountActivityViewSettings($configuration));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $unit,
         ]));

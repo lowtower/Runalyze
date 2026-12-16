@@ -198,7 +198,7 @@ class Calculator
             $this->TrackdataLoop->difference(Trackdata\Entity::TIME),
             $this->TrackdataLoop->difference(Trackdata\Entity::DISTANCE),
             translator: $this->translator,
-            configuration: $this->Laps->configuration()
+            settings: $this->Laps->viewSettings()
         );
 
         $Lap->setTrackDuration($this->TrackdataLoop->time());
