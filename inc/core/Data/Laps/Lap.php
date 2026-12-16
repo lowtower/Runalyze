@@ -70,12 +70,13 @@ class Lap
         float $distance = 0.0,
         ?LapIntensity $mode = null,
         ?TranslatorInterface $translator = null,
-        ?RunalyzeConfigurationList $configuration = null
+        ?RunalyzeConfigurationList $configuration = null,
+        ?ActivityViewSettings $settings = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->settings = $configuration instanceof RunalyzeConfigurationList
+        $this->settings = $settings ?? ($configuration instanceof RunalyzeConfigurationList
             ? new AccountActivityViewSettings($configuration)
-            : new LegacyActivityViewSettings($this->translator);
+            : new LegacyActivityViewSettings($this->translator));
         if (! $mode instanceof \Runalyze\Activity\LapIntensity) {
             $mode = LapIntensity::getInstanceActive();
         }
