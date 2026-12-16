@@ -53,6 +53,9 @@
             <file>tests/inc/core/Data/Laps/LapsSplitsOnlyRegressionTest.php</file>
             <file>tests/inc/core/View/Activity/Box/AveragePaceTest.php</file>
             <file>tests/inc/core/View/Activity/Box/GradeAdjustedPaceTest.php</file>
+            <file>tests/inc/core/Configuration/CategoryTest.php</file>
+            <file>tests/inc/core/Configuration/HandleTest.php</file>
+            <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/inc/core/Util/TimeTest.php</file>
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>

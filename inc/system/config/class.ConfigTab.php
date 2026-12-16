@@ -15,11 +15,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 abstract class ConfigTab
 {
-    /**
-     * HTML-Form
-     * @var Formular
-     */
-    protected $Formular;
+    protected Formular $Formular;
 
     /**
      * Title
@@ -32,26 +28,21 @@ abstract class ConfigTab
     protected string $key = '';
 
     /**
-     * Model factory
-     */
-    protected \Runalyze\Model\Factory $Model;
-
-    /**
      * Set key and title for form
      */
-    abstract protected function setKeyAndTitle();
+    abstract protected function setKeyAndTitle(): void;
 
     /**
      * Set all fieldsets and fields
      */
-    abstract public function setFieldsetsAndFields();
+    abstract public function setFieldsetsAndFields(): void;
 
     /**
      * @param array<string, mixed>|null $postData
      */
     abstract public function parsePostData(?array $postData = null): int;
 
-    private readonly TranslatorInterface $translator;
+    protected readonly TranslatorInterface $translator;
 
     /**
      * Construct new tab
@@ -60,7 +51,6 @@ abstract class ConfigTab
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->Model = new Runalyze\Model\Factory(SessionAccountHandler::getId(), $this->translator);
 
         $this->setKeyAndTitle();
     }
@@ -88,7 +78,7 @@ abstract class ConfigTab
         echo '</div>';
     }
 
-    private function displayFormular()
+    private function displayFormular(): void
     {
         $this->Formular = new Formular($this->getUrl() . '&form=true');
 

@@ -11,7 +11,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\LegacyPluginOutputRenderer;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Configuration as LegacyConfiguration;
+use Runalyze\Configuration\Category\DataBrowser;
+use Runalyze\Configuration\Category\Design;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Parameter;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
@@ -102,7 +103,7 @@ final class CategoryTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->object = new Category_MockTester();
+        $this->object = new Category_MockTester(new Translator('en'));
         $this->postBackup = $_POST;
         $_POST = [];
     }
@@ -149,7 +150,6 @@ final class CategoryTest extends TestCase
         });
     }
 
-    #[Group('dependsOnOldDatabase')]
     public function testLegacyTabsPreserveSelectionSubmissionAndMessageIsolation(): void
     {
         $tabs = new ConfigTabs(new Translator('en'));
@@ -408,7 +408,7 @@ final class CategoryTest extends TestCase
 
     public function testDataBrowserRangeChangeEmitsDeclarativeCommands(): void
     {
-        $category = LegacyConfiguration::DataBrowser();
+        $category = new DataBrowser(new Translator('en'));
         $previous = $category->mode()->value();
 
         try {
@@ -431,7 +431,7 @@ final class CategoryTest extends TestCase
 
     public function testBackgroundImageChangeEscapesTheDeclarativePath(): void
     {
-        $category = LegacyConfiguration::Design();
+        $category = new Design(new Translator('en'));
         $previous = basename($category->backgroundImage());
 
         try {

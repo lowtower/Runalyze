@@ -6,7 +6,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
@@ -20,8 +19,6 @@ use Twig\Environment;
  */
 class ConfigTabPlugins extends ConfigTab
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         private readonly PluginInstallationManager $pluginInstallationManager,
         private readonly PluginSettingsProvider $pluginSettingsProvider,
@@ -29,14 +26,13 @@ class ConfigTabPlugins extends ConfigTab
         private readonly string $csrfToken,
         ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($this->translator);
+        parent::__construct($translator);
     }
 
     /**
      * Set key and title for form
      */
-    protected function setKeyAndTitle()
+    protected function setKeyAndTitle(): void
     {
         $this->key = 'config_tab_plugins';
         $this->title = $this->translator->trans('Plugins');
@@ -55,16 +51,16 @@ class ConfigTabPlugins extends ConfigTab
      */
     public function setFieldsetsAndFields(): void
     {
-        $Panels = new FormularFieldset($this->translator->trans('Panels'));
+        $Panels = new FormularFieldset($this->translator->trans('Panels'), $this->translator);
         $Panels->addInfo($this->translator->trans('Panels are small statistics always shown on the right side.'));
         $Panels->setHtmlCode($this->getCodeFor(PluginInstallation::TYPE_PANEL));
         $Panels->setCollapsed();
 
-        $Stats = new FormularFieldset($this->translator->trans('Statistics'));
+        $Stats = new FormularFieldset($this->translator->trans('Statistics'), $this->translator);
         $Stats->addInfo($this->translator->trans('Normal statistics are shown below the activitiy log.'));
         $Stats->setHtmlCode($this->getCodeFor(PluginInstallation::TYPE_STAT));
 
-        $Install = new FormularFieldset($this->translator->trans('Install a new plugin'));
+        $Install = new FormularFieldset($this->translator->trans('Install a new plugin'), $this->translator);
         $Install->addInfo($this->translator->trans('New plugins can be installed here.'));
         $Install->setHtmlCode($this->getCodeForInstall());
         $Install->setCollapsed();
