@@ -17,11 +17,11 @@ final readonly class CleanupCommands
     public function __construct(
         private Filesystem $filesystem,
         private FinderFactoryInterface $finderFactory,
-        #[Autowire('%app.data_directory%')]
+        #[Autowire(param: 'app.data_directory')]
         private string $dataDirectory,
-        #[Autowire('%app.backup_storage_period%')]
+        #[Autowire(param: 'app.backup_storage_period')]
         private int $backupStoragePeriod,
-        #[Autowire('%app.poster_storage_period%')]
+        #[Autowire(param: 'app.poster_storage_period')]
         private int $posterStoragePeriod,
     ) {
     }
