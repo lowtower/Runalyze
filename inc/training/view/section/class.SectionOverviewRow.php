@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -20,7 +21,7 @@ class SectionOverviewRow extends TrainingViewSectionRowFullwidth
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?\Runalyze\View\Activity\Context $Context = null,
+        ?ActivityPresentationContext $Context = null,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

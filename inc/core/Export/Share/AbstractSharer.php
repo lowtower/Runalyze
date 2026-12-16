@@ -7,10 +7,10 @@
 
 namespace Runalyze\Export\Share;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Export\AbstractExporter;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -24,7 +24,7 @@ abstract class AbstractSharer extends AbstractExporter
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?Context $context,
+        ?ActivityPresentationContext $context,
         protected readonly ?string $publicActivityUrl = null,
         protected readonly ?string $shareImageUrl = null,
         ?TranslatorInterface $translator = null

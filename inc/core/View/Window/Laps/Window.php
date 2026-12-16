@@ -8,16 +8,15 @@
 namespace Runalyze\View\Window\Laps;
 
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Configuration;
 use Runalyze\Data\Laps\Calculator;
 use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -69,7 +68,7 @@ class Window
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        protected Context $Context,
+        protected ActivityPresentationContext $Context,
         private readonly LapWindowOptions $options,
         private readonly string $formAction,
         ?TranslatorInterface $translator = null
@@ -82,7 +81,7 @@ class Window
 
     private function distanceUnit(): DistanceUnitSystem
     {
-        return $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        return $this->Context->viewSettings()->distanceUnitSystem();
     }
 
     /**
@@ -165,7 +164,7 @@ class Window
      */
     protected function constructLaps()
     {
-        $this->Laps = new Laps($this->translator, $this->Context->configuration());
+        $this->Laps = new Laps($this->translator, $this->Context->configuration(), $this->Context->viewSettings());
         $this->Laps->enableCalculationOfAdditionalValues();
 
         if (

@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
@@ -19,7 +20,6 @@ use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class TrackMetricChartFactoryTest extends TestCase
@@ -346,9 +346,9 @@ final class TrackMetricChartFactoryTest extends TestCase
         }
     }
 
-    private function swimmingContext(Trackdata $trackdata, Swimdata $swimdata, bool $timeAxis = true): Context
+    private function swimmingContext(Trackdata $trackdata, Swimdata $swimdata, bool $timeAxis = true): ActivityPresentationContext
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
             Activity::SWOLF => 49,

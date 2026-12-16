@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Export\File;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
-#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnOldFactory')]
-final class TypesTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class TypesTest extends TestCase
 {
     public function testAllConstructors(): void
     {
         $translator = new FakeTranslator();
-        $context = new Context(0, 0, translator: $translator);
+        $context = $this->createStub(ActivityPresentationContext::class);
 
         $expectedClasses = [
             Types::TCX => Tcx::class,

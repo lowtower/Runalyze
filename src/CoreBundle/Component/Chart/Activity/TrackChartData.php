@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForArray;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithRoute;
@@ -12,7 +13,6 @@ use Runalyze\Calculation\Route\Gradient;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TrackChartData
@@ -63,7 +63,7 @@ final readonly class TrackChartData
         };
     }
 
-    public function elevation(Context $context, bool $forceOriginal = false): ?DataCollector
+    public function elevation(ActivityPresentationContext $context, bool $forceOriginal = false): ?DataCollector
     {
         if (! $context->hasRoute() || ! $context->hasTrackdata()) {
             return null;
@@ -80,7 +80,7 @@ final readonly class TrackChartData
         return new DataCollectorWithRoute($trackdata, $key, $route, $this->translator, activityView: $context->activityPlotSettings());
     }
 
-    public function gradient(Context $context): ?DataCollector
+    public function gradient(ActivityPresentationContext $context): ?DataCollector
     {
         $values = $this->gradientValues($context);
 
@@ -90,7 +90,7 @@ final readonly class TrackChartData
     /**
      * @return list<float>
      */
-    public function gradientValues(Context $context): array
+    public function gradientValues(ActivityPresentationContext $context): array
     {
         if (! $context->hasRoute() || ! $context->hasTrackdata()) {
             return [];
@@ -111,7 +111,7 @@ final readonly class TrackChartData
         return array_values($gradient->getSeries());
     }
 
-    public function routeDistance(Context $context): ?DataCollector
+    public function routeDistance(ActivityPresentationContext $context): ?DataCollector
     {
         $trackdata = $context->trackdata();
 

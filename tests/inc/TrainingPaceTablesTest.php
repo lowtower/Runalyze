@@ -5,6 +5,8 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
@@ -13,7 +15,7 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
+use Runalyze\View\Activity\LegacyActivityViewSettings;
 
 #[Group('default')]
 final class TrainingPaceTablesTest extends TestCase
@@ -28,7 +30,7 @@ final class TrainingPaceTablesTest extends TestCase
         ]);
         $trackdata->calculatePaceArray();
 
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::MAX_HR_USER => 190,
         ]));
@@ -37,6 +39,7 @@ final class TrainingPaceTablesTest extends TestCase
         ]));
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasRoute')->willReturn(false);
+        $context->method('viewSettings')->willReturn(new LegacyActivityViewSettings(new FakeTranslator()));
 
         $this->assertSame($lap, new TableLapsComputed($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['bodies'][0]['rows'][0]['cells'][2]['content']);
         $this->assertSame($zone, new TableZonesPace($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['rows'][1]['zone']);
@@ -143,12 +146,26 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertSame('150&nbsp;bpm', $viewerPauses['bodies'][0]['rows'][0]['cells'][5]['content']);
         $this->assertSame($ownerLaps, new TableLapsComputed($ownerContext, $translator)->templateData());
         $this->assertSame($ownerPauses, new TablePauses($ownerContext, $translator)->templateData());
+
+        $settingsOnlyContext = $this->createStub(ActivityPresentationContext::class);
+        $settingsOnlyContext->method('activity')->willReturn($activity);
+        $settingsOnlyContext->method('trackdata')->willReturn($trackdata);
+        $settingsOnlyContext->method('sport')->willReturn($ownerContext->sport());
+        $settingsOnlyContext->method('viewSettings')->willReturn(new AccountActivityViewSettings($owner));
+
+        $this->assertSame($ownerPauses, new TablePauses($settingsOnlyContext, $translator)->templateData());
+        $this->assertSame($ownerLaps, new TableLapsComputed($settingsOnlyContext, $translator)->templateData());
+        $this->assertSame(
+            new TableZonesPace($ownerContext, $translator)->templateData(),
+            new TableZonesPace($settingsOnlyContext, $translator)->templateData()
+        );
     }
 
-    private function zoneContext(RunalyzeConfigurationList $configuration, Activity $activity, Trackdata $trackdata): Context
+    private function zoneContext(RunalyzeConfigurationList $configuration, Activity $activity, Trackdata $trackdata): ActivityPresentationContext
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('configuration')->willReturn($configuration);
+        $context->method('viewSettings')->willReturn(new AccountActivityViewSettings($configuration));
         $context->method('activity')->willReturn($activity);
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('sport')->willReturn(new Sport([
