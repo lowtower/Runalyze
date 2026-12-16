@@ -213,10 +213,13 @@ final class SensorChartFactoryTest extends TestCase
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
         ], $this->translator));
-        $context->method('configuration')->willReturn($configuration ?? new RunalyzeConfigurationList($this->translator, [
+
+        $configuration ??= new RunalyzeConfigurationList($this->translator, [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
             'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
-        ]));
+        ]);
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasRoute')->willReturn(false);
 

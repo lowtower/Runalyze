@@ -224,10 +224,13 @@ final class CompositeChartFactoryTest extends TestCase
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
         ], $this->translator));
-        $context->method('configuration')->willReturn($configuration ?? new RunalyzeConfigurationList($this->translator, [
+
+        $configuration ??= new RunalyzeConfigurationList($this->translator, [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
             'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
-        ]));
+        ]);
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => (string) PaceEnum::SECONDS_PER_KILOMETER,
             Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,

@@ -90,7 +90,7 @@ final class DataCollectorTest extends TestCase
             'TRAINING_PLOT_XAXIS_TIME' => 'true',
         ]);
 
-        $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $translator, $interpolate, $settings);
+        $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $translator, $settings, $interpolate);
 
         $this->assertSame(DataCollector::X_AXIS_TIME, $collector->xAxis());
         $this->assertSame($expected, new TrackChartData($translator)->points($collector));

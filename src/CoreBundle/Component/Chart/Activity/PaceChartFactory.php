@@ -77,7 +77,7 @@ final readonly class PaceChartFactory
         }
 
         $unit = $context->sport()->getSpeedUnit();
-        $collector = new DataCollector($trackdata, Trackdata::PACE, $this->translator, activityView: $context->configuration()?->getActivityView());
+        $collector = new DataCollector($trackdata, Trackdata::PACE, $this->translator, activityView: $context->activityPlotSettings());
         $axisType = $collector->xAxis();
         $points = $this->points($collector, $unit);
         $values = array_values(array_filter(array_column($points, 1), static fn (?float $value): bool => $value !== null));
@@ -143,7 +143,7 @@ final readonly class PaceChartFactory
         $trackdata = clone $trackdata;
         $trackdata->setTheoreticalPace($values);
 
-        return $this->points(new DataCollector($trackdata, Trackdata::PACE, $this->translator, activityView: $context->configuration()?->getActivityView()), $unit);
+        return $this->points(new DataCollector($trackdata, Trackdata::PACE, $this->translator, activityView: $context->activityPlotSettings()), $unit);
     }
 
     /**

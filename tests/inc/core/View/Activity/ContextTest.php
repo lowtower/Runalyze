@@ -6,7 +6,10 @@ namespace Runalyze\View\Activity;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Configuration;
 use Runalyze\Model;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class ContextTest extends TestCase
@@ -109,6 +112,34 @@ final class ContextTest extends TestCase
         $this->setProperty('Swimdata', null);
 
         $this->assertFalse($this->context->hasSwimdata());
+    }
+
+    public function testExplicitPlotSettingsAreReturnedWithoutLegacyConfiguration(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '50m',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
+        $this->setProperty('translator', $translator);
+        $this->setProperty('configuration', $configuration);
+
+        $this->assertSame($configuration->getActivityView(), $this->context->activityPlotSettings());
+        $this->assertSame('50m', $this->context->activityPlotSettings()->getPlotPrecision()->valueAsString());
+        $this->assertTrue($this->context->activityPlotSettings()->usesTimeAsXAxis());
+    }
+
+    public function testLegacyContextRetainsCurrentPlotSettings(): void
+    {
+        $translator = new FakeTranslator();
+        $this->setProperty('translator', $translator);
+        $this->setProperty('configuration', null);
+
+        $legacy = Configuration::ActivityView($translator);
+
+        $this->assertSame($legacy, $this->context->activityPlotSettings());
+        $this->assertSame($legacy->plotPrecision(), $this->context->activityPlotSettings()->getPlotPrecision());
+        $this->assertSame($legacy->usesTimeAsXAxis(), $this->context->activityPlotSettings()->usesTimeAsXAxis());
     }
 
     private function newInstanceOf(string $class): object

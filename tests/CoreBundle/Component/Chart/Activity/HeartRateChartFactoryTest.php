@@ -200,9 +200,12 @@ final class HeartRateChartFactoryTest extends TestCase
             'id' => 42,
             Activity::HR_AVG => $average,
         ], $this->translator));
-        $context->method('configuration')->willReturn($configuration ?? new RunalyzeConfigurationList($this->translator, [
+
+        $configuration ??= new RunalyzeConfigurationList($this->translator, [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
-        ]));
+        ]);
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasRoute')->willReturn(false);
 

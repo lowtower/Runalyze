@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,8 +24,8 @@ class DataCollectorForArray extends DataCollector
         Trackdata $trackdata,
         array $data,
         TranslatorInterface $translator,
-        protected bool $InterpolateData = true,
-        ?ActivityView $activityView = null
+        ActivityPlotSettings $activityView,
+        protected bool $InterpolateData = true
     ) {
         if (count($data) !== $trackdata->num()) {
             throw new InvalidArgumentException('Provided data must be of same size as trackdata.');

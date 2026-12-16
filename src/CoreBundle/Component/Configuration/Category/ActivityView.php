@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityPlotPrecision;
@@ -15,7 +16,7 @@ use Runalyze\Parameter\Application\PaceAxisType;
 /**
  * @extends AbstractCategory<LegacyActivityView>
  */
-class ActivityView extends AbstractCategory
+class ActivityView extends AbstractCategory implements ActivityPlotSettings
 {
     /**
      * @return array<string, string>

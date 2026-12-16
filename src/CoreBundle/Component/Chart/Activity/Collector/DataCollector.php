@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Model\Trackdata\Loop;
 use Runalyze\Parameter\Application\ActivityPlotPrecision;
@@ -54,7 +53,7 @@ class DataCollector
         Trackdata $trackdata,
         string $key,
         protected readonly TranslatorInterface $translator,
-        ?ActivityView $activityView = null
+        ActivityPlotSettings $activityView
     ) {
         if (! $trackdata->has($key)) {
             throw new InvalidArgumentException('Trackdata has no data for "' . $key . '".');
@@ -81,10 +80,10 @@ class DataCollector
         return $this->XAxis;
     }
 
-    protected function initializePreferences(?ActivityView $activityView): void
+    protected function initializePreferences(ActivityPlotSettings $activityView): void
     {
-        $this->Precision = $activityView?->getPlotPrecision() ?? Configuration::ActivityView($this->translator)->plotPrecision();
-        $this->preferTimeAxis = $activityView?->usesTimeAsXAxis() ?? Configuration::ActivityView($this->translator)->usesTimeAsXAxis();
+        $this->Precision = $activityView->getPlotPrecision();
+        $this->preferTimeAxis = $activityView->usesTimeAsXAxis();
     }
 
     protected function init(Trackdata $trackdata): void

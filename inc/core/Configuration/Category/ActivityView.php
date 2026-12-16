@@ -7,6 +7,7 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Fieldset;
 use Runalyze\Configuration\Messages;
@@ -28,7 +29,7 @@ use Runalyze\Parameter\Textline;
  * @author Hannes Christiansen
  * @package Runalyze\Configuration\Category
  */
-class ActivityView extends \Runalyze\Configuration\Category
+class ActivityView extends \Runalyze\Configuration\Category implements ActivityPlotSettings
 {
     /**
      * Internal key
@@ -142,6 +143,11 @@ class ActivityView extends \Runalyze\Configuration\Category
         /** @var \Runalyze\Parameter\Application\ActivityPlotMode $parameter */
         $parameter = $this->object('TRAINING_PLOT_MODE');
         return $parameter;
+    }
+
+    public function getPlotPrecision(): ActivityPlotPrecision
+    {
+        return $this->plotPrecision();
     }
 
     public function plotPrecision(): \Runalyze\Parameter&ActivityPlotPrecision
