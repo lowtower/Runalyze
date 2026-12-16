@@ -72,6 +72,7 @@
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
             <file>tests/inc/core/Model/LoopTest.php</file>
+            <directory suffix="Test.php">tests/inc/core/Model/Activity/Splits</directory>
             <file>tests/inc/core/Model/Route/LoopTest.php</file>
             <file>tests/inc/core/Model/Swimdata/LoopTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Calculation/Elevation</directory>
