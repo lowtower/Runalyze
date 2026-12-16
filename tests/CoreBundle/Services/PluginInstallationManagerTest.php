@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
-use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
@@ -152,9 +151,6 @@ final class PluginInstallationManagerTest extends TestCase
             ->method('installForAccount')
             ->with($account, 'RegisteredPanel', Plugin::TYPE_PANEL);
 
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine->method('getRepository')->willReturn($repository);
-
         $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn($account);
 
@@ -164,7 +160,7 @@ final class PluginInstallationManagerTest extends TestCase
         $panel = new InstallablePanelFixture();
 
         $manager = new PluginInstallationManager(
-            $doctrine,
+            $repository,
             $tokenStorage,
             new PanelRegistry([$panel]),
             new StatisticsRegistry([])
@@ -175,9 +171,6 @@ final class PluginInstallationManagerTest extends TestCase
 
     private function createManagerWithAuthenticatedAccount(?PluginRepository $repository = null): PluginInstallationManager
     {
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine->method('getRepository')->willReturn($repository ?? $this->createStub(PluginRepository::class));
-
         $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn(new Account());
 
@@ -185,7 +178,7 @@ final class PluginInstallationManagerTest extends TestCase
         $tokenStorage->method('getToken')->willReturn($token);
 
         return new PluginInstallationManager(
-            $doctrine,
+            $repository ?? $this->createStub(PluginRepository::class),
             $tokenStorage,
             new PanelRegistry([]),
             new StatisticsRegistry([])
@@ -198,7 +191,7 @@ final class PluginInstallationManagerTest extends TestCase
         $tokenStorage->method('getToken')->willReturn(null);
 
         return new PluginInstallationManager(
-            $this->createStub(ManagerRegistry::class),
+            $this->createStub(PluginRepository::class),
             $tokenStorage,
             new PanelRegistry([]),
             new StatisticsRegistry([])
