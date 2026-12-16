@@ -24,6 +24,7 @@
             <file>tests/CoreBundle/Component/Chart/Activity/CompositeChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/PaceChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/PowerChartFactoryTest.php</file>
+            <file>tests/CoreBundle/Component/Chart/Activity/TrackMetricChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityLinkRendererTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DataBrowserLinkerTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DbalActivityPresentationDataProviderTest.php</file>
@@ -81,6 +82,7 @@
             <file>src/CoreBundle/Component/Chart/Activity/PaceChartAxis.php</file>
             <file>src/CoreBundle/Component/Chart/Activity/TerrainChartFactory.php</file>
             <file>src/CoreBundle/Component/Chart/Activity/PowerChartFactory.php</file>
+            <file>src/CoreBundle/Component/Chart/Activity/TrackMetricChartFactory.php</file>
             <file>src/CoreBundle/Component/Chart/Activity/ActivityChart.php</file>
             <file>src/CoreBundle/Component/Chart/ChartDefinition.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Chart/Sum</directory>

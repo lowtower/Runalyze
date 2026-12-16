@@ -11,21 +11,29 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Data\Cadence\General;
 use Runalyze\Data\Cadence\Running;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class TrackMetricChartFactoryTest extends TestCase
 {
+    private FakeTranslator $translator;
+
+    protected function setUp(): void
+    {
+        $this->translator = new FakeTranslator();
+    }
+
     public function testRunningCadencePreservesGapsAndUsesRecordedAverage(): void
     {
-        $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createCadence(
+        $chart = new TrackMetricChartFactory($this->translator)->createCadence(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 93,
@@ -33,9 +41,9 @@ final class TrackMetricChartFactoryTest extends TestCase
                 3000 => 75.9,
                 4000 => 0,
             ]),
-            new Running(),
+            new Running(translator: $this->translator),
             88,
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 0.1,
                 2000 => 0.2,
@@ -56,16 +64,16 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testCyclingCadenceHasNoRunningThresholdsAndUsesAvailableValuesForAverage(): void
     {
-        $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createCadence(
+        $chart = new TrackMetricChartFactory($this->translator)->createCadence(
             42,
             $this->collector(DataCollector::X_AXIS_DISTANCE, [
                 '0.5' => 80,
                 '1.5' => null,
                 '2.5' => 100,
             ]),
-            new General(),
+            new General(translator: $this->translator),
             null,
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator)
         );
 
         $spec = $this->specification($chart);
@@ -79,11 +87,11 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testStrideLengthConvertsMeasurementsAndRecordedAverageToMeters(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createStrideLength(
+        $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createStrideLength(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [100, 120, null]),
             110,
-            new DistanceUnitSystem()
+            new DistanceUnitSystem(translator: $this->translator)
         ));
 
         $this->assertSame([[0, 1.0], [1, 1.2], [2, null]], $spec['series'][0]['data']);
@@ -94,11 +102,11 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testImperialStrideLengthConvertsAverageAndMeasurementsToFeet(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createStrideLength(
+        $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createStrideLength(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [120]),
             100,
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator)
         ));
 
         $this->assertSame('ft', $spec['yAxes'][0]['formatter']['unit']);
@@ -108,14 +116,14 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testRespirationRatePreservesGapsAndAnnotatesActualExtrema(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createRespirationRate(
+        $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createRespirationRate(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 12.5,
                 2000 => null,
                 3000 => 20.5,
             ]),
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             true
         ));
 
@@ -138,11 +146,11 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testVerticalRatioConvertsTenthsOfPercentAndRetainsThresholdBoundaries(): void
     {
-        $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createVerticalRatio(
+        $chart = new TrackMetricChartFactory($this->translator)->createVerticalRatio(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [61, 74, 86, 101, 0, null]),
             80,
-            new DistanceUnitSystem()
+            new DistanceUnitSystem(translator: $this->translator)
         );
         $spec = $this->specification($chart);
 
@@ -162,11 +170,11 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testVerticalOscillationConvertsMillimetersAndExplicitlyTruncatesFractionalSamples(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createVerticalOscillation(
+        $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createVerticalOscillation(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [67, 83.9, null, 0]),
             90,
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator)
         ));
 
         $this->assertSame('cm', $spec['yAxes'][0]['formatter']['unit']);
@@ -180,7 +188,7 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testGroundContactKeepsMillisecondsAndLowerIsBetterThresholds(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createGroundContact(
+        $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createGroundContact(
             42,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 208,
@@ -188,7 +196,7 @@ final class TrackMetricChartFactoryTest extends TestCase
                 3000 => 305,
             ]),
             null,
-            new DistanceUnitSystem()
+            new DistanceUnitSystem(translator: $this->translator)
         ));
 
         $this->assertSame([[1000, 208.0], [2000, null], [3000, 305.0]], $spec['series'][0]['data']);
@@ -200,11 +208,11 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testGroundContactBalancePreservesAsymmetricThresholdsAndFractionalAxisInterval(): void
     {
-        $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createGroundContactBalance(
+        $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createGroundContactBalance(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [4770, 4920, 5070, 5220, 0, null]),
             5030,
-            new DistanceUnitSystem()
+            new DistanceUnitSystem(translator: $this->translator)
         ));
 
         $this->assertSame('%', $spec['yAxes'][0]['formatter']['unit']);
@@ -233,45 +241,29 @@ final class TrackMetricChartFactoryTest extends TestCase
     ): void {
         $trackdata = new Trackdata([
             Trackdata::TIME => [20, 42, 66, 92],
-        ]);
+        ], $this->translator);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22, 24, 26],
             Swimdata::POOL_LENGTH => 2500,
-        ]);
+        ], $this->translator);
         $swimdata->fillDistanceArray($trackdata);
         $swimdata->fillSwolfArray($trackdata);
 
         $context = $this->swimmingContext($trackdata, $swimdata);
 
-        $configuration = Configuration::ActivityView();
-        $precision = $configuration->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
-        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+        $chart = new TrackMetricChartFactory($this->translator)->createSwimming($context, $key, new DistanceUnitSystem(translator: $this->translator));
+        $spec = $this->specification($chart);
 
-        try {
-            $precision->setFromString('200points');
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => 'true',
-            ]);
-            $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createSwimming($context, $key, new DistanceUnitSystem());
-            $spec = $this->specification($chart);
-
-            $this->assertSame($key . '_42', $chart->templateData()['css_id']);
-            $this->assertSame($label, $spec['series'][0]['name']);
-            $this->assertSame($unit, $spec['yAxes'][0]['formatter']['unit']);
-            $this->assertSame([[42000, $expected[0]], [66000, $expected[1]], [92000, $expected[2]]], $spec['series'][0]['data']);
-            $this->assertEqualsWithDelta($average, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
-            $this->assertSame('scatter', $spec['series'][0]['type']);
-            $this->assertFalse($spec['series'][0]['smooth']);
-            $this->assertTrue($spec['selection']);
-            $this->assertFalse($spec['showLegend']);
-            $this->assertArrayNotHasKey('route', $spec);
-        } finally {
-            $precision->setFromString($previousPrecision);
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
-            ]);
-        }
+        $this->assertSame($key . '_42', $chart->templateData()['css_id']);
+        $this->assertSame($label, $spec['series'][0]['name']);
+        $this->assertSame($unit, $spec['yAxes'][0]['formatter']['unit']);
+        $this->assertSame([[42000, $expected[0]], [66000, $expected[1]], [92000, $expected[2]]], $spec['series'][0]['data']);
+        $this->assertEqualsWithDelta($average, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+        $this->assertSame('scatter', $spec['series'][0]['type']);
+        $this->assertFalse($spec['series'][0]['smooth']);
+        $this->assertTrue($spec['selection']);
+        $this->assertFalse($spec['showLegend']);
+        $this->assertArrayNotHasKey('route', $spec);
     }
 
     /**
@@ -289,50 +281,34 @@ final class TrackMetricChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [20, 42, 66, 92],
             Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
-        ]);
+        ], $this->translator);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22, 24, 26],
-        ]);
-        $configuration = Configuration::ActivityView();
-        $precision = $configuration->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
-        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+        ], $this->translator);
+        $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createSwimming(
+            $this->swimmingContext($trackdata, $swimdata, timeAxis: false),
+            Swimdata::STROKE,
+            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator)
+        ));
 
-        try {
-            $precision->setFromString('200points');
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => 'false',
-            ]);
-            $spec = $this->specification(new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createSwimming(
-                $this->swimmingContext($trackdata, $swimdata),
-                Swimdata::STROKE,
-                new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
-            ));
-
-            $this->assertSame([[0.05, 21.0], [0.075, 24.0], [0.1, 26.0]], $spec['series'][0]['data']);
-            $this->assertSame('mi', $spec['xAxis']['formatter']['unit']);
-        } finally {
-            $precision->setFromString($previousPrecision);
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
-            ]);
-        }
+        $this->assertSame([[0.05, 21.0], [0.075, 24.0], [0.1, 26.0]], $spec['series'][0]['data']);
+        $this->assertSame('mi', $spec['xAxis']['formatter']['unit']);
     }
 
     public function testSwimmingRejectsMissingOrMisalignedData(): void
     {
         $trackdata = new Trackdata([
             Trackdata::TIME => [20, 42, 66, 92],
-        ]);
+        ], $this->translator);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22],
-        ]);
-        $factory = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
-        $distanceUnit = new DistanceUnitSystem();
+        ], $this->translator);
+        $factory = new TrackMetricChartFactory($this->translator);
+        $distanceUnit = new DistanceUnitSystem(translator: $this->translator);
 
         $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
-        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, new Swimdata()), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
-        $this->assertNull($factory->createSwimming($this->swimmingContext(new Trackdata(), $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, new Swimdata([], $this->translator)), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext(new Trackdata([], $this->translator), $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
         $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::SWOLF, $distanceUnit)->templateData()['chart']);
     }
 
@@ -341,15 +317,45 @@ final class TrackMetricChartFactoryTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Unknown swimming metric: invalid');
 
-        new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createSwimming($this->swimmingContext(new Trackdata(), new Swimdata()), 'invalid', new DistanceUnitSystem());
+        new TrackMetricChartFactory($this->translator)->createSwimming($this->swimmingContext(new Trackdata([], $this->translator), new Swimdata([], $this->translator)), 'invalid', new DistanceUnitSystem(translator: $this->translator));
     }
 
-    private function swimmingContext(Trackdata $trackdata, Swimdata $swimdata): Context
+    public function testSwimmingMetricsFollowAccountAxisPreferences(): void
+    {
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [20, 42, 66, 92],
+            Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
+        ], $this->translator);
+        $swimdata = new Swimdata([
+            Swimdata::STROKE => [20, 22, 24, 26],
+        ], $this->translator);
+        $swimdata->fillSwolfArray($trackdata);
+
+        $factory = new TrackMetricChartFactory($this->translator);
+        $unit = new DistanceUnitSystem(translator: $this->translator);
+
+        foreach ([true, false, true] as $timeAxis) {
+            $context = $this->swimmingContext($trackdata, $swimdata, $timeAxis);
+            $expected = $timeAxis ? [42000, 66000, 92000] : [0.05, 0.075, 0.1];
+
+            foreach ([Swimdata::STROKE, Swimdata::SWOLF, Swimdata::SWOLFCYCLES] as $key) {
+                $spec = $this->specification($factory->createSwimming($context, $key, $unit));
+
+                $this->assertSame($expected, array_column($spec['series'][0]['data'], 0));
+            }
+        }
+    }
+
+    private function swimmingContext(Trackdata $trackdata, Swimdata $swimdata, bool $timeAxis = true): Context
     {
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
             Activity::SWOLF => 49,
+        ], $this->translator));
+        $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => $timeAxis ? 'true' : 'false',
         ]));
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('swimdata')->willReturn($swimdata);
@@ -362,10 +368,10 @@ final class TrackMetricChartFactoryTest extends TestCase
 
     public function testMissingMeasurementsProduceNoChart(): void
     {
-        $chart = new TrackMetricChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createRespirationRate(
+        $chart = new TrackMetricChartFactory($this->translator)->createRespirationRate(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [null, INF]),
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             false
         );
 
