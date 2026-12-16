@@ -23,8 +23,7 @@ final readonly class CleanupCommands
         private int $backupStoragePeriod,
         #[Autowire(param: 'app.poster_storage_period')]
         private int $posterStoragePeriod,
-    ) {
-    }
+    ) {}
 
     #[AsCommand(name: 'runalyze:cleanup:backups', description: 'Cleanup user backups older than parameter: backup_storage_period')]
     public function backups(
