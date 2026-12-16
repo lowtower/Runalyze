@@ -17,7 +17,6 @@ use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\LegacyActivityViewSettings;
 
 #[Group('default')]
 final class TrainingPaceTablesTest extends TestCase
@@ -42,7 +41,7 @@ final class TrainingPaceTablesTest extends TestCase
         ]));
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasRoute')->willReturn(false);
-        $context->method('viewSettings')->willReturn(new LegacyActivityViewSettings($translator));
+        $context->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
 
         $this->assertSame($lap, new TableLapsComputed($context, $translator)->templateData()['bodies'][0]['rows'][0]['cells'][2]['content']);
         $this->assertSame($zone, new TableZonesPace($context, $translator)->templateData()['rows'][1]['zone']);
