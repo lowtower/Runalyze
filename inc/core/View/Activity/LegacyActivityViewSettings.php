@@ -10,12 +10,12 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Configuration;
-use Runalyze\Context as GeneralContext;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use SessionAccountHandler;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class LegacyActivityViewSettings implements ActivityPresentationSettings
@@ -84,7 +84,16 @@ final readonly class LegacyActivityViewSettings implements ActivityPresentationS
 
     public function athlete(): Athlete
     {
-        return GeneralContext::Athlete($this->translator);
+        $data = Configuration::Data($this->translator);
+
+        return new Athlete(
+            (int) SessionAccountHandler::getGender(),
+            $data->HRmax(),
+            $data->HRrest(),
+            null,
+            SessionAccountHandler::getBirthYear(),
+            $data->vo2max()
+        );
     }
 
     public function useElevationCorrection(): bool

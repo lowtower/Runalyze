@@ -129,18 +129,6 @@ final class DataTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsWithDelta(1.5, $this->object->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
     }
 
-    public function testBasicEnduranceDefaultsToZero(): void
-    {
-        $this->assertSame(0, $this->object->basicEndurance());
-    }
-
-    public function testUpdateBasicEnduranceChangesStoredValue(): void
-    {
-        $this->object->updateBasicEndurance(75);
-
-        $this->assertSame(75, $this->object->basicEndurance());
-    }
-
     public function testMaxATLDefaultsToOneEvenThoughStoredValueIsZero(): void
     {
         $this->assertSame(1, $this->object->maxATL());

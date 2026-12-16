@@ -119,6 +119,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired calculation and static context references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e 'Runalyze\\(Context|Calculation\\BasicEndurance)([^[:alnum:]_]|$)' -e 'Context::(Athlete|Factory|reset)[[:space:]]*\(' -e '->(basicEndurance|updateBasicEndurance|minKmForLongjog|daysForLongjogs|daysForWeekKm|daysForWeekKmMin|percentageWeekKm|percentageLongjogs)[[:space:]]*\(' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired calculation or static context references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |
