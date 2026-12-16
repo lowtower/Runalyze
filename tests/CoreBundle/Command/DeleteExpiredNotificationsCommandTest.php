@@ -77,7 +77,7 @@ final class DeleteExpiredNotificationsCommandTest extends TestCase
         $tester = new CommandTester($this->createCommand());
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cleanup failed.');
+        $this->expectExceptionMessageIsOrContains('Cleanup failed.');
         $tester->execute([]);
     }
 }
