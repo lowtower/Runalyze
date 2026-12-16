@@ -52,7 +52,7 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
         }
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Index out of bounds.');
+        $this->expectExceptionMessageIsOrContains('Index out of bounds.');
 
         $this->Laps->at($index);
     }
