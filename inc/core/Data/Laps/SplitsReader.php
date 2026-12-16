@@ -8,7 +8,6 @@
 namespace Runalyze\Data\Laps;
 
 use Runalyze\Model\Activity\Splits;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -19,14 +18,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SplitsReader
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected Laps $Laps,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator
+    ) {}
 
     public function readFrom(Splits\Entity $Splits): void
     {

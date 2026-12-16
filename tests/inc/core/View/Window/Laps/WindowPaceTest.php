@@ -68,7 +68,6 @@ final class WindowPaceTest extends TestCase
         ], $translator);
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
-        $context->method('configuration')->willReturn($configuration);
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings($configuration));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $unit,
@@ -116,7 +115,7 @@ final class WindowPaceTest extends TestCase
                 'data.HF_MAX' => '200',
                 'data.HF_REST' => '50',
             ]));
-            $laps = new Laps($translator, settings: $settings);
+            $laps = new Laps($translator, $settings);
             $laps->readFrom(new Splits('R1.000|5:00'));
             $targetKey = FitWorkoutStep::ADD_TARGET_HR . ' low';
 
@@ -126,7 +125,12 @@ final class WindowPaceTest extends TestCase
                 0.0,
                 new SecondsPerKilometer(),
                 SportProfile::RUNNING,
-                ['keys' => [$targetKey], 'data' => [[$targetKey => 150]]],
+                [
+                    'keys' => [$targetKey],
+                    'data' => [[
+                        $targetKey => 150,
+                    ]],
+                ],
                 $translator
             );
             $table->setAverage(300);
