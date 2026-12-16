@@ -2,11 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
-use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FilenameHandler;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Route as RouteEntity;
 use Runalyze\Bundle\CoreBundle\Form\Tools\BackupExportType;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Repository\RouteRepository;
@@ -29,7 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class BackupToolController extends AbstractController
 {
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
+        private readonly RouteRepository $routeRepository,
         private readonly TrainingRepository $trainingRepository,
         #[Autowire(param: 'app.data_directory')]
         private readonly string $dataDirectory,
@@ -108,9 +106,7 @@ class BackupToolController extends AbstractController
             return $this->redirectToRoute('tools-backup');
         }
 
-        /** @var RouteRepository $repository */
-        $repository = $this->entityManager->getRepository(RouteEntity::class);
-        $lockedRoutes = $repository->accountHasLockedRoutes($account);
+        $lockedRoutes = $this->routeRepository->accountHasLockedRoutes($account);
         $hasLockedTrainings = $this->trainingRepository->accountHasLockedTrainings($account);
 
         $fileHandler = new FilenameHandler($account->getId());

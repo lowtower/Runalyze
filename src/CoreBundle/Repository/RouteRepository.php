@@ -2,18 +2,24 @@
 
 namespace Runalyze\Bundle\CoreBundle\Repository;
 
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\AbstractQuery;
-use Doctrine\ORM\EntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
 use League\Geotools\Coordinate\CoordinateInterface;
 use League\Geotools\Geohash\Geohash;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 
 /**
- * @extends EntityRepository<Route>
+ * @extends ServiceEntityRepository<Route>
  */
-class RouteRepository extends EntityRepository
+class RouteRepository extends ServiceEntityRepository
 {
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Route::class);
+    }
+
     public function accountHasLockedRoutes(Account $account): bool
     {
         return $this->createQueryBuilder('r')
