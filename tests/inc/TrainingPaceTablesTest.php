@@ -25,27 +25,28 @@ final class TrainingPaceTablesTest extends TestCase
     #[DataProvider('paceFormats')]
     public function testTablesUseTheSportUnit(int $unit, string $lap, string $zone, string $emptyAverage): void
     {
+        $translator = new FakeTranslator();
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300],
             Trackdata::DISTANCE => [0, 0.2, 0.4, 0.65, 0.82, 1, 1.21, 1.32, 1.5, 1.75, 2],
             Trackdata::HEARTRATE => [125, 140, 140, 155, 155, 155, 160, 160, 170, 175, 175],
-        ]);
+        ], $translator);
         $trackdata->calculatePaceArray();
 
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::MAX_HR_USER => 190,
-        ]));
+        ], $translator));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $unit,
         ]));
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('hasRoute')->willReturn(false);
-        $context->method('viewSettings')->willReturn(new LegacyActivityViewSettings(new FakeTranslator()));
+        $context->method('viewSettings')->willReturn(new LegacyActivityViewSettings($translator));
 
-        $this->assertSame($lap, new TableLapsComputed($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['bodies'][0]['rows'][0]['cells'][2]['content']);
-        $this->assertSame($zone, new TableZonesPace($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['rows'][1]['zone']);
-        $heartRateRows = new TableZonesHeartrate($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['rows'];
+        $this->assertSame($lap, new TableLapsComputed($context, $translator)->templateData()['bodies'][0]['rows'][0]['cells'][2]['content']);
+        $this->assertSame($zone, new TableZonesPace($context, $translator)->templateData()['rows'][1]['zone']);
+        $heartRateRows = new TableZonesHeartrate($context, $translator)->templateData()['rows'];
         $this->assertSame($emptyAverage, $heartRateRows[0]['average']);
         $this->assertSame(substr($zone, strlen('&gt; ')), $heartRateRows[1]['average']);
     }
@@ -100,7 +101,7 @@ final class TrainingPaceTablesTest extends TestCase
             'data.HF_MAX' => '180',
             'data.HF_REST' => '60',
         ]);
-        $activity = new Activity();
+        $activity = new Activity(translator: $translator);
         $ownerContext = $this->zoneContext($owner, $activity, $trackdata);
         $viewerContext = $this->zoneContext($viewer, $activity, $trackdata);
 
@@ -128,7 +129,7 @@ final class TrainingPaceTablesTest extends TestCase
 
         $recorded = new Activity([
             Activity::MAX_HR_USER => 190,
-        ]);
+        ], $translator);
         $recordedTable = new TableZonesHeartrate($this->zoneContext($owner, $recorded, $trackdata), $translator);
 
         $this->assertStringContainsString('134 -152 bpm', (string) $recordedTable->templateData()['rows'][0]['zone']);
@@ -160,7 +161,7 @@ final class TrainingPaceTablesTest extends TestCase
             'general.DISTANCE_UNIT_SYSTEM' => 'metric',
             'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
         ]);
-        $activity = new Activity();
+        $activity = new Activity(translator: $translator);
         $ownerContext = $this->zoneContext($owner, $activity, $trackdata);
         $viewerContext = $this->zoneContext($viewer, $activity, $trackdata);
         $ownerLaps = new TableLapsComputed($ownerContext, $translator)->templateData();
