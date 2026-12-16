@@ -16,10 +16,10 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
-use Runalyze\Calculation\BasicEndurance;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Sports\Running\MarathonShape;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\HttpFoundation\InputBag;
 
@@ -335,8 +335,7 @@ final class SumPlotFactoryTest extends TestCase
         $this->assertCount(53, $spec['xAxis']['categories']);
         $this->assertSame([52, 12.0], $spec['series'][0]['data'][52]);
         $this->assertStringContainsString('y=2020&amp;', (string) $data['navigation_menu']);
-        $endurance = new BasicEndurance(new FakeTranslator());
-        $endurance->setEffectiveVO2max(45.0);
-        $this->assertEqualsWithDelta(round($endurance->getTargetWeekKm()), $spec['series'][0]['markings'][1]['from'], PHP_FLOAT_EPSILON);
+        $shape = new MarathonShape(45.0, new RunalyzeConfigurationList(new FakeTranslator())->getBasicEndurance());
+        $this->assertEqualsWithDelta(round($shape->getTargetForWeeklyMileage()), $spec['series'][0]['markings'][1]['from'], PHP_FLOAT_EPSILON);
     }
 }
