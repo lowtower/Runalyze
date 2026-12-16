@@ -5,7 +5,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForStrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
-use Runalyze\Configuration;
 use Runalyze\Data\Cadence;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
@@ -36,12 +35,12 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
     {
         $trackdata = $this->Context->trackdata();
         $activity = $this->Context->activity();
-        $distanceUnit = $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
         $routeDistance = new TrackChartData($this->translator)->routeDistance($this->Context);
         $factory = new TrackMetricChartFactory($this->translator);
 
         if ($trackdata->has(Trackdata\Entity::CADENCE)) {
-            if ($this->Context->activity()->sportid() === ($this->Context->configuration()?->getGeneral()->getRunningSport() ?? Configuration::General($this->translator)->runningSport())) {
+            if ($this->Context->activity()->sportid() === $this->Context->viewSettings()->runningSport()) {
                 $Cadence = new Cadence\Running(translator: $this->translator);
             } else {
                 $Cadence = new Cadence\General(translator: $this->translator);
@@ -59,7 +58,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
         if (
             $this->Context->activity()
-                ->sportid() === ($this->Context->configuration()?->getGeneral()->getRunningSport() ?? Configuration::General($this->translator)->runningSport())
+                ->sportid() === $this->Context->viewSettings()->runningSport()
             && $this->Context->trackdata()
                 ->has(Trackdata\Entity::TIME)
             && $this->Context->trackdata()

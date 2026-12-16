@@ -11,7 +11,6 @@ namespace Runalyze\View\Activity\Box;
 
 use Runalyze\Activity\Elevation as ElevationBase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -30,7 +29,7 @@ class ElevationUpDown extends AbstractBox
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $unit = $Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem();
+        $unit = $Context->viewSettings()->distanceUnitSystem();
         $up = $Context->hasRoute() ? $Context->route()->elevationUp() : $Context->activity()->elevation();
         $down = $Context->hasRoute() ? $Context->route()->elevationDown() : $Context->activity()->elevation();
         $upDown = '+' . new ElevationBase($up, $unit, $this->translator)->string(false) . '/-' . new ElevationBase($down, $unit, $this->translator)->string(false);
