@@ -39,7 +39,7 @@ class Context extends DatasetContext
         }
 
         $translator ??= TranslatorRegistry::translator();
-        $this->legacyMetadata = new LegacyDatasetMetadata($accountID, $translator);
+        $this->legacyMetadata = new LegacyDatasetMetadata($accountID, $translator, $configuration);
 
         parent::__construct(
             $dataOrObject,
