@@ -54,7 +54,8 @@
       "evidence": "public/vendor/moment/moment.js",
       "versionEvidence": "local metadata or source",
       "advisoryStatus": "query-planned",
-      "npmPackage": "moment"
+      "npmPackage": "moment",
+      "advisoryNote": "moment 2.31.0 is the latest upstream release and still contains the incomplete backslash unescaping in unescapeFormat that CodeQL reports as 'Incomplete string escaping or encoding'. The committed distribution therefore carries a local security patch (replace('\\', '') replaced by replace(/\\/g, '') in moment.js, dist/moment.js, min/moment-with-locales.js, min/moment.min.js, src/lib/parse/regex.js and the minified moment-with-locales bundle); it is no longer byte-identical to upstream 2.31.0 and future vendor refreshes must reapply the patch until upstream fixes it. Source maps under min/ predate the patch."
     },
     {
       "name": "pace-js",
