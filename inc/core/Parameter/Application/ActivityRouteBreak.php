@@ -32,7 +32,7 @@ class ActivityRouteBreak extends \Runalyze\Parameter\Select
         $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct('15', [
             'options' => [
-                // see Runalyze\View\Leaflet\Activity::findLimitForPauses
+                // see Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute::findLimitForPauses
                 self::NO_BREAK => $this->translator->trans('never'),
                 '15' => $this->translator->trans('at too big distance (15s)'),
                 '30' => $this->translator->trans('at too big distance (30s)'),

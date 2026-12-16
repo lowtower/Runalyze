@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Dataset;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -48,6 +49,7 @@ final class ContextTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($Context->hasType());
         $this->assertSame(ActivityDataview::class, $Context->dataview()::class);
         $this->assertSame('30.10.2015', $Context->dataview()->date());
+        $this->assertSame(ActivityLinker::class, $Context->linker()::class);
         $this->assertSame('activity/' . $Context->activity()->id() . '/edit', $Context->linker()->editUrl());
     }
 

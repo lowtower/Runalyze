@@ -27,7 +27,7 @@ class ActivityRoutePrecision extends \Runalyze\Parameter\Select
         $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct('5', [
             'options' => [
-                // see Runalyze\View\Leaflet\Activity::prepareLoops
+                // see Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute::prepareLoops
                 '1' => $this->translator->trans('every data point'),
                 '2' => $this->translator->trans('every second data point'),
                 '5' => $this->translator->trans('every fifth data point (recommended)'),
