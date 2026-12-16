@@ -7,16 +7,13 @@ namespace Runalyze\Plugins\Panels\Prognose;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Calculation\BasicEndurance;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognoseTrendDataProvider
 {
     public function __construct(
         private TrainingRepository $trainingRepository,
         private ConfigurationManager $configurationManager,
-        private PrognoseTrendSeriesCalculator $calculator,
-        private TranslatorInterface $translator
+        private PrognoseTrendSeriesCalculator $calculator
     ) {}
 
     /**
@@ -43,18 +40,13 @@ final readonly class PrognoseTrendDataProvider
             ];
         }
 
-        $settings = $configuration->getBasicEndurance();
-        $endurance = new BasicEndurance($this->translator);
-        $endurance->setMinimalDistanceForLongjogs((float) $settings->getMinimalDistanceForLongJog());
-        $endurance->setDaysToRecognizeForWeekKilometer($settings->getDaysToConsiderForWeeklyMileage());
-        $endurance->setMinimalDaysToRecognizeForWeekKilometer((int) $configuration->get('basic-endurance.BE_DAYS_FOR_WEEK_KM_MIN'));
-        $endurance->setDaysToRecognizeForLongjogs($settings->getDaysToConsiderForLongJogs());
-        $endurance->setPercentageForWeekKilometer($settings->getPercentageForWeeklyMileage());
+        $settings = clone $configuration->getBasicEndurance();
+        $settings->set('BE_PERCENTAGE_WEEK_KM', (string) min(1.0, abs($settings->getPercentageForWeeklyMileage())));
 
         $series = $this->calculator->calculate(
             $history,
             $distance,
-            $endurance,
+            $settings,
             $configuration->getVO2maxCorrectionFactor(),
             $configuration->getVO2max()->getNumberOfDaysToConsider(),
             date('Y-m-d')

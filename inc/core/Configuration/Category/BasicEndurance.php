@@ -38,52 +38,6 @@ class BasicEndurance extends \Runalyze\Configuration\Category
         $this->createHandle('BE_PERCENTAGE_WEEK_KM', new FloatingPoint(0.67));
     }
 
-    /**
-     * @return int
-     */
-    public function minKmForLongjog(): mixed
-    {
-        return $this->get('BE_MIN_KM_FOR_LONGJOG');
-    }
-
-    /**
-     * @return int
-     */
-    public function daysForLongjogs(): mixed
-    {
-        return $this->get('BE_DAYS_FOR_LONGJOGS');
-    }
-
-    /**
-     * @return int
-     */
-    public function daysForWeekKm(): mixed
-    {
-        return $this->get('BE_DAYS_FOR_WEEK_KM');
-    }
-
-    /**
-     * Days for week km (min)
-     * @return int
-     */
-    public function daysForWeekKmMin(): mixed
-    {
-        return $this->get('BE_DAYS_FOR_WEEK_KM_MIN');
-    }
-
-    /**
-     * @return float
-     */
-    public function percentageWeekKm(): mixed
-    {
-        return $this->get('BE_PERCENTAGE_WEEK_KM');
-    }
-
-    public function percentageLongjogs(): float
-    {
-        return 1 - $this->percentageWeekKm();
-    }
-
     public function Fieldset(bool $legacy = true): \Runalyze\Configuration\Fieldset
     {
         $Fieldset = new Fieldset($this->translator->trans('Marathon shape'), $legacy, $this->translator);

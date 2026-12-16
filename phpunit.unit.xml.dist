@@ -17,6 +17,11 @@
             <file>tests/inc/core/Export/Share/TypesTest.php</file>
             <file>tests/inc/core/Translation/TranslatorRegistryTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Category/BasicEnduranceTest.php</file>
+            <file>tests/inc/core/Sports/Running/MarathonShapeTest.php</file>
+            <file>tests/Plugins/Panels/Rechenspiele/Tests/RechenspieleMarathonShapeSeriesCalculatorTest.php</file>
+            <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendSeriesCalculatorTest.php</file>
+            <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendDataProviderTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityDataviewTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/Collector/DataCollectorTest.php</file>
@@ -61,6 +66,10 @@
         <include>
             <directory suffix=".php">inc/core/Mathematics</directory>
             <file>inc/core/Data/RPE.php</file>
+            <file>inc/core/Sports/Running/MarathonShape.php</file>
+            <file>plugins/Panels/Rechenspiele/RechenspieleMarathonShapeSeriesCalculator.php</file>
+            <file>plugins/Panels/Prognose/PrognoseTrendSeriesCalculator.php</file>
+            <file>plugins/Panels/Prognose/PrognoseTrendDataProvider.php</file>
             <file>inc/core/Export/File/Types.php</file>
             <file>inc/core/Export/Share/Types.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>

@@ -132,18 +132,6 @@ class Data extends \Runalyze\Configuration\Category
         $this->updateValue($this->handle('VO2MAX_CORRECTOR'));
     }
 
-    public function basicEndurance(): int
-    {
-        return $this->get('BASIC_ENDURANCE');
-    }
-
-    public function updateBasicEndurance(int $basicEndurance): void
-    {
-        $this->object('BASIC_ENDURANCE')
-            ->set($basicEndurance);
-        $this->updateValue($this->handle('BASIC_ENDURANCE'));
-    }
-
     public function maxATL(): int
     {
         return max(1, $this->get('MAX_ATL'));
