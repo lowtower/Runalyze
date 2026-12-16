@@ -13,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
@@ -43,8 +42,6 @@ use TrainingView;
 
 class ViewController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
         private ActivityContextFactory $activityContextFactory,

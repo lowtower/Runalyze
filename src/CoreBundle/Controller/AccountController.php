@@ -20,8 +20,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route(path: '/{_locale}/account')]
 class AccountController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
         private readonly TokenStorageInterface $tokenStorage,

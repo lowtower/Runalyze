@@ -32,8 +32,6 @@ use TrainingView;
 
 class SharedController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
         private ConfigurationManager $configurationManager,

@@ -30,8 +30,6 @@ use Throwable;
 
 class CallController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         private PluginInstallationManager $pluginInstallationManager,
         private PluginSettingsProvider $pluginSettingsProvider,

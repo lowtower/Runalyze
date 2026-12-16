@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
 use Doctrine\Persistence\ManagerRegistry;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Form\Settings\PrivacyData;
@@ -19,8 +18,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PrivacyController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
         private ConfigurationUpdater $configurationUpdater,
