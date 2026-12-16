@@ -2,7 +2,9 @@
 
 namespace Runalyze\View\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity;
 use Runalyze\Model\HRV;
@@ -36,7 +38,7 @@ final class FakeContext extends ActivityPresentationContext
             0,
             $translator,
             new InMemoryActivityPresentationDataProvider($activity, $trackdata, $swimdata, $route, $hrv, $sport),
-            new LegacyActivityViewSettings($translator)
+            new AccountActivityViewSettings(new RunalyzeConfigurationList($translator))
         );
 
         // Export fixtures can contain a route without a persisted route id.

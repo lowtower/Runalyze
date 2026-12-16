@@ -3,10 +3,15 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\AgeGrade\Lookup;
+use Runalyze\AgeGrade\Table\FemaleTable;
+use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Parameter\Application\ActivityPlotMode;
@@ -19,9 +24,8 @@ use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyFactoryActivityDataProvider;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Activity\LegacyActivityViewSettings;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
@@ -82,52 +86,36 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->clearLegacyCaches();
     }
 
-    public function testLegacyAthleteSettingsReflectCurrentAccountAndHeartRates(): void
+    public function testAccountSettingsAndAgeGradeLookupAreIndependentOfTheSessionAccount(): void
     {
         $translator = new FakeTranslator();
-        $settings = new LegacyActivityViewSettings($translator);
-        $data = Configuration::Data($translator);
-        $previousValues = [
-            'HF_MAX' => (string) $data->HRmax(),
-            'HF_REST' => (string) $data->HRrest(),
-        ];
+        $firstSettings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator, [
+            'data.HF_MAX' => '190',
+            'data.HF_REST' => '50',
+        ]));
+        $secondSettings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator, [
+            'data.HF_MAX' => '175',
+            'data.HF_REST' => '65',
+            'vo2max.VO2MAX_MANUAL_VALUE' => '45',
+        ]));
+        $firstAccount = new Account()->setGender(Gender::MALE)->setBirthyear(1990);
+        $secondAccount = new Account()->setGender(Gender::FEMALE)->setBirthyear(1985);
+        $tokenStorage = $this->createMock(TokenStorageInterface::class);
+        $tokenStorage->expects($this->never())->method('getToken');
+        $ageGradeLookup = new AgeGradeLookup($tokenStorage);
 
-        try {
-            $data->setValues([
-                'HF_MAX' => '190',
-                'HF_REST' => '50',
-            ]);
-            $first = $settings->athlete();
+        $first = $firstSettings->athlete();
+        $second = $secondSettings->athlete();
 
-            SessionAccountHandler::setAccount([
-                'id' => self::ACCOUNT_ID + 1,
-                'gender' => Gender::FEMALE,
-                'birthyear' => 1985,
-            ]);
-            $data->setValues([
-                'HF_MAX' => '175',
-                'HF_REST' => '65',
-            ]);
-            $second = $settings->athlete();
-
-            $this->assertNotSame($first, $second);
-            $this->assertSame(190, $first->maximalHR());
-            $this->assertSame(50, $first->restingHR());
-            $this->assertSame(1990, $first->birthyear());
-            $this->assertSame(175, $second->maximalHR());
-            $this->assertSame(65, $second->restingHR());
-            $this->assertSame(Gender::FEMALE, $second->gender());
-            $this->assertSame(1985, $second->birthyear());
-            $this->assertSame($data->vo2max(), $second->vo2max());
-        } finally {
-            $data->setValues($previousValues);
-            SessionAccountHandler::setAccount([
-                'id' => self::ACCOUNT_ID,
-                'username' => self::USERNAME,
-                'gender' => 0,
-                'birthyear' => 1990,
-            ]);
-        }
+        $this->assertNotSame($first, $second);
+        $this->assertSame(190, $first->maximalHR());
+        $this->assertSame(50, $first->restingHR());
+        $this->assertSame(175, $second->maximalHR());
+        $this->assertSame(65, $second->restingHR());
+        $this->assertSame(45.0, $secondSettings->currentVO2maxShape());
+        $this->assertEquals(new Lookup(new MaleTable(), 35), $ageGradeLookup->getLookup($firstAccount, 2025));
+        $this->assertEquals(new Lookup(new FemaleTable(), 40), $ageGradeLookup->getLookup($secondAccount, 2025));
+        $this->assertSame(self::ACCOUNT_ID, SessionAccountHandler::getId());
     }
 
     public function testThatTheActivityViewProvidesTitleToolbarNavigationAndSections(): void
@@ -173,24 +161,21 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTheMapPrivacySettingAppliesToTheSharedView(): void
     {
-        $routePrivacy = \Runalyze\Configuration::Privacy()->RoutePrivacy();
-        $previousValue = $routePrivacy->value();
-        $shared = $this->presentationContext(self::TRAINING_ID, isShared: true);
-        $private = $this->presentationContext(self::TRAINING_ID);
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::NEVER,
+        ]);
+        $shared = $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator, configuration: $configuration);
+        $private = $this->presentationContext(self::TRAINING_ID, translator: $translator, configuration: $configuration);
 
-        try {
-            $routePrivacy->set(ActivityRoutePrivacy::NEVER);
-            $this->assertTrue($shared->hideMap());
-            $this->assertFalse($private->hideMap());
+        $this->assertTrue($shared->hideMap());
+        $this->assertFalse($private->hideMap());
 
-            $routePrivacy->set(ActivityRoutePrivacy::RACE);
-            $this->assertTrue($shared->hideMap());
+        $configuration->set('privacy.TRAINING_MAP_PUBLIC_MODE', ActivityRoutePrivacy::RACE);
+        $this->assertTrue($shared->hideMap());
 
-            $routePrivacy->set(ActivityRoutePrivacy::ALWAYS);
-            $this->assertFalse($shared->hideMap());
-        } finally {
-            $routePrivacy->set($previousValue);
-        }
+        $configuration->set('privacy.TRAINING_MAP_PUBLIC_MODE', ActivityRoutePrivacy::ALWAYS);
+        $this->assertFalse($shared->hideMap());
     }
 
     public function testExplicitActivityConfigurationControlsPresentationAndMapPrivacy(): void
@@ -306,74 +291,66 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'hrv` (`activityid`, `accountid`, `data`) VALUES (?, ?, ?)')
             ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '500|510|500|520|800']);
 
-        $unit = Configuration::General()->temperatureUnit();
-        $previousUnit = $unit->valueAsString();
-        $precision = Configuration::ActivityView()->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'general.TEMPERATURE_UNIT' => TemperatureUnit::CELSIUS,
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+        ]);
 
-        try {
-            $unit->setFromString(TemperatureUnit::CELSIUS);
-            $precision->setFromString('200points');
-
-            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
-            $charts = [];
-            foreach ($data['sections'] as $section) {
-                foreach ($section['rows'] as $row) {
-                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (in_array($tab['key'], ['power', 'temperature', 'respirationrate', 'hrv', 'hrv-sd', 'hrvpoincare'], true)) {
-                            $charts[$tab['key']] = $tab['plot'];
-                        }
+        $data = $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData();
+        $charts = [];
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if (in_array($tab['key'], ['power', 'temperature', 'respirationrate', 'hrv', 'hrv-sd', 'hrvpoincare'], true)) {
+                        $charts[$tab['key']] = $tab['plot'];
                     }
                 }
             }
-
-            $this->assertCount(6, $charts);
-            $this->assertSame('power_' . self::TRAINING_ID, $charts['power']['css_id']);
-            $this->assertArrayNotHasKey('js', $charts['power']);
-            $power = json_decode($charts['power']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame(['Power', 'Time'], array_column($power['series'], 'name'));
-            $this->assertSame([[600000, 150.0], [1200000, null], [1800000, 250.0]], $power['series'][0]['data']);
-            $this->assertTrue($power['series'][1]['auxiliary']);
-            $this->assertSame([[600000, 600.0], [1200000, 1200.0], [1800000, 1800.0]], $power['series'][1]['data']);
-            $this->assertTrue($power['selection']);
-            $this->assertArrayNotHasKey('route', $power);
-
-            $this->assertSame('temperature_' . self::TRAINING_ID, $charts['temperature']['css_id']);
-            $this->assertArrayNotHasKey('js', $charts['temperature']);
-            $temperature = json_decode($charts['temperature']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame([[600000, 0.0], [1200000, null], [1800000, 10.0]], $temperature['series'][0]['data']);
-            $this->assertTrue($temperature['selection']);
-            $this->assertArrayNotHasKey('route', $temperature);
-
-            $this->assertSame('respirationrate_' . self::TRAINING_ID, $charts['respirationrate']['css_id']);
-            $this->assertArrayNotHasKey('js', $charts['respirationrate']);
-            $respiration = json_decode($charts['respirationrate']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame([[600000, 12.5], [1200000, null], [1800000, 20.5]], $respiration['series'][0]['data']);
-            $this->assertEqualsWithDelta(16.5, $respiration['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
-            $this->assertTrue($respiration['selection']);
-            $this->assertArrayNotHasKey('route', $respiration);
-
-            $this->assertSame('hrvpoincare_' . self::TRAINING_ID, $charts['hrvpoincare']['css_id']);
-            $this->assertArrayNotHasKey('js', $charts['hrvpoincare']);
-            $poincare = json_decode($charts['hrvpoincare']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame([[500.0, 510.0], [510.0, 500.0], [500.0, 520.0]], $poincare['series'][0]['data']);
-            $this->assertArrayNotHasKey('selection', $poincare);
-            $this->assertArrayNotHasKey('route', $poincare);
-
-            $this->assertArrayNotHasKey('js', $charts['hrv']);
-            $intervals = json_decode($charts['hrv']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame([[0, 500.0], [1, 510.0], [2, 500.0], [3, 520.0], [4, 800.0]], $intervals['series'][0]['data']);
-            $this->assertFalse($intervals['xAxis']['show']);
-            $this->assertArrayNotHasKey('selection', $intervals);
-
-            $this->assertArrayNotHasKey('js', $charts['hrv-sd']);
-            $differences = json_decode($charts['hrv-sd']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame([[1, 10.0], [2, -10.0], [3, 20.0], [4, 280.0]], $differences['series'][0]['data']);
-            $this->assertArrayNotHasKey('selection', $differences);
-        } finally {
-            $unit->setFromString($previousUnit);
-            $precision->setFromString($previousPrecision);
         }
+
+        $this->assertCount(6, $charts);
+        $this->assertSame('power_' . self::TRAINING_ID, $charts['power']['css_id']);
+        $this->assertArrayNotHasKey('js', $charts['power']);
+        $power = json_decode($charts['power']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(['Power', 'Time'], array_column($power['series'], 'name'));
+        $this->assertSame([[600000, 150.0], [1200000, null], [1800000, 250.0]], $power['series'][0]['data']);
+        $this->assertTrue($power['series'][1]['auxiliary']);
+        $this->assertSame([[600000, 600.0], [1200000, 1200.0], [1800000, 1800.0]], $power['series'][1]['data']);
+        $this->assertTrue($power['selection']);
+        $this->assertArrayNotHasKey('route', $power);
+
+        $this->assertSame('temperature_' . self::TRAINING_ID, $charts['temperature']['css_id']);
+        $this->assertArrayNotHasKey('js', $charts['temperature']);
+        $temperature = json_decode($charts['temperature']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([[600000, 0.0], [1200000, null], [1800000, 10.0]], $temperature['series'][0]['data']);
+        $this->assertTrue($temperature['selection']);
+        $this->assertArrayNotHasKey('route', $temperature);
+
+        $this->assertSame('respirationrate_' . self::TRAINING_ID, $charts['respirationrate']['css_id']);
+        $this->assertArrayNotHasKey('js', $charts['respirationrate']);
+        $respiration = json_decode($charts['respirationrate']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([[600000, 12.5], [1200000, null], [1800000, 20.5]], $respiration['series'][0]['data']);
+        $this->assertEqualsWithDelta(16.5, $respiration['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+        $this->assertTrue($respiration['selection']);
+        $this->assertArrayNotHasKey('route', $respiration);
+
+        $this->assertSame('hrvpoincare_' . self::TRAINING_ID, $charts['hrvpoincare']['css_id']);
+        $this->assertArrayNotHasKey('js', $charts['hrvpoincare']);
+        $poincare = json_decode($charts['hrvpoincare']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([[500.0, 510.0], [510.0, 500.0], [500.0, 520.0]], $poincare['series'][0]['data']);
+        $this->assertArrayNotHasKey('selection', $poincare);
+        $this->assertArrayNotHasKey('route', $poincare);
+
+        $this->assertArrayNotHasKey('js', $charts['hrv']);
+        $intervals = json_decode($charts['hrv']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([[0, 500.0], [1, 510.0], [2, 500.0], [3, 520.0], [4, 800.0]], $intervals['series'][0]['data']);
+        $this->assertFalse($intervals['xAxis']['show']);
+        $this->assertArrayNotHasKey('selection', $intervals);
+
+        $this->assertArrayNotHasKey('js', $charts['hrv-sd']);
+        $differences = json_decode($charts['hrv-sd']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([[1, 10.0], [2, -10.0], [3, 20.0], [4, 280.0]], $differences['series'][0]['data']);
+        $this->assertArrayNotHasKey('selection', $differences);
     }
 
     public function testTemperatureChartsUseTheExplicitAccountSettings(): void
@@ -463,58 +440,39 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `cadence`, `vertical_oscillation`, `groundcontact`, `groundcontact_balance`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1.7|3.4|5.1', '85|85|85|85', '70|80||90', '200|240||300', '4900|5000|0|5100']);
 
-        $general = Configuration::General();
-        $previousSport = $general->runningSport();
-        $configuration = Configuration::ActivityView();
-        $precision = $configuration->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
-        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'general.RUNNINGSPORT' => (string) self::SPORT_ID,
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
 
-        try {
-            $general->setValues([
-                'RUNNINGSPORT' => (string) self::SPORT_ID,
-            ]);
-            $precision->setFromString('200points');
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => 'true',
-            ]);
-
-            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
-            $charts = [];
-            $expected = [
-                'verticalratio' => [8.0, null, 9.0, 8.0, 'verticalRatio'],
-                'verticaloscillation' => [8.0, null, 9.0, 9.0, 'verticaloscillation'],
-                'groundcontact' => [240.0, null, 300.0, 250.0, 'groundcontact'],
-                'groundcontact_balance' => [50.0, null, 51.0, 50.3, 'groundcontact_balance'],
-            ];
-            foreach ($data['sections'] as $section) {
-                foreach ($section['rows'] as $row) {
-                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (isset($expected[$tab['key']])) {
-                            $charts[$tab['key']] = $tab['plot'];
-                        }
+        $data = $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData();
+        $charts = [];
+        $expected = [
+            'verticalratio' => [8.0, null, 9.0, 8.0, 'verticalRatio'],
+            'verticaloscillation' => [8.0, null, 9.0, 9.0, 'verticaloscillation'],
+            'groundcontact' => [240.0, null, 300.0, 250.0, 'groundcontact'],
+            'groundcontact_balance' => [50.0, null, 51.0, 50.3, 'groundcontact_balance'],
+        ];
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if (isset($expected[$tab['key']])) {
+                        $charts[$tab['key']] = $tab['plot'];
                     }
                 }
             }
+        }
 
-            $this->assertCount(4, $charts);
-            foreach ($expected as $key => [$first, $gap, $last, $average, $plotKey]) {
-                $this->assertSame($plotKey . '_' . self::TRAINING_ID, $charts[$key]['css_id']);
-                $this->assertArrayNotHasKey('js', $charts[$key]);
-                $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                $this->assertSame([[600000, $first], [1200000, $gap], [1800000, $last]], $spec['series'][0]['data']);
-                $this->assertSame('scatter', $spec['series'][0]['type']);
-                $this->assertEqualsWithDelta($average, $spec['series'][0]['markings'][0]['from'], 0.000001);
-                $this->assertTrue($spec['selection']);
-            }
-        } finally {
-            $general->setValues([
-                'RUNNINGSPORT' => (string) $previousSport,
-            ]);
-            $precision->setFromString($previousPrecision);
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
-            ]);
+        $this->assertCount(4, $charts);
+        foreach ($expected as $key => [$first, $gap, $last, $average, $plotKey]) {
+            $this->assertSame($plotKey . '_' . self::TRAINING_ID, $charts[$key]['css_id']);
+            $this->assertArrayNotHasKey('js', $charts[$key]);
+            $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame([[600000, $first], [1200000, $gap], [1800000, $last]], $spec['series'][0]['data']);
+            $this->assertSame('scatter', $spec['series'][0]['type']);
+            $this->assertEqualsWithDelta($average, $spec['series'][0]['markings'][0]['from'], 0.000001);
+            $this->assertTrue($spec['selection']);
         }
     }
 
@@ -523,45 +481,40 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `impact_gs_left`, `braking_gs_right`, `footstrike_type_right`, `pronation_excursion_left`, `performance_condition`, `thb_1`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '5|6|0|8', '2|3||4', '5|6|0|12', '5|6|0|8', '0|-6|0|12', '1000|1250|0|1500']);
 
-        $precision = Configuration::ActivityView()->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+        ]);
 
-        try {
-            $precision->setFromString('200points');
+        $data = $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData();
+        $expected = [
+            'impact_gs' => ['impact_gs', 'Impact Gs (left)', [[600000, 6.0], [1800000, 8.0]]],
+            'braking_gs' => ['braking_gs', 'Braking Gs (right)', [[600000, 3.0], [1800000, 4.0]]],
+            'footstrike_type' => ['footstrike_type', 'Footstrike (right)', [[600000, 6.0], [1800000, 12.0]]],
+            'pronation_excursion' => ['pronation_excursion', 'Pronation excursion (left)', [[600000, 6.0], [1800000, 8.0]]],
+            'performancecondition' => ['performancecondition', 'Performance condition', [[600000, -6.0], [1200000, 0.0], [1800000, 12.0]]],
+            'smo2AndThb' => ['smo2andthb', 'THb (2)', [[600000, 12.5], [1800000, 15.0]]],
+        ];
+        $charts = [];
 
-            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
-            $expected = [
-                'impact_gs' => ['impact_gs', 'Impact Gs (left)', [[600000, 6.0], [1800000, 8.0]]],
-                'braking_gs' => ['braking_gs', 'Braking Gs (right)', [[600000, 3.0], [1800000, 4.0]]],
-                'footstrike_type' => ['footstrike_type', 'Footstrike (right)', [[600000, 6.0], [1800000, 12.0]]],
-                'pronation_excursion' => ['pronation_excursion', 'Pronation excursion (left)', [[600000, 6.0], [1800000, 8.0]]],
-                'performancecondition' => ['performancecondition', 'Performance condition', [[600000, -6.0], [1200000, 0.0], [1800000, 12.0]]],
-                'smo2AndThb' => ['smo2andthb', 'THb (2)', [[600000, 12.5], [1800000, 15.0]]],
-            ];
-            $charts = [];
-
-            foreach ($data['sections'] as $section) {
-                foreach ($section['rows'] as $row) {
-                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (isset($expected[$tab['key']])) {
-                            $charts[$tab['key']] = $tab['plot'];
-                        }
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if (isset($expected[$tab['key']])) {
+                        $charts[$tab['key']] = $tab['plot'];
                     }
                 }
             }
+        }
 
-            $this->assertCount(6, $charts);
-            foreach ($expected as $key => [$plotKey, $name, $points]) {
-                $this->assertSame($plotKey . '_' . self::TRAINING_ID, $charts[$key]['css_id']);
-                $this->assertArrayNotHasKey('js', $charts[$key]);
-                $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                $this->assertSame([$name], array_column($spec['series'], 'name'));
-                $this->assertSame($points, $spec['series'][0]['data']);
-                $this->assertCount(1, $spec['yAxes']);
-                $this->assertTrue($spec['selection']);
-            }
-        } finally {
-            $precision->setFromString($previousPrecision);
+        $this->assertCount(6, $charts);
+        foreach ($expected as $key => [$plotKey, $name, $points]) {
+            $this->assertSame($plotKey . '_' . self::TRAINING_ID, $charts[$key]['css_id']);
+            $this->assertArrayNotHasKey('js', $charts[$key]);
+            $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame([$name], array_column($spec['series'], 'name'));
+            $this->assertSame($points, $spec['series'][0]['data']);
+            $this->assertCount(1, $spec['yAxes']);
+            $this->assertTrue($spec['selection']);
         }
     }
 
@@ -574,55 +527,40 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'swimdata` (`activityid`, `accountid`, `stroke`, `stroketype`, `pool_length`) VALUES (?, ?, ?, ?, ?)')
             ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '20|22|24|26', '2|2|2|2', 2500]);
 
-        $configuration = Configuration::ActivityView();
-        $precision = $configuration->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
-        $mode = $configuration->plotMode();
-        $previousMode = $mode->valueAsString();
-        $previousTimeAxis = $configuration->usesTimeAsXAxis();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_MODE' => ActivityPlotMode::SEPERATED,
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
 
-        try {
-            $precision->setFromString('200points');
-            $mode->setFromString(ActivityPlotMode::SEPERATED);
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => 'true',
-            ]);
+        $data = $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData();
+        $expected = [
+            'stroke' => ['Stroke', [[42000, 21.0], [66000, 24.0], [92000, 26.0]], 24.0],
+            'swolf' => ['Swolf', [[42000, 42.0], [66000, 48.0], [92000, 52.0]], 49.0],
+            'swolfcycles' => ['Swolf', [[42000, 31.5], [66000, 36.0], [92000, 39.0]], 36.0],
+        ];
+        $charts = [];
 
-            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
-            $expected = [
-                'stroke' => ['Stroke', [[42000, 21.0], [66000, 24.0], [92000, 26.0]], 24.0],
-                'swolf' => ['Swolf', [[42000, 42.0], [66000, 48.0], [92000, 52.0]], 49.0],
-                'swolfcycles' => ['Swolf', [[42000, 31.5], [66000, 36.0], [92000, 39.0]], 36.0],
-            ];
-            $charts = [];
-
-            foreach ($data['sections'] as $section) {
-                foreach ($section['rows'] as $row) {
-                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (isset($expected[$tab['key']])) {
-                            $charts[$tab['key']] = $tab['plot'];
-                        }
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if (isset($expected[$tab['key']])) {
+                        $charts[$tab['key']] = $tab['plot'];
                     }
                 }
             }
+        }
 
-            $this->assertCount(3, $charts);
-            foreach ($expected as $key => [$name, $points, $average]) {
-                $this->assertSame($key . '_' . self::TRAINING_ID, $charts[$key]['css_id']);
-                $this->assertArrayNotHasKey('js', $charts[$key]);
-                $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                $this->assertSame([$name], array_column($spec['series'], 'name'));
-                $this->assertSame($points, $spec['series'][0]['data']);
-                $this->assertEqualsWithDelta($average, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
-                $this->assertSame('scatter', $spec['series'][0]['type']);
-                $this->assertTrue($spec['selection']);
-            }
-        } finally {
-            $precision->setFromString($previousPrecision);
-            $mode->setFromString($previousMode);
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
-            ]);
+        $this->assertCount(3, $charts);
+        foreach ($expected as $key => [$name, $points, $average]) {
+            $this->assertSame($key . '_' . self::TRAINING_ID, $charts[$key]['css_id']);
+            $this->assertArrayNotHasKey('js', $charts[$key]);
+            $spec = json_decode($charts[$key]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame([$name], array_column($spec['series'], 'name'));
+            $this->assertSame($points, $spec['series'][0]['data']);
+            $this->assertEqualsWithDelta($average, $spec['series'][0]['markings'][0]['from'], PHP_FLOAT_EPSILON);
+            $this->assertSame('scatter', $spec['series'][0]['type']);
+            $this->assertTrue($spec['selection']);
         }
     }
 
@@ -702,42 +640,31 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `heartrate`) VALUES (?, ?, ?, ?)')
             ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '100|120|0|170']);
 
-        $unit = Configuration::General()->heartRateUnit();
-        $previousUnit = $unit->valueAsString();
-        $precision = Configuration::ActivityView()->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
-        $mode = Configuration::ActivityView()->plotMode();
-        $previousMode = $mode->valueAsString();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_MODE' => ActivityPlotMode::SEPERATED,
+        ]);
 
-        try {
-            $unit->setFromString(HeartRateUnit::BPM);
-            $precision->setFromString('200points');
-            $mode->setFromString(ActivityPlotMode::SEPERATED);
+        $data = $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData();
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if (($tab['plot']['css_id'] ?? null) === 'heartrate_' . self::TRAINING_ID) {
+                        $this->assertArrayNotHasKey('js', $tab['plot']);
+                        $spec = json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                        $this->assertSame([[600000, 120.0], [1200000, 120.0], [1800000, 170.0]], $spec['series'][0]['data']);
+                        $this->assertSame('bpm', $spec['yAxes'][0]['formatter']['unit']);
+                        $this->assertSame('avg: 135 bpm', $spec['series'][0]['annotations'][0]['text']);
+                        $this->assertTrue($spec['selection']);
 
-            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
-            foreach ($data['sections'] as $section) {
-                foreach ($section['rows'] as $row) {
-                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (($tab['plot']['css_id'] ?? null) === 'heartrate_' . self::TRAINING_ID) {
-                            $this->assertArrayNotHasKey('js', $tab['plot']);
-                            $spec = json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                            $this->assertSame([[600000, 120.0], [1200000, 120.0], [1800000, 170.0]], $spec['series'][0]['data']);
-                            $this->assertSame('bpm', $spec['yAxes'][0]['formatter']['unit']);
-                            $this->assertSame('avg: 135 bpm', $spec['series'][0]['annotations'][0]['text']);
-                            $this->assertTrue($spec['selection']);
-
-                            return;
-                        }
+                        return;
                     }
                 }
             }
-
-            $this->fail('The declarative heart rate chart is missing.');
-        } finally {
-            $unit->setFromString($previousUnit);
-            $precision->setFromString($previousPrecision);
-            $mode->setFromString($previousMode);
         }
+
+        $this->fail('The declarative heart rate chart is missing.');
     }
 
     #[DataProvider('pacePlotModes')]
@@ -750,76 +677,49 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `heartrate`) VALUES (?, ?, ?, ?, ?)')
             ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6', '100|120|0|170']);
 
-        $configuration = Configuration::ActivityView();
-        $precision = $configuration->plotPrecision();
-        $previousPrecision = $precision->valueAsString();
-        $mode = $configuration->plotMode();
-        $previousMode = $mode->valueAsString();
-        $axisType = $configuration->paceAxisType();
-        $previousAxisType = $axisType->valueAsString();
-        $minimum = $configuration->paceYaxisMinimum();
-        $previousMinimum = $minimum->valueAsString();
-        $maximum = $configuration->paceYaxisMaximum();
-        $previousMaximum = $maximum->valueAsString();
-        $previousTimeAxis = $configuration->usesTimeAsXAxis();
-        $heartRateUnit = Configuration::General()->heartRateUnit();
-        $previousHeartRateUnit = $heartRateUnit->valueAsString();
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_MODE' => $plotMode,
+            'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
+            'activity-view.PACE_Y_AXIS_TYPE' => PaceAxisType::AS_SPEED,
+            'activity-view.PACE_Y_LIMIT_MIN' => '240',
+            'activity-view.PACE_Y_LIMIT_MAX' => '480',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
 
-        try {
-            $precision->setFromString('200points');
-            $mode->setFromString($plotMode);
-            $heartRateUnit->setFromString(HeartRateUnit::BPM);
-            $axisType->setFromString(PaceAxisType::AS_SPEED);
-            $minimum->setFromString('240');
-            $maximum->setFromString('480');
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => 'true',
-            ]);
-
-            $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
-            foreach ($data['sections'] as $section) {
-                foreach ($section['rows'] as $row) {
-                    foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                        if (($tab['plot']['css_id'] ?? null) === $plotKey . '_' . self::TRAINING_ID) {
-                            $this->assertArrayNotHasKey('js', $tab['plot']);
-                            $spec = json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-                            $this->assertSame([[600000, 300000.0], [1200000, 300000.0], [1800000, 300000.0]], $spec['series'][$paceIndex]['data']);
-                            $this->assertSame('reciprocal', $spec['yAxes'][$paceIndex]['transform']);
-                            $this->assertSame(240000, $spec['yAxes'][$paceIndex]['min']);
-                            $this->assertSame(480000, $spec['yAxes'][$paceIndex]['max']);
-                            $this->assertSame([240000, 300000, 360000, 480000], $spec['yAxes'][$paceIndex]['ticks']);
-                            if ($plotMode === ActivityPlotMode::SEPERATED) {
-                                $this->assertSame('Moving average', $spec['series'][1]['name']);
-                                $this->assertFalse($spec['series'][1]['visible']);
-                            } else {
-                                $heartRateIndex = 1 - $paceIndex;
-                                $this->assertCount(2, $spec['series']);
-                                $this->assertSame('Heartrate', $spec['series'][$heartRateIndex]['name']);
-                                $this->assertSame([[600000, 120.0], [1200000, 120.0], [1800000, 170.0]], $spec['series'][$heartRateIndex]['data']);
-                                $this->assertSame('bpm', $spec['yAxes'][$heartRateIndex]['formatter']['unit']);
-                                $this->assertSame($paceIndex, $spec['series'][$paceIndex]['axis']);
-                                $this->assertSame($heartRateIndex, $spec['series'][$heartRateIndex]['axis']);
-                            }
-                            $this->assertTrue($spec['selection']);
-
-                            return;
+        $data = $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData();
+        foreach ($data['sections'] as $section) {
+            foreach ($section['rows'] as $row) {
+                foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
+                    if (($tab['plot']['css_id'] ?? null) === $plotKey . '_' . self::TRAINING_ID) {
+                        $this->assertArrayNotHasKey('js', $tab['plot']);
+                        $spec = json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+                        $this->assertSame([[600000, 300000.0], [1200000, 300000.0], [1800000, 300000.0]], $spec['series'][$paceIndex]['data']);
+                        $this->assertSame('reciprocal', $spec['yAxes'][$paceIndex]['transform']);
+                        $this->assertSame(240000, $spec['yAxes'][$paceIndex]['min']);
+                        $this->assertSame(480000, $spec['yAxes'][$paceIndex]['max']);
+                        $this->assertSame([240000, 300000, 360000, 480000], $spec['yAxes'][$paceIndex]['ticks']);
+                        if ($plotMode === ActivityPlotMode::SEPERATED) {
+                            $this->assertSame('Moving average', $spec['series'][1]['name']);
+                            $this->assertFalse($spec['series'][1]['visible']);
+                        } else {
+                            $heartRateIndex = 1 - $paceIndex;
+                            $this->assertCount(2, $spec['series']);
+                            $this->assertSame('Heartrate', $spec['series'][$heartRateIndex]['name']);
+                            $this->assertSame([[600000, 120.0], [1200000, 120.0], [1800000, 170.0]], $spec['series'][$heartRateIndex]['data']);
+                            $this->assertSame('bpm', $spec['yAxes'][$heartRateIndex]['formatter']['unit']);
+                            $this->assertSame($paceIndex, $spec['series'][$paceIndex]['axis']);
+                            $this->assertSame($heartRateIndex, $spec['series'][$heartRateIndex]['axis']);
                         }
+                        $this->assertTrue($spec['selection']);
+
+                        return;
                     }
                 }
             }
-
-            $this->fail('The declarative pace chart is missing.');
-        } finally {
-            $precision->setFromString($previousPrecision);
-            $mode->setFromString($previousMode);
-            $heartRateUnit->setFromString($previousHeartRateUnit);
-            $axisType->setFromString($previousAxisType);
-            $minimum->setFromString($previousMinimum);
-            $maximum->setFromString($previousMaximum);
-            $configuration->setValues([
-                'TRAINING_PLOT_XAXIS_TIME' => $previousTimeAxis ? 'true' : 'false',
-            ]);
         }
+
+        $this->fail('The declarative pace chart is missing.');
     }
 
     /**
@@ -948,25 +848,26 @@ final class TrainingViewTest extends DatabaseTestCase
         ?TranslatorInterface $translator = null,
         ?RunalyzeConfigurationList $configuration = null
     ): ActivityPresentationContext {
-        $translator ??= TranslatorRegistry::translator();
+        $translator ??= new FakeTranslator();
 
         return new ActivityPresentationContext(
             $trainingId,
             self::ACCOUNT_ID,
             $translator,
             new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator),
-            $configuration instanceof RunalyzeConfigurationList
-                ? new AccountActivityViewSettings($configuration)
-                : new LegacyActivityViewSettings($translator),
+            new AccountActivityViewSettings($configuration ?? new RunalyzeConfigurationList($translator)),
             $isShared
         );
     }
 
-    private function trainingViewFor(int $trainingId, bool $isShared = false): TrainingView
+    private function trainingViewFor(int $trainingId, bool $isShared = false, ?RunalyzeConfigurationList $configuration = null): TrainingView
     {
+        $translator = new FakeTranslator();
+
         return new TrainingView(
-            $this->presentationContext($trainingId, $isShared),
-            nextActivityId: self::NEXT_TRAINING_ID
+            $this->presentationContext($trainingId, $isShared, $translator, $configuration),
+            nextActivityId: self::NEXT_TRAINING_ID,
+            translator: $translator
         );
     }
 
