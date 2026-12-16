@@ -7,6 +7,7 @@ namespace Runalyze;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use RuntimeException;
@@ -98,6 +99,36 @@ final class ConfigurationTest extends TestCase
             $this->assertFalse(Configuration::Privacy($translator)->listIsPublic());
             $this->assertSame(7, Configuration::Trimp($translator)->daysForATL());
             $this->assertNotSame($endurance, Configuration::BasicEndurance($translator));
+        }, $translator);
+    }
+
+    public function testLegacyPresentationSettingsRetainConfiguredValuesUntilReset(): void
+    {
+        $translator = new FakeTranslator();
+        new LegacyStateFixture()->run(function () use ($translator): void {
+            $activityView = Configuration::ActivityView($translator);
+            $privacy = Configuration::Privacy($translator);
+
+            $this->assertSame('200points', $activityView->getPlotPrecision()->value());
+            $this->assertTrue($privacy->RoutePrivacy()->showAlways());
+
+            $activityView->setValues([
+                'TRAINING_PLOT_PRECISION' => '100m',
+            ]);
+            $privacy->setValues([
+                'TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::RACE,
+            ]);
+
+            $this->assertSame($activityView, Configuration::ActivityView($translator));
+            $this->assertSame($activityView->plotPrecision(), $activityView->getPlotPrecision());
+            $this->assertTrue($activityView->getPlotPrecision()->byDistance());
+            $this->assertSame(100, $activityView->getPlotPrecision()->distanceStep());
+            $this->assertTrue(Configuration::Privacy($translator)->RoutePrivacy()->showRace());
+
+            Configuration::reset();
+
+            $this->assertSame('200points', Configuration::ActivityView($translator)->getPlotPrecision()->value());
+            $this->assertTrue(Configuration::Privacy($translator)->RoutePrivacy()->showAlways());
         }, $translator);
     }
 
