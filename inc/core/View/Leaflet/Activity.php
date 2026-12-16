@@ -31,9 +31,9 @@ class Activity extends ActivityRoute
         ?RunalyzeConfigurationList $configuration = null
     ) {
         $translator ??= TranslatorRegistry::translator();
-        $settings = $configuration === null
-            ? new LegacyActivityViewSettings($translator)->mapSettings()
-            : ActivityMapSettings::fromConfiguration($configuration);
+        $settings = $configuration instanceof RunalyzeConfigurationList
+            ? ActivityMapSettings::fromConfiguration($configuration)
+            : new LegacyActivityViewSettings($translator)->mapSettings();
 
         parent::__construct(
             $id,
