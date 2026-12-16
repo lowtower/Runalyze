@@ -12,12 +12,9 @@ class EffectiveVO2maxCorrector
      */
     public const int DB_LOOKUP_LIMIT = 3;
 
-    protected float $Factor;
-
-    public function __construct(float $factor = 1.0)
-    {
-        $this->Factor = $factor;
-    }
+    public function __construct(
+        protected float $Factor = 1.0,
+    ) {}
 
     public function factor(): float
     {
