@@ -7,9 +7,6 @@ declare(strict_types=1);
  * @package Runalyze\HTML\Formular
  */
 
-use Runalyze\Configuration;
-use Symfony\Contracts\Translation\TranslatorInterface;
-
 /**
  * Class for a fieldset as part of a formular
  * @author Hannes Christiansen
@@ -75,18 +72,8 @@ class FormularFieldset extends HtmlTag
      */
     private bool $allowOnlyOneOpenedFieldset = false;
 
-    /**
-     * Name of configuration value to save current status (collapsed or not)
-     */
-    private string $confValueToSaveStatus = '';
-
-    /**
-     * Constructor for a new fieldset
-     */
-    public function __construct(
-        string $title = '',
-        private readonly ?TranslatorInterface $translator = null
-    ) {
+    public function __construct(string $title = '')
+    {
         if (! empty($title)) {
             $this->setTitle($title);
         }
@@ -106,18 +93,6 @@ class FormularFieldset extends HtmlTag
     final public function setCollapsed(): void
     {
         $this->collapsed = true;
-    }
-
-    /**
-     * Set conf value to save current status
-     */
-    final public function setConfValueToSaveStatus(string $confValue): void
-    {
-        $this->confValueToSaveStatus = $confValue;
-
-        if (! Configuration::ActivityForm($this->translator)->show($confValue)) {
-            $this->setCollapsed();
-        }
     }
 
     /**
@@ -191,7 +166,7 @@ class FormularFieldset extends HtmlTag
     private function displayLegend(): void
     {
         if (! empty($this->title)) {
-            echo '<legend data-runalyze-fieldset-toggle="' . htmlspecialchars($this->confValueToSaveStatus, ENT_QUOTES) . '"'
+            echo '<legend data-runalyze-fieldset-toggle=""'
                 . ($this->allowOnlyOneOpenedFieldset ? ' data-runalyze-fieldset-exclusive' : '')
                 . '><button type="button" aria-expanded="' . ($this->collapsed ? 'false' : 'true') . '"'
                 . ($this->Id === '' ? '' : ' aria-controls="' . htmlspecialchars($this->getId(), ENT_QUOTES) . '"')

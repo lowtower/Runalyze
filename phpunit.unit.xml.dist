@@ -46,6 +46,7 @@
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
             <file>tests/inc/core/Dataset/KeysTest.php</file>
+            <file>tests/inc/core/Dataset/SummaryModeTest.php</file>
             <file>tests/inc/core/Dataset/DefaultConfigurationTest.php</file>
             <file>tests/inc/core/Dataset/PaceKeyTest.php</file>
             <file>tests/inc/core/Data/Laps/CalculatorTest.php</file>
