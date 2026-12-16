@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal\Data;
 
 use Doctrine\Persistence\ManagerRegistry;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -19,8 +18,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route(path: '/_internal/data/race-results')]
 class RaceResultsController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
         private AgeGradeLookup $ageGradeLookup,

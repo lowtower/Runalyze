@@ -11,8 +11,6 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 class StaticController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     /**
      * @throws AccessDeniedException
      */
