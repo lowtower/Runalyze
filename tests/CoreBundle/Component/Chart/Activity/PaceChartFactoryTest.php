@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
-use Runalyze\Configuration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
@@ -19,33 +19,17 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class PaceChartFactoryTest extends TestCase
 {
-    private string $previousPrecision;
-
-    private bool $previousTimeAxis;
+    private FakeTranslator $translator;
 
     protected function setUp(): void
     {
-        $configuration = Configuration::ActivityView();
-        $this->previousPrecision = $configuration->plotPrecision()->valueAsString();
-        $this->previousTimeAxis = $configuration->usesTimeAsXAxis();
-        $configuration->plotPrecision()->setFromString('200points');
-        $configuration->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => 'true',
-        ]);
-    }
-
-    protected function tearDown(): void
-    {
-        $configuration = Configuration::ActivityView();
-        $configuration->plotPrecision()->setFromString($this->previousPrecision);
-        $configuration->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => $this->previousTimeAxis ? 'true' : 'false',
-        ]);
+        $this->translator = new FakeTranslator();
     }
 
     #[DataProvider('sportUnits')]
@@ -53,12 +37,12 @@ final class PaceChartFactoryTest extends TestCase
     {
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20],
-        ]);
+        ], $this->translator);
         $trackdata->setTheoreticalPace([0, 300, 600]);
 
-        $chart = new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
+        $chart = new PaceChartFactory($this->translator)->create(
             $this->context($trackdata, $unit),
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             false,
             PaceAxisType::AS_SPEED,
             false
@@ -105,17 +89,17 @@ final class PaceChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20, 30],
             Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
-        ]);
+        ], $this->translator);
         $trackdata->setTheoreticalPace([0, 300, 600, 300]);
 
         $route = new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
         $context = $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, $route, SportProfile::RUNNING);
-        $factory = new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
+        $factory = new PaceChartFactory($this->translator);
         $spec = $this->specification($factory->create(
             $context,
-            new DistanceUnitSystem(),
+            new DistanceUnitSystem(translator: $this->translator),
             true,
             PaceAxisType::AS_SPEED,
             false
@@ -143,7 +127,7 @@ final class PaceChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20],
             Trackdata::DISTANCE => [0, 0.1, 0.2],
-        ]);
+        ], $this->translator);
         $trackdata->setTheoreticalPace([0, 300, 300]);
 
         $route = new Route([
@@ -154,7 +138,7 @@ final class PaceChartFactoryTest extends TestCase
             $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, $route, SportProfile::CYCLING),
             $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, null, SportProfile::RUNNING),
         ] as $context) {
-            $definition = new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->pace($context, false, PaceAxisType::LINEAR, false);
+            $definition = new PaceChartFactory($this->translator)->pace($context, false, PaceAxisType::LINEAR, false);
 
             $this->assertNotNull($definition);
             $this->assertSame(['Pace'], array_column($definition['series'], 'name'));
@@ -163,9 +147,9 @@ final class PaceChartFactoryTest extends TestCase
 
     public function testMissingPaceDoesNotProduceAChart(): void
     {
-        $chart = new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
-            $this->context(new Trackdata(), PaceEnum::SECONDS_PER_KILOMETER),
-            new DistanceUnitSystem(),
+        $chart = new PaceChartFactory($this->translator)->create(
+            $this->context(new Trackdata([], $this->translator), PaceEnum::SECONDS_PER_KILOMETER),
+            new DistanceUnitSystem(translator: $this->translator),
             false,
             PaceAxisType::AS_SPEED,
             false
@@ -176,20 +160,16 @@ final class PaceChartFactoryTest extends TestCase
 
     public function testDistanceTooltipUsesTheLocalizedPositionLabelAndPreferredUnit(): void
     {
-        Configuration::ActivityView()->setValues([
-            'TRAINING_PLOT_XAXIS_TIME' => 'false',
-        ]);
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20],
             Trackdata::DISTANCE => [0, 0.1, 0.2],
-        ]);
+        ], $this->translator);
         $trackdata->setTheoreticalPace([0, 300, 600]);
 
-        $distanceUnit = new DistanceUnitSystem();
-        $distanceUnit->set(DistanceUnitSystem::IMPERIAL);
+        $distanceUnit = new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator);
 
-        $spec = $this->specification(new PaceChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->create(
-            $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER),
+        $spec = $this->specification(new PaceChartFactory($this->translator)->create(
+            $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, timeAxis: false),
             $distanceUnit,
             false,
             PaceAxisType::AS_SPEED,
@@ -200,12 +180,53 @@ final class PaceChartFactoryTest extends TestCase
         $this->assertSame('mi', $spec['xAxis']['formatter']['unit']);
     }
 
-    private function context(Trackdata $trackdata, ?int $unit, ?Route $route = null, int $profile = SportProfile::GENERIC): Context
+    public function testCalculatedPaceSeriesFollowAccountAxisPreferences(): void
+    {
+        $trackdata = new Trackdata([
+            Trackdata::TIME => [0, 10, 20, 30],
+            Trackdata::DISTANCE => [0.0, 0.1, 0.2, 0.3],
+        ], $this->translator);
+        $trackdata->setTheoreticalPace([0, 300, 600, 300]);
+
+        $route = new Route([
+            Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
+        ]);
+        $factory = new PaceChartFactory($this->translator);
+        $distanceUnit = new DistanceUnitSystem(translator: $this->translator);
+
+        foreach ([true, false, true] as $timeAxis) {
+            $spec = $this->specification($factory->create(
+                $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, $route, SportProfile::RUNNING, $timeAxis),
+                $distanceUnit,
+                false,
+                PaceAxisType::AS_SPEED,
+                false
+            ));
+
+            $this->assertSame(['Pace', 'Moving average', 'Grade adjusted pace (beta)'], array_column($spec['series'], 'name'));
+            $expected = $timeAxis ? [10000, 20000, 30000] : [0.1, 0.2, 0.3];
+
+            foreach ($spec['series'] as $series) {
+                $this->assertSame($expected, array_column($series['data'], 0));
+            }
+        }
+
+        $this->assertSame([0, 300, 600, 300], $trackdata->pace());
+    }
+
+    private function context(Trackdata $trackdata, ?int $unit, ?Route $route = null, int $profile = SportProfile::GENERIC, bool $timeAxis = true): Context
     {
         $context = $this->createStub(Context::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
-        ]));
+        ], $this->translator));
+
+        $configuration = new RunalyzeConfigurationList($this->translator, [
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => $timeAxis ? 'true' : 'false',
+        ]);
+        $context->method('configuration')->willReturn($configuration);
+        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
         $context->method('trackdata')->willReturn($trackdata);
         $context->method('sport')->willReturn(new Sport([
             Sport::INTERNAL_SPORT_ID => $profile,
