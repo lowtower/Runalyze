@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
@@ -13,7 +14,6 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class TrainingPaceTablesTest extends TestCase
@@ -28,7 +28,7 @@ final class TrainingPaceTablesTest extends TestCase
         ]);
         $trackdata->calculatePaceArray();
 
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::MAX_HR_USER => 190,
         ]));
@@ -145,9 +145,9 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertSame($ownerPauses, new TablePauses($ownerContext, $translator)->templateData());
     }
 
-    private function zoneContext(RunalyzeConfigurationList $configuration, Activity $activity, Trackdata $trackdata): Context
+    private function zoneContext(RunalyzeConfigurationList $configuration, Activity $activity, Trackdata $trackdata): ActivityPresentationContext
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('configuration')->willReturn($configuration);
         $context->method('activity')->willReturn($activity);
         $context->method('trackdata')->willReturn($trackdata);

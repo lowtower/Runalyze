@@ -8,6 +8,7 @@
 namespace Runalyze\View\Window\Laps;
 
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Configuration;
@@ -17,7 +18,6 @@ use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -69,7 +69,7 @@ class Window
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        protected Context $Context,
+        protected ActivityPresentationContext $Context,
         private readonly LapWindowOptions $options,
         private readonly string $formAction,
         ?TranslatorInterface $translator = null

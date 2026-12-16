@@ -7,6 +7,7 @@
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
@@ -25,7 +26,7 @@ class TableLapsComputed extends TableLapsAbstract
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        \Runalyze\View\Activity\Context $Context,
+        ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

@@ -6,10 +6,10 @@ namespace Runalyze\Export\Share;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
-use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Dataview;
 
 final class AbstractSharerTestFixture extends AbstractSharer
@@ -100,7 +100,7 @@ final class AbstractSharerTest extends TestCase
             Activity::DISTANCE => 5.0,
             Activity::TIME_IN_SECONDS => 1500,
         ]);
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
         $context->method('titleByTypeOrSport')->willReturn('Running');
         $context->method('dataview')->willReturn(new Dataview($activity));

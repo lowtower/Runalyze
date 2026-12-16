@@ -6,13 +6,13 @@ namespace Runalyze\View\Activity\Box;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\View\Activity\Context;
 use Runalyze\View\Activity\Dataview;
 use SectionPaceRow;
 
@@ -28,7 +28,7 @@ final class AveragePaceTest extends TestCase
             Activity::DISTANCE => 5.0,
             Activity::TIME_IN_SECONDS => 1500,
         ]);
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
         $context->method('dataview')->willReturn(new Dataview($activity, new \Runalyze\Tests\Fake\FakeTranslator()));
         $context->method('sport')->willReturn(new Sport([

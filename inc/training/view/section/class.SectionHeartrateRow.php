@@ -5,11 +5,11 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
 use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -23,7 +23,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?Context $Context = null,
+        ?ActivityPresentationContext $Context = null,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

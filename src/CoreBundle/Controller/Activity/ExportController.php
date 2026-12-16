@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Export\File;
 use Runalyze\Export\Share;
-use Runalyze\View\Activity\Context;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,7 +24,7 @@ class ExportController extends AbstractController
         private readonly ActivityPresentationContextFactory $contextFactory
     ) {}
 
-    private function getContext(int $id, Account $account): Context
+    private function getContext(int $id, Account $account): ActivityPresentationContext
     {
         try {
             return $this->contextFactory->create($id, $account);

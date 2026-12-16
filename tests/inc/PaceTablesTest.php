@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\View\Activity\Context;
 
 final class PaceTablesTest extends TestCase
 {
     public function testPaceGoalRowsRetainPacesAndSignedDifferences(): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 0.2,
             Activity::TIME_IN_SECONDS => 110,
@@ -45,7 +45,7 @@ final class PaceTablesTest extends TestCase
 
     public function testPaceGoalWithZeroRecordedDistanceAndTimeDoesNotDivideByZero(): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 0.0,
             Activity::TIME_IN_SECONDS => 0,
@@ -68,7 +68,7 @@ final class PaceTablesTest extends TestCase
 
     public function testSwimmingIntervalsRetainPaceBarAndDifference(): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::SPLITS => '',
         ]));

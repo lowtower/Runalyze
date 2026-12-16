@@ -12,8 +12,8 @@ use FormularFieldset;
 use FormularInputNumber;
 use FormularSubmit;
 use FormularTextarea;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -28,7 +28,7 @@ class IFrame extends AbstractSnippetSharer
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?Context $context,
+        ?ActivityPresentationContext $context,
         ?string $publicActivityUrl = null,
         ?string $shareImageUrl = null,
         ?TranslatorInterface $translator = null

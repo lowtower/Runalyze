@@ -2,11 +2,11 @@
 
 namespace Runalyze\Export\File;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Activity\Context;
 use SimpleXMLElement;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -21,7 +21,7 @@ class Gpx extends AbstractFileExporter
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?Context $Context,
+        ?ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

@@ -2,8 +2,8 @@
 
 namespace Runalyze\View\Activity\Box;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class FlightTime extends AbstractBox
@@ -11,7 +11,7 @@ class FlightTime extends AbstractBox
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        Context $context,
+        ActivityPresentationContext $context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

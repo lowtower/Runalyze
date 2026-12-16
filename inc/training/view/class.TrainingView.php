@@ -6,6 +6,7 @@
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Configuration;
 use Runalyze\Export;
@@ -34,7 +35,7 @@ class TrainingView
      * @param list<string> $ToolbarLinks
      */
     public function __construct(
-        protected \Runalyze\View\Activity\Context $Context,
+        protected ActivityPresentationContext $Context,
         protected array $ToolbarLinks = [],
         private readonly ?int $previousActivityId = null,
         private readonly ?int $nextActivityId = null,

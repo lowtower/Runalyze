@@ -5,8 +5,8 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -23,7 +23,7 @@ class SectionMiscellaneous extends TrainingViewSectionTabbedPlot
      * @param bool $showCadence
      */
     public function __construct(
-        ?Context $Context = null,
+        ?ActivityPresentationContext $Context = null,
         protected $showCadence = true,
         ?TranslatorInterface $translator = null
     ) {

@@ -6,6 +6,7 @@ namespace Runalyze\View\Window\Laps;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
@@ -14,7 +15,6 @@ use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 final class WindowPaceTest extends TestCase
 {
@@ -53,7 +53,7 @@ final class WindowPaceTest extends TestCase
                 ],
             ], JSON_THROW_ON_ERROR),
         ]);
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
         $context->method('configuration')->willReturn($configuration);
         $context->method('sport')->willReturn(new Sport([

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Calculation\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Calculation\Activity\GradeAdjustedPaceCalculator;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\View\Activity\Context;
 
 final class GradeAdjustedPaceCalculatorTest extends \PHPUnit\Framework\TestCase
 {
@@ -127,7 +127,7 @@ final class GradeAdjustedPaceCalculatorTest extends \PHPUnit\Framework\TestCase
 
         $route = new Route\Entity([]);
 
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('trackdata')
             ->willReturn($trackdata);
         $context->method('route')
@@ -138,7 +138,7 @@ final class GradeAdjustedPaceCalculatorTest extends \PHPUnit\Framework\TestCase
              * @param int[] $gradient
              */
             public function __construct(
-                Context $context,
+                ActivityPresentationContext $context,
                 private readonly array $gradient
             ) {
                 parent::__construct($context);

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
 use Icon;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Export\Share\Types;
-use Runalyze\View\Activity\Context;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\UrlHelper;
@@ -24,7 +24,7 @@ final readonly class ActivityShareMenu
     /**
      * @return list<string>
      */
-    public function links(Context $context, Request $request): array
+    public function links(ActivityPresentationContext $context, Request $request): array
     {
         $links = ['<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-share-alt"></i> ' . $this->translator->trans('Share') . '</span><ul class="submenu">'];
         $activity = $context->activity();
