@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity\Box;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
@@ -18,6 +19,7 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 use SectionPaceRow;
 
+#[Group('default')]
 final class AveragePaceTest extends TestCase
 {
     /**
@@ -34,10 +36,12 @@ final class AveragePaceTest extends TestCase
             Activity::DISTANCE => 5.0,
             Activity::TIME_IN_SECONDS => 1500,
         ], $translator);
+        $settings = new AccountActivityViewSettings($configuration);
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn($activity);
-        $context->method('configuration')->willReturn($configuration);
-        $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, new AccountActivityViewSettings($configuration)));
+        $context->method('viewSettings')->willReturn($settings);
+        $context->method('activityPlotSettings')->willReturn($settings->plotSettings());
+        $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, $settings));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $sportUnit,
         ]));

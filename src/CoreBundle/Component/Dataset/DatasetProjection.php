@@ -105,9 +105,7 @@ class DatasetProjection
                         $this->JoinTables[$joinDefinition['column']] = $joinDefinition;
                     }
                 } else {
-                    $appendix = in_array($key, [Keys::VO2MAX_ICON, Keys::VO2MAX_VALUE], true)
-                        ? ['vo2max', 'vo2max_with_elevation']
-                        : $KeyObject->column();
+                    $appendix = $KeyObject->column();
 
                     if (is_array($appendix)) {
                         $columns = array_merge($columns, $appendix);

@@ -7,7 +7,6 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
-use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
 use Runalyze\View\Activity\Linker;
@@ -35,8 +34,8 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     {
         $this->Plot = new TerrainChartFactory($this->translator)->create(
             $this->Context,
-            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-            $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
+            $this->Context->viewSettings()->distanceUnitSystem(),
+            $this->Context->activityPlotSettings()->shouldSmoothCurves()
         );
     }
 
@@ -128,7 +127,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
 
         if ($this->Context->route()->hasCorrectedElevations()) {
             $this->Footer .= HTML::info($this->translator->trans('Elevation data were corrected.'));
-        } elseif ($this->Context->route()->hasOriginalElevations() && ($this->Context->configuration()?->getActivityForm()->isAutomaticElevationCorrectionActivated() ?? Configuration::ActivityForm($this->translator)->correctElevation())) {
+        } elseif ($this->Context->route()->hasOriginalElevations() && $this->Context->isAutomaticElevationCorrectionActivated()) {
             $this->Footer .= HTML::warning($this->translator->trans('Elevation data are not corrected.'));
         }
 

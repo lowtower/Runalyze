@@ -76,7 +76,7 @@ command=(bash -euc '
     done
     [[ ! -e public/uploads ]]
     # Check the copied source tree before exercising runtime behavior.
-    for path in .env composer.json composer.lock symfony.lock dashboard.php \
+    for path in .env composer.json composer.lock symfony.lock templates/dashboard/base.html.twig \
         inc/install/structure.sql src/Kernel.php bin/console \
         call/perl/fittorunalyze.pl call/perl/ttbincnv \
         config/bundles.php config/services.php config/routes.php \

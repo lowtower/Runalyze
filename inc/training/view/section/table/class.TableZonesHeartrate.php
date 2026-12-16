@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
-use Runalyze\Configuration;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -103,7 +102,7 @@ class TableZonesHeartrate extends TableZonesAbstract
                 $hrMax
             );
         } else {
-            $hrMax = $this->Context->configuration()?->getMaximalHeartRate() ?? Configuration::Data($this->translator)->HRmax();
+            $hrMax = $this->Context->viewSettings()->athlete()->maximalHR() ?? 0;
             $footerHintMaxHr = sprintf(
                 'with a maximum user heart rate of %d from the user body data.',
                 $hrMax

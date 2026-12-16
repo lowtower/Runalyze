@@ -7,7 +7,6 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
-use Runalyze\Configuration;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -35,13 +34,14 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
      */
     protected function setRightContent()
     {
+        $athlete = $this->Context->viewSettings()->athlete();
         $this->addRightContent('plot', $this->translator->trans('Heartrate plot'), new HeartRateChartFactory($this->translator)->create(
             $this->Context,
-            $this->Context->configuration()?->getGeneral()->getHeartRateUnit() ?? Configuration::General($this->translator)->heartRateUnit(),
-            $this->Context->configuration()?->getMaximalHeartRate() ?? Configuration::Data($this->translator)->HRmax(),
-            $this->Context->configuration()?->getRestingHeartRate() ?? Configuration::Data($this->translator)->HRrest(),
-            $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-            $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves()
+            $this->Context->viewSettings()->heartRateUnit(),
+            $athlete->maximalHR(),
+            $athlete->restingHR(),
+            $this->Context->viewSettings()->distanceUnitSystem(),
+            $this->Context->activityPlotSettings()->shouldSmoothCurves()
         ));
 
         if (
