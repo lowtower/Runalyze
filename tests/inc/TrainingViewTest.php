@@ -247,7 +247,7 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `temperature` = ?, `windspeed` = ? WHERE `id` = ?')
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `temperature` = ?, `wind_speed` = ? WHERE `id` = ?')
             ->execute([10, 16, self::TRAINING_ID]);
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator, [
