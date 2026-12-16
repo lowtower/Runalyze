@@ -67,6 +67,6 @@ docker compose exec -T app vendor/bin/phpstan analyse --configuration=phpstan.di
 
 For tests, warm the test container and use `phpstan-tests.neon`. For future legacy inventories, keep the required level 5 check active; do not let unrelated baseline entries hide findings or produce unmatched diagnostics in narrower scopes.
 
-Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. Raise the configured minimum only once the applicable scope passes the next level. Other first-party entry points such as `dashboard.php` still require an inventory; they were not covered by the former required configurations.
+Classify findings, resolve them using native types, precise PHPDoc and existing Rector rules where appropriate, and establish required higher-level checks for clean scopes. Raise the configured minimum only once the applicable scope passes the next level. Remaining first-party entry points outside the required analysis scopes still require an inventory.
 
 Do not add blanket ignores, regenerate the baseline to hide defects, or weaken assertions. Each increment should pass PHPUnit, Rector, ECS and the applicable PHPStan checks.

@@ -18,7 +18,7 @@ FROM scratch AS sources-dev
 COPY --link . /sources/
 
 FROM scratch AS sources-prod
-COPY .env composer.json composer.lock symfony.lock dashboard.php /sources/
+COPY .env composer.json composer.lock symfony.lock /sources/
 COPY inc/ /sources/inc/
 COPY plugins/ /sources/plugins/
 COPY src/ /sources/src/

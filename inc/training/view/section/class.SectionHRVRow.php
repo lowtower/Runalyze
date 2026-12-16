@@ -12,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Calculation\HRV\Calculator;
-use Runalyze\Configuration;
 use Runalyze\Model\HRV;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
@@ -64,8 +63,8 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
             $this->addRightContent('respirationrate', $this->translator->trans('Atemfrequenz'), new TrackMetricChartFactory($this->translator)->createRespirationRate(
                 $this->Context->activity()->id(),
                 new DataCollector($this->Context->trackdata(), Trackdata\Entity::RESPIRATION_RATE, $this->translator, activityView: $this->Context->activityPlotSettings()),
-                $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem() ?? Configuration::General($this->translator)->distanceUnitSystem(),
-                $this->Context->configuration()?->getActivityView()->shouldSmoothCurves() ?? Configuration::ActivityView($this->translator)->smoothCurves(),
+                $this->Context->viewSettings()->distanceUnitSystem(),
+                $this->Context->activityPlotSettings()->shouldSmoothCurves(),
                 new TrackChartData($this->translator)->routeDistance($this->Context)
             ));
         }
