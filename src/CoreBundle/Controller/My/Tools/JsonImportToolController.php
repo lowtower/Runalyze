@@ -11,7 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\UploadFilename;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -27,7 +27,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class JsonImportToolController extends AbstractController
 {
     public function __construct(
-        private readonly ParameterBagInterface $parameterBag,
+        #[Autowire(param: 'app.data_directory')]
+        private readonly string $dataDirectory,
+        #[Autowire(param: 'app.database_prefix')]
+        private readonly string $databasePrefix,
+        #[Autowire(param: 'RUNALYZE_VERSION')]
+        private readonly string $runalyzeVersion,
         private readonly RequestStack $requestStack,
         private readonly TranslatorInterface $translator,
         private readonly Connection $connection
@@ -35,7 +40,7 @@ class JsonImportToolController extends AbstractController
 
     protected function getImportFilePath(): string
     {
-        return $this->parameterBag->get('app.data_directory') . '/backup-tool/import/';
+        return $this->dataDirectory . '/backup-tool/import/';
     }
 
     /**
@@ -135,7 +140,7 @@ class JsonImportToolController extends AbstractController
 
         $filePath = $this->getImportFilePath();
         $fileInfo = new \SplFileInfo($filePath . $filename);
-        $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->parameterBag->get('RUNALYZE_VERSION'));
+        $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->runalyzeVersion);
 
         if (! $analyzer->fileIsOkay()) {
             return $this->renderBadBackup($filePath . $filename, $analyzer);
@@ -172,7 +177,7 @@ class JsonImportToolController extends AbstractController
         }
 
         $filePath = $this->getImportFilePath();
-        $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->parameterBag->get('RUNALYZE_VERSION'));
+        $analyzer = new JsonBackupAnalyzer($filePath . $filename, $this->runalyzeVersion);
 
         if (! $analyzer->fileIsOkay()) {
             return $this->renderBadBackup($filePath . $filename, $analyzer);
@@ -182,7 +187,7 @@ class JsonImportToolController extends AbstractController
             $filePath . $filename,
             $this->connection,
             $account->getId(),
-            $this->parameterBag->get('app.database_prefix'),
+            $this->databasePrefix,
             $this->translator,
             $legacyCache
         );
@@ -208,7 +213,7 @@ class JsonImportToolController extends AbstractController
         return $this->render('tools/backup/import_bad_file.html.twig', [
             'file' => new \SplFileInfo($filename),
             'versionIsOkay' => $analyzer->versionIsOkay(),
-            'runalyzeVersion' => $this->parameterBag->get('RUNALYZE_VERSION'),
+            'runalyzeVersion' => $this->runalyzeVersion,
             'runalyzeVersionFile' => $analyzer->fileVersion(),
         ]);
     }
@@ -219,7 +224,7 @@ class JsonImportToolController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         return $this->render('tools/backup/upload_form.html.twig', [
-            'runalyzeVersion' => $this->parameterBag->get('RUNALYZE_VERSION'),
+            'runalyzeVersion' => $this->runalyzeVersion,
         ]);
     }
 }

@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
 use DateTimeImmutable;
 use Doctrine\Persistence\ManagerRegistry;
-use Runalyze\Bundle\CoreBundle\Controller\AppServiceSubscriberTrait;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -23,12 +22,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route(path: '/my/equipment')]
 class EquipmentController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         protected ManagerRegistry $doctrine,
-        private ConfigurationManager $configurationManager,
-        private AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly ConfigurationManager $configurationManager,
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
 
     protected function getEquipmentRepository(): EquipmentRepository

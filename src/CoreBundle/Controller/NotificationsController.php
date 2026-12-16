@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,19 +16,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route(path: '/notifications')]
 class NotificationsController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
-        protected ManagerRegistry $doctrine,
-        private TranslatorInterface $translator,
-        private UrlGeneratorInterface $urlGenerator
+        private readonly NotificationRepository $notificationRepository,
+        private readonly TranslatorInterface $translator,
+        private readonly UrlGeneratorInterface $urlGenerator
     ) {}
-
-    protected function getNotificationsRepository(): NotificationRepository
-    {
-        return $this->doctrine
-            ->getRepository(Notification::class);
-    }
 
     /**
      * @throws AccessDeniedException
@@ -41,7 +31,7 @@ class NotificationsController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         return $this->render('notifications.html.twig', [
-            'notifications' => $this->getNotificationsRepository()
+            'notifications' => $this->notificationRepository
                 ->findAllFor($account),
             'router' => $this->urlGenerator,
             'translator' => $this->translator,
