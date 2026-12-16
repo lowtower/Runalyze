@@ -56,6 +56,10 @@
             <file>tests/inc/core/Configuration/CategoryTest.php</file>
             <file>tests/inc/core/Configuration/HandleTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
+            <file>tests/inc/core/Activity/ElevationTest.php</file>
+            <file>tests/inc/core/Activity/EnergyTest.php</file>
+            <file>tests/inc/core/Activity/TemperatureTest.php</file>
+            <file>tests/inc/core/Activity/WeightTest.php</file>
             <file>tests/inc/core/Util/TimeTest.php</file>
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
