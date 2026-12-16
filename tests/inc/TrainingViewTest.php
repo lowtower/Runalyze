@@ -14,6 +14,7 @@ use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -225,6 +226,43 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $data['toolbar_links']));
         $this->assertStringContainsString('fullheight', json_encode($data['sections'], JSON_THROW_ON_ERROR));
         $this->assertTrue($sharedOwner->hideMap());
+    }
+
+    public function testToolbarWeekLinkUsesPresentationSettingsWithoutConfigurationList(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.WEEK_START' => '0',
+        ]);
+        $context = new class(
+            self::TRAINING_ID,
+            self::ACCOUNT_ID,
+            $translator,
+            new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator),
+            new AccountActivityViewSettings($configuration)
+        ) extends ActivityPresentationContext {
+            #[\Override]
+            public function configuration(): ?RunalyzeConfigurationList
+            {
+                return null;
+            }
+        };
+        $legacyWeekStart = Configuration::General($translator)->weekStart();
+        $previousWeekStart = $legacyWeekStart->valueAsString();
+
+        try {
+            $legacyWeekStart->setFromString((string) WeekStart::MONDAY);
+            $sunday = new TrainingView($context, translator: $translator)->templateData();
+
+            $configuration->set('general.WEEK_START', (string) WeekStart::MONDAY);
+            $legacyWeekStart->setFromString((string) WeekStart::SUNDAY);
+            $monday = new TrainingView($context, translator: $translator)->templateData();
+
+            $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
+            $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
+        } finally {
+            $legacyWeekStart->setFromString($previousWeekStart);
+        }
     }
 
     #[DataProvider('raceDistanceSettings')]
