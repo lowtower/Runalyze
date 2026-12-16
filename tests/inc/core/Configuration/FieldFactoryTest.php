@@ -126,7 +126,19 @@ final class FieldFactoryTest extends TestCase
         SettingsFieldView::fromHandle($handle);
     }
 
-    public function testExplicitRowOptionsBypassLegacyDatabaseLookup(): void
+    public function testLegacyRowFieldRequiresExplicitAccountChoices(): void
+    {
+        $handle = new Handle('MAINSPORT', new SelectRow('1', [
+            'table' => 'sport',
+            'column' => 'name',
+        ]));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Settings row choices must be provided explicitly.');
+        $this->factory->FieldFor($handle);
+    }
+
+    public function testExplicitRowOptionsAreUsedIncludingEmptyChoices(): void
     {
         $handle = new Handle('MAINSPORT', new SelectRow('1', [
             'table' => 'sport',

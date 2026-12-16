@@ -193,7 +193,7 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
             $reload = static fn (Handle $handle): int => $handle->reloadFlag();
 
             foreach ([$firstForm, $secondForm] as $form) {
-                $fieldsets = $form->createFieldsets(legacy: false);
+                $fieldsets = $form->createFieldsets();
                 $this->assertCount(8, $fieldsets);
                 foreach ($fieldsets as $fieldset) {
                     $this->assertNotEmpty($fieldset->templateData()['fields']);

@@ -7,6 +7,7 @@
 
 namespace Runalyze\Configuration;
 
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Select;
@@ -21,6 +22,7 @@ class FieldFactory
     /**
      * @param array<string, mixed> $options
      * @param array<int, string>|null $rowOptions
+     * @throws LogicException
      */
     public function FieldFor(Handle $Handle, array $options = [], ?array $rowOptions = null): \FormularField
     {
@@ -43,28 +45,19 @@ class FieldFactory
 
     /**
      * @param array<int, string>|null $rowOptions
+     * @throws LogicException
      */
     private function createFieldFor(Handle $Handle, string $label, ?array $rowOptions): \FormularField
     {
         $Parameter = $Handle->object();
 
-        if ($Parameter instanceof SelectRow) {
-            if ($rowOptions !== null) {
-                $Field = new \FormularSelectBox($Handle->key(), $label, $Handle->value(), readPost: false);
-                $Field->setOptions($rowOptions);
-
-                return $Field;
+        if ($Parameter instanceof Select) {
+            if ($Parameter instanceof SelectRow && $rowOptions === null) {
+                throw new LogicException('Settings row choices must be provided explicitly.');
             }
 
-            $Field = new \FormularSelectDb($Handle->key(), $label, $Handle->value(), readPost: false);
-            $Field->loadOptionsFrom($Parameter->table(), $Parameter->column());
-
-            return $Field;
-        }
-
-        if ($Parameter instanceof Select) {
             $Field = new \FormularSelectBox($Handle->key(), $label, $Handle->value(), readPost: false);
-            $Field->setOptions($Parameter->options());
+            $Field->setOptions($Parameter instanceof SelectRow ? $rowOptions : $Parameter->options());
 
             return $Field;
         }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 
 use Closure;
-use FormularFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Category;
 use Runalyze\Configuration\Category\General;
@@ -16,12 +15,12 @@ final readonly class GeneralSettingsForm
 {
     /**
      * @param array<string, General|Category\ActivityView|Category\ActivityForm|Category\Design|Category\DataBrowser|Category\VO2max|Category\Trimp|Category\BasicEndurance> $categories
-     * @param array<int, string>|null $sportOptions
+     * @param array<int, string> $sportOptions
      * @param (Closure(string, string, string): void)|null $persist
      */
     public function __construct(
         private array $categories,
-        private ?array $sportOptions = null,
+        private array $sportOptions,
         private ?Closure $persist = null
     ) {}
 
@@ -46,13 +45,13 @@ final readonly class GeneralSettingsForm
     /**
      * @return list<Fieldset>
      */
-    public function createFieldsets(bool $legacy = true): array
+    public function createFieldsets(): array
     {
         $fieldsets = [];
         foreach ($this->categories as $category) {
             $fieldset = $category instanceof General
-                ? $category->Fieldset($this->sportOptions, $legacy)
-                : $category->Fieldset($legacy);
+                ? $category->Fieldset($this->sportOptions, false)
+                : $category->Fieldset(false);
 
             if ($fieldset->getId() === '') {
                 $fieldset->setId('_legend_' . count($fieldsets));
@@ -61,10 +60,6 @@ final readonly class GeneralSettingsForm
                 $fieldset->setCollapsed();
             }
 
-            if ($legacy) {
-                $fieldset->setLayoutForFields(FormularFieldset::$LAYOUT_FIELD_W100);
-                $fieldset->allowOnlyOneOpenedFieldset();
-            }
             $fieldsets[] = $fieldset;
         }
 

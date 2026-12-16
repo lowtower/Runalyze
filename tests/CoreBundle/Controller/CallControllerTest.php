@@ -1147,7 +1147,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $otherAccount = $this->registerUniqueAccount();
 
-        foreach ([$this->Account, $otherAccount, $this->Account] as $account) {
+        foreach ([$this->Account, $otherAccount, $this->Account] as $index => $account) {
             $sports = $this->getEntityManager()->getRepository(Sport::class)->findBy([
                 'account' => $account->getId(),
             ], [
@@ -1163,6 +1163,18 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame($expected, $page->filter('select[name="MAINSPORT"] option')->each(
                 static fn (Crawler $option): ?string => $option->attr('value')
             ));
+
+            if ($index === 0) {
+                $entityManager = $this->getEntityManager();
+                $owner = $entityManager->find(Account::class, $account->getId());
+                $this->assertInstanceOf(Account::class, $owner);
+
+                $sport = new Sport()
+                    ->setAccount($owner)
+                    ->setName('New account sport');
+                $entityManager->persist($sport);
+                $entityManager->flush();
+            }
         }
     }
 
