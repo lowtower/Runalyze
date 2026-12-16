@@ -172,21 +172,6 @@ abstract class Category
     }
 
     /**
-     * @param array<string, mixed>|null $postData
-     * @param (Closure(string, string, string): void)|null $persist
-     */
-    final public function updateFromPost(?array $postData = null, ?Closure $persist = null): int
-    {
-        $postData ??= $_POST;
-        $flag = ReloadFlag::NONE;
-        foreach ($this->Handles as $Handle) {
-            $flag = ReloadFlag::combine($flag, $this->updateValueFromPost($Handle, $postData, $persist));
-        }
-
-        return $flag;
-    }
-
-    /**
      * @param array<string, bool|int|float|string|null> $values
      * @param (Closure(string, string, string): void)|null $persist
      * @param (Closure(Handle): int)|null $processChange Receives a changed handle after persistence, instead of running its callback immediately.
@@ -215,31 +200,6 @@ abstract class Category
 
             DB::getInstance()->updateWhere('conf', $where, 'value', $Handle->object()->valueAsString());
         }
-    }
-
-    /**
-     * @param array<string, mixed> $postData
-     * @param (Closure(string, string, string): void)|null $persist
-     */
-    private function updateValueFromPost(Handle $Handle, array $postData, ?Closure $persist): int
-    {
-        $key = $Handle->key();
-
-        if (isset($postData[$key]) || isset($postData[$key . '_sent'])) {
-            $value = $Handle->value();
-
-            if ($Handle->object() instanceof Parameter\Boolean) {
-                $Handle->object()
-                    ->set(isset($postData[$key]));
-            } else {
-                $Handle->object()
-                    ->setFromString($postData[$key] ?? '');
-            }
-
-            return $this->persistChangedValue($Handle, $value, $persist);
-        }
-
-        return ReloadFlag::NONE;
     }
 
     /**

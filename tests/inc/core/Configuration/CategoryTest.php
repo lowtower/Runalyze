@@ -232,7 +232,7 @@ final class CategoryTest extends TestCase
         $this->assertSame('foobar', $this->object->Second()->value());
     }
 
-    public function testExplicitPostDataDoesNotReadGlobalPostData(): void
+    public function testValidatedValuesDoNotReadGlobalPostData(): void
     {
         $_POST = [
             'TEST' => '99',
@@ -244,16 +244,16 @@ final class CategoryTest extends TestCase
         $this->object->rawHandle('SECOND')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
 
         $data = [
-            'TEST' => '43',
+            'TEST' => 43,
             'SECOND' => 'request value',
-            'FLAG_sent' => '1',
+            'FLAG' => false,
         ];
-        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, $this->object->updateFromPost($data));
+        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, $this->object->updateFromValidatedValues($data));
         $this->assertSame(43, $this->object->test());
         $this->assertSame('request value', $this->object->Second()->value());
         $this->assertFalse($this->object->flag());
 
-        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromPost([]));
+        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromValidatedValues([]));
         $this->assertSame(43, $this->object->test());
         $this->assertSame('request value', $this->object->Second()->value());
         $this->assertFalse($this->object->flag());
@@ -273,11 +273,11 @@ final class CategoryTest extends TestCase
         };
 
         $data = [
-            'TEST' => '43',
+            'TEST' => 43,
             'SECOND' => 'foobar',
         ];
-        $this->assertSame(ReloadFlag::TRAINING, $this->object->updateFromPost($data, $persist));
-        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromPost($data, $persist));
+        $this->assertSame(ReloadFlag::TRAINING, $this->object->updateFromValidatedValues($data, $persist));
+        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromValidatedValues($data, $persist));
         $this->assertSame([['key', 'TEST', '43']], $writes->getArrayCopy());
     }
 
@@ -323,11 +323,11 @@ final class CategoryTest extends TestCase
         $general = new General($translator);
 
         $messages = ConfigTabs::withMessageScope(function () use ($general): string {
-            $this->assertSame(ReloadFlag::ALL, $general->updateFromPost([
+            $this->assertSame(ReloadFlag::ALL, $general->updateFromValidatedValues([
                 'DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
             ]));
             $this->assertTrue($general->distanceUnitSystem()->isImperial());
-            $this->assertSame(ReloadFlag::NONE, $general->updateFromPost([
+            $this->assertSame(ReloadFlag::NONE, $general->updateFromValidatedValues([
                 'DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
             ]));
             $this->assertCount(1, ConfigTabs::messages());
@@ -336,69 +336,6 @@ final class CategoryTest extends TestCase
         });
 
         $this->assertStringContainsString('Translated sports settings', $messages);
-    }
-
-    public function testUpdateFromPostSetsBooleanToTrueWhenCheckboxIsPresent(): void
-    {
-        $_POST = [
-            'FLAG' => '1',
-            'FLAG_sent' => '1',
-        ];
-
-        $this->object->updateFromPost();
-
-        $this->assertTrue($this->object->flag());
-    }
-
-    public function testUpdateFromPostSetsBooleanToFalseWhenCheckboxIsAbsentButFormWasSent(): void
-    {
-        $_POST = [
-            'FLAG_sent' => '1',
-        ];
-
-        $this->object->updateFromPost();
-
-        $this->assertFalse($this->object->flag());
-    }
-
-    public function testUpdateFromPostUpdatesTextValueWhenKeyIsPresent(): void
-    {
-        $_POST = [
-            'SECOND' => 'from post',
-        ];
-
-        $this->object->updateFromPost();
-
-        $this->assertSame('from post', $this->object->Second()->value());
-    }
-
-    public function testUpdateFromPostCombinesOnlyChangedFlags(): void
-    {
-        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
-        $this->object->rawHandle('SECOND')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
-        $_POST = [
-            'TEST' => '43',
-            'SECOND' => 'changed',
-        ];
-
-        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, $this->object->updateFromPost());
-        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromPost());
-
-        $_POST = [
-            'TEST' => '44',
-        ];
-
-        $this->assertSame(ReloadFlag::DATA_BROWSER, $this->object->updateFromPost());
-    }
-
-    public function testUpdateFromPostLeavesValuesUnchangedWhenKeyIsMissing(): void
-    {
-        $_POST = [];
-
-        $this->object->updateFromPost();
-
-        $this->assertSame(42, $this->object->test());
-        $this->assertSame('foobar', $this->object->Second()->value());
     }
 
     public function testDataBrowserRangeChangeEmitsDeclarativeCommands(): void
@@ -443,14 +380,38 @@ final class CategoryTest extends TestCase
         }
     }
 
-    public function testUpdateFromPostFallsBackToEmptyStringWhenOnlySentMarkerIsPresent(): void
+    public function testValidatedValuesCanSetBooleanAndClearText(): void
     {
-        $_POST = [
-            'SECOND_sent' => '1',
+        $this->object->updateFromValidatedValues([
+            'FLAG' => false,
+        ]);
+        $this->assertFalse($this->object->flag());
+
+        $this->object->updateFromValidatedValues([
+            'FLAG' => true,
+            'SECOND' => '',
+        ]);
+
+        $this->assertTrue($this->object->flag());
+        $this->assertSame('', $this->object->Second()->value());
+        $this->assertSame(42, $this->object->test());
+    }
+
+    public function testValidatedValuesCombineOnlyChangedReloadFlags(): void
+    {
+        $this->object->rawHandle('TEST')->registerOnchangeFlag((string) ReloadFlag::DATA_BROWSER);
+        $this->object->rawHandle('SECOND')->registerOnchangeFlag((string) ReloadFlag::TRAINING);
+        $values = [
+            'TEST' => 43,
+            'SECOND' => 'changed',
         ];
 
-        $this->object->updateFromPost();
-
-        $this->assertSame('', $this->object->Second()->value());
+        $this->assertSame(ReloadFlag::TRAINING_AND_DATA_BROWSER, $this->object->updateFromValidatedValues($values));
+        $this->assertSame(ReloadFlag::NONE, $this->object->updateFromValidatedValues($values));
+        $this->assertSame(ReloadFlag::DATA_BROWSER, $this->object->updateFromValidatedValues([
+            'TEST' => 44,
+        ]));
+        $this->assertSame(44, $this->object->test());
+        $this->assertSame('changed', $this->object->Second()->value());
     }
 }
