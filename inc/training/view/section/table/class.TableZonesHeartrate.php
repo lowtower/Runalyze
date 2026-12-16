@@ -5,13 +5,13 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
 use Runalyze\Configuration;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -36,7 +36,7 @@ class TableZonesHeartrate extends TableZonesAbstract
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        Context $context,
+        ActivityPresentationContext $context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

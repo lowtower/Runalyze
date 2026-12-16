@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Calculation\Math\MovingAverage\Cumulative;
@@ -13,7 +14,6 @@ use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PaceChartFactory
@@ -29,7 +29,7 @@ final readonly class PaceChartFactory
     }
 
     public function create(
-        Context $context,
+        ActivityPresentationContext $context,
         DistanceUnitSystem $distanceUnit,
         bool $smooth,
         string $mode,
@@ -63,7 +63,7 @@ final readonly class PaceChartFactory
      * @return array{axisType: int, axis: array<string, mixed>, series: list<array{name: string, color: string, smooth: bool, visible: bool, data: list<array{int|float, float|null}>}>}|null
      */
     public function pace(
-        Context $context,
+        ActivityPresentationContext $context,
         bool $smooth,
         string $mode,
         bool $ignoreOutliers,
@@ -138,7 +138,7 @@ final readonly class PaceChartFactory
      * @param array<int, mixed> $values
      * @return list<array{int|float, float|null}>
      */
-    private function calculatedPoints(Context $context, Trackdata $trackdata, array $values, AbstractPaceUnit $unit): array
+    private function calculatedPoints(ActivityPresentationContext $context, Trackdata $trackdata, array $values, AbstractPaceUnit $unit): array
     {
         $trackdata = clone $trackdata;
         $trackdata->setTheoreticalPace($values);

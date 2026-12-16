@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+
 /**
  * This file contains class::TrainingViewSection
  * @package Runalyze\DataObjects\Training\View\Section
@@ -32,7 +34,7 @@ abstract class TrainingViewSection
     protected bool $isFirst = false;
 
     public function __construct(
-        protected ?\Runalyze\View\Activity\Context $Context = null
+        protected ?ActivityPresentationContext $Context = null
     ) {
         if ($this->hasRequiredData()) {
             $this->setHeaderAndRows();

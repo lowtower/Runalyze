@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Model;
@@ -14,11 +19,11 @@ use Runalyze\Tests\Fake\FakeTranslator;
 #[Group('default')]
 final class ContextTest extends TestCase
 {
-    private Context $context;
+    private ActivityPresentationContext $context;
 
     protected function setUp(): void
     {
-        $this->context = new \ReflectionClass(Context::class)
+        $this->context = new \ReflectionClass(ActivityPresentationContext::class)
             ->newInstanceWithoutConstructor();
     }
 
@@ -80,7 +85,7 @@ final class ContextTest extends TestCase
 
     public function testDataviewReturnsThePropertySetViaConstructor(): void
     {
-        $dataview = $this->newInstanceOf(Dataview::class);
+        $dataview = $this->newInstanceOf(ActivityDataview::class);
         $this->setProperty('Dataview', $dataview);
 
         $this->assertSame($dataview, $this->context->dataview());
@@ -114,6 +119,49 @@ final class ContextTest extends TestCase
         $this->assertFalse($this->context->hasSwimdata());
     }
 
+    public function testUnsavedActivityDoesNotLoadEquipmentOrTags(): void
+    {
+        $provider = $this->createMock(ActivityPresentationDataProvider::class);
+        $provider->expects($this->never())->method('equipmentForActivity');
+        $provider->expects($this->never())->method('tagForActivity');
+        $this->setProperty('dataProvider', $provider);
+        $this->setProperty('Activity', new Model\Activity\Entity(translator: new FakeTranslator()));
+
+        $this->assertSame([], $this->context->equipment());
+        $this->assertSame([], $this->context->tags());
+    }
+
+    public function testLegacyAgeGradeYearsAgoUsesTheCurrentCalendarYear(): void
+    {
+        $activity = new Model\Activity\Entity([
+            Model\Activity\Entity::TIMESTAMP => gmmktime(12, 0, 0, 6, 15, 2020),
+        ], new FakeTranslator());
+        $this->setProperty('Activity', $activity);
+        $this->setProperty('ageGradeReferenceYear', null);
+
+        $this->assertSame((int) date('Y') - 2020, $this->context->ageGradeYearsAgo());
+    }
+
+    public function testRouteAccessWithoutRouteIsRejected(): void
+    {
+        $this->setProperty('Route', null);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The activity has no route.');
+
+        $this->context->route();
+    }
+
+    public function testSwimdataAccessWithoutSwimdataIsRejected(): void
+    {
+        $this->setProperty('Swimdata', null);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessageIsOrContains('The activity has no swim data.');
+
+        $this->context->swimdata();
+    }
+
     public function testExplicitPlotSettingsAreReturnedWithoutLegacyConfiguration(): void
     {
         $translator = new FakeTranslator();
@@ -122,7 +170,7 @@ final class ContextTest extends TestCase
             'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
         ]);
         $this->setProperty('translator', $translator);
-        $this->setProperty('configuration', $configuration);
+        $this->setProperty('settings', new AccountActivityViewSettings($configuration));
 
         $this->assertSame($configuration->getActivityView(), $this->context->activityPlotSettings());
         $this->assertSame('50m', $this->context->activityPlotSettings()->getPlotPrecision()->valueAsString());
@@ -133,7 +181,7 @@ final class ContextTest extends TestCase
     {
         $translator = new FakeTranslator();
         $this->setProperty('translator', $translator);
-        $this->setProperty('configuration', null);
+        $this->setProperty('settings', new LegacyActivityViewSettings($translator));
 
         $legacy = Configuration::ActivityView($translator);
 
@@ -153,7 +201,7 @@ final class ContextTest extends TestCase
             'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
         ]);
         $this->setProperty('translator', $translator);
-        $this->setProperty('configuration', $configuration);
+        $this->setProperty('settings', new AccountActivityViewSettings($configuration));
 
         $settings = $this->context->activityMapSettings();
 
@@ -168,7 +216,7 @@ final class ContextTest extends TestCase
     {
         $translator = new FakeTranslator();
         $this->setProperty('translator', $translator);
-        $this->setProperty('configuration', null);
+        $this->setProperty('settings', new LegacyActivityViewSettings($translator));
 
         $legacy = Configuration::ActivityView($translator);
         $settings = $this->context->activityMapSettings();
@@ -187,7 +235,7 @@ final class ContextTest extends TestCase
 
     private function setProperty(string $name, mixed $value): void
     {
-        $property = new \ReflectionProperty(Context::class, $name);
+        $property = new \ReflectionProperty(ActivityPresentationContext::class, $name);
         $property->setValue($this->context, $value);
     }
 }

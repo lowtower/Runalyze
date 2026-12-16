@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Data\Laps\Laps;
@@ -13,7 +14,6 @@ use Runalyze\Model\Activity\Splits\Entity as Splits;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Util\StringReader;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use ValueError;
 
@@ -23,7 +23,7 @@ final readonly class LapChartFactory
         private TranslatorInterface $translator
     ) {}
 
-    public function createComputed(Context $context, DistanceUnitSystem $distanceUnit, bool $startAtZero): ActivityChart
+    public function createComputed(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, bool $startAtZero): ActivityChart
     {
         $key = 'laps_computed';
         $id = $key . '_' . $context->activity()->id();
@@ -45,7 +45,7 @@ final readonly class LapChartFactory
             }
         }
 
-        $laps = new Laps($this->translator, $context->configuration());
+        $laps = new Laps($this->translator, $context->configuration(), $context->viewSettings());
         $laps->calculateFrom($distances, $trackdata);
 
         $count = $laps->num();
@@ -75,7 +75,7 @@ final readonly class LapChartFactory
         );
     }
 
-    public function createManual(Context $context, DistanceUnitSystem $distanceUnit, bool $startAtZero): ActivityChart
+    public function createManual(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, bool $startAtZero): ActivityChart
     {
         $key = 'laps_manual';
         $id = $key . '_' . $context->activity()->id();

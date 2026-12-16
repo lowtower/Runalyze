@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Chart\Activity;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
@@ -17,7 +18,6 @@ use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class PowerChartFactoryTest extends TestCase
@@ -260,9 +260,9 @@ final class PowerChartFactoryTest extends TestCase
         ], $this->translator);
     }
 
-    private function context(Trackdata $trackdata, ?Route $route = null, bool $timeAxis = true): Context
+    private function context(Trackdata $trackdata, ?Route $route = null, bool $timeAxis = true): ActivityPresentationContext
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             'id' => 42,
         ], $this->translator));

@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Calculation\Elevation\Calculator;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\ElevationMethod;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ElevationInfoPresenter
@@ -21,7 +20,7 @@ final readonly class ElevationInfoPresenter
     /**
      * @return array<string, mixed>
      */
-    public function templateData(Context $context, RunalyzeConfigurationList $configuration): array
+    public function templateData(ActivityPresentationContext $context, RunalyzeConfigurationList $configuration): array
     {
         $route = $context->route();
         $activity = $context->activity();

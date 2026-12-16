@@ -7,6 +7,7 @@
 
 namespace Runalyze\View\Activity\Box;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Data\Weather\CardinalDirection;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -23,7 +24,7 @@ class WeatherWindDegree extends AbstractBox
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        \Runalyze\View\Activity\Context $Context,
+        ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

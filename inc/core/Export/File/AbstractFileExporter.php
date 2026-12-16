@@ -3,9 +3,9 @@
 namespace Runalyze\Export\File;
 
 use DOMDocument;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Export\AbstractExporter;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Activity\Context;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
@@ -82,7 +82,7 @@ abstract class AbstractFileExporter extends AbstractExporter
 
     final public function filename(): string
     {
-        if (! $this->Context instanceof Context) {
+        if (! $this->Context instanceof ActivityPresentationContext) {
             return 'undefined.' . $this->extension();
         }
 

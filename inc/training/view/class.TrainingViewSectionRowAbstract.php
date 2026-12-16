@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+
 /**
  * This file contains class::TrainingViewSectionRowAbstract
  * @package Runalyze\DataObjects\Training\View\Section
@@ -16,7 +18,7 @@ declare(strict_types=1);
 abstract class TrainingViewSectionRowAbstract
 {
     public function __construct(
-        protected ?\Runalyze\View\Activity\Context $Context = null
+        protected ?ActivityPresentationContext $Context = null
     ) {
         $this->setContent();
     }

@@ -10,16 +10,19 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Equipment\Entity as EquipmentEntity;
 use Runalyze\Model\Tag\Entity as TagEntity;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\Context;
 
 #[Group('requiresSqlite')]
 final class DbalActivityPresentationDataProviderTest extends TestCase
@@ -76,6 +79,10 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $ownerContext = $factory->create(42, $owner, isShared: true);
         $viewerContext = $factory->create(43, $viewer, isShared: true);
 
+        $this->assertSame(ActivityPresentationContext::class, $ownerContext::class);
+        $this->assertSame(ActivityDataview::class, $ownerContext->dataview()::class);
+        $this->assertSame($ownerConfiguration, $ownerContext->configuration());
+        $this->assertSame($viewerConfiguration, $viewerContext->configuration());
         $this->assertSame(10, $ownerContext->accountId());
         $this->assertSame(42, $ownerContext->activity()->id());
         $this->assertSame('Race: Morning', $ownerContext->titleWithComment());
@@ -104,6 +111,45 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertSame('1.24&nbsp;mi', $ownerContext->dataview()->distance());
     }
 
+    public function testExplicitContextUsesTheSameProviderAndSettingsForAllPresentationData(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'activity-view.TRAINING_DECIMALS' => '2',
+            'activity-view.TRAINING_PLOT_PRECISION' => '50m',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+            'activity-view.GMAP_PATH_PRECISION' => '2',
+            'privacy.TRAINING_MAP_PUBLIC_MODE' => 'never',
+        ]);
+        $provider = new DbalActivityPresentationDataProvider($this->connection, 10, 'custom_', $translator, $configuration);
+        $settings = new AccountActivityViewSettings($configuration);
+        $context = new ActivityPresentationContext(42, 10, $translator, $provider, $settings, isShared: true);
+
+        $this->assertSame($configuration, $context->configuration());
+        $this->assertSame($settings, $context->viewSettings());
+        $this->assertSame('Race: Morning', $context->titleWithComment());
+        $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
+        $this->assertSame('50m', $context->activityPlotSettings()->getPlotPrecision()->valueAsString());
+        $this->assertTrue($context->activityPlotSettings()->usesTimeAsXAxis());
+        $this->assertSame('2', $context->activityMapSettings()->routePrecision->valueAsString());
+        $this->assertTrue($context->activityMapSettings()->distanceUnit->isImperial());
+        $this->assertTrue($context->hideMap());
+
+        $copy = clone $context;
+
+        $this->assertSame($configuration, $copy->configuration());
+        $this->assertSame($settings, $copy->viewSettings());
+        $this->assertNotSame($context->activity(), $copy->activity());
+        $this->assertNotSame($context->trackdata(), $copy->trackdata());
+        $this->assertSame($context->titleWithComment(), $copy->titleWithComment());
+
+        $copy->activity()->set(ActivityEntity::DISTANCE, 4.0);
+
+        $this->assertSame('2.49&nbsp;mi', $copy->dataview()->distance());
+        $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
+    }
+
     public function testEquipmentAndTagsAreScopedToTheActivityOwner(): void
     {
         $this->connection->executeStatement('CREATE TABLE custom_equipment_type (id INTEGER, accountid INTEGER, name TEXT)');
@@ -120,8 +166,8 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $ownerProvider = $this->provider(10);
         $viewerProvider = $this->provider(20);
         $translator = new FakeTranslator();
-        $ownerContext = new Context(42, 10, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $ownerProvider);
-        $viewerContext = new Context(43, 20, isShared: true, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $viewerProvider);
+        $ownerContext = new ActivityPresentationContext(42, 10, $translator, $ownerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
+        $viewerContext = new ActivityPresentationContext(43, 20, $translator, $viewerProvider, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)), isShared: true);
 
         $this->assertSame([21, 25], array_map(static fn (EquipmentEntity $equipment): ?int => $equipment->id(), $ownerContext->equipment()));
         $this->assertSame('Road <2026>', $ownerContext->equipment()[0]->name());
@@ -158,7 +204,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $translator = new FakeTranslator();
 
         $this->expectException(InvalidArgumentException::class);
-        new Context(42, 10, translator: $translator, configuration: new RunalyzeConfigurationList($translator), dataProvider: $this->provider(20));
+        new ActivityPresentationContext(42, 10, $translator, $this->provider(20), new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
     }
 
     public function testFactoryRejectsAnAccountWithoutAnId(): void

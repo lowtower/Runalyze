@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Export\File;
 
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Export\File\AbstractFileExporter;
 use Runalyze\Model\Activity\Entity;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Activity\Context;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ConcreteFileExporterForTest extends AbstractFileExporter
@@ -116,7 +116,7 @@ final class AbstractFileExporterTest extends TestCase
 
     public function testFilenameUsesTheAccountFromTheActivityContext(): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('accountId')->willReturn(73);
         $context->method('activity')->willReturn(new Entity([
             'id' => 5,

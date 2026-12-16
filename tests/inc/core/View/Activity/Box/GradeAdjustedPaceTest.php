@@ -6,20 +6,20 @@ namespace Runalyze\View\Activity\Box;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\View\Activity\Context;
 
 final class GradeAdjustedPaceTest extends TestCase
 {
     #[DataProvider('units')]
     public function testDisplaysAdjustedPaceInTheSportUnit(int $unit, string $expectedValue, string $expectedUnit, string $expectedLabel): void
     {
-        $context = $this->createStub(Context::class);
+        $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('sport')->willReturn(new Sport([
             Sport::INTERNAL_SPORT_ID => SportProfile::RUNNING,
             Sport::PACE_UNIT => $unit,

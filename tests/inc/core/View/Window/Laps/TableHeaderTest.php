@@ -8,12 +8,15 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Profile\Sport\SportProfile;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -29,6 +32,7 @@ final class TableHeaderTest extends TestCase
     private function createTable(AbstractPaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING, bool $showIntensity = false): Table
     {
         $laps = $this->createStub(Laps::class);
+        $laps->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList(new FakeTranslator())));
         $laps->method('hasMoreThanActiveOrRestLaps')
             ->willReturn($showIntensity);
         $laps->method('objects')

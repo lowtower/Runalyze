@@ -2,6 +2,7 @@
 
 namespace Runalyze\View\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity;
 use Runalyze\Model\HRV;
@@ -10,6 +11,7 @@ use Runalyze\Model\Sport;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\InMemoryActivityPresentationDataProvider;
 
 /**
  * Fake activity context
@@ -17,7 +19,7 @@ use Runalyze\Tests\Fake\FakeTranslator;
  * @author Hannes Christiansen
  * @package Runalyze\View\Activity
  */
-final class FakeContext extends Context
+final class FakeContext extends ActivityPresentationContext
 {
     public function __construct(
         Activity\Entity $activity,
@@ -27,20 +29,18 @@ final class FakeContext extends Context
         HRV\Entity $hrv,
         Sport\Entity $sport
     ) {
-        $this->accountID = 0;
-        $this->isShared = false;
-        $this->translator = new FakeTranslator();
-        $this->Activity = $activity;
-        $this->Trackdata = $trackdata;
-        $this->Swimdata = $swimdata;
+        $translator = new FakeTranslator();
+
+        parent::__construct(
+            $activity->id() ?? 0,
+            0,
+            $translator,
+            new InMemoryActivityPresentationDataProvider($activity, $trackdata, $swimdata, $route, $hrv, $sport),
+            new LegacyActivityViewSettings($translator)
+        );
+
+        // Export fixtures can contain a route without a persisted route id.
         $this->Route = $route;
-        $this->HRV = $hrv;
-        $this->Sport = $sport;
-
-        $this->Swimdata->fillDistanceArray($this->Trackdata);
-        $this->Swimdata->fillSwolfArray($this->Trackdata);
-
-        $this->Dataview = new Dataview($this->Activity, $this->translator);
     }
 
     public static function onlyWithActivity(Activity\Entity $activity): self

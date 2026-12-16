@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -21,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Export\Share\Facebook;
 use Runalyze\Plugins\Statistics\Statistiken\SummaryTableProvider;
-use Runalyze\View\Activity\Context;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -93,13 +93,13 @@ class SharedController extends AbstractController
             ->getContext($activity);
         $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
             ->isMapVisible($activity, $activityContext->getRaceResult());
-        $activityContextLegacy = null;
+        $presentationContext = null;
 
         if (! $isIframe || $hasRoute) {
             $referenceYear = (int) $activity->getDateTime()->format('Y');
 
             try {
-                $activityContextLegacy = $this->activityPresentationContextFactory->create(
+                $presentationContext = $this->activityPresentationContextFactory->create(
                     $activityId,
                     $account,
                     isShared: true,
@@ -111,24 +111,24 @@ class SharedController extends AbstractController
             }
         }
 
-        $hasRoute = $hasRoute && $activityContextLegacy instanceof Context && $activityContextLegacy->hasRoute() && ! $activityContextLegacy->hideMap();
+        $hasRoute = $hasRoute && $presentationContext instanceof ActivityPresentationContext && $presentationContext->hasRoute() && ! $presentationContext->hideMap();
 
         if ($isIframe) {
             return $this->render('shared/widget/iframe/base.html.twig', [
                 'username' => $account->getUsername(),
                 'hasPublicList' => $publicList,
                 'context' => $activityContext,
-                'route' => $hasRoute && $activityContextLegacy instanceof Context ? new ActivityRoute(
+                'route' => $hasRoute && $presentationContext instanceof ActivityPresentationContext ? new ActivityRoute(
                     'route-' . $activity->getId(),
-                    $activityContextLegacy->route(),
+                    $presentationContext->route(),
                     $this->translator,
-                    $activityContextLegacy->activityMapSettings(),
-                    $activityContextLegacy->trackdata()
+                    $presentationContext->activityMapSettings(),
+                    $presentationContext->trackdata()
                 ) : false,
             ]);
         }
 
-        if (! $activityContextLegacy instanceof Context) {
+        if (! $presentationContext instanceof ActivityPresentationContext) {
             return $this->render('shared/invalid_activity.html.twig');
         }
 
@@ -138,8 +138,8 @@ class SharedController extends AbstractController
             'hasPublicList' => $publicList,
             'activityUrl' => $sharedActivityUrls->generate($activityId),
             'activityHasRoute' => $hasRoute,
-            'metaTitle' => new Facebook($activityContextLegacy, translator: $this->translator)->metaTitle(),
-            'view' => new TrainingView($activityContextLegacy, translator: $this->translator),
+            'metaTitle' => new Facebook($presentationContext, translator: $this->translator)->metaTitle(),
+            'view' => new TrainingView($presentationContext, translator: $this->translator),
         ]);
     }
 

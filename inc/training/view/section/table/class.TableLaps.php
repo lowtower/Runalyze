@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\StringReader;
@@ -22,7 +23,7 @@ class TableLaps extends TableLapsAbstract
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        \Runalyze\View\Activity\Context $Context,
+        ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

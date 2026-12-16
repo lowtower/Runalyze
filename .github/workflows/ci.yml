@@ -132,7 +132,7 @@ jobs:
 
           echo "::group::Activity presentation context and legacy route reference inventory"
           status=0
-          git grep -n -I -F -e 'Runalyze\View\Activity\Context' -e 'Runalyze\View\Leaflet\Activity' -e 'extends ActivityRoute' -- '*.php' || status=$?
+          git grep -n -I -F -e 'Runalyze\View\Activity\Context' -e 'Activity\Context' -e 'Activity\Dataview' -e 'new Dataview(' -e 'Dataview::class' -e 'extends Context' -e 'LegacyActivityPresentationDataProvider' -e 'LegacyFactoryActivityDataProvider' -e 'LegacyActivityViewSettings' -e 'Leaflet\Activity' -e 'extends ActivityRoute' -- '*.php' || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi

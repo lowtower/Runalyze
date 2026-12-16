@@ -7,10 +7,10 @@
 
 namespace Runalyze\View\Activity\Box;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Calculation\Distribution\TrackdataAverages;
 use Runalyze\Model\Trackdata;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -25,7 +25,7 @@ class Smo2 extends AbstractBox
     protected readonly TranslatorInterface $translator;
 
     public function __construct(
-        Context $Context,
+        ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null,
         $sensorIndex = 0
     ) {

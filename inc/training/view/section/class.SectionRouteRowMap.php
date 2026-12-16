@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Runalyze\Translation\TranslatorRegistry;
@@ -21,7 +22,7 @@ class SectionRouteRowMap extends TrainingViewSectionRowFullwidth
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?\Runalyze\View\Activity\Context $Context = null,
+        ?ActivityPresentationContext $Context = null,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();

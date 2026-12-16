@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\View\Activity\Context;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SensorChartFactory
@@ -26,7 +26,7 @@ final readonly class SensorChartFactory
     /**
      * @throws InvalidArgumentException
      */
-    public function createRunScribe(Context $context, string $key, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
+    public function createRunScribe(ActivityPresentationContext $context, string $key, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
     {
         [$label, $left, $right, $leftColor, $rightColor, $unit, $decimals, $interval] = match ($key) {
             'impact_gs' => [
@@ -120,7 +120,7 @@ final readonly class SensorChartFactory
         ]]);
     }
 
-    public function createPerformanceCondition(Context $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
+    public function createPerformanceCondition(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
     {
         return $this->create($context, 'performancecondition', $distanceUnit, $smooth, [[
             'axis' => [
@@ -170,7 +170,7 @@ final readonly class SensorChartFactory
         ]]);
     }
 
-    public function createMuscleOxygenation(Context $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
+    public function createMuscleOxygenation(ActivityPresentationContext $context, DistanceUnitSystem $distanceUnit, bool $smooth): ActivityChart
     {
         return $this->create($context, 'smo2andthb', $distanceUnit, $smooth, [
             [
@@ -227,7 +227,7 @@ final readonly class SensorChartFactory
     /**
      * @param list<array{axis: array{minInterval: int|float, formatter: array{unit?: string, decimals: int}, min?: int|float, max?: int|float, ticks?: list<int>}, channels: list<array{key: string, name: string, color: string, factor?: float, filterZero?: bool, average?: bool}>, markings?: list<array{axis: string, from: int|float, to: int|float, color: string}>}> $groups
      */
-    private function create(Context $context, string $key, DistanceUnitSystem $distanceUnit, bool $smooth, array $groups): ActivityChart
+    private function create(ActivityPresentationContext $context, string $key, DistanceUnitSystem $distanceUnit, bool $smooth, array $groups): ActivityChart
     {
         $activityId = $context->activity()->id();
         $id = $key . '_' . $activityId;

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Activity\Box;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Calculation\Activity\GradeAdjustedPaceCalculator;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
@@ -27,7 +28,7 @@ class GradeAdjustedPace extends AbstractBox
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        \Runalyze\View\Activity\Context $context,
+        ActivityPresentationContext $context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
@@ -42,7 +43,7 @@ class GradeAdjustedPace extends AbstractBox
         );
     }
 
-    public static function hasPace(\Runalyze\View\Activity\Context $context): bool
+    public static function hasPace(ActivityPresentationContext $context): bool
     {
         return $context->sport()
             ->getInternalProfileEnum() === SportProfile::RUNNING
