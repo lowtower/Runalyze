@@ -31,6 +31,25 @@ final class MarathonShapeTest extends TestCase
         $this->assertEqualsWithDelta(38.0, $shape->getTargetForWeeklyMileage(), 1.0);
     }
 
+    public function testTargetsAcrossEffectiveVO2maxValues(): void
+    {
+        $shape = new MarathonShape(30.0, $this->getDefaultConfiguration());
+
+        foreach ([
+            [30.0, 47.5, 24.0],
+            [40.0, 66.0, 27.5],
+            [50.0, 85.0, 30.0],
+            [60.0, 104.0, 32.5],
+            [70.0, 124.0, 34.5],
+            [80.0, 145.0, 36.0],
+        ] as [$vo2max, $weeklyMileage, $longJog]) {
+            $shape->setEffectiveVO2max($vo2max);
+
+            $this->assertEqualsWithDelta($weeklyMileage, $shape->getTargetForWeeklyMileage(), 1.0);
+            $this->assertEqualsWithDelta($longJog, $shape->getTargetForLongJogEachWeek(), 1.0);
+        }
+    }
+
     public function testWeeklyMileageUsesTheAccountHistoryWindow(): void
     {
         $configuration = $this->getDefaultConfiguration();
