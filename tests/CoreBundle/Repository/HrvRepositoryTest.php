@@ -30,6 +30,11 @@ final class HrvRepositoryTest extends AbstractRepositoryTestCase
         $this->Account = $this->getDefaultAccount();
     }
 
+    public function testDoctrineAndContainerResolveTheSameRepository(): void
+    {
+        $this->assertSame($this->HrvRepository, self::getContainer()->get(HrvRepository::class));
+    }
+
     public function testEmptyDatabase(): void
     {
         $this->assertNull($this->HrvRepository->findForActivity(1));

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
-use Doctrine\Persistence\ManagerRegistry;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -110,9 +109,6 @@ final class PluginSettingsProviderTest extends TestCase
         $repository->method('findDataForAccount')->willReturn($data);
         $repository->method('findKeysForAccount')->willReturn($installedKeys);
 
-        $doctrine = $this->createStub(ManagerRegistry::class);
-        $doctrine->method('getRepository')->willReturn($repository);
-
         $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn(new Account());
 
@@ -127,7 +123,7 @@ final class PluginSettingsProviderTest extends TestCase
         $statistics = new StatisticsRegistry([$statistic]);
 
         return new PluginSettingsProvider(
-            new PluginInstallationManager($doctrine, $tokenStorage, $panels, $statistics),
+            new PluginInstallationManager($repository, $tokenStorage, $panels, $statistics),
             new PluginDiscovery($panels, $statistics),
             $panels,
             $statistics
