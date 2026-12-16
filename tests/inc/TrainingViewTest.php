@@ -312,20 +312,52 @@ final class TrainingViewTest extends DatabaseTestCase
             'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'false',
         ]);
 
-        $ownerChart = $this->temperatureChartFor($owner);
-        $viewerChart = $this->temperatureChartFor($viewer);
+        $ownerChart = $this->activityChartFor($owner, 'temperature');
+        $viewerChart = $this->activityChartFor($viewer, 'temperature');
 
         $this->assertSame([[600000, 32.0], [1200000, null], [1800000, 50.0]], $ownerChart['series'][0]['data']);
         $this->assertTrue($ownerChart['series'][0]['smooth']);
         $this->assertSame([[1, 0.0], [2, null], [3, 10.0]], $viewerChart['series'][0]['data']);
         $this->assertFalse($viewerChart['series'][0]['smooth']);
-        $this->assertSame($ownerChart, $this->temperatureChartFor($owner));
+        $this->assertSame($ownerChart, $this->activityChartFor($owner, 'temperature'));
+    }
+
+    public function testRespirationChartUsesExplicitAccountSettings(): void
+    {
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `respiration_rate`) VALUES (?, ?, ?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1|2|3', '12|12.5||20.5']);
+        $this->DB->prepare('INSERT INTO `' . PREFIX . 'hrv` (`activityid`, `accountid`, `data`) VALUES (?, ?, ?)')
+            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '500|510|500|520|800']);
+
+        $translator = new FakeTranslator();
+        $owner = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'true',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',
+        ]);
+        $viewer = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'activity-view.TRAINING_PLOT_PRECISION' => '200points',
+            'activity-view.TRAINING_PLOT_SMOOTH' => 'false',
+            'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'false',
+        ]);
+
+        $ownerChart = $this->activityChartFor($owner, 'respirationrate');
+        $viewerChart = $this->activityChartFor($viewer, 'respirationrate');
+
+        $this->assertSame([[600000, 12.5], [1200000, null], [1800000, 20.5]], $ownerChart['series'][0]['data']);
+        $this->assertTrue($ownerChart['series'][0]['smooth']);
+        $this->assertSame([[1, 12.5], [2, null], [3, 20.5]], $viewerChart['series'][0]['data']);
+        $this->assertSame('mi', $viewerChart['xAxis']['formatter']['unit']);
+        $this->assertFalse($viewerChart['series'][0]['smooth']);
+        $this->assertSame($ownerChart, $this->activityChartFor($owner, 'respirationrate'));
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function temperatureChartFor(RunalyzeConfigurationList $configuration): array
+    private function activityChartFor(RunalyzeConfigurationList $configuration, string $key): array
     {
         $translator = new FakeTranslator();
         $context = new \Runalyze\View\Activity\Context(self::TRAINING_ID, self::ACCOUNT_ID, translator: $translator, configuration: $configuration);
@@ -334,14 +366,14 @@ final class TrainingViewTest extends DatabaseTestCase
         foreach ($data['sections'] as $section) {
             foreach ($section['rows'] as $row) {
                 foreach ($row['data']['plot']['tabs'] ?? [] as $tab) {
-                    if ($tab['key'] === 'temperature') {
+                    if ($tab['key'] === $key) {
                         return json_decode($tab['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
                     }
                 }
             }
         }
 
-        $this->fail('Temperature chart not found.');
+        $this->fail('Activity chart not found: ' . $key);
     }
 
     public function testTrainingViewUsesDeclarativeRunningDynamicsCharts(): void
