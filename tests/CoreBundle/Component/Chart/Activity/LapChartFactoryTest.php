@@ -8,36 +8,46 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\View\Activity\Context;
 
 #[Group('default')]
 final class LapChartFactoryTest extends TestCase
 {
+    private FakeTranslator $translator;
+
+    protected function setUp(): void
+    {
+        $this->translator = new FakeTranslator();
+    }
+
     #[DataProvider('paceFormats')]
     public function testRendersBarsAndThresholds(int $unit, string $barValue, int $target, int $manualAverage, int $computedAverage, string $label): void
     {
         $context = $this->createStub(Context::class);
+        $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator));
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 2.0,
             Activity::TIME_IN_SECONDS => 616,
             Activity::SPLITS => '1.2|6:10',
             Activity::TITLE => 'Run in 5:00',
-        ]));
+        ], $this->translator));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $unit,
         ]));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 308, 616],
             Trackdata::DISTANCE => [0, 1, 2],
-        ]));
+        ], $this->translator));
 
-        $factory = new LapChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
-        $distanceUnit = new DistanceUnitSystem();
+        $factory = new LapChartFactory($this->translator);
+        $distanceUnit = new DistanceUnitSystem(translator: $this->translator);
         $manualChart = $factory->createManual($context, $distanceUnit, false)->templateData();
         $computedChart = $factory->createComputed($context, $distanceUnit, false)->templateData();
         $manualSpec = json_decode($manualChart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
@@ -67,15 +77,16 @@ final class LapChartFactoryTest extends TestCase
     public function testManualChartFiltersRestLapsAndKeepsUnweightedAverage(): void
     {
         $context = $this->createStub(Context::class);
+        $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator));
         $context->method('activity')->willReturn(new Activity([
             Activity::SPLITS => '1|5:00-R0.2|2:00-2|12:00',
             Activity::TITLE => 'Run in 5:00',
-        ]));
+        ], $this->translator));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
         ]));
 
-        $chart = new LapChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createManual($context, new DistanceUnitSystem(), true)->templateData();
+        $chart = new LapChartFactory($this->translator)->createManual($context, new DistanceUnitSystem(translator: $this->translator), true)->templateData();
         $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame(['1 km', '2 km'], $spec['xAxis']['categories']);
@@ -87,19 +98,20 @@ final class LapChartFactoryTest extends TestCase
     public function testComputedChartRetainsPartialFinalLap(): void
     {
         $context = $this->createStub(Context::class);
+        $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator));
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 2.5,
             Activity::TIME_IN_SECONDS => 750,
-        ]));
+        ], $this->translator));
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
         ]));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 300, 600, 750],
             Trackdata::DISTANCE => [0, 1, 2, 2.5],
-        ]));
+        ], $this->translator));
 
-        $chart = new LapChartFactory(new \Runalyze\Tests\Fake\FakeTranslator())->createComputed($context, new DistanceUnitSystem(), false)->templateData();
+        $chart = new LapChartFactory($this->translator)->createComputed($context, new DistanceUnitSystem(translator: $this->translator), false)->templateData();
         $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame(['1', '2', '3'], $spec['xAxis']['categories']);
@@ -110,10 +122,11 @@ final class LapChartFactoryTest extends TestCase
     public function testMissingLapDataProducesSpecificErrors(): void
     {
         $context = $this->createStub(Context::class);
-        $context->method('activity')->willReturn(new Activity());
-        $context->method('trackdata')->willReturn(new Trackdata());
-        $factory = new LapChartFactory(new \Runalyze\Tests\Fake\FakeTranslator());
-        $unit = new DistanceUnitSystem();
+        $context->method('configuration')->willReturn(new RunalyzeConfigurationList($this->translator));
+        $context->method('activity')->willReturn(new Activity([], $this->translator));
+        $context->method('trackdata')->willReturn(new Trackdata([], $this->translator));
+        $factory = new LapChartFactory($this->translator);
+        $unit = new DistanceUnitSystem(translator: $this->translator);
 
         $manual = $factory->createManual($context, $unit, false)->templateData();
         $computed = $factory->createComputed($context, $unit, false)->templateData();
