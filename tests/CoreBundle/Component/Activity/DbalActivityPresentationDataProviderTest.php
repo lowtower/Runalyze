@@ -127,6 +127,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $context = new ActivityPresentationContext(42, 10, $translator, $provider, $settings, isShared: true);
 
         $this->assertSame($configuration, $context->configuration());
+        $this->assertSame($settings, $context->viewSettings());
         $this->assertSame('Race: Morning', $context->titleWithComment());
         $this->assertSame('1.24&nbsp;mi', $context->dataview()->distance());
         $this->assertSame('50m', $context->activityPlotSettings()->getPlotPrecision()->valueAsString());
@@ -138,6 +139,7 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $copy = clone $context;
 
         $this->assertSame($configuration, $copy->configuration());
+        $this->assertSame($settings, $copy->viewSettings());
         $this->assertNotSame($context->activity(), $copy->activity());
         $this->assertNotSame($context->trackdata(), $copy->trackdata());
         $this->assertSame($context->titleWithComment(), $copy->titleWithComment());

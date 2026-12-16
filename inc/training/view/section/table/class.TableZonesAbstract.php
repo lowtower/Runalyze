@@ -7,12 +7,9 @@
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\LegacyActivityViewSettings;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -63,11 +60,7 @@ abstract class TableZonesAbstract
 
     protected function viewSettings(): ActivityViewSettings
     {
-        $configuration = $this->Context->configuration();
-
-        return $configuration instanceof RunalyzeConfigurationList
-            ? new AccountActivityViewSettings($configuration)
-            : new LegacyActivityViewSettings($this->translator);
+        return $this->Context->viewSettings();
     }
 
     abstract protected function initData(): void;

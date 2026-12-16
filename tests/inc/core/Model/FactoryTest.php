@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyAccountFixture;
-use Runalyze\View\Activity\LegacyActivityPresentationDataProvider;
+use Runalyze\Tests\Fake\LegacyFactoryActivityDataProvider;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
@@ -88,7 +88,7 @@ final class FactoryTest extends TestCase
 
     public function testLegacyPresentationProviderPreservesMissingEntities(): void
     {
-        $provider = new LegacyActivityPresentationDataProvider($this->accountID, new FakeTranslator());
+        $provider = new LegacyFactoryActivityDataProvider($this->accountID, new FakeTranslator());
 
         $this->assertSame($this->accountID, $provider->accountId());
         $this->assertTrue($provider->route(1)->isEmpty());
@@ -230,7 +230,7 @@ final class FactoryTest extends TestCase
 
         $this->assertEquals([], $this->object->allTypes());
 
-        $provider = new LegacyActivityPresentationDataProvider($this->accountID, new FakeTranslator());
+        $provider = new LegacyFactoryActivityDataProvider($this->accountID, new FakeTranslator());
 
         $this->assertSame('Equipment Type AB', $provider->equipmentType(1)->name());
         $this->assertSame('Equipment Type C', $provider->equipmentType(2)->name());
