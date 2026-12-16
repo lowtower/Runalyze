@@ -9,9 +9,6 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
-use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\LegacyActivityViewSettings;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Row of the training view
@@ -65,13 +62,8 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     protected $big = false;
 
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        ?ActivityPresentationContext $Context = null,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+    public function __construct(ActivityPresentationContext $Context)
+    {
         parent::__construct($Context);
 
         $this->setPlot();
@@ -86,7 +78,7 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     final public function templateData(): array
     {
-        if (($this->Context?->activityPlotSettings() ?? new LegacyActivityViewSettings($this->translator)->plotSettings())->showSectionsFullheight()) {
+        if ($this->Context->activityPlotSettings()->showSectionsFullheight()) {
             $this->big = true;
             $this->withShadow = false;
         }

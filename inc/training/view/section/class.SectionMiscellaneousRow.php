@@ -43,12 +43,12 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
      * @param bool $showCadence
      */
     public function __construct(
-        ?ActivityPresentationContext $Context = null,
+        ActivityPresentationContext $Context,
         protected $showCadence = true,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context, $translator);
+        parent::__construct($Context);
     }
 
     protected function setContent()

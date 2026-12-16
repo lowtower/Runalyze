@@ -23,7 +23,7 @@ class SectionLapsRowPaceGoal extends SectionLapsRowComputed
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?ActivityPresentationContext $Context = null,
+        ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
