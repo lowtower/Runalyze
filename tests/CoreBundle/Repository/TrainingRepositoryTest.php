@@ -1060,6 +1060,73 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         ));
     }
 
+    public function testMarathonShapeCombinesMileageAndWeightedLongJogs(): void
+    {
+        $timestamp = 1768046400;
+        $configuration = new BasicEndurance(new FakeTranslator());
+        $configuration->set('BE_DAYS_FOR_WEEK_KM', '7');
+        $configuration->set('BE_DAYS_FOR_WEEK_KM_MIN', '7');
+        $configuration->set('BE_DAYS_FOR_LONGJOGS', '7');
+        $configuration->set('BE_MIN_KM_FOR_LONGJOG', '10');
+        $configuration->set('BE_PERCENTAGE_WEEK_KM', '0.67');
+
+        $sport = $this->getDefaultAccountsRunningSport();
+        $this->insertActivityForDefaultAccount($timestamp - 86400, 3600, 15.0, $sport);
+        $this->insertActivityForDefaultAccount($timestamp - 3 * 86400, 3600, 15.0, $sport);
+        $this->insertActivityForDefaultAccount($timestamp - 8 * 86400, 10800, 42.0, $sport);
+
+        $this->assertSame(54, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $configuration,
+            30.0,
+            $sport->getId(),
+            $timestamp
+        ));
+
+        $configuration->set('BE_PERCENTAGE_WEEK_KM', '0.00');
+
+        $this->assertSame(36, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $configuration,
+            30.0,
+            $sport->getId(),
+            $timestamp
+        ));
+
+        $this->insertActivityForDefaultAccount($timestamp - 86400, 1800, 8.0, $sport);
+        $this->insertActivityForDefaultAccount($timestamp - 86400, 1800, 10.0, $sport);
+
+        $this->assertSame(36, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $configuration,
+            30.0,
+            $sport->getId(),
+            $timestamp
+        ));
+
+        $configuration->set('BE_DAYS_FOR_LONGJOGS', '14');
+
+        $this->assertSame(240, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $configuration,
+            30.0,
+            $sport->getId(),
+            $timestamp
+        ));
+
+        $configuration->set('BE_DAYS_FOR_WEEK_KM', '70');
+        $configuration->set('BE_DAYS_FOR_WEEK_KM_MIN', '70');
+        $configuration->set('BE_PERCENTAGE_WEEK_KM', '0.99');
+
+        $this->assertSame(21, $this->TrainingRepository->calculateMarathonShape(
+            $this->Account,
+            $configuration,
+            30.0,
+            $sport->getId(),
+            $timestamp
+        ));
+    }
+
     public function testMarathonShapeCalculationForEmptyAccount(): void
     {
         $this->assertEqualsWithDelta(0.0, $this->TrainingRepository->calculateMarathonShape(
