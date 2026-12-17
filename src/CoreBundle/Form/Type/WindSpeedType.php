@@ -2,9 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
+use Closure;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
-use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
@@ -16,8 +17,13 @@ class WindSpeedType extends AbstractUnitBasedType
 
     protected KilometerPerHour $ModelUnit;
 
-    public function __construct(#[Target('velocityUnit')] AbstractPaceInDecimalFormatUnit $velocityUnit)
-    {
+    /**
+     * @param AbstractPaceInDecimalFormatUnit|(Closure(): AbstractPaceInDecimalFormatUnit) $velocityUnit
+     */
+    public function __construct(
+        #[AutowireServiceClosure('app.unit_system.wind_speed')]
+        AbstractPaceInDecimalFormatUnit|Closure $velocityUnit
+    ) {
         $this->ModelUnit = new KilometerPerHour();
 
         parent::__construct($velocityUnit);
@@ -30,7 +36,7 @@ class WindSpeedType extends AbstractUnitBasedType
         /** @var AbstractPaceInDecimalFormatUnit&KilometerPerHour $modelUnit */
         $modelUnit = $this->ModelUnit;
         /** @var AbstractPaceInDecimalFormatUnit $unit */
-        $unit = $this->Unit;
+        $unit = $form->getConfig()->getAttribute('unit');
 
         $view->vars['attr']['min'] = 0;
         $view->vars['attr']['data-base-unit-factor'] = $modelUnit->getDividendFromBaseUnit() / $unit->getDividendFromBaseUnit();
@@ -46,7 +52,7 @@ class WindSpeedType extends AbstractUnitBasedType
             $value = $this->ModelUnit->toBaseUnit((int) $value);
         }
 
-        return $value === null ? null : (string) round($this->Unit->fromBaseUnit($value));
+        return $value === null ? null : (string) round($this->getUnit()->fromBaseUnit($value));
     }
 
     public function reverseTransform(mixed $value): ?int
@@ -56,7 +62,7 @@ class WindSpeedType extends AbstractUnitBasedType
                 return 0;
             }
 
-            $value = $this->Unit->toBaseUnit((int) $value);
+            $value = $this->getUnit()->toBaseUnit((int) $value);
         }
 
         return $value === null ? null : (int) round($this->ModelUnit->fromBaseUnit($value));
