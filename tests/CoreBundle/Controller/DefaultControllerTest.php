@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
@@ -1071,13 +1072,14 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testPrognosisWindowsRequireInstalledPanel(): void
+    #[TestWith(['RunalyzePluginPanel_Prognose'])]
+    #[TestWith(['RunalyzePluginPanel_Rechenspiele'])]
+    public function testPanelWindowsRequireInstallationForTheCurrentAccount(string $key): void
     {
         $entityManager = $this->getEntityManager();
-        $plugin = $entityManager->getRepository(PluginEntity::class)->findOneBy([
-            'account' => $this->Account,
-            'key' => 'RunalyzePluginPanel_Prognose',
-        ]);
+        $repository = $entityManager->getRepository(PluginEntity::class);
+        $this->assertNotNull($repository->findForAccountAndKey($this->getDefaultAccount(), $key));
+        $plugin = $repository->findForAccountAndKey($this->Account, $key);
         $this->assertInstanceOf(PluginEntity::class, $plugin);
 
         $entityManager->remove($plugin);
@@ -1085,10 +1087,10 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.plot.php');
+        $this->Client->request('GET', '/plugin/' . $key . '/window.plot.php');
         $this->assertStatusCode(404, $this->Client);
 
-        $this->Client->request('GET', '/plugin/RunalyzePluginPanel_Prognose/window.php');
+        $this->Client->request('GET', '/plugin/' . $key . '/window.php');
         $this->assertStatusCode(404, $this->Client);
     }
 
