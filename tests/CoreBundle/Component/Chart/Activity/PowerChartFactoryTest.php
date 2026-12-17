@@ -170,12 +170,13 @@ final class PowerChartFactoryTest extends TestCase
         $spec = $this->specification($chart);
 
         $this->assertSame('elevation-algorithms_42', $chart->templateData()['css_id']);
-        $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
+        $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker', 'Reumann-Witkam'], array_column($spec['series'], 'name'));
         $this->assertSame([[10000, 110.0], [20000, 140.0], [30000, 160.0]], $spec['series'][0]['data']);
         $this->assertSame([[10000, 15.0], [20000, 30.0], [30000, 40.0]], $spec['series'][1]['data']);
         $this->assertSame([[0, 100.0], [30000, 160.0]], $spec['series'][2]['data']);
         $this->assertSame($spec['series'][2]['data'], $spec['series'][3]['data']);
-        $this->assertSame([false, false, false, false], array_column($spec['series'], 'smooth'));
+        $this->assertSame([[0, 100.0], [30000, 160.0]], $spec['series'][4]['data']);
+        $this->assertSame([false, false, false, false, false], array_column($spec['series'], 'smooth'));
         $this->assertLessThanOrEqual(15.0, $spec['yAxes'][0]['min']);
         $this->assertGreaterThanOrEqual(160.0, $spec['yAxes'][0]['max']);
         $this->assertSame('m', $spec['yAxes'][0]['formatter']['unit']);
@@ -194,11 +195,12 @@ final class PowerChartFactoryTest extends TestCase
             5
         ));
 
-        $this->assertSame(['Elevation', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
+        $this->assertSame(['Elevation', 'Threshold', 'Douglas-Peucker', 'Reumann-Witkam'], array_column($spec['series'], 'name'));
         $this->assertSame('mi', $spec['xAxis']['formatter']['unit']);
         $this->assertSame('ft', $spec['yAxes'][0]['formatter']['unit']);
         $this->assertSame([[0.0, 328.0], [0.3, 525.0]], $spec['series'][1]['data']);
         $this->assertSame($spec['series'][1]['data'], $spec['series'][2]['data']);
+        $this->assertSame([[0.0, 328.0], [0.3, 525.0]], $spec['series'][3]['data']);
     }
 
     public function testElevationAlgorithmsRejectMisalignedTrackdata(): void
