@@ -1,22 +1,8 @@
 <?php
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
-
 class SectionRunScribeData extends TrainingViewSectionTabbedPlot
 {
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        ?ActivityPresentationContext $Context = null,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context, $this->translator);
-    }
-
-    protected function setHeaderAndRows()
+    protected function setHeaderAndRows(): void
     {
         $this->Header = 'RunScribe <a target="_blank" href="https://runscribe.com/metrics/"><i class="fa far fa-question-circle"></i></a>';
 
