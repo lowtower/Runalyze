@@ -8,7 +8,6 @@
 namespace Runalyze\Data\Weather;
 
 use Runalyze\Activity\ValueInterface;
-use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
@@ -45,7 +44,7 @@ class WindSpeed implements ValueInterface
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($kilometerPerHour);
-        $this->UnitSystem = ($unitSystem instanceof \Runalyze\Parameter\Application\DistanceUnitSystem) ? $unitSystem : Configuration::General($this->translator)->distanceUnitSystem();
+        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem(translator: $this->translator);
     }
 
     /**
