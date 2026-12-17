@@ -8,7 +8,7 @@
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
-use SearchLink;
+use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 
 /**
  * Dataset key: Main Equipment
