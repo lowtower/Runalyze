@@ -10,7 +10,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class JsonBackupAnalyzerTest extends \PHPUnit\Framework\TestCase
 {
-    public const string CURRENT_VERSION = '4.3.0';
+    public const string CURRENT_VERSION = '5.0.0';
 
     protected string $Base;
 
