@@ -589,7 +589,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testVo2maxAnalysisOnlyIncludesRacesOwnedByTheActivityAccount(): void
     {
-        foreach (['Own race' => $this->Account, 'Foreign race' => $this->getEmptyAccount()] as $title => $raceOwner) {
+        foreach ([
+            'Own race' => $this->Account,
+            'Foreign race' => $this->getEmptyAccount(),
+        ] as $title => $raceOwner) {
             $activity = $this->getActivityForDefaultAccount(1700000000, 2400, 10.0)
                 ->setTitle($title)
                 ->setPulseAvg(160)

@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
@@ -17,8 +16,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\FileHandler;
 use Runalyze\Bundle\CoreBundle\Component\Tool\TrendAnalysis\TrendAnalysisDataQuery;
 use Runalyze\Bundle\CoreBundle\Component\Tool\VO2maxAnalysis\VO2maxAnalysis;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaType;
 use Runalyze\Bundle\CoreBundle\Form\Tools\DatabaseCleanupType;
@@ -49,7 +46,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class ToolsController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly SportRepository $sportRepository,
+        private readonly TrainingRepository $trainingRepository,
         private readonly Availability $posterAvailability,
         private readonly TranslatorInterface $translator,
         private readonly FileHandler $fileHandler,
@@ -128,8 +126,7 @@ class ToolsController extends AbstractController
 
         $config = $this->configurationManager
             ->getList($account);
-        $running = $this->doctrine
-            ->getRepository(Sport::class)
+        $running = $this->sportRepository
             ->findOneBy([
                 'id' => $config->getGeneral()->getRunningSport(),
                 'account' => $account,
@@ -190,7 +187,7 @@ class ToolsController extends AbstractController
         $correctionFactor = $configuration->getVO2maxCorrectionFactor();
 
         $analysisTable = new VO2maxAnalysis(
-            $this->doctrine->getRepository(Training::class),
+            $this->trainingRepository,
             $configuration->getVO2max(),
             $this->translator
         );
@@ -211,14 +208,11 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/anova', name: 'tools-anova', methods: ['GET', 'POST'])]
-    public function anovaAction(Request $request, ?Account $account = null): JsonResponse|Response
+    public function anovaAction(Request $request, EntityManagerInterface $entityManager, ?Account $account = null): JsonResponse|Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        /** @var SportRepository $repository */
-        $repository = $this->doctrine
-            ->getRepository(Sport::class);
-        $data = AnovaData::getDefault($repository->findAllFor($account), []);
+        $data = AnovaData::getDefault($this->sportRepository->findAllFor($account), []);
 
         $form = $this->createForm(AnovaType::class, $data, [
             'action' => $this->generateUrl('tools-anova'),
@@ -235,17 +229,13 @@ class ToolsController extends AbstractController
             $unitSystem = $this->configurationManager
                 ->getList($account)
                 ->getUnitSystem();
-            /** @var EntityManagerInterface $entityManager */
-            $entityManager = $this->doctrine
-                ->getManager();
             $query = new AnovaDataQuery($data, $this->translator);
             $query->loadAllGroups($entityManager, $account);
 
             return new JsonResponse([
                 'formatter' => ChartUnitFormatter::forConvertedValue($query->getValueUnit($unitSystem)),
                 'groups' => $query->getResults(
-                    $this->doctrine
-                        ->getRepository(Training::class),
+                    $this->trainingRepository,
                     $account,
                     $unitSystem
                 ),
@@ -265,10 +255,7 @@ class ToolsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        /** @var SportRepository $repository */
-        $repository = $this->doctrine
-            ->getRepository(Sport::class);
-        $data = TrendAnalysisData::getDefault($repository->findAllFor($account), []);
+        $data = TrendAnalysisData::getDefault($this->sportRepository->findAllFor($account), []);
 
         $form = $this->createForm(TrendAnalysisType::class, $data, [
             'action' => $this->generateUrl('tools-trend-analysis'),
@@ -294,8 +281,7 @@ class ToolsController extends AbstractController
                     'to' => $data->getDateToTimestamp(),
                 ],
                 'values' => $query->getResults(
-                    $this->doctrine
-                        ->getRepository(Training::class),
+                    $this->trainingRepository,
                     $account,
                     $unitSystem
                 ),
@@ -325,10 +311,7 @@ class ToolsController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $formdata = $request->request->all($form->getName());
 
-            /** @var TrainingRepository $repository */
-            $repository = $this->doctrine
-                ->getRepository(Training::class);
-            $numberOfActivities = $repository->getNumberOfActivitiesFor($account, (int) $formdata['year'], (int) $formdata['sport']);
+            $numberOfActivities = $this->trainingRepository->getNumberOfActivitiesFor($account, (int) $formdata['year'], (int) $formdata['sport']);
             if ($numberOfActivities <= 1) {
                 $this->addFlash('error', $this->translator->trans('There are not enough activities to generate a poster. Please change your selection.'));
             } else {
