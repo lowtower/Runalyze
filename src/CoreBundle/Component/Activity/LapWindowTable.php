@@ -36,7 +36,9 @@ class LapWindowTable
 
     protected int $IndexResting = 1;
 
-    /** @var array<int, int|string> */
+    /**
+     * @var array<int, int|string>
+     */
     protected array $AdditionalKeys;
 
     /**
@@ -51,7 +53,9 @@ class LapWindowTable
 
     private readonly ActivityViewSettings $viewSettings;
 
-    /** @param array<string, mixed>|null $splitsAdditional */
+    /**
+     * @param array<string, mixed>|null $splitsAdditional
+     */
     public function __construct(
         protected Laps $Laps,
         protected Duration $DemandedTime,
