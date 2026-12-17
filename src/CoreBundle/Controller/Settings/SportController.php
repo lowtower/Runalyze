@@ -162,7 +162,7 @@ class SportController extends AbstractController
             throw $this->createNotFoundException('Type not found or access denied.');
         }
 
-        if ($type->getTrainings()->count() == 0) {
+        if ($type->getTrainings()->count() === 0) {
             $this->typeRepository->remove($type);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
             $this->addFlash('success', $translator->trans('The object has been deleted.'));
