@@ -147,10 +147,17 @@ class EditController extends AbstractController
         ]);
     }
 
+    /**
+     * @throws AccessDeniedException if no account is resolved
+     */
     #[Route(path: '/activity/multi-editor', name: 'multi-editor', methods: ['GET', 'POST'])]
     public function multiEditorAction(Request $request, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (! $account instanceof Account) {
+            throw $this->createAccessDeniedException();
+        }
 
         $ids = array_map(
             intval(...),
@@ -163,7 +170,7 @@ class EditController extends AbstractController
     /**
      * @param int[] $activityIds
      */
-    protected function getResponseForMultiEditor(array $activityIds, ?Account $account = null): Response
+    protected function getResponseForMultiEditor(array $activityIds, Account $account): Response
     {
         $previews = array_map(fn (Training $activity): ActivityPreview => new ActivityPreview($activity, translator: $this->translator), $this->trainingRepository
             ->getPartialEntitiesForPreview($activityIds, $account, 20));
