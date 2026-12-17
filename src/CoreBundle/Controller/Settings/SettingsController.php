@@ -3,20 +3,20 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
-use Runalyze\Bundle\CoreBundle\Entity\Equipment;
-use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\ChangeMailType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\ChangePasswordType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\DatasetCollectionType;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
+use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
+use Runalyze\Bundle\CoreBundle\Repository\TagRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -37,7 +37,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class SettingsController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly AccountRepository $accountRepository,
+        private readonly DatasetRepository $datasetRepository,
+        private readonly EquipmentRepository $equipmentRepository,
+        private readonly TagRepository $tagRepository,
         private readonly TranslatorInterface $translator,
         private readonly Connection $connection,
         #[Autowire(param: 'app.database_prefix')]
@@ -109,18 +113,6 @@ class SettingsController extends AbstractController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
-    protected function getAccountRepository(): AccountRepository
-    {
-        return $this->doctrine
-            ->getRepository(Account::class);
-    }
-
-    protected function getDatasetRepository(): DatasetRepository
-    {
-        return $this->doctrine
-            ->getRepository(Dataset::class);
-    }
-
     /**
      * @throws AccessDeniedException
      */
@@ -153,7 +145,7 @@ class SettingsController extends AbstractController
                 }
             }
 
-            $this->getAccountRepository()
+            $this->accountRepository
                 ->save($account);
 
             $this->addFlash('success', $this->translator->trans('Your changes have been saved!'));
@@ -182,7 +174,7 @@ class SettingsController extends AbstractController
             $formdata = $request->request->all($form->getName());
             $account->setPlainPassword($formdata['plainPassword']['first']);
             $this->hashPassword($account);
-            $this->getAccountRepository()
+            $this->accountRepository
                 ->save($account);
 
             $this->addFlash('success', $this->translator->trans('Your new password has been saved!'));
@@ -207,7 +199,7 @@ class SettingsController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getAccountRepository()
+            $this->accountRepository
                 ->save($account);
             $this->addFlash('success', $this->translator->trans('Your mail address has been changed!'));
         }
@@ -232,7 +224,7 @@ class SettingsController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $account->setNewDeletionHash();
-        $this->getAccountRepository()
+        $this->accountRepository
             ->save($account);
 
         $this->accountMailer->sendDeleteLinkTo($account);
@@ -248,10 +240,7 @@ class SettingsController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $em = $this->doctrine
-            ->getManager();
-
-        $dataset = $this->getDatasetRepository()
+        $dataset = $this->datasetRepository
             ->findAllFor($account);
 
         $form = $this->createForm(DatasetCollectionType::class, [
@@ -263,10 +252,10 @@ class SettingsController extends AbstractController
             foreach ($form->get('datasets')->getData() as $datasetObject) {
                 /** @var Dataset $datasetObject */
                 $datasetObject->setAccount($account);
-                $em->persist($datasetObject);
+                $this->entityManager->persist($datasetObject);
             }
 
-            $em->flush();
+            $this->entityManager->flush();
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
         }
 
@@ -285,7 +274,7 @@ class SettingsController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $dataset = $this->getDatasetRepository()
+        $dataset = $this->datasetRepository
             ->findAllFor($account);
         $missingKeyObjects = array_flip(Keys::getEnum());
         $numberOfExistingKeys = count($dataset);
@@ -411,8 +400,7 @@ class SettingsController extends AbstractController
 
     protected function exampleTagID(?Account $account = null): string
     {
-        $tag = $this->doctrine
-            ->getRepository(Tag::class)
+        $tag = $this->tagRepository
             ->findBy([
                 'account' => $account->getId(),
             ], null, 1);
@@ -427,8 +415,7 @@ class SettingsController extends AbstractController
     protected function exampleEquipmentIDs(?Account $account = null): string
     {
         $ids = [];
-        $equipment = $this->doctrine
-            ->getRepository(Equipment::class)
+        $equipment = $this->equipmentRepository
             ->findBy([
                 'account' => $account->getId(),
             ], null, 2);
