@@ -7,21 +7,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Process-local metadata cache shared with manually constructed legacy factories.
+ * Process-local metadata cache with account-scoped invalidation.
  */
 final class LegacyMetadataCache implements ResetInterface
 {
-    private static ?self $shared = null;
-
     /**
      * @var array<string, array<int, array{order: string, rows: array<int, array<string, mixed>>}>>
      */
     private array $entries = [];
-
-    public static function shared(): self
-    {
-        return self::$shared ??= new self();
-    }
 
     /**
      * @return array<int, array<string, mixed>>|null Null denotes a cache miss, including a different requested order.
