@@ -6,9 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\NoSmoothing;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\Threshold;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
-use Runalyze\Calculation\Elevation\Strategy\NoSmoothing;
-use Runalyze\Calculation\Elevation\Strategy\Threshold;
 use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
@@ -142,5 +142,29 @@ final class ElevationProfileCalculatorTest extends TestCase
 
         $this->expectException(TypeError::class);
         $calculator->strategy();
+    }
+
+    public function testNoSmoothingPreservesMeasurementsAndIndices(): void
+    {
+        $strategy = new NoSmoothing([100, null, 102.5]);
+        $this->assertSame([], $strategy->smoothedData());
+        $this->assertSame([], $strategy->smoothingIndices());
+
+        $strategy->runSmoothing();
+
+        $this->assertSame([100, null, 102.5], $strategy->smoothedData());
+        $this->assertSame([0, 1, 2], $strategy->smoothingIndices());
+    }
+
+    public function testNullElevationRetainsPreviousArithmeticSemantics(): void
+    {
+        $method = new ElevationMethod(new FakeTranslator());
+        $method->set(ElevationMethod::NONE);
+
+        $calculator = new ElevationProfileCalculator([10, null, 15], $method, 0);
+        $calculator->calculate();
+
+        $this->assertSame(15, $calculator->elevationUp());
+        $this->assertSame(10, $calculator->elevationDown());
     }
 }
