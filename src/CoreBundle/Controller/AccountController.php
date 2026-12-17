@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\RecoverPasswordType;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
@@ -21,35 +20,29 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class AccountController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly AccountRepository $accountRepository,
         private readonly TokenStorageInterface $tokenStorage,
         private readonly AccountMailer $accountMailer
     ) {}
-
-    protected function getAccountRepository(): AccountRepository
-    {
-        return $this->doctrine
-            ->getRepository(Account::class);
-    }
 
     #[Route(path: '/delete/{hash}/confirmed', name: 'account_delete_confirmed', requirements: [
         'hash' => '[[:xdigit:]]{32}',
     ], methods: ['GET'])]
     public function deleteAccountConfirmedAction(string $hash, Request $request): Response
     {
-        $accountToDelete = $this->getAccountRepository()
+        $accountToDelete = $this->accountRepository
             ->findOneBy([
                 'deletionHash' => $hash,
             ]);
 
-        if ($accountToDelete === null) {
+        if (! $accountToDelete instanceof Account) {
             return $this->render('account/delete/problem.html.twig');
         }
 
         $currentUser = $this->getUser();
         $isCurrentUser = $currentUser instanceof Account && $currentUser->getId() === $accountToDelete->getId();
 
-        $this->getAccountRepository()
+        $this->accountRepository
             ->deleteByHash($hash);
 
         if ($isCurrentUser) {
@@ -66,12 +59,12 @@ class AccountController extends AbstractController
     ], methods: ['GET'])]
     public function deleteAccountAction(string $hash): Response
     {
-        $account = $this->getAccountRepository()
+        $account = $this->accountRepository
             ->findOneBy([
                 'deletionHash' => $hash,
             ]);
 
-        if ($account === null) {
+        if (! $account instanceof Account) {
             return $this->render('account/delete/problem.html.twig');
         }
 
@@ -86,12 +79,12 @@ class AccountController extends AbstractController
     ], methods: ['GET', 'POST'])]
     public function recoverForHashAction(string $hash, Request $request, UserPasswordHasherInterface $passwordHasher): Response
     {
-        $account = $this->getAccountRepository()
+        $account = $this->accountRepository
             ->findOneBy([
                 'changepwHash' => $hash,
             ]);
 
-        if ($account === null) {
+        if (! $account instanceof Account) {
             return $this->render('account/recover/hash_invalid.html.twig', [
                 'recoverHash' => $hash,
             ]);
@@ -105,7 +98,7 @@ class AccountController extends AbstractController
             $account->setPassword($passwordHasher->hashPassword($account, $account->getPlainPassword()));
             $account->removeChangePasswordHash();
 
-            $this->getAccountRepository()
+            $this->accountRepository
                 ->save($account);
 
             return $this->render('account/recover/success.html.twig');
@@ -135,15 +128,15 @@ class AccountController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted()) {
-            $account = $this->getAccountRepository()
-                ->loadUserByUsername($request->request->all($form->getName())['username']);
+            $account = $this->accountRepository
+                ->loadUserByIdentifier($request->request->all($form->getName())['username']);
 
             if (! $account instanceof Account) {
                 $form->get('username')
                     ->addError(new FormError($translator->trans('The username is not known.')));
             } else {
                 $account->setNewChangePasswordHash();
-                $this->getAccountRepository()
+                $this->accountRepository
                     ->save($account);
 
                 $this->accountMailer->sendRecoverPasswordLinkTo($account);
@@ -165,11 +158,11 @@ class AccountController extends AbstractController
     ], methods: ['GET'])]
     public function activateAccountAction(string $hash, ?string $username = null): Response
     {
-        if ($this->getAccountRepository()->activateByHash($hash)) {
+        if ($this->accountRepository->activateByHash($hash)) {
             return $this->render('account/activate/success.html.twig');
         }
 
-        if ($username !== null && $this->getAccountRepository()->loadUserByUsername($username) != null) {
+        if ($username !== null && $this->accountRepository->loadUserByIdentifier($username) instanceof Account) {
             return $this->render('account/activate/success.html.twig', [
                 'username' => $username,
                 'alreadyActivated' => true,
