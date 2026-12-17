@@ -19,8 +19,6 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 class UpdateController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     public function __construct(
         private readonly KernelInterface $kernel
     ) {}
