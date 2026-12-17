@@ -81,7 +81,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
 
     private function createFactory(): ActivityContextFactory
     {
-        return new ActivityContextFactory($this->getEntityManager(), new FakeTranslator());
+        return self::getContainer()->get(ActivityContextFactory::class);
     }
 
     public function testGetContextWiresTheActivityIntoTheActivityContext(): void
