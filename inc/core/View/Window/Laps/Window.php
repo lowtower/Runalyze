@@ -16,7 +16,6 @@ use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -65,15 +64,12 @@ class Window
      */
     protected array $ManualTimes = [];
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ActivityPresentationContext $Context,
         private readonly LapWindowOptions $options,
         private readonly string $formAction,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->DemandedTime = new Duration();
         $this->applyOptions();
         $this->constructLaps();
@@ -162,7 +158,7 @@ class Window
     /**
      * Calculate values
      */
-    protected function constructLaps()
+    protected function constructLaps(): void
     {
         $this->Laps = new Laps($this->translator, $this->Context->viewSettings());
         $this->Laps->enableCalculationOfAdditionalValues();
@@ -183,7 +179,7 @@ class Window
     /**
      * Construct laps from splits object
      */
-    protected function constructLapsFromSplits()
+    protected function constructLapsFromSplits(): void
     {
         if ($this->handmadeLapsDiffer() && ! $this->options->calculateForSplits) {
             $this->Laps->readFrom($this->Context->activity()->splits());
@@ -209,7 +205,7 @@ class Window
     /**
      * Construct laps from splits object by distances
      */
-    protected function constructLapsFromSplitsDistances()
+    protected function constructLapsFromSplitsDistances(): void
     {
         $Distances = [];
         $sum = 0;
@@ -225,7 +221,7 @@ class Window
     /**
      * Construct laps from splits object by times
      */
-    protected function constructLapsFromSplitsTimes()
+    protected function constructLapsFromSplitsTimes(): void
     {
         $Times = [];
         $sum = 0;
@@ -238,7 +234,7 @@ class Window
         $this->Laps->calculateFromTimes($Times, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null, $this->Context->swimdata());
     }
 
-    protected function constructLapsFromTrackdata()
+    protected function constructLapsFromTrackdata(): void
     {
         if ($this->ManualTimes !== [] || $this->LapTime != 0) {
             $this->constructLapsFromTrackdataByTimes();
@@ -247,7 +243,7 @@ class Window
         }
     }
 
-    protected function constructLapsFromTrackdataByTimes()
+    protected function constructLapsFromTrackdataByTimes(): void
     {
         $Times = $this->ManualTimes;
 
@@ -268,7 +264,7 @@ class Window
         $this->Laps->calculateFromTimes($Times, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
     }
 
-    protected function constructLapsFromTrackdataByDistances()
+    protected function constructLapsFromTrackdataByDistances(): void
     {
         $Distances = $this->ManualDistances;
 
@@ -326,7 +322,7 @@ class Window
     /**
      * Display formular
      */
-    protected function displayForm()
+    protected function displayForm(): void
     {
         $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
         $Form = new Form($this->options, $hasHandmadeSplits, $this->translator, $this->distanceUnit());
@@ -359,9 +355,9 @@ class Window
             $this->Context->sport()->getSpeedUnit(),
             $this->Context->sport()
                 ->getInternalProfileEnum(),
+            $this->translator,
             $this->Context->activity()
-                ->splitsAdditional(),
-            $this->translator
+                ->splitsAdditional()
         );
 
         $activity = $this->Context->activity();
