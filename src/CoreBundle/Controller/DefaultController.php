@@ -2,13 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Doctrine\Persistence\ManagerRegistry;
+use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Activity\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\FeedbackType;
 use Runalyze\Bundle\CoreBundle\Form\RegistrationType;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelRegistry;
@@ -27,7 +26,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -39,7 +38,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
-use Twig\Environment;
 
 /**
  * @package Runalyze\Bundle\CoreBundle\Controller
@@ -47,13 +45,13 @@ use Twig\Environment;
 class DefaultController extends AbstractPluginsAwareController
 {
     public function __construct(
-        private readonly ManagerRegistry $doctrine,
+        private readonly AccountRepository $accountRepository,
+        private readonly TrainingRepository $trainingRepository,
         PluginInstallationManager $pluginInstallationManager,
         PluginSettingsProvider $pluginSettingsProvider,
         PanelRegistry $panelRegistry,
         private readonly AuthorizationCheckerInterface $authorizationChecker,
         private readonly AuthenticationUtils $authenticationUtils,
-        private readonly ParameterBagInterface $parameterBag,
         private readonly AccountMailer $accountMailer,
         private readonly ConfigurationManager $configurationManager,
         StatisticsRegistry $statisticsRegistry,
@@ -72,12 +70,6 @@ class DefaultController extends AbstractPluginsAwareController
             $statisticsRegistry,
             $translator
         );
-    }
-
-    protected function getAccountRepository(): AccountRepository
-    {
-        return $this->doctrine
-            ->getRepository(Account::class);
     }
 
     /**
@@ -109,15 +101,13 @@ class DefaultController extends AbstractPluginsAwareController
                 throw $this->createNotFoundException('Activity not found.', $activityPresentationNotFoundException);
             }
 
-            /** @var TrainingRepository $repository */
-            $repository = $this->doctrine->getRepository(Training::class);
             $time = $context->activity()->timestamp();
             $trainingView = new TrainingView(
                 $context,
                 $this->translator,
                 $this->shareMenu->links($context, $request),
-                $repository->getIdOfPreviousActivityForAccount($account, $statistics->activityId, $time),
-                $repository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time)
+                $this->trainingRepository->getIdOfPreviousActivityForAccount($account, $statistics->activityId, $time),
+                $this->trainingRepository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time)
             );
             $content = $this->renderView('activity/training_view.html.twig', $trainingView->templateData());
         } elseif ($statistics->pluginId !== null) {
@@ -162,9 +152,16 @@ class DefaultController extends AbstractPluginsAwareController
     }
 
     #[Route(path: '/{_locale}/register', name: 'register', methods: ['GET', 'POST'])]
-    public function registerAction(Request $request, UserPasswordHasherInterface $passwordEncoder, Environment $twig, TranslatorInterface $translator): Response
-    {
-        if (! $this->parameterBag->get('app.user_can_register')) {
+    public function registerAction(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        UserPasswordHasherInterface $passwordEncoder,
+        #[Autowire(param: 'app.user_can_register')]
+        bool $canRegister,
+        #[Autowire(param: 'app.user_disable_account_activation')]
+        bool $disableAccountActivation
+    ): Response {
+        if (! $canRegister) {
             return $this->render('register/disabled.html.twig');
         }
 
@@ -173,20 +170,20 @@ class DefaultController extends AbstractPluginsAwareController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $registration = new Registration($this->doctrine->getManager(), $passwordEncoder, $this->translator);
+            $registration = new Registration($entityManager, $passwordEncoder, $this->translator);
             $registration->setAccount($account);
 
             $registration->setLocale($request->getLocale());
             $registration->setTimezoneByName((string) $form->get('textTimezone')->getData());
 
-            if (! $this->parameterBag->get('app.user_disable_account_activation')) {
+            if (! $disableAccountActivation) {
                 $registration->requireAccountActivation();
             }
 
             $registration->setPassword($account->getPlainPassword());
             $account = $registration->registerAccount();
 
-            if ($this->parameterBag->get('app.user_disable_account_activation')) {
+            if ($disableAccountActivation) {
                 return $this->render('account/activate/success.html.twig', [
                     'username' => $account->getUsername(),
                     'alreadyActivated' => false,
@@ -239,13 +236,8 @@ class DefaultController extends AbstractPluginsAwareController
      */
     protected function collectStatistics(): array
     {
-        $repository = $this->getAccountRepository();
-        $numUser = $repository->getAmountOfActivatedUsers();
-
-        /** @var TrainingRepository $repository */
-        $repository = $this->doctrine
-            ->getRepository(Training::class);
-        $numDistance = (float) $repository->getAmountOfLoggedKilometers();
+        $numUser = $this->accountRepository->getAmountOfActivatedUsers();
+        $numDistance = (float) $this->trainingRepository->getAmountOfLoggedKilometers();
 
         return [
             'user' => (int) $numUser,
@@ -300,12 +292,11 @@ class DefaultController extends AbstractPluginsAwareController
     #[Route(path: '/unsubscribe/{mail}/{hash}', name: 'unsubscribe-mail', methods: ['GET'])]
     public function unsubscribeMailAction(string $mail, string $hash, UnsubscribeHashGenerator $unsubscribeHashGenerator): Response
     {
-        $repository = $this->getAccountRepository();
-        $account = $repository->findOneBy([
+        $account = $this->accountRepository->findOneBy([
             'mail' => $mail,
         ]);
 
-        if ($account !== null && $unsubscribeHashGenerator->isValid($account->getUsername(), $hash)) {
+        if ($account instanceof Account && $unsubscribeHashGenerator->isValid($account->getUsername(), $hash)) {
             return $this->render('account/unsubscribe_info.html.twig', [
                 'mail' => $mail,
                 'hash' => $hash,
@@ -318,14 +309,13 @@ class DefaultController extends AbstractPluginsAwareController
     #[Route(path: '/unsubscribe/{mail}/{hash}/confirm', name: 'unsubscribe-mail-confirm', methods: ['GET'])]
     public function unsubscribeMailConfirmAction(string $mail, string $hash, UnsubscribeHashGenerator $unsubscribeHashGenerator): Response
     {
-        $repository = $this->getAccountRepository();
-        $account = $repository->findOneBy([
+        $account = $this->accountRepository->findOneBy([
             'mail' => $mail,
         ]);
 
-        if ($account !== null && $unsubscribeHashGenerator->isValid($account->getUsername(), $hash)) {
+        if ($account instanceof Account && $unsubscribeHashGenerator->isValid($account->getUsername(), $hash)) {
             $account->setAllowMails(false);
-            $repository->save($account);
+            $this->accountRepository->save($account);
 
             return $this->render('account/unsubscribe_success.html.twig');
         }
@@ -337,11 +327,15 @@ class DefaultController extends AbstractPluginsAwareController
      * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException if no feedback recipient is configured
      */
     #[Route(path: '/feedback', name: 'feedback', methods: ['GET', 'POST'])]
-    public function feedbackAction(Request $request, ?Account $account = null): Response
-    {
+    public function feedbackAction(
+        Request $request,
+        #[Autowire(param: 'app.feedback_mail')]
+        string $feedbackMail,
+        ?Account $account = null
+    ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        if (empty($this->parameterBag->get('app.feedback_mail'))) {
+        if (empty($feedbackMail)) {
             throw $this->createNotFoundException();
         }
 
@@ -352,7 +346,7 @@ class DefaultController extends AbstractPluginsAwareController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->accountMailer->sendCustomFeedbackToSystem($account, $this->parameterBag->get('app.feedback_mail'), $form->getData()['message']);
+            $this->accountMailer->sendCustomFeedbackToSystem($account, $feedbackMail, $form->getData()['message']);
         }
 
         return $this->render('feedback.html.twig', [
