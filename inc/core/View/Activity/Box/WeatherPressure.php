@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::WeatherPressure
  * @package Runalyze\View\Activity\Box
@@ -21,7 +23,7 @@ class WeatherPressure extends ValueBox
     public function __construct(ActivityPresentationContext $Context)
     {
         parent::__construct(
-            $Context->activity()
+            $Context->dataview()
                 ->weather()
                 ->pressure()
         );
