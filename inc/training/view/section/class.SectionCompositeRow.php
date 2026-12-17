@@ -12,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Component\Map\Map;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -25,13 +24,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
@@ -64,7 +60,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Set plot
      */
-    protected function setRightContent()
+    protected function setRightContent(): void
     {
         if ($this->Context->activityPlotSettings()->getPlotMode()->showCollection() && $this->Context->activityPlotSettings()->showMapFirst()) {
             $this->addMap();
@@ -107,7 +103,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
         );
     }
 
-    protected function setContent()
+    protected function setContent(): void
     {
         $showElevation = $this->Context->activityPlotSettings()->getPlotMode()->showCollection();
 
@@ -153,7 +149,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: average pace
      */
-    protected function addAveragePace()
+    protected function addAveragePace(): void
     {
         if ($this->Context->activity()->distance() > 0 && $this->Context->activity()->duration() > 0) {
             $this->BoxedValues[] = new Activity\Box\Pace($this->Context, $this->translator);
@@ -174,7 +170,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: vo2max
      */
-    protected function addCalculations()
+    protected function addCalculations(): void
     {
         if ($this->Context->dataview()->vo2max()->value() > 0) {
             $this->BoxedValues[] = new BoxedValue(Helper::Unknown($this->Context->dataview()->vo2max()->value(), '-'), '', 'VO<sub>2</sub>max', $this->Context->dataview()->effectiveVO2maxIcon());
@@ -184,7 +180,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add info link
      */
-    protected function addVO2maxInfoLink()
+    protected function addVO2maxInfoLink(): void
     {
         if (! $this->Context->isShared() && $this->Context->dataview()->vo2max()->value() > 0) {
             $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
@@ -197,7 +193,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: average heartrate
      */
-    protected function addAverageHeartrate()
+    protected function addAverageHeartrate(): void
     {
         if ($this->Context->activity()->hrAvg() > 0) {
             $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inBPM(), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
@@ -218,7 +214,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: average heartrate
      */
-    protected function addMaximalHeartrate()
+    protected function addMaximalHeartrate(): void
     {
         if ($this->Context->activity()->hrMax() > 0) {
             $this->BoxedValues[] = new Box\MaximalHeartRateInBPM($this->Context->dataview()->hrMax(), $this->translator);
@@ -232,7 +228,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: calories/trimp
      */
-    protected function addCaloriesAndTrimp()
+    protected function addCaloriesAndTrimp(): void
     {
         if ($this->Context->activity()->energy() > 0 || $this->Context->activity()->trimp() > 0) {
             $this->BoxedValues[] = new Box\Energy($this->Context);
@@ -243,7 +239,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: elevation
      */
-    protected function addElevation()
+    protected function addElevation(): void
     {
         if ($this->Context->activity()->distance() > 0 || $this->Context->activity()->elevation() > 0) {
             if ($this->Context->activity()->distance() > 0 && (! $this->Context->activityPlotSettings()->getPlotMode()->showCollection() || ! $this->Context->activityPlotSettings()->showMapFirst())) {
@@ -268,7 +264,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: course
      */
-    protected function addCourse()
+    protected function addCourse(): void
     {
         if ($this->Context->hasRoute() && $this->Context->route()->name() !== '') {
             $PathBox = new BoxedValue($this->Context->route()->name(), '', $this->translator->trans('Course'));
@@ -281,7 +277,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add info link
      */
-    protected function addElevationInfoLink()
+    protected function addElevationInfoLink(): void
     {
         if (! $this->Context->isShared()) {
             $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
@@ -301,7 +297,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: FitTrainingEffect
      */
-    protected function addFitTrainingEffect()
+    protected function addFitTrainingEffect(): void
     {
         if ($this->Context->activity()->fitTrainingEffect() > 0) {
             $this->BoxedValues[] = new Box\FitTrainingEffect($this->Context, $this->translator);
@@ -312,7 +308,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
      * Add: FitAnaerobicTrainingEffect
      * #TSC: new Anaerobic
      */
-    protected function addFitAnaerobicTrainingEffect()
+    protected function addFitAnaerobicTrainingEffect(): void
     {
         if ($this->Context->activity()->fitAnaerobicTrainingEffect() > 0) {
             $this->BoxedValues[] = new Box\FitAnaerobicTrainingEffect($this->Context, $this->translator);

@@ -176,7 +176,7 @@ final class TrainingViewTest extends DatabaseTestCase
         $private = $this->presentationContext(self::TRAINING_ID, translator: $translator);
         $shared = $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator);
 
-        $privateData = new SectionMiscellaneousRow($private, translator: $translator)->templateData();
+        $privateData = new SectionMiscellaneousRow($private, true, $translator)->templateData();
         $privateNotes = array_column($privateData['plot']['tabs'], 'table', 'key')['notes'];
         $this->assertSame(
             sprintf('You created this training on <strong>%s</strong> at <strong>%s</strong>.', date('d.m.Y', $created), date('H:i', $created)),
@@ -187,7 +187,7 @@ final class TrainingViewTest extends DatabaseTestCase
             $privateNotes['modified']
         );
 
-        $sharedData = new SectionMiscellaneousRow($shared, translator: $translator)->templateData();
+        $sharedData = new SectionMiscellaneousRow($shared, true, $translator)->templateData();
         $sharedNotes = array_column($sharedData['plot']['tabs'], 'table', 'key')['notes'];
         $this->assertNull($sharedNotes['created']);
         $this->assertNull($sharedNotes['modified']);
@@ -310,7 +310,7 @@ final class TrainingViewTest extends DatabaseTestCase
             $legacyTemperature->setFromString(TemperatureUnit::CELSIUS);
             $legacyDistance->setFromString(DistanceUnitSystem::METRIC);
 
-            $data = new SectionMiscellaneousRow($context, translator: $translator)->templateData();
+            $data = new SectionMiscellaneousRow($context, true, $translator)->templateData();
             $values = array_column($data['info']['boxed_values'], null, 'info');
             $this->assertSame('50', $values['Temperature']['value']);
             $this->assertSame(TemperatureUnit::FAHRENHEIT, $values['Temperature']['unit']);
@@ -331,7 +331,7 @@ final class TrainingViewTest extends DatabaseTestCase
             $legacyTemperature->setFromString(TemperatureUnit::FAHRENHEIT);
             $legacyDistance->setFromString(DistanceUnitSystem::IMPERIAL);
 
-            $data = new SectionMiscellaneousRow($context, translator: $translator)->templateData();
+            $data = new SectionMiscellaneousRow($context, true, $translator)->templateData();
             $values = array_column($data['info']['boxed_values'], null, 'info');
             $this->assertSame('10', $values['Temperature']['value']);
             $this->assertSame(TemperatureUnit::CELSIUS, $values['Temperature']['unit']);
