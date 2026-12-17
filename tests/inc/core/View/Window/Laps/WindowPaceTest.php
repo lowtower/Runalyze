@@ -106,6 +106,42 @@ final class WindowPaceTest extends TestCase
         $this->assertSame($data['table_html'], $window->templateData()['table_html']);
     }
 
+    public function testMismatchedHandmadeLapsKeepRecordedValuesWithoutLegacyState(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $settings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator, [
+                'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
+            ]));
+            $context = $this->createStub(ActivityPresentationContext::class);
+            $context->method('activity')->willReturn(new Activity([
+                Activity::DISTANCE => 2.0,
+                Activity::TIME_IN_SECONDS => 590,
+                Activity::SPLITS => 'R1.000|5:00',
+            ], $translator));
+            $context->method('viewSettings')->willReturn($settings);
+            $context->method('sport')->willReturn(new Sport([
+                Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+            ]));
+            $context->method('trackdata')->willReturn(new Trackdata([
+                Trackdata::TIME => [0, 280, 590],
+                Trackdata::DISTANCE => [0, 1, 2],
+            ], $translator));
+            $context->method('titleWithComment')->willReturn('Recorded laps');
+
+            $window = new Window($context, new LapWindowOptions(), '/activity/42/splits-info', $translator);
+            $data = $window->templateData();
+
+            $this->assertTrue($data['has_handmade_splits']);
+            $this->assertTrue($data['handmade_laps_differ']);
+            $this->assertSame('', $data['distance']);
+            $this->assertStringContainsString('<td>5:00/km</td>', (string) $data['table_html']);
+            $this->assertStringNotContainsString('<td>4:40/km</td>', (string) $data['table_html']);
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
     public function testTargetHeartRateWithoutRecordedHeartRateUsesNoLegacyConfiguration(): void
     {
         new LegacyStateFixture()->run(function (): void {
@@ -125,13 +161,13 @@ final class WindowPaceTest extends TestCase
                 0.0,
                 new SecondsPerKilometer(),
                 SportProfile::RUNNING,
+                $translator,
                 [
                     'keys' => [$targetKey],
                     'data' => [[
                         $targetKey => 150,
                     ]],
-                ],
-                $translator
+                ]
             );
             $table->setAverage(300);
 

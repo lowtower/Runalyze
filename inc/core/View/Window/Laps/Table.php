@@ -15,6 +15,7 @@ use Runalyze\Activity\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Activity;
@@ -22,7 +23,6 @@ use Runalyze\Model\Swimdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -54,8 +54,6 @@ class Table
 
     private readonly bool $showIntensity;
 
-    private readonly TranslatorInterface $translator;
-
     private readonly DistanceUnitSystem $distanceUnit;
 
     private readonly ActivityViewSettings $viewSettings;
@@ -66,10 +64,9 @@ class Table
         private readonly float $demandedSecondsPerKilometer,
         AbstractPaceUnit $paceUnit,
         int $internalSportProfileEnum,
-        ?array $splitsAdditional = null,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator,
+        ?array $splitsAdditional = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->viewSettings = $this->Laps->viewSettings();
         $this->distanceUnit = $this->viewSettings->distanceUnitSystem();
         $this->paceFormatter = new PaceFormatter($paceUnit);
@@ -84,7 +81,7 @@ class Table
         $this->showIntensity = $this->Laps->hasMoreThanActiveOrRestLaps();
     }
 
-    protected function defineAdditionalKeys(bool $isRunning)
+    protected function defineAdditionalKeys(bool $isRunning): void
     {
         $additionalKeys = [];
         foreach ($this->Laps->objects() as $lap) {
@@ -218,7 +215,7 @@ class Table
             . '</tr>';
     }
 
-    protected function additionalTableCellsFor(\Runalyze\Data\Laps\Lap $Lap): string
+    protected function additionalTableCellsFor(Lap $Lap): string
     {
         $Code = '';
 
