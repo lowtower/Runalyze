@@ -1,21 +1,19 @@
 <?php
 
-/**
- * This file contains class::TableZonesAbstract
- * @package Runalyze\DataObjects\Training\View\Section
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
+use HTML;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display zones
  *
  * @author Hannes Christiansen
- * @package Runalyze\DataObjects\Training\View\Section
  */
 abstract class TableZonesAbstract
 {
@@ -24,6 +22,9 @@ abstract class TableZonesAbstract
      */
     public const MINIMUM_TIME_IN_ZONE = 10;
 
+    /**
+     * @var list<array<string, mixed>>
+     */
     protected array $Data = [];
 
     private string $TitlePercent = ''; // #TSC
@@ -32,7 +33,7 @@ abstract class TableZonesAbstract
         protected ActivityPresentationContext $Context,
         protected readonly TranslatorInterface $translator
     ) {
-        if ($this->Context->trackdata()->has(Runalyze\Model\Trackdata\Entity::TIME)) {
+        if ($this->Context->trackdata()->has(Trackdata\Entity::TIME)) {
             $this->initData();
             $this->convertData();
         }

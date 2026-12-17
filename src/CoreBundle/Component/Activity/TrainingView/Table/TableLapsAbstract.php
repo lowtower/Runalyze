@@ -2,22 +2,19 @@
 
 declare(strict_types=1);
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-/**
- * This file contains class::TableLapsAbstract
- * @package Runalyze\DataObjects\Training\View\Section
- */
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Data\Laps\Laps;
 
 /**
  * Table for laps
  *
  * @author Hannes Christiansen
- * @package Runalyze\DataObjects\Training\View\Section
  */
 abstract class TableLapsAbstract
 {
-    protected \Runalyze\Data\Laps\Laps $Laps;
+    protected Laps $Laps;
 
     /**
      * Code
@@ -30,7 +27,7 @@ abstract class TableLapsAbstract
         $this->setCode();
     }
 
-    abstract protected function setCode();
+    abstract protected function setCode(): void;
 
     final public function getCode(): string
     {

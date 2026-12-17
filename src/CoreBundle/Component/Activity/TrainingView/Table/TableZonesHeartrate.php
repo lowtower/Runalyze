@@ -1,9 +1,6 @@
 <?php
 
-/**
- * This file contains class::TableZonesHeartrate
- * @package Runalyze\DataObjects\Training\View\Section
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
@@ -16,7 +13,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Display heartrate zones
  *
  * @author Hannes Christiansen
- * @package Runalyze\DataObjects\Training\View\Section
  */
 class TableZonesHeartrate extends TableZonesAbstract
 {
@@ -88,6 +84,9 @@ class TableZonesHeartrate extends TableZonesAbstract
         return ($num <= 99 ? '&nbsp;&nbsp;' : '') . $num;
     }
 
+    /**
+     * @return array<int, array{text: string, '#start': int, '#end': int, '%start': int, '%end': int, time: int|float, distance: float, color: string}>
+     */
     protected function computeZones(): array
     {
         $hrMax = $this->Context->activity()->maxHrUser();
@@ -205,6 +204,9 @@ class TableZonesHeartrate extends TableZonesAbstract
         return $zones;
     }
 
+    /**
+     * @param array<int, array{hr: int, t?: string, c?: string}> $zones
+     */
     private function zoneFor(int $bpm, array $zones): ?int
     {
         foreach ($zones as $key => $value) {
@@ -217,7 +219,7 @@ class TableZonesHeartrate extends TableZonesAbstract
     }
 
     /**
-     * @return mixed[]
+     * @return array<int, array{hr: int, t?: string, c?: string}>
      */
     private function getZones(int $minHr, int $maxHr, int $hrMaxUser, string $footerHintMaxHr): array
     {
