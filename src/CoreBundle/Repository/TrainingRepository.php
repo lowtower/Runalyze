@@ -782,6 +782,7 @@ class TrainingRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('t')
             ->join('t.raceresult', 'r')
             ->where('t.account = :account')
+            ->andWhere('r.account = :account')
             ->andWhere('t.sport = :sport')
             ->andWhere('t.pulseAvg != 0')
             ->setParameter('account', $account)
