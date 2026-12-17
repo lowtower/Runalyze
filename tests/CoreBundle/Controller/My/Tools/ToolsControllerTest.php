@@ -9,6 +9,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatistic
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
+use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\User;
@@ -19,6 +20,7 @@ use Runalyze\Bundle\CoreBundle\Services\HeartRateStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\DomCrawler\Crawler;
@@ -177,10 +179,36 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testTableVo2maxPaceActionIsAccessibleForLoggedInUser(): void
     {
+        $this->getDefaultAccountsRunningSport()->setSpeed(PaceEnum::MILES_PER_HOUR);
+        $this->EntityManager->flush();
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/tables/vo2max-pace');
+        $page = $client->request('GET', '/my/tools/tables/vo2max-pace');
 
         $this->assertStatusCode(200, $client);
+        $this->assertStringContainsString('All paces are in mph.', $page->filter('p.info')->text());
+    }
+
+    public function testVo2maxPaceTableIgnoresAnotherAccountsConfiguredSport(): void
+    {
+        $sport = new Sport()
+            ->setAccount($this->getEmptyAccount())
+            ->setSpeed(PaceEnum::MILES_PER_HOUR);
+        $this->EntityManager->persist($sport);
+        $this->EntityManager->flush();
+
+        $setting = $this->EntityManager->getRepository(Conf::class)->findOneBy([
+            'account' => $this->Account,
+            'key' => 'RUNNINGSPORT',
+        ]);
+        $this->assertInstanceOf(Conf::class, $setting);
+        $setting->setValue((string) $sport->getId());
+        $this->EntityManager->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        $page = $client->request('GET', '/my/tools/tables/vo2max-pace');
+
+        $this->assertStatusCode(200, $client);
+        $this->assertStringContainsString('All paces are in km/h.', $page->filter('p.info')->text());
     }
 
     public function testAnovaActionRequiresAuthentication(): void
@@ -557,6 +585,29 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $fragment->filter('template[data-runalyze-command="set-overlay-big-size"]'));
+    }
+
+    public function testVo2maxAnalysisOnlyIncludesRacesOwnedByTheActivityAccount(): void
+    {
+        foreach (['Own race' => $this->Account, 'Foreign race' => $this->getEmptyAccount()] as $title => $raceOwner) {
+            $activity = $this->getActivityForDefaultAccount(1700000000, 2400, 10.0)
+                ->setTitle($title)
+                ->setPulseAvg(160)
+                ->setUseVO2max(true);
+            $this->EntityManager->persist($activity);
+            $this->EntityManager->flush();
+            $this->EntityManager->persist(new Raceresult()->fillFromActivity($activity)->setAccount($raceOwner));
+        }
+        $this->EntityManager->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        $page = $client->request('GET', '/my/tools/vo2max-analysis');
+
+        $this->assertStatusCode(200, $client);
+        $rows = $page->filter('#vo2maxAnalysisTable tbody tr');
+        $this->assertCount(1, $rows);
+        $this->assertSame('Own race', $rows->filter('td')->eq(1)->text());
+        $this->assertSame('160', $rows->filter('td')->eq(5)->text());
     }
 
     public function testCleanupActionRequiresAuthentication(): void
