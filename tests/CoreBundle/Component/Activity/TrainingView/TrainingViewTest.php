@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView;
 
-use Cache;
+use Doctrine\DBAL\Connection;
 use Icon;
-use PDOforRunalyze;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use ReflectionProperty;
@@ -15,10 +14,10 @@ use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\DbalActivityPresentationDataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Configuration;
@@ -32,17 +31,16 @@ use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Profile\Athlete\Gender;
-use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyFactoryActivityDataProvider;
 use Runalyze\Util\LocalTime;
 use SessionAccountHandler;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[Group('dependsOn')]
-#[Group('dependsOnOldDatabase')]
-final class TrainingViewTest extends DatabaseTestCase
+#[Group('requiresKernel')]
+#[Group('requiresDoctrine')]
+final class TrainingViewTest extends KernelTestCase
 {
     private const int ACCOUNT_ID = 234567;
 
@@ -54,20 +52,35 @@ final class TrainingViewTest extends DatabaseTestCase
 
     private const int NEXT_TRAINING_ID = 1234568;
 
+    private Connection $connection;
+
+    private string $tablePrefix;
+
+    /**
+     * @var array<string, mixed>
+     */
+    private array $previousAccount;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        // The training view loads sport and title
-        // through the legacy account handler.
+        $container = self::getContainer();
+        /** @var Connection $connection */
+        $connection = $container->get('doctrine.dbal.unittest_connection');
+        $this->connection = $connection;
+        $prefix = $container->getParameter('database_prefix.unittest');
+        $this->assertIsString($prefix);
+        $this->tablePrefix = $prefix;
+        $this->connection->beginTransaction();
+
+        $this->previousAccount = new ReflectionProperty(SessionAccountHandler::class, 'Account')->getValue();
         SessionAccountHandler::setAccount([
             'id' => self::ACCOUNT_ID,
             'username' => self::USERNAME,
             'gender' => 0,
             'birthyear' => 1990,
         ]);
-
-        $this->clearLegacyCaches();
 
         $this->insertAccount();
         $this->insertSport();
@@ -76,26 +89,17 @@ final class TrainingViewTest extends DatabaseTestCase
 
     protected function tearDown(): void
     {
-        parent::tearDown();
+        try {
+            if (isset($this->connection) && $this->connection->isTransactionActive()) {
+                $this->connection->rollBack();
+            }
+        } finally {
+            if (isset($this->previousAccount)) {
+                SessionAccountHandler::setAccount($this->previousAccount);
+            }
 
-        SessionAccountHandler::setAccount([
-            'id' => 0,
-            'username' => 'runalyze',
-            'language' => 'de',
-            'timezone' => '43',
-            'mail' => 'noreply@runalyze.com',
-        ]);
-
-        // Reset the legacy db wrapper to its pristine state: as long as no
-        // account id has been set, no statement is rewritten with an accountid.
-        // Tests that run later in the same process depend on that.
-        $accountID = new ReflectionProperty(PDOforRunalyze::class, 'accountID');
-        $accountID->setValue($this->DB, false);
-
-        $addsAccountID = new ReflectionProperty(PDOforRunalyze::class, 'addsAccountID');
-        $addsAccountID->setValue($this->DB, true);
-
-        $this->clearLegacyCaches();
+            parent::tearDown();
+        }
     }
 
     public function testAccountSettingsAndAgeGradeLookupAreIndependentOfTheSessionAccount(): void
@@ -197,8 +201,7 @@ final class TrainingViewTest extends DatabaseTestCase
     {
         $created = 1579082400;
         $edited = 1579168800;
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `created` = ?, `edited` = ?, `notes` = ? WHERE `id` = ?')
-            ->execute([$created, $edited, 'Public activity notes', self::TRAINING_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `created` = ?, `edited` = ?, `notes` = ? WHERE `id` = ?', [$created, $edited, 'Public activity notes', self::TRAINING_ID]);
 
         $translator = new FakeTranslator();
         $private = $this->presentationContext(self::TRAINING_ID, translator: $translator);
@@ -283,7 +286,7 @@ final class TrainingViewTest extends DatabaseTestCase
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.WEEK_START' => '0',
         ]);
-        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
+        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
             #[\Override]
             public function configuration(): ?RunalyzeConfigurationList
             {
@@ -313,14 +316,13 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `temperature` = ?, `wind_speed` = ?, `wind_deg` = ?, `humidity` = ?, `pressure` = ?, `weather_source` = ? WHERE `id` = ?')
-            ->execute([10, 16, 90, 60, 1013, Sources::DBWEATHERCACHE, self::TRAINING_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `temperature` = ?, `wind_speed` = ?, `wind_deg` = ?, `humidity` = ?, `pressure` = ?, `weather_source` = ? WHERE `id` = ?', [10, 16, 90, 60, 1013, Sources::DBWEATHERCACHE, self::TRAINING_ID]);
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
         ]);
-        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
+        $context = new class(self::TRAINING_ID, self::ACCOUNT_ID, $translator, new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration), new AccountActivityViewSettings($configuration)) extends ActivityPresentationContext {
             #[\Override]
             public function configuration(): ?RunalyzeConfigurationList
             {
@@ -378,8 +380,7 @@ final class TrainingViewTest extends DatabaseTestCase
     #[DataProvider('raceDistanceSettings')]
     public function testRaceResultUsesExplicitDistanceUnitsAndPrecision(string $unit, string $decimals, string $expected): void
     {
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, 10.0, 1800, 1, 'Test race']);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, 10.0, 1800, 1, 'Test race']);
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => $unit,
@@ -417,10 +418,8 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTrainingViewUsesDeclarativePowerTemperatureRespirationAndHrvChartsWithDatabaseMeasurements(): void
     {
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`, `respiration_rate`, `power`) VALUES (?, ?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '10|0||10', '12|12.5||20.5', '100|150||250']);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'hrv` (`activityid`, `accountid`, `data`) VALUES (?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '500|510|500|520|800']);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `temperature`, `respiration_rate`, `power`) VALUES (?, ?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '10|0||10', '12|12.5||20.5', '100|150||250']);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'hrv` (`activityid`, `accountid`, `data`) VALUES (?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '500|510|500|520|800']);
 
         $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::CELSIUS,
@@ -486,8 +485,7 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTemperatureChartsUseTheExplicitAccountSettings(): void
     {
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `temperature`) VALUES (?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1|2|3', '10|0||10']);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `temperature`) VALUES (?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1|2|3', '10|0||10']);
         $translator = new FakeTranslator();
         $owner = new RunalyzeConfigurationList($translator, [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
@@ -512,10 +510,8 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testRespirationChartUsesExplicitAccountSettings(): void
     {
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `respiration_rate`) VALUES (?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1|2|3', '12|12.5||20.5']);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'hrv` (`activityid`, `accountid`, `data`) VALUES (?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '500|510|500|520|800']);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `respiration_rate`) VALUES (?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1|2|3', '12|12.5||20.5']);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'hrv` (`activityid`, `accountid`, `data`) VALUES (?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '500|510|500|520|800']);
 
         $translator = new FakeTranslator();
         $owner = new RunalyzeConfigurationList($translator, [
@@ -566,10 +562,8 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTrainingViewUsesDeclarativeRunningDynamicsCharts(): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `cadence` = ?, `stride_length` = ?, `vertical_oscillation` = ?, `vertical_ratio` = ?, `groundcontact` = ?, `groundcontact_balance` = ? WHERE `id` = ?')
-            ->execute([5.1, 85, 100, 90, 80, 250, 5030, self::TRAINING_ID]);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `cadence`, `vertical_oscillation`, `groundcontact`, `groundcontact_balance`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1.7|3.4|5.1', '85|85|85|85', '70|80||90', '200|240||300', '4900|5000|0|5100']);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `cadence` = ?, `stride_length` = ?, `vertical_oscillation` = ?, `vertical_ratio` = ?, `groundcontact` = ?, `groundcontact_balance` = ? WHERE `id` = ?', [5.1, 85, 100, 90, 80, 250, 5030, self::TRAINING_ID]);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `cadence`, `vertical_oscillation`, `groundcontact`, `groundcontact_balance`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|1.7|3.4|5.1', '85|85|85|85', '70|80||90', '200|240||300', '4900|5000|0|5100']);
 
         $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'general.RUNNINGSPORT' => (string) self::SPORT_ID,
@@ -609,8 +603,7 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTrainingViewUsesDeclarativeSensorChartsIncludingSecondSensorOnly(): void
     {
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `impact_gs_left`, `braking_gs_right`, `footstrike_type_right`, `pronation_excursion_left`, `performance_condition`, `thb_1`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '5|6|0|8', '2|3||4', '5|6|0|12', '5|6|0|8', '0|-6|0|12', '1000|1250|0|1500']);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `impact_gs_left`, `braking_gs_right`, `footstrike_type_right`, `pronation_excursion_left`, `performance_condition`, `thb_1`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '5|6|0|8', '2|3||4', '5|6|0|12', '5|6|0|8', '0|-6|0|12', '1000|1250|0|1500']);
 
         $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
@@ -651,12 +644,9 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTrainingViewUsesDeclarativeSwimmingChartsWithCalculatedSwolf(): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `s` = ?, `swolf` = ? WHERE `id` = ?')
-            ->execute([0.1, 92, 49, self::TRAINING_ID]);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`) VALUES (?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '20|42|66|92']);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'swimdata` (`activityid`, `accountid`, `stroke`, `stroketype`, `pool_length`) VALUES (?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '20|22|24|26', '2|2|2|2', 2500]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `s` = ?, `swolf` = ? WHERE `id` = ?', [0.1, 92, 49, self::TRAINING_ID]);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`) VALUES (?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '20|42|66|92']);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'swimdata` (`activityid`, `accountid`, `stroke`, `stroketype`, `pool_length`) VALUES (?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '20|22|24|26', '2|2|2|2', 2500]);
 
         $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
@@ -697,12 +687,9 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTrainingViewUsesDeclarativeManualAndComputedLapBars(): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'sport` SET `speed` = ? WHERE `id` = ?')
-            ->execute([PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `s` = ?, `splits` = ?, `title` = ? WHERE `id` = ?')
-            ->execute([2, 620, '1|5:00-1|5:20', 'Run in 5:10', self::TRAINING_ID]);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`) VALUES (?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|300|620', '0|1|2']);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `s` = ?, `splits` = ?, `title` = ? WHERE `id` = ?', [2, 620, '1|5:00-1|5:20', 'Run in 5:10', self::TRAINING_ID]);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`) VALUES (?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|300|620', '0|1|2']);
 
         $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
         $charts = [];
@@ -766,10 +753,8 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testTrainingViewUsesDeclarativeHeartRateChartWithDatabaseMeasurements(): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?')
-            ->execute([135, 170, self::TRAINING_ID]);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `heartrate`) VALUES (?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '100|120|0|170']);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?', [135, 170, self::TRAINING_ID]);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `heartrate`) VALUES (?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '100|120|0|170']);
 
         $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
@@ -801,12 +786,9 @@ final class TrainingViewTest extends DatabaseTestCase
     #[DataProvider('pacePlotModes')]
     public function testTrainingViewUsesDeclarativePaceChartWithDatabaseMeasurements(string $plotMode, string $plotKey, int $paceIndex): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'sport` SET `speed` = ? WHERE `id` = ?')
-            ->execute([PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `distance` = ?, `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?')
-            ->execute([6, 135, 170, self::TRAINING_ID]);
-        $this->DB->prepare('INSERT INTO `' . PREFIX . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `heartrate`) VALUES (?, ?, ?, ?, ?)')
-            ->execute([self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6', '100|120|0|170']);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceEnum::SECONDS_PER_KILOMETER, self::SPORT_ID]);
+        $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'training` SET `distance` = ?, `pulse_avg` = ?, `pulse_max` = ? WHERE `id` = ?', [6, 135, 170, self::TRAINING_ID]);
+        $this->connection->executeStatement('INSERT INTO `' . $this->tablePrefix . 'trackdata` (`activityid`, `accountid`, `time`, `distance`, `heartrate`) VALUES (?, ?, ?, ?, ?)', [self::TRAINING_ID, self::ACCOUNT_ID, '0|600|1200|1800', '0|2|4|6', '100|120|0|170']);
 
         $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
@@ -866,11 +848,11 @@ final class TrainingViewTest extends DatabaseTestCase
     #[DataProvider('fitThresholds')]
     public function testFitDetailsDisplayTheLactateThreshold(int $unit, ?int $heartRate, ?float $speed, string $expected): void
     {
-        $this->DB->exec('UPDATE `' . PREFIX . 'sport` SET `speed` = ' . $unit . ' WHERE `id` = ' . self::SPORT_ID);
-        $this->DB->exec(
-            'UPDATE `' . PREFIX . 'training` SET `fit_lactate_threshold_hr` = ' . ($heartRate ?? 'NULL')
-            . ', `fit_lactate_threshold_pace_ms` = ' . ($speed ?? 'NULL') . ' WHERE `id` = ' . self::TRAINING_ID
-        );
+        $this->connection->update($this->tablePrefix . 'sport', ['speed' => $unit], ['id' => self::SPORT_ID]);
+        $this->connection->update($this->tablePrefix . 'training', [
+            'fit_lactate_threshold_hr' => $heartRate,
+            'fit_lactate_threshold_pace_ms' => $speed,
+        ], ['id' => self::TRAINING_ID]);
 
         $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
         foreach ($data['sections'] as $section) {
@@ -980,13 +962,14 @@ final class TrainingViewTest extends DatabaseTestCase
         ?RunalyzeConfigurationList $configuration = null
     ): ActivityPresentationContext {
         $translator ??= new FakeTranslator();
+        $configuration ??= new RunalyzeConfigurationList($translator);
 
         return new ActivityPresentationContext(
             $trainingId,
             self::ACCOUNT_ID,
             $translator,
-            new LegacyFactoryActivityDataProvider(self::ACCOUNT_ID, $translator),
-            new AccountActivityViewSettings($configuration ?? new RunalyzeConfigurationList($translator)),
+            new DbalActivityPresentationDataProvider($this->connection, self::ACCOUNT_ID, $this->tablePrefix, $translator, $configuration),
+            new AccountActivityViewSettings($configuration),
             $isShared
         );
     }
@@ -1002,43 +985,35 @@ final class TrainingViewTest extends DatabaseTestCase
         );
     }
 
-    /**
-     * The legacy model factory keeps a static cache for all sports and writes
-     * fetched activities to the file cache. Both outlive a single test, so the
-     * caches are cleared before and after each test.
-     */
-    private function clearLegacyCaches(): void
-    {
-        LegacyMetadataCache::shared()->clearTable('sport');
-
-        foreach ([self::TRAINING_ID, self::NEXT_TRAINING_ID] as $trainingId) {
-            Cache::delete('training' . $trainingId);
-            Cache::delete('trackdata' . $trainingId);
-            Cache::delete('swimdata' . $trainingId);
-            Cache::delete('hrv' . $trainingId);
-            Cache::delete('raceresult' . $trainingId);
-        }
-    }
-
     private function insertAccount(): void
     {
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (' . self::ACCOUNT_ID . ', "' . self::USERNAME . '", "' . self::USERNAME . '@example.test")');
+        $this->connection->insert($this->tablePrefix . 'account', [
+            'id' => self::ACCOUNT_ID,
+            'username' => self::USERNAME,
+            'mail' => self::USERNAME . '@example.test',
+        ]);
     }
 
     private function insertSport(): void
     {
-        $this->DB->exec('INSERT INTO `' . PREFIX . 'sport` (`id`, `name`, `accountid`) VALUES (' . self::SPORT_ID . ', "Running", ' . self::ACCOUNT_ID . ')');
+        $this->connection->insert($this->tablePrefix . 'sport', [
+            'id' => self::SPORT_ID,
+            'name' => 'Running',
+            'accountid' => self::ACCOUNT_ID,
+        ]);
     }
 
     private function insertTraining(int $id, string $localStartTime): void
     {
-        // The overview row passes `kcal` to `Runalyze\Activity\Energy` whose
-        // constructor is not nullable, so the value must always be set (as it
-        // always is for imported activities).
-        $this->DB->exec(
-            'INSERT INTO `' . PREFIX . 'training` (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `title`) '
-            . 'VALUES (' . $id . ', ' . self::ACCOUNT_ID . ', ' . self::SPORT_ID . ', '
-            . LocalTime::fromString($localStartTime)->getTimestamp() . ', 1800, 10, 300, "My Test Activity")'
-        );
+        $this->connection->insert($this->tablePrefix . 'training', [
+            'id' => $id,
+            'accountid' => self::ACCOUNT_ID,
+            'sportid' => self::SPORT_ID,
+            'time' => LocalTime::fromString($localStartTime)->getTimestamp(),
+            's' => 1800,
+            'distance' => 10,
+            'kcal' => 300,
+            'title' => 'My Test Activity',
+        ]);
     }
 }
