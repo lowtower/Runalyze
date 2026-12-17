@@ -2,14 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Window\Laps;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
@@ -23,18 +25,15 @@ use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 
-/**
- * Tests for the "Pace"/"Speed" column header in Runalyze\View\Window\Laps\Table.
- */
-#[\PHPUnit\Framework\Attributes\CoversClass(\Runalyze\View\Window\Laps\Table::class)]
+#[CoversClass(LapWindowTable::class)]
 #[Group('default')]
-final class TableHeaderTest extends TestCase
+final class LapWindowTableHeaderTest extends TestCase
 {
     /**
-     * Creates a Table instance with a given pace unit, without
+     * Creates a LapWindowTable instance with a given pace unit, without
      * requiring a fully populated Laps object.
      */
-    private function createTable(AbstractPaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING, bool $showIntensity = false): Table
+    private function createTable(AbstractPaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING, bool $showIntensity = false): LapWindowTable
     {
         $translator = new FakeTranslator();
         $laps = $this->createStub(Laps::class);
@@ -46,15 +45,15 @@ final class TableHeaderTest extends TestCase
         $laps->method('num')
             ->willReturn(0);
 
-        return new Table($laps, new Duration(0), 0.0, $paceUnit, $sportProfileEnum, translator: $translator);
+        return new LapWindowTable($laps, new Duration(0), 0.0, $paceUnit, $sportProfileEnum, translator: $translator);
     }
 
     /**
      * Invokes the protected tableHeader() method via reflection.
      */
-    private function renderHeader(Table $table): string
+    private function renderHeader(LapWindowTable $table): string
     {
-        $method = new ReflectionMethod(Table::class, 'tableHeader');
+        $method = new ReflectionMethod(LapWindowTable::class, 'tableHeader');
 
         return $method->invoke($table);
     }
@@ -62,9 +61,9 @@ final class TableHeaderTest extends TestCase
     public function testMixedLapsUseDeclarativeVisibilityControl(): void
     {
         $table = $this->createTable(new SecondsPerKilometer());
-        new ReflectionProperty(Table::class, 'IndexActive')->setValue($table, 2);
-        new ReflectionProperty(Table::class, 'IndexResting')->setValue($table, 2);
-        $markup = (string) new ReflectionMethod(Table::class, 'checkboxToToggleInactiveSplits')->invoke($table);
+        new ReflectionProperty(LapWindowTable::class, 'IndexActive')->setValue($table, 2);
+        new ReflectionProperty(LapWindowTable::class, 'IndexResting')->setValue($table, 2);
+        $markup = (string) new ReflectionMethod(LapWindowTable::class, 'checkboxToToggleInactiveSplits')->invoke($table);
 
         $this->assertStringContainsString('data-runalyze-visibility-target="#rounds-info-window tr.unimportant" checked', $markup);
         $this->assertStringNotContainsString('<script', $markup);

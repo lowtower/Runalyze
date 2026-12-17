@@ -1,20 +1,12 @@
 <?php
 
-/**
- * This file contains class::Table
- * @package Runalyze\View\Window\Laps
- */
-
-namespace Runalyze\View\Window\Laps;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use FormularFieldset;
 use Helper;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Elevation;
 use Runalyze\Activity\HeartRate;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
-use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
@@ -29,9 +21,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Display table for laps
  *
  * @author Hannes Christiansen
- * @package Runalyze\View\Window\Laps
  */
-class Table
+class LapWindowTable
 {
     public const string CSS_ID = 'rounds-info-window';
 
@@ -45,10 +36,12 @@ class Table
 
     protected int $IndexResting = 1;
 
+    /** @var array<int, int|string> */
     protected array $AdditionalKeys;
 
     /**
-     * contains the decoded splits-additional infos as a object array.
+     * Decoded additional split measurements.
+     * @var array<string, mixed>
      */
     protected array $splitsAdditional = [];
 
@@ -58,6 +51,7 @@ class Table
 
     private readonly ActivityViewSettings $viewSettings;
 
+    /** @param array<string, mixed>|null $splitsAdditional */
     public function __construct(
         protected Laps $Laps,
         protected Duration $DemandedTime,
@@ -156,7 +150,7 @@ class Table
         $Code = '';
 
         foreach ($this->AdditionalKeys as $key) {
-            $Code .= '<th class="small">' . $this->labelForAdditionalValue($key) . '</th>';
+            $Code .= '<th class="small">' . $this->labelForAdditionalValue((string) $key) . '</th>';
         }
 
         return $Code;
