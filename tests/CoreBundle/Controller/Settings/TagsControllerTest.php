@@ -139,6 +139,7 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->persistTagForAccount($this->Account, 'zebra-tag');
         $this->persistTagForAccount($this->Account, 'alpha-tag');
+        $this->persistTagForAccount($this->getEmptyAccount(), 'other-account-tag');
 
         $this->loginClient($this->Client, $this->Account, 'default');
         $crawler = $this->Client->request('GET', '/settings/tags');
@@ -146,6 +147,7 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('alpha-tag', $crawler->filter('body')->text());
         $this->assertStringContainsString('zebra-tag', $crawler->filter('body')->text());
+        $this->assertStringNotContainsString('other-account-tag', $crawler->filter('body')->text());
     }
 
     public function testTagEditActionRequiresAuthentication(): void
@@ -242,6 +244,7 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/tags/' . $otherTag->getId() . '/delete?t=' . $token);
 
         $this->assertStatusCode(404, $this->Client);
+        $this->assertInstanceOf(Tag::class, $this->reloadTag($otherTag->getId()));
     }
 
     public function testTagDeleteActionWithInvalidCsrfTokenDoesNotDelete(): void
