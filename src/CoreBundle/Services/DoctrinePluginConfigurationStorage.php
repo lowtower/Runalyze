@@ -12,15 +12,10 @@ use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
 
 final readonly class DoctrinePluginConfigurationStorage implements PluginConfigurationStorageInterface
 {
-    private PluginConfRepository $repository;
-
     public function __construct(
-        private EntityManagerInterface $entityManager
-    ) {
-        /** @var PluginConfRepository $repository */
-        $repository = $entityManager->getRepository(PluginConf::class);
-        $this->repository = $repository;
-    }
+        private EntityManagerInterface $entityManager,
+        private PluginConfRepository $repository
+    ) {}
 
     public function loadForPlugins(array $pluginIds): array
     {

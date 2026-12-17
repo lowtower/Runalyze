@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
-use Doctrine\Persistence\ManagerRegistry;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
@@ -38,7 +37,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class CreateController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly TrainingRepository $trainingRepository,
+        private readonly SportRepository $sportRepository,
         private readonly FileImporter $fileImporter,
         private readonly ActivityDataContainerFilter $activityDataContainerFilter,
         private readonly ConfigurationManager $configurationManager,
@@ -48,11 +48,6 @@ class CreateController extends AbstractController
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
-
-    protected function getTrainingRepository(): TrainingRepository
-    {
-        return $this->doctrine->getRepository(Training::class);
-    }
 
     #[Route(path: '/activity/add', name: 'activity-add', methods: ['GET'])]
     public function createAction(): Response
@@ -179,7 +174,7 @@ class CreateController extends AbstractController
                 foreach ($result->getContainer() as $container) {
                     $activity = $this->containerToActivity($container, $account);
                     $activity->getAdapter()->setActivityIdIfEmpty();
-                    $previews[] = new ActivityPreview($activity, $this->translator, $this->getTrainingRepository()->isPossibleDuplicate($activity));
+                    $previews[] = new ActivityPreview($activity, $this->translator, $this->trainingRepository->isPossibleDuplicate($activity));
                     $activityHashes[] = $this->activityCache->save($activity);
                 }
             }
@@ -215,7 +210,6 @@ class CreateController extends AbstractController
                 return $this->redirectToRoute('activity-upload');
             }
 
-            $repository = $this->getTrainingRepository();
             $defaultLocation = $this->configurationManager
                 ->getList()
                 ->getActivityForm()
@@ -232,7 +226,7 @@ class CreateController extends AbstractController
                 $this->activityContextAdapterFactory->getAdapterFor($context)
                     ->guessWeatherConditions($defaultLocation, $account);
 
-                $activityIds[] = $repository->save($activity, true);
+                $activityIds[] = $this->trainingRepository->save($activity, true);
             }
 
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_ALL);
@@ -295,7 +289,7 @@ class CreateController extends AbstractController
         return $this->render('activity/form.html.twig', [
             'form' => $form->createView(),
             'isNew' => true,
-            'isDuplicate' => $this->getTrainingRepository()->isPossibleDuplicate($activity),
+            'isDuplicate' => $this->trainingRepository->isPossibleDuplicate($activity),
             'isPowerLocked' => $activity->isPowerCalculated() !== null,
             'prev_activity_id' => null,
             'next_activity_id' => null,
@@ -330,7 +324,7 @@ class CreateController extends AbstractController
             $activity->setRaceresult($raceResult);
         }
 
-        $this->getTrainingRepository()
+        $this->trainingRepository
             ->save($activity);
     }
 
@@ -352,12 +346,9 @@ class CreateController extends AbstractController
             ->getList()
             ->getGeneral()
             ->getMainSport();
-        /** @var SportRepository $repository */
-        $repository = $this->doctrine
-            ->getRepository(Sport::class);
-        $sport = $repository->findThisOrAny($mainSportId, $account);
+        $sport = $this->sportRepository->findThisOrAny($mainSportId, $account);
 
-        if ($sport === null || $account->getId() != $sport->getAccount()->getId()) {
+        if (! $sport instanceof Sport || $account->getId() != $sport->getAccount()->getId()) {
             return null;
         }
 

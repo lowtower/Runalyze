@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
@@ -33,7 +32,8 @@ use TrainingView;
 class SharedController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly TrainingRepository $trainingRepository,
+        private readonly AccountRepository $accountRepository,
         private readonly ConfigurationManager $configurationManager,
         private readonly ActivityContextFactory $activityContextFactory,
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
@@ -43,12 +43,6 @@ class SharedController extends AbstractController
         private readonly AgeGradeLookup $ageGradeLookup,
         private readonly TranslatorInterface $translator
     ) {}
-
-    protected function getTrainingRepository(): TrainingRepository
-    {
-        return $this->doctrine
-            ->getRepository(Training::class);
-    }
 
     #[Route(path: '/shared/{activityHash}&{foo}&{bar}&{baz}', requirements: [
         'activityHash' => '[a-zA-Z0-9]+',
@@ -65,10 +59,8 @@ class SharedController extends AbstractController
     public function sharedTrainingAction(string $activityHash, Request $request, SharedActivityUrlGenerator $sharedActivityUrls): Response
     {
         $activityId = (int) base_convert($activityHash, 35, 10);
-        /** @var ?Training $activity */
         $activity = $activityId > 0
-            ? $this->doctrine
-                ->getRepository(Training::class)->find($activityId)
+            ? $this->trainingRepository->find($activityId)
             : null;
 
         if ($activity === null || ! $activity->isPublic()) {
@@ -158,14 +150,11 @@ class SharedController extends AbstractController
         SharedActivityUrlGenerator $sharedActivityUrls,
         DataBrowserFactory $dataBrowserFactory
     ): Response {
-        /** @var AccountRepository $repository */
-        $repository = $this->doctrine
-            ->getRepository(Account::class);
-        $account = $repository->findForUsername($username);
+        $account = $this->accountRepository->findForUsername($username);
         $configuration = $this->configurationManager->getList($account);
         $privacy = $configuration->getPrivacy();
 
-        if ($account === null || ! $privacy->isListPublic()) {
+        if (! $account instanceof Account || ! $privacy->isListPublic()) {
             return $this->render('shared/invalid_athlete.html.twig');
         }
 
@@ -182,7 +171,7 @@ class SharedController extends AbstractController
         }
 
         if ($privacy->isListWithStatistics()) {
-            $accountStatistics = $this->getTrainingRepository()
+            $accountStatistics = $this->trainingRepository
                 ->getAccountStatistics($account);
             $yearComparisonTable = $summaryTables->years($account, $configuration->getGeneral()->getRunningSport(), public: true);
             $raceYearComparison = $this->sharedAthleteStatisticsProvider->getRaceYearComparison($account);
@@ -212,16 +201,13 @@ class SharedController extends AbstractController
     #[Route(path: '/athlete/{username}/feed', name: 'shared-athlete-feed', methods: ['GET'])]
     public function publicUserFeedAction(string $username): Response
     {
-        /** @var AccountRepository $repository */
-        $repository = $this->doctrine
-            ->getRepository(Account::class);
-        $account = $repository->findForUsername($username);
+        $account = $this->accountRepository->findForUsername($username);
         $configuration = $this->configurationManager->getList($account);
         $privacy = $configuration->getPrivacy();
 
-        $activities = $account === null || ! $privacy->isListPublic()
+        $activities = ! $account instanceof Account || ! $privacy->isListPublic()
             ? []
-            : $this->getTrainingRepository()->getLatestActivities($account, 20, ! $privacy->isListShowingAllActivities());
+            : $this->trainingRepository->getLatestActivities($account, 20, ! $privacy->isListShowingAllActivities());
 
         return new Response(
             $this->activityFeed->render(

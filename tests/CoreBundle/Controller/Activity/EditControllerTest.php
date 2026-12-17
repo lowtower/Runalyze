@@ -231,6 +231,26 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('Running', $reloadedActivity->getSport()->getName());
     }
 
+    public function testActivityEditActionSavesChangesAndRedirectsToNextMultiEditorActivity(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time() - 3600);
+        $next = $this->createTrainingForAccount($this->Account, time());
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $form = $this->crawlActivityEditForm($activity->getId());
+        $form['activity[title]'] = 'Saved before continuing';
+        $form['activity[next-multi-editor]'] = (string) $next->getId();
+        $this->Client->submit($form);
+
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame('/activity/' . $next->getId() . '/edit?multi=1', $this->Client->getResponse()->headers->get('Location'));
+
+        $this->getEntityManager()->clear();
+        $reloaded = $this->getTrainingRepository()->find($activity->getId());
+        $this->assertInstanceOf(Training::class, $reloaded);
+        $this->assertSame('Saved before continuing', $reloaded->getTitle());
+    }
+
     public function testActivityEditActionCreatesARaceresultWhenIsRaceIsSubmitted(): void
     {
         $activity = $this->createTrainingForAccount($this->Account, time());
@@ -292,6 +312,19 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('data-edit-url="/activity/' . $first->getId() . '/edit"', $content);
         $this->assertStringContainsString('data-edit-url="/activity/' . $second->getId() . '/edit"', $content);
         $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
+    }
+
+    public function testMultiEditorActionExcludesActivitiesBelongingToAnotherAccount(): void
+    {
+        $own = $this->createTrainingForAccount($this->Account, time());
+        $foreign = $this->createTrainingForAccount($this->getDefaultAccount(), time() - 3600);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/activity/multi-editor?ids=' . $own->getId() . ',' . $foreign->getId());
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('.multi-edit-table tr[data-activity]'));
+        $this->assertSame((string) $own->getId(), $page->filter('.multi-edit-table tr[data-activity]')->attr('data-activity'));
     }
 
     /**

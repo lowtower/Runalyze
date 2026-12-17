@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
@@ -43,7 +42,8 @@ use TrainingView;
 class ViewController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly TrainingRepository $trainingRepository,
+        private readonly TrackdataRepository $trackdataRepository,
         private readonly ActivityContextFactory $activityContextFactory,
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         private readonly ConfigurationManager $configurationManager,
@@ -64,22 +64,10 @@ class ViewController extends AbstractController
         }
     }
 
-    protected function getTrainingRepository(): TrainingRepository
-    {
-        return $this->doctrine
-            ->getRepository(Training::class);
-    }
-
     protected function getTraining(int $id): ?Training
     {
-        return $this->getTrainingRepository()
+        return $this->trainingRepository
             ->find($id);
-    }
-
-    protected function getTrackdataRepository(): TrackdataRepository
-    {
-        return $this->doctrine
-            ->getRepository(Trackdata::class);
     }
 
     /**
@@ -125,7 +113,7 @@ class ViewController extends AbstractController
             $owner = $activity->getAccount();
             $referenceYear = (int) $activity->getDateTime()->format('Y');
             $context = $this->getPresentationContext($activity->getId(), $owner, $ageGradeLookup->getLookup($owner, $referenceYear), $referenceYear);
-            $repository = $this->getTrainingRepository();
+            $repository = $this->trainingRepository;
             $view = new TrainingView(
                 $context,
                 $shareMenu->links($context, $request),
@@ -164,7 +152,7 @@ class ViewController extends AbstractController
         }
 
         $this->checkThatEntityBelongsToActivity($activity, $account);
-        $this->getTrainingRepository()
+        $this->trainingRepository
             ->save($activity->togglePrivacy());
         $this->legacyCache
             ->clearActivityCache($activity);
@@ -249,7 +237,7 @@ class ViewController extends AbstractController
 
             $activity->getAdapter()
                 ->useElevationFromRoute();
-            $this->getTrainingRepository()
+            $this->trainingRepository
                 ->save($activity);
         }
 
@@ -281,7 +269,7 @@ class ViewController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $trackdata = $this->getTrackdataRepository()
+        $trackdata = $this->trackdataRepository
             ->findForActivity($id, $account);
 
         if (! $trackdata instanceof Trackdata) {
@@ -290,7 +278,7 @@ class ViewController extends AbstractController
 
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = PaceEnum::get(
-            $this->getTrainingRepository()
+            $this->trainingRepository
                 ->getSpeedUnitFor($id, $account->getId())
         );
 
@@ -311,7 +299,7 @@ class ViewController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $trackdata = $this->getTrackdataRepository()
+        $trackdata = $this->trackdataRepository
             ->findForActivity($id, $account);
 
         if (! $trackdata instanceof Trackdata) {
@@ -320,7 +308,7 @@ class ViewController extends AbstractController
 
         $trackdataModel = $trackdata->getLegacyModel();
         $paceUnit = PaceEnum::get(
-            $this->getTrainingRepository()
+            $this->trainingRepository
                 ->getSpeedUnitFor($id, $account->getId())
         );
 
