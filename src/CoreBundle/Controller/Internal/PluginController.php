@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Controller\AbstractPluginsAwareController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
@@ -22,7 +21,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class PluginController extends AbstractPluginsAwareController
 {
     public function __construct(
-        private readonly ManagerRegistry $doctrine,
+        private readonly PluginRepository $pluginRepository,
         PluginInstallationManager $pluginInstallationManager,
         PluginSettingsProvider $pluginSettingsProvider,
         PanelRegistry $panelRegistry,
@@ -32,18 +31,12 @@ class PluginController extends AbstractPluginsAwareController
         parent::__construct($pluginInstallationManager, $pluginSettingsProvider, $panelRegistry, $statisticsRegistry, $translator);
     }
 
-    protected function getPluginRepository(): PluginRepository
-    {
-        return $this->doctrine
-            ->getRepository(Plugin::class);
-    }
-
     /**
      * @throws AccessDeniedException if no plugin with the given id exists for the current account
      */
     private function getPluginOwnedByAccountOrFail(int $id, Account $account): Plugin
     {
-        $plugin = $this->getPluginRepository()
+        $plugin = $this->pluginRepository
             ->findForAccountAndId($account, $id);
 
         if (! $plugin instanceof Plugin) {
@@ -61,7 +54,7 @@ class PluginController extends AbstractPluginsAwareController
     {
         $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
 
-        $this->getPluginRepository()
+        $this->pluginRepository
             ->toggleHidden($plugin);
 
         return new JsonResponse();
@@ -75,7 +68,7 @@ class PluginController extends AbstractPluginsAwareController
     {
         $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
 
-        $this->getPluginRepository()
+        $this->pluginRepository
             ->movePanelUp($plugin);
 
         return new JsonResponse();
@@ -89,7 +82,7 @@ class PluginController extends AbstractPluginsAwareController
     {
         $plugin = $this->getPluginOwnedByAccountOrFail($id, $this->getAccountForPanelWrite($request));
 
-        $this->getPluginRepository()
+        $this->pluginRepository
             ->movePanelDown($plugin);
 
         return new JsonResponse();

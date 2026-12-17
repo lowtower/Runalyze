@@ -19,6 +19,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -631,6 +632,55 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->isSuccessful($this->Client->getResponse(), true);
         $this->assertSame('text/xml; charset=UTF-8', $this->Client->getResponse()->headers->get('content-type'));
+    }
+
+    public function testPublicFeedContainsOnlyTheOwnersPublicActivitiesWhenPrivateActivitiesAreExcluded(): void
+    {
+        $publicActivity = $this->createTrainingForAccount($this->Account, isPublic: true);
+        $privateActivity = $this->createTrainingForAccount($this->Account, isPublic: false);
+        $otherActivity = $this->createTrainingForAccount($this->getDefaultAccount(), isPublic: true);
+
+        $type = new Type()
+            ->setAccount($this->Account)
+            ->setSport($publicActivity->getSport())
+            ->setName('Tempo session');
+
+        $em = $this->getEntityManager();
+        $em->persist($type);
+        $publicActivity->setType($type)->setTitle('Public owner activity');
+        $privateActivity->setTitle('Private owner activity');
+        $otherActivity->setTitle('Other athlete activity');
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('true'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_ALL')->setValue('false'));
+        $em->flush();
+
+        $this->request('GET', '/athlete/' . $this->Account->getUsername() . '/feed');
+
+        $this->assertStatusCode(200, $this->Client);
+        $document = new DOMDocument();
+        $this->assertTrue($document->loadXML((string) $this->Client->getResponse()->getContent()));
+        $xpath = new DOMXPath($document);
+        $this->assertEqualsWithDelta(1.0, $xpath->evaluate('count(/rss/channel/item)'), PHP_FLOAT_EPSILON);
+        $title = (string) $xpath->evaluate('string(/rss/channel/item/title)');
+        $this->assertStringContainsString('Running (Tempo session)', $title);
+        $this->assertStringContainsString('Public owner activity', $title);
+        $this->assertStringContainsString('/shared/' . $this->encodeActivityHash($publicActivity->getId()) . '?utm_medium=feed', (string) $xpath->evaluate('string(/rss/channel/item/link)'));
+    }
+
+    public function testFeedContainsNoActivitiesWhenTheOwnerDisablesPublicList(): void
+    {
+        $this->createTrainingForAccount($this->Account, isPublic: true);
+        $em = $this->getEntityManager();
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_PUBLIC')->setValue('false'));
+        $em->persist(new Conf()->setAccount($this->Account)->setCategory('privacy')->setKey('TRAINING_LIST_ALL')->setValue('true'));
+        $em->flush();
+
+        $this->request('GET', '/athlete/' . $this->Account->getUsername() . '/feed');
+
+        $this->assertStatusCode(200, $this->Client);
+        $document = new DOMDocument();
+        $this->assertTrue($document->loadXML((string) $this->Client->getResponse()->getContent()));
+        $this->assertEqualsWithDelta(0.0, new DOMXPath($document)->evaluate('count(/rss/channel/item)'), PHP_FLOAT_EPSILON);
     }
 
     public function testPublicFeedOnlyLinksToPublicActivities(): void
