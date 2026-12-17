@@ -139,6 +139,28 @@ final class EquipmentRepositoryTest extends AbstractRepositoryTestCase
         $this->assertFalse($reloaded->isActive());
     }
 
+    public function testReplacingEquipmentAndEditingTheActivityInOneFlushUsesTheOriginalTotals(): void
+    {
+        [$removed, $retained, $added] = $this->EquipmentRepository->findForTypeId(
+            $this->getDefaultAccountsClothesType()->getId(),
+            $this->Account
+        );
+        $activity = $this->getActivityForDefaultAccount(duration: 1800, distance: 5.0)
+            ->addEquipment($removed)
+            ->addEquipment($retained);
+        $this->TrainingRepository->save($activity);
+
+        $activity->removeEquipment($removed);
+        $activity->addEquipment($added)->setS(2400)->setDistance(7.5);
+        $this->TrainingRepository->save($activity);
+
+        foreach ([$removed, $retained, $added] as $equipment) {
+            $this->getEntityManager()->refresh($equipment);
+            $this->assertSame($equipment === $removed ? 0 : 2400, $equipment->getTime());
+            $this->assertSame($equipment === $removed ? 0.0 : 7.5, $equipment->getDistance());
+        }
+    }
+
     public function testEquipmentStatistics(): void
     {
         $clothes = $this->EquipmentRepository->findForTypeId($this->getDefaultAccountsClothesType()->getId(), $this->Account);

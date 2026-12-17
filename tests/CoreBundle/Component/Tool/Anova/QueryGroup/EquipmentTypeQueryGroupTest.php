@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryGroup;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -20,7 +19,7 @@ final class EquipmentTypeQueryGroupTest extends TestCase
 {
     public function testConstructorStoresProvidedId(): void
     {
-        $queryGroup = new EquipmentTypeQueryGroup(42);
+        $queryGroup = new EquipmentTypeQueryGroup(42, $this->createStub(EquipmentRepository::class));
 
         $reflection = new \ReflectionObject($queryGroup);
         $property = $reflection->getProperty('EquipmentTypeId');
@@ -30,7 +29,7 @@ final class EquipmentTypeQueryGroupTest extends TestCase
 
     public function testConstructorAcceptsARealIntegerDirectly(): void
     {
-        $queryGroup = new EquipmentTypeQueryGroup(7);
+        $queryGroup = new EquipmentTypeQueryGroup(7, $this->createStub(EquipmentRepository::class));
 
         $reflection = new \ReflectionObject($queryGroup);
         $property = $reflection->getProperty('EquipmentTypeId');
@@ -44,7 +43,7 @@ final class EquipmentTypeQueryGroupTest extends TestCase
         $this->expectException(\TypeError::class);
 
         // @phpstan-ignore argument.type (Intentionally invalid ID to verify strict type enforcement.)
-        new EquipmentTypeQueryGroup($id);
+        new EquipmentTypeQueryGroup($id, $this->createStub(EquipmentRepository::class));
     }
 
     /**
@@ -82,7 +81,7 @@ final class EquipmentTypeQueryGroupTest extends TestCase
             ->method('distinct')
             ->willReturn($queryBuilder);
 
-        new EquipmentTypeQueryGroup(5)->addSelectionToQuery($queryBuilder, 'tr', 'et', 'sp');
+        new EquipmentTypeQueryGroup(5, $this->createStub(EquipmentRepository::class))->addSelectionToQuery($queryBuilder, 'tr', 'et', 'sp');
     }
 
     public function testAddSelectionToQuerySelectAliasIsIndependentOfMainAlias(): void
@@ -106,12 +105,12 @@ final class EquipmentTypeQueryGroupTest extends TestCase
             ->method('leftJoin')
             ->with('training.equipment', 'eq');
 
-        new EquipmentTypeQueryGroup(5)->addSelectionToQuery($queryBuilder, 'training', 'equipment_col', 'sp');
+        new EquipmentTypeQueryGroup(5, $this->createStub(EquipmentRepository::class))->addSelectionToQuery($queryBuilder, 'training', 'equipment_col', 'sp');
     }
 
     public function testShowEmptyGroupsReturnsFalse(): void
     {
-        $this->assertFalse(new EquipmentTypeQueryGroup(1)->showEmptyGroups());
+        $this->assertFalse(new EquipmentTypeQueryGroup(1, $this->createStub(EquipmentRepository::class))->showEmptyGroups());
     }
 
     public function testLoadAllGroupsReturnsIdToNameMapOfMatchingEquipment(): void
@@ -136,15 +135,9 @@ final class EquipmentTypeQueryGroupTest extends TestCase
             ->with(5, $account)
             ->willReturn([$shoe1, $shoe2]);
 
-        $entityManager = $this->createMock(EntityManagerInterface::class);
-        $entityManager->expects($this->once())
-            ->method('getRepository')
-            ->with(Equipment::class)
-            ->willReturn($equipmentRepository);
-
         $anovaData = $this->createStub(AnovaData::class);
 
-        $result = new EquipmentTypeQueryGroup(5)->loadAllGroups($entityManager, $account, $anovaData);
+        $result = new EquipmentTypeQueryGroup(5, $equipmentRepository)->loadAllGroups($account, $anovaData);
 
         $this->assertSame([
             101 => 'Trail Shoes',
@@ -160,13 +153,9 @@ final class EquipmentTypeQueryGroupTest extends TestCase
         $equipmentRepository->method('findForTypeId')
             ->willReturn([]);
 
-        $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('getRepository')
-            ->willReturn($equipmentRepository);
-
         $anovaData = $this->createStub(AnovaData::class);
 
-        $result = new EquipmentTypeQueryGroup(5)->loadAllGroups($entityManager, $account, $anovaData);
+        $result = new EquipmentTypeQueryGroup(5, $equipmentRepository)->loadAllGroups($account, $anovaData);
 
         $this->assertSame([], $result);
     }
