@@ -1,13 +1,15 @@
 # Changelog
 
 All notable changes of this fork are documented here. Entries are grouped by
-date and category (Added / Changed / Fixed) below the current `Unreleased`
-heading. Database migrations required by an entry are named explicitly.
+date and category (Added / Changed / Fixed) below the heading of the release
+they belong to. Database migrations required by an entry are named explicitly.
 
-Upstream release history (RUNALYZE v1.0 – v4.3.0) is kept at the bottom of
-this file.
+Every fork change made after the upstream base
+[RUNALYZE v4.3.0](https://github.com/Runalyze/Runalyze/releases/tag/v4.3.0) is
+part of **5.0.0**, the first fork release version. Upstream release history
+(RUNALYZE v1.0 – v4.3.0) is kept at the bottom of this file.
 
-## Unreleased
+## 5.0.0
 
 ### 2026-06-11
 
