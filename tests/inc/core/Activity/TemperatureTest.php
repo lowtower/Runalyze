@@ -37,6 +37,18 @@ final class TemperatureTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsWithDelta(15.0, $Temperature->celsius(), PHP_FLOAT_EPSILON);
     }
 
+    public function testDefaultUnitIsIndependentOfGlobalConfigurationAndExplicitPreferences(): void
+    {
+        $translator = new FakeTranslator();
+        new LegacyStateFixture()->run(function () use ($translator): void {
+            Configuration::General($translator)->temperatureUnit()->set(TemperatureUnit::FAHRENHEIT);
+
+            $this->assertSame(TemperatureUnit::CELSIUS, new Temperature(15, translator: $translator)->unit());
+            $this->assertSame(TemperatureUnit::FAHRENHEIT, new Temperature(15, new TemperatureUnit(TemperatureUnit::FAHRENHEIT, $translator), $translator)->unit());
+            $this->assertSame(TemperatureUnit::CELSIUS, new Temperature(15, translator: $translator)->unit());
+        }, $translator);
+    }
+
     public function testSettingInPreferredUnit(): void
     {
         $this->assertEqualsWithDelta(15, new Temperature(0, new TemperatureUnit(TemperatureUnit::CELSIUS, new FakeTranslator()), new FakeTranslator())->setInPreferredUnit(15)->celsius(), 0.1);
@@ -65,8 +77,8 @@ final class TemperatureTest extends \PHPUnit\Framework\TestCase
     {
         $translator = new FakeTranslator();
         new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->temperatureUnit()->set(TemperatureUnit::CELSIUS);
-            $unit = '&nbsp;' . Configuration::General($translator)->TemperatureUnit()->unit();
+            Configuration::General($translator)->temperatureUnit()->set(TemperatureUnit::FAHRENHEIT);
+            $unit = '&nbsp;' . TemperatureUnit::CELSIUS;
 
             $this->assertSame('10.0' . $unit, Temperature::format(10, true, 1));
             $this->assertSame('12.35' . $unit, Temperature::format(12.3456, true, 2));

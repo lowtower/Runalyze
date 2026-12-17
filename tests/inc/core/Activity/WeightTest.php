@@ -31,6 +31,18 @@ final class WeightTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('11.8', new Weight(75, new WeightUnit(WeightUnit::STONES, new FakeTranslator()), new FakeTranslator())->string(false, 1));
     }
 
+    public function testDefaultUnitIsIndependentOfGlobalConfigurationAndExplicitPreferences(): void
+    {
+        $translator = new FakeTranslator();
+        new LegacyStateFixture()->run(function () use ($translator): void {
+            Configuration::General($translator)->weightUnit()->set(WeightUnit::POUNDS);
+
+            $this->assertSame(WeightUnit::KG, new Weight(75, translator: $translator)->unit());
+            $this->assertSame(WeightUnit::POUNDS, new Weight(75, new WeightUnit(WeightUnit::POUNDS, $translator), $translator)->unit());
+            $this->assertSame(WeightUnit::KG, new Weight(75, translator: $translator)->unit());
+        }, $translator);
+    }
+
     public function testSettingInPreferredUnit(): void
     {
         $this->assertEqualsWithDelta(10, new Weight(0, new WeightUnit(WeightUnit::KG, new FakeTranslator()), new FakeTranslator())->setInPreferredUnit(10)->kg(), 0.1);
@@ -72,8 +84,8 @@ final class WeightTest extends \PHPUnit\Framework\TestCase
     {
         $translator = new FakeTranslator();
         new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->weightUnit()->set(WeightUnit::KG);
-            $unit = '&nbsp;' . Configuration::General($translator)->weightUnit()->unit();
+            Configuration::General($translator)->weightUnit()->set(WeightUnit::POUNDS);
+            $unit = '&nbsp;' . WeightUnit::KG;
 
             $this->assertSame('10.0' . $unit, Weight::format(10, true, 1));
             $this->assertSame('12.346' . $unit, Weight::format(12.3456, true, 3));
