@@ -7,6 +7,8 @@ declare(strict_types=1);
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TablePaceGoal;
+
 /**
  * Row: Laps PaceGoal / PacePro #TSC
  *

@@ -9,16 +9,25 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableLaps;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableLapsComputed;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TablePauses;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableSwimLane;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableSwimLaneAggregateInterval;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesHeartrate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
+use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
+use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
@@ -298,6 +307,45 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('training-map', $data['rows'][0]['data']['id']);
             $this->assertSame('', $data['rows'][0]['data']['content']);
             $this->assertSame([], new SectionRouteOnlyElevation($context, $translator)->templateData());
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
+    public function testSwimmingTablesRetainMeterDistancesWithoutLegacyState(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+            ]);
+            $activity = new Activity([
+                Activity::DISTANCE => 0.1,
+                Activity::TIME_IN_SECONDS => 92,
+            ], $translator);
+            $trackdata = new Trackdata([
+                Trackdata::TIME => [20, 42, 66, 92],
+                Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
+            ], $translator);
+            $swimdata = new Swimdata([
+                Swimdata::POOL_LENGTH => 2500,
+                Swimdata::STROKE => [20, 22, 24, 26],
+                Swimdata::STROKETYPE => array_fill(0, 4, StrokeTypeProfile::FREESTYLE),
+                Swimdata::SWOLF => [40, 44, 48, 52],
+            ], $translator);
+            $context = $this->zoneContext($configuration, $activity, $trackdata);
+            $context->method('swimdata')->willReturn($swimdata);
+
+            $lanes = new TableSwimLane($context, $translator)->templateData();
+            $intervals = new TableSwimLaneAggregateInterval($context, $translator)->templateData();
+
+            $this->assertSame(['25m', '50m', '75m', '100m'], array_map(
+                static fn (array $row): string => $row['cells'][1]['content'],
+                $lanes['bodies'][0]['rows']
+            ));
+            $this->assertCount(1, $intervals['bodies'][0]['rows']);
+            $this->assertSame('100m', $intervals['bodies'][0]['rows'][0]['cells'][1]['content']);
+            $this->assertSame('100m', $intervals['bodies'][0]['rows'][0]['cells'][2]['content']);
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });

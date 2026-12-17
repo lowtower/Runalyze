@@ -62,6 +62,7 @@
             <file>tests/CoreBundle/Component/Activity/LapWindowFormTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowTableHeaderTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowPaceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
             <file>tests/inc/TrainingPaceTablesTest.php</file>
             <file>tests/inc/core/Configuration/CategoryTest.php</file>
             <file>tests/inc/core/Configuration/HandleTest.php</file>

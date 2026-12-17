@@ -2,10 +2,7 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::TableLaps
- * @package Runalyze\DataObjects\Training\View\Section
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Model\Trackdata;
@@ -17,7 +14,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Table: laps
  *
  * @author Hannes Christiansen
- * @package Runalyze\DataObjects\Training\View\Section
  */
 class TableLaps extends TableLapsAbstract
 {
@@ -65,6 +61,9 @@ class TableLaps extends TableLapsAbstract
         return $this->SplitsView;
     }
 
+    /**
+     * @return list<array<string, float>>
+     */
     protected function computeHalfs(): array
     {
         $Halfs = [];

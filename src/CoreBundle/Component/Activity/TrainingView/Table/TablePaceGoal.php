@@ -1,10 +1,8 @@
 <?php
 
-/**
- * This file contains class::TablePaceGoal
- * @package Runalyze\DataObjects\Training\View\Section
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
+use HTML;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
@@ -18,7 +16,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * #TSC
  *
  * @author codeproducer
- * @package Runalyze\DataObjects\Training\View\Section
  */
 class TablePaceGoal
 {

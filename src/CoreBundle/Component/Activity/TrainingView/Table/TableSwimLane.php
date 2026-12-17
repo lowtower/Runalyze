@@ -1,9 +1,6 @@
 <?php
 
-/**
- * This file contains class::TableSwimLane
- * @package Runalyze\DataObjects\Training\View\Section
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
@@ -12,28 +9,24 @@ use Runalyze\Data\Stroketype;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display swim lanes
  *
  * @author Hannes Christiansen & Michael Pohl
- * @package Runalyze\DataObjects\Training\View\Section
  */
 class TableSwimLane extends TableLapsAbstract
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
-    protected function setCode()
+    protected function setCode(): void
     {
         // Nothing to do, the table is no longer built as a code string, see templateData().
     }
@@ -60,8 +53,8 @@ class TableSwimLane extends TableLapsAbstract
         $Poollength = $this->Context->swimdata()
             ->poollength() / 100000;
         $TrackLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
-        $Stroketype = new Stroketype(\Runalyze\Profile\FitSdk\StrokeTypeProfile::FREESTYLE, $this->translator);
-        $Distance = new Distance(0, translator: $this->translator);
+        $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, $this->translator);
+        $Distance = new Distance(0, $this->Context->viewSettings()->distanceUnitSystem(), $this->translator);
 
         $pauseTrackloopIdx = $this->getTrackloopPauseIdx($this->Context->activity()->splits(), $TrackLoop);
 
@@ -162,7 +155,7 @@ class TableSwimLane extends TableLapsAbstract
 
     // create a array with trackloop-indexes where the pause laps/rounds including #TSC
     /**
-     * @return mixed[]
+     * @return list<int>
      */
     protected function getTrackloopPauseIdx(Splits\Entity $splits, Trackdata\Loop $trackLoop): array
     {
@@ -191,7 +184,7 @@ class TableSwimLane extends TableLapsAbstract
      */
     protected function summaryRow(float $Poollength, int $interval, int $intervalLanes, int|float $swolfs, int|float $strokes): array
     {
-        $distance = new Distance($Poollength * $intervalLanes, translator: $this->translator);
+        $distance = new Distance($Poollength * $intervalLanes, $this->Context->viewSettings()->distanceUnitSystem(), $this->translator);
 
         return [
             'class' => 'r unimportant',

@@ -2,10 +2,7 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::TableZonesPace
- * @package Runalyze\DataObjects\Training\View
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Activity\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
@@ -19,7 +16,6 @@ use Runalyze\Model\Trackdata;
  * Display pace zones
  *
  * @author Hannes Christiansen
- * @package Runalyze\DataObjects\Training\View
  */
 class TableZonesPace extends TableZonesAbstract
 {
@@ -62,6 +58,9 @@ class TableZonesPace extends TableZonesAbstract
         }
     }
 
+    /**
+     * @return array<int, array{time: int|float, distance: int|float, hr: int|float}>
+     */
     protected function computeZones(): array
     {
         // TODO

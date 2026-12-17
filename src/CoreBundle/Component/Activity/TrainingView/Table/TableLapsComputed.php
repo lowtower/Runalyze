@@ -1,9 +1,6 @@
 <?php
 
-/**
- * This file contains class::TableLapsComputed
- * @package Runalyze\DataObjects\Training\View\Section
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Elevation;
@@ -12,12 +9,12 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use ValueError;
 
 /**
  * Table: computed laps
  *
  * @author Hannes Christiansen
- * @package Runalyze\DataObjects\Training\View\Section
  */
 class TableLapsComputed extends TableLapsAbstract
 {
@@ -44,7 +41,7 @@ class TableLapsComputed extends TableLapsAbstract
         } else {
             try {
                 $Distances = range($singleDistance, $totalDistance, $singleDistance);
-            } catch (\ValueError) {
+            } catch (ValueError) {
                 $Distances = [$singleDistance];
             }
         }

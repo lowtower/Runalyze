@@ -1,9 +1,6 @@
 <?php
 
-/**
- * This file contains class::TablePauses
- * @package Runalyze\DataObjects\Training\View\Section
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\HeartRate;
@@ -14,7 +11,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Display pauses
  *
  * @author codeproducer
- * @package Runalyze\DataObjects\Training\View\Section
  */
 class TablePauses
 {

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableLaps;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
