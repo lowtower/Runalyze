@@ -241,6 +241,7 @@ class RaceresultRepository extends ServiceEntityRepository
                 't.vo2maxByTime * 1.0 / t.vo2max as factor',
             ])
             ->where('r.account = :account')
+            ->andWhere('t.account = :account')
             ->andWhere('t.sport = :sport')
             ->andWhere('t.useVO2max = 1')
             ->andWhere('t.vo2max > 0')
