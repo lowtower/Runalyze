@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use BoxedValue;
 use DateTime;
 use Helper;
 use Runalyze\Activity as runActivity;
@@ -10,6 +9,8 @@ use Runalyze\Activity\Duration;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TablePauses;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
@@ -24,8 +25,6 @@ use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\View;
-use Runalyze\View\Activity;
-use Runalyze\View\Activity\Box;
 use SearchLink;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -170,7 +169,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             $this->BoxedValues[] = $TotalCadence;
 
             if ($this->Context->activity()->strideLength() > 0) {
-                $StrideLength = new Activity\Box\StrideLength($this->Context);
+                $StrideLength = new Box\StrideLength($this->Context);
                 $StrideLength->defineAsFloatingBlock('w50');
 
                 $this->BoxedValues[] = $StrideLength;

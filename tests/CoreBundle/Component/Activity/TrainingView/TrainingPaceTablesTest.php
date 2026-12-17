@@ -12,6 +12,10 @@ use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\Distance as DistanceBox;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\FlightTime;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\PoolLength as PoolLengthBox;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\RPE;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHeartrate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHRV;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionLaps;
@@ -43,8 +47,6 @@ use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Box\Distance as DistanceBox;
-use Runalyze\View\Activity\Box\PoolLength as PoolLengthBox;
 
 #[Group('default')]
 final class TrainingPaceTablesTest extends TestCase
@@ -344,6 +346,42 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
+    }
+
+    #[DataProvider('optionalBoxMeasurements')]
+    public function testOptionalBoxesFormatMeasurementsWithoutLegacyState(?int $cadence, ?int $groundContact, ?int $rpe, string $expectedFlightTime, string $expectedRpe): void
+    {
+        new LegacyStateFixture()->run(function () use ($cadence, $groundContact, $rpe, $expectedFlightTime, $expectedRpe): void {
+            $translator = new FakeTranslator();
+            $settings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator));
+            $activity = new Activity([
+                Activity::CADENCE => $cadence,
+                Activity::GROUNDCONTACT => $groundContact,
+                Activity::RPE => $rpe,
+            ], $translator);
+            $context = $this->createStub(ActivityPresentationContext::class);
+            $context->method('activity')->willReturn($activity);
+            $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, $settings));
+
+            $flightTime = new FlightTime($context, $translator)->templateData();
+            $rpeBox = new RPE($context, $translator)->templateData();
+
+            $this->assertSame($expectedFlightTime, $flightTime['value']);
+            $this->assertSame('ms', $flightTime['unit']);
+            $this->assertSame($expectedRpe, $rpeBox['value']);
+            $this->assertSame('rpe', $rpeBox['glossary']);
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
+    /**
+     * @return iterable<string, array{?int, ?int, ?int, string, string}>
+     */
+    public static function optionalBoxMeasurements(): iterable
+    {
+        yield 'missing measurements' => [null, null, null, '-', '-'];
+        yield 'measured values' => [100, 200, 7, '100', '7'];
     }
 
     #[DataProvider('boxedDistanceUnits')]
