@@ -1,30 +1,22 @@
 <?php
 
-/**
- * This file contains class::Threshold
- * @package Runalyze\Calculation\Elevation\Strategy
- */
+declare(strict_types=1);
 
-namespace Runalyze\Calculation\Elevation\Strategy;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy;
 
 /**
  * Smoothing strategy: Threshold
  *
  * @author Hannes Christiansen
- * @package Runalyze\Calculation\Elevation\Strategy
  */
-class Threshold extends AbstractStrategy
+final class Threshold extends AbstractStrategy
 {
-    /**
-     * Epsilon
-     */
-    protected float $Epsilon;
+    private float $Epsilon;
 
     /**
-     * Construct
-     * @param int $epsilon [optional]
+     * @param array<int, int|float|numeric-string|null> $elevation
      */
-    public function __construct(array $elevation, $epsilon = 0)
+    public function __construct(array $elevation, float $epsilon = 0.0)
     {
         parent::__construct($elevation);
 
@@ -36,11 +28,15 @@ class Threshold extends AbstractStrategy
         $this->Epsilon = $epsilon;
     }
 
-    /**
-     * Smooth data
-     */
     public function runSmoothing(): void
     {
+        if (count($this->ElevationData) < 2) {
+            $this->SmoothedData = $this->ElevationData;
+            $this->SmoothingIndices = array_keys($this->ElevationData);
+
+            return;
+        }
+
         $i = 0;
         $max = count($this->ElevationData);
         $this->SmoothedData = [$this->ElevationData[0]];
@@ -51,7 +47,7 @@ class Threshold extends AbstractStrategy
 
             // Due to performance reasons this is not clean code
             if (
-                (abs($lastPoint - $this->ElevationData[$i]) > $this->Epsilon)
+                (abs(($lastPoint ?? 0) - ($this->ElevationData[$i] ?? 0)) > $this->Epsilon)
                 && (
                     ($this->ElevationData[$i] > $lastPoint && $this->ElevationData[$i + 1] <= $this->ElevationData[$i])
                     || ($this->ElevationData[$i] < $lastPoint && $this->ElevationData[$i + 1] >= $this->ElevationData[$i])
