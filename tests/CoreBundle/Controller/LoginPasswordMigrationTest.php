@@ -10,7 +10,6 @@ use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -39,9 +38,6 @@ final class LoginPasswordMigrationTest extends AbstractFixturesAwareWebTestCase
         $account = new Account()
             ->setUsername('legacy_hash_' . uniqid('', true))
             ->setMail('legacy_hash_' . uniqid('', true) . '@example.test');
-
-        /** @var UserPasswordHasherInterface $passwordHasher */
-        $passwordHasher = self::getContainer()->get('security.user_password_hasher');
 
         $registration = self::getContainer()->get(Registration::class);
         $registration->setAccount($account);
