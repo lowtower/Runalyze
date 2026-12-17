@@ -21,8 +21,7 @@ class TablePauses
     public function __construct(
         protected ActivityPresentationContext $context,
         private readonly TranslatorInterface $translator
-    ) {
-    }
+    ) {}
 
     /**
      * Data for the twig template `activity/training_view/table.html.twig`
