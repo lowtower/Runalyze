@@ -487,13 +487,50 @@ final class TrainingPaceTablesTest extends TestCase
 
             $imperial = new TableLaps($context, $translator);
             $this->assertSame('0.62&nbsp;mi', $imperial->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
-            $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $imperial->getCode());
+            $this->assertSame('5:00<small>/km</small>', $imperial->templateData()['bodies'][0]['rows'][0]['cells'][3]['content']);
 
             $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
 
             $metric = new TableLaps($context, $translator);
             $this->assertStringEndsWith('&nbsp;km', $metric->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
-            $this->assertStringNotContainsString('&nbsp;mi', $metric->getCode());
+            $this->assertSame('5:00<small>/km</small>', $metric->templateData()['bodies'][0]['rows'][0]['cells'][3]['content']);
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
+    public function testRecordedLapTableShowsRaceHalvesFromTrackdataWithoutLegacyState(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
+            ]);
+            $activity = new Activity([
+                Activity::DISTANCE => 2.0,
+                Activity::TIME_IN_SECONDS => 620,
+                Activity::SPLITS => '1|5:00-1|5:20',
+            ], $translator);
+            $trackdata = new Trackdata([
+                Trackdata::TIME => [0, 150, 300, 460, 620],
+                Trackdata::DISTANCE => [0.0, 0.5, 1.0, 1.5, 2.0],
+            ], $translator);
+            $context = $this->zoneContext($configuration, $activity, $trackdata);
+            $context->method('hasRaceResult')->willReturn(true);
+
+            $rows = new TableLaps($context, $translator)->templateData()['bodies'][1]['rows'];
+
+            $this->assertCount(5, $rows);
+            $this->assertSame('1st/2nd Half', $rows[2]['cells'][0]['content']);
+            $this->assertSame(5, $rows[2]['cells'][0]['colspan']);
+            $this->assertStringEndsWith('&nbsp;km', $rows[3]['cells'][1]['content']);
+            $this->assertSame($rows[3]['cells'][1]['content'], $rows[4]['cells'][1]['content']);
+            $this->assertSame('5:00', $rows[3]['cells'][2]['content']);
+            $this->assertSame('5:20', $rows[4]['cells'][2]['content']);
+            $this->assertSame('5:00/km', $rows[3]['cells'][3]['content']);
+            $this->assertSame('5:20/km', $rows[4]['cells'][3]['content']);
+            $this->assertSame('<span class="plus">+0:10/km</span>', $rows[3]['cells'][4]['content']);
+            $this->assertSame('<span class="minus">-0:10/km</span>', $rows[4]['cells'][4]['content']);
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });

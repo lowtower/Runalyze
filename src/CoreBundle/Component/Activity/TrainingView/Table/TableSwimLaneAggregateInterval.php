@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Data\Stroketype;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
@@ -12,7 +11,6 @@ use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\FitSdk\StrokeTypeProfile;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display swim lanes in details of 100m intervals.
@@ -22,18 +20,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class TableSwimLaneAggregateInterval extends TableLapsAbstract
 {
-    public function __construct(
-        ActivityPresentationContext $Context,
-        private readonly TranslatorInterface $translator
-    ) {
-        parent::__construct($Context);
-    }
-
-    protected function setCode(): void
-    {
-        // Nothing to do, the table is no longer built as a code string, see templateData().
-    }
-
     /**
      * Data for the twig template `activity/training_view/table.html.twig`
      *
