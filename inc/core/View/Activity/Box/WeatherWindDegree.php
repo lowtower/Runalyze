@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::WeatherWindDegree
  * @package Runalyze\View\Activity\Box
@@ -28,7 +30,7 @@ class WeatherWindDegree extends AbstractBox
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $WindDirection = $Context->activity()
+        $WindDirection = $Context->dataview()
             ->weather()
             ->windDegree();
         $CardinalDirection = CardinalDirection::getDirection($WindDirection->value(), $this->translator);

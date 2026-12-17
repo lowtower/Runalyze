@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Configuration;
+use Runalyze\Data\Weather\Sources;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Parameter\Application\ActivityPlotMode;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
@@ -247,8 +248,8 @@ final class TrainingViewTest extends DatabaseTestCase
 
     public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void
     {
-        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `temperature` = ?, `wind_speed` = ? WHERE `id` = ?')
-            ->execute([10, 16, self::TRAINING_ID]);
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `temperature` = ?, `wind_speed` = ?, `wind_deg` = ?, `humidity` = ?, `pressure` = ?, `weather_source` = ? WHERE `id` = ?')
+            ->execute([10, 16, 90, 60, 1013, Sources::DBWEATHERCACHE, self::TRAINING_ID]);
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.TEMPERATURE_UNIT' => TemperatureUnit::FAHRENHEIT,
@@ -261,6 +262,8 @@ final class TrainingViewTest extends DatabaseTestCase
                 return null;
             }
         };
+        $weatherCache = new ReflectionProperty($context->activity(), 'Weather');
+        $this->assertNull($weatherCache->getValue($context->activity()));
         $legacyTemperature = Configuration::General($translator)->temperatureUnit();
         $legacyDistance = Configuration::General($translator)->distanceUnitSystem();
         $previousTemperature = $legacyTemperature->valueAsString();
@@ -276,6 +279,15 @@ final class TrainingViewTest extends DatabaseTestCase
             $this->assertSame(TemperatureUnit::FAHRENHEIT, $values['Temperature']['unit']);
             $this->assertSame('10', $values['Wind Speed']['value']);
             $this->assertSame('mph', $values['Wind Speed']['unit']);
+            $this->assertSame('E / 90', $values['Wind Degree']['value']);
+            $this->assertSame('&deg;', $values['Wind Degree']['unit']);
+            $this->assertSame('60', $values['Humidity']['value']);
+            $this->assertSame('&#37;', $values['Humidity']['unit']);
+            $this->assertSame('1013', $values['Pressure']['value']);
+            $this->assertSame('hpa', $values['Pressure']['unit']);
+            $tabs = array_column($data['plot']['tabs'], 'table', 'key');
+            $this->assertSame('Source of weather data: internal database', $tabs['notes']['weather_source']);
+            $this->assertNull($weatherCache->getValue($context->activity()));
 
             $configuration->set('general.TEMPERATURE_UNIT', TemperatureUnit::CELSIUS);
             $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
@@ -288,6 +300,10 @@ final class TrainingViewTest extends DatabaseTestCase
             $this->assertSame(TemperatureUnit::CELSIUS, $values['Temperature']['unit']);
             $this->assertSame('16', $values['Wind Speed']['value']);
             $this->assertSame('km/h', $values['Wind Speed']['unit']);
+            $this->assertSame('E / 90', $values['Wind Degree']['value']);
+            $this->assertSame('60', $values['Humidity']['value']);
+            $this->assertSame('1013', $values['Pressure']['value']);
+            $this->assertNull($weatherCache->getValue($context->activity()));
         } finally {
             $legacyTemperature->setFromString($previousTemperature);
             $legacyDistance->setFromString($previousDistance);
