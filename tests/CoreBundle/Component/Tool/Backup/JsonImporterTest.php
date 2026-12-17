@@ -465,9 +465,9 @@ final class JsonImporterTest extends KernelTestCase
         $filename = $directory . '/backup.json.gz';
 
         try {
-            new JsonBackup($filename, $sourceAccountId, $this->DB, $this->Prefix, '4.3.0')->run();
+            new JsonBackup($filename, $sourceAccountId, $this->DB, $this->Prefix, '5.0.0')->run();
 
-            $analyzer = new JsonBackupAnalyzer($filename, '4.3.0');
+            $analyzer = new JsonBackupAnalyzer($filename, '5.0.0');
 
             $this->assertTrue($analyzer->fileIsOkay(), implode("\n", $analyzer->errors()));
             $this->assertSame(1, $analyzer->count('runalyze_training'));
