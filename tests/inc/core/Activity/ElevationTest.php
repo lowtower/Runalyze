@@ -19,13 +19,15 @@ final class ElevationTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('328', new Elevation(100, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, new FakeTranslator()), new FakeTranslator())->string(false));
     }
 
-    public function testConstructorFallsBackToConfiguredUnitSystemWhenNoneGiven(): void
+    public function testDefaultUnitIsIndependentOfGlobalConfigurationAndExplicitPreferences(): void
     {
         $translator = new FakeTranslator();
         new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->distanceUnitSystem()->set(DistanceUnitSystem::METRIC);
+            Configuration::General($translator)->distanceUnitSystem()->set(DistanceUnitSystem::IMPERIAL);
 
-            $this->assertSame(DistanceUnitSystem::METER, new Elevation(100)->unit());
+            $this->assertSame(DistanceUnitSystem::METER, new Elevation(100, translator: $translator)->unit());
+            $this->assertSame(DistanceUnitSystem::FEET, new Elevation(100, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator), $translator)->unit());
+            $this->assertSame(DistanceUnitSystem::METER, new Elevation(100, translator: $translator)->unit());
         }, $translator);
     }
 
@@ -57,7 +59,7 @@ final class ElevationTest extends \PHPUnit\Framework\TestCase
     {
         $translator = new FakeTranslator();
         new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->distanceUnitSystem()->set(DistanceUnitSystem::METRIC);
+            Configuration::General($translator)->distanceUnitSystem()->set(DistanceUnitSystem::IMPERIAL);
 
             $this->assertEquals('123', Elevation::format(123, false));
         }, $translator);

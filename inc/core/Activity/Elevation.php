@@ -2,7 +2,6 @@
 
 namespace Runalyze\Activity;
 
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -37,7 +36,7 @@ class Elevation implements ValueInterface
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value ?? 0.0);
-        $this->UnitSystem = $unitSystem ?? Configuration::General($this->translator)->distanceUnitSystem();
+        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem(translator: $this->translator);
     }
 
     /**

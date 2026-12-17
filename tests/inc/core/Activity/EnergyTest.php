@@ -18,13 +18,15 @@ final class EnergyTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('419', new Energy(100, new EnergyUnit(EnergyUnit::KJ, new FakeTranslator()), new FakeTranslator())->string(false));
     }
 
-    public function testConstructorFallsBackToConfiguredUnitWhenNoneGiven(): void
+    public function testDefaultUnitIsIndependentOfGlobalConfigurationAndExplicitPreferences(): void
     {
         $translator = new FakeTranslator();
         new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->energyUnit()->set(EnergyUnit::KCAL);
+            Configuration::General($translator)->energyUnit()->set(EnergyUnit::KJ);
 
-            $this->assertSame(EnergyUnit::KCAL, new Energy(100)->unit());
+            $this->assertSame(EnergyUnit::KCAL, new Energy(100, translator: $translator)->unit());
+            $this->assertSame(EnergyUnit::KJ, new Energy(100, new EnergyUnit(EnergyUnit::KJ, $translator), $translator)->unit());
+            $this->assertSame(EnergyUnit::KCAL, new Energy(100, translator: $translator)->unit());
         }, $translator);
     }
 
@@ -56,7 +58,7 @@ final class EnergyTest extends \PHPUnit\Framework\TestCase
     {
         $translator = new FakeTranslator();
         new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->energyUnit()->set(EnergyUnit::KCAL);
+            Configuration::General($translator)->energyUnit()->set(EnergyUnit::KJ);
 
             $this->assertEquals('123', Energy::format(123, false));
         }, $translator);
