@@ -2,8 +2,6 @@
 
 namespace Runalyze\View\Icon;
 
-use Symfony\Contracts\Translation\TranslatorInterface;
-
 class EffectiveVO2maxIcon extends \Runalyze\View\Icon
 {
     public const string BASE_CLASS = 'vo2max-icon small';
@@ -34,8 +32,7 @@ class EffectiveVO2maxIcon extends \Runalyze\View\Icon
      */
     public function __construct(
         $value = null,
-        $currentShape = null,
-        ?TranslatorInterface $translator = null
+        $currentShape = null
     ) {
         parent::__construct(self::BASE_CLASS);
 
