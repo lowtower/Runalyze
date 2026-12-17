@@ -8,15 +8,12 @@ declare(strict_types=1);
  */
 
 use Runalyze\Activity\HeartRate;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Calculation\Activity\PaceSmoother;
 use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display pace zones
@@ -26,16 +23,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class TableZonesPace extends TableZonesAbstract
 {
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context, $translator);
-    }
-
     /**
      * Step size to smooth pace date
      */

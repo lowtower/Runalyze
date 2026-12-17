@@ -1,7 +1,6 @@
 <?php
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -16,17 +15,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionHeartrate extends TrainingViewSectionTabbedPlot
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?ActivityPresentationContext $Context = null,
-        ?TranslatorInterface $translator = null
+        ActivityPresentationContext $Context,
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context, $this->translator);
     }
 
-    protected function setHeaderAndRows()
+    protected function setHeaderAndRows(): void
     {
         $this->Header = $this->translator->trans('Heartrate data');
 
