@@ -158,6 +158,36 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testCategoryTableRedirectsToOverviewForAnotherAccountsCategory(): void
+    {
+        $category = $this->insertEquipmentTypeFor($this->getEmptyAccount());
+        $client = $this->makeAuthenticatedClient();
+        $client->request('GET', '/my/equipment/category/' . $category->getId() . '/table');
+
+        $this->assertStatusCode(302, $client);
+        $this->assertSame('/my/equipment/overview', $client->getResponse()->headers->get('Location'));
+    }
+
+    public function testCategoryTableCountsOnlyActivitiesOfTheEquipmentOwner(): void
+    {
+        $category = $this->insertEquipmentTypeFor($this->Account);
+        $equipment = $this->insertEquipmentFor($this->Account, $category);
+        $this->EntityManager->persist($this->getActivityForDefaultAccount(null, 1800, 5.0)->addEquipment($equipment));
+        $this->EntityManager->persist($this->getActivityForDefaultAccount(null, 2400, 10.0)
+            ->setAccount($this->getEmptyAccount())
+            ->addEquipment($equipment));
+        $this->EntityManager->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        $page = $client->request('GET', '/my/equipment/category/' . $category->getId() . '/table');
+
+        $this->assertStatusCode(200, $client);
+        $row = $page->filter('#list-of-all-equipment tbody tr');
+        $this->assertCount(1, $row);
+        $this->assertSame('Test Equipment', $row->filter('td.b')->text());
+        $this->assertSame('1x', $row->filter('td')->eq(1)->text());
+    }
+
     public function testCategoryTableActionRendersStatisticsForSingleAssignedSport(): void
     {
         $equipmentType = $this->insertEquipmentTypeFor($this->Account);
