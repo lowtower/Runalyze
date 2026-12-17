@@ -154,7 +154,7 @@ class SharedController extends AbstractController
         $configuration = $this->configurationManager->getList($account);
         $privacy = $configuration->getPrivacy();
 
-        if ($account === null || ! $privacy->isListPublic()) {
+        if (! $account instanceof Account || ! $privacy->isListPublic()) {
             return $this->render('shared/invalid_athlete.html.twig');
         }
 
@@ -205,7 +205,7 @@ class SharedController extends AbstractController
         $configuration = $this->configurationManager->getList($account);
         $privacy = $configuration->getPrivacy();
 
-        $activities = $account === null || ! $privacy->isListPublic()
+        $activities = ! $account instanceof Account || ! $privacy->isListPublic()
             ? []
             : $this->trainingRepository->getLatestActivities($account, 20, ! $privacy->isListShowingAllActivities());
 
