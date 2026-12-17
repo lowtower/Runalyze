@@ -44,6 +44,13 @@ final class PanelControllerTest extends AbstractFixturesAwareWebTestCase
         return json_decode($client->getResponse()->getContent(), true);
     }
 
+    public function testSportStatActionRequiresAuthentication(): void
+    {
+        $this->Client->request('GET', '/_internal/panel/sport');
+
+        $this->assertStatusCode(302, $this->Client);
+    }
+
     public function testThatSportStatActionReturnsAllFourEmptyStatisticGroupsForAccountWithoutTrainings(): void
     {
         $statistics = $this->requestPanelStatisticsFor($this->getEmptyAccount());
@@ -89,6 +96,8 @@ final class PanelControllerTest extends AbstractFixturesAwareWebTestCase
 
         $statistics = $this->requestPanelStatisticsFor($this->getEmptyAccount());
 
-        $this->assertSame([], $statistics['totalStatistics']);
+        foreach (['weekStatistics', 'monthStatistics', 'yearStatistics', 'totalStatistics'] as $key) {
+            $this->assertSame([], $statistics[$key], $key);
+        }
     }
 }

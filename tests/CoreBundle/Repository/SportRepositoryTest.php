@@ -64,6 +64,14 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
         $this->assertNull($this->SportRepository->findThisOrAny(1, $account));
     }
 
+    public function testFindThisOrAnyRejectsAnotherAccountsSportWhenNoOwnSportExists(): void
+    {
+        $sportId = $this->getDefaultAccountsRunningSport()->getId();
+        $this->assertNotNull($sportId);
+
+        $this->assertNull($this->SportRepository->findThisOrAny($sportId, $this->getEmptyAccount()));
+    }
+
     public function testDefaultAccount(): void
     {
         $account = $this->getDefaultAccount();
