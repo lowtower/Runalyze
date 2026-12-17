@@ -6,6 +6,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Activity\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\FeedbackType;
@@ -38,7 +39,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
-use TrainingView;
 use Twig\Environment;
 
 /**
@@ -114,10 +114,10 @@ class DefaultController extends AbstractPluginsAwareController
             $time = $context->activity()->timestamp();
             $trainingView = new TrainingView(
                 $context,
+                $this->translator,
                 $this->shareMenu->links($context, $request),
                 $repository->getIdOfPreviousActivityForAccount($account, $statistics->activityId, $time),
-                $repository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time),
-                $this->translator
+                $repository->getIdOfNextActivityForAccount($account, $statistics->activityId, $time)
             );
             $content = $this->renderView('activity/training_view.html.twig', $trainingView->templateData());
         } elseif ($statistics->pluginId !== null) {
