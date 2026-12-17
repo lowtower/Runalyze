@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Form\ActivityType;
 use Runalyze\Bundle\CoreBundle\Form\BodyValuesType;
@@ -32,6 +34,8 @@ use Runalyze\Bundle\CoreBundle\Form\Type\SportChoiceType;
 use Runalyze\Bundle\CoreBundle\Form\Type\TemperatureType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeightType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WindSpeedType;
+use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
+use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\View\DataBrowserRowProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -41,6 +45,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormRegistryInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('requiresKernel')]
@@ -175,6 +180,90 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
 
             $this->assertSame($unit->getAppendix(), $view->vars['input_unit'], $formType);
         }
+    }
+
+    #[DataProvider('unitFormTypes')]
+    public function testUnitFormsKeepTheirOwnConversionsAcrossAccountChanges(
+        string $type,
+        int $value,
+        string $defaultUnit,
+        string $customUnit,
+        string $customValue,
+        float $submittedValue
+    ): void {
+        self::bootKernel();
+        $container = self::getContainer();
+        $first = new Account();
+        $second = new Account();
+        $settings = [];
+        foreach ([
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+            'ENERGY_UNIT' => 'kJ',
+            'TEMPERATURE_UNIT' => '°F',
+            'WEIGHT_UNIT' => 'lbs',
+        ] as $key => $unit) {
+            $settings[] = new Conf()->setCategory('general')->setKey($key)->setValue($unit);
+        }
+
+        $repository = $this->createStub(ConfRepository::class);
+        $repository->method('findForAccount')->willReturnMap([[$first, []], [$second, $settings]]);
+        $container->set(ConfRepository::class, $repository);
+        $tokens = $container->get(TokenStorageInterface::class);
+        $factory = $container->get(FormFactoryInterface::class);
+        $this->assertInstanceOf(TokenStorageInterface::class, $tokens);
+        $this->assertInstanceOf(FormFactoryInterface::class, $factory);
+
+        $tokens->setToken(new UsernamePasswordToken($first, 'main'));
+        $original = $factory->create($type, $value);
+        $this->assertSame($defaultUnit, $original->createView()->vars['input_unit']);
+
+        $tokens->setToken(new UsernamePasswordToken($second, 'main'));
+        $custom = $factory->create($type, $value);
+        $view = $custom->createView();
+        $this->assertSame($customUnit, $view->vars['input_unit']);
+        $this->assertSame($customValue, $view->vars['value']);
+        if ($type === TemperatureType::class) {
+            $this->assertSame('1', $view->vars['attr']['data-is-fahrenheit']);
+        }
+        if ($type === WindSpeedType::class) {
+            $this->assertEqualsWithDelta(1.609344, $view->vars['attr']['data-base-unit-factor'], 0.000001);
+        }
+
+        $this->assertSame($defaultUnit, $original->createView()->vars['input_unit']);
+        $tokens->setToken(null);
+        $this->assertSame($defaultUnit, $factory->create($type, $value)->createView()->vars['input_unit']);
+        $this->assertSame($customUnit, $custom->createView()->vars['input_unit']);
+        $custom->submit('10');
+        $this->assertTrue($custom->isSynchronized());
+        $this->assertEqualsWithDelta($submittedValue, $custom->getData(), 0.00001);
+    }
+
+    /**
+     * @return iterable<string, array{class-string, int, string, string, string, float}>
+     */
+    public static function unitFormTypes(): iterable
+    {
+        yield 'distance' => [DistanceType::class, 10, 'km', 'mi', '6.214', 16.09344];
+        yield 'elevation' => [ElevationType::class, 100, 'm', 'ft', '328', 3.048];
+        yield 'energy' => [EnergyType::class, 100, 'kcal', 'kJ', '419', 10 / 4.1868];
+        yield 'temperature' => [TemperatureType::class, 10, '°C', '°F', '50', -12.0];
+        yield 'weight' => [WeightType::class, 10, 'kg', 'lbs', '22.0', 10 / 2.204622];
+        yield 'wind speed' => [WindSpeedType::class, 100, 'km/h', 'mph', '62', 16.0];
+    }
+
+    public function testNewFormsPickUpConfigurationChangesAndResetInTheSameKernel(): void
+    {
+        self::bootKernel();
+        $manager = self::getContainer()->get(ConfigurationManager::class);
+        $factory = self::getContainer()->get(FormFactoryInterface::class);
+        $this->assertInstanceOf(ConfigurationManager::class, $manager);
+        $this->assertInstanceOf(FormFactoryInterface::class, $factory);
+
+        $this->assertSame('km', $factory->create(DistanceType::class)->createView()->vars['input_unit']);
+        $manager->getList()->set('general.DISTANCE_UNIT_SYSTEM', 'imperial');
+        $this->assertSame('mi', $factory->create(DistanceType::class)->createView()->vars['input_unit']);
+        $manager->reset();
+        $this->assertSame('km', $factory->create(DistanceType::class)->createView()->vars['input_unit']);
     }
 
     /**
