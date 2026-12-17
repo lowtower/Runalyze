@@ -848,11 +848,17 @@ final class TrainingViewTest extends KernelTestCase
     #[DataProvider('fitThresholds')]
     public function testFitDetailsDisplayTheLactateThreshold(int $unit, ?int $heartRate, ?float $speed, string $expected): void
     {
-        $this->connection->update($this->tablePrefix . 'sport', ['speed' => $unit], ['id' => self::SPORT_ID]);
+        $this->connection->update($this->tablePrefix . 'sport', [
+            'speed' => $unit,
+        ], [
+            'id' => self::SPORT_ID,
+        ]);
         $this->connection->update($this->tablePrefix . 'training', [
             'fit_lactate_threshold_hr' => $heartRate,
             'fit_lactate_threshold_pace_ms' => $speed,
-        ], ['id' => self::TRAINING_ID]);
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
 
         $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
         foreach ($data['sections'] as $section) {
