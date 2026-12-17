@@ -21,7 +21,6 @@ use Runalyze\Data\Cadence;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View;
 use Runalyze\View\Activity;
 use Runalyze\View\Activity\Box;
@@ -35,21 +34,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 {
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * @param bool $showCadence
-     */
     public function __construct(
         ActivityPresentationContext $Context,
-        protected $showCadence = true,
-        ?TranslatorInterface $translator = null
+        protected bool $showCadence,
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
-    protected function setContent()
+    protected function setContent(): void
     {
         $this->setBoxedValues();
     }
@@ -57,7 +50,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Set content right
      */
-    protected function setRightContent()
+    protected function setRightContent(): void
     {
         $this->addRightContent('notes', $this->translator->trans('Additional notes'), $this->notesTemplateData());
 
@@ -145,7 +138,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $this->addTotalCycles();
     }
 
-    protected function addDateAndTime()
+    protected function addDateAndTime(): void
     {
         $Date = new BoxedValue($this->Context->dataview()->date(), '', $this->translator->trans('Date'));
 
@@ -162,7 +155,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function addCadenceAndPower()
+    protected function addCadenceAndPower(): void
     {
         if ($this->showCadence && $this->Context->activity()->cadence() > 0) {
             $Cadence = new BoxedValue(Helper::Unknown($this->Context->dataview()->cadence()->value(), '-'), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
@@ -195,7 +188,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     /*
      * Add swolf and total strokes
      */
-    protected function addStrokeandSwolf()
+    protected function addStrokeandSwolf(): void
     {
         if ($this->Context->hasSwimdata() && ($this->Context->activity()->totalStrokes() > 0 || $this->Context->activity()->swolf() > 0)) {
             if ($this->Context->activity()->totalStrokes() > 0) {
@@ -218,7 +211,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function addRunningDynamics()
+    protected function addRunningDynamics(): void
     {
         if ($this->Context->activity()->groundcontact() > 0 || $this->Context->activity()->verticalOscillation() > 0) {
             $Contact = new BoxedValue(Helper::Unknown($this->Context->activity()->groundcontact(), '-'), 'ms', $this->translator->trans('Ground contact'));
@@ -232,7 +225,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function addWeather()
+    protected function addWeather(): void
     {
         $WeatherObject = $this->Context->dataview()->weather();
 
@@ -338,7 +331,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function addTrainingPartner()
+    protected function addTrainingPartner(): void
     {
         if (! $this->Context->activity()->partner()->isEmpty()) {
             $dataview = $this->Context->dataview();
@@ -350,7 +343,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function addSmo2AndThb()
+    protected function addSmo2AndThb(): void
     {
         if ($this->Context->trackdata()->has(Trackdata\Entity::SMO2_0)) {
             $Smo2_0 = new Box\Smo2($this->Context, $this->translator);
@@ -673,7 +666,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: RPE
      */
-    protected function addRPE()
+    protected function addRPE(): void
     {
         if ($this->Context->activity()->rpe()) {
             $this->BoxedValues[] = new Box\RPE($this->Context, $this->translator);
@@ -683,7 +676,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: Cycles #TSC
      */
-    protected function addTotalCycles()
+    protected function addTotalCycles(): void
     {
         if ($this->Context->activity()->totalCycles()) {
             $box = new Box\TotalCycles($this->Context);
