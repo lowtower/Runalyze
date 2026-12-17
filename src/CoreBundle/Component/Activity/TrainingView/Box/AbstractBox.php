@@ -9,6 +9,4 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
  *
  * @author Hannes Christiansen
  */
-abstract class AbstractBox extends BoxedValue
-{
-}
+abstract class AbstractBox extends BoxedValue {}
