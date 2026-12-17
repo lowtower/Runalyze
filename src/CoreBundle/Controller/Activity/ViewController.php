@@ -7,9 +7,11 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -27,7 +29,6 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyContentResponseFactory;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Service\ElevationCorrection\StepwiseElevationProfileFixer;
-use Runalyze\View\Window\Laps\Window;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,7 +38,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
-use TrainingView;
 
 class ViewController extends AbstractController
 {
@@ -116,10 +116,10 @@ class ViewController extends AbstractController
             $repository = $this->trainingRepository;
             $view = new TrainingView(
                 $context,
+                $this->translator,
                 $shareMenu->links($context, $request),
                 $repository->getIdOfPreviousActivityForAccount($account, $id, $activity->getTime()),
-                $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime()),
-                $this->translator
+                $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
             );
 
             return $this->legacyContentResponseFactory->create(
@@ -208,7 +208,7 @@ class ViewController extends AbstractController
             'id' => $id,
         ]);
 
-        $window = new Window($context, $options, $formAction, $this->translator);
+        $window = new LapWindow($context, $options, $formAction, $this->translator);
 
         return $this->legacyContentResponseFactory->create(
             $this->renderView('activity/tool/splits_info.html.twig', $window->templateData()),
