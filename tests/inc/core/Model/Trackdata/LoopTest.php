@@ -111,12 +111,15 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
         $trackdata = new Entity([
             Entity::DISTANCE => [0.0, 1.0, 1.61, 2.0, 3.22],
         ], $translator);
+        $default = new Loop($trackdata, $translator);
         $metric = new Loop($trackdata, $translator);
         $imperial = new Loop($trackdata, $translator);
 
+        $default->nextDistance();
         $metric->nextDistance(new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator));
         $imperial->nextDistance(new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator));
 
+        $this->assertEqualsWithDelta(1.0, $default->distance(), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(1.0, $metric->distance(), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(1.61, $imperial->distance(), PHP_FLOAT_EPSILON);
     }

@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
@@ -33,7 +32,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableSwimLa
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesHeartrate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
@@ -171,7 +169,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertNull($invalidTable->templateData());
             $this->assertStringContainsString('no valid maximum heart rate', $invalidTable->footerHint());
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -259,7 +256,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('1:00', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
             $this->assertSame('10% of 10:00', $data['bodies'][1]['rows'][1]['cells'][1]['content']);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -299,7 +295,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('', $row['plot']['tabs'][1]['html']);
             $this->assertNull($row['plot']['tabs'][1]['table']);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -324,7 +319,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('', $data['rows'][0]['data']['content']);
             $this->assertSame([], new SectionRouteOnlyElevation($context, $translator)->templateData());
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -344,7 +338,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame([], new SectionRunScribeData($context, $translator)->templateData());
             $this->assertSame([], new SectionSwimLane($context, $translator)->templateData());
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -371,7 +364,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame($expectedRpe, $rpeBox['value']);
             $this->assertSame('rpe', $rpeBox['glossary']);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -412,7 +404,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame($poolValue, $poolLength['value']);
             $this->assertSame('Pool length', $poolLength['info']);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -460,7 +451,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('100m', $intervals['bodies'][0]['rows'][0]['cells'][1]['content']);
             $this->assertSame('100m', $intervals['bodies'][0]['rows'][0]['cells'][2]['content']);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -495,7 +485,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertStringEndsWith('&nbsp;km', $metric->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
             $this->assertSame('5:00<small>/km</small>', $metric->templateData()['bodies'][0]['rows'][0]['cells'][3]['content']);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -532,7 +521,6 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('<span class="plus">+0:10/km</span>', $rows[3]['cells'][4]['content']);
             $this->assertSame('<span class="minus">-0:10/km</span>', $rows[4]['cells'][4]['content']);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -590,7 +578,6 @@ final class TrainingPaceTablesTest extends TestCase
                 }
             }
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 

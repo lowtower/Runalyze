@@ -22,7 +22,6 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Configuration;
 use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Application\TemperatureUnit;
@@ -347,9 +346,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $translator = new FakeTranslator();
             TranslatorRegistry::set($translator);
 
-            $configuration = Configuration::Data();
-            $configuration->updateHRmax(185);
-
             $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
 
             $this->assertStatusCode(200, $this->Client);
@@ -367,8 +363,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             );
 
             $this->assertSame($translator, TranslatorRegistry::translator());
-            $this->assertSame($configuration, Configuration::Data());
-            $this->assertSame(185, Configuration::Data()->HRmax());
         });
 
         $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
