@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Account;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
-use Doctrine\Persistence\ObjectRepository;
 use Exception;
 use IntlTimeZone;
 use InvalidArgumentException;
@@ -16,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
+use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Parameter\Application\Timezone;
@@ -42,7 +42,9 @@ class Registration
         #[Autowire(service: EntityManagerInterface::class)]
         protected ObjectManager $em,
         protected UserPasswordHasherInterface $passwordHasher,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly SportRepository $sports,
+        private readonly EquipmentTypeRepository $equipmentTypes
     ) {}
 
     public function setAccount(Account $Account): void
@@ -247,10 +249,7 @@ class Registration
      */
     private function collectSpecialVars(): void
     {
-        /** @var SportRepository $repository */
-        $repository = $this->em->getRepository(Sport::class);
-
-        foreach ($repository->findAllFor($this->Account) as $item) {
+        foreach ($this->sports->findAllFor($this->Account) as $item) {
             switch ($item->getImg()) {
                 case 'icons8-Running':
                     $this->runningSport = $item;
@@ -269,21 +268,17 @@ class Registration
             throw new LogicException('Default cycling sport could not be found for the new account.');
         }
 
-        $equipmentTypeRepository = $this->em->getRepository(EquipmentType::class);
-
-        $this->equipmentTypeClothes = $this->findEquipmentType($equipmentTypeRepository, $this->translator->trans('Clothes'));
-        $this->equipmentTypeShoes = $this->findEquipmentType($equipmentTypeRepository, $this->translator->trans('Shoes'));
-        $this->equipmentTypeBikes = $this->findEquipmentType($equipmentTypeRepository, $this->translator->trans('Bikes'));
+        $this->equipmentTypeClothes = $this->findEquipmentType($this->translator->trans('Clothes'));
+        $this->equipmentTypeShoes = $this->findEquipmentType($this->translator->trans('Shoes'));
+        $this->equipmentTypeBikes = $this->findEquipmentType($this->translator->trans('Bikes'));
     }
 
     /**
-     * @param ObjectRepository<EquipmentType> $repository
-     *
      * @throws LogicException if the equipment type does not exist for the new account
      */
-    private function findEquipmentType(ObjectRepository $repository, string $name): EquipmentType
+    private function findEquipmentType(string $name): EquipmentType
     {
-        $equipmentType = $repository->findOneBy([
+        $equipmentType = $this->equipmentTypes->findOneBy([
             'name' => $name,
             'account' => $this->Account->getId(),
         ]);

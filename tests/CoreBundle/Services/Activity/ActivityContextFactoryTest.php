@@ -13,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -39,7 +38,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordHasher, new FakeTranslator());
+        $registration = self::getContainer()->get(Registration::class);
         $registration->setAccount($account);
 
         $account->setPassword($passwordHasher->hashPassword($account, 'irrelevant-for-this-test'));
@@ -81,7 +80,7 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
 
     private function createFactory(): ActivityContextFactory
     {
-        return new ActivityContextFactory($this->getEntityManager(), new FakeTranslator());
+        return self::getContainer()->get(ActivityContextFactory::class);
     }
 
     public function testGetContextWiresTheActivityIntoTheActivityContext(): void

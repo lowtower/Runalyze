@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Statistiken;
 
 use DateTimeImmutable;
-use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\Connection;
 use LogicException;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
+use Runalyze\Bundle\CoreBundle\Repository\DatasetRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -29,7 +29,8 @@ final readonly class SummaryTableProvider
 {
     public function __construct(
         private DatasetSummaryRepository $summaries,
-        private EntityManagerInterface $entityManager,
+        private DatasetRepository $datasetRepository,
+        private Connection $connection,
         private SportRepository $sportRepository,
         private TrainingRepository $trainingRepository,
         private StatisticsFilterFactory $filters,
@@ -119,7 +120,7 @@ final readonly class SummaryTableProvider
             DatasetSport::PACE_UNIT => $sport->getSpeed(),
             DatasetSport::INTERNAL_SPORT_ID => $sport->getInternalSportId(),
         ]) : null;
-        $metadata = new DbalDatasetMetadata($this->entityManager->getConnection(), $accountId, $this->databasePrefix);
+        $metadata = new DbalDatasetMetadata($this->connection, $accountId, $this->databasePrefix);
         $today = $runningAverages ? $this->filters->todayFor($account) : null;
         $sundayStart = (int) $configuration->get('general.WEEK_START') !== 1;
         $rows = [];
@@ -182,9 +183,8 @@ final readonly class SummaryTableProvider
      */
     private function columns(Account $account, bool $public): array
     {
-        $dataset = $this->entityManager->getRepository(Dataset::class)->findAllFor($account);
         $definitions = [];
-        foreach ($dataset as $entry) {
+        foreach ($this->datasetRepository->findAllFor($account) as $entry) {
             $definitions[] = [
                 'keyid' => $entry->getKeyId(),
                 'active' => $entry->getActive(),

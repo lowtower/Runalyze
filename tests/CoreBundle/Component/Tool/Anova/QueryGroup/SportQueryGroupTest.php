@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\QueryGroup;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Sport as SportQueryGroup;
@@ -24,12 +23,12 @@ final class SportQueryGroupTest extends TestCase
             ->with('sp.id as s')
             ->willReturn($queryBuilder);
 
-        new SportQueryGroup()->addSelectionToQuery($queryBuilder, 'tr', 's', 'sp');
+        new SportQueryGroup($this->createStub(SportRepository::class))->addSelectionToQuery($queryBuilder, 'tr', 's', 'sp');
     }
 
     public function testShowEmptyGroupsReturnsTrue(): void
     {
-        $this->assertTrue(new SportQueryGroup()->showEmptyGroups());
+        $this->assertTrue(new SportQueryGroup($this->createStub(SportRepository::class))->showEmptyGroups());
     }
 
     public function testLoadAllGroupsReturnsOnlyTheIntersectionOfAccountSportsAndSelectedSports(): void
@@ -69,18 +68,11 @@ final class SportQueryGroupTest extends TestCase
                 return [$running, $cycling, $swimming];
             });
 
-        $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('getRepository')
-            ->willReturnCallback(function (string $className) use ($sportRepository): SportRepository {
-                $this->assertSame(Sport::class, $className);
-                return $sportRepository;
-            });
-
         $anovaData = $this->createStub(AnovaData::class);
         $anovaData->method('getSport')
             ->willReturn([$selectedRunning, $selectedSwimming]);
 
-        $result = new SportQueryGroup()->loadAllGroups($entityManager, $account, $anovaData);
+        $result = new SportQueryGroup($sportRepository)->loadAllGroups($account, $anovaData);
 
         $this->assertSame([
             1 => 'Running',
@@ -100,15 +92,11 @@ final class SportQueryGroupTest extends TestCase
         $sportRepository->method('findAllFor')
             ->willReturn([$sport]);
 
-        $entityManager = $this->createStub(EntityManagerInterface::class);
-        $entityManager->method('getRepository')
-            ->willReturn($sportRepository);
-
         $anovaData = $this->createStub(AnovaData::class);
         $anovaData->method('getSport')
             ->willReturn([]);
 
-        $result = new SportQueryGroup()->loadAllGroups($entityManager, $account, $anovaData);
+        $result = new SportQueryGroup($sportRepository)->loadAllGroups($account, $anovaData);
 
         $this->assertSame([], $result);
     }

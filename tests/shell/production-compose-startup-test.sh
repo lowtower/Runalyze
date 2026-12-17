@@ -146,7 +146,9 @@ $hasher = new Symfony\Component\PasswordHasher\Hasher\UserPasswordHasher(
 $registration = new Runalyze\Bundle\CoreBundle\Component\Account\Registration(
     $manager,
     $hasher,
-    $kernel->getContainer()->get('translator.default')
+    $kernel->getContainer()->get('translator.default'),
+    $manager->getRepository(Runalyze\Bundle\CoreBundle\Entity\Sport::class),
+    $manager->getRepository(Runalyze\Bundle\CoreBundle\Entity\EquipmentType::class)
 );
 $registration->setAccount($account);
 $registration->setPassword('fixture-login-password');
