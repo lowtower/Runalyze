@@ -237,6 +237,32 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
     }
 
+    public function testTypeAddActionRejectsMissingAndForeignSports(): void
+    {
+        $ownSport = $this->persistSportForAccount($this->Account);
+        $otherSport = $this->persistSportForAccount($this->getEmptyAccount());
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $form = $this->getSingleForm($this->Client->request('GET', '/settings/sport/' . $ownSport->getId() . '/type/add'));
+        $form[$this->findFieldName($form, '[name]')] = 'Forbidden type';
+        $form[$this->findFieldName($form, 'abbr')] = 'FT';
+
+        foreach ([$otherSport->getId(), 999999999] as $sportId) {
+            $uri = '/settings/sport/' . $sportId . '/type/add';
+
+            $this->Client->request('GET', $uri);
+            $this->assertStatusCode(404, $this->Client);
+
+            $this->Client->request('POST', $uri, $form->getPhpValues());
+            $this->assertStatusCode(404, $this->Client);
+        }
+
+        $this->getEntityManager()->clear();
+        $this->assertSame([], $this->getEntityManager()->getRepository(Type::class)->findBy([
+            'sport' => $otherSport->getId(),
+        ]));
+    }
+
     public function testSubmittingValidTypeAddFormPersistsNewTypeAndRedirects(): void
     {
         $sport = $this->persistSportForAccount($this->Account);
@@ -344,6 +370,19 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Type::class, $this->reloadType($type->getId()));
+    }
+
+    public function testDeleteSportTypeActionRejectsTypeOwnedByAnotherAccount(): void
+    {
+        $sport = $this->persistSportForAccount($this->getEmptyAccount());
+        $type = $this->persistTypeForSport($sport, $this->getEmptyAccount());
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->extractDeleteSportTypeCsrfToken();
+        $this->Client->request('GET', '/settings/sport/type/' . $type->getId() . '/delete?t=' . $token);
+
+        $this->assertStatusCode(404, $this->Client);
+        $this->assertInstanceOf(Type::class, $this->reloadType($type->getId()));
     }
 
     public function testDeleteSportTypeActionDeletesTypeWithoutTrainings(): void
@@ -563,6 +602,18 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Sport::class, $this->reloadSport($sport->getId()));
+    }
+
+    public function testSportDeleteActionRejectsSportOwnedByAnotherAccount(): void
+    {
+        $sport = $this->persistSportForAccount($this->getEmptyAccount());
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $token = $this->extractDeleteSportCsrfToken();
+        $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/delete?t=' . $token);
+
+        $this->assertStatusCode(404, $this->Client);
+        $this->assertInstanceOf(Sport::class, $this->reloadSport($sport->getId()));
     }
 
     public function testSportDeleteActionDeletesSportWithoutTrainings(): void

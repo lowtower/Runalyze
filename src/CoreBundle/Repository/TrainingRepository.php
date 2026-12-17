@@ -1128,22 +1128,18 @@ class TrainingRepository extends ServiceEntityRepository
      * @param int[] $ids
      * @return Training[]
      */
-    public function getPartialEntitiesForPreview(array $ids, ?Account $account = null, int $limit = 20): array
+    public function getPartialEntitiesForPreview(array $ids, Account $account, int $limit = 20): array
     {
         $queryBuilder = $this->createQueryBuilder('t')
-            ->select('partial t.{id, time, s, distance, pulseAvg, splits, route, title, sport}');
+            ->select('partial t.{id, time, s, distance, pulseAvg, splits, route, title, sport}')
+            ->where('t.account = :accountid')
+            ->setParameter('accountid', $account->getId());
 
         if ($ids === []) {
-            if (! $account instanceof Account) {
-                return [];
-            }
-
-            $queryBuilder->where('t.account = :accountid')
-                ->setParameter('accountid', $account->getId())
-                ->orderBy('t.time', \SortDirection::Descending)
+            $queryBuilder->orderBy('t.time', \SortDirection::Descending)
                 ->setMaxResults($limit);
         } else {
-            $queryBuilder->where('t.id IN(:ids)')
+            $queryBuilder->andWhere('t.id IN(:ids)')
                 ->setParameter('ids', $ids);
         }
 

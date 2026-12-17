@@ -2,11 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
-use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Form\Settings\SportType;
 use Runalyze\Bundle\CoreBundle\Form\Settings\SportTypeType;
@@ -20,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -28,27 +26,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class SportController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly SportRepository $sportRepository,
+        private readonly TypeRepository $typeRepository,
+        private readonly TrainingRepository $trainingRepository,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
-
-    protected function getSportRepository(): SportRepository
-    {
-        return $this->doctrine
-            ->getRepository(Sport::class);
-    }
-
-    protected function getTypeRepository(): TypeRepository
-    {
-        return $this->doctrine
-            ->getRepository(Type::class);
-    }
-
-    protected function getTrainingRepository(): TrainingRepository
-    {
-        return $this->doctrine
-            ->getRepository(Training::class);
-    }
 
     /**
      * @throws AccessDeniedException
@@ -59,10 +41,10 @@ class SportController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         return $this->render('settings/sport/overview.html.twig', [
-            'sports' => $this->getSportRepository()
+            'sports' => $this->sportRepository
                 ->findAllFor($account),
-            'hasTrainings' => array_flip($this->getTrainingRepository()->getSportsWithTraining($account)),
-            'freeInternalTypes' => $this->getSportRepository()
+            'hasTrainings' => array_flip($this->trainingRepository->getSportsWithTraining($account)),
+            'freeInternalTypes' => $this->sportRepository
                 ->getFreeInternalTypes($account),
             'calendarView' => new DataBrowserRowProfile(),
             'translator' => $translator,
@@ -71,6 +53,7 @@ class SportController extends AbstractController
 
     /**
      * @throws AccessDeniedException
+     * @throws NotFoundHttpException if the requested entity does not exist or does not belong to the account
      */
     #[Route(path: '/{sportid}/type/add', name: 'sport-type-add', requirements: [
         'sportid' => '\d+',
@@ -79,11 +62,16 @@ class SportController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        /** @var EntityManagerInterface $em */
-        $em = $this->doctrine
-            ->getManager();
+        $sport = $this->sportRepository->findOneBy([
+            'id' => $sportid,
+            'account' => $account?->getId(),
+        ]);
+        if (! $sport instanceof Sport) {
+            throw $this->createNotFoundException('Sport not found or access denied.');
+        }
+
         $type = new Type();
-        $type->setAccount($account);
+        $type->setAccount($sport->getAccount());
 
         $form = $this->createForm(SportTypeType::class, $type, [
             'action' => $this->generateUrl('sport-type-add', [
@@ -93,8 +81,8 @@ class SportController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $type->setSport($em->getReference(Sport::class, $sportid));
-            $this->getTypeRepository()
+            $type->setSport($sport);
+            $this->typeRepository
                 ->save($type);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_PLUGINS);
 
@@ -111,6 +99,7 @@ class SportController extends AbstractController
 
     /**
      * @throws AccessDeniedException
+     * @throws NotFoundHttpException if the requested entity does not exist or does not belong to the account
      */
     #[Route(path: '/type/{id}/edit', name: 'sport-type-edit', requirements: [
         'id' => '\d+',
@@ -119,9 +108,9 @@ class SportController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $type = $this->getTypeRepository()
+        $type = $this->typeRepository
             ->find($id);
-        if ($type === null || $type->getAccount()->getId() != $account->getId()) {
+        if (! $type instanceof Type || $type->getAccount()->getId() != $account->getId()) {
             throw $this->createNotFoundException('Type not found or access denied.');
         }
 
@@ -133,7 +122,7 @@ class SportController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getTypeRepository()
+            $this->typeRepository
                 ->save($type);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
 
@@ -151,6 +140,7 @@ class SportController extends AbstractController
 
     /**
      * @throws AccessDeniedException
+     * @throws NotFoundHttpException if the requested entity does not exist or does not belong to the account
      */
     #[Route(path: '/type/{id}/delete', name: 'sport-type-delete', requirements: [
         'id' => '\d+',
@@ -166,18 +156,14 @@ class SportController extends AbstractController
             return $this->redirectToRoute('settings-sports');
         }
 
-        $type = $this->getTypeRepository()
+        $type = $this->typeRepository
             ->find($id);
-        if ($type === null || $type->getAccount()->getId() != $account->getId()) {
+        if (! $type instanceof Type || $type->getAccount()->getId() != $account->getId()) {
             throw $this->createNotFoundException('Type not found or access denied.');
         }
 
-        if ($type->getTrainings()->count() == 0) {
-            /** @var EntityManagerInterface $em */
-            $em = $this->doctrine
-                ->getManager();
-            $em->remove($type);
-            $em->flush();
+        if ($type->getTrainings()->count() === 0) {
+            $this->typeRepository->remove($type);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
             $this->addFlash('success', $translator->trans('The object has been deleted.'));
         } else {
@@ -201,9 +187,9 @@ class SportController extends AbstractController
         $sport = new Sport();
         $sport->setAccount($account);
 
-        if ($internalType !== null && $this->getSportRepository()->isInternalTypeFree((int) $internalType, $account)) {
+        if ($internalType !== null && $this->sportRepository->isInternalTypeFree((int) $internalType, $account)) {
             $sport->setDataFrom(SportProfile::get((int) $internalType, $translator));
-            $this->getSportRepository()
+            $this->sportRepository
                 ->save($sport);
 
             return $this->redirectToRoute('sport-edit', [
@@ -217,7 +203,7 @@ class SportController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getSportRepository()
+            $this->sportRepository
                 ->save($sport);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
 
@@ -233,6 +219,7 @@ class SportController extends AbstractController
 
     /**
      * @throws AccessDeniedException
+     * @throws NotFoundHttpException if the requested entity does not exist or does not belong to the account
      */
     #[Route(path: '/{id}/edit', name: 'sport-edit', requirements: [
         'id' => '\d+',
@@ -241,9 +228,9 @@ class SportController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $sport = $this->getSportRepository()
+        $sport = $this->sportRepository
             ->find($id);
-        if ($sport === null || $sport->getAccount()->getId() != $account->getId()) {
+        if (! $sport instanceof Sport || $sport->getAccount()->getId() != $account->getId()) {
             throw $this->createNotFoundException('Sport not found or access denied.');
         }
 
@@ -255,7 +242,7 @@ class SportController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getSportRepository()
+            $this->sportRepository
                 ->save($sport);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
 
@@ -266,16 +253,17 @@ class SportController extends AbstractController
 
         return $this->render('settings/sport/form-sport.html.twig', [
             'form' => $form->createView(),
-            'types' => $this->getTypeRepository()
+            'types' => $this->typeRepository
                 ->findAllFor($account, $sport),
             'calendarView' => new DataBrowserRowProfile(),
-            'hasTrainings' => array_flip($this->getTrainingRepository()->getTypesWithTraining($account)),
+            'hasTrainings' => array_flip($this->trainingRepository->getTypesWithTraining($account)),
             'translator' => $translator,
         ]);
     }
 
     /**
      * @throws AccessDeniedException
+     * @throws NotFoundHttpException if the requested entity does not exist or does not belong to the account
      */
     #[Route(path: '/{id}/delete', name: 'sport-delete', requirements: [
         'id' => '\d+',
@@ -291,18 +279,14 @@ class SportController extends AbstractController
             return $this->redirectToRoute('settings-sports');
         }
 
-        $sport = $this->getSportRepository()
+        $sport = $this->sportRepository
             ->find($id);
-        if ($sport === null || $sport->getAccount()->getId() != $account->getId()) {
+        if (! $sport instanceof Sport || $sport->getAccount()->getId() != $account->getId()) {
             throw $this->createNotFoundException('Sport not found or access denied.');
         }
 
         if ($sport->getTrainings()->count() === 0) {
-            /** @var EntityManagerInterface $em */
-            $em = $this->doctrine
-                ->getManager();
-            $em->remove($sport);
-            $em->flush();
+            $this->sportRepository->remove($sport);
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_DATA_BROWSER);
             $this->addFlash('success', $translator->trans('The object has been deleted.'));
         } else {

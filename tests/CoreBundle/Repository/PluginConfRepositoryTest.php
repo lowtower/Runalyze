@@ -8,6 +8,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
 use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
+use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class PluginConfRepositoryTest extends AbstractRepositoryTestCase
@@ -71,7 +72,8 @@ final class PluginConfRepositoryTest extends AbstractRepositoryTestCase
 
     public function testDoctrineStorageInsertsUpdatesAndLoadsValues(): void
     {
-        $storage = new DoctrinePluginConfigurationStorage($this->getEntityManager());
+        $storage = self::getContainer()->get(PluginConfigurationStorageInterface::class);
+        $this->assertSame(self::getContainer()->get(DoctrinePluginConfigurationStorage::class), $storage);
 
         $storage->insert($this->pluginId, 'setting', 'initial');
         $storage->update($this->pluginId, 'setting', 'updated');
@@ -81,6 +83,35 @@ final class PluginConfRepositoryTest extends AbstractRepositoryTestCase
                 'setting' => 'updated',
             ],
         ], $storage->loadForPlugins([$this->pluginId]));
+    }
+
+    public function testDoctrineStorageUpdatesOnlyExistingValuesOfTheRequestedPlugin(): void
+    {
+        $otherPlugin = new Plugin()
+            ->setAccount($this->getDefaultAccount())
+            ->setKey('PluginConfRepositoryTest')
+            ->setType(Plugin::TYPE_STAT);
+        $this->getEntityManager()->persist($otherPlugin);
+        $this->getEntityManager()->flush();
+        $otherPluginId = $otherPlugin->getId();
+        $this->assertNotNull($otherPluginId);
+
+        $storage = self::getContainer()->get(PluginConfigurationStorageInterface::class);
+        $storage->insert($this->pluginId, 'setting', 'initial');
+        $storage->insert($otherPluginId, 'setting', 'other');
+        $storage->update($this->pluginId, 'setting', 'updated');
+        $storage->update($this->pluginId, 'missing', 'ignored');
+
+        $this->assertSame([
+            $this->pluginId => [
+                'setting' => 'updated',
+            ],
+        ], $storage->loadForPlugins([$this->pluginId]));
+        $this->assertSame([
+            $otherPluginId => [
+                'setting' => 'other',
+            ],
+        ], $storage->loadForPlugins([$otherPluginId]));
     }
 
     public function testFindForPluginAndKeyReturnsMatchingConfiguration(): void
