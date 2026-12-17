@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::TableLaps
  * @package Runalyze\DataObjects\Training\View\Section
@@ -32,7 +34,7 @@ class TableLaps extends TableLapsAbstract
 
     protected ?Splits\Table $SplitsView = null;
 
-    protected function setCode()
+    protected function setCode(): void
     {
         $this->Code = $this->splitsView()->code();
     }
@@ -49,12 +51,12 @@ class TableLaps extends TableLapsAbstract
 
     protected function splitsView(): Splits\Table
     {
-        if (! $this->SplitsView instanceof \Runalyze\View\Splits\Table) {
+        if (! $this->SplitsView instanceof Splits\Table) {
             $Reader = new StringReader($this->Context->activity()->title());
 
             $Splits = $this->Context->activity()
                 ->splits();
-            $SplitsView = new Splits\Table($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator, $this->Context->configuration()?->getGeneral()->getDistanceUnitSystem());
+            $SplitsView = new Splits\Table($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator, $this->Context->viewSettings()->distanceUnitSystem());
             $SplitsView->setDemandedPace($Reader->findDemandedPace());
 
             if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->hasRaceResult()) {

@@ -8,10 +8,12 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -195,6 +197,41 @@ final class TrainingPaceTablesTest extends TestCase
             new TableZonesPace($ownerContext, $translator)->templateData(),
             new TableZonesPace($settingsOnlyContext, $translator)->templateData()
         );
+    }
+
+    public function testRecordedLapTableUsesSettingsWithoutConfigurationList(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $activity = new Activity([
+                Activity::SPLITS => 'R1.000|5:00',
+            ], $translator);
+            $trackdata = new Trackdata(translator: $translator);
+            $sport = new Sport([
+                Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
+            ]);
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+            ]);
+            $context = $this->createStub(ActivityPresentationContext::class);
+            $context->method('configuration')->willReturn(null);
+            $context->method('viewSettings')->willReturn(new AccountActivityViewSettings($configuration));
+            $context->method('activity')->willReturn($activity);
+            $context->method('trackdata')->willReturn($trackdata);
+            $context->method('sport')->willReturn($sport);
+
+            $imperial = new TableLaps($context, $translator);
+            $this->assertSame('0.62&nbsp;mi', $imperial->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
+            $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $imperial->getCode());
+
+            $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
+
+            $metric = new TableLaps($context, $translator);
+            $this->assertStringEndsWith('&nbsp;km', $metric->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
+            $this->assertStringNotContainsString('&nbsp;mi', $metric->getCode());
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
     }
 
     private function zoneContext(RunalyzeConfigurationList $configuration, Activity $activity, Trackdata $trackdata): ActivityPresentationContext
