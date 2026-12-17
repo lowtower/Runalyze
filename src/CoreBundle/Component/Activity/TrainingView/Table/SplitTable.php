@@ -15,27 +15,25 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * @author Hannes Christiansen
  */
-class SplitTable
+final class SplitTable
 {
     /**
      * @var list<array{s: float, km: float}>
      */
-    protected array $Halfs = [];
+    private array $Halfs = [];
 
     private readonly PaceFormatter $paceFormatter;
 
-    protected int $demandedPace = 0;
+    private int $demandedPace = 0;
 
-    protected int $achievedPace;
+    private int $achievedPace;
 
     private bool $hasAchievedPace;
 
-    protected ?int $achievedPaceActive = null;
-
-    protected string $Code = '';
+    private ?int $achievedPaceActive = null;
 
     public function __construct(
-        protected Entity $Splits,
+        private Entity $Splits,
         AbstractPaceUnit $paceUnit,
         private readonly TranslatorInterface $translator,
         private readonly DistanceUnitSystem $distanceUnit
@@ -47,18 +45,6 @@ class SplitTable
     private function formatDistance(float $distance): string
     {
         return new Distance($distance, $this->distanceUnit, $this->translator)->string(true, Distance::$DefaultDecimalsSplitTable);
-    }
-
-    public function display(): void
-    {
-        echo $this->code();
-    }
-
-    public function code(): string
-    {
-        $this->setCode();
-
-        return $this->Code;
     }
 
     private function init(): void
@@ -354,44 +340,44 @@ class SplitTable
         ];
     }
 
-    public function setCode(): void
+    public function code(): string
     {
         $data = $this->templateData();
-        $this->Code = '<table class="fullwidth zebra-style"><thead><tr class="r">';
+        $code = '<table class="fullwidth zebra-style"><thead><tr class="r">';
 
         foreach ($data['header'] as $cell) {
-            $this->Code .= '<th>' . $cell['content'] . '</th>';
+            $code .= '<th>' . $cell['content'] . '</th>';
         }
 
-        $this->Code .= '</tr></thead>';
+        $code .= '</tr></thead>';
 
         foreach ($data['bodies'] as $body) {
-            $this->Code .= isset($body['class']) ? '<tbody class="' . $body['class'] . '">' : '<tbody>';
+            $code .= isset($body['class']) ? '<tbody class="' . $body['class'] . '">' : '<tbody>';
 
             foreach ($body['rows'] as $row) {
-                $this->Code .= '<tr class="' . $row['class'] . '">';
+                $code .= '<tr class="' . $row['class'] . '">';
 
                 foreach ($row['cells'] as $cell) {
-                    $this->Code .= '<td';
+                    $code .= '<td';
 
                     if (isset($cell['colspan'])) {
-                        $this->Code .= ' colspan="' . $cell['colspan'] . '"';
+                        $code .= ' colspan="' . $cell['colspan'] . '"';
                     }
 
                     if ($cell['class'] !== '') {
-                        $this->Code .= ' class="' . $cell['class'] . '"';
+                        $code .= ' class="' . $cell['class'] . '"';
                     }
 
-                    $this->Code .= '>' . $cell['content'] . '</td>';
+                    $code .= '>' . $cell['content'] . '</td>';
                 }
 
-                $this->Code .= '</tr>';
+                $code .= '</tr>';
             }
 
-            $this->Code .= '</tbody>';
+            $code .= '</tbody>';
         }
 
-        $this->Code .= '</table>';
+        return $code . '</table>';
     }
 
     private function paceDifference(int $pace, bool $compareOnlyToDemanded = false): string

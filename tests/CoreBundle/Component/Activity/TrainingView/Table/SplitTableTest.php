@@ -15,7 +15,7 @@ use Runalyze\Model\Activity\Splits\Split;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\View\Splits\Table as LegacyTable;
+use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class SplitTableTest extends TestCase
@@ -193,23 +193,25 @@ final class SplitTableTest extends TestCase
         $this->assertStringContainsString('<td>1:00</td><td></td><td></td>', $table->code());
     }
 
-    public function testLegacyAdapterPreservesDefaultAndExplicitDistanceUnits(): void
+    public function testExplicitTableDoesNotRequireRegisteredTranslator(): void
     {
-        $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
             $splits = new Entity([
                 new Split(1.0, 300, true),
+                new Split(1.0, 360, true),
             ]);
-            $metric = $this->createTable($splits);
-            $legacy = new LegacyTable($splits);
+            $table = new SplitTable($splits, new SecondsPerKilometer(), $translator, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator));
 
-            $this->assertSame($metric->templateData(), $legacy->templateData());
-            $this->assertSame($metric->code(), $legacy->code());
-
-            $imperial = new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator);
-            $explicit = new LegacyTable($splits, translator: $translator, distanceUnit: $imperial);
-            $this->assertSame('0.62&nbsp;mi', $explicit->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
-        }, $translator);
+            $this->assertFalse(TranslatorRegistry::has());
+            $data = $table->templateData();
+            $this->assertSame('0.62&nbsp;mi', $data['bodies'][0]['rows'][0]['cells'][1]['content']);
+            $this->assertSame('<span class="plus">+0:30/km</span>', $data['bodies'][0]['rows'][0]['cells'][4]['content']);
+            $this->assertSame('<span class="minus">-0:30/km</span>', $data['bodies'][0]['rows'][1]['cells'][4]['content']);
+            $this->assertSame('5:30/km', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
+            $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $table->code());
+            $this->assertFalse(TranslatorRegistry::has());
+        });
     }
 
     private function createTable(Entity $splits, AbstractPaceUnit $paceUnit = new SecondsPerKilometer()): SplitTable
