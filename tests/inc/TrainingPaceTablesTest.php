@@ -85,63 +85,67 @@ final class TrainingPaceTablesTest extends TestCase
 
     public function testZoneTablesUseExplicitAccountSettingsAndPreserveRecordedMaximum(): void
     {
-        $translator = new FakeTranslator();
-        $trackdata = new Trackdata([
-            Trackdata::TIME => [0, 60, 120],
-            Trackdata::DISTANCE => [0.0, 0.2, 0.4],
-            Trackdata::HEARTRATE => [150, 150, 150],
-        ], $translator);
-        $owner = new RunalyzeConfigurationList($translator, [
-            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
-            'general.HEART_RATE_UNIT' => HeartRateUnit::HRRESERVE,
-            'data.HF_MAX' => '200',
-            'data.HF_REST' => '50',
-        ]);
-        $viewer = new RunalyzeConfigurationList($translator, [
-            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
-            'general.HEART_RATE_UNIT' => HeartRateUnit::HRMAX,
-            'data.HF_MAX' => '180',
-            'data.HF_REST' => '60',
-        ]);
-        $activity = new Activity(translator: $translator);
-        $ownerContext = $this->zoneContext($owner, $activity, $trackdata);
-        $viewerContext = $this->zoneContext($viewer, $activity, $trackdata);
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $trackdata = new Trackdata([
+                Trackdata::TIME => [0, 60, 120],
+                Trackdata::DISTANCE => [0.0, 0.2, 0.4],
+                Trackdata::HEARTRATE => [150, 150, 150],
+            ], $translator);
+            $owner = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+                'general.HEART_RATE_UNIT' => HeartRateUnit::HRRESERVE,
+                'data.HF_MAX' => '200',
+                'data.HF_REST' => '50',
+            ]);
+            $viewer = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+                'general.HEART_RATE_UNIT' => HeartRateUnit::HRMAX,
+                'data.HF_MAX' => '180',
+                'data.HF_REST' => '60',
+            ]);
+            $activity = new Activity(translator: $translator);
+            $ownerContext = $this->zoneContext($owner, $activity, $trackdata);
+            $viewerContext = $this->zoneContext($viewer, $activity, $trackdata);
 
-        $ownerHeartRate = new TableZonesHeartrate($ownerContext, $translator);
-        $viewerHeartRate = new TableZonesHeartrate($viewerContext, $translator);
-        $ownerZones = $ownerHeartRate->templateData();
-        $viewerZones = $viewerHeartRate->templateData();
+            $ownerHeartRate = new TableZonesHeartrate($ownerContext, $translator);
+            $viewerHeartRate = new TableZonesHeartrate($viewerContext, $translator);
+            $ownerZones = $ownerHeartRate->templateData();
+            $viewerZones = $viewerHeartRate->templateData();
 
-        $this->assertStringContainsString('141 -160 bpm', (string) $ownerZones['rows'][0]['zone']);
-        $this->assertStringContainsString('145 -162 bpm', (string) $viewerZones['rows'][0]['zone']);
-        $this->assertStringContainsString('200 from the user body data', $ownerHeartRate->footerHint());
-        $this->assertStringContainsString('180 from the user body data', $viewerHeartRate->footerHint());
-        $this->assertStringEndsWith('&nbsp;mi', $ownerZones['rows'][0]['distance']);
-        $this->assertStringEndsWith('&nbsp;km', $viewerZones['rows'][0]['distance']);
+            $this->assertStringContainsString('141 -160 bpm', (string) $ownerZones['rows'][0]['zone']);
+            $this->assertStringContainsString('145 -162 bpm', (string) $viewerZones['rows'][0]['zone']);
+            $this->assertStringContainsString('200 from the user body data', $ownerHeartRate->footerHint());
+            $this->assertStringContainsString('180 from the user body data', $viewerHeartRate->footerHint());
+            $this->assertStringEndsWith('&nbsp;mi', $ownerZones['rows'][0]['distance']);
+            $this->assertStringEndsWith('&nbsp;km', $viewerZones['rows'][0]['distance']);
 
-        $ownerPace = new TableZonesPace($ownerContext, $translator)->templateData();
-        $viewerPace = new TableZonesPace($viewerContext, $translator)->templateData();
+            $ownerPace = new TableZonesPace($ownerContext, $translator)->templateData();
+            $viewerPace = new TableZonesPace($viewerContext, $translator)->templateData();
 
-        $this->assertSame('67&nbsp;%', $ownerPace['rows'][0]['average']);
-        $this->assertSame('83&nbsp;%', $viewerPace['rows'][0]['average']);
-        $this->assertStringEndsWith('&nbsp;mi', $ownerPace['rows'][0]['distance']);
-        $this->assertStringEndsWith('&nbsp;km', $viewerPace['rows'][0]['distance']);
-        $this->assertSame($ownerZones, new TableZonesHeartrate($ownerContext, $translator)->templateData());
-        $this->assertSame($ownerPace, new TableZonesPace($ownerContext, $translator)->templateData());
+            $this->assertSame('67&nbsp;%', $ownerPace['rows'][0]['average']);
+            $this->assertSame('83&nbsp;%', $viewerPace['rows'][0]['average']);
+            $this->assertStringEndsWith('&nbsp;mi', $ownerPace['rows'][0]['distance']);
+            $this->assertStringEndsWith('&nbsp;km', $viewerPace['rows'][0]['distance']);
+            $this->assertSame($ownerZones, new TableZonesHeartrate($ownerContext, $translator)->templateData());
+            $this->assertSame($ownerPace, new TableZonesPace($ownerContext, $translator)->templateData());
 
-        $recorded = new Activity([
-            Activity::MAX_HR_USER => 190,
-        ], $translator);
-        $recordedTable = new TableZonesHeartrate($this->zoneContext($owner, $recorded, $trackdata), $translator);
+            $recorded = new Activity([
+                Activity::MAX_HR_USER => 190,
+            ], $translator);
+            $recordedTable = new TableZonesHeartrate($this->zoneContext($owner, $recorded, $trackdata), $translator);
 
-        $this->assertStringContainsString('134 -152 bpm', (string) $recordedTable->templateData()['rows'][0]['zone']);
-        $this->assertStringContainsString('190 from the activity', $recordedTable->footerHint());
+            $this->assertStringContainsString('134 -152 bpm', (string) $recordedTable->templateData()['rows'][0]['zone']);
+            $this->assertStringContainsString('190 from the activity', $recordedTable->footerHint());
 
-        $owner->set('data.HF_MAX', '0');
-        $invalidTable = new TableZonesHeartrate($ownerContext, $translator);
+            $owner->set('data.HF_MAX', '0');
+            $invalidTable = new TableZonesHeartrate($ownerContext, $translator);
 
-        $this->assertNull($invalidTable->templateData());
-        $this->assertStringContainsString('no valid maximum heart rate', $invalidTable->footerHint());
+            $this->assertNull($invalidTable->templateData());
+            $this->assertStringContainsString('no valid maximum heart rate', $invalidTable->footerHint());
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
     }
 
     public function testComputedLapsAndPausesUseTheAccountSettings(): void
@@ -198,6 +202,38 @@ final class TrainingPaceTablesTest extends TestCase
             new TableZonesPace($ownerContext, $translator)->templateData(),
             new TableZonesPace($settingsOnlyContext, $translator)->templateData()
         );
+    }
+
+    public function testPauseTableDistinguishesMissingAndUnchangedHeartRateWithoutLegacyState(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
+            ]);
+            $activity = new Activity([
+                Activity::ELAPSED_TIME => 600,
+            ], $translator);
+            $trackdata = new Trackdata(translator: $translator);
+            $trackdata->pauses()->add(new Pause(60, 30));
+            $trackdata->pauses()->add(new Pause(300, 30)->setHeartRateDetails(150, 150));
+            $context = $this->zoneContext($configuration, $activity, $trackdata);
+
+            $data = new TablePauses($context, $translator)->templateData();
+            $rows = $data['bodies'][0]['rows'];
+
+            $this->assertCount(2, $rows);
+            $this->assertCount(4, $rows[0]['cells']);
+            $this->assertSame('', $rows[0]['cells'][3]['content']);
+            $this->assertSame(3, $rows[0]['cells'][3]['colspan']);
+            $this->assertSame('150&nbsp;bpm', $rows[1]['cells'][3]['content']);
+            $this->assertSame('-', $rows[1]['cells'][4]['content']);
+            $this->assertSame('150&nbsp;bpm', $rows[1]['cells'][5]['content']);
+            $this->assertSame('1:00', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
+            $this->assertSame('10% of 10:00', $data['bodies'][1]['rows'][1]['cells'][1]['content']);
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
     }
 
     public function testRecordedLapTableUsesSettingsWithoutConfigurationList(): void
