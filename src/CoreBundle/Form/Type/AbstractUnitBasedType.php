@@ -35,7 +35,7 @@ abstract class AbstractUnitBasedType extends AbstractType implements DataTransfo
         // Symfony reuses the type across accounts. Keep the view and transformer on the same unit.
         $unit = $this->getUnit();
         $builder->setAttribute('unit', $unit);
-        $builder->addModelTransformer(clone($this, [
+        $builder->addModelTransformer(clone ($this, [
             'unit' => $unit,
         ]));
     }
