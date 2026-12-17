@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Window\Laps;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -11,7 +11,9 @@ use ReflectionProperty;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
@@ -29,7 +31,7 @@ use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
-final class WindowPaceTest extends TestCase
+final class LapWindowPaceTest extends TestCase
 {
     #[DataProvider('sportUnits')]
     public function testDisplaysPaceGoalLapAndFitTargetInSportUnit(
@@ -81,7 +83,7 @@ final class WindowPaceTest extends TestCase
 
         ob_start();
         try {
-            $window = new Window($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', $translator);
+            $window = new LapWindow($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', $translator);
             $window->display();
             $html = (string) ob_get_contents();
         } finally {
@@ -129,7 +131,7 @@ final class WindowPaceTest extends TestCase
             ], $translator));
             $context->method('titleWithComment')->willReturn('Recorded laps');
 
-            $window = new Window($context, new LapWindowOptions(), '/activity/42/splits-info', $translator);
+            $window = new LapWindow($context, new LapWindowOptions(), '/activity/42/splits-info', $translator);
             $data = $window->templateData();
 
             $this->assertTrue($data['has_handmade_splits']);
@@ -155,7 +157,7 @@ final class WindowPaceTest extends TestCase
             $laps->readFrom(new Splits('R1.000|5:00'));
             $targetKey = FitWorkoutStep::ADD_TARGET_HR . ' low';
 
-            $table = new Table(
+            $table = new LapWindowTable(
                 $laps,
                 new Duration(),
                 0.0,

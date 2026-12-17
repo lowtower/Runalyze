@@ -2,18 +2,12 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::Form
- * @package Runalyze\View\Window\Laps
- */
-
-namespace Runalyze\View\Window\Laps;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Formular;
 use FormularCheckbox;
 use FormularFieldset;
 use FormularInput;
-use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
@@ -23,9 +17,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Display form for laps window
  *
  * @author Hannes Christiansen
- * @package Runalyze\View\Window\Laps
  */
-class Form
+class LapWindowForm
 {
     protected FormularFieldset $Fieldset;
 

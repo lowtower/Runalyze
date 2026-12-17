@@ -1,18 +1,9 @@
 <?php
 
-/**
- * This file contains class::Window
- * @package Runalyze\View\Window\Laps
- */
-
-namespace Runalyze\View\Window\Laps;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Activity\Duration;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
-use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Data\Laps\Calculator;
-use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
@@ -22,9 +13,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Window for detailed laps info
  *
  * @author Hannes Christiansen
- * @package Runalyze\View\Window\Laps
  */
-class Window
+class LapWindow
 {
     public const float HANDMADE_LIMIT_TIME = 10.0;
 
@@ -55,12 +45,12 @@ class Window
     protected float $demandedSecondsPerKilometer = 0.0;
 
     /**
-     * Manual distances
+     * @var list<int|float|string>
      */
     protected array $ManualDistances = [];
 
     /**
-     * Manual times
+     * @var list<float>
      */
     protected array $ManualTimes = [];
 
@@ -325,7 +315,7 @@ class Window
     protected function displayForm(): void
     {
         $hasHandmadeSplits = ! $this->Context->activity()->splits()->isEmpty();
-        $Form = new Form($this->options, $hasHandmadeSplits, $this->translator, $this->distanceUnit());
+        $Form = new LapWindowForm($this->options, $hasHandmadeSplits, $this->translator, $this->distanceUnit());
 
         if ($hasHandmadeSplits) {
             if ($this->handmadeLapsDiffer()) {
@@ -346,9 +336,9 @@ class Window
         $this->createTable()->display();
     }
 
-    private function createTable(): Table
+    private function createTable(): LapWindowTable
     {
-        $Table = new Table(
+        $Table = new LapWindowTable(
             $this->Laps,
             $this->DemandedTime,
             $this->demandedSecondsPerKilometer,

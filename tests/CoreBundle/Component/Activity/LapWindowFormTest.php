@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\View\Window\Laps;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowForm;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Configuration;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
@@ -17,7 +18,7 @@ use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[Group('default')]
-final class FormTest extends TestCase
+final class LapWindowFormTest extends TestCase
 {
     #[DataProvider('submittedOptions')]
     public function testManualSplitOverrideRetainsItsSubmittedState(bool $checked, string $unitSystem, string $unit): void
@@ -32,7 +33,7 @@ final class FormTest extends TestCase
             new LegacyStateFixture()->run(function () use ($checked, $unitSystem): void {
                 $translator = new FakeTranslator();
                 $distanceUnit = new DistanceUnitSystem($unitSystem, $translator);
-                $form = new Form(new LapWindowOptions(calculateForSplits: $checked), true, $translator, $distanceUnit);
+                $form = new LapWindowForm(new LapWindowOptions(calculateForSplits: $checked), true, $translator, $distanceUnit);
                 $form->activateHandmadeDifference();
                 $form->display('/activity/42/splits-info', 42);
 
@@ -73,7 +74,7 @@ final class FormTest extends TestCase
             new LegacyStateFixture()->run(function (): void {
                 $translator = new FakeTranslator();
                 $distanceUnit = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator);
-                $form = new Form(new LapWindowOptions(), true, $translator, $distanceUnit);
+                $form = new LapWindowForm(new LapWindowOptions(), true, $translator, $distanceUnit);
                 $form->activateHandmadeInfo();
                 $form->display('/activity/42/splits-info', 42);
 
