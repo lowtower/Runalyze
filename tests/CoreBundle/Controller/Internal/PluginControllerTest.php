@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Internal;
 
-use DB;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
@@ -56,20 +55,6 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->getEntityManager()
             ->flush();
-    }
-
-    private function insertLegacyPanelPlugin(int $accountId, string $key, int $active): int
-    {
-        return (int) DB::getInstance()->insert(
-            'plugin',
-            ['key', 'type', 'active', 'order', 'accountid'],
-            [$key, 'panel', (string) $active, '0', (string) $accountId]
-        );
-    }
-
-    private function deleteLegacyPluginsForAccount(int $accountId): void
-    {
-        DB::getInstance()->exec('DELETE FROM `' . PREFIX . 'plugin` WHERE `accountid` = ' . $accountId);
     }
 
     private function reloadPlugin(int $id): ?Plugin
@@ -282,12 +267,17 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
     public function testThatContentPanelsActionDoesNotRenderAFullyInactivePanel(): void
     {
-        $accountId = $this->Account->getId();
-        $this->deleteLegacyPluginsForAccount($accountId);
-        $id = $this->insertLegacyPanelPlugin($accountId, 'RunalyzePluginPanel_Equipment', Plugin::STATE_INACTIVE);
+        $this->removeExistingPanelPluginsFor($this->Account);
+        $plugin = $this->persistPluginForAccount(
+            $this->Account,
+            Plugin::TYPE_PANEL,
+            Plugin::STATE_INACTIVE,
+            0,
+            'RunalyzePluginPanel_Equipment'
+        );
+        $id = (int) $plugin->getId();
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
@@ -299,17 +289,21 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $this->isSuccessful($this->Client->getResponse());
             $this->assertStringNotContainsString('id="panel-' . $id . '"', (string) $this->Client->getResponse()->getContent());
         } finally {
-            $this->deleteLegacyPluginsForAccount($accountId);
+            $this->removeExistingPanelPluginsFor($this->Account);
         }
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
     public function testThatContentPanelsActionMarksAHiddenEnabledPanelWithDisplayNoneStyle(): void
     {
-        $accountId = $this->Account->getId();
-        $this->deleteLegacyPluginsForAccount($accountId);
-        $this->insertLegacyPanelPlugin($accountId, 'RunalyzePluginPanel_Equipment', Plugin::STATE_HIDDEN);
+        $this->removeExistingPanelPluginsFor($this->Account);
+        $this->persistPluginForAccount(
+            $this->Account,
+            Plugin::TYPE_PANEL,
+            Plugin::STATE_HIDDEN,
+            0,
+            'RunalyzePluginPanel_Equipment'
+        );
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
@@ -325,12 +319,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
                     ->getContent()
             );
         } finally {
-            $this->deleteLegacyPluginsForAccount($accountId);
+            $this->removeExistingPanelPluginsFor($this->Account);
         }
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
     public function testThatContentPanelsActionDoesNotHideAnActivePanel(): void
     {
         $this->removeExistingPanelPluginsFor($this->Account);
