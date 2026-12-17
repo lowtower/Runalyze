@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\EventListener\MaintenanceListener;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -24,7 +23,7 @@ final class MaintenanceListenerTest extends TestCase
         $twig->expects($this->once())->method('render')->with('maintenance.html.twig')->willReturn('Maintenance');
 
         $event = $this->requestEvent();
-        $this->listener(true, 'prod', $twig)->onKernelRequest($event);
+        new MaintenanceListener($twig, 'prod', true)->onKernelRequest($event);
 
         $response = $event->getResponse();
         $this->assertInstanceOf(\Symfony\Component\HttpFoundation\Response::class, $response);
@@ -36,7 +35,7 @@ final class MaintenanceListenerTest extends TestCase
     public function testDisabledMaintenanceDoesNotRenderResponse(): void
     {
         $event = $this->requestEvent();
-        $this->listener(false, 'prod', $this->unusedTwig())->onKernelRequest($event);
+        new MaintenanceListener($this->unusedTwig(), 'prod', false)->onKernelRequest($event);
 
         $this->assertFalse($event->hasResponse());
         $this->assertFalse($event->isPropagationStopped());
@@ -46,7 +45,7 @@ final class MaintenanceListenerTest extends TestCase
     public function testDebugEnvironmentsBypassMaintenance(string $environment): void
     {
         $event = $this->requestEvent();
-        $this->listener(true, $environment, $this->unusedTwig())->onKernelRequest($event);
+        new MaintenanceListener($this->unusedTwig(), $environment, true)->onKernelRequest($event);
 
         $this->assertFalse($event->hasResponse());
     }
@@ -64,7 +63,7 @@ final class MaintenanceListenerTest extends TestCase
     public function testAllowedRoutesBypassMaintenance(string $route): void
     {
         $event = $this->requestEvent($route);
-        $this->listener(true, 'prod', $this->unusedTwig())->onKernelRequest($event);
+        new MaintenanceListener($this->unusedTwig(), 'prod', true)->onKernelRequest($event);
 
         $this->assertFalse($event->hasResponse());
     }
@@ -84,29 +83,10 @@ final class MaintenanceListenerTest extends TestCase
 
     public function testMissingMaintenanceParameterDefaultsToDisabled(): void
     {
-        $parameters = $this->createMock(ParameterBagInterface::class);
-        $parameters->expects($this->once())->method('has')->with('app.maintenance')->willReturn(false);
-        $parameters->expects($this->never())->method('get');
-
-        $kernel = $this->createStub(KernelInterface::class);
-        $kernel->method('getEnvironment')->willReturn('prod');
-
         $event = $this->requestEvent();
-        new MaintenanceListener($parameters, $kernel, $this->unusedTwig())->onKernelRequest($event);
+        new MaintenanceListener($this->unusedTwig(), 'prod')->onKernelRequest($event);
 
         $this->assertFalse($event->hasResponse());
-    }
-
-    private function listener(bool $maintenance, string $environment, Environment $twig): MaintenanceListener
-    {
-        $parameters = $this->createStub(ParameterBagInterface::class);
-        $parameters->method('has')->willReturn(true);
-        $parameters->method('get')->willReturn($maintenance);
-
-        $kernel = $this->createStub(KernelInterface::class);
-        $kernel->method('getEnvironment')->willReturn($environment);
-
-        return new MaintenanceListener($parameters, $kernel, $twig);
     }
 
     private function unusedTwig(): Environment

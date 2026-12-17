@@ -13,11 +13,13 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Sport as SportQue
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Type as TypeQueryGroup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Year;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
-use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Anova\CreatesQueryGroupFactory;
 
 #[Group('default')]
 final class QueryGroupsTest extends TestCase
 {
+    use CreatesQueryGroupFactory;
+
     public function testGetEnumForEquipmentTypeBuildsExpectedString(): void
     {
         $equipmentType = $this->createStub(EquipmentType::class);
@@ -31,7 +33,7 @@ final class QueryGroupsTest extends TestCase
 
     public function testGetGroupReturnsEquipmentTypeQueryGroupForEquipmentPrefixedEnum(): void
     {
-        $result = QueryGroups::getGroup('equipment_7', new FakeTranslator());
+        $result = $this->createQueryGroupFactory()->create('equipment_7');
 
         $this->assertInstanceOf(EquipmentTypeQueryGroup::class, $result);
 
@@ -43,35 +45,35 @@ final class QueryGroupsTest extends TestCase
 
     public function testGetGroupReturnsMonthForMonthEnum(): void
     {
-        $this->assertInstanceOf(Month::class, QueryGroups::getGroup(QueryGroups::MONTH, new FakeTranslator()));
+        $this->assertInstanceOf(Month::class, $this->createQueryGroupFactory()->create(QueryGroups::MONTH));
     }
 
     public function testGetGroupReturnsYearForYearEnum(): void
     {
-        $this->assertInstanceOf(Year::class, QueryGroups::getGroup(QueryGroups::YEAR, new FakeTranslator()));
+        $this->assertInstanceOf(Year::class, $this->createQueryGroupFactory()->create(QueryGroups::YEAR));
     }
 
     public function testGetGroupReturnsSportForSportEnum(): void
     {
-        $this->assertInstanceOf(SportQueryGroup::class, QueryGroups::getGroup(QueryGroups::SPORT, new FakeTranslator()));
+        $this->assertInstanceOf(SportQueryGroup::class, $this->createQueryGroupFactory()->create(QueryGroups::SPORT));
     }
 
     public function testGetGroupReturnsTypeForTypeEnum(): void
     {
-        $this->assertInstanceOf(TypeQueryGroup::class, QueryGroups::getGroup(QueryGroups::TYPE, new FakeTranslator()));
+        $this->assertInstanceOf(TypeQueryGroup::class, $this->createQueryGroupFactory()->create(QueryGroups::TYPE));
     }
 
     public function testGetGroupThrowsInvalidArgumentExceptionForUnknownEnum(): void
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        QueryGroups::getGroup('this-is-not-a-real-group', new FakeTranslator());
+        $this->createQueryGroupFactory()->create('this-is-not-a-real-group');
     }
 
     public function testGetGroupWithBareEquipmentConstantThrowsArgumentCountErrorNotInvalidArgumentException(): void
     {
         $this->expectException(\ArgumentCountError::class);
 
-        QueryGroups::getGroup(QueryGroups::EQUIPMENT_TYPE, new FakeTranslator());
+        $this->createQueryGroupFactory()->create(QueryGroups::EQUIPMENT_TYPE);
     }
 }
