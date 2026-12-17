@@ -2,27 +2,31 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
-use Runalyze\Service\ElevationCorrection\Strategy\Geonames;
-use Runalyze\Service\ElevationCorrection\Strategy\GeoTiff;
-use Runalyze\Service\ElevationCorrection\Strategy\GoogleMaps;
 use Runalyze\Service\ElevationCorrection\Strategy\StrategyCollection;
 use Runalyze\Service\ElevationCorrection\Strategy\StrategyInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Contracts\Service\ResetInterface;
 
-class ElevationCorrection
+class ElevationCorrection implements ResetInterface
 {
     protected StrategyCollection $StrategyCollection;
 
-    protected ?StrategyInterface $LastSuccessfulStrategy = null;
-
+    /**
+     * @param iterable<StrategyInterface> $strategies
+     */
     public function __construct(
-        GeoTiff $geoTiff,
-        Geonames $geonames,
-        GoogleMaps $googleMaps
+        #[AutowireIterator('runalyze.elevation_strategy')]
+        iterable $strategies
     ) {
         $this->StrategyCollection = new StrategyCollection();
-        $this->StrategyCollection->add($geoTiff);
-        $this->StrategyCollection->add($geonames);
-        $this->StrategyCollection->add($googleMaps);
+        foreach ($strategies as $strategy) {
+            $this->StrategyCollection->add($strategy);
+        }
+    }
+
+    public function reset(): void
+    {
+        $this->StrategyCollection->reset();
     }
 
     /**
@@ -33,23 +37,11 @@ class ElevationCorrection
      */
     public function loadAltitudeData(array $latitudes, array $longitudes, ?StrategyInterface $strategy = null): ?array
     {
-        if ($strategy instanceof StrategyInterface) {
-            $this->LastSuccessfulStrategy = $strategy;
-
-            return $strategy->loadAltitudeData($latitudes, $longitudes);
-        }
-
-        $this->LastSuccessfulStrategy = null;
-
-        return $this->StrategyCollection->loadAltitudeData($latitudes, $longitudes);
+        return $this->StrategyCollection->loadAltitudeData($latitudes, $longitudes, $strategy);
     }
 
     public function getLastSuccessfulStrategy(): ?StrategyInterface
     {
-        if ($this->LastSuccessfulStrategy instanceof StrategyInterface) {
-            return $this->LastSuccessfulStrategy;
-        }
-
         return $this->StrategyCollection->getLastSuccessfulStrategy();
     }
 

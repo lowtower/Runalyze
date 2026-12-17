@@ -35,9 +35,11 @@ final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
         OpenWeatherMap $openWeatherMap
     ): WeatherForecast {
         return new WeatherForecast(
-            new DatabaseCache($databaseCache),
-            $openWeatherMap,
-            new MeteostatNet('', null, new \GuzzleHttp\Client()),
+            [
+                new DatabaseCache($databaseCache),
+                $openWeatherMap,
+                new MeteostatNet('', null, new \GuzzleHttp\Client()),
+            ],
             $databaseCache
         );
     }
