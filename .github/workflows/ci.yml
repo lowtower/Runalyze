@@ -129,6 +129,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired model factory references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e 'Model\\Factory([^[:alnum:]_]|$)' -e 'LegacyFactoryActivityDataProvider' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired model factory references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |
