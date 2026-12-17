@@ -72,6 +72,7 @@
             <file>tests/CoreBundle/Component/Activity/LapWindowTableHeaderTest.php</file>
             <file>tests/CoreBundle/Component/Activity/LapWindowPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Table/SplitTableTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
             <file>tests/inc/core/Configuration/CategoryTest.php</file>
             <file>tests/inc/core/Configuration/HandleTest.php</file>
@@ -139,6 +140,7 @@
             <file>src/CoreBundle/Component/Search/SearchFormFields.php</file>
             <file>src/CoreBundle/Component/Search/SearchLink.php</file>
             <file>src/CoreBundle/Component/Activity/RaceResultDataview.php</file>
+            <file>src/CoreBundle/Component/Activity/TrainingView/Table/SplitTable.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
             <file>src/CoreBundle/Component/Tool/Backup/BulkInserter.php</file>
             <file>src/CoreBundle/Component/Tool/Backup/FilenameHandler.php</file>
