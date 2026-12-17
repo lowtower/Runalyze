@@ -98,6 +98,7 @@ final readonly class TerrainChartFactory
         foreach ([
             ElevationMethod::THRESHOLD => [$this->translator->trans('Threshold'), '#008'],
             ElevationMethod::DOUGLAS_PEUCKER => [$this->translator->trans('Douglas-Peucker'), '#800'],
+            ElevationMethod::REUMANN_WITKAM => [$this->translator->trans('Reumann-Witkam'), '#080'],
         ] as $method => [$name, $color]) {
             $parameter = new ElevationMethod($this->translator);
             $parameter->set($method);
