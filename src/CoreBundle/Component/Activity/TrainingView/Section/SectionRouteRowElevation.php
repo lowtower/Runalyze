@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use BoxedValue;
 use HTML;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
-use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

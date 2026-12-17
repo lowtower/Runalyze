@@ -2,17 +2,16 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use BoxedValue;
 use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForStrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Data\Cadence;
 use Runalyze\Model\Trackdata;
-use Runalyze\View\Activity;
-use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
@@ -122,7 +121,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             $Cadence = new BoxedValue(Helper::Unknown($this->Context->dataview()->cadence()->value(), '-'), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
             $Cadence->defineAsFloatingBlock('w50');
 
-            $StrideLength = new Activity\Box\StrideLength($this->Context);
+            $StrideLength = new Box\StrideLength($this->Context);
             $StrideLength->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Cadence;
@@ -136,7 +135,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             $Oscillation = new BoxedValue(Helper::Unknown(number_format($this->Context->activity()->verticalOscillation() / 10, 1), '-'), 'cm', $this->translator->trans('Vertical oscillation'));
             $Oscillation->defineAsFloatingBlock('w50');
 
-            $VerticalRatio = new Activity\Box\VerticalRatio($this->Context, $this->translator);
+            $VerticalRatio = new Box\VerticalRatio($this->Context, $this->translator);
             $VerticalRatio->defineAsFloatingBlock('w50');
 
             $Contact = new BoxedValue(Helper::Unknown($this->Context->activity()->groundcontact(), '-'), 'ms', $this->translator->trans('Ground contact'));
