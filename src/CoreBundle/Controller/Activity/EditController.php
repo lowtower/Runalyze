@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -37,7 +36,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class EditController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly TrainingRepository $trainingRepository,
+        private readonly RaceresultRepository $raceresultRepository,
         private readonly DataSeriesRemover $dataSeriesRemover,
         private readonly LegacyCache $legacyCache,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
@@ -50,15 +50,9 @@ class EditController extends AbstractController
         private readonly TranslatorInterface $translator
     ) {}
 
-    protected function getTrainingRepository(): TrainingRepository
-    {
-        return $this->doctrine
-            ->getRepository(Training::class);
-    }
-
     protected function getTraining(int $id): ?Training
     {
-        return $this->getTrainingRepository()
+        return $this->trainingRepository
             ->find($id);
     }
 
@@ -97,7 +91,7 @@ class EditController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getTrainingRepository()
+            $this->trainingRepository
                 ->ensureThatSportAndTypeAreManaged($activity);
 
             if ($form->has('data_series_remover')) {
@@ -109,14 +103,11 @@ class EditController extends AbstractController
                 $raceResult = new Raceresult()->fillFromActivity($activity);
                 $activity->setRaceresult($raceResult);
             } elseif (! $form->get('is_race')->getData() && $activity->hasRaceresult()) {
-                /** @var RaceresultRepository $repository */
-                $repository = $this->doctrine
-                    ->getRepository(Raceresult::class);
-                $repository->delete($activity->getRaceresult());
+                $this->raceresultRepository->delete($activity->getRaceresult());
                 $activity->setRaceresult();
             }
 
-            $this->getTrainingRepository()
+            $this->trainingRepository
                 ->save($activity);
             $this->legacyCache
                 ->clearActivityCache($activity);
@@ -145,9 +136,9 @@ class EditController extends AbstractController
             'isMulti' => $request->query->getBoolean('multi'),
             'decorator' => new ActivityDecorator($context, $this->translator),
             'activity_id' => $activity->getId(),
-            'prev_activity_id' => $this->getTrainingRepository()
+            'prev_activity_id' => $this->trainingRepository
                 ->getIdOfPreviousActivity($activity),
-            'next_activity_id' => $this->getTrainingRepository()
+            'next_activity_id' => $this->trainingRepository
                 ->getIdOfNextActivity($activity),
             'showElevationCorrectionLink' => $activity->hasRoute() && $activity->getRoute()
                 ->hasGeohashes() && ! $activity->getRoute()
@@ -174,7 +165,7 @@ class EditController extends AbstractController
      */
     protected function getResponseForMultiEditor(array $activityIds, ?Account $account = null): Response
     {
-        $previews = array_map(fn (Training $activity): ActivityPreview => new ActivityPreview($activity, translator: $this->translator), $this->getTrainingRepository()
+        $previews = array_map(fn (Training $activity): ActivityPreview => new ActivityPreview($activity, translator: $this->translator), $this->trainingRepository
             ->getPartialEntitiesForPreview($activityIds, $account, 20));
 
         return $this->render('activity/multi_editor_navigation.html.twig', [
@@ -206,7 +197,7 @@ class EditController extends AbstractController
 
         $this->legacyCache
             ->clearActivityCache($activity);
-        $this->getTrainingRepository()
+        $this->trainingRepository
             ->remove($activity);
         $this->automaticReloadFlagSetter
             ->set(AutomaticReloadFlagSetter::FLAG_ALL);
@@ -357,7 +348,7 @@ class EditController extends AbstractController
         $activityAdapter->useElevationFromRoute();
         $activityAdapter->calculateClimbScore();
 
-        $this->getTrainingRepository()
+        $this->trainingRepository
             ->save($activity, true);
 
         $this->legacyCache
