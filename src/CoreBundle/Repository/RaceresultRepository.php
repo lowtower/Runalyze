@@ -227,7 +227,8 @@ class RaceresultRepository extends ServiceEntityRepository
             ->addSelect('partial a.{id, time, sport, vo2max, vo2maxByTime, vo2maxWithElevation}')
             ->join('r.activity', 'a')
             ->where('r.account = :account')
-            ->setParameters(new \Doctrine\Common\Collections\ArrayCollection([new \Doctrine\ORM\Query\Parameter(':account', $account)]))
+            ->andWhere('a.account = :account')
+            ->setParameter('account', $account)
             ->getQuery()
             ->getResult();
     }
