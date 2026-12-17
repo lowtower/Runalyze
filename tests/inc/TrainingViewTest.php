@@ -133,6 +133,10 @@ final class TrainingViewTest extends DatabaseTestCase
             '<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-wrench"></i></span><ul class="submenu">',
             $data['toolbar_links']
         );
+        $this->assertContains(
+            '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::$EDIT . ' Edit activity</a></li>',
+            $data['toolbar_links']
+        );
 
         $this->assertSame(
             '<i class="transparent-70 fa-grey fa fa-fw fa-chevron-left"></i>',
@@ -241,6 +245,9 @@ final class TrainingViewTest extends DatabaseTestCase
 
             $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
             $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
+            $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::$EDIT . ' Edit activity</a></li>';
+            $this->assertContains($editLink, $sunday['toolbar_links']);
+            $this->assertContains($editLink, $monday['toolbar_links']);
         } finally {
             $legacyWeekStart->setFromString($previousWeekStart);
         }
