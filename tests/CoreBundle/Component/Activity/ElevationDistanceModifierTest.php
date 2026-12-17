@@ -7,9 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
-use Runalyze\Calculation\Elevation\DistanceModifier;
-use Runalyze\Configuration\Category\VO2max;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class ElevationDistanceModifierTest extends TestCase
@@ -36,17 +33,6 @@ final class ElevationDistanceModifierTest extends TestCase
 
         $this->assertSame(-0.1, $Modifier->additionalDistance());
         $this->assertEqualsWithDelta(9.9, $Modifier->correctedDistance(), PHP_FLOAT_EPSILON);
-    }
-
-    public function testConfigurationSettings(): void
-    {
-        $VO2maxConfig = new VO2max(new FakeTranslator());
-        $Modifier = new DistanceModifier(10, 100, 100, $VO2maxConfig);
-
-        $addition = 0.1 * $VO2maxConfig->correctionForPositiveElevation() + 0.1 * $VO2maxConfig->correctionForNegativeElevation();
-
-        $this->assertSame($addition, $Modifier->additionalDistance());
-        $this->assertSame(10 + $addition, $Modifier->correctedDistance());
     }
 
     public function testMissingDistanceAndElevationsAreTreatedAsZero(): void
