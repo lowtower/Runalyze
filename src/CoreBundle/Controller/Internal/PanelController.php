@@ -2,9 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Util\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,7 +15,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class PanelController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly SportRepository $sportRepository,
         private readonly TranslatorInterface $translator
     ) {}
 
@@ -29,20 +27,16 @@ class PanelController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        /** @var SportRepository $sportRepository */
-        $sportRepository = $this->doctrine
-            ->getRepository(Sport::class);
-
         $today = new LocalTime(translator: $this->translator)->setTime(0, 0, 0);
         $weekStart = $today->weekstart();
         $monthStart = $today->monthStart();
         $yearStart = $today->yearStart();
 
         return new JsonResponse([
-            'weekStatistics' => $sportRepository->getSportStatisticsSince($weekStart, $account, true),
-            'monthStatistics' => $sportRepository->getSportStatisticsSince($monthStart, $account, true),
-            'yearStatistics' => $sportRepository->getSportStatisticsSince($yearStart, $account, true),
-            'totalStatistics' => $sportRepository->getSportStatisticsSince(null, $account, true),
+            'weekStatistics' => $this->sportRepository->getSportStatisticsSince($weekStart, $account, true),
+            'monthStatistics' => $this->sportRepository->getSportStatisticsSince($monthStart, $account, true),
+            'yearStatistics' => $this->sportRepository->getSportStatisticsSince($yearStart, $account, true),
+            'totalStatistics' => $this->sportRepository->getSportStatisticsSince(null, $account, true),
         ]);
     }
 }
