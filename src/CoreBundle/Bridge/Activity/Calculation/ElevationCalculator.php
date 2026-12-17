@@ -2,8 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
-use Runalyze\Calculation\Elevation\Calculator;
 use Runalyze\Parameter\Application\ElevationMethod;
 
 class ElevationCalculator
@@ -24,7 +24,7 @@ class ElevationCalculator
         $this->Threshold = $threshold;
 
         if ($this->Route->hasElevations()) {
-            $calculator = new Calculator($route->getElevations(), $this->ElevationMethod, $this->Threshold);
+            $calculator = new ElevationProfileCalculator($route->getElevations(), $this->ElevationMethod, $this->Threshold);
             $calculator->calculate();
 
             $this->setElevationValues($route, $calculator);
@@ -40,7 +40,7 @@ class ElevationCalculator
         $route->setElevationDown(0);
     }
 
-    protected function setElevationValues(Route $route, Calculator $calculator): void
+    protected function setElevationValues(Route $route, ElevationProfileCalculator $calculator): void
     {
         $route->setElevation($calculator->totalElevation());
         $route->setElevationUp($calculator->elevationUp());

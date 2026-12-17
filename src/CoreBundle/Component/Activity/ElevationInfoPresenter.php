@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Activity\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Calculation\Elevation\Calculator;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\ElevationMethod;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -68,7 +67,7 @@ final readonly class ElevationInfoPresenter
         foreach ([ElevationMethod::NONE, ElevationMethod::THRESHOLD, ElevationMethod::DOUGLAS_PEUCKER] as $algorithm) {
             $method = new ElevationMethod($this->translator);
             $method->set($algorithm);
-            $calculator = new Calculator($elevations, $method, $selectedThreshold, $this->translator);
+            $calculator = new ElevationProfileCalculator($elevations, $method, $selectedThreshold);
             $cells = [];
 
             foreach ($algorithm === ElevationMethod::NONE ? [$selectedThreshold] : range(1, 10) as $threshold) {
