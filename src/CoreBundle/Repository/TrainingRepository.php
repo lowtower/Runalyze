@@ -1145,6 +1145,11 @@ class TrainingRepository extends ServiceEntityRepository
         } else {
             $queryBuilder->where('t.id IN(:ids)')
                 ->setParameter('ids', $ids);
+
+            if ($account instanceof Account) {
+                $queryBuilder->andWhere('t.account = :accountid')
+                    ->setParameter('accountid', $account->getId());
+            }
         }
 
         return $queryBuilder->getQuery()

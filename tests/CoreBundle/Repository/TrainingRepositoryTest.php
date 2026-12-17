@@ -1556,6 +1556,11 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertCount(1, $results);
         $this->assertEquals($activity1->getId(), $results[0]->getId());
+
+        $scopedResults = $this->TrainingRepository->getPartialEntitiesForPreview([$activity1->getId()], $this->Account);
+        $this->assertCount(1, $scopedResults);
+        $this->assertSame($activity1->getId(), $scopedResults[0]->getId());
+        $this->assertSame([], $this->TrainingRepository->getPartialEntitiesForPreview([$activity1->getId()], $this->getEmptyAccount()));
     }
 
     public function testLatestActivitiesOrderAndLimit(): void
