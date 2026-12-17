@@ -53,21 +53,14 @@ final class ElevationMethodTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($this->object->usesDouglasPeucker());
     }
 
-    /**
-     * Reumann-Witkam is defined as a constant and has a dedicated usesReumannWitkam()
-     * method, but the corresponding option is commented out in the constructor.
-     * It can therefore currently never be selected and silently falls back to the
-     * default (THRESHOLD) instead.
-     *
-     * TODO: Reactivate this option once the algorithm is confirmed to work correctly
-     * (see project backlog). This test documents the current, disabled behaviour
-     * and should be updated once REUMANN_WITKAM is re-enabled.
-     */
-    public function testReumannWitkamCannotBeSelectedBecauseOptionIsDisabled(): void
+    public function testReumannWitkamMethod(): void
     {
         $this->object->set(ElevationMethod::REUMANN_WITKAM);
 
-        $this->assertSame(ElevationMethod::THRESHOLD, $this->object->value());
-        $this->assertFalse($this->object->usesReumannWitkam());
+        $this->assertSame(ElevationMethod::REUMANN_WITKAM, $this->object->value());
+        $this->assertTrue($this->object->usesReumannWitkam());
+        $this->assertFalse($this->object->usesThreshold());
+        $this->assertFalse($this->object->usesNone());
+        $this->assertFalse($this->object->usesDouglasPeucker());
     }
 }
