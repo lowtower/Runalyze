@@ -23,7 +23,7 @@ final class TypesTest extends TestCase
     public function testInvalidTypeIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid type id "999".');
+        $this->expectExceptionMessageIsOrContains('Invalid type id "999".');
 
         Types::get(999, $this->createStub(ActivityPresentationContext::class), new FakeTranslator());
     }
