@@ -139,6 +139,23 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testTrackdataToolsDoNotExposeAnotherAccountsTrackdata(): void
+    {
+        $otherAccount = $this->getDefaultAccount();
+        $activity = $this->createTrainingForAccount($otherAccount);
+        $activity->setPublic(true);
+        $this->createTrackdataForActivity($activity);
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        foreach (['time-series-info', 'sub-segments-info'] as $tool) {
+            $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame('This tool is not available for this activity.', $page->filter('p.error')->text());
+        }
+    }
+
     public function testSubSegmentInfoActionRequiresAuthentication(): void
     {
         $activity = $this->createTrainingForAccount($this->Account);

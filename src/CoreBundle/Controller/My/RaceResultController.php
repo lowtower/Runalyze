@@ -2,11 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
-use Doctrine\Persistence\ManagerRegistry;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
-use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Form\RaceResultType;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
@@ -20,34 +18,22 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 #[Route(path: '/my/raceresult')]
 class RaceResultController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly RaceresultRepository $raceresultRepository,
+        private readonly SportRepository $sportRepository,
+        private readonly TrainingRepository $trainingRepository,
         private readonly LegacyCache $legacyCache,
         private readonly AgeGradeLookup $ageGradeLookup
     ) {}
 
-    protected function getRaceresultRepository(): RaceresultRepository
-    {
-        return $this->doctrine
-            ->getRepository(Raceresult::class);
-    }
-
-    protected function getSportRepository(): SportRepository
-    {
-        return $this->doctrine
-            ->getRepository(Sport::class);
-    }
-
-    protected function getTrainingRepository(): TrainingRepository
-    {
-        return $this->doctrine
-            ->getRepository(Training::class);
-    }
-
+    /**
+     * @throws AccessDeniedException if the activity does not belong to the account or does not exist
+     */
     #[Route(path: '/{activityId}', name: 'raceresult-form', requirements: [
         'activityId' => '\d+',
     ], methods: ['GET', 'POST'])]
@@ -55,14 +41,14 @@ class RaceResultController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $activity = $this->getTrainingRepository()
+        $activity = $this->trainingRepository
             ->findForAccount($activityId, $account->getId());
 
         if (! $activity instanceof Training) {
             throw $this->createAccessDeniedException();
         }
 
-        $raceResult = $this->getRaceresultRepository()
+        $raceResult = $this->raceresultRepository
             ->findForAccount($activityId, $account->getId());
         $isNew = false;
 
@@ -81,7 +67,7 @@ class RaceResultController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getRaceresultRepository()
+            $this->raceresultRepository
                 ->save($raceResult);
             $this->legacyCache
                 ->clearRaceResultCache($raceResult);
@@ -101,6 +87,9 @@ class RaceResultController extends AbstractController
         ]);
     }
 
+    /**
+     * @throws AccessDeniedException if the race result does not belong to the account or does not exist
+     */
     #[Route(path: '/{activityId}/delete', name: 'raceresult-delete', requirements: [
         'activityId' => '\d+',
     ], methods: ['GET', 'POST'])]
@@ -108,11 +97,11 @@ class RaceResultController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $raceResult = $this->getRaceresultRepository()
+        $raceResult = $this->raceresultRepository
             ->findForAccount($activityId, $account->getId());
 
         if ($raceResult instanceof Raceresult) {
-            $this->getRaceresultRepository()
+            $this->raceresultRepository
                 ->delete($raceResult);
             $this->legacyCache
                 ->clearRaceResultCache($raceResult);
@@ -138,7 +127,7 @@ class RaceResultController extends AbstractController
         $ageStandardVO2max = array_map($danielsGilbertFormula->estimateFromRaceResult(...), $distances, $ageStandardTimes);
 
         return $this->render('my/raceresult/performance_chart.html.twig', [
-            'runningSportId' => $this->getSportRepository()
+            'runningSportId' => $this->sportRepository
                 ->findRunningFor($account)
                 ->getId(),
             'mainDistances' => $distances,
