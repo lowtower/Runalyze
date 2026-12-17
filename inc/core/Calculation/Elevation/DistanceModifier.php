@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Calculation\Elevation;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
 use Runalyze\Configuration;
 
 /**
@@ -101,7 +102,13 @@ class DistanceModifier
      */
     public function additionalDistance(): float
     {
-        return ($this->PositiveCorrector * $this->Up + $this->NegativeCorrector * $this->Down) / 1000;
+        return new ElevationDistanceModifier(
+            $this->Distance,
+            $this->Up,
+            $this->Down,
+            $this->PositiveCorrector,
+            $this->NegativeCorrector
+        )->additionalDistance();
     }
 
     /**
