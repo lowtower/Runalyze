@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
@@ -18,14 +17,13 @@ final class EnergyTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('419', new Energy(100, new EnergyUnit(EnergyUnit::KJ, new FakeTranslator()), new FakeTranslator())->string(false));
     }
 
-    public function testConstructorFallsBackToConfiguredUnitWhenNoneGiven(): void
+    public function testDefaultUnitIsIndependentOfExplicitPreferences(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->energyUnit()->set(EnergyUnit::KCAL);
 
-            $this->assertSame(EnergyUnit::KCAL, new Energy(100)->unit());
-        }, $translator);
+        $this->assertSame(EnergyUnit::KCAL, new Energy(100, translator: $translator)->unit());
+        $this->assertSame(EnergyUnit::KJ, new Energy(100, new EnergyUnit(EnergyUnit::KJ, $translator), $translator)->unit());
+        $this->assertSame(EnergyUnit::KCAL, new Energy(100, translator: $translator)->unit());
     }
 
     public function testSettingInPreferredUnit(): void
@@ -55,9 +53,7 @@ final class EnergyTest extends \PHPUnit\Framework\TestCase
     public function testStaticMethod(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->energyUnit()->set(EnergyUnit::KCAL);
-
+        new LegacyStateFixture()->run(function (): void {
             $this->assertEquals('123', Energy::format(123, false));
         }, $translator);
     }

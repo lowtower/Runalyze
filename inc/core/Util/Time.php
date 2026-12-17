@@ -7,7 +7,6 @@
 
 namespace Runalyze\Util;
 
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -57,7 +56,7 @@ class Time
     {
         $w = date('w', $time);
 
-        if (($weekStart ?? Configuration::General($translator ?? TranslatorRegistry::translator())->weekStart())->isMonday()) {
+        if (($weekStart ?? new WeekStart(translator: $translator ?? TranslatorRegistry::translator()))->isMonday()) {
             if ($w == 0) {
                 $w = 6;
             } else {

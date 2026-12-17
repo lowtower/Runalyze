@@ -8,14 +8,12 @@ use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
-use Runalyze\Configuration;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Equipment\Entity as Equipment;
@@ -156,7 +154,6 @@ final class DatasetContextTest extends TestCase
             $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
             $this->assertStringContainsString('km', $key->stringFor($context));
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 

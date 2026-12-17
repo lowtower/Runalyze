@@ -7,7 +7,6 @@
 
 namespace Runalyze\Activity;
 
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -47,7 +46,7 @@ class Temperature implements ValueInterface
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->PreferredUnit = $preferredUnit ?? Configuration::General($this->translator)->temperatureUnit();
+        $this->PreferredUnit = $preferredUnit ?? new TemperatureUnit(translator: $this->translator);
 
         $this->set($temperature);
     }
