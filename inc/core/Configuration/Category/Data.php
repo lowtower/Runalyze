@@ -90,7 +90,7 @@ class Data extends \Runalyze\Configuration\Category
      */
     public function vo2max(?VO2max $configuration = null): float
     {
-        if ($configuration !== null && $configuration->useManualValue()) {
+        if ($configuration instanceof VO2max && $configuration->useManualValue()) {
             return $configuration->manualValue();
         }
 
