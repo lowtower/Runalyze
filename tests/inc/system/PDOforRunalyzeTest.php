@@ -10,14 +10,6 @@ final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        \SessionAccountHandler::setAccount([
-            'id' => 0,
-            'username' => 'runalyze',
-            'language' => 'de',
-            'timezone' => '43',
-            'mail' => 'noreply@runalyze.com',
-        ]);
-
         $this->object = DB::getInstance();
         $this->object->setAccountID(0);
         $this->object->stopAddingAccountID();
@@ -147,6 +139,36 @@ final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsWithDelta(11.23, $RequestDistance->fetchColumn(), PHP_FLOAT_EPSILON);
 
         $this->object->exec('DELETE FROM `runalyze_training`');
+    }
+
+    public function testPreparedQueriesRestrictExistingWhereClausesAndOrderingToTheSelectedAccount(): void
+    {
+        $this->object->exec('INSERT INTO `runalyze_training` (`id`, `s`, `accountid`, `sportid`, `time`) VALUES(1, 100, 0, 0, 1477843525), (2, 200, 1, 0, 1477843525), (3, 300, 1, 0, 1477843525)');
+        $this->object->setAccountID(1);
+        $this->object->startAddingAccountID();
+
+        try {
+            $statement = $this->object->prepare('SELECT `s` FROM `runalyze_training` WHERE `s` > :minimum ORDER BY `s`');
+            $statement->bindValue('minimum', 0, PDO::PARAM_INT);
+            $statement->execute();
+
+            $this->assertSame([200, 300], array_map(intval(...), $statement->fetchAll(PDO::FETCH_COLUMN)));
+
+            $ordered = $this->object->prepare('SELECT `s` FROM `runalyze_training` ORDER BY `s` DESC LIMIT 1');
+            $ordered->execute();
+
+            $this->assertSame(300, (int) $ordered->fetchColumn());
+
+            $this->object->setAccountID(0);
+            $statement = $this->object->prepare('SELECT `s` FROM `runalyze_training` WHERE `s` > :minimum ORDER BY `s`');
+            $statement->bindValue('minimum', 0, PDO::PARAM_INT);
+            $statement->execute();
+
+            $this->assertSame([100], array_map(intval(...), $statement->fetchAll(PDO::FETCH_COLUMN)));
+        } finally {
+            $this->object->setAccountID(0);
+            $this->object->stopAddingAccountID();
+        }
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('insertAccountScopeCases')]

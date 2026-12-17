@@ -11,6 +11,7 @@
 use App\Kernel;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Dotenv\Dotenv;
 
@@ -110,15 +111,6 @@ DB::getInstance()->exec('INSERT INTO `runalyze_account` (`id`,`username`,`mail`)
 DB::getInstance()->exec('INSERT INTO `runalyze_account` (`username`,`mail`) VALUES("zero", "zero@test.com")');
 DB::getInstance()->exec('UPDATE `runalyze_account` SET `id`=0 WHERE `username`="zero"');
 
-// Login
-SessionAccountHandler::setAccount([
-    'id' => 0,
-    'username' => 'runalyze',
-    'language' => 'de',
-    'timezone' => '43',
-    'mail' => 'noreply@runalyze.com',
-]);
-
 // Define RUNALYZE_TEST_TZ_LOOKUP
 try {
     $lookup = new TimezoneLookup(TESTS_ROOT . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
@@ -130,9 +122,7 @@ try {
 }
 
 // Clear cache
-require_once FRONTEND_PATH . 'system/class.Cache.php';
-new Cache();
-Cache::clean();
+LegacyCache::createPool(LegacyCache::PATH)->clear();
 
 // Load helper class
 Helper::Unknown('');
