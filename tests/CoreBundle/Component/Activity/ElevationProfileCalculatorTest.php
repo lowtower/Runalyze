@@ -143,5 +143,4 @@ final class ElevationProfileCalculatorTest extends TestCase
         $this->expectException(TypeError::class);
         $calculator->strategy();
     }
-
 }
