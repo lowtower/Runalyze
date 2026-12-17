@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use Doctrine\DBAL\Connection;
+use Runalyze\Bundle\CoreBundle\Command\InstallDatabaseCommand;
+use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -55,6 +57,17 @@ final class InstallDatabaseCommandTest extends KernelTestCase
         } finally {
             $this->Connection->executeStatement('SET foreign_key_checks = 1');
         }
+    }
+
+    public function testMissingStructureFileStopsBeforeExecutingSql(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->never())->method('executeStatement');
+        $command = new InstallDatabaseCommand($connection, __DIR__, 'test_');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains('contains no executable statements');
+        new CommandTester($command)->execute([]);
     }
 
     public function testExecute(): void
