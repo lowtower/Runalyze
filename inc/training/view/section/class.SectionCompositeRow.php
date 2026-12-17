@@ -7,6 +7,8 @@
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesHeartrate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;

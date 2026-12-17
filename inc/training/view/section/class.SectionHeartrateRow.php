@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesHeartrate;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
 use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;

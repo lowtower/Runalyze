@@ -2,16 +2,26 @@
 
 declare(strict_types=1);
 
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Table;
+
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TablePaceGoal;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableSwimLaneAggregateInterval;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Tests\Fake\FakeTranslator;
 
+#[Group('default')]
 final class PaceTablesTest extends TestCase
 {
     public function testPaceGoalRowsRetainPacesAndSignedDifferences(): void
     {
+        $translator = new FakeTranslator();
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 0.2,
@@ -30,9 +40,9 @@ final class PaceTablesTest extends TestCase
                     't_s' => 60,
                 ],
             ], JSON_THROW_ON_ERROR),
-        ]));
+        ], $translator));
 
-        $bodies = new TablePaceGoal($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['bodies'];
+        $bodies = new TablePaceGoal($context, $translator)->templateData()['bodies'];
         $rows = $bodies[0]['rows'];
         $summary = $bodies[1]['rows'][0];
 
@@ -45,6 +55,7 @@ final class PaceTablesTest extends TestCase
 
     public function testPaceGoalWithZeroRecordedDistanceAndTimeDoesNotDivideByZero(): void
     {
+        $translator = new FakeTranslator();
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::DISTANCE => 0.0,
@@ -57,9 +68,9 @@ final class PaceTablesTest extends TestCase
                     't_s' => 0,
                 ],
             ], JSON_THROW_ON_ERROR),
-        ]));
+        ], $translator));
 
-        $data = new TablePaceGoal($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData();
+        $data = new TablePaceGoal($context, $translator)->templateData();
 
         $this->assertStringContainsString('Pace-Goal', (string) $data['warning']);
         $this->assertSame('-:--/km', $data['bodies'][0]['rows'][0]['cells'][8]['content']);
@@ -68,22 +79,25 @@ final class PaceTablesTest extends TestCase
 
     public function testSwimmingIntervalsRetainPaceBarAndDifference(): void
     {
+        $translator = new FakeTranslator();
         $context = $this->createStub(ActivityPresentationContext::class);
         $context->method('activity')->willReturn(new Activity([
             Activity::SPLITS => '',
-        ]));
+        ], $translator));
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 50, 110],
             Trackdata::DISTANCE => [0.0, 0.1, 0.2],
-        ]));
+        ], $translator));
         $context->method('swimdata')->willReturn(new Swimdata([
             Swimdata::POOL_LENGTH => 10000,
             Swimdata::STROKE => [25, 20, 20],
             Swimdata::STROKETYPE => [0, 0, 0],
             Swimdata::SWOLF => [75, 70, 80],
-        ]));
+        ], $translator));
 
-        $rows = new TableSwimLaneAggregateInterval($context, new \Runalyze\Tests\Fake\FakeTranslator())->templateData()['bodies'][0]['rows'];
+        $context->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
+
+        $rows = new TableSwimLaneAggregateInterval($context, $translator)->templateData()['bodies'][0]['rows'];
 
         $this->assertSame('0:50/100m', $rows[0]['cells'][3]['content']);
         $this->assertSame('', $rows[0]['cells'][5]['content']);

@@ -8,6 +8,8 @@ declare(strict_types=1);
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableSwimLane;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableSwimLaneAggregateInterval;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Translation\TranslatorRegistry;
