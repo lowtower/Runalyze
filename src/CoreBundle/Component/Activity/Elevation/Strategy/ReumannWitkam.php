@@ -14,7 +14,9 @@ use RuntimeException;
  */
 final class ReumannWitkam extends AbstractStrategy
 {
-    /** @throws RuntimeException always, because this strategy is not implemented */
+    /**
+     * @throws RuntimeException always, because this strategy is not implemented
+     */
     public function runSmoothing(): never
     {
         throw new RuntimeException('Not implemented.');
