@@ -78,7 +78,7 @@ final class ElevationProfileCalculator
         } elseif ($this->Method->usesDouglasPeucker()) {
             $this->Strategy = new Strategy\DouglasPeucker($this->ElevationPoints, $this->Threshold);
         } elseif ($this->Method->usesReumannWitkam()) {
-            $this->Strategy = new Strategy\ReumannWitkam($this->ElevationPoints);
+            $this->Strategy = new Strategy\ReumannWitkam($this->ElevationPoints, $this->Threshold);
         } else {
             $this->Strategy = new Strategy\NoSmoothing($this->ElevationPoints);
         }

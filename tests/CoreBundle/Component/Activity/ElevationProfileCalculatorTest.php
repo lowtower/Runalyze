@@ -7,6 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\NoSmoothing;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\ReumannWitkam;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\Threshold;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Parameter\Application\ElevationMethod;
@@ -170,7 +171,7 @@ final class ElevationProfileCalculatorTest extends TestCase
 
     public function testAllSupportedMethodsAcceptNumericStringsFromLegacyProfiles(): void
     {
-        foreach ([ElevationMethod::NONE, ElevationMethod::THRESHOLD, ElevationMethod::DOUGLAS_PEUCKER] as $algorithm) {
+        foreach ([ElevationMethod::NONE, ElevationMethod::THRESHOLD, ElevationMethod::DOUGLAS_PEUCKER, ElevationMethod::REUMANN_WITKAM] as $algorithm) {
             $method = new ElevationMethod(new FakeTranslator());
             $method->set($algorithm);
 
@@ -181,5 +182,25 @@ final class ElevationProfileCalculatorTest extends TestCase
             $this->assertSame(19, $calculator->elevationDown());
             $this->assertSame(20, $calculator->totalElevation());
         }
+    }
+
+    public function testReumannWitkamUsesConfiguredThreshold(): void
+    {
+        $method = new ElevationMethod(new FakeTranslator());
+        $method->set(ElevationMethod::REUMANN_WITKAM);
+
+        $calculator = new ElevationProfileCalculator([0, 0, 2, 0], $method, 2);
+        $calculator->calculate();
+
+        $this->assertInstanceOf(ReumannWitkam::class, $calculator->strategy());
+        $this->assertSame(0, $calculator->elevationUp());
+        $this->assertSame(0, $calculator->elevationDown());
+
+        $calculator->setThreshold(1);
+        $calculator->calculate();
+
+        $this->assertSame(2, $calculator->elevationUp());
+        $this->assertSame(2, $calculator->elevationDown());
+        $this->assertSame(2, $calculator->totalElevation());
     }
 }
