@@ -6,7 +6,6 @@ namespace Runalyze\Plugins\Panels\Rechenspiele\Controller;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
@@ -29,7 +28,7 @@ use Twig\Environment;
 final class RechenspieleWindowController extends AbstractController
 {
     public function __construct(
-        private readonly ManagerRegistry $doctrine,
+        private readonly PluginRepository $pluginRepository,
         private readonly ConfigurationManager $configurationManager,
         private readonly LegacyContentResponseFactory $legacyContentResponseFactory
     ) {}
@@ -50,10 +49,7 @@ final class RechenspieleWindowController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        /** @var PluginRepository $pluginRepository */
-        $pluginRepository = $this->doctrine->getRepository(PluginInstallation::class);
-
-        if ($pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') === null) {
+        if (! $this->pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') instanceof PluginInstallation) {
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
 
@@ -81,10 +77,7 @@ final class RechenspieleWindowController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        /** @var PluginRepository $pluginRepository */
-        $pluginRepository = $this->doctrine->getRepository(PluginInstallation::class);
-
-        if ($pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') === null) {
+        if (! $this->pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') instanceof PluginInstallation) {
             throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
         }
 

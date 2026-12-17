@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Doctrine\DBAL\Exception as DBALException;
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Console\Formatter\HtmlOutputFormatter;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Console\Input\StringInput;
@@ -25,8 +24,6 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 class InstallController extends AbstractController
 {
-    use AppServiceSubscriberTrait;
-
     private const string SESSION_POSSIBLE = 'installer/possible';
 
     private const string SESSION_SUCCESSFUL = 'installer/successful';
@@ -35,7 +32,7 @@ class InstallController extends AbstractController
 
     public function __construct(
         private readonly KernelInterface $kernel,
-        private readonly ManagerRegistry $doctrine
+        private readonly AccountRepository $accountRepository
     ) {}
 
     #[Route(path: '/install', name: 'install', methods: ['GET', 'POST'], condition: "'%app.update_disabled%' == 'no'")]
@@ -140,7 +137,7 @@ class InstallController extends AbstractController
     private function isApplicationAlreadyInstalled(): bool
     {
         try {
-            return $this->doctrine->getRepository(Account::class)->count([]) > 0;
+            return $this->accountRepository->count([]) > 0;
         } catch (DBALException) {
             return false;
         }
