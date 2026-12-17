@@ -2,13 +2,21 @@
 
 declare(strict_types=1);
 
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView;
+
+use Cache;
+use Icon;
+use PDOforRunalyze;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use ReflectionProperty;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -28,11 +36,12 @@ use Runalyze\Tests\DatabaseTestCase;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyFactoryActivityDataProvider;
 use Runalyze\Util\LocalTime;
+use SessionAccountHandler;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
+#[Group('dependsOn')]
+#[Group('dependsOnOldDatabase')]
 final class TrainingViewTest extends DatabaseTestCase
 {
     private const int ACCOUNT_ID = 234567;
@@ -152,6 +161,24 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertArrayNotHasKey('plots_js', $data);
     }
 
+    public function testPrivateViewRetainsProvidedToolbarLinkAndBothNavigationLinks(): void
+    {
+        $translator = new FakeTranslator();
+        $context = $this->presentationContext(self::TRAINING_ID, translator: $translator);
+        $toolbarLink = '<li>Custom action</li>';
+        $data = new TrainingView(
+            $context,
+            $translator,
+            [$toolbarLink],
+            previousActivityId: self::TRAINING_ID - 1,
+            nextActivityId: self::NEXT_TRAINING_ID
+        )->templateData();
+
+        $this->assertSame($toolbarLink, $data['toolbar_links'][0]);
+        $this->assertStringContainsString('activity/' . (self::TRAINING_ID - 1), $data['navigation_prev']);
+        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, $data['navigation_next']);
+    }
+
     public function testThatTheSharedActivityViewOmitsThePrivateToolbarAndNavigation(): void
     {
         $data = $this->trainingViewFor(self::TRAINING_ID, isShared: true)->templateData();
@@ -243,7 +270,7 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertSame('6.21&nbsp;mi', $sharedOwner->dataview()->distance());
         $this->assertSame($owner, (clone $private)->configuration());
 
-        $data = new TrainingView($private, translator: $translator)->templateData();
+        $data = new TrainingView($private, $translator)->templateData();
 
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $data['toolbar_links']));
         $this->assertStringContainsString('fullheight', json_encode($data['sections'], JSON_THROW_ON_ERROR));
@@ -268,11 +295,11 @@ final class TrainingViewTest extends DatabaseTestCase
 
         try {
             $legacyWeekStart->setFromString((string) WeekStart::MONDAY);
-            $sunday = new TrainingView($context, translator: $translator)->templateData();
+            $sunday = new TrainingView($context, $translator)->templateData();
 
             $configuration->set('general.WEEK_START', (string) WeekStart::MONDAY);
             $legacyWeekStart->setFromString((string) WeekStart::SUNDAY);
-            $monday = new TrainingView($context, translator: $translator)->templateData();
+            $monday = new TrainingView($context, $translator)->templateData();
 
             $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
             $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
@@ -360,7 +387,7 @@ final class TrainingViewTest extends DatabaseTestCase
         ]);
 
         $context = $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator, configuration: $configuration);
-        $data = new TrainingView($context, translator: $translator)->templateData();
+        $data = new TrainingView($context, $translator)->templateData();
 
         foreach ($data['sections'] as $section) {
             foreach ($section['rows'] as $row) {
@@ -522,7 +549,7 @@ final class TrainingViewTest extends DatabaseTestCase
     {
         $translator = new FakeTranslator();
         $context = $this->presentationContext(self::TRAINING_ID, translator: $translator, configuration: $configuration);
-        $data = new TrainingView($context, translator: $translator)->templateData();
+        $data = new TrainingView($context, $translator)->templateData();
 
         foreach ($data['sections'] as $section) {
             foreach ($section['rows'] as $row) {
@@ -718,7 +745,7 @@ final class TrainingViewTest extends DatabaseTestCase
             'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'true',
         ]);
         $context = $this->presentationContext(self::TRAINING_ID, translator: $translator, configuration: $configuration);
-        $data = new TrainingView($context, translator: $translator)->templateData();
+        $data = new TrainingView($context, $translator)->templateData();
         $charts = [];
         foreach ($data['sections'] as $section) {
             foreach ($section['rows'] as $row) {
@@ -970,8 +997,8 @@ final class TrainingViewTest extends DatabaseTestCase
 
         return new TrainingView(
             $this->presentationContext($trainingId, $isShared, $translator, $configuration),
-            nextActivityId: self::NEXT_TRAINING_ID,
-            translator: $translator
+            $translator,
+            nextActivityId: self::NEXT_TRAINING_ID
         );
     }
 
@@ -985,11 +1012,11 @@ final class TrainingViewTest extends DatabaseTestCase
         LegacyMetadataCache::shared()->clearTable('sport');
 
         foreach ([self::TRAINING_ID, self::NEXT_TRAINING_ID] as $trainingId) {
-            \Cache::delete('training' . $trainingId);
-            \Cache::delete('trackdata' . $trainingId);
-            \Cache::delete('swimdata' . $trainingId);
-            \Cache::delete('hrv' . $trainingId);
-            \Cache::delete('raceresult' . $trainingId);
+            Cache::delete('training' . $trainingId);
+            Cache::delete('trackdata' . $trainingId);
+            Cache::delete('swimdata' . $trainingId);
+            Cache::delete('hrv' . $trainingId);
+            Cache::delete('raceresult' . $trainingId);
         }
     }
 

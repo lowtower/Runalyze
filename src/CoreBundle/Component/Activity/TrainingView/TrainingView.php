@@ -1,10 +1,10 @@
 <?php
 
-/**
- * This file contains class::TrainingView
- * @package Runalyze\DataObjects\Training\View
- */
+declare(strict_types=1);
 
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView;
+
+use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
@@ -23,38 +23,33 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionRu
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionSwimLane;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\TrainingViewSection;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Export;
-use Runalyze\Model;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Export\File\Types as ExportTypes;
+use Runalyze\Model\Trackdata\Entity as Trackdata;
+use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Display a training
  *
  * @author Hannes Christiansen
- * @package Runalyze\DataObjects\Training\View
  */
 class TrainingView
 {
     /**
-     * Sections
-     * @var TrainingViewSection[]
+     * @var list<TrainingViewSection>
      */
     protected array $Sections = [];
-
-    private readonly TranslatorInterface $translator;
 
     /**
      * @param list<string> $ToolbarLinks
      */
     public function __construct(
         protected ActivityPresentationContext $Context,
+        private readonly TranslatorInterface $translator,
         protected array $ToolbarLinks = [],
         private readonly ?int $previousActivityId = null,
-        private readonly ?int $nextActivityId = null,
-        ?TranslatorInterface $translator = null
+        private readonly ?int $nextActivityId = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->initToolbarLinks();
         $this->initSections();
     }
@@ -76,12 +71,12 @@ class TrainingView
     /**
      * Init download links
      */
-    protected function initExportLinks()
+    protected function initExportLinks(): void
     {
         $this->ToolbarLinks[] = '<li class="with-submenu"><span class="link"><i class="fa fa-fw fa-download"></i> ' . $this->translator->trans('Export') . '</span><ul class="submenu">';
 
-        foreach (Export\File\Types::getEnum() as $typeid) {
-            $Exporter = Export\File\Types::get($typeid, $this->Context, $this->translator);
+        foreach (ExportTypes::getEnum() as $typeid) {
+            $Exporter = ExportTypes::get($typeid, $this->Context, $this->translator);
 
             if ($Exporter->isPossible()) {
                 $this->ToolbarLinks[] = '<li><a href="' . $Exporter->url() . '"><i class="fa fa-fw ' . $Exporter->iconClass() . '"></i> ' . sprintf($this->translator->trans('as %s'), strtoupper($Exporter->extension())) . '</a></li>';
@@ -91,16 +86,16 @@ class TrainingView
         $this->ToolbarLinks[] = '</ul></li>';
     }
 
-    protected function initToolsLinks()
+    protected function initToolsLinks(): void
     {
         $toolsLinks = [];
 
         if (
             $this->Context->hasTrackdata()
             && $this->Context->trackdata()
-                ->has(Model\Trackdata\Entity::DISTANCE)
+                ->has(Trackdata::DISTANCE)
             && $this->Context->trackdata()
-                ->has(Model\Trackdata\Entity::TIME)
+                ->has(Trackdata::TIME)
         ) {
             $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/splits-info"><i class="fa far fa-fw fa-chart-bar"></i> ' . $this->translator->trans('Analyze splits') . '</a></li>';
         }
@@ -113,15 +108,15 @@ class TrainingView
             $toolsLinks[] = '<li><a class="window link" data-size="normal" href="activity/' . $this->Context->activity()->id() . '/elevation-info"><i class="fa far fa-fw fa-chart-area"></i> ' . $this->translator->trans('More about elevation') . '</a></li>';
         }
 
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Model\Trackdata\Entity::TIME) && $this->Context->trackdata()->has(Model\Trackdata\Entity::DISTANCE) && $this->Context->hasRoute() && $this->Context->route()->hasElevations()) {
+        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata::TIME) && $this->Context->trackdata()->has(Trackdata::DISTANCE) && $this->Context->hasRoute() && $this->Context->route()->hasElevations()) {
             $toolsLinks[] = '<li><a class="window link" data-size="normal" href="activity/' . $this->Context->activity()->id() . '/climb-score"><i class="fa far fa-fw fa-chart-area"></i> ' . $this->translator->trans('Climb score') . '</a></li>';
         }
 
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Model\Trackdata\Entity::TIME)) {
+        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata::TIME)) {
             $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/time-series-info"><i class="fa far fa-fw fa-chart-line"></i> ' . $this->translator->trans('Analyze time series') . '</a></li>';
         }
 
-        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Model\Trackdata\Entity::TIME) && $this->Context->trackdata()->has(Model\Trackdata\Entity::DISTANCE)) {
+        if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata::TIME) && $this->Context->trackdata()->has(Trackdata::DISTANCE)) {
             $toolsLinks[] = '<li><a class="window link" data-size="big" href="activity/' . $this->Context->activity()->id() . '/sub-segments-info"><i class="fa far fa-fw fa-chart-bar"></i> ' . $this->translator->trans('Find best sub segments') . '</a></li>';
         }
 
@@ -212,14 +207,14 @@ class TrainingView
         if (
             (
                 $this->Context->trackdata()
-                    ->has(\Runalyze\Model\Trackdata\Entity::CADENCE)
+                    ->has(Trackdata::CADENCE)
                 && $this->Context->sport()
-                    ->getInternalProfileEnum() === \Runalyze\Profile\Sport\SportProfile::RUNNING
+                    ->getInternalProfileEnum() === SportProfile::RUNNING
             )
             || $this->Context->trackdata()
-                ->has(\Runalyze\Model\Trackdata\Entity::GROUNDCONTACT)
+                ->has(Trackdata::GROUNDCONTACT)
             || $this->Context->trackdata()
-                ->has(\Runalyze\Model\Trackdata\Entity::VERTICAL_OSCILLATION)
+                ->has(Trackdata::VERTICAL_OSCILLATION)
         ) {
             $this->Sections[] = new SectionRunningDynamics($this->Context, $this->translator);
             $this->Sections[] = new SectionRunScribeData($this->Context, $this->translator);
@@ -236,10 +231,6 @@ class TrainingView
 
     /**
      * Data for the twig template `activity/training_view.html.twig`
-     *
-     * The sections are still built by the legacy section classes and are
-     * passed as structured template data. Their content (boxed values,
-     * tables, plots) will be ported to twig templates step by step.
      *
      * @return array<string, mixed>
      */
