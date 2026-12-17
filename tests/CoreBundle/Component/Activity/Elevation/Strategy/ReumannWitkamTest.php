@@ -15,7 +15,7 @@ final class ReumannWitkamTest extends TestCase
     public function testUnimplementedStrategyThrows(): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Not implemented.');
+        $this->expectExceptionMessageIsOrContains('Not implemented.');
         $strategy = new ReumannWitkam([0, 2, 4, 6, 5, 7, 4, 8, 10, 0]);
         $strategy->runSmoothing();
     }
