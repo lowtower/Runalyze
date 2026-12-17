@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Form\Settings\TagType;
@@ -11,6 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -19,14 +19,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class TagsController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine
+        private readonly TagRepository $tagRepository
     ) {}
-
-    protected function getTagRepository(): TagRepository
-    {
-        return $this->doctrine
-            ->getRepository(Tag::class);
-    }
 
     /**
      * @throws AccessDeniedException
@@ -37,24 +31,21 @@ class TagsController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         return $this->render('settings/tag/overview.html.twig', [
-            'tags' => $this->getTagRepository()
+            'tags' => $this->tagRepository
                 ->findAllFor($account),
         ]);
     }
 
     /**
      * @throws AccessDeniedException
+     * @throws NotFoundHttpException if the tag does not exist or belongs to another account
      */
     #[Route(path: '/{id}/edit', name: 'settings-tags-edit', methods: ['GET', 'POST'])]
     public function tagEditAction(Request $request, int $id, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $tag = $this->getTagRepository()
-            ->find($id);
-        if ($tag === null || $tag->getAccount()->getId() != $account->getId()) {
-            throw $this->createNotFoundException('Tag not found or access denied.');
-        }
+        $tag = $this->getTagForAccount($id, $account);
 
         $form = $this->createForm(TagType::class, $tag, [
             'action' => $this->generateUrl('settings-tags-edit', [
@@ -64,7 +55,7 @@ class TagsController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getTagRepository()
+            $this->tagRepository
                 ->save($tag);
 
             return $this->redirectToRoute('settings-tags');
@@ -77,6 +68,7 @@ class TagsController extends AbstractController
 
     /**
      * @throws AccessDeniedException
+     * @throws NotFoundHttpException if the tag does not exist or belongs to another account
      */
     #[Route(path: '/{id}/delete', name: 'settings-tags-delete', methods: ['GET', 'POST'])]
     public function tagDeleteAction(Request $request, TranslatorInterface $translator, int $id, ?Account $account = null): RedirectResponse
@@ -89,17 +81,29 @@ class TagsController extends AbstractController
             return $this->redirectToRoute('settings-tags');
         }
 
-        $tag = $this->getTagRepository()
-            ->find($id);
-        if ($tag === null || $tag->getAccount()->getId() != $account->getId()) {
-            throw $this->createNotFoundException('Tag not found or access denied.');
-        }
+        $tag = $this->getTagForAccount($id, $account);
 
-        $this->getTagRepository()
+        $this->tagRepository
             ->remove($tag);
 
         $this->addFlash('notice', $translator->trans('Tag has been deleted.'));
 
         return $this->redirectToRoute('settings-tags');
+    }
+
+    /**
+     * @throws NotFoundHttpException if the tag does not exist or belongs to another account
+     */
+    private function getTagForAccount(int $id, ?Account $account): Tag
+    {
+        $tag = $this->tagRepository->findOneBy([
+            'id' => $id,
+            'account' => $account?->getId(),
+        ]);
+        if (! $tag instanceof Tag) {
+            throw $this->createNotFoundException('Tag not found or access denied.');
+        }
+
+        return $tag;
     }
 }
