@@ -1,8 +1,5 @@
 <?php
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Symfony\Contracts\Translation\TranslatorInterface;
-
 /**
  * This file contains class::SectionPace
  * @package Runalyze\DataObjects\Training\View\Section
@@ -15,13 +12,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionPace extends TrainingViewSectionTabbedPlot
 {
-    public function __construct(
-        ActivityPresentationContext $Context,
-        private readonly TranslatorInterface $translator
-    ) {
-        parent::__construct($Context, $this->translator);
-    }
-
     protected function setHeaderAndRows(): void
     {
         $this->Header = $this->translator->trans('Pace data');

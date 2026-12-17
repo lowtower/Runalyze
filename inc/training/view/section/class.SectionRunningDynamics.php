@@ -5,10 +5,7 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Model\Trackdata;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Section: Running dynamics
@@ -18,17 +15,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionRunningDynamics extends TrainingViewSectionTabbedPlot
 {
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        ?ActivityPresentationContext $Context = null,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context, $this->translator);
-    }
-
-    protected function setHeaderAndRows()
+    protected function setHeaderAndRows(): void
     {
         $this->Header = $this->translator->trans('Running Dynamics') . ' <a class="window" href="glossary/run-dynamics"><i class="fa far fa-question-circle"></i></a>';
 

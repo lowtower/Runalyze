@@ -7,6 +7,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration;
@@ -231,6 +232,46 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('150&nbsp;bpm', $rows[1]['cells'][5]['content']);
             $this->assertSame('1:00', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
             $this->assertSame('10% of 10:00', $data['bodies'][1]['rows'][1]['cells'][1]['content']);
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
+    public function testHeartRateSectionRetainsPlotAndMenuWithoutMaximumHeartRate(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
+                'data.HF_MAX' => '0',
+            ]);
+            $activity = new Activity([
+                Activity::HR_AVG => 150,
+                Activity::HR_AVG_ACTIVE => 145,
+                Activity::TIME_IN_SECONDS => 120,
+            ], $translator);
+            $trackdata = new Trackdata([
+                Trackdata::TIME => [0, 60, 120],
+                Trackdata::HEARTRATE => [150, 150, 150],
+            ], $translator);
+            $context = $this->zoneContext($configuration, $activity, $trackdata);
+            $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
+            $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, $context->viewSettings()));
+
+            $data = new SectionHeartrate($context, $translator)->templateData();
+
+            $this->assertSame('Heartrate data', $data['header']);
+            $this->assertCount(3, $data['change_menu']);
+            $this->assertStringContainsString('>Heartrate plot<', (string) $data['change_menu'][0]);
+            $this->assertStringContainsString('>Heartrate zones<', (string) $data['change_menu'][1]);
+            $this->assertStringEndsWith(' All</a>', $data['change_menu'][2]);
+            $this->assertCount(1, $data['rows']);
+            $row = $data['rows'][0]['data'];
+            $this->assertContains('145', array_column($row['info']['boxed_values'], 'value'));
+            $this->assertSame('heartrate', $row['plot']['tabs'][0]['plot']['key']);
+            $this->assertSame('zones', $row['plot']['tabs'][1]['key']);
+            $this->assertSame('', $row['plot']['tabs'][1]['html']);
+            $this->assertNull($row['plot']['tabs'][1]['table']);
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
