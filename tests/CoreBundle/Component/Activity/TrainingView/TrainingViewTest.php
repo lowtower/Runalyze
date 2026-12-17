@@ -175,8 +175,8 @@ final class TrainingViewTest extends DatabaseTestCase
         )->templateData();
 
         $this->assertSame($toolbarLink, $data['toolbar_links'][0]);
-        $this->assertStringContainsString('activity/' . (self::TRAINING_ID - 1), $data['navigation_prev']);
-        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, $data['navigation_next']);
+        $this->assertStringContainsString('activity/' . (self::TRAINING_ID - 1), (string) $data['navigation_prev']);
+        $this->assertStringContainsString('activity/' . self::NEXT_TRAINING_ID, (string) $data['navigation_next']);
     }
 
     public function testThatTheSharedActivityViewOmitsThePrivateToolbarAndNavigation(): void
