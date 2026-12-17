@@ -9,9 +9,12 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatistic
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
+use Runalyze\Bundle\CoreBundle\Entity\Equipment;
+use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Entity\User;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
@@ -266,6 +269,49 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertArrayHasKey('unit', $responseData['formatter']);
         $this->assertArrayNotHasKey('tickFormatter', $responseData);
         $this->assertArrayHasKey('groups', $responseData);
+    }
+
+    public function testAnovaGroupsTheSameActivityBySportTypeAndEquipment(): void
+    {
+        $manager = $this->getEntityManager();
+        $running = $this->getDefaultAccountsRunningSport();
+        $shoes = $running->getMainEquipmenttype();
+        $this->assertInstanceOf(EquipmentType::class, $shoes);
+        $type = $manager->getRepository(Type::class)->findOneBy([
+            'account' => $this->Account,
+            'sport' => $running,
+            'name' => 'Jogging',
+        ]);
+        $this->assertInstanceOf(Type::class, $type);
+        $pair = new Equipment()->setAccount($this->Account)->setType($shoes)->setName('Trail shoes');
+        $manager->persist($pair);
+        $manager->persist($this->getActivityForDefaultAccount(strtotime('2024-06-15 UTC'), distance: 8.5)
+            ->setType($type)->addEquipment($pair));
+        $manager->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        foreach ([
+            'Sport type' => 'Running',
+            'Activity type' => 'Jogging',
+            'Shoes' => 'Trail shoes',
+        ] as $group => $label) {
+            $page = $client->request('GET', '/my/tools/anova');
+            $client->request('POST', '/my/tools/anova', [
+                'anova' => [
+                    '_token' => $page->filter('input[name="anova[_token]"]')->attr('value'),
+                    'dateFrom' => '01.01.2024',
+                    'dateTo' => '31.12.2024',
+                    'sport' => [$this->findOptionValueByText($page->filter('#anova_sport option'), 'Running')],
+                    'type' => [],
+                    'valueToGroupBy' => $this->findOptionValueByText($page->filter('#anova_valueToGroupBy option'), $group),
+                    'valueToLookAt' => $this->findOptionValueByText($page->filter('#anova_valueToLookAt option'), 'Distance'),
+                ],
+            ]);
+
+            $this->assertStatusCode(200, $client);
+            $groups = $this->decodeJsonResponse($client)['groups'];
+            $this->assertSame([8.5], array_column($groups, 'data', 'label')[$label]);
+        }
     }
 
     public function testAnovaActionReturnsProblemJsonForInvalidSubmission(): void

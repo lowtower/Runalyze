@@ -18,19 +18,17 @@ use ValueError;
  */
 class TableLapsComputed extends TableLapsAbstract
 {
+    private readonly Laps $Laps;
+
     public function __construct(
         ActivityPresentationContext $Context,
-        private readonly TranslatorInterface $translator
+        TranslatorInterface $translator
     ) {
-        parent::__construct($Context);
+        parent::__construct($Context, $translator);
+        $this->Laps = $this->createLaps();
     }
 
-    protected function setCode(): void
-    {
-        $this->constructLaps();
-    }
-
-    protected function constructLaps(): void
+    private function createLaps(): Laps
     {
         $singleDistance = $this->Context->viewSettings()->distanceUnitSystem()->distanceToKmFactor();
         $totalDistance = $this->Context->trackdata()
@@ -46,8 +44,10 @@ class TableLapsComputed extends TableLapsAbstract
             }
         }
 
-        $this->Laps = new Laps($this->translator, $this->Context->viewSettings());
-        $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
+        $laps = new Laps($this->translator, $this->Context->viewSettings());
+        $laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
+
+        return $laps;
     }
 
     /**

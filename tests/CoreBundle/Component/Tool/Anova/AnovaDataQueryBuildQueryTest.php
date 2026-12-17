@@ -24,6 +24,8 @@ use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class AnovaDataQueryBuildQueryTest extends TestCase
 {
+    use CreatesQueryGroupFactory;
+
     private function createAnovaDataQuery(AnovaData $anovaData): AnovaDataQuery
     {
         $anovaDataFull = $this->createStub(AnovaData::class);
@@ -49,7 +51,7 @@ final class AnovaDataQueryBuildQueryTest extends TestCase
                 fn (): array => $anovaData->getType()
             );
 
-        return new AnovaDataQuery($anovaDataFull, new \Runalyze\Tests\Fake\FakeTranslator());
+        return new AnovaDataQuery($anovaDataFull, $this->createQueryGroupFactory());
     }
 
     /**

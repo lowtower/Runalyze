@@ -45,7 +45,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         /** @var UserPasswordHasherInterface $passwordEncoder */
         $passwordEncoder = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordEncoder, new \Runalyze\Tests\Fake\FakeTranslator());
+        $registration = self::getContainer()->get(Registration::class);
         $registration->setAccount($account);
 
         $account->setPassword($passwordEncoder->hashPassword($account, 'irrelevant-for-this-test'));
@@ -800,9 +800,11 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringNotContainsString('RunalyzePlot.preparePlot', $html);
             $this->assertSame(1, preg_match('/data-runalyze-chart="([^"]*)"/', $html, $matches));
             $spec = json_decode(html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true, flags: JSON_THROW_ON_ERROR);
-            $this->assertCount(4, $spec['series']);
-            $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker'], array_column($spec['series'], 'name'));
+            $this->assertCount(5, $spec['series']);
+            $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker', 'Reumann-Witkam'], array_column($spec['series'], 'name'));
             $crawler = $this->Client->getCrawler();
+            $this->assertCount(4, $crawler->filter('#elevation-algorithm-table tbody tr'));
+            $this->assertCount(4, $crawler->filter('#table-with-original-data tbody tr'));
             $this->assertCount(1, $crawler->filter('#elevation-algorithm-table td.highlight'));
             $this->assertCount(1, $crawler->filter('#table-with-original-data td.highlight'));
             $this->assertCount(1, $crawler->filter('#elevation-algorithm-table tbody tr:nth-child(3) td:nth-child(6).highlight'));

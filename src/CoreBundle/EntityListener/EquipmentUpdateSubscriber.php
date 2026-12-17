@@ -13,13 +13,14 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentRepository;
 #[AsDoctrineListener(event: 'onFlush', connection: 'default')]
 class EquipmentUpdateSubscriber
 {
-    protected EquipmentRepository $EquipmentRepository;
+    public function __construct(
+        private readonly EquipmentRepository $equipmentRepository
+    ) {}
 
     public function onFlush(OnFlushEventArgs $args): void
     {
         $entityManager = $args->getObjectManager();
         $unitOfWork = $entityManager->getUnitOfWork();
-        $this->EquipmentRepository = $entityManager->getRepository(Equipment::class);
 
         foreach ($unitOfWork->getScheduledEntityUpdates() as $entity) {
             if ($entity instanceof Training) {
@@ -54,37 +55,31 @@ class EquipmentUpdateSubscriber
             }
         }
 
-        $handledIds = array_map(fn (Equipment $equipment): ?int => $equipment->getId(), array_merge($newEquipment, $removedEquipment));
+        $duration = (int) $activity->getS();
+        $distance = (float) $activity->getDistance();
+        $oldDuration = $args->hasChangedField('s') ? (int) $args->getOldValue('s') : $duration;
+        $oldDistance = $args->hasChangedField('distance') ? (float) $args->getOldValue('distance') : $distance;
 
-        if (! empty($removedEquipment)) {
-            $this->EquipmentRepository->updateEquipment($removedEquipment, -1 * (int) $activity->getS(), -1 * $activity->getDistance(), false);
+        if ($removedEquipment !== []) {
+            $this->equipmentRepository->updateEquipment($removedEquipment, -$oldDuration, -$oldDistance, false);
         }
 
-        if (! empty($newEquipment)) {
-            $this->EquipmentRepository->updateEquipment($newEquipment, (int) $activity->getS(), $activity->getDistance(), false);
+        if ($newEquipment !== []) {
+            $this->equipmentRepository->updateEquipment($newEquipment, $duration, $distance, false);
         }
 
-        $durationChange = $args->hasChangedField('s') ? $args->getNewValue('s') - $args->getOldValue('s') : 0;
-        $distanceChange = $args->hasChangedField('distance') ? $args->getNewValue('distance') - $args->getOldValue('distance') : 0.0;
         $unchangedEquipment = [];
-
-        if ($durationChange != 0 || $distanceChange != 0.0) {
-            /** @var Equipment[] $unchangedEquipment */
-            $unchangedEquipment = $activity->getEquipment()
-                ->toArray();
-
-            foreach ($unchangedEquipment as $i => $equipment) {
-                if (in_array($equipment->getId(), $handledIds)) {
-                    unset($unchangedEquipment[$i]);
+        if ($duration !== $oldDuration || $distance !== $oldDistance) {
+            foreach ($activity->getEquipment() as $equipment) {
+                if (! in_array($equipment, $newEquipment, true)) {
+                    $unchangedEquipment[] = $equipment;
                 }
             }
 
-            $this->EquipmentRepository->updateEquipment($unchangedEquipment, $durationChange, $distanceChange, false);
+            $this->equipmentRepository->updateEquipment($unchangedEquipment, $duration - $oldDuration, $distance - $oldDistance, false);
         }
 
-        $objectManager = $args->getObjectManager();
         $metaData = $objectManager->getClassMetadata(Equipment::class);
-        $unitOfWork = $objectManager->getUnitOfWork();
 
         foreach (array_merge($removedEquipment, $newEquipment, $unchangedEquipment) as $equipment) {
             $unitOfWork->computeChangeSet($metaData, $equipment);

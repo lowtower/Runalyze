@@ -3,14 +3,13 @@
 namespace Runalyze\Bundle\CoreBundle\Command;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\Persistence\ManagerRegistry;
 use RuntimeException;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\StringInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:install:database', description: 'Setup RUNALYZE database.')]
 class InstallDatabaseCommand extends Command
@@ -18,8 +17,11 @@ class InstallDatabaseCommand extends Command
     public const string DATABASE_STRUCTURE_FILE = 'inc/install/structure.sql';
 
     public function __construct(
-        private readonly ParameterBagInterface $parameterBag,
-        private readonly ManagerRegistry $doctrine
+        private readonly Connection $connection,
+        #[Autowire(param: 'kernel.project_dir')]
+        private readonly string $projectDirectory,
+        #[Autowire(param: 'app.database_prefix')]
+        private readonly string $databasePrefix
     ) {
         parent::__construct();
     }
@@ -48,18 +50,15 @@ class InstallDatabaseCommand extends Command
      */
     protected function importDatabaseStructure(): void
     {
-        $fileName = $this->parameterBag->get('kernel.project_dir') . '/' . self::DATABASE_STRUCTURE_FILE;
-        $queries = $this->getSqlFileAsArray($fileName, $this->parameterBag->get('app.database_prefix'));
+        $fileName = $this->projectDirectory . '/' . self::DATABASE_STRUCTURE_FILE;
+        $queries = $this->getSqlFileAsArray($fileName, $this->databasePrefix);
 
         if ($queries === []) {
             throw new RuntimeException(sprintf('Database structure file "%s" contains no executable statements.', $fileName));
         }
 
-        /** @var Connection $connection */
-        $connection = $this->doctrine->getConnection();
-
         foreach ($queries as $query) {
-            $connection->executeStatement($query);
+            $this->connection->executeStatement($query);
         }
     }
 
