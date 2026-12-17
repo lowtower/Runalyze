@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Internal\Data;
 
 use DateTime;
+use Runalyze\AgeGrade\Lookup;
+use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use Runalyze\Profile\Athlete\Gender;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -147,6 +150,18 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertNull($race['vo2max_with_elevation']);
         $this->assertFalse($race['is_fun']);
         $this->assertIsFloat($race['age_grade']);
+    }
+
+    public function testRaceResultsUseDefaultAgeGradeWhenBirthYearIsMissing(): void
+    {
+        $this->Account->setGender(Gender::FEMALE)->setBirthyear(null);
+        $this->persistRaceResult(time(), 10.0, 2400.0);
+
+        $data = $this->requestRaceResults($this->Account);
+
+        $this->assertCount(1, $data);
+        $expected = new Lookup(new MaleTable(), 25)->getAgeGrade(10.0, 2400);
+        $this->assertEqualsWithDelta($expected->getPerformance(), $data[0]['age_grade'], PHP_FLOAT_EPSILON);
     }
 
     public function testAllRaceResultsActionReturnsVO2maxFieldsFromTheAssociatedActivity(): void
