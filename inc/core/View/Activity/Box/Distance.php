@@ -30,7 +30,7 @@ class Distance extends ValueBox
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct(
-            new Activity\Distance($Context->activity()->distance(), $Context->configuration()?->getGeneral()->getDistanceUnitSystem(), $this->translator)
+            new Activity\Distance($Context->activity()->distance(), $Context->viewSettings()->distanceUnitSystem(), $this->translator)
         );
     }
 }

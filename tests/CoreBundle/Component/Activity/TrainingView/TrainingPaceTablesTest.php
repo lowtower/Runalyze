@@ -43,6 +43,8 @@ use Runalyze\Profile\FitSdk\StrokeTypeProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\View\Activity\Box\Distance as DistanceBox;
+use Runalyze\View\Activity\Box\PoolLength as PoolLengthBox;
 
 #[Group('default')]
 final class TrainingPaceTablesTest extends TestCase
@@ -342,6 +344,47 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
+    }
+
+    #[DataProvider('boxedDistanceUnits')]
+    public function testDistanceAndPoolLengthBoxesUseSettingsWithoutConfigurationList(string $unitSystem, string $distanceUnit, string $poolUnit, string $poolValue): void
+    {
+        new LegacyStateFixture()->run(function () use ($unitSystem, $distanceUnit, $poolUnit, $poolValue): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => $unitSystem,
+            ]);
+            $settings = new AccountActivityViewSettings($configuration);
+            $context = $this->createStub(ActivityPresentationContext::class);
+            $context->method('configuration')->willReturn(null);
+            $context->method('viewSettings')->willReturn($settings);
+            $context->method('activity')->willReturn(new Activity([
+                Activity::DISTANCE => 5.0,
+            ], $translator));
+            $context->method('swimdata')->willReturn(new Swimdata([
+                Swimdata::POOL_LENGTH => 2500,
+            ], $translator));
+
+            $distance = new DistanceBox($context, $translator)->templateData();
+            $poolLength = new PoolLengthBox($context, $translator)->templateData();
+
+            $this->assertSame($distanceUnit, $distance['unit']);
+            $this->assertSame('Distance', $distance['info']);
+            $this->assertSame($poolUnit, $poolLength['unit']);
+            $this->assertSame($poolValue, $poolLength['value']);
+            $this->assertSame('Pool length', $poolLength['info']);
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function boxedDistanceUnits(): iterable
+    {
+        yield 'metric' => [DistanceUnitSystem::METRIC, 'km', 'm', '25'];
+        yield 'imperial' => [DistanceUnitSystem::IMPERIAL, 'mi', 'yd', '27.34'];
     }
 
     public function testSwimmingTablesRetainMeterDistancesWithoutLegacyState(): void
