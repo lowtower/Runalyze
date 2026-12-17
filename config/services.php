@@ -307,12 +307,14 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(UnitSystemFactory::class);
 
     $services->set('app.unit_system.distance', AbstractDistanceUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getDistanceUnit',
         ]);
 
     $services->set('app.unit_system.elevation', AbstractDistanceUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getElevationUnit',
@@ -323,6 +325,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(AbstractDistanceUnit::class . ' $elevationUnit', 'app.unit_system.elevation');
 
     $services->set('app.unit_system.energy', AbstractEnergyUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getEnergyUnit',
@@ -331,6 +334,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(AbstractEnergyUnit::class . ' $energyUnit', 'app.unit_system.energy');
 
     $services->set('app.unit_system.temperature', AbstractTemperatureUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getTemperatureUnit',
@@ -339,6 +343,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(AbstractTemperatureUnit::class . ' $temperatureUnit', 'app.unit_system.temperature');
 
     $services->set('app.unit_system.wind_speed', AbstractPaceInDecimalFormatUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getWindSpeedUnit',
@@ -347,6 +352,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(AbstractPaceInDecimalFormatUnit::class . ' $velocityUnit', 'app.unit_system.wind_speed');
 
     $services->set('app.unit_system.weight', AbstractWeightUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getWeightUnit',
@@ -386,27 +392,46 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->load('Runalyze\Bundle\CoreBundle\Services\Import\\', __DIR__ . '/../src/CoreBundle/Services/Import/*.php')
         ->exclude(__DIR__ . '/../src/CoreBundle/Services/Import/{FileImportResult.php,FileImportResultCollection.php,TimezoneLookup.php,TimezoneLookupException.php,WeatherDataToActivityConverter.php}');
 
+    // Dark Sky shut down in 2023. Keep it out of the weather fallback chain.
     $services->set(DarkSky::class)
         ->arg('$ApiKey', '%app.darksky_api_key%');
 
     $services->set(OpenWeatherMap::class)
+        ->tag('runalyze.weather_strategy', [
+            'priority' => 100,
+        ])
         ->arg('$ApiKey', '%app.openweathermap_api_key%')
         ->arg('$Proxy', '%app.weather_proxy%')
         ->arg('$maxAgeInSeconds', '%app.weather_max_age_for_current_conditions%');
 
     $services->set(MeteostatNet::class)
+        ->tag('runalyze.weather_strategy', [
+            'priority' => 0,
+        ])
         ->arg('$ApiKey', '%app.meteostatnet_api_key%')
         ->arg('$Proxy', '%app.weather_proxy%');
 
-    $services->set(DatabaseCache::class);
+    $services->set(DatabaseCache::class)
+        ->tag('runalyze.weather_strategy', [
+            'priority' => 200,
+        ]);
 
     $services->set(GeoTiff::class)
+        ->tag('runalyze.elevation_strategy', [
+            'priority' => 200,
+        ])
         ->arg('$Reader', service(GeoTiffReader::class));
 
     $services->set(Geonames::class)
+        ->tag('runalyze.elevation_strategy', [
+            'priority' => 100,
+        ])
         ->arg('$GeonamesUsername', '%app.geonames_username%');
 
-    $services->set(GoogleMaps::class);
+    $services->set(GoogleMaps::class)
+        ->tag('runalyze.elevation_strategy', [
+            'priority' => 0,
+        ]);
 
     $services->set(RouteNameEvalFactory::class);
 
