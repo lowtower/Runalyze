@@ -174,12 +174,21 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testActivateAccountActionShowsAlreadyActivatedForKnownUsernameAndInvalidHash(): void
     {
-        $this->Client->request(
+        $crawler = $this->Client->request(
             'GET',
             '/en/account/activate/00000000000000000000000000000000/' . $this->Account->getUsername()
         );
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Your account has already been activated.', $crawler->filter('body')->text());
+    }
+
+    public function testActivateAccountActionShowsProblemForUnknownUsernameAndInvalidHash(): void
+    {
+        $crawler = $this->Client->request('GET', '/en/account/activate/00000000000000000000000000000000/unknown-user');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('The activation did not work.', $crawler->filter('body')->text());
     }
 
     public function testActivateAccountActionShowsProblemForUnknownHashAndNoUsername(): void
@@ -207,6 +216,30 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('not known', $crawler->filter('body')->text());
+        $this->assertEmailCount(0);
+    }
+
+    public function testRecoveryByEmailOnlyTargetsTheMatchingAccount(): void
+    {
+        $otherAccount = $this->getEmptyAccount();
+        $crawler = $this->Client->request('GET', '/en/account/recover');
+        $form = $this->getFormByName($crawler, 'form');
+        $form[$this->findFieldName($form, 'username')] = $otherAccount->getMail();
+
+        $this->Client->submit($form);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertEmailCount(1);
+        $email = $this->getMailerMessage();
+        $this->assertInstanceOf(\Symfony\Component\Mime\RawMessage::class, $email);
+        $this->assertEmailAddressContains($email, 'To', $otherAccount->getMail());
+
+        $target = $this->reloadAccount($otherAccount->getId());
+        $this->assertInstanceOf(Account::class, $target);
+        $this->assertNotNull($target->getChangepwHash());
+        $untouched = $this->reloadAccount($this->Account->getId());
+        $this->assertInstanceOf(Account::class, $untouched);
+        $this->assertNull($untouched->getChangepwHash());
     }
 
     public function testSubmittingRecoverActionWithKnownUsernameSetsChangePasswordHash(): void
