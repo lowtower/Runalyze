@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -26,6 +27,7 @@ use Runalyze\Model\Account\UserRole;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -464,6 +466,61 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
         $this->assertCount(1, $crawler->filter('[data-password-reveal="registration_plainPassword"]'));
         $this->assertStringNotContainsString('moment.tz.guess()', (string) $this->Client->getResponse()->getContent());
+    }
+
+    #[WithEnvironmentVariable('USER_CAN_REGISTER', 'false')]
+    public function testDisabledRegistrationDoesNotOfferTheForm(): void
+    {
+        $page = $this->Client->request('GET', '/en/register');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Registrations are currently disabled.', $page->text());
+        $this->assertCount(0, $page->filter('form[name="registration"]'));
+    }
+
+    private function submitRegistration(): Account
+    {
+        $page = $this->Client->request('GET', '/en/register');
+        $form = $page->filter('form[name="registration"]')->form([
+            'registration[username]' => 'new_runner',
+            'registration[mail]' => 'new_runner@example.test',
+            'registration[plainPassword]' => self::KNOWN_PASSWORD,
+            'registration[termsAccepted]' => true,
+            'registration[textTimezone]' => 'Europe/Berlin',
+        ]);
+
+        $this->Client->submit($form);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->getEntityManager()->clear();
+        $account = $this->getEntityManager()->getRepository(Account::class)->findOneBy([
+            'username' => 'new_runner',
+        ]);
+        $this->assertInstanceOf(Account::class, $account);
+        $this->assertSame('new_runner@example.test', $account->getMail());
+
+        return $account;
+    }
+
+    public function testRegistrationSendsActivationLinkForTheNewAccount(): void
+    {
+        $account = $this->submitRegistration();
+
+        $this->assertFalse($account->isEnabled());
+        $this->assertEmailCount(1);
+        $email = $this->getMailerMessage();
+        $this->assertInstanceOf(Email::class, $email);
+        $this->assertEmailAddressContains($email, 'To', $account->getMail());
+        $this->assertEmailHtmlBodyContains($email, (string) $account->getActivationHash());
+    }
+
+    #[WithEnvironmentVariable('USER_DISABLE_ACCOUNT_ACTIVATION', 'true')]
+    public function testRegistrationWithoutActivationEnablesTheAccountImmediately(): void
+    {
+        $account = $this->submitRegistration();
+
+        $this->assertTrue($account->isEnabled());
+        $this->assertEmailCount(0);
     }
 
     public function testDashboardActionRequiresAuthentication(): void
@@ -1218,6 +1275,26 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/feedback');
 
         $this->assertStatusCode(404, $this->Client);
+    }
+
+    #[WithEnvironmentVariable('FEEDBACK_MAIL', 'feedback@example.test')]
+    public function testFeedbackIsSentToTheConfiguredRecipient(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $page = $this->Client->request('GET', '/feedback');
+        $form = $page->filter('form[name="feedback"]')->form([
+            'feedback[message]' => 'Please add another chart.',
+        ]);
+
+        $this->Client->submit($form);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertEmailCount(1);
+        $email = $this->getMailerMessage();
+        $this->assertInstanceOf(Email::class, $email);
+        $this->assertEmailAddressContains($email, 'To', 'feedback@example.test');
+        $this->assertEmailAddressContains($email, 'Reply-To', $this->Account->getMail());
+        $this->assertEmailTextBodyContains($email, 'Please add another chart.');
     }
 
     public function testSwitchedUserStaysLoggedInOnTheFollowingRequest(): void
