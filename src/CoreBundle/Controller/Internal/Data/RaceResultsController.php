@@ -2,10 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Internal\Data;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
-use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
 use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
@@ -19,22 +16,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class RaceResultsController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly RaceresultRepository $raceresultRepository,
+        private readonly PluginConfRepository $pluginConfRepository,
         private readonly AgeGradeLookup $ageGradeLookup,
         private readonly TranslatorInterface $translator
     ) {}
-
-    protected function getRaceResultRepository(): RaceresultRepository
-    {
-        return $this->doctrine
-            ->getRepository(Raceresult::class);
-    }
-
-    protected function getPluginConfRepository(): PluginConfRepository
-    {
-        return $this->doctrine
-            ->getRepository(PluginConf::class);
-    }
 
     #[Route(path: '/all', name: 'internal-data-race-results-all', methods: ['GET'])]
     public function allRaceResultsAction(?Account $account = null): JsonResponse
@@ -42,12 +28,12 @@ class RaceResultsController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $result = [];
-        $races = $this->getRaceResultRepository()
+        $races = $this->raceresultRepository
             ->findAllWithActivityStats($account);
         $ageGradeLookup = $this->ageGradeLookup
             ->getLookup() ?: $this->ageGradeLookup
             ->getDefaultLookup();
-        $funIds = $this->getPluginConfRepository()
+        $funIds = $this->pluginConfRepository
             ->getAllActivityIdsOfFunRaces($account);
 
         foreach ($races as $race) {
