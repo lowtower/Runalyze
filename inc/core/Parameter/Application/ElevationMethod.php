@@ -49,8 +49,8 @@ class ElevationMethod extends \Runalyze\Parameter\Select
             'options' => [
                 self::NONE => $this->translator->trans('no smoothing'),
                 self::THRESHOLD => $this->translator->trans('Threshold method'),
-                self::DOUGLAS_PEUCKER => $this->translator->trans('Douglas-Peucker-Algorithm'), // ,
-                // self::REUMANN_WITKAM	=> 'Reumann-Witkam-Algorithm'
+                self::DOUGLAS_PEUCKER => $this->translator->trans('Douglas-Peucker-Algorithm'),
+                self::REUMANN_WITKAM => $this->translator->trans('Reumann-Witkam'),
             ],
         ]);
     }
