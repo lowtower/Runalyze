@@ -7,6 +7,8 @@ use Doctrine\Common\DataFixtures\OrderedFixtureInterface;
 use Doctrine\Persistence\ObjectManager;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
+use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class LoadAccountData extends Fixture implements OrderedFixtureInterface
@@ -54,7 +56,13 @@ final class LoadAccountData extends Fixture implements OrderedFixtureInterface
 
     protected function registerAccount(ObjectManager $manager, Account $account, string $password): Registration
     {
-        $registration = new Registration($manager, $this->passwordHasher, new \Runalyze\Tests\Fake\FakeTranslator());
+        $registration = new Registration(
+            $manager,
+            $this->passwordHasher,
+            new \Runalyze\Tests\Fake\FakeTranslator(),
+            $manager->getRepository(Sport::class),
+            $manager->getRepository(EquipmentType::class)
+        );
         $registration->setAccount($account);
 
         if ($this->passwordHasher instanceof UserPasswordHasherInterface) {
