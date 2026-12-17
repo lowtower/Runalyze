@@ -1,17 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
-use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
+use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityContextFactory
 {
     public function __construct(
-        protected EntityManagerInterface $EntityManager,
+        private readonly TrainingRepository $trainingRepository,
         private readonly TranslatorInterface $translator
     ) {}
 
@@ -33,10 +35,9 @@ class ActivityContextFactory
      */
     public function getContextById(int $activityId, int $accountId): ActivityContext
     {
-        $activity = $this->EntityManager->getRepository(Training::class)
-            ->findForAccount($activityId, $accountId);
+        $activity = $this->trainingRepository->findForAccount($activityId, $accountId);
 
-        if ($activity === null) {
+        if (! $activity instanceof Training) {
             throw new InvalidArgumentException('Unknown activity (id = ' . $activityId . ').');
         }
 
