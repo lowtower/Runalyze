@@ -91,6 +91,7 @@
             <file>tests/inc/core/Model/Route/LoopTest.php</file>
             <file>tests/inc/core/Model/Swimdata/LoopTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Calculation/Elevation</directory>
+            <file>tests/CoreBundle/Component/Activity/ElevationDistanceModifierTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ElevationProfileCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/LegacyMetadataCacheTest.php</file>
@@ -131,6 +132,7 @@
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
+            <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>
             <file>src/CoreBundle/Component/Activity/ElevationProfileCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityDataview.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityPresentationContext.php</file>
