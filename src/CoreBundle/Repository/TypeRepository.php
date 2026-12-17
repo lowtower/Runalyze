@@ -62,4 +62,10 @@ class TypeRepository extends ServiceEntityRepository
         $this->getEntityManager()->persist($type);
         $this->getEntityManager()->flush();
     }
+
+    public function remove(Type $type): void
+    {
+        $this->getEntityManager()->remove($type);
+        $this->getEntityManager()->flush();
+    }
 }
