@@ -387,7 +387,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $this->invokeRequest($service, 1, 'payload');
 
-        $this->assertStringStartsWith('Runalyze/4.3.0 host-', $this->history[0]['request']->getHeaderLine('User-Agent'));
+        $this->assertStringStartsWith('Runalyze/5.0.0 host-', $this->history[0]['request']->getHeaderLine('User-Agent'));
     }
 
     public function testRequestIncludesProxyOptionWhenProxyIsConfigured(): void
