@@ -84,14 +84,4 @@ final class LegacyMetadataCacheTest extends TestCase
 
         $this->assertSame([], $cache->rows('sport', 1, 'ASC'));
     }
-
-    public function testExplicitInstancesAreIndependentOfTheSharedCompatibilityInstance(): void
-    {
-        $cache = new LegacyMetadataCache();
-        $cache->store('sport', 1, '', []);
-
-        $this->assertNull(new LegacyMetadataCache()->rows('sport', 1));
-        $this->assertNotSame($cache, LegacyMetadataCache::shared());
-        $this->assertSame(LegacyMetadataCache::shared(), LegacyMetadataCache::shared());
-    }
 }

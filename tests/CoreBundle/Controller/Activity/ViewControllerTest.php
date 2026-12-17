@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Activity;
 
-use Cache;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
@@ -16,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
@@ -226,9 +226,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             );
 
             $db->commit();
-            LegacyMetadataCache::shared()->clear();
-            Cache::delete('training' . $id);
-            Cache::delete('raceresult' . $id);
+            self::getContainer()->get(LegacyMetadataCache::class)->clear();
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $ownerId);
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $id, (int) $ownerId);
 
             $this->loginClient($this->Client, $viewer, 'default');
             $page = $this->Client->request('GET', '/activity/' . $id);
@@ -309,9 +309,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $ownerId,
                 ]);
             }
-            LegacyMetadataCache::shared()->clear();
-            Cache::delete('training' . $id);
-            Cache::delete('raceresult' . $id);
+            self::getContainer()->get(LegacyMetadataCache::class)->clear();
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $ownerId);
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $id, (int) $ownerId);
         }
     }
 
@@ -337,8 +337,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 [$id, $accountId, $sportId, $activity->getTime(), (int) $isPublic, 'Tempo & hills', 'Alex & Sam']
             );
             $db->commit();
-            Cache::delete('training' . $id);
-            LegacyMetadataCache::shared()->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://' . $host . '/runalyze';
@@ -384,8 +384,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'accountid' => $accountId,
                 ]);
             }
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $id);
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
         }
     }
 
@@ -656,9 +656,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 [$id, $accountId, '0|280|450|590', '0|1|1.5|2']
             );
             $db->commit();
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $id);
-            Cache::delete('trackdata' . $id);
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, (int) $accountId);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $action = '/runalyze/activity/' . $id . '/splits-info';
@@ -709,9 +709,9 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $accountId,
                 ]);
             }
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $id);
-            Cache::delete('trackdata' . $id);
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, (int) $accountId);
         }
     }
 
@@ -785,10 +785,10 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                 [$id, $accountId, '0|900|1800', '0|1|2']
             );
             $db->commit();
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $id);
-            Cache::delete('trackdata' . $id);
-            Cache::delete('route' . $routeId);
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('route' . $routeId, (int) $accountId);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $this->request('GET', '/activity/' . $id . '/elevation-info');
@@ -845,11 +845,11 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $accountId,
                 ]);
             }
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $id);
-            Cache::delete('trackdata' . $id);
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $id, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $id, (int) $accountId);
             if ($routeId !== null) {
-                Cache::delete('route' . $routeId);
+                self::getContainer()->get(LegacyCache::class)->delete('route' . $routeId, (int) $accountId);
             }
         }
     }

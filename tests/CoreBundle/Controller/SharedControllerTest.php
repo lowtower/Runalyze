@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
-use Cache;
 use Doctrine\DBAL\Connection;
 use DOMDocument;
 use DOMXPath;
@@ -22,6 +21,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Configuration;
 use Runalyze\Dataset\Keys;
@@ -251,8 +251,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 [$activity->getId(), $this->Account->getId(), 5.0, 1800, 1, 'New Year race']
             );
             $db->commit();
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $activity->getId());
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
 
             $client = $this->makeAuthenticatedClient();
             $activityUrl = 'https://example.test' . $basePath . '/shared/' . $hash;
@@ -314,9 +314,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $activity->getId());
-            Cache::delete('raceresult' . $activity->getId());
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
         }
     }
 
@@ -440,10 +440,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 ]);
             }
             $db->commit();
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('raceresult' . $activity->getId());
-            Cache::delete('training' . $activity->getId());
-            Cache::delete('route' . $route->getId());
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), (int) $this->Account->getId());
 
             $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
             $this->assertStatusCode(200, $this->Client);
@@ -507,8 +507,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'pauses' => '[{"time":900,"duration":45,"hr-start":150,"hr-end":120}]',
                 ]);
             });
-            Cache::delete('training' . $activity->getId());
-            Cache::delete('trackdata' . $activity->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), (int) $this->Account->getId());
 
             $detailUrl = '/shared/' . $this->encodeActivityHash($activity->getId());
             $detail = $this->Client->request('GET', $detailUrl);
@@ -579,11 +579,11 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $activity->getId());
-            Cache::delete('trackdata' . $activity->getId());
-            Cache::delete('raceresult' . $activity->getId());
-            Cache::delete('route' . $route->getId());
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
+            self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), (int) $this->Account->getId());
         }
     }
 
@@ -890,7 +890,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            LegacyMetadataCache::shared()->clearTable('sport');
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
 
             $base = 'https://example.test/runalyze';
             $time = $publicActivity->getTime();
@@ -944,7 +944,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {
-                LegacyMetadataCache::shared()->clearTable('sport');
+                self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
             }
         }
     }

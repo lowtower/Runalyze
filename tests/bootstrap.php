@@ -11,6 +11,7 @@
 use App\Kernel;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Dotenv\Dotenv;
 
@@ -130,9 +131,7 @@ try {
 }
 
 // Clear cache
-require_once FRONTEND_PATH . 'system/class.Cache.php';
-new Cache();
-Cache::clean();
+LegacyCache::createPool(LegacyCache::PATH)->clear();
 
 // Load helper class
 Helper::Unknown('');
