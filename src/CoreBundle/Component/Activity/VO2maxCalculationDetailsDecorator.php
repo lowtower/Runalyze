@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Calculation\Elevation\DistanceModifier;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 
 class VO2maxCalculationDetailsDecorator
@@ -38,23 +37,19 @@ class VO2maxCalculationDetailsDecorator
             ->getVO2maxWithElevation() * $this->ConfigurationList->getVO2maxCorrectionFactor();
     }
 
-    public function getDistanceModifierForElevationAdjustment(): DistanceModifier
+    public function getDistanceModifierForElevationAdjustment(): ElevationDistanceModifier
     {
-        $modifier = new DistanceModifier(
+        return new ElevationDistanceModifier(
             $this->Context->getActivity()
                 ->getDistance(),
             $this->Context->getDecorator()
                 ->getElevationUp(),
             $this->Context->getDecorator()
-                ->getElevationDown()
-        );
-        $modifier->setCorrectionValues(
+                ->getElevationDown(),
             $this->ConfigurationList->getVO2max()
                 ->getAdditionalDistancePerPositiveElevation(),
             $this->ConfigurationList->getVO2max()
                 ->getAdditionalDistancePerNegativeElevation()
         );
-
-        return $modifier;
     }
 }

@@ -2,8 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Calculation\Elevation\DistanceModifier;
 use Runalyze\Sports\Running\VO2max\Estimation\DanielsGilbertFormula;
 
 class VO2maxCalculator
@@ -112,8 +112,13 @@ class VO2maxCalculator
      */
     protected function estimateVO2maxByHeartRateWithElevationFor(?int $up, ?int $down): float
     {
-        $modifier = new DistanceModifier($this->Activity->getDistance(), $up, $down);
-        $modifier->setCorrectionValues($this->CorrectionForPositiveElevation, $this->CorrectionForNegativeElevation);
+        $modifier = new ElevationDistanceModifier(
+            $this->Activity->getDistance(),
+            $up,
+            $down,
+            $this->CorrectionForPositiveElevation,
+            $this->CorrectionForNegativeElevation
+        );
 
         return $this->estimateVO2maxByHeartRate($modifier->correctedDistance());
     }
