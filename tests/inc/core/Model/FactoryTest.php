@@ -8,7 +8,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Dataset\Context;
 use Runalyze\Parameter\Application\DatabaseOrder;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyAccountFixture;
@@ -160,7 +159,7 @@ final class FactoryTest extends TestCase
         $this->assertSame('Test C', $this->object->sport(3)->name());
     }
 
-    public function testDatasetFactoryUsesExplicitOrderingEvenWhenTheAccountCacheWasPrimed(): void
+    public function testFactoryUsesExplicitOrderingEvenWhenTheAccountCacheWasPrimed(): void
     {
         $this->DB->exec('INSERT INTO `runalyze_sport` (`id`, `name`, `accountid`) VALUES(1, "Beta", ' . $this->accountID . ')');
         $this->DB->exec('INSERT INTO `runalyze_sport` (`id`, `name`, `accountid`) VALUES(2, "Zulu", ' . $this->accountID . ')');
@@ -174,10 +173,7 @@ final class FactoryTest extends TestCase
             'activity-form.TRAINING_SORT_SPORTS' => DatabaseOrder::DESC,
         ]);
         $first = new Factory($this->accountID, $translator, configuration: $ascending);
-        $context = new Context([
-            Activity\Entity::DISTANCE => 2.0,
-        ], $this->accountID, translator: $translator, configuration: $descending);
-        $second = $context->factory();
+        $second = new Factory($this->accountID, $translator, configuration: $descending);
 
         $this->assertEquals([$first->sport(1), $first->sport(2), $first->sport(3)], $first->allSports());
         $this->assertEquals([$second->sport(3), $second->sport(2), $second->sport(1)], $second->allSports());
