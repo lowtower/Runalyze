@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Model\Trackdata;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -22,22 +21,19 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class TableLapsComputed extends TableLapsAbstract
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
-    protected function setCode()
+    protected function setCode(): void
     {
         $this->constructLaps();
     }
 
-    protected function constructLaps()
+    protected function constructLaps(): void
     {
         $singleDistance = $this->Context->viewSettings()->distanceUnitSystem()->distanceToKmFactor();
         $totalDistance = $this->Context->trackdata()
