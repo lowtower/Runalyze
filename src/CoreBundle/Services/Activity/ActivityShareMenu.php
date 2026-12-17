@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Services\Activity;
 
 use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Export\Share\Types;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Types;
 use Symfony\Component\Asset\Packages;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\UrlHelper;
@@ -37,7 +37,7 @@ final readonly class ActivityShareMenu
         $socialUrl = $request->getHost() === 'localhost' ? null : $publicUrl;
         $imageUrl = $this->urlHelper->getAbsoluteUrl($this->assets->getUrl('assets/images/runalyze.png'));
         foreach (Types::getEnum() as $typeId) {
-            $exporter = Types::get($typeId, $context, $socialUrl, $imageUrl, $this->translator);
+            $exporter = Types::get($typeId, $context, $this->translator, $socialUrl, $imageUrl);
             if (! $exporter->isPossible()) {
                 continue;
             }
