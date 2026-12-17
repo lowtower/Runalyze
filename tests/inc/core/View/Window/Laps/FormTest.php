@@ -66,6 +66,32 @@ final class FormTest extends TestCase
         $this->assertStringNotContainsString('updateButtonVisibility', $html);
     }
 
+    public function testHandmadeLapsDisplayHintWithoutMismatchOverride(): void
+    {
+        ob_start();
+        try {
+            new LegacyStateFixture()->run(function (): void {
+                $translator = new FakeTranslator();
+                $distanceUnit = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator);
+                $form = new Form(new LapWindowOptions(), true, $translator, $distanceUnit);
+                $form->activateHandmadeInfo();
+                $form->display('/activity/42/splits-info', 42);
+
+                $this->assertFalse(TranslatorRegistry::has());
+                $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+            });
+            $html = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        $page = new Crawler($html);
+        $this->assertStringContainsString('Leave lap distances empty to use your handmade laps.', $page->filter('fieldset')->text());
+        $this->assertStringNotContainsString('The total distance of your handmade laps differs from the gps distance.', $html);
+        $this->assertCount(0, $page->filter('input[name="calculate-for-splits"]'));
+        $this->assertSame('', $page->filter('input[name="distance"]')->attr('value'));
+    }
+
     /**
      * @return iterable<string, array{bool, string, string}>
      */
