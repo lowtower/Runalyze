@@ -14,11 +14,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * @author Hannes Christiansen
  * @author Michael pohl
  */
-final class RaceResultDataview
+final readonly class RaceResultDataview
 {
     public function __construct(
-        private readonly RaceResult $RaceResult,
-        private readonly TranslatorInterface $translator
+        private RaceResult $RaceResult,
+        private TranslatorInterface $translator
     ) {}
 
     public function officialTime(): Duration
