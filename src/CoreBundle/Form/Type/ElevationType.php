@@ -2,16 +2,22 @@
 
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
+use Closure;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
-use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 class ElevationType extends AbstractUnitBasedType
 {
     #[\Override]
     protected int $ViewPrecision = 0;
 
-    public function __construct(#[Target('elevationUnit')] AbstractDistanceUnit $elevationUnit)
-    {
+    /**
+     * @param AbstractDistanceUnit|(Closure(): AbstractDistanceUnit) $elevationUnit
+     */
+    public function __construct(
+        #[AutowireServiceClosure('app.unit_system.elevation')]
+        AbstractDistanceUnit|Closure $elevationUnit
+    ) {
         parent::__construct($elevationUnit);
     }
 

@@ -8,7 +8,8 @@
 namespace Runalyze\Data\Laps;
 
 use Runalyze\Activity\Duration;
-use Runalyze\Calculation;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationDistanceModifier;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
@@ -211,11 +212,10 @@ class Calculator
         }
 
         $settings = $this->Laps->viewSettings();
-        $Calculator = new Calculation\Elevation\Calculator(
+        $Calculator = new ElevationProfileCalculator(
             $this->RouteLoop->sliceElevation(),
             $settings->elevationCalculationMethod(),
-            $settings->elevationCalculationThreshold(),
-            $this->translator
+            $settings->elevationCalculationThreshold()
         );
         $Calculator->calculate();
 
@@ -345,8 +345,10 @@ class Calculator
         $distance = $Lap->distance()->kilometer();
 
         if ($settings->useElevationCorrection() && $Lap->hasElevation()) {
-            $modifier = new Calculation\Elevation\DistanceModifier($distance, $Lap->elevationUp(), $Lap->elevationDown());
-            $modifier->setCorrectionValues(
+            $modifier = new ElevationDistanceModifier(
+                $distance,
+                $Lap->elevationUp(),
+                $Lap->elevationDown(),
                 $settings->additionalDistancePerPositiveElevation(),
                 $settings->additionalDistancePerNegativeElevation()
             );
