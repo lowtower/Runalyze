@@ -294,6 +294,58 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         ), 0.01);
     }
 
+    public function testCorrectionFactorUsesTheBestRatioAmongTheThreeHighestTimeBasedValues(): void
+    {
+        foreach ([[50.0, 60.0], [40.0, 58.0], [50.0, 55.0], [20.0, 50.0]] as $index => [$heartRate, $time]) {
+            $activity = $this->getActivityForDefaultAccount(1700000000 + $index * 86400, 2400, 10.0);
+            $this->insertRace('Correction factor race', $activity);
+            $activity->setVO2max($heartRate)->setVO2maxByTime($time)->setUseVO2max(true);
+        }
+
+        $this->getEntityManager()->flush();
+
+        $this->assertEqualsWithDelta(1.45, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
+            $this->Account,
+            $this->getDefaultAccountsRunningSport()->getId()
+        ), 0.0001);
+    }
+
+    public function testCorrectionFactorIgnoresUnusableRacesAndOtherSportsAndAccounts(): void
+    {
+        $runningSport = $this->getDefaultAccountsRunningSport();
+        $cyclingSport = $this->getDefaultAccountsCyclingSport();
+
+        foreach ([
+            [$runningSport, 50.0, 55.0, true],
+            [$runningSport, 0.0, 90.0, true],
+            [$runningSport, 30.0, 90.0, false],
+            [$cyclingSport, 30.0, 90.0, true],
+        ] as $index => [$sport, $heartRate, $time, $useVo2max]) {
+            $activity = $this->getActivityForDefaultAccount(1700000000 + $index * 86400, 2400, 10.0, $sport);
+            $this->insertRace('Correction factor filter', $activity);
+            $activity->setVO2max($heartRate)->setVO2maxByTime($time)->setUseVO2max($useVo2max);
+        }
+
+        $otherActivity = $this->getActivityForDefaultAccount(null, 2400, 10.0, $runningSport)
+            ->setAccount($this->getEmptyAccount());
+        $otherRace = $this->insertRace('Other account race', $otherActivity);
+        $otherActivity->setVO2max(30.0)->setVO2maxByTime(90.0)->setUseVO2max(true);
+        $this->getEntityManager()->flush();
+
+        $this->assertEqualsWithDelta(1.1, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
+            $this->Account,
+            $runningSport->getId()
+        ), 0.0001);
+
+        $otherRace->setAccount($this->Account);
+        $this->getEntityManager()->flush();
+
+        $this->assertEqualsWithDelta(1.1, $this->RaceresultRepository->getEffectiveVO2maxCorrectionFactor(
+            $this->Account,
+            $runningSport->getId()
+        ), 0.0001);
+    }
+
     protected function insertRace(string $name, Training $activity): Raceresult
     {
         $this->TrainingRepository->save($activity);

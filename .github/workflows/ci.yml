@@ -159,6 +159,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired database wrapper references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])DB::' -e 'use[[:space:]]+DB;' -e 'class\.DB\.php' -e 'PDOforRunalyze' -e 'DatabaseTestCase' -e 'EffectiveVO2maxCorrector::fromDatabase' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired database wrapper references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |
