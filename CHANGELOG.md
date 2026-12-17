@@ -1,34 +1,637 @@
-## Changelog
+# Changelog
 
-A complete list of our releases with all minor bugfix versions (vX.Y.*) can be found
-at [github](https://github.com/Runalyze/Runalyze/releases)
-and in our [blog](https://blog.runalyze.com/releases/).
+All notable changes of this fork are documented here. Entries are grouped by
+date and category (Added / Changed / Fixed) below the current `Unreleased`
+heading. Database migrations required by an entry are named explicitly.
 
-* for recent changes see the `README.md`
+Upstream release history (RUNALYZE v1.0 – v4.3.0) is kept at the bottom of
+this file.
+
+## Unreleased
+
+### 2026-06-11
+
+#### Changed
+
+- Set HTTP client `User-Agent` for `Overpass` calls so the public
+  `https://overpass-api.de/api/interpreter` endpoint can be used again instead
+  of the preferred `overpass.kumi.systems`, which has been unstable.
+- Adapt unit tests to run without problems on Debian Trixie. The project base
+  is PHP 8.5 / Symfony 8.1 (previously PHP 7.4 via `deb.sury.org`).
+
+### 2025-11-01
+
+#### Added
+
+- Auto-mapping of FIT `WorkoutName` to training types: add the types to your
+  sport with the same (workout) name as in Garmin. Works in batch import only;
+  auto detection (interval, regeneration run, tempo run, basic endurance) and
+  Pace Goal have higher priority. Names must match your database language.
+  The Garmin workout name is shown in the notes of imported activities if it
+  is stored in the FIT file.
+
+#### Fixed
+
+- Representation of lactate threshold pace in the "fit detail" section of a
+  selected activity.
+
+### 2025-10-07
+
+#### Added
+
+- FIT import of calories in rest (`training.kcal_rest`), training effect
+  benefit (1=Recovery … 7=Sprint, `training.fit_training_effect_benefit`),
+  sweat loss in ml (`training.fit_sweat_loss`) and lactate threshold pace
+  (`fit_lactate_threshold_pace_ms` in m/s). All values are shown in the
+  "fit detail" section; training effect benefit is also available in the
+  dataset.
+- FIT custom targets for cadence and power (in addition to pace and heart
+  rate); shown as new columns in the laps window.
+- New `with_goal` dataset key (`training.with_goal`): marks activities based
+  on a Garmin Pace-Pro plan or custom targets (pace, HR, cadence, power).
+  It does not indicate whether the goal was reached.
+
+**Migration required:** `Version20251007210000` (sets `with_goal` for
+existing activities).
+
+### 2025-05-17
+
+#### Added
+
+- Auto detection of training type "Basic Endurance" (GA) while importing,
+  based on Garmin self-evaluation (perceived effort = 1, feel = 4). Requires a
+  training type with shortcut GA for your sport; batch import only.
+
+#### Changed
+
+- Interval (IT) auto detection requires at least 3 interval laps with 2
+  recovery laps (previously 4 laps).
+
+### 2024-05-31
+
+#### Added
+
+- Lap intensity: supports values beyond active/resting (recovery, warmup,
+  cooldown), imported from FIT workout information, editable in the activity
+  form and shown as a new laps column when present. Still stored in
+  `training.splits`; active laps have no char.
+- FIT workout custom targets for pace or heart rate as new laps columns,
+  stored in `training.splits_additional` (unit m/s).
+
+#### Changed
+
+- Wider laps window to show more columns.
+- Dataset "Settings" entry contains the sub-menu items of Tools; revert with
+  `inc/core/Dataset/Keys/Setting.php#INCLUDE_TOOLS = false`.
+
+### 2024-05-21
+
+#### Added
+
+- Quick/shortcut sport filters (sport icons) in the data browser header, up to
+  7 recent sports of the selected time range.
+- Percent bars in the data view background for pace and heart rate cells.
+  Heart rate uses the user's rest/max HR (hardcoded fallbacks in
+  `inc/core/Dataset/Keys/HeartrateAverage.php`); pace supports running,
+  cycling and swimming with hardcoded ranges in
+  `inc/core/Dataset/Keys/Pace.php` (time-based gray, decimal-based blue).
+
+#### Changed
+
+- Larger, optimized navigation icons in the header (calendar, previous, next,
+  today) for easier tablet usage.
+
+### 2024-05-09
+
+#### Added
+
+- "Open activity in new browser tab/window" dataset key (enable it in the
+  dataset configuration).
+- FIT import of `max_hr_user`, `hr_zone_bounds` and `fit_seconds_hr_zones`.
+- Optional creation of a new body-CR entry when the imported maximal
+  heart rate changes (configuration > activity form > "Import max
+  heart-rate"; disabled by default, batch import only, main sport only).
+- Per-sport heart-rate zone bounds in the sports configuration dialog
+  (`sports.hr_zone_bounds`).
+
+#### Changed
+
+- Heart-rate zone widget uses FIT zones (`hr_zone_bounds`) with priority
+  activity zones > sport zones > default zones; defaults remain 10-percent
+  steps of max HR. `fit_seconds_hr_zones` is stored but not yet displayed.
+- Default page (index) is now the login page instead of the register page.
+
+#### Fixed
+
+- 500 error when opening some swim activities.
+- Data browser falling back to the current month instead of the previous
+  selection after some actions (e.g. editing an activity).
+
+**Migration required:** `Version20240516200000`.
+
+### 2023-11-18
+
+#### Added
+
+- Garmin "Run/Walk recognition" (3 new `training` columns, shown in
+  "Miscellaneous" > "Fit details", with a new glossary entry) and PacePro
+  support ("Pace Goal"): the plan and the differences of a run activity are
+  compared in the "Laps" panel > "Pace Goal"; values are stored as JSON in
+  `training.pace_goal`. Auto detection of the "Pace Goal" training type (PG,
+  batch import only). Editing distance/duration of such an activity shows a
+  warning in the panel.
+
+**Migration required:** `Version20231115200000`.
+
+### 2023-03-26
+
+#### Added
+
+- Detailed 100-meter interval table for pool swimming (pace, SWOLF, strokes
+  and difference to the previous interval).
+
+#### Fixed
+
+- Calculation of lanes, strokes and SWOLF in the laps table when rest lanes
+  are included; optimized representation of swimming rest lanes in the lanes
+  table/widget.
+
+### 2023-03-25
+
+#### Added
+
+- New sport activity HIIT Cardio for Garmin HIIT and Cardio workouts,
+  recognised while importing.
+
+### 2023-03-12
+
+#### Changed
+
+- For imported activities based on a workout, the workout name is added to
+  the activity note.
+
+### 2023-03-06
+
+#### Changed
+
+- Upgrade to PHP 7.4 and Debian 11 (base of this fork at that time):
+  PHPUnit v8.5 with test adaptions, minor dependency updates, poster
+  generation (type circular) adapted to inkscape v1.0.2.
+
+### 2023-02-26
+
+#### Fixed
+
+- Mismatch between lap table and lap popup: an additional one-second round
+  was shown in the popup for some activities.
+
+### 2023-02-25
+
+#### Changed
+
+- Route network: base limit for displayed routes increased from 50 to 250
+  (`ROUTES_PER_INTERVAL` in
+  [RouteNetworkPresenter.php](plugins/Statistics/Strecken/RouteNetworkPresenter.php));
+  new "Position interval" setting shows only every n-th GPS position (up to
+  1250 routes with every fifth position); tooltips with date, name and
+  distance on the routenet page.
+
+### 2023-02-19
+
+#### Added
+
+- New sport activity E-MTB Mountain, recognised while importing from Garmin
+  Fenix 6.
+
+### 2023-02-05
+
+#### Added
+
+- More swimming details in the laps table: strokes/lane, SWOLF,
+  SWOLF-cycles, total lanes and total strokes per active lane (derived from
+  the `swimdata` array); total strokes per lane additionally stored in
+  `training.splits_additional` for SQL analysis.
+- Calories per lap in the laps table.
+
+### 2023-02-03
+
+#### Added
+
+- Strength training details (weight, repetitions, exercise names) stored in
+  the new JSON field `training.splits_additional` (structure:
+  `inc/core/Parser/Activity/FileType/FitSplitsAdditionals.php`), displayed
+  dynamically in the laps window. Limitation: not updated when the activity
+  is edited afterwards (general Runalyze behavior).
+
+**Migration required:** `20230201200000`.
+
+### 2023-01-11
+
+#### Fixed
+
+- Read-only power value is no longer lost when updating an activity via the
+  edit dialog.
+
+#### Changed
+
+- Borg RPE scale (6–20) replaced by the Borg CR10 scale (1–10) with emojis
+  for self-evaluation feeling; glossary adapted. An imported Fenix
+  self-evaluation effort is used for the RPE unless the activity type was
+  auto-detected from it (see 2022-12-07). Existing
+  `training.fit_self_evaluation_perceived_effort` values are assumed to be
+  RPE during migration.
+
+**Migration required:** `20230111150000` (migrates existing values to Borg
+CR10).
+
+### 2023-01-08
+
+#### Added
+
+- Sports assignment on equipment level (previously only on equipment types)
+  for better automatic assignment during bulk imports; assignment without a
+  sport on the equipment is now possible (meaning: no auto assignment).
+
+#### Fixed
+
+- Equipment duration and distance are decreased when an activity is deleted.
+
+Limitations: automatic equipment assignment works only during bulk import;
+if multiple active equipments for one type are found, nothing is assigned.
+When removing a sport from an equipment type, remove it from its equipments
+as well. The backup feature may no longer work with these changes — test
+before production use.
+
+**Migration required:** `20230101190000` (creates table
+`runalyze_equipment_spor`).
+
+### 2022-12-29
+
+#### Changed
+
+- Weather loading is processed only for outdoor activities during bulk
+  import. HTTP proxy support via `weather_proxy` for OpenWeatherMap and
+  MeteostatNet; a failing MeteostatNet request throws an exception.
+
+#### Fixed
+
+- JavaScript error in the dataview datepicker; the datepicker now offers 20
+  previous years.
+
+### 2022-12-27
+
+#### Added
+
+- Route name, cities and additional information retrieved from the
+  OpenStreetMap Overpass API while bulk importing: peaks and saddles (by
+  elevation), places (city > town > village > hamlet), huts, waters,
+  forests, hiking ways and tourism information. The German OSM `name` is
+  preferred where available. Results are stored in `training.route`,
+  `route.name`, `route.cities` (limit 255 chars, cut clean) and appended to
+  `training.notes` in a "Strecken-Info" section. Existing activities can be
+  updated with
+  `bin/console runalyze:activity:bulk-routeval --env=prod [--nexted] [--override] username trainingId`.
+  Configure `osm_overpass_url` and/or `osm_overpass_proxy` (no
+  determination without a configured URL).
+
+### 2022-12-12
+
+#### Changed
+
+- Elevation storage for barometric devices: original elevations are stored
+  only in `route.elevations_original` and the new flag
+  `route.altitude_barometric` is set; barometric data are never corrected,
+  even when elevation correction is configured. The elevation calculation
+  window shows whether data come from a barometric device and whether they
+  are corrected, and displays the device's ascent/descent for comparison.
+  Existing routes default to `route.altitude_barometric = 0`; see the
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database)
+  for the migration SQL.
+
+**Migration required:** `20221212190000`.
+
+### 2022-12-11
+
+#### Added
+
+- Pause table in the "Miscellaneous" section (only shown if pauses exist)
+  and pause index in the Leaflet tooltip.
+- GAP (gradient-adjusted pace) in the "Pace & heartrate" and
+  "Pace & heartrate & elevation" diagrams; average heart rate for active
+  rounds, GAP and FIT training effects in the combined table.
+
+### 2022-12-07
+
+#### Added
+
+- Auto detection of training type "Tempo Run" (TR) while importing, based on
+  Garmin self-evaluation (perceived effort = 10, feel = 1). Requires a
+  training type with shortcut TR; batch import only.
+
+### 2022-12-06
+
+#### Added
+
+- Garmin FIT "training load peak" (`training.fit_load_peak`): imported,
+  available in the dataset, shown in the "FIT detail" section, with a new
+  glossary entry.
+
+**Migration required:** `20221206170000`.
+
+### 2022-12-05
+
+#### Changed
+
+- Default decimal places for distances in detail views increased from 2 to 3
+  (better for swimming distances).
+
+### 2022-12-04
+
+#### Added
+
+- New sport activity "strength training", recognised while importing from
+  Garmin Fenix 6. Limitation: only sets (active/rest) are stored as laps
+  with duration; no cycles, types and weights on set level.
+- New field `training.total_cycles` (total cycles/iterations of an activity;
+  can be imported in other sports too), shown in the dataset and the
+  "Miscellaneous" section.
+
+#### Fixed
+
+- Laps and lap details are now shown when no distance is stored and the
+  sport is a "no distance" sport.
+
+**Migration required:** `20221204190000`.
+
+### 2022-11-29
+
+#### Added
+
+- Auto detection of training type "Regeneration Run" (RG) while importing,
+  based on Garmin self-evaluation (perceived effort = 1, feel = 5). Requires
+  a training type with shortcut RG; batch import only.
+
+### 2022-11-28
+
+#### Changed
+
+- Temperature determination (`training.temperature`) now uses, in order: the
+  average temperature from the FIT session, the average from FIT battery
+  recordings (every 5 minutes), the average of stored track/continuous-data
+  temperatures, and — on bulk import of outdoor sports — the external
+  weather data. The dataset always shows the temperature when available,
+  independent of indoor/outdoor.
+
+### 2022-11-27
+
+#### Added
+
+- "Average heart rate for active rounds" (`training.pulse_avg_active`):
+  calculated only from active laps, ignoring rest laps; shown in the
+  heart-rate section (when it differs from the normal value), in the dataset
+  and in the search form. With no inactive rounds, the normal average heart
+  rate is set.
+
+**Migration required:** `20221123203500` (fills `pulse_avg_active` with
+`pulse_avg`).
+
+### 2022-11-20
+
+#### Changed
+
+- Swimming: Garmin's rest laps (LAP button during rests) are considered —
+  they are marked as "rest" and excluded from laps widgets and SWOLF
+  calculation; the lanes widget shows more details; activity time is the
+  real swimming time; trackdata-to-laps assignment optimized by time.
+  Depends on `StrokeTypeProfile::BREAK`.
+
+### 2022-08-30
+
+#### Added
+
+- New sport activities bouldering and indoor climbing, recognised while
+  importing from Garmin Fenix 6. Limitation: route count/difficulty, rest
+  times and some other values are not imported yet.
+
+### 2022-08-29
+
+#### Fixed
+
+- Import of the power average produced by Stryd (thanks to tgradl).
+
+### 2022-01-30
+
+#### Added
+
+- 12 new activity icons (climbing, snow activities, golf, kayak, tennis,
+  surfing, ...) and the new sports snow shoeing and cross-country skiing,
+  recognised while importing from Garmin Fenix 6.
+
+### 2021-12-27
+
+#### Added
+
+- GAP (gradient-adjusted pace) value in the dataview, based on the existing
+  Minetti algorithm; running only, not stored in the database.
+
+### 2021-12-22
+
+#### Fixed
+
+- Missing continuous-data values are no longer replaced by 0 but stored as
+  `null`; calculations and displays handle `null` values correctly (mostly
+  affecting round details of running dynamics). Repair SQL for existing data
+  (GroundContactTime, VerticalOscillation, GroundContactBalance) is in the
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database).
+
+### 2021-12-20
+
+#### Added
+
+- Garmin respiration rate (average and maximum) and self-evaluation fields
+  (feeling and perceived effort) from FIT activities: new `training` columns
+  `fit_self_evaluation_feeling`, `fit_self_evaluation_perceived_effort`,
+  `avg_respiration_rate`, `max_respiration_rate`; displayed and searchable in
+  the dataview/activity table and the HRV detail section; all values shown
+  in the "FIT details" section. Self-evaluation requires Fenix firmware
+  19.20+ with self-evaluation enabled. Perceived effort is parsed with the
+  `SelfEvaluationPerceivedEffort` enum the same way Garmin Connect shows it.
+
+**Migration required:** `20211219161500`.
+
+### 2021-12-19
+
+#### Added
+
+- Garmin "Performance Condition" (continuous value, not the single start/end
+  values) stored in `runalyze_trackdata.performance_condition` and "Respiration
+  Rate" stored in `runalyze_trackdata.respiration_rate` while importing FIT
+  files; both shown as line diagrams (Miscellaneous panel / HRV panel).
+  Diagrams fixed so that not every time tick needs a value.
+
+**Migration required:** `20211215213500`.
+
+### 2021-11-14
+
+#### Added
+
+- Garmin "Performance Condition" is now saved in the purpose column for the
+  newest watches; shown as a value between -20/+20 in the "fit detail"
+  section. Supported watches: Forerunner 640, 645, 935, 945, 735 and Fenix 3,
+  5, 6. Values are stored in `runalyze_training.fit_hrv_analysis`; see the
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database) for
+  the SQL to move existing values to `fit_performance_condition`.
+
+#### Changed
+
+- Upgraded web dependencies to newer versions (only JavaScript deps without
+  build/app errors; affected `bower.json` and `web/vendor`).
+- Upgraded to a newer Runalyze Glossary version (fixed commit
+  `dev-master#d7e2540bf51dc1aabe4dbdce85af96e8203311b6`, seemingly the last
+  version working with v4.3.0).
+
+### 2021-11-09
+
+#### Changed
+
+- Upgraded PHP dependencies to newer versions (only deps with few or no code
+  changes; affected composer files, vendor folder, database migrations and
+  tests). The fork of `laufhannes/GpxTrackPoster` was moved to
+  `codeproducer198/GpxTrackPoster` (commit from 2017-03-11).
+
+### 2021-11-05
+
+#### Added
+
+- Test suite from the archived repository to secure dependency changes:
+  database preparation script `tests/scripts/preparetests.sh` (one-time per
+  DB instance) and wrapper script `tests/scripts/runtests.sh` (documents
+  expected failures). The `tests` folder can be excluded in production.
+
+### 2021-01-10
+
+#### Added
+
+- REST API endpoint `POST /api/import/activity` for uploading and importing
+  activities for an account. The request must be `multipart/form-data`
+  (multiple files per request); it uses the existing
+  `ActivityBulkImportCommand`. HTTP 200 when all files were imported, 202 on
+  duplicates or failures, 500 on technical errors; details and the command
+  output are returned as `text/plain`. Example:
+
+```sh
+curl -k -u "<runalyze-account>:<pwd>" -H "Accept-Language: de,en" \
+  -X POST https://<domain>/api/import/activity \
+  -F 'file1=@afile.fit' -F 'file2=@another.fit' -w 'HttpCode: %{http_code}\n'
+```
+
+### 2021-01-02
+
+#### Added
+
+- Automatic equipment assignment during batch/bulk import: the main equipment
+  of a sport is assigned to new activities. Only main equipment types with
+  single choice are considered; a unique or time-ranged equipment must exist
+  for the sport, otherwise nothing is assigned and a warning is logged.
+  Multiple shoes (for example) cannot be mapped unambiguously.
+
+#### Fixed
+
+- "Start date" of an existing equipment is set to the stored date instead of
+  the current date.
+
+### 2020-11-09
+
+#### Added
+
+- Auto detection of training type "interval-training" (IT), batch import
+  only. Configure a training type with shortcut IT for your sport to use it.
+
+### 2020-11-04
+
+#### Fixed
+
+- Correlation of trackdata to laps/swim lanes.
+
+### 2020-10-17
+
+#### Added
+
+- Import of heart rate and temperature of Fenix 6 for swimming activities
+  (until 2020-11-04).
+
+### 2020-10-07
+
+#### Added
+
+- Support for [meteostat](https://meteostat.net) historical weather data when
+  editing an activity or during bulk import; enable with the new
+  `meteostatnet_api_key` in `config.yml`.
+
+### 2020-10-06
+
+#### Fixed
+
+- Weather data are now loaded for the time in the middle of the activity
+  (start + duration / 2).
+
+### 2020-09-29
+
+#### Added
+
+- FIT import of `fit_lactate_threshold_hr` and the device-original
+  `fit_total_ascent`/`fit_total_descent`, stored in the database and shown in
+  the "Miscellaneous" statistics panel.
+- More FIT attributes on the statistics view (activity main page) under
+  "Miscellaneous": recovery time, training effect, creator, VO2max,
+  performance conditions, HRV.
+
+**Migration required:** `20200928150400`.
+
+### 2020-09-27
+
+#### Added
+
+- FIT import of "total training effect" (aerobic, already above 0.0) and
+  "total anaerobic training effect" (`runalyze_training.fit_anaerobic_training_effect`),
+  added to the dataset configuration and the heart-rate statistics view.
+
+**Migration required:** `20200926230800`.
+
+### Before 2020-09
+
+#### Added
+
+- Batch/bulk imports can set/override the sport type.
+- Sport types hiking and mountain climbing (new).
+- Stored import filename in the title attribute.
+- FIT temperature is stored as average value in the temperature attribute.
+
+#### Fixed
+
+- Small bugs preventing the base release from running (missing DB attributes,
+  wrong or missing number values, ...).
+- FIT imports from MapJack watches/GPX and Garmin FR45/Fenix 6 failing on
+  missing heart rates and altitudes: `NULL` values are now filled.
+
+## Upstream releases
+
+A complete list of upstream releases with all minor bugfix versions (vX.Y.*)
+can be found on [GitHub](https://github.com/Runalyze/Runalyze/releases) and in
+the [RUNALYZE blog](https://blog.runalyze.com/releases/).
+
 * v4.3, [update instructions](https://docs.runalyze.com/en/latest/upgrade/4.x.html), 28.01.2018
-* [v4.2](https://blog.runalyze.com/releases/4-2-0/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/4.x.html#upgrade-from-4-1-to-4-2), 12.08.2017: minor release (trend analysis, climb score, glossary) 
+* [v4.2](https://blog.runalyze.com/releases/4-2-0/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/4.x.html#upgrade-from-4-1-to-4-2), 12.08.2017: minor release (trend analysis, climb score, glossary)
 * [v4.1](https://blog.runalyze.com/releases/4-1-0/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/4.x.html#upgrade-from-4-0-to-4-1), 07.05.2017: minor release (refactored sports configuration, new navigation, retina maps)
-* [v4.0](https://blog.runalyze.com/releases/4-0-0/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/4.x.html#upgrade-from-3-2-to-4-0), 12.03.2017: minor release (poster tool, Removal of VDOT features)
+* [v4.0](https://blog.runalyze.com/releases/4-0-0/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/4.x.html#upgrade-from-3-2-to-4-0), 12.03.2017: minor release (poster tool, removal of VDOT features)
 * [v3.2](https://blog.runalyze.com/releases/3-2-0/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/3.x.html#upgrade-from-3-1-to-3-2), 29.01.2017: minor release (ANOVA tool, geohashline, refactoring)
-* [v3.1](https://blog.runalyze.com/allgemein-en/minor-changes-in-runalyze-v3-1/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/3.x.html#upgrade-from-3-0-to-3-1), 04.12.2016: minor release (age grade, heat index, new tools)
- * warning: requires at least php 5.6
-* [v3.0](https://blog.runalyze.com/en/allgemein-en/runalyze-v3-0-en/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/3.x.html#upgrade-from-2-6-to-3-0), 28.08.2016: major release (improved core, no amazing new features)
- * warning: requires at least php 5.5.9
-* [v2.6](https://blog.runalyze.com/en/allgemein-en/runalyze-v2-6-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-5-to-2-6), 22.05.2016: minor release (race results, improved weather cache ...)
-* [v2.5](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-5-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-4-to-2-5), 12.04.2016: minor release (timezone support, Moving average, ...)
-* [v2.4](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-4-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-3-to-2-4), 25.01.2016: minor release (more weather data, recognition of duplicate activities, ...)
+* [v3.1](https://blog.runalyze.com/allgemein-en/minor-changes-in-runalyze-v3-1/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/3.x.html#upgrade-from-3-0-to-3-1), 04.12.2016: minor release (age grade, heat index, new tools) — requires at least PHP 5.6
+* [v3.0](https://blog.runalyze.com/en/allgemein-en/runalyze-v3-0-en/), [update instructions](https://docs.runalyze.com/en/latest/upgrade/3.x.html#upgrade-from-2-6-to-3-0), 28.08.2016: major release (improved core) — requires at least PHP 5.5.9
+* [v2.6](https://blog.runalyze.com/en/allgemein-en/runalyze-v2-6-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-5-to-2-6), 22.05.2016: minor release (race results, improved weather cache, ...)
+* [v2.5](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-5-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-4-to-2-5), 12.04.2016: minor release (timezone support, moving average, ...)
+* [v2.4](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-4-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-3-to-2-4), 25.01.2016: minor release (more weather data, duplicate activity recognition, ...)
 * [v2.3](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-3-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-2-to-2-3), 11.12.2015: minor release (dataset refactoring, new running dynamics, ...)
- * warning: migration from v2.2 to v2.3 requires `refactor-geohash.php`
-* [v2.2](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-2-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-1-to-2-2), 28.10.2015: minor release (equipment for all sports, imperial units, ...)
- * If you're updating from 2.1.* directly use v2.2.1 for updating
- * warning: migration from v2.1 to v2.2 requires `refactor-equipment.php`
-* [v2.1](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-1-en/), 19.07.2015: minor release (running dynamics, new importers, recovery time ...)
-* [v2.0](http://blog.runalyze.com/allgemein/runalyze-v2-0/), 28.02.2015: first mutlilingual major release
- * warning: migration from v1.5 to v2.0 requires `refactor-db.php` (see [v2.0alpha](http://blog.runalyze.com/allgemein/runalyze-v2-0alpha/), [v2.0beta](http://blog.runalyze.com/allgemein/runalyze-v2-0beta/))
-* old versions (german only)
- * [v1.5](http://blog.runalyze.com/allgemein/runalyze-v1-5/), 01.01.2014: bugfixes, improved vdot formula
- * [v1.4](http://blog.runalyze.com/allgemein/runalyze-v1-4-fix-fuer-sicherheitsproblem/), 23.08.2013: bugfix for security issue
- * [v1.3](http://blog.runalyze.com/allgemein/runalyze-v1-3/), 29.07.2013: new importer, more data, vdot correction by elevation, ...
- * [v1.2](http://blog.runalyze.com/allgemein/runalyze-v1-2/), 13.11.2012: save plots, share activity list
- * [v1.1](http://blog.runalyze.com/allgemein/runalyze-v1-1/), 19.07.2012: first online version
- * [v1.0](http://blog.runalyze.com/allgemein/runalyze-v1-0/), 20.01.2012: first public version
+* [v2.2](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-2-en/), [update instructions](http://docs.runalyze.com/en/latest/upgrade/2.x.html#upgrade-from-2-1-to-2-2), 28.10.2015: minor release (equipment for all sports, imperial units, ...) — migration from 2.1 requires `refactor-equipment.php`
+* [v2.1](http://blog.runalyze.com/en/allgemein-en/runalyze-v2-1-en/), 19.07.2015: minor release (running dynamics, new importers, recovery time, ...)
+* [v2.0](http://blog.runalyze.com/allgemein/runalyze-v2-0/), 28.02.2015: first multilingual major release — migration from 1.5 requires `refactor-db.php`
+* old versions (German only): [v1.5](http://blog.runalyze.com/allgemein/runalyze-v1-5/) (01.01.2014), [v1.4](http://blog.runalyze.com/allgemein/runalyze-v1-4-fix-fuer-sicherheitsproblem/) (23.08.2013), [v1.3](http://blog.runalyze.com/allgemein/runalyze-v1-3/) (29.07.2013), [v1.2](http://blog.runalyze.com/allgemein/runalyze-v1-2/) (13.11.2012), [v1.1](http://blog.runalyze.com/allgemein/runalyze-v1-1/) (19.07.2012), [v1.0](http://blog.runalyze.com/allgemein/runalyze-v1-0/) (20.01.2012)
