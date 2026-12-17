@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -30,13 +29,10 @@ class TablePaceGoal
 
     protected string $GreenTooltip = '<i class="fa fa-fw fa-info-circle atRight" rel="tooltip" data-original-title="Plus/green means you are faster/better than<br/>your goal. Minus/red you are slower/worse."></i>';
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ActivityPresentationContext $context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $unit = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $this->translator);
 
         $this->distance = new Distance(0, $unit, $this->translator);

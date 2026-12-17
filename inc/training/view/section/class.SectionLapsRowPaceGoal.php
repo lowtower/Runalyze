@@ -2,10 +2,6 @@
 
 declare(strict_types=1);
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
-
 /**
  * This file contains class::SectionLapsRowPaceGoal
  * @package Runalyze\DataObjects\Training\View\Section
@@ -22,16 +18,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionLapsRowPaceGoal extends SectionLapsRowComputed
 {
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context, $translator);
-    }
-
     /**
      * Template data for the right content / PaceGoal table.
      *

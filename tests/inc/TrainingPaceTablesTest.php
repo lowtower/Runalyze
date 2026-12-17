@@ -234,6 +234,58 @@ final class TrainingPaceTablesTest extends TestCase
         });
     }
 
+    public function testSharedLapSectionRendersManualComputedAndPaceGoalTabsWithoutLegacyState(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
+            ]);
+            $activity = new Activity([
+                Activity::DISTANCE => 2.0,
+                Activity::TIME_IN_SECONDS => 620,
+                Activity::SPLITS => '1|5:00-1|5:20',
+                Activity::PACE_GOAL => json_encode([
+                    [
+                        'pp_dist_m' => 1000,
+                        'pp_t_s' => 310,
+                        'dist_m' => 1000,
+                        't_s' => 300,
+                    ],
+                    [
+                        'pp_dist_m' => 1000,
+                        'pp_t_s' => 310,
+                        'dist_m' => 1000,
+                        't_s' => 320,
+                    ],
+                ], JSON_THROW_ON_ERROR),
+            ], $translator);
+            $context = $this->zoneContext($configuration, $activity, new Trackdata([
+                Trackdata::TIME => [0, 300, 620],
+                Trackdata::DISTANCE => [0.0, 1.0, 2.0],
+            ], $translator));
+            $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
+            $context->method('isShared')->willReturn(true);
+
+            $data = new SectionLaps($context, $translator)->templateData();
+
+            $this->assertSame('Laps', $data['header']);
+            $this->assertCount(3, $data['rows']);
+            $this->assertStringContainsString('>Manual Laps<', $data['change_menu'][0]);
+            $this->assertStringContainsString('>Computed Laps<', $data['change_menu'][1]);
+            $this->assertStringContainsString('>Pace Goal<', $data['change_menu'][2]);
+            $this->assertSame('laps_manual', $data['rows'][0]['data']['plot']['plot']['key']);
+            $this->assertSame('laps_computed', $data['rows'][1]['data']['plot']['plot']['key']);
+            $this->assertSame('table', $data['rows'][2]['data']['plot']['kind']);
+            $this->assertSame('5:00/km', $data['rows'][2]['data']['plot']['table']['bodies'][0]['rows'][0]['cells'][8]['content']);
+            foreach ($data['rows'] as $row) {
+                $this->assertSame('', $row['data']['info']['header']);
+            }
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
     private function zoneContext(RunalyzeConfigurationList $configuration, Activity $activity, Trackdata $trackdata): ActivityPresentationContext
     {
         $context = $this->createStub(ActivityPresentationContext::class);
