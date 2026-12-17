@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Connection;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
+use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class EquipmentStatisticsUpdaterTest extends KernelTestCase
@@ -120,40 +119,20 @@ final class EquipmentStatisticsUpdaterTest extends KernelTestCase
             ]);
         }
 
-        $cache = new LegacyMetadataCache();
-        $updater = new EquipmentStatisticsUpdater($this->connection, 'runalyze_', $cache);
-        $ownerEquipment = [
-            $equipmentIds[0] => [
-                'distance' => 10,
-                'time' => 100,
-            ],
-        ];
-        $otherEquipment = [
-            $otherEquipmentId => [
-                'distance' => 42,
-                'time' => 123,
-            ],
-        ];
-        $ownerSports = [
-            $sportId => [
-                'name' => 'Test',
-            ],
-        ];
-        $otherSports = [
-            $otherSportId => [
-                'name' => 'Other',
-            ],
-        ];
-        $cache->store('equipment', $accountId, '', $ownerEquipment);
-        $cache->store('equipment', $otherAccountId, '', $otherEquipment);
-        $cache->store('sport', $accountId, '', $ownerSports);
-        $cache->store('sport', $otherAccountId, '', $otherSports);
+        $updater = new EquipmentStatisticsUpdater($this->connection, 'runalyze_');
+        $metadata = new DbalDatasetMetadata($this->connection, $accountId, 'runalyze_');
+        $this->assertEqualsWithDelta(10.0, $metadata->equipment($equipmentIds[1])->distance(), PHP_FLOAT_EPSILON);
 
         $this->assertSame(3, $updater->recalculate($accountId));
-        $this->assertNull($cache->rows('equipment', $accountId));
-        $this->assertSame($otherEquipment, $cache->rows('equipment', $otherAccountId));
-        $this->assertSame($ownerSports, $cache->rows('sport', $accountId));
-        $this->assertSame($otherSports, $cache->rows('sport', $otherAccountId));
+
+        $freshMetadata = new DbalDatasetMetadata($this->connection, $accountId, 'runalyze_');
+        $otherMetadata = new DbalDatasetMetadata($this->connection, $otherAccountId, 'runalyze_');
+
+        $this->assertEqualsWithDelta(30.0, $freshMetadata->equipment($equipmentIds[1])->distance(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(10800.0, $freshMetadata->equipment($equipmentIds[1])->duration(), PHP_FLOAT_EPSILON);
+        $this->assertTrue($freshMetadata->equipment($otherEquipmentId)->isEmpty());
+        $this->assertEqualsWithDelta(42.0, $otherMetadata->equipment($otherEquipmentId)->distance(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(123.0, $otherMetadata->equipment($otherEquipmentId)->duration(), PHP_FLOAT_EPSILON);
         $this->assertEquals([10, 3600], $this->statisticsFor($equipmentIds[0]));
         $this->assertEquals([30, 10800], $this->statisticsFor($equipmentIds[1]));
         $this->assertEquals([0, 0], $this->statisticsFor($equipmentIds[2]));

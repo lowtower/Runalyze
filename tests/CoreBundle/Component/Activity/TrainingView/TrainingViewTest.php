@@ -33,7 +33,6 @@ use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
-use SessionAccountHandler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -56,11 +55,6 @@ final class TrainingViewTest extends KernelTestCase
 
     private string $tablePrefix;
 
-    /**
-     * @var array<string, mixed>
-     */
-    private array $previousAccount;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -74,14 +68,6 @@ final class TrainingViewTest extends KernelTestCase
         $this->tablePrefix = $prefix;
         $this->connection->beginTransaction();
 
-        $this->previousAccount = new ReflectionProperty(SessionAccountHandler::class, 'Account')->getValue();
-        SessionAccountHandler::setAccount([
-            'id' => self::ACCOUNT_ID,
-            'username' => self::USERNAME,
-            'gender' => 0,
-            'birthyear' => 1990,
-        ]);
-
         $this->insertAccount();
         $this->insertSport();
         $this->insertTraining(self::TRAINING_ID, '2020-01-15 10:00:00');
@@ -94,15 +80,11 @@ final class TrainingViewTest extends KernelTestCase
                 $this->connection->rollBack();
             }
         } finally {
-            if (isset($this->previousAccount)) {
-                SessionAccountHandler::setAccount($this->previousAccount);
-            }
-
             parent::tearDown();
         }
     }
 
-    public function testAccountSettingsAndAgeGradeLookupAreIndependentOfTheSessionAccount(): void
+    public function testAccountSettingsAndAgeGradeLookupUseExplicitAccounts(): void
     {
         $translator = new FakeTranslator();
         $firstSettings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator, [
@@ -131,7 +113,6 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertSame(45.0, $secondSettings->currentVO2maxShape());
         $this->assertEquals(new Lookup(new MaleTable(), 35), $ageGradeLookup->getLookup($firstAccount, 2025));
         $this->assertEquals(new Lookup(new FemaleTable(), 40), $ageGradeLookup->getLookup($secondAccount, 2025));
-        $this->assertSame(self::ACCOUNT_ID, SessionAccountHandler::getId());
     }
 
     public function testThatTheActivityViewProvidesTitleToolbarNavigationAndSections(): void
@@ -139,7 +120,6 @@ final class TrainingViewTest extends KernelTestCase
         $data = $this->trainingViewFor(self::TRAINING_ID)->templateData();
 
         $this->assertFalse($data['is_shared']);
-        $this->assertSame(self::ACCOUNT_ID, SessionAccountHandler::getId());
         $this->assertSame('Running: My Test Activity', $data['title']);
 
         $this->assertNotEmpty($data['toolbar_links']);

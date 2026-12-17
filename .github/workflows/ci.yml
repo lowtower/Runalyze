@@ -149,6 +149,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired account and metadata cache references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -F -e 'SessionAccountHandler' -e 'LegacyAccountFixture' -e 'LegacyMetadataCache' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired account or metadata cache references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |

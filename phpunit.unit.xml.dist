@@ -94,7 +94,6 @@
             <file>tests/CoreBundle/Component/Activity/ElevationDistanceModifierTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ElevationProfileCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/LegacyMetadataCacheTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/BulkInserterTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/FilenameHandlerTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzerTest.php</file>

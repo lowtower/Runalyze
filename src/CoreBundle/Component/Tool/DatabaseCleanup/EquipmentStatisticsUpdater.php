@@ -6,19 +6,17 @@ namespace Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 
 final readonly class EquipmentStatisticsUpdater
 {
     public function __construct(
         private Connection $connection,
-        private string $databasePrefix,
-        private LegacyMetadataCache $metadataCache
+        private string $databasePrefix
     ) {}
 
     public function recalculate(int $accountId): int
     {
-        $affectedRows = (int) $this->connection->executeStatement(
+        return (int) $this->connection->executeStatement(
             'UPDATE `' . $this->databasePrefix . 'equipment` AS `equipment`
             INNER JOIN (
                 SELECT
@@ -38,9 +36,5 @@ final readonly class EquipmentStatisticsUpdater
             [$accountId, $accountId],
             [ParameterType::INTEGER, ParameterType::INTEGER]
         );
-
-        $this->metadataCache->clearAccount('equipment', $accountId);
-
-        return $affectedRows;
     }
 }

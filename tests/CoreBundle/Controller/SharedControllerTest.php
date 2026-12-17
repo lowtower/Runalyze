@@ -11,7 +11,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -251,7 +250,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 [$activity->getId(), $this->Account->getId(), 5.0, 1800, 1, 'New Year race']
             );
             $db->commit();
-            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
             self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
 
             $client = $this->makeAuthenticatedClient();
@@ -314,7 +312,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
             self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
             self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
         }
@@ -440,7 +437,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 ]);
             }
             $db->commit();
-            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
             self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
             self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
             self::getContainer()->get(LegacyCache::class)->delete('route' . $route->getId(), (int) $this->Account->getId());
@@ -579,7 +575,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $this->Account->getId(),
                 ]);
             }
-            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
             self::getContainer()->get(LegacyCache::class)->delete('training' . $activity->getId(), (int) $this->Account->getId());
             self::getContainer()->get(LegacyCache::class)->delete('trackdata' . $activity->getId(), (int) $this->Account->getId());
             self::getContainer()->get(LegacyCache::class)->delete('raceresult' . $activity->getId(), (int) $this->Account->getId());
@@ -890,7 +885,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
 
             $base = 'https://example.test/runalyze';
             $time = $publicActivity->getTime();
@@ -937,15 +931,11 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 }
             }
         } finally {
-            try {
-                $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
-                    $db->executeStatement('DELETE FROM ' . PREFIX . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
-                    $db->executeStatement('DELETE FROM ' . PREFIX . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, Keys::DISTANCE, Keys::TITLE, Keys::HEARTRATE_AVG]);
-                    $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
-                });
-            } finally {
-                self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
-            }
+            $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
+                $db->executeStatement('DELETE FROM ' . PREFIX . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                $db->executeStatement('DELETE FROM ' . PREFIX . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, Keys::DISTANCE, Keys::TITLE, Keys::HEARTRATE_AVG]);
+                $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
+            });
         }
     }
 
