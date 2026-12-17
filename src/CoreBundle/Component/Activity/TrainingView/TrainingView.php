@@ -8,6 +8,7 @@ use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types as ExportTypes;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionComposite;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHeartrate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionHRV;
@@ -23,7 +24,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionRu
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\SectionSwimLane;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section\TrainingViewSection;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Export\File\Types as ExportTypes;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
