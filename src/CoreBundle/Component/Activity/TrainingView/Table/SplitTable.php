@@ -33,7 +33,7 @@ final class SplitTable
     private ?int $achievedPaceActive = null;
 
     public function __construct(
-        private Entity $Splits,
+        private readonly Entity $Splits,
         AbstractPaceUnit $paceUnit,
         private readonly TranslatorInterface $translator,
         private readonly DistanceUnitSystem $distanceUnit
