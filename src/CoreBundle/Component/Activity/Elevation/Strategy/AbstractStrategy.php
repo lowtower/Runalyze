@@ -12,7 +12,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy;
 abstract class AbstractStrategy
 {
     /**
-     * @var array<int, int|float|null>
+     * @var array<int, int|float|numeric-string|null>
      */
     protected array $SmoothedData = [];
 
@@ -22,7 +22,7 @@ abstract class AbstractStrategy
     protected array $SmoothingIndices = [];
 
     /**
-     * @param array<int, int|float|null> $ElevationData
+     * @param array<int, int|float|numeric-string|null> $ElevationData
      */
     public function __construct(
         protected readonly array $ElevationData
@@ -31,7 +31,7 @@ abstract class AbstractStrategy
     abstract public function runSmoothing(): void;
 
     /**
-     * @return array<int, int|float|null>
+     * @return array<int, int|float|numeric-string|null>
      */
     final public function smoothedData(): array
     {

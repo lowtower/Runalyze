@@ -26,7 +26,7 @@ final class ElevationProfileCalculator
     private int $Down = 0;
 
     /**
-     * @param array<int, int|float|null> $ElevationPoints
+     * @param array<int, int|float|numeric-string|null> $ElevationPoints
      */
     public function __construct(
         private readonly array $ElevationPoints,
