@@ -29,7 +29,7 @@ final class ElevationProfileCalculator
      * @param array<mixed> $ElevationPoints
      */
     public function __construct(
-        private array $ElevationPoints,
+        private readonly array $ElevationPoints,
         private ElevationMethod $Method,
         private int $Threshold
     ) {}
