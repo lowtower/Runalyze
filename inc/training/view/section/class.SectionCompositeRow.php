@@ -27,11 +27,11 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?ActivityPresentationContext $Context = null,
+        ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context, $translator);
+        parent::__construct($Context);
     }
 
     protected function addMap(): void

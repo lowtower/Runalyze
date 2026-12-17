@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::SectionHeartrateRow
  * @package Runalyze\DataObjects\Training\View\Section
@@ -22,11 +24,11 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     private readonly TranslatorInterface $translator;
 
     public function __construct(
-        ?ActivityPresentationContext $Context = null,
+        ActivityPresentationContext $Context,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context, $translator);
+        parent::__construct($Context);
     }
 
     /**

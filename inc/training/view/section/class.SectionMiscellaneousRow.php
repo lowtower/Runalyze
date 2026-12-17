@@ -7,7 +7,6 @@
 
 use Runalyze\Activity as runActivity;
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
@@ -18,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
-use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Data\Cadence;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Trackdata;
@@ -43,12 +41,12 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
      * @param bool $showCadence
      */
     public function __construct(
-        ?ActivityPresentationContext $Context = null,
+        ActivityPresentationContext $Context,
         protected $showCadence = true,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        parent::__construct($Context, $translator);
+        parent::__construct($Context);
     }
 
     protected function setContent()
@@ -92,7 +90,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         }
 
         if ($this->Context->trackdata()->has(Trackdata\Entity::PERFORMANCE_CONDITION)) {
-            $this->addRightContent('performancecondition', $this->translator->trans('Leistungszustand'), new SensorChartFactory($this->translator)->createPerformanceCondition(
+            $this->addRightContent('performancecondition', $this->translator->trans('Performance condition'), new SensorChartFactory($this->translator)->createPerformanceCondition(
                 $this->Context,
                 $this->Context->viewSettings()->distanceUnitSystem(),
                 $this->Context->activityPlotSettings()->shouldSmoothCurves()
@@ -236,8 +234,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
     protected function addWeather()
     {
-        $WeatherObject = $this->Context->activity()
-            ->weather();
+        $WeatherObject = $this->Context->dataview()->weather();
 
         if (! $WeatherObject->isEmpty()) {
             $WeatherIcon = $WeatherObject->condition()
@@ -247,9 +244,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 $WeatherIcon->setAsNight();
             }
 
-            $Temperature = $this->Context->configuration() instanceof RunalyzeConfigurationList
-                ? $this->Context->dataview()->temperature()
-                : new Temperature($WeatherObject->temperature()->value(), translator: $this->translator);
+            $Temperature = $WeatherObject->temperature();
             $Weather = new BoxedValue($WeatherObject->condition()->string(), '', $this->translator->trans('Weather condition'), $WeatherIcon->code());
             $Weather->defineAsFloatingBlock('w50');
 
