@@ -307,12 +307,14 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(UnitSystemFactory::class);
 
     $services->set('app.unit_system.distance', AbstractDistanceUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getDistanceUnit',
         ]);
 
     $services->set('app.unit_system.elevation', AbstractDistanceUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getElevationUnit',
@@ -323,6 +325,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(AbstractDistanceUnit::class . ' $elevationUnit', 'app.unit_system.elevation');
 
     $services->set('app.unit_system.energy', AbstractEnergyUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getEnergyUnit',
@@ -331,6 +334,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(AbstractEnergyUnit::class . ' $energyUnit', 'app.unit_system.energy');
 
     $services->set('app.unit_system.temperature', AbstractTemperatureUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getTemperatureUnit',
@@ -339,6 +343,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(AbstractTemperatureUnit::class . ' $temperatureUnit', 'app.unit_system.temperature');
 
     $services->set('app.unit_system.wind_speed', AbstractPaceInDecimalFormatUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getWindSpeedUnit',
@@ -347,6 +352,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias(AbstractPaceInDecimalFormatUnit::class . ' $velocityUnit', 'app.unit_system.wind_speed');
 
     $services->set('app.unit_system.weight', AbstractWeightUnit::class)
+        ->share(false)
         ->factory([
             service(UnitSystemFactory::class),
             'getWeightUnit',

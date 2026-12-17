@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
+use Closure;
 use Runalyze\Metrics\Common\UnitInterface;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\DataTransformerInterface;
@@ -22,18 +23,31 @@ abstract class AbstractUnitBasedType extends AbstractType implements DataTransfo
 
     protected ?int $ModelPrecision = null;
 
+    /**
+     * @param UnitInterface|(Closure(): UnitInterface) $unit
+     */
     public function __construct(
-        protected UnitInterface $Unit
+        private readonly UnitInterface|Closure $unit
     ) {}
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $builder->addModelTransformer($this);
+        // Symfony reuses the type across accounts. Keep the view and transformer on the same unit.
+        $unit = $this->getUnit();
+        $builder->setAttribute('unit', $unit);
+        $builder->addModelTransformer(clone($this, [
+            'unit' => $unit,
+        ]));
     }
 
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
-        $view->vars['input_unit'] = $this->Unit->getAppendix();
+        $view->vars['input_unit'] = $form->getConfig()->getAttribute('unit')->getAppendix();
+    }
+
+    protected function getUnit(): UnitInterface
+    {
+        return $this->unit instanceof Closure ? ($this->unit)() : $this->unit;
     }
 
     public function transform(mixed $value): ?string
@@ -44,7 +58,7 @@ abstract class AbstractUnitBasedType extends AbstractType implements DataTransfo
 
         $precision = $this->MaxViewPrecision === null ? $this->ViewPrecision : $this->getPrecisionFor($value);
 
-        return number_format($this->Unit->fromBaseUnit((float) $value), $precision, '.', '');
+        return number_format($this->getUnit()->fromBaseUnit((float) $value), $precision, '.', '');
     }
 
     protected function getPrecisionFor(mixed $value): int
@@ -64,7 +78,7 @@ abstract class AbstractUnitBasedType extends AbstractType implements DataTransfo
             return null;
         }
 
-        $value = $this->Unit->toBaseUnit((float) str_replace(',', '.', $value));
+        $value = $this->getUnit()->toBaseUnit((float) str_replace(',', '.', $value));
 
         return $this->ModelPrecision === null ? $value : round($value, $this->ModelPrecision);
     }
