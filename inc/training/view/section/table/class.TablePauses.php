@@ -8,7 +8,6 @@
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -19,13 +18,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class TablePauses
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ActivityPresentationContext $context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
     }
 
     /**

@@ -9,7 +9,6 @@ use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -29,13 +28,10 @@ abstract class TableZonesAbstract
 
     private string $TitlePercent = ''; // #TSC
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        protected readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         if ($this->Context->trackdata()->has(Runalyze\Model\Trackdata\Entity::TIME)) {
             $this->initData();
             $this->convertData();

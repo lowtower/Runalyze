@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -21,20 +20,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
     /**
      * Set plot
      */
-    protected function setRightContent()
+    protected function setRightContent(): void
     {
         if ($this->Context->trackdata()->has(\Runalyze\Model\Trackdata\Entity::PACE)) {
             $configuration = $this->Context->activityPlotSettings();
@@ -70,7 +66,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function setContent()
+    protected function setContent(): void
     {
         $this->addAveragePace();
         $this->addCalculations();
@@ -87,7 +83,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: average pace
      */
-    protected function addAveragePace()
+    protected function addAveragePace(): void
     {
         if ($this->Context->activity()->distance() > 0 && $this->Context->activity()->duration() > 0) {
             $this->BoxedValues[] = new Activity\Box\Pace($this->Context, $this->translator);
@@ -107,14 +103,14 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: vo2max
      */
-    protected function addCalculations()
+    protected function addCalculations(): void
     {
         if ($this->Context->dataview()->vo2max()->value() > 0) {
             $this->BoxedValues[] = new BoxedValue(Helper::Unknown($this->Context->dataview()->vo2max()->value(), '-'), '', $this->translator->trans('Effective VO<sub>2</sub>max'), $this->Context->dataview()->effectiveVO2maxIcon());
         }
     }
 
-    protected function addInfoLink()
+    protected function addInfoLink(): void
     {
         if ($this->Context->dataview()->vo2max()->value() > 0) {
             if (! $this->Context->isShared()) {

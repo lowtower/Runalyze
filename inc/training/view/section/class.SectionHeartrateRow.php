@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -21,20 +20,17 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
     /**
      * Set plot
      */
-    protected function setRightContent()
+    protected function setRightContent(): void
     {
         $athlete = $this->Context->viewSettings()->athlete();
         $this->addRightContent('plot', $this->translator->trans('Heartrate plot'), new HeartRateChartFactory($this->translator)->create(
@@ -58,7 +54,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
         }
     }
 
-    protected function setContent()
+    protected function setContent(): void
     {
         $this->addAverageHeartrate();
         $this->addMaximalHeartrate();
@@ -75,7 +71,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: average heartrate
      */
-    protected function addAverageHeartrate()
+    protected function addAverageHeartrate(): void
     {
         if ($this->Context->activity()->hrAvg() > 0) {
             $this->BoxedValues[] = new BoxedValue((string) $this->Context->dataview()->hrAvg()->inBPM(), 'bpm', $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'));
@@ -89,7 +85,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: average heartrate
      */
-    protected function addMaximalHeartrate()
+    protected function addMaximalHeartrate(): void
     {
         if ($this->Context->activity()->hrMax() > 0) {
             $this->BoxedValues[] = new Box\MaximalHeartRateInBPM($this->Context->dataview()->hrMax(), $this->translator);
@@ -103,7 +99,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     /**
      * #TSC Add: average heartrate of active rounds
      */
-    protected function addAverageHeartrateActive()
+    protected function addAverageHeartrateActive(): void
     {
         $hr = $this->Context->activity()
             ->hrAvgActive();
@@ -115,7 +111,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: calories/trimp
      */
-    protected function addCaloriesAndTrimp()
+    protected function addCaloriesAndTrimp(): void
     {
         if ($this->Context->activity()->energy() > 0 || $this->Context->activity()->trimp() > 0) {
             $this->BoxedValues[] = new Box\Energy($this->Context);
@@ -126,7 +122,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
     /**
      * Add: FitTrainingEffect
      */
-    protected function addFitTrainingEffect()
+    protected function addFitTrainingEffect(): void
     {
         if ($this->Context->activity()->fitTrainingEffect() > 0) {
             $this->BoxedValues[] = new Box\FitTrainingEffect($this->Context, $this->translator);
@@ -137,7 +133,7 @@ class SectionHeartrateRow extends TrainingViewSectionRowTabbedPlot
      * Add: FitAnaerobicTrainingEffect
      * #TSC: new Anaerobic
      */
-    protected function addFitAnaerobicTrainingEffect()
+    protected function addFitAnaerobicTrainingEffect(): void
     {
         if ($this->Context->activity()->fitAnaerobicTrainingEffect() > 0) {
             $this->BoxedValues[] = new Box\FitAnaerobicTrainingEffect($this->Context, $this->translator);

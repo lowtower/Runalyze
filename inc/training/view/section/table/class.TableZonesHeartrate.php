@@ -10,7 +10,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
 use Runalyze\Model\Trackdata;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -32,16 +31,13 @@ class TableZonesHeartrate extends TableZonesAbstract
 
     protected HrZonesCalculator $Calculator;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $context,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->Calculator = new HrZonesCalculator($context->activity()->hrZoneBounds(), $context->sport()->hrZoneBounds());
 
-        parent::__construct($context, $this->translator);
+        parent::__construct($context, $translator);
     }
 
     /**
