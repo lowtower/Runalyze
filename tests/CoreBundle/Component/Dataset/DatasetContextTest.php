@@ -145,7 +145,9 @@ final class DatasetContextTest extends TestCase
                 'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
                 'activity-view.TRAINING_DECIMALS' => '2',
             ]);
-            $context = $this->createContext(['id' => -1], $configuration);
+            $context = $this->createContext([
+                'id' => -1,
+            ], $configuration);
             $key = new Keys\RaceResult($translator);
 
             $this->assertStringContainsString('6.21', $key->stringFor($context));
