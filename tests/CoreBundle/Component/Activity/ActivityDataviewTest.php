@@ -31,6 +31,19 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Group('default')]
 final class ActivityDataviewTest extends TestCase
 {
+    public function testTrainingPartnerLinksEncodeSearchValues(): void
+    {
+        $view = $this->context([
+            ActivityEntity::PARTNER => 'Anna + Ben, Chris',
+        ], [])->dataview();
+
+        $this->assertSame(
+            '<a data-size="big" class="window" href="my/search?get=true&partner=Anna+%2B+Ben&opt[partner]=like">Anna + Ben</a>, '
+            . '<a data-size="big" class="window" href="my/search?get=true&partner=Chris&opt[partner]=like">Chris</a>',
+            $view->partnerAsLinks()
+        );
+    }
+
     public function testDatasetFormattingUsesTheOwnersSettingsAcrossAccounts(): void
     {
         $activity = [

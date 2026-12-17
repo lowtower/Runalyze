@@ -18,6 +18,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
 use Runalyze\Configuration;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Activity;
+use Runalyze\Model\Equipment\Entity as Equipment;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Type\Entity as Type;
 use Runalyze\Profile\Sport\SportProfile;
@@ -157,6 +158,31 @@ final class DatasetContextTest extends TestCase
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
+    }
+
+    public function testMainEquipmentLinksAreOnlyRenderedForPrivateDatasets(): void
+    {
+        $translator = new FakeTranslator();
+        $metadata = $this->createStub(DatasetMetadataProvider::class);
+        $metadata->method('equipment')->willReturn(new Equipment([
+            Equipment::NAME => 'Running shoes',
+            Equipment::TYPEID => 3,
+        ]));
+        $sport = new Sport([
+            Sport::MAIN_EQUIPMENTTYPEID => 3,
+        ]);
+        $data = [
+            Keys\AbstractEquipment::CONCAT_EQUIPMENT_KEY => '12,12',
+        ];
+        $private = new DatasetContext($data, $translator, $metadata, summarySport: $sport);
+        $shared = new DatasetContext($data, $translator, $metadata, summarySport: $sport, isShared: true);
+        $key = new Keys\MainEquipment($translator);
+
+        $this->assertSame(
+            '<a data-size="big" class="window" href="my/search?get=true&equipmentid=12">Running shoes</a>',
+            $key->stringFor($private)
+        );
+        $this->assertSame('Running shoes', $key->stringFor($shared));
     }
 
     public function testEmptyReplacementData(): void

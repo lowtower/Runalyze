@@ -171,25 +171,21 @@ class Tcx extends AbstractFileExporter
             ->timestamp();
         $Trackdata = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
 
-        if ($this->HasRoute) {
-            $Route = new Route\Loop($this->Context->route());
-        }
+        $Route = $this->HasRoute ? new Route\Loop($this->Context->route()) : null;
 
         do {
             if ($this->Activity->Lap[(int) floor($Trackdata->distance())]) {
                 $Trackpoint = $this->Activity->Lap[(int) floor($Trackdata->distance())]->Track->addChild('Trackpoint');
                 $Trackpoint->addChild('Time', $this->timeToString($Starttime + $Trackdata->time()));
 
-                if ($this->HasRoute) {
+                if ($Route instanceof Route\Loop) {
                     $this->addRouteDetailsTo($Trackpoint, $Route);
                 }
 
                 $this->addTrackdataDetailsTo($Trackpoint, $Trackdata);
             }
 
-            if ($this->HasRoute) {
-                $Route->nextStep();
-            }
+            $Route?->nextStep();
         } while ($Trackdata->nextStep());
     }
 
