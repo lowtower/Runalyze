@@ -10,6 +10,7 @@ use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -24,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Data\Weather\Condition;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\View\RaceResult\Dataview;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -214,9 +214,9 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'heartRate' => ($race['pulseAvg'] ?: '?') . ' / ' . ($race['pulseMax'] ?: '?') . ' bpm',
             'weather' => $condition->isUnknown() && $temperature->isEmpty()
                 ? '' : $weatherIcon->code() . ' ' . $condition->string() . ' ' . $this->translator->trans('at') . ' ' . $temperature->string(),
-            'overall' => Dataview::placementWithTooltip($this->translator, $race['placeTotal'], $race['participantsTotal'], $this->translator->trans('of %u overall')),
-            'ageGroup' => Dataview::placementWithTooltip($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
-            'gender' => Dataview::placementWithTooltip($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),
+            'overall' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeTotal'], $race['participantsTotal'], $this->translator->trans('of %u overall')),
+            'ageGroup' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
+            'gender' => RaceResultDataview::placementWithTooltip($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),
             'fun' => $fun,
             'grade' => $grade === null ? '-' : number_format(100 * $grade->getPerformance(), 2) . ' %',
             'gradeTooltip' => $grade === null ? '' : $this->translator->trans('Age standard') . ': ' . Duration::format($grade->getAgeStandard()) . ', '

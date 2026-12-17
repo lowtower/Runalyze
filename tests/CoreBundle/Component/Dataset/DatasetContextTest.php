@@ -8,18 +8,23 @@ use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
+use Runalyze\Configuration;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Activity;
+use Runalyze\Model\Equipment\Entity as Equipment;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Type\Entity as Type;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Runalyze\Translation\TranslatorRegistry;
 use TypeError;
 
 #[Group('default')]
@@ -131,6 +136,53 @@ final class DatasetContextTest extends TestCase
 
         $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
         $this->assertEqualsWithDelta(4.0, $context->activity()->distance(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testRaceResultExampleUsesAccountDistanceSettingsWithoutLegacyState(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+                'activity-view.TRAINING_DECIMALS' => '2',
+            ]);
+            $context = $this->createContext([
+                'id' => -1,
+            ], $configuration);
+            $key = new Keys\RaceResult($translator);
+
+            $this->assertStringContainsString('6.21', $key->stringFor($context));
+            $this->assertStringContainsString('mi', $key->stringFor($context));
+            $configuration->set('general.DISTANCE_UNIT_SYSTEM', 'metric');
+            $this->assertStringContainsString('km', $key->stringFor($context));
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
+    public function testMainEquipmentLinksAreOnlyRenderedForPrivateDatasets(): void
+    {
+        $translator = new FakeTranslator();
+        $metadata = $this->createStub(DatasetMetadataProvider::class);
+        $metadata->method('equipment')->willReturn(new Equipment([
+            Equipment::NAME => 'Running shoes',
+            Equipment::TYPEID => 3,
+        ]));
+        $sport = new Sport([
+            Sport::MAIN_EQUIPMENTTYPEID => 3,
+        ]);
+        $data = [
+            Keys\AbstractEquipment::CONCAT_EQUIPMENT_KEY => '12,12',
+        ];
+        $private = new DatasetContext($data, $translator, $metadata, summarySport: $sport);
+        $shared = new DatasetContext($data, $translator, $metadata, summarySport: $sport, isShared: true);
+        $key = new Keys\MainEquipment($translator);
+
+        $this->assertSame(
+            '<a data-size="big" class="window" href="my/search?get=true&equipmentid=12">Running shoes</a>',
+            $key->stringFor($private)
+        );
+        $this->assertSame('Running shoes', $key->stringFor($shared));
     }
 
     public function testEmptyReplacementData(): void
