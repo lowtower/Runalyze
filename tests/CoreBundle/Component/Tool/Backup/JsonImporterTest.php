@@ -13,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyAccountFixture;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -197,17 +196,15 @@ final class JsonImporterTest extends KernelTestCase
             $cache = new LegacyCache($path);
             $cache->set('training42', 'target', 3600, $this->AccountID);
             $cache->set('training42', 'other', 3600, 2);
-            $cache->set('training42', 'session', 3600, 0);
+            $cache->set('training42', 'account-zero', 3600, 0);
             $cache->set('training42', 'shared', 3600);
 
             $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $cache);
-            LegacyAccountFixture::runWithId(0, static function () use ($importer): void {
-                $importer->importData();
-            });
+            $importer->importData();
 
             $this->assertNull($cache->get('training42', $this->AccountID));
             $this->assertSame('other', $cache->get('training42', 2));
-            $this->assertSame('session', $cache->get('training42', 0));
+            $this->assertSame('account-zero', $cache->get('training42', 0));
             $this->assertSame('shared', $cache->get('training42'));
         } finally {
             $filesystem->remove($path);

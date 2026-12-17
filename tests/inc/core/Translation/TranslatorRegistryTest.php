@@ -6,11 +6,9 @@ namespace Runalyze\Tests\Translation;
 
 use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyAccountFixture;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
-use SessionAccountHandler;
 use Symfony\Component\Finder\Finder;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -137,37 +135,6 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
             $this->assertSame($visitorData, Configuration::Data());
             $this->assertSame(185, Configuration::Data()->HRmax());
         });
-    }
-
-    public function testNestedAccountFixturesRestorePreviousStateAfterException(): void
-    {
-        $visitorId = SessionAccountHandler::getId();
-        $ownerId = $visitorId + 10;
-        $visitorLanguage = SessionAccountHandler::getLanguage();
-        $failure = new RuntimeException('Rendering failed');
-
-        $result = LegacyAccountFixture::runWithId($ownerId, function () use ($visitorId, $ownerId, $visitorLanguage, $failure): int {
-            $this->assertSame($ownerId, SessionAccountHandler::getId());
-            $this->assertSame($visitorLanguage, SessionAccountHandler::getLanguage());
-            $caughtException = null;
-            try {
-                LegacyAccountFixture::runWithId($visitorId + 20, function () use ($visitorId, $failure): never {
-                    $this->assertSame($visitorId + 20, SessionAccountHandler::getId());
-
-                    throw $failure;
-                });
-            } catch (RuntimeException $runtimeException) {
-                $caughtException = $runtimeException;
-            }
-
-            $this->assertSame($failure, $caughtException);
-
-            return SessionAccountHandler::getId();
-        });
-
-        $this->assertSame($ownerId, $result);
-        $this->assertSame($visitorId, SessionAccountHandler::getId());
-        $this->assertSame($visitorLanguage, SessionAccountHandler::getLanguage());
     }
 
     public function testSetRegistersTranslator(): void

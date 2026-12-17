@@ -11,7 +11,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
-use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
@@ -266,9 +265,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(SearchFormOptions::class);
 
     $services->set(LegacyCache::class);
-
-    $services->set(LegacyMetadataCache::class)
-        ->factory(LegacyMetadataCache::shared(...));
 
     $services->set(EquipmentStatisticsUpdater::class)
         ->arg('$databasePrefix', '%app.database_prefix%');
