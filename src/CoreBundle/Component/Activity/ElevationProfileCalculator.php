@@ -12,26 +12,26 @@ use TypeError;
 /**
  * @author Hannes Christiansen
  */
-class ElevationProfileCalculator
+final class ElevationProfileCalculator
 {
-    protected ?AbstractStrategy $Strategy = null;
+    private ?AbstractStrategy $Strategy = null;
 
     /**
      * @var array<int, int|float>
      */
-    protected array $UpDownPoints = [];
+    private array $UpDownPoints = [];
 
-    protected int $Up = 0;
+    private int $Up = 0;
 
-    protected int $Down = 0;
+    private int $Down = 0;
 
     /**
      * @param array<mixed> $ElevationPoints
      */
     public function __construct(
-        protected array $ElevationPoints,
-        protected ElevationMethod $Method,
-        protected int $Threshold
+        private array $ElevationPoints,
+        private ElevationMethod $Method,
+        private int $Threshold
     ) {}
 
     public function setThreshold(int $threshold): void
@@ -71,7 +71,7 @@ class ElevationProfileCalculator
         }
     }
 
-    protected function chooseStrategy(): void
+    private function chooseStrategy(): void
     {
         if ($this->Method->usesThreshold()) {
             $this->Strategy = new Strategy\Threshold($this->ElevationPoints, $this->Threshold);
@@ -84,7 +84,7 @@ class ElevationProfileCalculator
         }
     }
 
-    protected function runStrategy(): void
+    private function runStrategy(): void
     {
         if ($this->Strategy instanceof Strategy\AbstractStrategy) {
             $this->Strategy->runSmoothing();

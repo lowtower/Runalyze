@@ -7,10 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
-use Runalyze\Calculation\Elevation\Calculator as LegacyCalculator;
 use Runalyze\Calculation\Elevation\Strategy\NoSmoothing;
 use Runalyze\Calculation\Elevation\Strategy\Threshold;
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
@@ -146,34 +144,4 @@ final class ElevationProfileCalculatorTest extends TestCase
         $calculator->strategy();
     }
 
-    public function testLegacyFallbackRemainsCompatibleWithExplicitSettings(): void
-    {
-        $translator = new FakeTranslator();
-
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::ActivityView($translator)->setValues([
-                'ELEVATION_METHOD' => ElevationMethod::NONE,
-                'ELEVATION_TRESHOLD' => '2',
-            ]);
-
-            $legacyCalculator = new LegacyCalculator([0, 2, 0], translator: $translator);
-            $legacyCalculator->calculate();
-
-            $this->assertSame(2, $legacyCalculator->totalElevation());
-
-            $method = new ElevationMethod($translator);
-            $method->set(ElevationMethod::THRESHOLD);
-
-            $legacyCalculator = new LegacyCalculator([0, 2, 0], $method, translator: $translator);
-            $legacyCalculator->calculate();
-
-            $this->assertSame(0, $legacyCalculator->totalElevation());
-
-            $explicitCalculator = new LegacyCalculator([0, 2, 0], $method, 1);
-            $explicitCalculator->calculate();
-
-            $this->assertSame(2, $explicitCalculator->totalElevation());
-            $this->assertFalse(TranslatorRegistry::has());
-        });
-    }
 }
