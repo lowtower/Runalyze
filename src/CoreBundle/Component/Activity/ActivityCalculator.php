@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use InvalidArgumentException;
 use Runalyze\Athlete;
-use Runalyze\Calculation\Elevation\DistanceModifier;
 use Runalyze\Calculation\Trimp\Calculator as TrimpCalculator;
 use Runalyze\Calculation\Trimp\DataCollector;
 use Runalyze\Model\Activity;
@@ -69,10 +68,13 @@ final readonly class ActivityCalculator
 
     public function correctedDistance(?int $up, ?int $down, int $positiveCorrection, int $negativeCorrection): float
     {
-        $modifier = new DistanceModifier($this->activity->distance(), $up, $down);
-        $modifier->setCorrectionValues($positiveCorrection, $negativeCorrection);
-
-        return $modifier->correctedDistance();
+        return new ElevationDistanceModifier(
+            $this->activity->distance(),
+            $up,
+            $down,
+            $positiveCorrection,
+            $negativeCorrection
+        )->correctedDistance();
     }
 
     public function needsFallbackHeartRate(): bool
