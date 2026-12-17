@@ -16,11 +16,13 @@ use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 #[Group('default')]
 final class SplitTableTest extends TestCase
 {
-    public function testTypedSpeedPreservesValuesInTwigAndHtml(): void
+    public function testTypedSpeedPreservesValuesInTemplateDataAndRenderedTwig(): void
     {
         $splits = new Entity([
             new Split(1.0, 280, true),
@@ -34,7 +36,7 @@ final class SplitTableTest extends TestCase
         $this->assertSame('12,9<small>&nbsp;km/h</small>', $data['bodies'][0]['rows'][0]['cells'][3]['content']);
         $this->assertSame('<span class="plus">+0,9&nbsp;km/h</span>', $data['bodies'][0]['rows'][0]['cells'][4]['content']);
         $this->assertSame('12,0&nbsp;km/h', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
-        $this->assertStringContainsString('<td>12,9<small>&nbsp;km/h</small></td>', $table->code());
+        $this->assertStringContainsString('<td>12,9<small>&nbsp;km/h</small></td>', $this->renderTable($table));
     }
 
     public function testExplicitDistanceUnitsApplyToSplitsAndCompetitionHalves(): void
@@ -66,8 +68,9 @@ final class SplitTableTest extends TestCase
         $this->assertStringEndsWith('&nbsp;km', $metricData['bodies'][0]['rows'][0]['cells'][1]['content']);
         $this->assertSame('0.62&nbsp;mi', $imperialData['bodies'][0]['rows'][0]['cells'][1]['content']);
         $this->assertSame('0.31&nbsp;mi', $imperialData['bodies'][1]['rows'][3]['cells'][1]['content']);
-        $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $imperialTable->code());
-        $this->assertStringContainsString('<td>0.31&nbsp;mi</td>', $imperialTable->code());
+        $html = $this->renderTable($imperialTable);
+        $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $html);
+        $this->assertStringContainsString('<td>0.31&nbsp;mi</td>', $html);
         $this->assertSame($metricData, $metricTable->templateData());
     }
 
@@ -188,9 +191,10 @@ final class SplitTableTest extends TestCase
         $this->assertSame('', $cells[3]['content']);
         $this->assertSame('', $cells[4]['content']);
         $this->assertSame([], $data['bodies'][1]['rows']);
-        $this->assertStringStartsWith('<table class="fullwidth zebra-style"><thead>', $table->code());
-        $this->assertStringNotContainsString('</small>', $table->code());
-        $this->assertStringContainsString('<td>1:00</td><td></td><td></td>', $table->code());
+        $html = $this->renderTable($table);
+        $this->assertStringStartsWith('<table class="fullwidth zebra-style"><thead>', $html);
+        $this->assertStringNotContainsString('</small>', $html);
+        $this->assertStringContainsString('<td>1:00</td><td></td><td></td>', $html);
     }
 
     public function testExplicitTableDoesNotRequireRegisteredTranslator(): void
@@ -209,9 +213,19 @@ final class SplitTableTest extends TestCase
             $this->assertSame('<span class="plus">+0:30/km</span>', $data['bodies'][0]['rows'][0]['cells'][4]['content']);
             $this->assertSame('<span class="minus">-0:30/km</span>', $data['bodies'][0]['rows'][1]['cells'][4]['content']);
             $this->assertSame('5:30/km', $data['bodies'][1]['rows'][0]['cells'][1]['content']);
-            $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $table->code());
+            $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $this->renderTable($table));
             $this->assertFalse(TranslatorRegistry::has());
         });
+    }
+
+    private function renderTable(SplitTable $table): string
+    {
+        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 6) . '/templates'), [
+            'autoescape' => 'html',
+            'strict_variables' => true,
+        ]);
+
+        return $twig->render('activity/training_view/table.html.twig', $table->templateData());
     }
 
     private function createTable(Entity $splits, AbstractPaceUnit $paceUnit = new SecondsPerKilometer()): SplitTable

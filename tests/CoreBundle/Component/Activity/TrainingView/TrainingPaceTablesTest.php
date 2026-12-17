@@ -487,13 +487,13 @@ final class TrainingPaceTablesTest extends TestCase
 
             $imperial = new TableLaps($context, $translator);
             $this->assertSame('0.62&nbsp;mi', $imperial->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
-            $this->assertStringContainsString('<td>0.62&nbsp;mi</td>', $imperial->getCode());
+            $this->assertSame('5:00<small>/km</small>', $imperial->templateData()['bodies'][0]['rows'][0]['cells'][3]['content']);
 
             $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
 
             $metric = new TableLaps($context, $translator);
             $this->assertStringEndsWith('&nbsp;km', $metric->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
-            $this->assertStringNotContainsString('&nbsp;mi', $metric->getCode());
+            $this->assertSame('5:00<small>/km</small>', $metric->templateData()['bodies'][0]['rows'][0]['cells'][3]['content']);
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
