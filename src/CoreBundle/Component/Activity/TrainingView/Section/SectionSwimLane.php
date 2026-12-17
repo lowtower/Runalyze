@@ -11,7 +11,6 @@ use Runalyze\Model\Swimdata;
  *
  * @author Hannes Christiansen
  */
-
 class SectionSwimLane extends TrainingViewSectionTabbedPlot
 {
     protected function setHeaderAndRows(): void
