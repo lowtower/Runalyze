@@ -6,12 +6,12 @@
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Export;
 use Runalyze\Model;
 use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\View\Activity\Linker;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -51,7 +51,7 @@ class TrainingView
             return;
         }
 
-        $Linker = new Linker($this->Context->activity(), $this->translator, $this->Context->viewSettings()->weekStart());
+        $Linker = new ActivityLinker($this->Context->activity(), $this->translator, $this->Context->viewSettings()->weekStart());
         $this->initExportLinks();
         $this->initToolsLinks();
         $this->initEditLinks($Linker);
@@ -121,7 +121,7 @@ class TrainingView
         }
     }
 
-    protected function initEditLinks(Linker $linker)
+    protected function initEditLinks(ActivityLinker $linker): void
     {
         if ($this->Context->activity()->isPublic()) {
             $privacyLabel = $this->translator->trans('Make private');
