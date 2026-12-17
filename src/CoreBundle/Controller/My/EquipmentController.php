@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
 use DateTimeImmutable;
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -23,22 +22,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class EquipmentController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
+        private readonly EquipmentRepository $equipmentRepository,
+        private readonly EquipmentTypeRepository $equipmentTypeRepository,
         private readonly ConfigurationManager $configurationManager,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
     ) {}
-
-    protected function getEquipmentRepository(): EquipmentRepository
-    {
-        return $this->doctrine
-            ->getRepository(Equipment::class);
-    }
-
-    protected function getEquipmentTypeRepository(): EquipmentTypeRepository
-    {
-        return $this->doctrine
-            ->getRepository(EquipmentType::class);
-    }
 
     #[Route(path: '/category/{typeid}/table', name: 'equipment-category-table', requirements: [
         'typeid' => '\d+',
@@ -47,16 +35,8 @@ class EquipmentController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        /** @var EquipmentType $equipmentType */
-        $equipmentType = $this->getEquipmentTypeRepository()
-            ->findOneBy([
-                'id' => $typeid,
-                'account' => $account->getId(),
-            ]);
-        $equipmentStatistics = $this->getEquipmentRepository()
-            ->getStatisticsForType($typeid, $account);
-
-        if ($equipmentType === null) {
+        $equipmentType = $this->findCategory($typeid, $account);
+        if (! $equipmentType instanceof EquipmentType) {
             $this->addFlash('error', $translator->trans('EquipmentType not found or access denied.'));
             return $this->redirectToRoute('equipment-overview');
         }
@@ -65,14 +45,14 @@ class EquipmentController extends AbstractController
             ->getList()
             ->getUnitSystem();
 
-        if ($equipmentType->getSport()->count() == 1) {
+        if ($equipmentType->getSport()->count() === 1) {
             $unitSystem->setPaceUnitFromSport($equipmentType->getSport()->first());
         }
 
         return $this->render('my/equipment/category/table.html.twig', [
             'unitSystem' => $unitSystem,
             'category' => $equipmentType,
-            'statistics' => $equipmentStatistics,
+            'statistics' => $this->equipmentRepository->getStatisticsForType($typeid, $account),
         ]);
     }
 
@@ -82,7 +62,7 @@ class EquipmentController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         return $this->render('my/equipment/overview.html.twig', [
-            'equipmentTypes' => $this->getEquipmentTypeRepository()
+            'equipmentTypes' => $this->equipmentTypeRepository
                 ->findAllFor($account),
             'unitSystem' => $this->configurationManager
                 ->getList()
@@ -104,7 +84,7 @@ class EquipmentController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getEquipmentTypeRepository()
+            $this->equipmentTypeRepository
                 ->save($equipmentType);
             $this->automaticReloadFlagSetter
                 ->set(AutomaticReloadFlagSetter::FLAG_PLUGINS);
@@ -127,11 +107,7 @@ class EquipmentController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $equipmentType = $this->getEquipmentTypeRepository()
-            ->find($id);
-        if ($equipmentType === null || $equipmentType->getAccount()->getId() != $account->getId()) {
-            throw $this->createNotFoundException('EquipmentType not found or access denied.');
-        }
+        $equipmentType = $this->getCategoryOrFail($id, $account);
 
         $form = $this->createForm(Form\EquipmentCategoryType::class, $equipmentType, [
             'action' => $this->generateUrl('equipment-category-edit', [
@@ -141,7 +117,7 @@ class EquipmentController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getEquipmentTypeRepository()
+            $this->equipmentTypeRepository
                 ->save($equipmentType);
             $this->automaticReloadFlagSetter
                 ->set(AutomaticReloadFlagSetter::FLAG_PLUGINS);
@@ -153,7 +129,7 @@ class EquipmentController extends AbstractController
 
         return $this->render('my/equipment/form-category.html.twig', [
             'form' => $form->createView(),
-            'equipment' => $this->getEquipmentRepository()
+            'equipment' => $this->equipmentRepository
                 ->findForTypeId($equipmentType->getId(), $account),
             'unitSystem' => $this->configurationManager
                 ->getList()
@@ -172,13 +148,9 @@ class EquipmentController extends AbstractController
             return $this->redirectToRoute('equipment-overview');
         }
 
-        $equipmentType = $this->getEquipmentTypeRepository()
-            ->find($id);
-        if ($equipmentType === null || $equipmentType->getAccount()->getId() != $account->getId()) {
-            throw $this->createNotFoundException('EquipmentType not found or access denied.');
-        }
+        $equipmentType = $this->getCategoryOrFail($id, $account);
 
-        $this->getEquipmentTypeRepository()
+        $this->equipmentTypeRepository
             ->remove($equipmentType);
 
         $this->automaticReloadFlagSetter
@@ -195,12 +167,7 @@ class EquipmentController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $equipmentType = $this->getEquipmentTypeRepository()
-            ->find($id);
-
-        if ($equipmentType === null || $equipmentType->getAccount()->getId() != $account->getId()) {
-            throw $this->createNotFoundException('EquipmentType not found or access denied.');
-        }
+        $equipmentType = $this->getCategoryOrFail($id, $account);
 
         $equipment = new Equipment();
         $equipment->setAccount($account);
@@ -215,7 +182,7 @@ class EquipmentController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getEquipmentRepository()
+            $this->equipmentRepository
                 ->save($equipment);
             $this->automaticReloadFlagSetter
                 ->set(AutomaticReloadFlagSetter::FLAG_PLUGINS);
@@ -237,11 +204,7 @@ class EquipmentController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $equipment = $this->getEquipmentRepository()
-            ->find($id);
-        if ($equipment === null || $equipment->getAccount()->getId() != $account->getId()) {
-            throw $this->createNotFoundException('Equipment not found or access denied.');
-        }
+        $equipment = $this->getEquipmentOrFail($id, $account);
 
         $form = $this->createForm(Form\EquipmentType::class, $equipment, [
             'action' => $this->generateUrl('equipment-edit', [
@@ -251,7 +214,7 @@ class EquipmentController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->getEquipmentRepository()
+            $this->equipmentRepository
                 ->save($equipment);
             $this->automaticReloadFlagSetter
                 ->set(AutomaticReloadFlagSetter::FLAG_PLUGINS);
@@ -280,13 +243,9 @@ class EquipmentController extends AbstractController
             return $this->redirectToRoute('equipment-overview');
         }
 
-        $equipment = $this->getEquipmentRepository()
-            ->find($id);
-        if ($equipment === null || $equipment->getAccount()->getId() != $account->getId()) {
-            throw $this->createNotFoundException('Equipment not found or access denied.');
-        }
+        $equipment = $this->getEquipmentOrFail($id, $account);
 
-        $this->getEquipmentRepository()
+        $this->equipmentRepository
             ->remove($equipment);
         $this->automaticReloadFlagSetter
             ->set(AutomaticReloadFlagSetter::FLAG_PLUGINS);
@@ -296,5 +255,27 @@ class EquipmentController extends AbstractController
             'id' => $equipment->getType()
                 ->getId(),
         ]);
+    }
+
+    private function findCategory(int $id, ?Account $account): ?EquipmentType
+    {
+        return $this->equipmentTypeRepository->findOneBy([
+            'id' => $id,
+            'account' => $account,
+        ]);
+    }
+
+    private function getCategoryOrFail(int $id, ?Account $account): EquipmentType
+    {
+        return $this->findCategory($id, $account)
+            ?? throw $this->createNotFoundException('EquipmentType not found or access denied.');
+    }
+
+    private function getEquipmentOrFail(int $id, ?Account $account): Equipment
+    {
+        return $this->equipmentRepository->findOneBy([
+            'id' => $id,
+            'account' => $account,
+        ]) ?? throw $this->createNotFoundException('Equipment not found or access denied.');
     }
 }
