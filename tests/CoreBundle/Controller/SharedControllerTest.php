@@ -885,7 +885,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-
             $base = 'https://example.test/runalyze';
             $time = $publicActivity->getTime();
             $crawler = $this->Client->request('GET', $base . '/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400), server: [
