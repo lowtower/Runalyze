@@ -1529,7 +1529,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testPartialEntitiesForPreviewByAccount(): void
     {
-        $this->assertEquals([], $this->TrainingRepository->getPartialEntitiesForPreview([]));
+        $this->assertSame([], $this->TrainingRepository->getPartialEntitiesForPreview([], $this->Account));
 
         $activity1 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
         $activity2 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 2, 2016));
@@ -1545,6 +1545,10 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         sort($expectedIds);
 
         $this->assertEquals($expectedIds, $ids);
+        $this->assertSame([], $this->TrainingRepository->getPartialEntitiesForPreview([], $this->getEmptyAccount()));
+        $limited = $this->TrainingRepository->getPartialEntitiesForPreview([], $this->Account, 1);
+        $this->assertCount(1, $limited);
+        $this->assertSame($activity2->getId(), $limited[0]->getId());
     }
 
     public function testPartialEntitiesForPreviewByIds(): void
@@ -1552,10 +1556,11 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $activity1 = $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 1, 2016));
         $this->insertActivityForDefaultAccount(mktime(12, 0, 0, 6, 2, 2016));
 
-        $results = $this->TrainingRepository->getPartialEntitiesForPreview([$activity1->getId()]);
+        $results = $this->TrainingRepository->getPartialEntitiesForPreview([$activity1->getId()], $this->Account);
 
         $this->assertCount(1, $results);
-        $this->assertEquals($activity1->getId(), $results[0]->getId());
+        $this->assertSame($activity1->getId(), $results[0]->getId());
+        $this->assertSame([], $this->TrainingRepository->getPartialEntitiesForPreview([$activity1->getId()], $this->getEmptyAccount()));
     }
 
     public function testLatestActivitiesOrderAndLimit(): void
