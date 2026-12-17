@@ -385,14 +385,15 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     protected function notesTemplateData(): array
     {
         $creationAndModification = $this->creationAndModificationTemplateData();
+        $weather = $this->Context->dataview()->weather();
 
         return [
             'template' => 'activity/training_view/notes.html.twig',
             'race_result' => $this->raceResultTemplateData(),
             'notes_label' => $this->translator->trans('Notes') . ':',
             'notes' => $this->Context->activity()->notes() != '' ? $this->Context->dataview()->notes() : null,
-            'weather_source' => $this->Context->activity()->weather()->sourceIsKnown()
-                ? sprintf($this->translator->trans('Source of weather data: %s'), $this->Context->activity()->weather()->sourceAsString())
+            'weather_source' => $weather->sourceIsKnown()
+                ? sprintf($this->translator->trans('Source of weather data: %s'), $weather->sourceAsString())
                 : null,
             'created' => $creationAndModification['created'],
             'modified' => $creationAndModification['modified'],
