@@ -167,4 +167,19 @@ final class ElevationProfileCalculatorTest extends TestCase
         $this->assertSame(15, $calculator->elevationUp());
         $this->assertSame(10, $calculator->elevationDown());
     }
+
+    public function testAllSupportedMethodsAcceptNumericStringsFromLegacyProfiles(): void
+    {
+        foreach ([ElevationMethod::NONE, ElevationMethod::THRESHOLD, ElevationMethod::DOUGLAS_PEUCKER] as $algorithm) {
+            $method = new ElevationMethod(new FakeTranslator());
+            $method->set($algorithm);
+
+            $calculator = new ElevationProfileCalculator(['100.5', '120.5', '101.5'], $method, 0);
+            $calculator->calculate();
+
+            $this->assertSame(20, $calculator->elevationUp());
+            $this->assertSame(19, $calculator->elevationDown());
+            $this->assertSame(20, $calculator->totalElevation());
+        }
+    }
 }

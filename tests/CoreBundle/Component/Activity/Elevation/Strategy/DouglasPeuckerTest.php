@@ -67,4 +67,13 @@ final class DouglasPeuckerTest extends TestCase
         $this->assertSame([10, 10], $strategy->smoothedData());
         $this->assertSame([0, 2], $strategy->smoothingIndices());
     }
+
+    public function testNumericStringsFromLegacyProfilesAreAccepted(): void
+    {
+        $strategy = new DouglasPeucker(['100.5', '120.5', '101.5']);
+        $strategy->runSmoothing();
+
+        $this->assertSame(['100.5', '120.5', '101.5'], $strategy->smoothedData());
+        $this->assertSame([0, 1, 2], $strategy->smoothingIndices());
+    }
 }

@@ -20,7 +20,7 @@ final class DouglasPeucker extends AbstractStrategy
     private float $Epsilon;
 
     /**
-     * @param array<int, int|float|null> $elevation
+     * @param array<int, int|float|numeric-string|null> $elevation
      */
     public function __construct(array $elevation, float $epsilon = 0.0)
     {
@@ -51,8 +51,8 @@ final class DouglasPeucker extends AbstractStrategy
 
     /**
      * Smooth part of line
-     * @param array<int, int|float|null> $data
-     * @return array<int, int|float|null>
+     * @param array<int, int|float|numeric-string|null> $data
+     * @return array<int, int|float|numeric-string|null>
      */
     private function smoothPart(array $data, int $offset = 0): array
     {
@@ -63,11 +63,11 @@ final class DouglasPeucker extends AbstractStrategy
         for ($i = 1; $i < ($num - 1); $i++) {
             $dist = $this->perpendicularDistance(
                 self::DISTANCE_BETWEEN_POINTS * $i,
-                $data[$i] ?? 0,
+                ($data[$i] ?? 0) + 0,
                 self::DISTANCE_BETWEEN_POINTS * 0,
-                $data[0] ?? 0,
+                ($data[0] ?? 0) + 0,
                 self::DISTANCE_BETWEEN_POINTS * ($num - 1),
-                $data[$num - 1] ?? 0
+                ($data[$num - 1] ?? 0) + 0
             );
 
             if ($dist > $maxDist) {
