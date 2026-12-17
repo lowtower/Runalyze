@@ -93,23 +93,13 @@ if (! defined('DAY_IN_S')) {
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
 $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
 
-// Read DB-Connection-Parameters from container instead of getenv()
-$unittestConnection = $container->get('doctrine')
-    ->getConnection('unittest');
-$connectionParams = $unittestConnection->getParams();
-
-DB::connect(
-    $connectionParams['host'],
-    $connectionParams['port'],
-    $connectionParams['user'],
-    $connectionParams['password'],
-    $connectionParams['dbname']
-);
-DB::getInstance()->exec('SET SESSION sql_mode="TRADITIONAL"');
-DB::getInstance()->exec('DELETE FROM `runalyze_account`');
-DB::getInstance()->exec('INSERT INTO `runalyze_account` (`id`,`username`,`mail`) VALUES(1, "test", "test@test.com")');
-DB::getInstance()->exec('INSERT INTO `runalyze_account` (`username`,`mail`) VALUES("zero", "zero@test.com")');
-DB::getInstance()->exec('UPDATE `runalyze_account` SET `id`=0 WHERE `username`="zero"');
+// Initialize the database fixtures through the configured unittest connection.
+$unittestConnection = $container->get('doctrine')->getConnection('unittest');
+$unittestConnection->executeStatement('SET SESSION sql_mode="TRADITIONAL"');
+$unittestConnection->executeStatement('DELETE FROM `runalyze_account`');
+$unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`id`,`username`,`mail`) VALUES(1, "test", "test@test.com")');
+$unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`username`,`mail`) VALUES("zero", "zero@test.com")');
+$unittestConnection->executeStatement('UPDATE `runalyze_account` SET `id`=0 WHERE `username`="zero"');
 
 // Define RUNALYZE_TEST_TZ_LOOKUP
 try {
