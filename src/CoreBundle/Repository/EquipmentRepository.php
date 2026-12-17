@@ -68,6 +68,7 @@ class EquipmentRepository extends ServiceEntityRepository
                 ->join('eq.activity', 't')
                 ->where('eq.type = :typeid')
                 ->andWhere('eq.account = :account')
+                ->andWhere('t.account = :account')
                 ->setParameter(':typeid', $typeId)
                 ->setParameter(':account', $account->getId())
                 ->addOrderBy('eq.distance', \SortDirection::Descending)
