@@ -64,7 +64,7 @@ final readonly class ElevationInfoPresenter
     private function algorithmRows(array $elevations, DistanceUnitSystem $unit, ElevationMethod $selectedMethod, int $selectedThreshold): array
     {
         $rows = [];
-        foreach ([ElevationMethod::NONE, ElevationMethod::THRESHOLD, ElevationMethod::DOUGLAS_PEUCKER] as $algorithm) {
+        foreach ([ElevationMethod::NONE, ElevationMethod::THRESHOLD, ElevationMethod::DOUGLAS_PEUCKER, ElevationMethod::REUMANN_WITKAM] as $algorithm) {
             $method = new ElevationMethod($this->translator);
             $method->set($algorithm);
             $calculator = new ElevationProfileCalculator($elevations, $method, $selectedThreshold);

@@ -12,11 +12,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy;
  */
 final class DouglasPeucker extends AbstractStrategy
 {
-    /**
-     * Distance (in x direction) between two points
-     */
-    public const int DISTANCE_BETWEEN_POINTS = 50;
-
     private float $Epsilon;
 
     /**
