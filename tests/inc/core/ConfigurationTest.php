@@ -7,151 +7,128 @@ namespace Runalyze;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Configuration\Category\ActivityView;
+use Runalyze\Configuration\Category\BasicEndurance;
+use Runalyze\Configuration\Category\Data;
+use Runalyze\Configuration\Category\DataBrowser;
+use Runalyze\Configuration\Category\General;
+use Runalyze\Configuration\Category\Privacy;
+use Runalyze\Configuration\Category\Trimp;
 use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 use RuntimeException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
 final class ConfigurationTest extends TestCase
 {
-    public function testLegacyChangesRemainLocalAndDoNotAffectAccountConfiguration(): void
+    public function testLegacyCategoryChangesRemainLocalAndDoNotAffectAccountConfiguration(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            $accountConfiguration = new RunalyzeConfigurationList($translator, [
-                'data.HF_MAX' => '182',
-            ]);
-            $legacyData = Configuration::Data($translator);
+        $accountConfiguration = new RunalyzeConfigurationList($translator, [
+            'data.HF_MAX' => '182',
+        ]);
+        $legacyData = new Data($translator);
 
-            $this->assertSame(200, $legacyData->HRmax());
-            $legacyData->updateHRmax(190);
+        $this->assertSame(200, $legacyData->HRmax());
+        $legacyData->updateHRmax(190);
 
-            $this->assertSame(190, Configuration::Data($translator)->HRmax());
-            $this->assertSame(182, $accountConfiguration->getData()->getMaximalHeartRate());
-        }, $translator);
+        $this->assertSame(190, $legacyData->HRmax());
+        $this->assertSame(200, new Data($translator)->HRmax());
+        $this->assertSame(182, $accountConfiguration->getData()->getMaximalHeartRate());
     }
 
-    public function testResetDiscardsCachedValuesAndRebuildsTranslatedCategories(): void
+    public function testCategoriesUseTheirOwnTranslatorsAndValues(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $firstTranslator = $this->createStub(TranslatorInterface::class);
-            $firstTranslator->method('trans')->willReturnCallback(static fn (string $id): string => 'first-' . $id);
+        $firstTranslator = $this->createStub(TranslatorInterface::class);
+        $firstTranslator->method('trans')->willReturnCallback(static fn (string $id): string => 'first-' . $id);
 
-            $secondTranslator = $this->createStub(TranslatorInterface::class);
-            $secondTranslator->method('trans')->willReturnCallback(static fn (string $id): string => 'second-' . $id);
+        $secondTranslator = $this->createStub(TranslatorInterface::class);
+        $secondTranslator->method('trans')->willReturnCallback(static fn (string $id): string => 'second-' . $id);
 
-            $firstData = Configuration::Data($firstTranslator);
-            $firstGeneral = Configuration::General($firstTranslator);
-            $firstData->updateHRmax(190);
+        $firstData = new Data($firstTranslator);
+        $firstGeneral = new General($firstTranslator);
+        $firstData->updateHRmax(190);
 
-            $this->assertSame($firstData, Configuration::Data($firstTranslator));
-            $this->assertSame(190, $firstData->HRmax());
-            $this->assertSame('first-Monday', $firstGeneral->weekStart()->valueAsLongString());
-
-            Configuration::reset();
-
-            $secondData = Configuration::Data($secondTranslator);
-            $secondGeneral = Configuration::General($secondTranslator);
-            $this->assertNotSame($firstData, $secondData);
-            $this->assertNotSame($firstGeneral, $secondGeneral);
-            $this->assertSame(200, $secondData->HRmax());
-            $this->assertSame('second-Monday', $secondGeneral->weekStart()->valueAsLongString());
-        });
+        $this->assertSame(190, $firstData->HRmax());
+        $this->assertSame('first-Monday', $firstGeneral->weekStart()->valueAsLongString());
+        $this->assertSame(200, new Data($secondTranslator)->HRmax());
+        $this->assertSame('second-Monday', new General($secondTranslator)->weekStart()->valueAsLongString());
+        $this->assertSame('first-Monday', $firstGeneral->weekStart()->valueAsLongString());
     }
 
-    public function testRemainingLegacyCategoriesAreCachedUntilReset(): void
+    public function testLegacyCategoriesDoNotShareConfiguredValues(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            $browser = Configuration::DataBrowser($translator);
-            $privacy = Configuration::Privacy($translator);
-            $trimp = Configuration::Trimp($translator);
-            $endurance = Configuration::BasicEndurance($translator);
+        $browser = new DataBrowser($translator);
+        $privacy = new Privacy($translator);
+        $trimp = new Trimp($translator);
+        $endurance = new BasicEndurance($translator);
 
-            $this->assertFalse($browser->reverseMode());
-            $this->assertFalse($privacy->listIsPublic());
-            $this->assertSame(7, $trimp->daysForATL());
-            $this->assertContains('BE_DAYS_FOR_WEEK_KM', $endurance->keys());
+        $this->assertFalse($browser->reverseMode());
+        $this->assertFalse($privacy->listIsPublic());
+        $this->assertSame(7, $trimp->daysForATL());
+        $this->assertContains('BE_DAYS_FOR_WEEK_KM', $endurance->keys());
 
-            $browser->setValues([
-                'DB_REVERSE_MODE' => 'true',
-            ]);
-            $privacy->setValues([
-                'TRAINING_LIST_PUBLIC' => 'true',
-            ]);
-            $trimp->setValues([
-                'ATL_DAYS' => '10',
-            ]);
+        $browser->setValues([
+            'DB_REVERSE_MODE' => 'true',
+        ]);
+        $privacy->setValues([
+            'TRAINING_LIST_PUBLIC' => 'true',
+        ]);
+        $trimp->setValues([
+            'ATL_DAYS' => '10',
+        ]);
 
-            $this->assertSame($browser, Configuration::DataBrowser($translator));
-            $this->assertSame($privacy, Configuration::Privacy($translator));
-            $this->assertSame($trimp, Configuration::Trimp($translator));
-            $this->assertSame($endurance, Configuration::BasicEndurance($translator));
-            $this->assertTrue(Configuration::DataBrowser($translator)->reverseMode());
-            $this->assertTrue(Configuration::Privacy($translator)->listIsPublic());
-            $this->assertSame(10, Configuration::Trimp($translator)->daysForATL());
-
-            Configuration::reset();
-
-            $this->assertFalse(Configuration::DataBrowser($translator)->reverseMode());
-            $this->assertFalse(Configuration::Privacy($translator)->listIsPublic());
-            $this->assertSame(7, Configuration::Trimp($translator)->daysForATL());
-            $this->assertNotSame($endurance, Configuration::BasicEndurance($translator));
-        }, $translator);
+        $this->assertTrue($browser->reverseMode());
+        $this->assertTrue($privacy->listIsPublic());
+        $this->assertSame(10, $trimp->daysForATL());
+        $this->assertFalse(new DataBrowser($translator)->reverseMode());
+        $this->assertFalse(new Privacy($translator)->listIsPublic());
+        $this->assertSame(7, new Trimp($translator)->daysForATL());
     }
 
-    public function testLegacyPresentationSettingsRetainConfiguredValuesUntilReset(): void
+    public function testLegacyPresentationSettingsRetainLocalValues(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            $activityView = Configuration::ActivityView($translator);
-            $privacy = Configuration::Privacy($translator);
+        $activityView = new ActivityView($translator);
+        $privacy = new Privacy($translator);
 
-            $this->assertSame('200points', $activityView->getPlotPrecision()->value());
-            $this->assertTrue($privacy->RoutePrivacy()->showAlways());
+        $this->assertSame('200points', $activityView->getPlotPrecision()->value());
+        $this->assertTrue($privacy->RoutePrivacy()->showAlways());
 
-            $activityView->setValues([
-                'TRAINING_PLOT_PRECISION' => '100m',
-            ]);
-            $privacy->setValues([
-                'TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::RACE,
-            ]);
+        $activityView->setValues([
+            'TRAINING_PLOT_PRECISION' => '100m',
+        ]);
+        $privacy->setValues([
+            'TRAINING_MAP_PUBLIC_MODE' => ActivityRoutePrivacy::RACE,
+        ]);
 
-            $this->assertSame($activityView, Configuration::ActivityView($translator));
-            $this->assertSame($activityView->plotPrecision(), $activityView->getPlotPrecision());
-            $this->assertTrue($activityView->getPlotPrecision()->byDistance());
-            $this->assertSame(100, $activityView->getPlotPrecision()->distanceStep());
-            $this->assertTrue(Configuration::Privacy($translator)->RoutePrivacy()->showRace());
-
-            Configuration::reset();
-
-            $this->assertSame('200points', Configuration::ActivityView($translator)->getPlotPrecision()->value());
-            $this->assertTrue(Configuration::Privacy($translator)->RoutePrivacy()->showAlways());
-        }, $translator);
+        $this->assertSame($activityView->plotPrecision(), $activityView->getPlotPrecision());
+        $this->assertTrue($activityView->getPlotPrecision()->byDistance());
+        $this->assertSame(100, $activityView->getPlotPrecision()->distanceStep());
+        $this->assertTrue($privacy->RoutePrivacy()->showRace());
+        $this->assertSame('200points', new ActivityView($translator)->getPlotPrecision()->value());
+        $this->assertTrue(new Privacy($translator)->RoutePrivacy()->showAlways());
     }
 
-    public function testFailedCategoryCreationDoesNotCacheIncompleteCategory(): void
+    public function testFailedCategoryCreationDoesNotAffectOtherInstances(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            $data = Configuration::Data($translator);
-            $data->updateHRmax(182);
+        $data = new Data($translator);
+        $data->updateHRmax(182);
 
-            $failingTranslator = $this->createStub(TranslatorInterface::class);
-            $failingTranslator->method('trans')->willThrowException(new RuntimeException('Translation failed'));
+        $failingTranslator = $this->createStub(TranslatorInterface::class);
+        $failingTranslator->method('trans')->willThrowException(new RuntimeException('Translation failed'));
 
-            try {
-                Configuration::General($failingTranslator);
-                $this->fail('Category initialization should have failed.');
-            } catch (RuntimeException $runtimeException) {
-                $this->assertSame('Translation failed', $runtimeException->getMessage());
-            }
+        try {
+            new General($failingTranslator);
+            $this->fail('Category initialization should have failed.');
+        } catch (RuntimeException $runtimeException) {
+            $this->assertSame('Translation failed', $runtimeException->getMessage());
+        }
 
-            $this->assertSame('Monday', Configuration::General($translator)->weekStart()->valueAsLongString());
-            $this->assertSame($data, Configuration::Data($translator));
-            $this->assertSame(182, $data->HRmax());
-        }, $translator);
+        $this->assertSame('Monday', new General($translator)->weekStart()->valueAsLongString());
+        $this->assertSame(182, $data->HRmax());
     }
 }

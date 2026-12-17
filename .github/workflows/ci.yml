@@ -169,6 +169,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired configuration facade references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Configuration[[:space:]]*::' -e 'use[[:space:]]+\\?Runalyze\\Configuration([[:space:]]+as[[:space:]]+[[:alnum:]_]+)?;' -e 'inc/core/Configuration\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired configuration facade references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |

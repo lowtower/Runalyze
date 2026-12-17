@@ -11,7 +11,6 @@ use DateInterval;
 use DateTime;
 use DateTimeZone;
 use InvalidArgumentException;
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -99,7 +98,7 @@ class LocalTime extends DateTime
         $date = clone $this;
         $w = $date->format('w');
 
-        if (($weekStart ?? Configuration::General($this->translator ?? TranslatorRegistry::translator())->weekStart())->isMonday()) {
+        if (($weekStart ?? new WeekStart(translator: $this->translator ?? TranslatorRegistry::translator()))->isMonday()) {
             if ($w == 0) {
                 $w = 6;
             } else {
@@ -128,7 +127,7 @@ class LocalTime extends DateTime
 
     public function week(?WeekStart $weekStart = null): int
     {
-        return ($weekStart ?? Configuration::General($this->translator ?? TranslatorRegistry::translator())->weekStart())->phpWeek($this->toServerTimestamp());
+        return ($weekStart ?? new WeekStart(translator: $this->translator ?? TranslatorRegistry::translator()))->phpWeek($this->toServerTimestamp());
     }
 
     /**

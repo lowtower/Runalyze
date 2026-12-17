@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
@@ -15,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
@@ -140,7 +138,6 @@ final class LapWindowPaceTest extends TestCase
             $this->assertStringContainsString('<td>5:00/km</td>', (string) $data['table_html']);
             $this->assertStringNotContainsString('<td>4:40/km</td>', (string) $data['table_html']);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
@@ -176,7 +173,6 @@ final class LapWindowPaceTest extends TestCase
             $this->assertFalse($laps->at(0)->hasHR());
             $this->assertStringContainsString('<td>150&nbsp;bpm</td>', $table->html());
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 

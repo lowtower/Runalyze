@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration\Category;
 
-use Runalyze\Configuration;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class DataTest extends \PHPUnit\Framework\TestCase
@@ -13,14 +13,7 @@ final class DataTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        Configuration::reset();
-
-        $this->object = new Data(new \Runalyze\Tests\Fake\FakeTranslator());
-    }
-
-    protected function tearDown(): void
-    {
-        Configuration::reset();
+        $this->object = new Data(new FakeTranslator());
     }
 
     public function testStartTimeDefaultsToZero(): void
@@ -82,20 +75,23 @@ final class DataTest extends \PHPUnit\Framework\TestCase
     public function testVo2maxReturnsShapeValueWhenNoManualValueIsConfigured(): void
     {
         $this->object->updateVO2maxShape(48.0);
+        $configuration = new VO2max(new FakeTranslator());
 
-        $this->assertFalse(Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->useManualValue());
+        $this->assertFalse($configuration->useManualValue());
         $this->assertEqualsWithDelta(48.0, $this->object->vo2max(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(48.0, $this->object->vo2max($configuration), PHP_FLOAT_EPSILON);
     }
 
     public function testVo2maxReturnsManualValueFromVO2maxCategoryWhenConfigured(): void
     {
         $this->object->updateVO2maxShape(48.0);
-        Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->setValues([
+        $configuration = new VO2max(new FakeTranslator());
+        $configuration->setValues([
             'VO2MAX_MANUAL_VALUE' => '55.5',
         ]);
 
-        $this->assertTrue(Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->useManualValue());
-        $this->assertEqualsWithDelta(55.5, $this->object->vo2max(), PHP_FLOAT_EPSILON);
+        $this->assertTrue($configuration->useManualValue());
+        $this->assertEqualsWithDelta(55.5, $this->object->vo2max($configuration), PHP_FLOAT_EPSILON);
     }
 
     public function testVo2maxCorrectorDefaultsToOne(): void
@@ -113,20 +109,23 @@ final class DataTest extends \PHPUnit\Framework\TestCase
     public function testVo2maxCorrectionFactorReturnsCorrectorValueWhenNoManualFactorIsConfigured(): void
     {
         $this->object->updateVO2maxCorrector(0.92);
+        $configuration = new VO2max(new FakeTranslator());
 
-        $this->assertFalse(Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->useManualFactor());
+        $this->assertFalse($configuration->useManualFactor());
         $this->assertEqualsWithDelta(0.92, $this->object->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(0.92, $this->object->vo2maxCorrectionFactor($configuration), PHP_FLOAT_EPSILON);
     }
 
     public function testVo2maxCorrectionFactorReturnsManualFactorFromVO2maxCategoryWhenConfigured(): void
     {
         $this->object->updateVO2maxCorrector(0.92);
-        Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->setValues([
+        $configuration = new VO2max(new FakeTranslator());
+        $configuration->setValues([
             'VO2MAX_MANUAL_CORRECTOR' => '1.5',
         ]);
 
-        $this->assertTrue(Configuration::VO2max(new \Runalyze\Tests\Fake\FakeTranslator())->useManualFactor());
-        $this->assertEqualsWithDelta(1.5, $this->object->vo2maxCorrectionFactor(), PHP_FLOAT_EPSILON);
+        $this->assertTrue($configuration->useManualFactor());
+        $this->assertEqualsWithDelta(1.5, $this->object->vo2maxCorrectionFactor($configuration), PHP_FLOAT_EPSILON);
     }
 
     public function testMaxATLDefaultsToOneEvenThoughStoredValueIsZero(): void

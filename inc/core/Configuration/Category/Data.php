@@ -2,7 +2,6 @@
 
 namespace Runalyze\Configuration\Category;
 
-use Runalyze\Configuration;
 use Runalyze\Parameter\FloatingPoint;
 use Runalyze\Parameter\Integer;
 
@@ -89,10 +88,10 @@ class Data extends \Runalyze\Configuration\Category
     /**
      * @return float [ml/kg/min]
      */
-    public function vo2max(): float
+    public function vo2max(?VO2max $configuration = null): float
     {
-        if (Configuration::VO2max($this->translator)->useManualValue()) {
-            return Configuration::VO2max($this->translator)->manualValue();
+        if ($configuration instanceof VO2max && $configuration->useManualValue()) {
+            return $configuration->manualValue();
         }
 
         return $this->vo2maxShape();
@@ -112,13 +111,9 @@ class Data extends \Runalyze\Configuration\Category
         return $this->get('VO2MAX_CORRECTOR');
     }
 
-    public function vo2maxCorrectionFactor(): float
+    public function vo2maxCorrectionFactor(?VO2max $configuration = null): float
     {
-        if (Configuration::VO2max($this->translator)->useManualFactor()) {
-            return Configuration::VO2max($this->translator)->manualFactor();
-        }
-
-        return $this->vo2maxCorrector();
+        return $configuration?->manualFactor() ?? $this->vo2maxCorrector();
     }
 
     public function updateVO2maxCorrector(float $factor): void

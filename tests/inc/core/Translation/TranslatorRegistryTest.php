@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Translation;
 
-use Runalyze\Configuration;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
@@ -90,7 +89,7 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse(TranslatorRegistry::has());
     }
 
-    public function testNestedScopeRestoresTranslatorAndConfigurationAfterException(): void
+    public function testNestedScopeRestoresTranslatorAfterException(): void
     {
         $scope = new LegacyStateFixture();
         $visitor = new FakeTranslator();
@@ -100,24 +99,16 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
         $scope->run(function () use ($scope, $visitor, $owner, $otherOwner, $failure): void {
             TranslatorRegistry::set($visitor);
-            $visitorData = Configuration::Data();
-            $visitorData->updateHRmax(185);
 
             $scope->run(function () use ($scope, $owner, $otherOwner, $failure): void {
                 $this->assertFalse(TranslatorRegistry::has());
                 TranslatorRegistry::set($owner);
-                $ownerData = Configuration::Data();
-                $this->assertSame(200, $ownerData->HRmax());
-                $ownerData->updateHRmax(190);
 
                 $caughtException = null;
                 try {
                     $scope->run(function () use ($otherOwner, $failure): never {
                         $this->assertFalse(TranslatorRegistry::has());
                         TranslatorRegistry::set($otherOwner);
-                        $data = Configuration::Data();
-                        $this->assertSame(200, $data->HRmax());
-                        $data->updateHRmax(195);
 
                         throw $failure;
                     });
@@ -127,13 +118,9 @@ final class TranslatorRegistryTest extends \PHPUnit\Framework\TestCase
 
                 $this->assertSame($failure, $caughtException);
                 $this->assertSame($owner, TranslatorRegistry::translator());
-                $this->assertSame($ownerData, Configuration::Data());
-                $this->assertSame(190, Configuration::Data()->HRmax());
             });
 
             $this->assertSame($visitor, TranslatorRegistry::translator());
-            $this->assertSame($visitorData, Configuration::Data());
-            $this->assertSame(185, Configuration::Data()->HRmax());
         });
     }
 
