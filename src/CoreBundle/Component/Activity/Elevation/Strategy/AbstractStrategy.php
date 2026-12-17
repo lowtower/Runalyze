@@ -43,7 +43,7 @@ abstract class AbstractStrategy
      */
     final protected function perpendicularDistance(float $pointX, float $pointY, float $line1x, float $line1y, float $line2x, float $line2y): float
     {
-        if ($line2x == $line1x) {
+        if ($line2x === $line1x) {
             return abs($pointX - $line2x);
         }
 
