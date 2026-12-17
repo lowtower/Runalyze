@@ -252,7 +252,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(AccountMailer::class);
 
-    $services->set(Registration::class);
+    // Each registration holds the new account and its default sports and equipment.
+    $services->set(Registration::class)->share(false);
 
     $services->set(TrackChartData::class);
 
