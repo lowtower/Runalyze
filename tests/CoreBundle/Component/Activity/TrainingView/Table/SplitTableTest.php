@@ -2,16 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Tests\View\Splits;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Table;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\SplitTable;
+use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
+use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Model\Activity\Splits\Entity;
 use Runalyze\Model\Activity\Splits\Split;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Splits\Table;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Runalyze\View\Splits\Table as LegacyTable;
 
-final class TableTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class SplitTableTest extends TestCase
 {
     public function testTypedSpeedPreservesValuesInTwigAndHtml(): void
     {
@@ -20,7 +27,7 @@ final class TableTest extends \PHPUnit\Framework\TestCase
             new Split(0.25, 60, false),
             new Split(1.0, 330, true),
         ]);
-        $table = new Table($splits, new KilometerPerHour());
+        $table = $this->createTable($splits, new KilometerPerHour());
         $table->setDemandedPace(300.0);
 
         $data = $table->templateData();
@@ -39,8 +46,8 @@ final class TableTest extends \PHPUnit\Framework\TestCase
         $splits = new Entity([
             new Split(1.0, 300, true),
         ]);
-        $metricTable = new Table($splits, translator: $translator, distanceUnit: $metric);
-        $imperialTable = new Table($splits, translator: $translator, distanceUnit: $imperial);
+        $metricTable = new SplitTable($splits, new SecondsPerKilometer(), $translator, $metric);
+        $imperialTable = new SplitTable($splits, new SecondsPerKilometer(), $translator, $imperial);
         $halves = [
             [
                 's' => 150.0,
@@ -66,7 +73,7 @@ final class TableTest extends \PHPUnit\Framework\TestCase
 
     public function testThatEmptySplitsResultInAnEmptyTable(): void
     {
-        $data = new Table(new Entity())->templateData();
+        $data = $this->createTable(new Entity())->templateData();
 
         $this->assertSame('fullwidth zebra-style', $data['class']);
         $this->assertSame('', $data['wrapper_style']);
@@ -89,7 +96,7 @@ final class TableTest extends \PHPUnit\Framework\TestCase
             new Split(1.0, 330, true),
         ]);
 
-        $data = new Table($splits)->templateData();
+        $data = $this->createTable($splits)->templateData();
 
         $rows = $data['bodies'][0]['rows'];
         $this->assertCount(4, $rows);
@@ -108,7 +115,7 @@ final class TableTest extends \PHPUnit\Framework\TestCase
 
     public function testThatDemandedPaceAndAverageAreAppendedAsSummaryRows(): void
     {
-        $table = new Table(new Entity([
+        $table = $this->createTable(new Entity([
             new Split(1.0, 300, true),
         ]));
         $table->setDemandedPace(300.0);
@@ -132,7 +139,7 @@ final class TableTest extends \PHPUnit\Framework\TestCase
 
     public function testThatHalfsOfCompetitionAreAppendedAsSummaryRows(): void
     {
-        $table = new Table(new Entity([
+        $table = $this->createTable(new Entity([
             new Split(2.0, 630, true),
         ]));
         $table->setHalfsOfCompetition([
@@ -164,5 +171,51 @@ final class TableTest extends \PHPUnit\Framework\TestCase
         $this->assertNotSame('', $rows[3]['cells'][3]['content']);
 
         $this->assertSame('r', $rows[4]['class']);
+    }
+
+    public function testTimeOnlySplitsHaveNoDistanceOrPaceAndProduceBalancedHtml(): void
+    {
+        $table = $this->createTable(new Entity([
+            new Split(0.0, 60, true),
+        ]));
+
+        $data = $table->templateData();
+        $cells = $data['bodies'][0]['rows'][0]['cells'];
+
+        $this->assertSame('1.', $cells[0]['content']);
+        $this->assertSame('', $cells[1]['content']);
+        $this->assertSame('1:00', $cells[2]['content']);
+        $this->assertSame('', $cells[3]['content']);
+        $this->assertSame('', $cells[4]['content']);
+        $this->assertSame([], $data['bodies'][1]['rows']);
+        $this->assertStringStartsWith('<table class="fullwidth zebra-style"><thead>', $table->code());
+        $this->assertStringNotContainsString('</small>', $table->code());
+        $this->assertStringContainsString('<td>1:00</td><td></td><td></td>', $table->code());
+    }
+
+    public function testLegacyAdapterPreservesDefaultAndExplicitDistanceUnits(): void
+    {
+        $translator = new FakeTranslator();
+        new LegacyStateFixture()->run(function () use ($translator): void {
+            $splits = new Entity([
+                new Split(1.0, 300, true),
+            ]);
+            $metric = $this->createTable($splits);
+            $legacy = new LegacyTable($splits);
+
+            $this->assertSame($metric->templateData(), $legacy->templateData());
+            $this->assertSame($metric->code(), $legacy->code());
+
+            $imperial = new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator);
+            $explicit = new LegacyTable($splits, translator: $translator, distanceUnit: $imperial);
+            $this->assertSame('0.62&nbsp;mi', $explicit->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
+        }, $translator);
+    }
+
+    private function createTable(Entity $splits, AbstractPaceUnit $paceUnit = new SecondsPerKilometer()): SplitTable
+    {
+        $translator = new FakeTranslator();
+
+        return new SplitTable($splits, $paceUnit, $translator, new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator));
     }
 }

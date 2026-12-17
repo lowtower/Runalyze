@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Model\Trackdata;
 use Runalyze\Util\StringReader;
-use Runalyze\View\Splits;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -24,7 +23,7 @@ class TableLaps extends TableLapsAbstract
         parent::__construct($Context);
     }
 
-    protected ?Splits\Table $SplitsView = null;
+    protected ?SplitTable $SplitsView = null;
 
     protected function setCode(): void
     {
@@ -41,14 +40,14 @@ class TableLaps extends TableLapsAbstract
         return $this->splitsView()->templateData();
     }
 
-    protected function splitsView(): Splits\Table
+    protected function splitsView(): SplitTable
     {
-        if (! $this->SplitsView instanceof Splits\Table) {
+        if (! $this->SplitsView instanceof SplitTable) {
             $Reader = new StringReader($this->Context->activity()->title());
 
             $Splits = $this->Context->activity()
                 ->splits();
-            $SplitsView = new Splits\Table($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator, $this->Context->viewSettings()->distanceUnitSystem());
+            $SplitsView = new SplitTable($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator, $this->Context->viewSettings()->distanceUnitSystem());
             $SplitsView->setDemandedPace($Reader->findDemandedPace());
 
             if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->hasRaceResult()) {
@@ -62,7 +61,7 @@ class TableLaps extends TableLapsAbstract
     }
 
     /**
-     * @return list<array<string, float>>
+     * @return list<array{s: float, km: float}>
      */
     protected function computeHalfs(): array
     {
@@ -79,7 +78,7 @@ class TableLaps extends TableLapsAbstract
     }
 
     /**
-     * @return array<string, float>
+     * @return array{s: float, km: float}
      */
     protected function halfFromLoop(Trackdata\Loop $Loop): array
     {
