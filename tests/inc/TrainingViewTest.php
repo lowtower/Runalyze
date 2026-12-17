@@ -165,6 +165,36 @@ final class TrainingViewTest extends DatabaseTestCase
         $this->assertThatSectionsProvideTheOverviewRow($data);
     }
 
+    public function testSharedNotesHideCreationAndModificationTimesButRetainActivityNotes(): void
+    {
+        $created = 1579082400;
+        $edited = 1579168800;
+        $this->DB->prepare('UPDATE `' . PREFIX . 'training` SET `created` = ?, `edited` = ?, `notes` = ? WHERE `id` = ?')
+            ->execute([$created, $edited, 'Public activity notes', self::TRAINING_ID]);
+
+        $translator = new FakeTranslator();
+        $private = $this->presentationContext(self::TRAINING_ID, translator: $translator);
+        $shared = $this->presentationContext(self::TRAINING_ID, isShared: true, translator: $translator);
+
+        $privateData = new SectionMiscellaneousRow($private, translator: $translator)->templateData();
+        $privateNotes = array_column($privateData['plot']['tabs'], 'table', 'key')['notes'];
+        $this->assertSame(
+            sprintf('You created this training on <strong>%s</strong> at <strong>%s</strong>.', date('d.m.Y', $created), date('H:i', $created)),
+            $privateNotes['created']
+        );
+        $this->assertSame(
+            sprintf('Last modification on <strong>%s</strong> at <strong>%s</strong>.', date('d.m.Y', $edited), date('H:i', $edited)),
+            $privateNotes['modified']
+        );
+
+        $sharedData = new SectionMiscellaneousRow($shared, translator: $translator)->templateData();
+        $sharedNotes = array_column($sharedData['plot']['tabs'], 'table', 'key')['notes'];
+        $this->assertNull($sharedNotes['created']);
+        $this->assertNull($sharedNotes['modified']);
+        $this->assertSame('Public activity notes', $privateNotes['notes']);
+        $this->assertSame($privateNotes['notes'], $sharedNotes['notes']);
+    }
+
     public function testTheMapPrivacySettingAppliesToTheSharedView(): void
     {
         $translator = new FakeTranslator();
