@@ -8,6 +8,7 @@
 namespace Runalyze\Data\Laps;
 
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Calculation;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
@@ -211,11 +212,10 @@ class Calculator
         }
 
         $settings = $this->Laps->viewSettings();
-        $Calculator = new Calculation\Elevation\Calculator(
+        $Calculator = new ElevationProfileCalculator(
             $this->RouteLoop->sliceElevation(),
             $settings->elevationCalculationMethod(),
-            $settings->elevationCalculationThreshold(),
-            $this->translator
+            $settings->elevationCalculationThreshold()
         );
         $Calculator->calculate();
 
