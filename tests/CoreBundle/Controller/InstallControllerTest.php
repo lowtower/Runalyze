@@ -47,6 +47,20 @@ final class InstallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(404, $this->Client);
     }
 
+    public function testStartActionIsBlockedEvenWhenAllAccountsArePendingActivation(): void
+    {
+        $this->createSessionWithAttributes([
+            'installer/possible' => true,
+        ]);
+
+        $this->getDefaultAccount()->setNewActivationHash();
+        $this->getEmptyAccount()->setNewActivationHash();
+        $this->getEntityManager()->flush();
+
+        $this->Client->request('POST', '/install/start');
+        $this->assertStatusCode(404, $this->Client);
+    }
+
     public function testStartActionRedirectsToInstallWhenInstallationIsNotYetKnownToBePossible(): void
     {
         $this->Client->request('GET', '/install/start');
