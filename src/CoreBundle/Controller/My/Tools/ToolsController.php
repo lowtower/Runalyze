@@ -122,15 +122,18 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/tables/vo2max-pace', name: 'tools-tables-vo2max-pace', methods: ['GET'])]
-    public function tableVo2maxPaceAction(): Response
+    public function tableVo2maxPaceAction(?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $config = $this->configurationManager
-            ->getList();
+            ->getList($account);
         $running = $this->doctrine
             ->getRepository(Sport::class)
-            ->find($config->getGeneral()->getRunningSport());
+            ->findOneBy([
+                'id' => $config->getGeneral()->getRunningSport(),
+                'account' => $account,
+            ]);
 
         return $this->render('tools/tables/vo2max_paces.html.twig', [
             'activeTable' => 2,
