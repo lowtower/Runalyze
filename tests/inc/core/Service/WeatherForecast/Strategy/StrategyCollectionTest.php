@@ -38,7 +38,7 @@ final class StrategyCollectionTest extends \PHPUnit\Framework\TestCase
             ->willReturn(true);
         $stub
             ->method('loadForecast')
-            ->willReturn($exampleData);
+            ->willReturn($exampleData, null);
 
         $this->Collection->add($stub);
 
@@ -47,5 +47,11 @@ final class StrategyCollectionTest extends \PHPUnit\Framework\TestCase
         $this->assertInstanceOf(WeatherData::class, $result);
         $this->assertEquals(5, $result->Temperature);
         $this->assertEquals($stub, $this->Collection->getLastSuccessfulStrategy());
+
+        $this->assertNull($this->Collection->tryToLoadForecast(new Location()));
+        $this->assertNull($this->Collection->getLastSuccessfulStrategy());
+        $this->assertSame([
+            $stub::class => 'no_data',
+        ], $this->Collection->getLastAttemptReasons());
     }
 }
