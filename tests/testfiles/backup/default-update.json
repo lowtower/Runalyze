@@ -1,4 +1,4 @@
-version=4.3
+version=5.0
 
 {"TABLE":"runalyze_account"}
 
@@ -40,5 +40,9 @@ version=4.3
 {"TABLE":"runalyze_equipment_to_sport"}
 
 {"TABLE":"runalyze_activity_equipment"}
+
+{"TABLE":"runalyze_tag"}
+
+{"TABLE":"runalyze_activity_tag"}
 
 {"TABLE":"runalyze_raceresult"}

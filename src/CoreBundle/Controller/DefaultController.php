@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Activity\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
@@ -32,7 +31,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
@@ -154,8 +152,7 @@ class DefaultController extends AbstractPluginsAwareController
     #[Route(path: '/{_locale}/register', name: 'register', methods: ['GET', 'POST'])]
     public function registerAction(
         Request $request,
-        EntityManagerInterface $entityManager,
-        UserPasswordHasherInterface $passwordEncoder,
+        Registration $registration,
         #[Autowire(param: 'app.user_can_register')]
         bool $canRegister,
         #[Autowire(param: 'app.user_disable_account_activation')]
@@ -170,7 +167,6 @@ class DefaultController extends AbstractPluginsAwareController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $registration = new Registration($entityManager, $passwordEncoder, $this->translator);
             $registration->setAccount($account);
 
             $registration->setLocale($request->getLocale());

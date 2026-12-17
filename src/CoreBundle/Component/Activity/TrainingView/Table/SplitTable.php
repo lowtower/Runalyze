@@ -1,62 +1,43 @@
 <?php
 
-/**
- * This file contains class::Object
- * @package Runalyze\View
- */
+declare(strict_types=1);
 
-namespace Runalyze\View\Splits;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
-use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
+use Runalyze\Model\Activity\Splits\Entity;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Abstract view object
- *
  * @author Hannes Christiansen
- * @package Runalyze\View
  */
-class Table
+final class SplitTable
 {
     /**
-     * Halfs of a competition to display
+     * @var list<array{s: float, km: float}>
      */
-    protected array $Halfs = [];
+    private array $Halfs = [];
 
     private readonly PaceFormatter $paceFormatter;
 
-    protected int $demandedPace = 0;
+    private int $demandedPace = 0;
 
-    protected int $achievedPace;
+    private int $achievedPace;
 
     private bool $hasAchievedPace;
 
-    protected ?int $achievedPaceActive = null;
-
-    /**
-     * Code
-     */
-    protected string $Code = '';
-
-    private readonly TranslatorInterface $translator;
-
-    private readonly DistanceUnitSystem $distanceUnit;
+    private ?int $achievedPaceActive = null;
 
     public function __construct(
-        protected \Runalyze\Model\Activity\Splits\Entity $Splits,
-        AbstractPaceUnit $paceUnit = new SecondsPerKilometer(),
-        ?TranslatorInterface $translator = null,
-        ?DistanceUnitSystem $distanceUnit = null
+        private readonly Entity $Splits,
+        AbstractPaceUnit $paceUnit,
+        private readonly TranslatorInterface $translator,
+        private readonly DistanceUnitSystem $distanceUnit
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->distanceUnit = $distanceUnit ?? Configuration::General($this->translator)->distanceUnitSystem();
         $this->paceFormatter = new PaceFormatter($paceUnit);
         $this->init();
     }
@@ -64,18 +45,6 @@ class Table
     private function formatDistance(float $distance): string
     {
         return new Distance($distance, $this->distanceUnit, $this->translator)->string(true, Distance::$DefaultDecimalsSplitTable);
-    }
-
-    public function display(): void
-    {
-        echo $this->code();
-    }
-
-    public function code(): string
-    {
-        $this->setCode();
-
-        return $this->Code;
     }
 
     private function init(): void
@@ -107,6 +76,9 @@ class Table
         $this->demandedPace = (int) round($demandedPace);
     }
 
+    /**
+     * @param list<array{s: float, km: float}> $Halfs
+     */
     public function setHalfsOfCompetition(array $Halfs): void
     {
         $this->Halfs = $Halfs;
@@ -125,7 +97,6 @@ class Table
         $summaryRows = [];
         $this->appendGoalRow($summaryRows);
 
-        // #TSC: if we have no distance/pace, not necessary
         if ($hasDistance) {
             $this->appendAverageRows($summaryRows);
             $this->appendHalfsRows($summaryRows);
@@ -171,27 +142,26 @@ class Table
     private function appendSplits(array &$rows): bool
     {
         $i = 0;
-        $seperated = false;
+        $separated = false;
         $hasDistance = false;
 
         $showOnlyActive = $this->Splits->hasActiveAndInactiveLaps() && $this->Splits->hasActiveLaps(2);
 
         foreach ($this->Splits->asArray() as $Split) {
             if ($showOnlyActive && ! $Split->isActive()) {
-                if (! $seperated && ($i > 0)) {
+                if (! $separated && ($i > 0)) {
                     $rows[] = $this->separatorRow('space-line');
                     $rows[] = $this->separatorRow('space-line zebra-corrector');
-                    $seperated = true;
+                    $separated = true;
                 }
 
                 continue;
             }
 
-            $seperated = false;
+            $separated = false;
 
             $pace = PaceFormatter::secondsPerKilometer($Split->time(), $Split->distance());
 
-            // #TSC hide distance&pace if not available
             if ($Split->distance() > 0) {
                 $hasDistance = true;
             }
@@ -204,7 +174,7 @@ class Table
                     $this->cell($hasDistance ? $this->formatDistance($Split->distance()) : ''),
                     $this->cell(Duration::format($Split->time())),
                     $this->cell($hasDistance ? $this->paceFormatter->value($pace) . '<small>' . $this->paceFormatter->appendix() . '</small>' : ''),
-                    $this->cell($hasDistance ? $this->tdForPaceDifference($pace) : ''),
+                    $this->cell($hasDistance ? $this->paceDifference($pace) : ''),
                 ],
             ];
         }
@@ -244,7 +214,7 @@ class Table
                 'cells' => [
                     $this->spanCell($this->translator->trans('Average (active)') . ': ', 3),
                     $this->cell($this->paceFormatter->format($this->achievedPaceActive)),
-                    $this->cell($this->tdForPaceDifference($this->achievedPaceActive, true)),
+                    $this->cell($this->paceDifference($this->achievedPaceActive, true)),
                 ],
             ];
         }
@@ -290,16 +260,16 @@ class Table
 
         $totalPace = PaceFormatter::secondsPerKilometer($totalTime, $totalDist);
 
-        for ($i = 0, $num = count($this->Halfs); $i < $num; $i++) {
-            $pace = PaceFormatter::secondsPerKilometer($this->Halfs[$i]['s'], $this->Halfs[$i]['km'] ?? 0.0);
+        foreach ($this->Halfs as $Half) {
+            $pace = PaceFormatter::secondsPerKilometer($Half['s'], $Half['km']);
 
             $rows[] = [
                 'class' => 'r',
                 'style' => '',
                 'cells' => [
                     $this->cell(''),
-                    $this->cell($this->formatDistance($this->Halfs[$i]['km'])),
-                    $this->cell(Duration::format($this->Halfs[$i]['s'])),
+                    $this->cell($this->formatDistance($Half['km'])),
+                    $this->cell(Duration::format($Half['s'])),
                     $this->cell($this->paceFormatter->format($pace)),
                     $this->cell($this->paceFormatter->compare($pace, $totalPace)),
                 ],
@@ -370,87 +340,7 @@ class Table
         ];
     }
 
-    /**
-     * Display
-     */
-    public function setCode(): void
-    {
-        $this->Code = '';
-
-        $this->setTableHeader();
-        $hasDistance = $this->setSplits();
-        $this->setInstruction();
-        // #TSC: if we have no distance/pace, not necessary
-        if ($hasDistance) {
-            $this->setAverage();
-            $this->setHalfsOfCompetitionToCode();
-        }
-
-        $this->setTableFooter();
-    }
-
-    private function setTableHeader(): void
-    {
-        $this->Code .= '<table class="fullwidth zebra-style"><tbody>';
-
-        $this->Code .= '<thead>';
-        $this->Code .= '<tr class="r">';
-        $this->Code .= '<th></th>';
-        $this->Code .= '<th>' . $this->translator->trans('Distance') . '</th>';
-        $this->Code .= '<th>' . $this->translator->trans('Time') . '</th>';
-        $this->Code .= '<th>' . $this->translator->trans('Pace') . '</th>';
-        $this->Code .= '<th>' . $this->translator->trans('diff') . '</th>';
-        $this->Code .= '</tr>';
-        $this->Code .= '</thead>';
-    }
-
-    private function setSplits()
-    {
-        $i = 0;
-        $seperated = false;
-        $hasDistance = false;
-
-        $showOnlyActive = $this->Splits->hasActiveAndInactiveLaps() && $this->Splits->hasActiveLaps(2);
-
-        foreach ($this->Splits->asArray() as $Split) {
-            if ($showOnlyActive && ! $Split->isActive()) {
-                if (! $seperated && ($i > 0)) { // && ($i < $num_active)) {
-                    $this->Code .= '<tr class="space-line"><td colspan="5"></td></tr>';
-                    $this->Code .= '<tr class="space-line zebra-corrector"><td colspan="5"></td></tr>';
-                    $seperated = true;
-                }
-
-                continue;
-            }
-
-            $seperated = false;
-
-            $pace = PaceFormatter::secondsPerKilometer($Split->time(), $Split->distance());
-
-            // #TSC hide distance&pace if not available
-            if ($Split->distance() > 0) {
-                $hasDistance = true;
-            }
-
-            $this->Code .= '<tr class="r">';
-            $this->Code .= '<td class="c">' . (++$i) . '.</td>';
-            $this->Code .= '<td>' . ($hasDistance ? $this->formatDistance($Split->distance()) : '') . '</td>';
-            $this->Code .= '<td>' . Duration::format($Split->time()) . '</td>';
-            $this->Code .= '<td>' . ($hasDistance ? $this->paceFormatter->value($pace) . '<small>' . $this->paceFormatter->appendix() : '') . '</small></td>';
-            $this->Code .= '<td>' . ($hasDistance ? $this->tdForPaceDifference($pace) : '') . '</td>';
-            $this->Code .= '</tr>';
-        }
-
-        $this->Code .= '</tbody><tbody class="top-spacer">';
-
-        return $hasDistance;
-    }
-
-    /**
-     * Get td for pace difference
-     * @param bool $compareOnlyToDemanded [optional] default false
-     */
-    private function tdForPaceDifference(int $pace, bool $compareOnlyToDemanded = false): string
+    private function paceDifference(int $pace, bool $compareOnlyToDemanded = false): string
     {
         if (
             ($compareOnlyToDemanded && $this->demandedPace <= 0)
@@ -468,79 +358,5 @@ class Table
         }
 
         return $this->paceFormatter->compare($pace, $this->achievedPace);
-    }
-
-    private function setInstruction(): void
-    {
-        if ($this->demandedPace <= 0) {
-            return;
-        }
-
-        $this->Code .= '
-			<tr class="small r no-zebra">
-				<td colspan="3">' . $this->translator->trans('Goal') . ': </td>
-					<td>' . $this->paceFormatter->format($this->demandedPace) . '</td>
-				<td></td>
-			</tr>';
-    }
-
-    private function setAverage(): void
-    {
-        if ($this->achievedPaceActive !== null) {
-            $this->Code .= '
-				<tr class="small r no-zebra">
-					<td colspan="3">' . $this->translator->trans('Average (active)') . ': </td>
-					<td>' . $this->paceFormatter->format($this->achievedPaceActive) . '</td>
-					<td>' . $this->tdForPaceDifference($this->achievedPaceActive, true) . '</td>
-				</tr>';
-        }
-
-        $this->Code .= '
-			<tr class="small r no-zebra">
-				<td colspan="3">' . $this->translator->trans('Average (total)') . ': </td>
-					<td>' . $this->paceFormatter->format($this->achievedPace) . '</td>
-				<td></td>
-			</tr>';
-    }
-
-    /**
-     * Set halfs of competition
-     */
-    private function setHalfsOfCompetitionToCode(): void
-    {
-        if ($this->Halfs === []) {
-            return;
-        }
-
-        $this->Code .= '<tr class="no-zebra"><td colspan="5">&nbsp;</td></tr>';
-        $this->Code .= '<tr class="b bottom-spacer no-zebra"><td colspan="5">' . $this->translator->trans('1st/2nd Half') . '</td></tr>';
-
-        $totalTime = 0;
-        $totalDist = 0;
-
-        foreach ($this->Halfs as $Half) {
-            $totalTime += $Half['s'];
-            $totalDist += $Half['km'];
-        }
-
-        $totalPace = PaceFormatter::secondsPerKilometer($totalTime, $totalDist);
-
-        for ($i = 0, $num = count($this->Halfs); $i < $num; $i++) {
-            $pace = PaceFormatter::secondsPerKilometer($this->Halfs[$i]['s'], $this->Halfs[$i]['km'] ?? 0.0);
-
-            $this->Code .= '<tr class="r">
-								<td></td>
-								<td>' . $this->formatDistance($this->Halfs[$i]['km']) . '</td>
-								<td>' . Duration::format($this->Halfs[$i]['s']) . '</td>
-								<td>' . $this->paceFormatter->format($pace) . '</td>
-								<td>' . $this->paceFormatter->compare($pace, $totalPace) . '</td>
-							</tr>';
-        }
-    }
-
-    private function setTableFooter(): void
-    {
-        $this->Code .= '</tbody>';
-        $this->Code .= '</table>';
     }
 }

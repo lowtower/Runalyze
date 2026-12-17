@@ -97,7 +97,7 @@ class RouteNameEvalOsm implements RouteNameEval, LoggerAwareInterface
             'body' => sprintf('data=%s', $payload),
             'timeout' => self::TIMEOUT,
             'headers' => [
-                'User-Agent' => 'Runalyze/4.3.0 host-' . gethostname(),
+                'User-Agent' => 'Runalyze/5.0.0 host-' . gethostname(),
             ],
         ];
         if (! empty($this->Proxy)) {

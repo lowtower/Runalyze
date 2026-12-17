@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Calculation\Elevation\Calculator;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parameter\Application\ElevationMethod;
@@ -98,11 +98,12 @@ final readonly class TerrainChartFactory
         foreach ([
             ElevationMethod::THRESHOLD => [$this->translator->trans('Threshold'), '#008'],
             ElevationMethod::DOUGLAS_PEUCKER => [$this->translator->trans('Douglas-Peucker'), '#800'],
+            ElevationMethod::REUMANN_WITKAM => [$this->translator->trans('Reumann-Witkam'), '#080'],
         ] as $method => [$name, $color]) {
             $parameter = new ElevationMethod($this->translator);
             $parameter->set($method);
 
-            $calculator = new Calculator($route->elevations(), $parameter, $threshold, $this->translator);
+            $calculator = new ElevationProfileCalculator($route->elevations(), $parameter, $threshold);
             $calculator->calculate();
             $strategy = $calculator->strategy();
             $smoothed = $strategy->smoothedData();

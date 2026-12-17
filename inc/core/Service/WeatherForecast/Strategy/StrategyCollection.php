@@ -14,10 +14,7 @@ class StrategyCollection
      */
     protected array $Strategies = [];
 
-    /**
-     * @var bool|int
-     */
-    protected $LastSuccessfulStrategyIndex = false;
+    private ?StrategyInterface $lastSuccessfulStrategy = null;
 
     /**
      * @var array<string, string> strategy class name => reason key
@@ -28,6 +25,13 @@ class StrategyCollection
      * @var array<string, \Throwable>
      */
     protected array $LastAttemptExceptions = [];
+
+    public function reset(): void
+    {
+        $this->lastSuccessfulStrategy = null;
+        $this->LastAttemptReasons = [];
+        $this->LastAttemptExceptions = [];
+    }
 
     public function add(StrategyInterface $strategy): void
     {
@@ -52,15 +56,14 @@ class StrategyCollection
 
     public function tryToLoadForecast(Location $location): ?WeatherData
     {
-        $this->LastAttemptReasons = [];
-        $this->LastAttemptExceptions = [];
+        $this->reset();
 
-        foreach ($this->Strategies as $index => $strategy) {
+        foreach ($this->Strategies as $strategy) {
             if ($strategy->isPossible()) {
                 $result = $strategy->loadForecast($location);
 
                 if ($result !== null) {
-                    $this->LastSuccessfulStrategyIndex = $index;
+                    $this->lastSuccessfulStrategy = $strategy;
 
                     return $result;
                 }
@@ -84,10 +87,6 @@ class StrategyCollection
 
     public function getLastSuccessfulStrategy(): ?StrategyInterface
     {
-        if ($this->LastSuccessfulStrategyIndex !== false) {
-            return $this->Strategies[$this->LastSuccessfulStrategyIndex];
-        }
-
-        return null;
+        return $this->lastSuccessfulStrategy;
     }
 }
