@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -18,17 +17,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionOverview extends TrainingViewSection
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?ActivityPresentationContext $Context = null,
-        ?TranslatorInterface $translator = null
+        ActivityPresentationContext $Context,
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
-    protected function setHeaderAndRows()
+    protected function setHeaderAndRows(): void
     {
         $this->Header = $this->translator->trans('Overview');
 

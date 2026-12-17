@@ -10,7 +10,6 @@ declare(strict_types=1);
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -22,17 +21,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionRouteRowElevation extends TrainingViewSectionRow
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
-    protected function setPlot()
+    protected function setPlot(): void
     {
         $this->Plot = new TerrainChartFactory($this->translator)->create(
             $this->Context,
@@ -41,7 +37,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
         );
     }
 
-    protected function setContent()
+    protected function setContent(): void
     {
         $this->addElevation();
         $this->addClimbScore();
@@ -62,7 +58,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     /**
      * Add: elevation
      */
-    protected function addElevation()
+    protected function addElevation(): void
     {
         if ($this->Context->activity()->distance() > 0 || $this->Context->activity()->elevation() > 0) {
             if ($this->Context->activity()->distance() > 0) {
@@ -83,7 +79,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
         }
     }
 
-    protected function addClimbScore()
+    protected function addClimbScore(): void
     {
         if ($this->Context->activity()->climbScore() !== null) {
             $this->BoxedValues[] = new BoxedValue(
@@ -103,7 +99,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     /**
      * Add: course
      */
-    protected function addCourse()
+    protected function addCourse(): void
     {
         if ($this->Context->route()->name() !== '') {
             $PathBox = new BoxedValue($this->Context->route()->name(), '', $this->translator->trans('Course'));
@@ -113,7 +109,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
         }
     }
 
-    protected function addInfoLink()
+    protected function addInfoLink(): void
     {
         $this->Footer = '';
 

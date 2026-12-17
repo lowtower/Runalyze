@@ -6,7 +6,6 @@
  */
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -18,13 +17,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionOverviewRow extends TrainingViewSectionRowFullwidth
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
@@ -34,7 +30,7 @@ class SectionOverviewRow extends TrainingViewSectionRowFullwidth
      */
     protected $BoxedValues = [];
 
-    protected function setContent()
+    protected function setContent(): void
     {
         $this->id = 'training-overview';
 
@@ -62,7 +58,7 @@ class SectionOverviewRow extends TrainingViewSectionRowFullwidth
         return $data;
     }
 
-    protected function setBoxedValues()
+    protected function setBoxedValues(): void
     {
         $this->BoxedValues = [
             new Box\Distance($this->Context, $this->translator),

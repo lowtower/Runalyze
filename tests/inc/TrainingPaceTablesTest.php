@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList
 use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
+use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
@@ -272,6 +273,31 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('zones', $row['plot']['tabs'][1]['key']);
             $this->assertSame('', $row['plot']['tabs'][1]['html']);
             $this->assertNull($row['plot']['tabs'][1]['table']);
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
+    }
+
+    public function testRouteMapRespectsPrivacyWithoutLegacyState(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator);
+            $activity = new Activity(translator: $translator);
+            $context = $this->zoneContext($configuration, $activity, new Trackdata(translator: $translator));
+            $route = $this->createStub(Route::class);
+            $route->method('hasPositionData')->willReturn(true);
+            $context->method('route')->willReturn($route);
+            $context->method('hasRoute')->willReturn(true);
+            $context->method('hideMap')->willReturn(true);
+
+            $data = new SectionRouteOnlyMap($context, $translator)->templateData();
+
+            $this->assertSame('Course', $data['header']);
+            $this->assertCount(1, $data['rows']);
+            $this->assertSame('training-map', $data['rows'][0]['data']['id']);
+            $this->assertSame('', $data['rows'][0]['data']['content']);
+            $this->assertSame([], new SectionRouteOnlyElevation($context, $translator)->templateData());
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
