@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindow;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\BestSubSegmentsStatistics;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Tool\TimeSeriesStatistics;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Activity\VO2maxCalculationDetailsDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -37,7 +38,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
-use TrainingView;
 
 class ViewController extends AbstractController
 {
@@ -116,10 +116,10 @@ class ViewController extends AbstractController
             $repository = $this->trainingRepository;
             $view = new TrainingView(
                 $context,
+                $this->translator,
                 $shareMenu->links($context, $request),
                 $repository->getIdOfPreviousActivityForAccount($account, $id, $activity->getTime()),
-                $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime()),
-                $this->translator
+                $repository->getIdOfNextActivityForAccount($account, $id, $activity->getTime())
             );
 
             return $this->legacyContentResponseFactory->create(
