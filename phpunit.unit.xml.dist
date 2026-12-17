@@ -141,7 +141,6 @@
             <file>src/CoreBundle/Component/Search/SearchLink.php</file>
             <file>src/CoreBundle/Component/Activity/RaceResultDataview.php</file>
             <file>src/CoreBundle/Component/Activity/TrainingView/Table/SplitTable.php</file>
-            <file>inc/core/View/Splits/Table.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
             <file>src/CoreBundle/Component/Tool/Backup/BulkInserter.php</file>
             <file>src/CoreBundle/Component/Tool/Backup/FilenameHandler.php</file>
