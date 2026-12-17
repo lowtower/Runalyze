@@ -1,56 +1,48 @@
 <?php
 
-/**
- * This file contains class::DouglasPeucker
- * @package Runalyze\Calculation\Elevation\Strategy
- */
+declare(strict_types=1);
 
-namespace Runalyze\Calculation\Elevation\Strategy;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy;
 
 /**
  * Smoothing strategy: Douglas-Peucker
  *
  * @author Hannes Christiansen
- * @package Runalyze\Calculation\Elevation\Strategy
  * @see http://en.wikipedia.org/wiki/Ramer%E2%80%93Douglas%E2%80%93Peucker_algorithm
  */
-class DouglasPeucker extends AbstractStrategy
+final class DouglasPeucker extends AbstractStrategy
 {
     /**
      * Distance (in x direction) between two points
      */
     public const int DISTANCE_BETWEEN_POINTS = 50;
 
-    /**
-     * Epsilon
-     * @var float|int
-     */
-    protected $Epsilon = 0;
+    private float $Epsilon;
 
     /**
-     * Construct
-     * @param float|int $epsilon [optional]
+     * @param array<int, int|float|numeric-string|null> $elevation
      */
-    public function __construct(array $elevation, $epsilon = 0)
+    public function __construct(array $elevation, float $epsilon = 0.0)
     {
         parent::__construct($elevation);
 
         $this->setEpsilon($epsilon);
     }
 
-    /**
-     * @param float $epsilon
-     */
-    public function setEpsilon($epsilon): void
+    public function setEpsilon(float $epsilon): void
     {
         $this->Epsilon = $epsilon;
     }
 
-    /**
-     * Smooth data
-     */
     public function runSmoothing(): void
     {
+        if (count($this->ElevationData) < 2) {
+            $this->SmoothedData = $this->ElevationData;
+            $this->SmoothingIndices = array_keys($this->ElevationData);
+
+            return;
+        }
+
         $this->SmoothingIndices = [0, count($this->ElevationData) - 1];
         $this->SmoothedData = $this->smoothPart($this->ElevationData);
 
@@ -59,10 +51,10 @@ class DouglasPeucker extends AbstractStrategy
 
     /**
      * Smooth part of line
-     * @param array<int, mixed> $data
-     * @param int $offset
+     * @param array<int, int|float|numeric-string|null> $data
+     * @return array<int, int|float|numeric-string|null>
      */
-    protected function smoothPart(array $data, $offset = 0): array
+    private function smoothPart(array $data, int $offset = 0): array
     {
         $maxDist = 0;
         $index = 0;
@@ -71,11 +63,11 @@ class DouglasPeucker extends AbstractStrategy
         for ($i = 1; $i < ($num - 1); $i++) {
             $dist = $this->perpendicularDistance(
                 self::DISTANCE_BETWEEN_POINTS * $i,
-                $data[$i],
+                ($data[$i] ?? 0) + 0,
                 self::DISTANCE_BETWEEN_POINTS * 0,
-                $data[0],
+                ($data[0] ?? 0) + 0,
                 self::DISTANCE_BETWEEN_POINTS * ($num - 1),
-                $data[$num - 1]
+                ($data[$num - 1] ?? 0) + 0
             );
 
             if ($dist > $maxDist) {
@@ -84,7 +76,7 @@ class DouglasPeucker extends AbstractStrategy
             }
         }
 
-        if ($maxDist > $this->Epsilon) {
+        if ($index > 0 && $maxDist > $this->Epsilon) {
             $this->SmoothingIndices[] = $offset + $index;
 
             $recResults1 = $this->smoothPart(array_slice($data, 0, $index + 1), $offset);

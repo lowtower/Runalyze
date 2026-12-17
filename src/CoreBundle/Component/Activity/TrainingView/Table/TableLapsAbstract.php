@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Data\Laps\Laps;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Table for laps
@@ -14,23 +14,13 @@ use Runalyze\Data\Laps\Laps;
  */
 abstract class TableLapsAbstract
 {
-    protected Laps $Laps;
+    public function __construct(
+        protected readonly ActivityPresentationContext $Context,
+        protected readonly TranslatorInterface $translator
+    ) {}
 
     /**
-     * Code
+     * @return array<string, mixed>
      */
-    protected string $Code = '';
-
-    public function __construct(
-        protected ActivityPresentationContext $Context
-    ) {
-        $this->setCode();
-    }
-
-    abstract protected function setCode(): void;
-
-    final public function getCode(): string
-    {
-        return $this->Code;
-    }
+    abstract public function templateData(): array;
 }
