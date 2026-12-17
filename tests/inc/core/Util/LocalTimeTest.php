@@ -6,7 +6,6 @@ namespace Runalyze\Util;
 
 use PHPUnit\Framework\Attributes\Group;
 use ReflectionProperty;
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
@@ -189,14 +188,11 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
     public function testServerTimeWeekCalculationsUseExplicitTranslatorWithoutRegistry(): void
     {
         $translator = new FakeTranslator();
-        $weekStart = Configuration::General($translator)->weekStart();
-        $originalWeekStart = $weekStart->value();
         $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
         $originalTranslator = $property->getValue();
         $property->setValue(null, null);
 
         try {
-            $weekStart->set(WeekStart::MONDAY);
             $localTime = LocalTime::fromServerTime(mktime(10, 22, 20, 9, 17, 2015), $translator);
 
             $this->assertSame('14.09.2015 00:00:00', $localTime->weekstart(true)->format('d.m.Y H:i:s'));
@@ -204,7 +200,6 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
             $this->assertSame(38, $localTime->week());
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
-            $weekStart->set($originalWeekStart);
             $property->setValue(null, $originalTranslator);
         }
     }

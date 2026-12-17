@@ -66,6 +66,7 @@
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
             <file>tests/inc/core/ConfigurationTest.php</file>
+            <file>tests/inc/core/View/Icon/EffectiveVO2maxIconTest.php</file>
             <file>tests/inc/html/FormularSelectBoxTest.php</file>
             <file>tests/inc/html/FormularTest.php</file>
             <file>tests/inc/html/FormularFieldsetTest.php</file>

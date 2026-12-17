@@ -6,7 +6,6 @@ namespace Runalyze\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Athlete;
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -201,63 +200,70 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
      */
     public function testInPercentReturnsNullWithoutAthleteInsteadOfCrashing(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRMAX);
-
-        $HR = new HeartRate(160);
+        $translator = new FakeTranslator();
+        $unit = new HeartRateUnit($translator);
+        $unit->set(HeartRateUnit::HRMAX);
+        $HR = new HeartRate(160, translator: $translator, preferredUnit: $unit);
 
         $this->assertNull($HR->inPercent());
     }
 
     public function testStringUsesBpmWhenPreferredUnitIsBpm(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::BPM);
-
-        $HR = new HeartRate(160, new Athlete(null, 200, 40));
+        $translator = new FakeTranslator();
+        $unit = new HeartRateUnit($translator);
+        $unit->set(HeartRateUnit::BPM);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
 
         $this->assertSame('160&nbsp;bpm', $HR->string());
     }
 
     public function testStringUsesHRmaxWhenPreferredUnitIsHRmaxAndAthleteKnown(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRMAX);
-
-        $HR = new HeartRate(160, new Athlete(null, 200, 40));
+        $translator = new FakeTranslator();
+        $unit = new HeartRateUnit($translator);
+        $unit->set(HeartRateUnit::HRMAX);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
 
         $this->assertSame('80&nbsp;%', $HR->string());
     }
 
     public function testStringUsesHRreserveWhenPreferredUnitIsHRreserveAndAthleteKnown(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRRESERVE);
-
-        $HR = new HeartRate(160, new Athlete(null, 200, 40));
+        $translator = new FakeTranslator();
+        $unit = new HeartRateUnit($translator);
+        $unit->set(HeartRateUnit::HRRESERVE);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
 
         $this->assertSame('75&nbsp;%', $HR->string());
     }
 
     public function testStringFallsBackToBpmWhenAthleteUnknownEvenIfPreferredUnitIsPercentage(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRMAX);
-
-        $HR = new HeartRate(160);
+        $translator = new FakeTranslator();
+        $unit = new HeartRateUnit($translator);
+        $unit->set(HeartRateUnit::HRMAX);
+        $HR = new HeartRate(160, translator: $translator, preferredUnit: $unit);
 
         $this->assertSame('160&nbsp;bpm', $HR->string());
     }
 
     public function testInPercentReturnsHRmaxValueWhenPreferredUnitIsHRmax(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRMAX);
-
-        $HR = new HeartRate(160, new Athlete(null, 200, 40));
+        $translator = new FakeTranslator();
+        $unit = new HeartRateUnit($translator);
+        $unit->set(HeartRateUnit::HRMAX);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
 
         $this->assertEqualsWithDelta(80.0, $HR->inPercent(), PHP_FLOAT_EPSILON);
     }
 
     public function testInPercentReturnsHRrestValueWhenPreferredUnitIsHRreserve(): void
     {
-        Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->heartRateUnit()->set(HeartRateUnit::HRRESERVE);
-
-        $HR = new HeartRate(160, new Athlete(null, 200, 40));
+        $translator = new FakeTranslator();
+        $unit = new HeartRateUnit($translator);
+        $unit->set(HeartRateUnit::HRRESERVE);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
 
         $this->assertEqualsWithDelta(75.0, $HR->inPercent(), PHP_FLOAT_EPSILON);
     }

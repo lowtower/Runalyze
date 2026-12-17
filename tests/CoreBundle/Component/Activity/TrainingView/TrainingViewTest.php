@@ -20,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
-use Runalyze\Configuration;
 use Runalyze\Data\Weather\Sources;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Parameter\Application\ActivityPlotMode;
@@ -273,25 +272,17 @@ final class TrainingViewTest extends KernelTestCase
                 return null;
             }
         };
-        $legacyWeekStart = Configuration::General($translator)->weekStart();
-        $previousWeekStart = $legacyWeekStart->valueAsString();
 
-        try {
-            $legacyWeekStart->setFromString((string) WeekStart::MONDAY);
-            $sunday = new TrainingView($context, $translator)->templateData();
+        $sunday = new TrainingView($context, $translator)->templateData();
 
-            $configuration->set('general.WEEK_START', (string) WeekStart::MONDAY);
-            $legacyWeekStart->setFromString((string) WeekStart::SUNDAY);
-            $monday = new TrainingView($context, $translator)->templateData();
+        $configuration->set('general.WEEK_START', (string) WeekStart::MONDAY);
+        $monday = new TrainingView($context, $translator)->templateData();
 
-            $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
-            $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
-            $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::$EDIT . ' Edit activity</a></li>';
-            $this->assertContains($editLink, $sunday['toolbar_links']);
-            $this->assertContains($editLink, $monday['toolbar_links']);
-        } finally {
-            $legacyWeekStart->setFromString($previousWeekStart);
-        }
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 12, 2020), implode('', $sunday['toolbar_links']));
+        $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 1, 13, 2020), implode('', $monday['toolbar_links']));
+        $editLink = '<li><a data-size="small" class="window link" href="activity/' . self::TRAINING_ID . '/edit">' . Icon::$EDIT . ' Edit activity</a></li>';
+        $this->assertContains($editLink, $sunday['toolbar_links']);
+        $this->assertContains($editLink, $monday['toolbar_links']);
     }
 
     public function testWeatherUsesPresentationSettingsWithoutConfigurationList(): void
@@ -311,50 +302,36 @@ final class TrainingViewTest extends KernelTestCase
         };
         $weatherCache = new ReflectionProperty($context->activity(), 'Weather');
         $this->assertNull($weatherCache->getValue($context->activity()));
-        $legacyTemperature = Configuration::General($translator)->temperatureUnit();
-        $legacyDistance = Configuration::General($translator)->distanceUnitSystem();
-        $previousTemperature = $legacyTemperature->valueAsString();
-        $previousDistance = $legacyDistance->valueAsString();
 
-        try {
-            $legacyTemperature->setFromString(TemperatureUnit::CELSIUS);
-            $legacyDistance->setFromString(DistanceUnitSystem::METRIC);
+        $data = new SectionMiscellaneousRow($context, true, $translator)->templateData();
+        $values = array_column($data['info']['boxed_values'], null, 'info');
+        $this->assertSame('50', $values['Temperature']['value']);
+        $this->assertSame(TemperatureUnit::FAHRENHEIT, $values['Temperature']['unit']);
+        $this->assertSame('10', $values['Wind Speed']['value']);
+        $this->assertSame('mph', $values['Wind Speed']['unit']);
+        $this->assertSame('E / 90', $values['Wind Degree']['value']);
+        $this->assertSame('&deg;', $values['Wind Degree']['unit']);
+        $this->assertSame('60', $values['Humidity']['value']);
+        $this->assertSame('&#37;', $values['Humidity']['unit']);
+        $this->assertSame('1013', $values['Pressure']['value']);
+        $this->assertSame('hpa', $values['Pressure']['unit']);
+        $tabs = array_column($data['plot']['tabs'], 'table', 'key');
+        $this->assertSame('Source of weather data: internal database', $tabs['notes']['weather_source']);
+        $this->assertNull($weatherCache->getValue($context->activity()));
 
-            $data = new SectionMiscellaneousRow($context, true, $translator)->templateData();
-            $values = array_column($data['info']['boxed_values'], null, 'info');
-            $this->assertSame('50', $values['Temperature']['value']);
-            $this->assertSame(TemperatureUnit::FAHRENHEIT, $values['Temperature']['unit']);
-            $this->assertSame('10', $values['Wind Speed']['value']);
-            $this->assertSame('mph', $values['Wind Speed']['unit']);
-            $this->assertSame('E / 90', $values['Wind Degree']['value']);
-            $this->assertSame('&deg;', $values['Wind Degree']['unit']);
-            $this->assertSame('60', $values['Humidity']['value']);
-            $this->assertSame('&#37;', $values['Humidity']['unit']);
-            $this->assertSame('1013', $values['Pressure']['value']);
-            $this->assertSame('hpa', $values['Pressure']['unit']);
-            $tabs = array_column($data['plot']['tabs'], 'table', 'key');
-            $this->assertSame('Source of weather data: internal database', $tabs['notes']['weather_source']);
-            $this->assertNull($weatherCache->getValue($context->activity()));
+        $configuration->set('general.TEMPERATURE_UNIT', TemperatureUnit::CELSIUS);
+        $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
 
-            $configuration->set('general.TEMPERATURE_UNIT', TemperatureUnit::CELSIUS);
-            $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
-            $legacyTemperature->setFromString(TemperatureUnit::FAHRENHEIT);
-            $legacyDistance->setFromString(DistanceUnitSystem::IMPERIAL);
-
-            $data = new SectionMiscellaneousRow($context, true, $translator)->templateData();
-            $values = array_column($data['info']['boxed_values'], null, 'info');
-            $this->assertSame('10', $values['Temperature']['value']);
-            $this->assertSame(TemperatureUnit::CELSIUS, $values['Temperature']['unit']);
-            $this->assertSame('16', $values['Wind Speed']['value']);
-            $this->assertSame('km/h', $values['Wind Speed']['unit']);
-            $this->assertSame('E / 90', $values['Wind Degree']['value']);
-            $this->assertSame('60', $values['Humidity']['value']);
-            $this->assertSame('1013', $values['Pressure']['value']);
-            $this->assertNull($weatherCache->getValue($context->activity()));
-        } finally {
-            $legacyTemperature->setFromString($previousTemperature);
-            $legacyDistance->setFromString($previousDistance);
-        }
+        $data = new SectionMiscellaneousRow($context, true, $translator)->templateData();
+        $values = array_column($data['info']['boxed_values'], null, 'info');
+        $this->assertSame('10', $values['Temperature']['value']);
+        $this->assertSame(TemperatureUnit::CELSIUS, $values['Temperature']['unit']);
+        $this->assertSame('16', $values['Wind Speed']['value']);
+        $this->assertSame('km/h', $values['Wind Speed']['unit']);
+        $this->assertSame('E / 90', $values['Wind Degree']['value']);
+        $this->assertSame('60', $values['Humidity']['value']);
+        $this->assertSame('1013', $values['Pressure']['value']);
+        $this->assertNull($weatherCache->getValue($context->activity()));
     }
 
     #[DataProvider('raceDistanceSettings')]

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\View\Activity;
 
 use ReflectionProperty;
-use Runalyze\Configuration;
 use Runalyze\Model\Activity;
-use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 
@@ -17,14 +15,11 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     public function testWeekLinkUsesExplicitTranslatorWithoutRegistry(): void
     {
         $translator = new FakeTranslator();
-        $weekStart = Configuration::General($translator)->weekStart();
-        $originalWeekStart = $weekStart->value();
         $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
         $originalTranslator = $property->getValue();
         $property->setValue(null, null);
 
         try {
-            $weekStart->set(WeekStart::MONDAY);
             $linker = new Linker(new Activity\Entity([
                 'time' => mktime(12, 0, 0, 9, 17, 2015),
             ], $translator), $translator);
@@ -34,7 +29,6 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
             $this->assertStringContainsString('href="call/call.DataBrowser.display.php?start=' . $start . '&amp;end=' . $end . '"', $linker->weekLink('Week 38'));
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
-            $weekStart->set($originalWeekStart);
             $property->setValue(null, $originalTranslator);
         }
     }

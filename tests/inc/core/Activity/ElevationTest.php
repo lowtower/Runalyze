@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
@@ -19,16 +18,13 @@ final class ElevationTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('328', new Elevation(100, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, new FakeTranslator()), new FakeTranslator())->string(false));
     }
 
-    public function testDefaultUnitIsIndependentOfGlobalConfigurationAndExplicitPreferences(): void
+    public function testDefaultUnitIsIndependentOfExplicitPreferences(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->distanceUnitSystem()->set(DistanceUnitSystem::IMPERIAL);
 
-            $this->assertSame(DistanceUnitSystem::METER, new Elevation(100, translator: $translator)->unit());
-            $this->assertSame(DistanceUnitSystem::FEET, new Elevation(100, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator), $translator)->unit());
-            $this->assertSame(DistanceUnitSystem::METER, new Elevation(100, translator: $translator)->unit());
-        }, $translator);
+        $this->assertSame(DistanceUnitSystem::METER, new Elevation(100, translator: $translator)->unit());
+        $this->assertSame(DistanceUnitSystem::FEET, new Elevation(100, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator), $translator)->unit());
+        $this->assertSame(DistanceUnitSystem::METER, new Elevation(100, translator: $translator)->unit());
     }
 
     public function testSettingInPreferredUnit(): void
@@ -58,9 +54,7 @@ final class ElevationTest extends \PHPUnit\Framework\TestCase
     public function testStaticMethod(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->distanceUnitSystem()->set(DistanceUnitSystem::IMPERIAL);
-
+        new LegacyStateFixture()->run(function (): void {
             $this->assertEquals('123', Elevation::format(123, false));
         }, $translator);
     }

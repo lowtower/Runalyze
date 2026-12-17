@@ -7,7 +7,6 @@
 
 namespace Runalyze\Model\Trackdata;
 
-use Runalyze\Configuration;
 use Runalyze\Model\Loopable;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
@@ -52,7 +51,7 @@ class Loop extends \Runalyze\Model\Loop
      */
     public function nextDistance(?DistanceUnitSystem $unitSystem = null): bool
     {
-        if (($unitSystem ?? Configuration::General($this->translator ?? TranslatorRegistry::translator())->distanceUnitSystem())->isImperial()) {
+        if (($unitSystem ?? new DistanceUnitSystem(translator: $this->translator ?? TranslatorRegistry::translator()))->isImperial()) {
             return $this->nextMile();
         }
 
