@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::Form
  * @package Runalyze\View\Window\Laps
@@ -13,10 +15,8 @@ use FormularFieldset;
 use FormularInput;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Configuration;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -27,34 +27,21 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Form
 {
-    /**
-     * @var \FormularFieldset
-     */
-    protected $Fieldset;
+    protected FormularFieldset $Fieldset;
 
-    private readonly TranslatorInterface $translator;
-
-    private readonly DistanceUnitSystem $distanceUnit;
-
-    /**
-     * Construct form
-     */
     public function __construct(
         private readonly LapWindowOptions $options,
         private readonly bool $hasHandmadeSplits,
-        ?TranslatorInterface $translator = null,
-        ?DistanceUnitSystem $distanceUnit = null
+        private readonly TranslatorInterface $translator,
+        private readonly DistanceUnitSystem $distanceUnit
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->distanceUnit = $distanceUnit ?? Configuration::General($this->translator)->distanceUnitSystem();
-
         $this->createFieldset();
     }
 
     /**
      * Create fieldset for configuration
      */
-    protected function createFieldset()
+    protected function createFieldset(): void
     {
         $this->Fieldset = new FormularFieldset($this->translator->trans('Calculate laps'));
         $this->Fieldset->addField($this->lapDistanceField());
@@ -69,7 +56,7 @@ class Form
     /**
      * Field: lap distance
      */
-    protected function lapDistanceField(): \FormularInput
+    protected function lapDistanceField(): FormularInput
     {
         $distance = $this->options->distance ?? ($this->hasHandmadeSplits ? '' : '1');
         $Field = new FormularInput(
@@ -86,7 +73,7 @@ class Form
     /**
      * Field: lap time
      */
-    protected function lapTimeField(): \FormularInput
+    protected function lapTimeField(): FormularInput
     {
         $Field = new FormularInput(
             'time',
@@ -103,7 +90,7 @@ class Form
     /**
      * Field: manual distances
      */
-    protected function distancesField(): \FormularInput
+    protected function distancesField(): FormularInput
     {
         $Field = new FormularInput('manual-distances', TooltipRenderer::wrap(
             '<small>' . $this->translator->trans('or') . ':</small> ' . $this->translator->trans('Manual distances'),
@@ -119,7 +106,7 @@ class Form
     /**
      * Field: manual times
      */
-    protected function timesField(): \FormularInput
+    protected function timesField(): FormularInput
     {
         $Field = new FormularInput('manual-times', TooltipRenderer::wrap(
             '<small>' . $this->translator->trans('or') . ':</small> ' . $this->translator->trans('Manual times'),
@@ -134,7 +121,7 @@ class Form
     /**
      * Field: time goal
      */
-    protected function timeField(): \FormularInput
+    protected function timeField(): FormularInput
     {
         $Field = new FormularInput('demanded-time', $this->translator->trans('Lap time goal'), $this->options->demandedTime, readPost: false);
         $Field->setPlaceholder('h:mm:ss');
@@ -146,7 +133,7 @@ class Form
     /**
      * Field: pace goal
      */
-    protected function paceField(): \FormularInput
+    protected function paceField(): FormularInput
     {
         $Field = new FormularInput('demanded-pace', '<small>' . $this->translator->trans('or') . ':</small> ' . $this->translator->trans('Pace goal'), $this->options->demandedPace, readPost: false);
         $Field->setUnit(new SecondsPerKilometer()->getAppendix());
