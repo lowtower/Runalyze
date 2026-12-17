@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
 use BoxedValue;
@@ -47,7 +49,7 @@ class SectionRunScribeDataRow extends TrainingViewSectionRowTabbedPlot
 
     protected function formatFootstrikeType(?int $value, string $unknown = '-'): string
     {
-        if ($value === null || $value == 0) {
+        if ($value === null || $value === 0) {
             return $unknown;
         }
 
