@@ -7,11 +7,11 @@ declare(strict_types=1);
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Box;
-use Runalyze\View\Activity\Linker;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -117,7 +117,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     {
         $this->Footer = '';
 
-        $Linker = new Linker($this->Context->activity(), $this->translator);
+        $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
 
         if ($this->Context->activity()->climbScore() !== null) {
             $this->Footer .= HTML::info('<a class="window" href="' . $Linker->urlToClimbScore() . '">' . $this->translator->trans('Climb Score view') . '</a>');

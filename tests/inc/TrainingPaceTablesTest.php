@@ -235,14 +235,16 @@ final class TrainingPaceTablesTest extends TestCase
         });
     }
 
-    public function testSharedLapSectionRendersManualComputedAndPaceGoalTabsWithoutLegacyState(): void
+    #[DataProvider('lapVisibility')]
+    public function testLapSectionRendersManualComputedAndPaceGoalTabsWithoutLegacyState(bool $isShared): void
     {
-        new LegacyStateFixture()->run(function (): void {
+        new LegacyStateFixture()->run(function () use ($isShared): void {
             $translator = new FakeTranslator();
             $configuration = new RunalyzeConfigurationList($translator, [
                 'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
             ]);
             $activity = new Activity([
+                'id' => 42,
                 Activity::DISTANCE => 2.0,
                 Activity::TIME_IN_SECONDS => 620,
                 Activity::SPLITS => '1|5:00-1|5:20',
@@ -266,7 +268,7 @@ final class TrainingPaceTablesTest extends TestCase
                 Trackdata::DISTANCE => [0.0, 1.0, 2.0],
             ], $translator));
             $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
-            $context->method('isShared')->willReturn(true);
+            $context->method('isShared')->willReturn($isShared);
 
             $data = new SectionLaps($context, $translator)->templateData();
 
@@ -280,11 +282,24 @@ final class TrainingPaceTablesTest extends TestCase
             $this->assertSame('table', $data['rows'][2]['data']['plot']['kind']);
             $this->assertSame('5:00/km', $data['rows'][2]['data']['plot']['table']['bodies'][0]['rows'][0]['cells'][8]['content']);
             foreach ($data['rows'] as $row) {
-                $this->assertSame('', $row['data']['info']['header']);
+                if ($isShared) {
+                    $this->assertSame('', $row['data']['info']['header']);
+                } else {
+                    $this->assertSame('<p class="info"><a data-size="big" class="window" href="activity/42/splits-info">More details about your laps</a></p>', $row['data']['info']['header']);
+                }
             }
             $this->assertFalse(TranslatorRegistry::has());
             $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function lapVisibility(): iterable
+    {
+        yield 'private' => [false];
+        yield 'shared' => [true];
     }
 
     private function zoneContext(RunalyzeConfigurationList $configuration, Activity $activity, Trackdata $trackdata): ActivityPresentationContext&Stub

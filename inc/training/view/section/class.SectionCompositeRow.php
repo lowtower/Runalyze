@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
@@ -186,7 +187,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addVO2maxInfoLink()
     {
         if (! $this->Context->isShared() && $this->Context->dataview()->vo2max()->value() > 0) {
-            $Linker = new Activity\Linker($this->Context->activity(), $this->translator);
+            $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
             $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max calculation') . '</a>';
 
             $this->Footer .= HTML::info($InfoLink);
@@ -283,7 +284,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addElevationInfoLink()
     {
         if (! $this->Context->isShared()) {
-            $Linker = new Activity\Linker($this->Context->activity(), $this->translator);
+            $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
             $InfoLink = '<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>';
             $this->Footer .= HTML::info($InfoLink);
         }
