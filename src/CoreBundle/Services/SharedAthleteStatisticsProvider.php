@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
@@ -18,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class SharedAthleteStatisticsProvider
 {
     public function __construct(
-        private ManagerRegistry $doctrine,
+        private PluginRepository $plugins,
         private RaceresultRepository $races,
         private ConfigurationManager $configurationManager,
         private RaceStatisticsSettings $settings,
@@ -30,10 +29,8 @@ final readonly class SharedAthleteStatisticsProvider
      */
     public function getRaceYearComparison(Account $account): ?array
     {
-        $repository = $this->doctrine->getRepository(Plugin::class);
-        assert($repository instanceof PluginRepository);
-        $installation = $repository->findForAccountAndKey($account, RaceStatisticsPresenter::KEY);
-        if (! $installation instanceof \Runalyze\Bundle\CoreBundle\Entity\Plugin) {
+        $installation = $this->plugins->findForAccountAndKey($account, RaceStatisticsPresenter::KEY);
+        if (! $installation instanceof Plugin) {
             return null;
         }
 

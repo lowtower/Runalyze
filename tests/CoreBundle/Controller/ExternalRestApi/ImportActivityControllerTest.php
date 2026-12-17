@@ -64,7 +64,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = self::getContainer()->get('security.user_password_hasher');
 
-        $registration = new Registration($this->getEntityManager(), $passwordHasher, new \Runalyze\Tests\Fake\FakeTranslator());
+        $registration = self::getContainer()->get(Registration::class);
         $registration->setAccount($account);
 
         $account->setPassword($passwordHasher->hashPassword($account, self::PASSWORD));

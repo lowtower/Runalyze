@@ -13,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\LegacyMetadataCache;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchFormOptions;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
@@ -252,7 +253,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(AccountMailer::class);
 
-    $services->set(Registration::class);
+    // Each registration holds the new account and its default sports and equipment.
+    $services->set(Registration::class)->share(false);
+
+    $services->set(QueryGroupFactory::class);
 
     $services->set(TrackChartData::class);
 

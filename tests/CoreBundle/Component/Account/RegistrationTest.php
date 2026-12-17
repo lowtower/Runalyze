@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Account;
 
 use Doctrine\Persistence\ObjectManager;
-use Doctrine\Persistence\ObjectRepository;
 use Liip\TestFixturesBundle\Services\DatabaseToolCollection;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -16,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Translation\TranslatorRegistry;
@@ -61,6 +61,19 @@ final class RegistrationTest extends KernelTestCase
         $this->assertSame($this->EntityManager, new ReflectionProperty(Registration::class, 'em')->getValue($registration));
     }
 
+    public function testRegistrationsInTheSameContainerDoNotShareAccountState(): void
+    {
+        $first = self::getContainer()->get(Registration::class);
+        $first->setAccount($this->createAccount());
+        $this->registerAndReload($first);
+
+        $second = self::getContainer()->get(Registration::class);
+        $this->assertNotSame($first, $second);
+        $this->assertNull($second->Account);
+        $this->expectException(LogicException::class);
+        $second->getRegisteredSportForRunning();
+    }
+
     public function testThatRegistrationProcessWorks(): void
     {
         $registration = $this->createRegistration();
@@ -87,8 +100,7 @@ final class RegistrationTest extends KernelTestCase
         $property->setValue(null, null);
 
         try {
-            $registration = new Registration($this->EntityManager, $this->getPasswordHasher(), $translator);
-            $registration->setAccount($this->createAccount());
+            $registration = $this->createRegistration(translator: $translator);
             $this->registerAndReload($registration);
 
             $this->assertSame('Translated running', $registration->getRegisteredSportForRunning()->getName());
@@ -268,10 +280,9 @@ final class RegistrationTest extends KernelTestCase
     public function testRegisterAccountThrowsLogicExceptionWhenDefaultSportIsMissing(array $availableSportImages, string $expectedMessage): void
     {
         $registration = $this->createRegistration(
-            entityManager: $this->createEntityManagerWithRepositories(
-                $this->createSportRepository($availableSportImages),
-                $this->createEquipmentTypeRepository(null)
-            )
+            entityManager: $this->createStub(ObjectManager::class),
+            sports: $this->createSportRepository($availableSportImages),
+            equipmentTypes: $this->createEquipmentTypeRepository(null)
         );
 
         $this->expectException(LogicException::class);
@@ -300,10 +311,9 @@ final class RegistrationTest extends KernelTestCase
         $translatedName = $missingName;
 
         $registration = $this->createRegistration(
-            entityManager: $this->createEntityManagerWithRepositories(
-                $this->createSportRepository(['icons8-Running', 'icons8-Regular-Biking']),
-                $this->createEquipmentTypeRepository($translatedName)
-            )
+            entityManager: $this->createStub(ObjectManager::class),
+            sports: $this->createSportRepository(['icons8-Running', 'icons8-Regular-Biking']),
+            equipmentTypes: $this->createEquipmentTypeRepository($translatedName)
         );
 
         $this->expectException(LogicException::class);
@@ -321,9 +331,20 @@ final class RegistrationTest extends KernelTestCase
         return $account;
     }
 
-    private function createRegistration(?Account $account = null, ?ObjectManager $entityManager = null): Registration
-    {
-        $registration = new Registration($entityManager ?? $this->EntityManager, $this->getPasswordHasher(), new \Runalyze\Tests\Fake\FakeTranslator());
+    private function createRegistration(
+        ?Account $account = null,
+        ?ObjectManager $entityManager = null,
+        ?TranslatorInterface $translator = null,
+        ?SportRepository $sports = null,
+        ?EquipmentTypeRepository $equipmentTypes = null
+    ): Registration {
+        $registration = new Registration(
+            $entityManager ?? $this->EntityManager,
+            $this->getPasswordHasher(),
+            $translator ?? new \Runalyze\Tests\Fake\FakeTranslator(),
+            $sports ?? self::getContainer()->get(SportRepository::class),
+            $equipmentTypes ?? self::getContainer()->get(EquipmentTypeRepository::class)
+        );
         $registration->setAccount($account ?? $this->createAccount());
 
         return $registration;
@@ -371,33 +392,14 @@ final class RegistrationTest extends KernelTestCase
         return $repository;
     }
 
-    /**
-     * @return ObjectRepository<EquipmentType>&Stub
-     */
-    private function createEquipmentTypeRepository(?string $missingName): ObjectRepository&Stub
+    private function createEquipmentTypeRepository(?string $missingName): EquipmentTypeRepository&Stub
     {
-        $repository = $this->createStub(ObjectRepository::class);
+        $repository = $this->createStub(EquipmentTypeRepository::class);
         $repository->method('findOneBy')
             ->willReturnCallback(
                 static fn (array $criteria): ?EquipmentType => $criteria['name'] === $missingName ? null : new EquipmentType()
             );
 
         return $repository;
-    }
-
-    /**
-     * @param ObjectRepository<EquipmentType> $equipmentTypeRepository
-     */
-    private function createEntityManagerWithRepositories(
-        SportRepository $sportRepository,
-        ObjectRepository $equipmentTypeRepository
-    ): ObjectManager&Stub {
-        $entityManager = $this->createStub(ObjectManager::class);
-        $entityManager->method('getRepository')
-            ->willReturnCallback(
-                static fn (string $className): ObjectRepository => $className === Sport::class ? $sportRepository : $equipmentTypeRepository
-            );
-
-        return $entityManager;
     }
 }
