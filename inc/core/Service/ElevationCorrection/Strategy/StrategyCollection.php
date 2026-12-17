@@ -11,10 +11,7 @@ class StrategyCollection
      */
     protected array $Strategies = [];
 
-    /**
-     * @var bool|int
-     */
-    protected $LastSuccessfulStrategyIndex = false;
+    private ?StrategyInterface $lastSuccessfulStrategy = null;
 
     /**
      * @var array<string, string> strategy class name => reason key
@@ -25,6 +22,13 @@ class StrategyCollection
      * @var array<string, class-string<\Throwable>>
      */
     protected array $LastAttemptExceptions = [];
+
+    public function reset(): void
+    {
+        $this->lastSuccessfulStrategy = null;
+        $this->LastAttemptReasons = [];
+        $this->LastAttemptExceptions = [];
+    }
 
     public function add(StrategyInterface $strategy): void
     {
@@ -53,10 +57,19 @@ class StrategyCollection
      *
      * @throws \InvalidArgumentException
      */
-    public function loadAltitudeData(array $latitudes, array $longitudes): ?array
+    public function loadAltitudeData(array $latitudes, array $longitudes, ?StrategyInterface $selected = null): ?array
     {
-        $this->LastAttemptReasons = [];
-        $this->LastAttemptExceptions = [];
+        $this->reset();
+
+        // An explicitly selected source bypasses automatic eligibility checks and fallback.
+        if ($selected instanceof StrategyInterface) {
+            $result = $selected->loadAltitudeData($latitudes, $longitudes);
+            if ($result !== null) {
+                $this->lastSuccessfulStrategy = $selected;
+            }
+
+            return $result;
+        }
 
         if ($latitudes === []) {
             return null;
@@ -66,12 +79,12 @@ class StrategyCollection
             throw new \InvalidArgumentException('Latitudes and longitudes must be of same size.');
         }
 
-        foreach ($this->Strategies as $index => $strategy) {
+        foreach ($this->Strategies as $strategy) {
             if ($strategy->isPossible()) {
                 $result = $strategy->loadAltitudeData($latitudes, $longitudes);
 
                 if ($result !== null) {
-                    $this->LastSuccessfulStrategyIndex = $index;
+                    $this->lastSuccessfulStrategy = $strategy;
 
                     return $result;
                 }
@@ -95,10 +108,6 @@ class StrategyCollection
 
     public function getLastSuccessfulStrategy(): ?StrategyInterface
     {
-        if ($this->LastSuccessfulStrategyIndex !== false) {
-            return $this->Strategies[$this->LastSuccessfulStrategyIndex];
-        }
-
-        return null;
+        return $this->lastSuccessfulStrategy;
     }
 }
