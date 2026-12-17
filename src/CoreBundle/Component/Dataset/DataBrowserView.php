@@ -13,13 +13,13 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\DataBrowser as BrowserConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
-use SearchLink;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -697,7 +697,7 @@ class DataBrowserView
      */
     protected function getNaviSearchLink(): string
     {
-        return '<a data-size="big" class="window" href="' . SearchLink::$WINDOW_URL . '" ' . TooltipRenderer::attributes($this->translator->trans('Search for an activity')) . '>' . Icon::$SEARCH . '</a>';
+        return '<a data-size="big" class="window" href="' . SearchLink::WINDOW_URL . '" ' . TooltipRenderer::attributes($this->translator->trans('Search for an activity')) . '>' . Icon::$SEARCH . '</a>';
     }
 
     /**
