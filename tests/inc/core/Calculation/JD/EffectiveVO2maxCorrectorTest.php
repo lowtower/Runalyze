@@ -11,20 +11,14 @@ use Runalyze\Sports\Running\VO2max\EffectiveVO2maxCorrector;
 #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 final class EffectiveVO2maxCorrectorTest extends \PHPUnit\Framework\TestCase
 {
+    private const int ACCOUNT_ID = 0;
+
     protected \PDOforRunalyze $DB;
 
     protected function setUp(): void
     {
-        \SessionAccountHandler::setAccount([
-            'id' => 0,
-            'username' => 'runalyze',
-            'language' => 'de',
-            'timezone' => '43',
-            'mail' => 'noreply@runalyze.com',
-        ]);
-
         $this->DB = \DB::getInstance();
-        $this->DB->setAccountID(0);
+        $this->DB->setAccountID(self::ACCOUNT_ID);
 
         $this->DB->exec('DELETE FROM `runalyze_raceresult`');
         $this->DB->exec('DELETE FROM `runalyze_training`');
@@ -125,7 +119,7 @@ final class EffectiveVO2maxCorrectorTest extends \PHPUnit\Framework\TestCase
             1.2,
             $corrector->fromDatabase(
                 $this->DB,
-                \SessionAccountHandler::getId(),
+                self::ACCOUNT_ID,
                 $sportId
             ),
             0.0001
@@ -164,7 +158,7 @@ final class EffectiveVO2maxCorrectorTest extends \PHPUnit\Framework\TestCase
             1.1,
             $corrector->fromDatabase(
                 $this->DB,
-                \SessionAccountHandler::getId(),
+                self::ACCOUNT_ID,
                 $runningSportId
             ),
             0.0001
@@ -198,7 +192,7 @@ final class EffectiveVO2maxCorrectorTest extends \PHPUnit\Framework\TestCase
             1.1,
             $corrector->fromDatabase(
                 $this->DB,
-                \SessionAccountHandler::getId(),
+                self::ACCOUNT_ID,
                 $sportId
             ),
             0.0001
@@ -211,7 +205,7 @@ final class EffectiveVO2maxCorrectorTest extends \PHPUnit\Framework\TestCase
 
         $result = $corrector->fromDatabase(
             $this->DB,
-            \SessionAccountHandler::getId(),
+            self::ACCOUNT_ID,
             \Runalyze\Configuration::General()->runningSport()
         );
 
