@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Controller\My\Tools;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartUnitFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
+use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobGeneral;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
@@ -208,7 +208,7 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/my/tools/anova', name: 'tools-anova', methods: ['GET', 'POST'])]
-    public function anovaAction(Request $request, EntityManagerInterface $entityManager, ?Account $account = null): JsonResponse|Response
+    public function anovaAction(Request $request, QueryGroupFactory $queryGroups, ?Account $account = null): JsonResponse|Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -229,8 +229,8 @@ class ToolsController extends AbstractController
             $unitSystem = $this->configurationManager
                 ->getList($account)
                 ->getUnitSystem();
-            $query = new AnovaDataQuery($data, $this->translator);
-            $query->loadAllGroups($entityManager, $account);
+            $query = new AnovaDataQuery($data, $queryGroups);
+            $query->loadAllGroups($account);
 
             return new JsonResponse([
                 'formatter' => ChartUnitFormatter::forConvertedValue($query->getValueUnit($unitSystem)),
