@@ -14,7 +14,7 @@ final class Threshold extends AbstractStrategy
     private float $Epsilon;
 
     /**
-     * @param array<int, int|float|null> $elevation
+     * @param array<int, int|float|numeric-string|null> $elevation
      */
     public function __construct(array $elevation, float $epsilon = 0.0)
     {
