@@ -13,8 +13,14 @@
             <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
             <file>tests/inc/core/Data/RPETest.php</file>
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
-            <file>tests/inc/core/Export/File/TypesTest.php</file>
-            <file>tests/inc/core/Export/Share/TypesTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/File/TypesTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/Share/AbstractSharerTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/Share/AbstractSnippetSharerTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/Share/FacebookTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/Share/GooglePlusTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/Share/TwitterTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/Share/TypesTest.php</file>
             <file>tests/inc/core/Translation/TranslatorRegistryTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Category/BasicEnduranceTest.php</file>
@@ -24,6 +30,7 @@
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendDataProviderTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ActivityDataviewTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/RaceResultDataviewTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/Collector/DataCollectorTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/TemperatureChartFactoryTest.php</file>
             <file>tests/CoreBundle/Component/Chart/Activity/HeartRateChartFactoryTest.php</file>
@@ -43,6 +50,7 @@
             <file>tests/CoreBundle/Component/Activity/DataBrowserLinkerTest.php</file>
             <file>tests/CoreBundle/Component/Activity/DbalActivityPresentationDataProviderTest.php</file>
             <file>tests/CoreBundle/Component/Search/SearchFormFieldsTest.php</file>
+            <file>tests/CoreBundle/Component/Search/SearchLinkTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetProjectionTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DatasetContextTest.php</file>
@@ -108,8 +116,16 @@
             <file>plugins/Panels/Rechenspiele/RechenspieleMarathonShapeSeriesCalculator.php</file>
             <file>plugins/Panels/Prognose/PrognoseTrendSeriesCalculator.php</file>
             <file>plugins/Panels/Prognose/PrognoseTrendDataProvider.php</file>
-            <file>inc/core/Export/File/Types.php</file>
-            <file>inc/core/Export/Share/Types.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/AbstractExporter.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/File/AbstractFileExporter.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/File/Types.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSharer.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSnippetSharer.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSocialSharer.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/Facebook.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/GooglePlus.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/Twitter.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/Types.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
@@ -121,6 +137,8 @@
             <file>src/CoreBundle/Component/Activity/DbalActivityPresentationDataProvider.php</file>
             <file>src/CoreBundle/Services/Activity/ActivityPresentationContextFactory.php</file>
             <file>src/CoreBundle/Component/Search/SearchFormFields.php</file>
+            <file>src/CoreBundle/Component/Search/SearchLink.php</file>
+            <file>src/CoreBundle/Component/Activity/RaceResultDataview.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Dataset</directory>
             <file>src/CoreBundle/Component/Tool/Backup/BulkInserter.php</file>
             <file>src/CoreBundle/Component/Tool/Backup/FilenameHandler.php</file>
