@@ -340,46 +340,6 @@ final class SplitTable
         ];
     }
 
-    public function code(): string
-    {
-        $data = $this->templateData();
-        $code = '<table class="fullwidth zebra-style"><thead><tr class="r">';
-
-        foreach ($data['header'] as $cell) {
-            $code .= '<th>' . $cell['content'] . '</th>';
-        }
-
-        $code .= '</tr></thead>';
-
-        foreach ($data['bodies'] as $body) {
-            $code .= isset($body['class']) ? '<tbody class="' . $body['class'] . '">' : '<tbody>';
-
-            foreach ($body['rows'] as $row) {
-                $code .= '<tr class="' . $row['class'] . '">';
-
-                foreach ($row['cells'] as $cell) {
-                    $code .= '<td';
-
-                    if (isset($cell['colspan'])) {
-                        $code .= ' colspan="' . $cell['colspan'] . '"';
-                    }
-
-                    if ($cell['class'] !== '') {
-                        $code .= ' class="' . $cell['class'] . '"';
-                    }
-
-                    $code .= '>' . $cell['content'] . '</td>';
-                }
-
-                $code .= '</tr>';
-            }
-
-            $code .= '</tbody>';
-        }
-
-        return $code . '</table>';
-    }
-
     private function paceDifference(int $pace, bool $compareOnlyToDemanded = false): string
     {
         if (

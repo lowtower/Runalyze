@@ -16,18 +16,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class TableLaps extends TableLapsAbstract
 {
+    private readonly SplitTable $SplitsView;
+
     public function __construct(
         ActivityPresentationContext $Context,
-        private readonly TranslatorInterface $translator
+        TranslatorInterface $translator
     ) {
-        parent::__construct($Context);
-    }
-
-    protected ?SplitTable $SplitsView = null;
-
-    protected function setCode(): void
-    {
-        $this->Code = $this->splitsView()->code();
+        parent::__construct($Context, $translator);
+        $this->SplitsView = $this->createSplitTable();
     }
 
     /**
@@ -37,27 +33,22 @@ class TableLaps extends TableLapsAbstract
      */
     public function templateData(): array
     {
-        return $this->splitsView()->templateData();
+        return $this->SplitsView->templateData();
     }
 
-    protected function splitsView(): SplitTable
+    private function createSplitTable(): SplitTable
     {
-        if (! $this->SplitsView instanceof SplitTable) {
-            $Reader = new StringReader($this->Context->activity()->title());
+        $Reader = new StringReader($this->Context->activity()->title());
+        $Splits = $this->Context->activity()
+            ->splits();
+        $SplitsView = new SplitTable($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator, $this->Context->viewSettings()->distanceUnitSystem());
+        $SplitsView->setDemandedPace($Reader->findDemandedPace());
 
-            $Splits = $this->Context->activity()
-                ->splits();
-            $SplitsView = new SplitTable($Splits, $this->Context->sport()->getSpeedUnit(), $this->translator, $this->Context->viewSettings()->distanceUnitSystem());
-            $SplitsView->setDemandedPace($Reader->findDemandedPace());
-
-            if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->hasRaceResult()) {
-                $SplitsView->setHalfsOfCompetition($this->computeHalfs());
-            }
-
-            $this->SplitsView = $SplitsView;
+        if ($this->Context->trackdata()->has(Trackdata\Entity::DISTANCE) && $this->Context->hasRaceResult()) {
+            $SplitsView->setHalfsOfCompetition($this->computeHalfs());
         }
 
-        return $this->SplitsView;
+        return $SplitsView;
     }
 
     /**
