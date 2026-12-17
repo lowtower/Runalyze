@@ -271,9 +271,9 @@ final class TrainingPaceTablesTest extends TestCase
 
             $this->assertSame('Laps', $data['header']);
             $this->assertCount(3, $data['rows']);
-            $this->assertStringContainsString('>Manual Laps<', $data['change_menu'][0]);
-            $this->assertStringContainsString('>Computed Laps<', $data['change_menu'][1]);
-            $this->assertStringContainsString('>Pace Goal<', $data['change_menu'][2]);
+            $this->assertStringContainsString('>Manual Laps<', (string) $data['change_menu'][0]);
+            $this->assertStringContainsString('>Computed Laps<', (string) $data['change_menu'][1]);
+            $this->assertStringContainsString('>Pace Goal<', (string) $data['change_menu'][2]);
             $this->assertSame('laps_manual', $data['rows'][0]['data']['plot']['plot']['key']);
             $this->assertSame('laps_computed', $data['rows'][1]['data']['plot']['plot']['key']);
             $this->assertSame('table', $data['rows'][2]['data']['plot']['kind']);
