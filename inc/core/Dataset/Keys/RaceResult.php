@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Runalyze\Dataset\Keys;
 
 use Runalyze\Activity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Model;
 use Runalyze\View;
@@ -89,7 +90,7 @@ class RaceResult extends AbstractKey
             case 0:
                 return '';
             case -1:
-                return $this->FakeString();
+                return $this->fakeString($context);
             default:
 
                 if ($context->hasData('official_distance')) {
@@ -105,7 +106,7 @@ class RaceResult extends AbstractKey
                         Model\RaceResult\Entity::PARTICIPANTS_AGECLASS => $context->data('participants_ageclass', true),
                     ]);
 
-                    $RaceResultView = new View\RaceResult\Dataview($RaceResult, $this->translator);
+                    $RaceResultView = new RaceResultDataview($RaceResult, $this->translator);
 
                     $TooltipCode = '';
 
@@ -144,7 +145,7 @@ class RaceResult extends AbstractKey
     /**
      * @codeCoverageIgnore
      */
-    protected function fakeString(): string
+    protected function fakeString(DatasetContext $context): string
     {
         $RaceResult = new Model\RaceResult\Entity([
             Model\RaceResult\Entity::NAME => $this->translator->trans('Race name'),
@@ -158,11 +159,11 @@ class RaceResult extends AbstractKey
             Model\RaceResult\Entity::PARTICIPANTS_AGECLASS => 100,
         ]);
 
-        $RaceResultView = new View\RaceResult\Dataview($RaceResult, $this->translator);
+        $RaceResultView = new RaceResultDataview($RaceResult, $this->translator);
 
         $TooltipCode = $RaceResult->name() . '<br>';
 
-        $TooltipCode .= $this->translator->trans('Official distance') . ': ' . $RaceResultView->officialDistance() . '<br>';
+        $TooltipCode .= $this->translator->trans('Official distance') . ': ' . $context->dataview()->formatDistance($RaceResult->officialDistance()) . '<br>';
         $TooltipCode .= $this->translator->trans('Official time') . ': ' . $RaceResultView->officialTime()->string(Activity\Duration::FORMAT_COMPETITION) . '<br>';
         $TooltipCode .= $this->translator->trans('Total') . ': ' . $RaceResultView->placementTotalWithParticipants() . '<br>';
         $TooltipCode .= $this->translator->trans('Age group') . ': ' . $RaceResultView->placementAgeClassWithParticipants() . '<br>';

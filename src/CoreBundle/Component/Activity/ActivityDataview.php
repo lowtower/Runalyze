@@ -20,6 +20,7 @@ use Runalyze\Activity\Temperature;
 use Runalyze\Activity\TrainingEffect;
 use Runalyze\Activity\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
+use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Data\Cadence;
 use Runalyze\Data\Weather;
 use Runalyze\Data\Weather\HeatIndex;
@@ -33,7 +34,6 @@ use Runalyze\Util\Time;
 use Runalyze\View\Icon\EffectiveVO2maxIcon;
 use Runalyze\View\RpeColor;
 use Runalyze\View\Stresscolor;
-use SearchLink;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataview

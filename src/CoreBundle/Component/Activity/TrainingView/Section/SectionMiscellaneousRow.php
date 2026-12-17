@@ -9,6 +9,7 @@ use Runalyze\Activity\Duration;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TablePauses;
@@ -19,13 +20,13 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Data\Cadence;
 use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Trackdata;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\View;
-use SearchLink;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -428,7 +429,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             ];
         }
 
-        $RaceResultView = new View\RaceResult\Dataview($raceResult, $this->translator);
+        $RaceResultView = new RaceResultDataview($raceResult, $this->translator);
 
         $items = [];
 

@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Export\File;
+
+use DOMDocument;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Export\AbstractExporter;
+use Runalyze\Util\LocalTime;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * Create exporter for given type
+ *
+ * @author Hannes Christiansen
+ */
+abstract class AbstractFileExporter extends AbstractExporter
+{
+    public const URL = 'activity/{id}/export/file/{enum}';
+
+    protected string $FileContent = '';
+
+    public function __construct(
+        ?ActivityPresentationContext $context,
+        protected readonly TranslatorInterface $translator
+    ) {
+        parent::__construct($context);
+    }
+
+    abstract public function extension(): string;
+
+    abstract protected function createFile(): void;
+
+    abstract public function enum(): int;
+
+    public function iconClass(): string
+    {
+        return 'far fa-file-alt';
+    }
+
+    public function url(): string
+    {
+        return str_replace(
+            ['{id}', '{enum}'],
+            [(string) $this->Context->activity()->id(), (string) $this->enum()],
+            self::URL
+        );
+    }
+
+    final protected function formatFileContentAsXML(): void
+    {
+        $XML = new DOMDocument('1.0');
+        $XML->preserveWhiteSpace = false;
+        $XML->loadXML($this->FileContent);
+        $XML->formatOutput = true;
+
+        $this->FileContent = (string) $XML->saveXML();
+    }
+
+    final public function fileContent(): string
+    {
+        return $this->FileContent;
+    }
+
+    final public function createFileWithoutDirectDownload(): void
+    {
+        $this->createFile();
+    }
+
+    final public function toResponse(): Response
+    {
+        $this->createFile();
+
+        $response = new Response($this->fileContent());
+        $response->headers->set('Content-Type', $this->mimeType());
+        $response->headers->set(
+            'Content-Disposition',
+            $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $this->filename())
+        );
+
+        return $response;
+    }
+
+    /**
+     * @see https://svn.apache.org/repos/asf/httpd/httpd/trunk/docs/conf/mime.types
+     */
+    abstract protected function mimeType(): string;
+
+    final public function filename(): string
+    {
+        if (! $this->Context instanceof ActivityPresentationContext) {
+            return 'undefined.' . $this->extension();
+        }
+
+        return $this->Context->accountId() . '-Activity_'
+            . LocalTime::date('Y-m-d_H-i', $this->Context->activity()->timestamp())
+            . '_' . $this->Context->activity()->id() . '.' . $this->extension();
+    }
+}
