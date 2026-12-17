@@ -43,5 +43,9 @@ version=5.0
 
 {"TABLE":"runalyze_activity_equipment"}
 
+{"TABLE":"runalyze_tag"}
+
+{"TABLE":"runalyze_activity_tag"}
+
 {"TABLE":"runalyze_raceresult"}
 {"":{"official_distance":"10.00","official_time":"2400","activity_id":"2"}}
