@@ -4,6 +4,7 @@ namespace Runalyze\Bundle\CoreBundle\Controller;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -27,7 +28,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use TrainingView;
 
 class SharedController extends AbstractController
 {
@@ -129,7 +129,7 @@ class SharedController extends AbstractController
             'activityUrl' => $sharedActivityUrls->generate($activityId),
             'activityHasRoute' => $hasRoute,
             'metaTitle' => new Facebook($presentationContext, translator: $this->translator)->metaTitle(),
-            'view' => new TrainingView($presentationContext, translator: $this->translator),
+            'view' => new TrainingView($presentationContext, $this->translator),
         ]);
     }
 

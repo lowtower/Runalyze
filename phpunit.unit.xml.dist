@@ -53,15 +53,18 @@
             <file>tests/inc/core/Data/Laps/CalculatorTest.php</file>
             <file>tests/inc/core/Data/Laps/SplitsReaderTest.php</file>
             <file>tests/inc/core/Data/Laps/LapsSplitsOnlyRegressionTest.php</file>
-            <file>tests/inc/core/View/Activity/Box/AveragePaceTest.php</file>
-            <file>tests/inc/core/View/Activity/Box/GradeAdjustedPaceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
             <file>tests/inc/core/ConfigurationTest.php</file>
             <file>tests/inc/html/FormularSelectBoxTest.php</file>
             <file>tests/inc/html/FormularTest.php</file>
             <file>tests/inc/html/FormularFieldsetTest.php</file>
-            <file>tests/inc/core/View/Window/Laps/FormTest.php</file>
-            <file>tests/inc/core/View/Window/Laps/WindowPaceTest.php</file>
-            <file>tests/inc/TrainingPaceTablesTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/LapWindowFormTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/LapWindowTableHeaderTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/LapWindowPaceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Table/PaceTablesTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/TrainingPaceTablesTest.php</file>
             <file>tests/inc/core/Configuration/CategoryTest.php</file>
             <file>tests/inc/core/Configuration/HandleTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/SettingsFieldViewTest.php</file>
