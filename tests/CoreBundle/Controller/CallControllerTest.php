@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
-use Cache;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
@@ -13,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
+use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
 use Symfony\Component\DomCrawler\Crawler;
@@ -290,9 +290,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         });
 
         try {
-            LegacyMetadataCache::shared()->clearTable('sport');
-            Cache::delete('training' . $publicId);
-            Cache::delete('training' . $privateId);
+            self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, (int) $accountId);
+            self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, (int) $accountId);
 
             $this->loginClient($this->Client, $this->Account, 'default');
             $base = 'https://example.test/runalyze';
@@ -324,9 +324,9 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
                     $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {
-                LegacyMetadataCache::shared()->clearTable('sport');
-                Cache::delete('training' . $publicId);
-                Cache::delete('training' . $privateId);
+                self::getContainer()->get(LegacyMetadataCache::class)->clearTable('sport');
+                self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, (int) $accountId);
+                self::getContainer()->get(LegacyCache::class)->delete('training' . $privateId, (int) $accountId);
             }
         }
     }

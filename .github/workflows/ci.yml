@@ -139,6 +139,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired static cache references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e '(^|[^[:alnum:]_])Cache::' -e 'new[[:space:]]+Cache[[:space:]]*\(' -e 'use[[:space:]]+Cache;' -e 'LegacyMetadataCache::shared' -e 'class\.Cache\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired static cache references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |
