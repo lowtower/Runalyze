@@ -111,15 +111,6 @@ DB::getInstance()->exec('INSERT INTO `runalyze_account` (`id`,`username`,`mail`)
 DB::getInstance()->exec('INSERT INTO `runalyze_account` (`username`,`mail`) VALUES("zero", "zero@test.com")');
 DB::getInstance()->exec('UPDATE `runalyze_account` SET `id`=0 WHERE `username`="zero"');
 
-// Login
-SessionAccountHandler::setAccount([
-    'id' => 0,
-    'username' => 'runalyze',
-    'language' => 'de',
-    'timezone' => '43',
-    'mail' => 'noreply@runalyze.com',
-]);
-
 // Define RUNALYZE_TEST_TZ_LOOKUP
 try {
     $lookup = new TimezoneLookup(TESTS_ROOT . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
