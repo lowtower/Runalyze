@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Runalyze\Calculation\Elevation\Strategy;
-use Runalyze\Calculation\Elevation\Strategy\AbstractStrategy;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\AbstractStrategy;
 use Runalyze\Parameter\Application\ElevationMethod;
 use TypeError;
 
@@ -26,7 +26,7 @@ final class ElevationProfileCalculator
     private int $Down = 0;
 
     /**
-     * @param array<mixed> $ElevationPoints
+     * @param array<int, int|float|null> $ElevationPoints
      */
     public function __construct(
         private readonly array $ElevationPoints,
@@ -64,7 +64,7 @@ final class ElevationProfileCalculator
         $this->chooseStrategy();
 
         if ($this->ElevationPoints !== []) {
-            $this->runStrategy();
+            $this->runStrategy($this->strategy());
 
             $this->Up = (int) array_sum(array_filter($this->UpDownPoints, static fn (int|float $value): bool => $value > 0));
             $this->Down = (int) (-1 * array_sum(array_filter($this->UpDownPoints, static fn (int|float $value): bool => $value < 0)));
@@ -84,20 +84,16 @@ final class ElevationProfileCalculator
         }
     }
 
-    private function runStrategy(): void
+    private function runStrategy(AbstractStrategy $strategy): void
     {
-        if ($this->Strategy instanceof Strategy\AbstractStrategy) {
-            $this->Strategy->runSmoothing();
-            $smoothedData = $this->Strategy->smoothedData();
-        } else {
-            $smoothedData = $this->ElevationPoints;
-        }
+        $strategy->runSmoothing();
+        $smoothedData = $strategy->smoothedData();
 
         $num = count($smoothedData);
         $this->UpDownPoints = [];
 
         for ($i = 1; $i < $num; ++$i) {
-            $this->UpDownPoints[$i - 1] = $smoothedData[$i] - $smoothedData[$i - 1];
+            $this->UpDownPoints[$i - 1] = ($smoothedData[$i] ?? 0) - ($smoothedData[$i - 1] ?? 0);
         }
     }
 
