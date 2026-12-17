@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Window\Laps;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
+use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
@@ -17,12 +19,15 @@ use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Tests for the "Pace"/"Speed" column header in Runalyze\View\Window\Laps\Table.
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\Runalyze\View\Window\Laps\Table::class)]
+#[Group('default')]
 final class TableHeaderTest extends TestCase
 {
     /**
@@ -31,8 +36,9 @@ final class TableHeaderTest extends TestCase
      */
     private function createTable(AbstractPaceUnit $paceUnit, int $sportProfileEnum = SportProfile::RUNNING, bool $showIntensity = false): Table
     {
+        $translator = new FakeTranslator();
         $laps = $this->createStub(Laps::class);
-        $laps->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList(new FakeTranslator())));
+        $laps->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
         $laps->method('hasMoreThanActiveOrRestLaps')
             ->willReturn($showIntensity);
         $laps->method('objects')
@@ -40,7 +46,7 @@ final class TableHeaderTest extends TestCase
         $laps->method('num')
             ->willReturn(0);
 
-        return new Table($laps, new Duration(0), 0.0, $paceUnit, $sportProfileEnum);
+        return new Table($laps, new Duration(0), 0.0, $paceUnit, $sportProfileEnum, translator: $translator);
     }
 
     /**
@@ -78,10 +84,14 @@ final class TableHeaderTest extends TestCase
 
     public function testHeaderShowsPaceLabelForTimeFormatUnit(): void
     {
-        $header = $this->renderHeader($this->createTable(new SecondsPerKilometer()));
+        new LegacyStateFixture()->run(function (): void {
+            $header = $this->renderHeader($this->createTable(new SecondsPerKilometer()));
 
-        $this->assertStringContainsString('>Pace<', $header);
-        $this->assertStringNotContainsString('>Speed<', $header);
+            $this->assertStringContainsString('>Pace<', $header);
+            $this->assertStringNotContainsString('>Speed<', $header);
+            $this->assertFalse(TranslatorRegistry::has());
+            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
+        });
     }
 
     public function testHeaderShowsSpeedLabelForKmPerHourUnit(): void
