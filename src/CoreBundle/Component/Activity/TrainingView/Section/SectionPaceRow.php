@@ -2,16 +2,16 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use BoxedValue;
 use Helper;
 use HTML;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\TableZonesPace;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
 use Runalyze\Model\Trackdata;
-use Runalyze\View\Activity;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -87,16 +87,16 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     protected function addAveragePace(): void
     {
         if ($this->Context->activity()->distance() > 0 && $this->Context->activity()->duration() > 0) {
-            $this->BoxedValues[] = new Activity\Box\Pace($this->Context, $this->translator);
+            $this->BoxedValues[] = new Box\Pace($this->Context, $this->translator);
 
             if ($this->Context->sport()->getSpeedUnit() instanceof AbstractPaceInDecimalFormatUnit) {
-                $this->BoxedValues[] = new Activity\Box\PaceAlternative($this->Context, $this->translator);
+                $this->BoxedValues[] = new Box\PaceAlternative($this->Context, $this->translator);
             } else {
-                $this->BoxedValues[] = new Activity\Box\Speed($this->Context, $this->translator);
+                $this->BoxedValues[] = new Box\Speed($this->Context, $this->translator);
             }
 
-            if (Activity\Box\GradeAdjustedPace::hasPace($this->Context)) {
-                $this->BoxedValues[] = new Activity\Box\GradeAdjustedPace($this->Context, $this->translator);
+            if (Box\GradeAdjustedPace::hasPace($this->Context)) {
+                $this->BoxedValues[] = new Box\GradeAdjustedPace($this->Context, $this->translator);
             }
         }
     }

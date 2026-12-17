@@ -53,8 +53,9 @@
             <file>tests/inc/core/Data/Laps/CalculatorTest.php</file>
             <file>tests/inc/core/Data/Laps/SplitsReaderTest.php</file>
             <file>tests/inc/core/Data/Laps/LapsSplitsOnlyRegressionTest.php</file>
-            <file>tests/inc/core/View/Activity/Box/AveragePaceTest.php</file>
-            <file>tests/inc/core/View/Activity/Box/GradeAdjustedPaceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/AveragePaceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
             <file>tests/inc/core/ConfigurationTest.php</file>
             <file>tests/inc/html/FormularSelectBoxTest.php</file>
             <file>tests/inc/html/FormularTest.php</file>

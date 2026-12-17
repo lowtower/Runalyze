@@ -2,10 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use BoxedValue;
 use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\View\Activity\Box;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

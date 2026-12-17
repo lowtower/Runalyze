@@ -2,8 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Section;
 
-use BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
+use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box\BoxedValue;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HrvChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PoincareChartFactory;
@@ -12,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackMetricChartFactory;
 use Runalyze\Calculation\HRV\Calculator;
 use Runalyze\Model\HRV;
 use Runalyze\Model\Trackdata;
-use Runalyze\View\Activity\Box;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
