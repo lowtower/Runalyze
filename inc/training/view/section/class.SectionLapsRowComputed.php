@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\View\Activity\Linker;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -21,13 +20,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class SectionLapsRowComputed extends TrainingViewSectionRow
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         ActivityPresentationContext $Context,
-        ?TranslatorInterface $translator = null
+        protected readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($Context);
     }
 
@@ -40,7 +36,7 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
         );
     }
 
-    protected function setContent()
+    protected function setContent(): void
     {
         $this->withShadow = true;
         $this->addInfoLink();
@@ -50,13 +46,13 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
     /**
      * Add: table
      */
-    protected function addTable()
+    protected function addTable(): void
     {
         $Table = new TableLapsComputed($this->Context, $this->translator);
         $this->TableData = $Table->templateData();
     }
 
-    protected function addInfoLink()
+    protected function addInfoLink(): void
     {
         if (! $this->Context->isShared()) {
             $Linker = new Linker($this->Context->activity(), $this->translator);
