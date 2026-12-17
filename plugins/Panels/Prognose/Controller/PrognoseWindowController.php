@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Controller;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin as PluginInstallation;
-use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
-use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\PluginConfRepository;
 use Runalyze\Bundle\CoreBundle\Repository\PluginRepository;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
@@ -30,7 +27,7 @@ use Throwable;
 final class PrognoseWindowController extends AbstractController
 {
     public function __construct(
-        private readonly ManagerRegistry $doctrine,
+        private readonly PluginRepository $pluginRepository,
         private readonly ConfigurationManager $configurationManager,
         private readonly LegacyContentResponseFactory $legacyContentResponseFactory,
         private readonly SportRepository $sportRepository
@@ -44,6 +41,7 @@ final class PrognoseWindowController extends AbstractController
         Request $request,
         PrognosePanelPresenter $prognosePanelPresenter,
         PrognoseCalculatorWindowRenderer $windowRenderer,
+        TrainingRepository $trainingRepository,
         ?Account $account = null
     ): Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
@@ -52,18 +50,14 @@ final class PrognoseWindowController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        /** @var PluginRepository $pluginRepository */
-        $pluginRepository = $this->doctrine->getRepository(PluginInstallation::class);
-        $installation = $pluginRepository->findForAccountAndKey($account, $prognosePanelPresenter->getKey());
+        $installation = $this->pluginRepository->findForAccountAndKey($account, $prognosePanelPresenter->getKey());
 
-        if ($installation === null) {
+        if (! $installation instanceof PluginInstallation) {
             throw $this->createNotFoundException('The Prognose panel is not installed.');
         }
 
         $distances = $prognosePanelPresenter->getPredictionDistances($account, $installation);
 
-        /** @var TrainingRepository $trainingRepository */
-        $trainingRepository = $this->doctrine->getRepository(Training::class);
         $configuration = $this->configurationManager->getList($account);
         $runningSportId = $configuration->getGeneral()->getRunningSport();
         $topResults = $trainingRepository->findTopResults($account, $runningSportId, 2);
@@ -99,6 +93,7 @@ final class PrognoseWindowController extends AbstractController
     public function prognosisPlotWindowAction(
         Request $request,
         PrognosePanelPresenter $prognosePanelPresenter,
+        PluginConfRepository $configurationRepository,
         RaceresultRepository $raceResultRepository,
         PrognoseTrendDataProvider $trendDataProvider,
         PrognoseTrendPlotRenderer $trendPlotRenderer,
@@ -110,11 +105,9 @@ final class PrognoseWindowController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        /** @var PluginRepository $pluginRepository */
-        $pluginRepository = $this->doctrine->getRepository(PluginInstallation::class);
-        $installation = $pluginRepository->findForAccountAndKey($account, $prognosePanelPresenter->getKey());
+        $installation = $this->pluginRepository->findForAccountAndKey($account, $prognosePanelPresenter->getKey());
 
-        if ($installation === null) {
+        if (! $installation instanceof PluginInstallation) {
             throw $this->createNotFoundException('The Prognose panel is not installed.');
         }
 
@@ -128,8 +121,6 @@ final class PrognoseWindowController extends AbstractController
         $configuration = $this->configurationManager->getList($account);
         $runningSportId = $configuration->getGeneral()->getRunningSport();
 
-        /** @var PluginConfRepository $configurationRepository */
-        $configurationRepository = $this->doctrine->getRepository(PluginConf::class);
         $funRaceIds = array_fill_keys($configurationRepository->getAllActivityIdsOfFunRaces($account), true);
         $trendData = $trendDataProvider->getSeries($account, $runningSportId, $distance);
         $races = $raceResultRepository->findTrendResultsForDistance($account, $runningSportId, $distance);
