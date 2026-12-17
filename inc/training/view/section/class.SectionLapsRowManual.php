@@ -7,9 +7,9 @@ declare(strict_types=1);
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\LapChartFactory;
-use Runalyze\View\Activity\Linker;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -56,7 +56,7 @@ class SectionLapsRowManual extends TrainingViewSectionRow
     {
         // #TSC for implementing Strength-training, why not allow the show more lap-details like HR
         if (! $this->Context->isShared()) {
-            $Linker = new Linker($this->Context->activity(), $this->translator);
+            $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
             $InfoLink = '<a data-size="big" class="window" href="' . $Linker->urlToRoundsInfo() . '">' . $this->translator->trans('More details about your laps') . '</a>';
 
             $this->Header = HTML::info($InfoLink);

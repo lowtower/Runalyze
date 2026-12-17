@@ -5,6 +5,7 @@
  * @package Runalyze\DataObjects\Training\View\Section
  */
 
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInDecimalFormatUnit;
@@ -117,7 +118,7 @@ class SectionPaceRow extends TrainingViewSectionRowTabbedPlot
     {
         if ($this->Context->dataview()->vo2max()->value() > 0) {
             if (! $this->Context->isShared()) {
-                $Linker = new Activity\Linker($this->Context->activity(), $this->translator);
+                $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
                 $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max estimation') . '</a>';
 
                 $this->Footer = HTML::info($InfoLink);
