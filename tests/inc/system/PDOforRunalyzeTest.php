@@ -160,7 +160,7 @@ final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
             $statement->bindValue('minimum', 0, PDO::PARAM_INT);
             $statement->execute();
 
-            $this->assertSame([200, 300], array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN)));
+            $this->assertSame([200, 300], array_map(intval(...), $statement->fetchAll(PDO::FETCH_COLUMN)));
 
             $ordered = $this->object->prepare('SELECT `s` FROM `runalyze_training` ORDER BY `s` DESC LIMIT 1');
             $ordered->execute();
@@ -172,7 +172,7 @@ final class PDOforRunalyzeTest extends \PHPUnit\Framework\TestCase
             $statement->bindValue('minimum', 0, PDO::PARAM_INT);
             $statement->execute();
 
-            $this->assertSame([100], array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN)));
+            $this->assertSame([100], array_map(intval(...), $statement->fetchAll(PDO::FETCH_COLUMN)));
         } finally {
             $this->object->setAccountID(0);
             $this->object->stopAddingAccountID();
