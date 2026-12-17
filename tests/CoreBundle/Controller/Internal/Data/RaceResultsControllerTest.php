@@ -44,7 +44,8 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
         ?float $vo2max = null,
         ?float $vo2maxByTime = null,
         ?float $vo2maxWithElevation = null,
-        string $name = 'Test Race'
+        string $name = 'Test Race',
+        ?Account $raceAccount = null
     ): Raceresult {
         $training = $this->getActivityForDefaultAccount($timestamp, $officialTimeSeconds, $officialDistance);
 
@@ -62,7 +63,7 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
             ->flush();
 
         $raceResult = new Raceresult()
-            ->setAccount($this->Account)
+            ->setAccount($raceAccount ?? $this->Account)
             ->setActivity($training)
             ->setName($name)
             ->setOfficialDistance($officialDistance)
@@ -80,14 +81,14 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
     /**
      * @param int[] $activityIds
      */
-    private function markActivitiesAsFunRaces(array $activityIds): void
+    private function markActivitiesAsFunRaces(Account $account, array $activityIds): void
     {
         $plugin = new Plugin()
             ->setKey('RunalyzePluginStat_Wettkampf')
             ->setType(Plugin::TYPE_STAT)
             ->setActive(Plugin::STATE_ACTIVE)
             ->setOrder(0)
-            ->setAccount($this->Account);
+            ->setAccount($account);
 
         $this->getEntityManager()
             ->persist($plugin);
@@ -107,7 +108,7 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->Client->request('GET', '/_internal/data/race-results/all');
 
-        $this->isSuccessful($this->Client->getResponse(), false);
+        $this->assertStatusCode(302, $this->Client);
     }
 
     public function testAllRaceResultsActionReturnsEmptyArrayForAccountWithoutRaceResults(): void
@@ -165,7 +166,7 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
         $funRace = $this->persistRaceResult(1700000000, 10.0, 2400.0, name: 'Fun run');
         $this->persistRaceResult(1700100000, 21.1, 5400.0, name: 'Half marathon');
 
-        $this->markActivitiesAsFunRaces([$funRace->getActivity()->getId()]);
+        $this->markActivitiesAsFunRaces($this->Account, [$funRace->getActivity()->getId()]);
 
         $data = $this->requestRaceResults($this->Account);
         $byName = [];
@@ -200,5 +201,24 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
         $data = $this->requestRaceResults($this->getEmptyAccount());
 
         $this->assertSame([], $data);
+    }
+
+    public function testRaceResultsExcludeActivitiesOwnedByAnotherAccount(): void
+    {
+        $otherAccount = $this->getEmptyAccount();
+        $this->persistRaceResult(1700000000, 10.0, 2400.0, raceAccount: $otherAccount);
+
+        $this->assertSame([], $this->requestRaceResults($otherAccount));
+    }
+
+    public function testRaceResultsIgnoreAnotherAccountsFunRaceSettings(): void
+    {
+        $race = $this->persistRaceResult(1700000000, 10.0, 2400.0);
+        $this->markActivitiesAsFunRaces($this->getEmptyAccount(), [$race->getActivity()->getId()]);
+
+        $data = $this->requestRaceResults($this->Account);
+
+        $this->assertCount(1, $data);
+        $this->assertFalse($data[0]['is_fun']);
     }
 }
