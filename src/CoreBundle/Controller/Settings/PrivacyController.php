@@ -2,12 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
-use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
-use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Form\Settings\PrivacyData;
 use Runalyze\Bundle\CoreBundle\Form\Settings\PrivacyType;
-use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,17 +16,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 class PrivacyController extends AbstractController
 {
     public function __construct(
-        protected ManagerRegistry $doctrine,
         private readonly ConfigurationUpdater $configurationUpdater,
         private readonly TranslatorInterface $translator,
         private readonly ConfigurationManager $configurationManager
     ) {}
-
-    protected function getConfRepository(): ConfRepository
-    {
-        return $this->doctrine
-            ->getRepository(Conf::class);
-    }
 
     #[Route(path: '/settings/privacy', name: 'settings-privacy', methods: ['GET', 'POST'])]
     public function settingsAccountAction(Request $request, ?Account $account = null): Response
