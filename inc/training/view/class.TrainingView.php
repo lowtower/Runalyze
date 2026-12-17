@@ -5,8 +5,8 @@
  * @package Runalyze\DataObjects\Training\View
  */
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Export;
