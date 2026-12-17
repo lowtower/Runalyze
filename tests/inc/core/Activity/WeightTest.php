@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\WeightUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
@@ -29,6 +28,15 @@ final class WeightTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('75.0', new Weight(75, new WeightUnit(WeightUnit::KG, new FakeTranslator()), new FakeTranslator())->string(false, 1));
         $this->assertEquals('165.3', new Weight(75, new WeightUnit(WeightUnit::POUNDS, new FakeTranslator()), new FakeTranslator())->string(false, 1));
         $this->assertEquals('11.8', new Weight(75, new WeightUnit(WeightUnit::STONES, new FakeTranslator()), new FakeTranslator())->string(false, 1));
+    }
+
+    public function testDefaultUnitIsIndependentOfExplicitPreferences(): void
+    {
+        $translator = new FakeTranslator();
+
+        $this->assertSame(WeightUnit::KG, new Weight(75, translator: $translator)->unit());
+        $this->assertSame(WeightUnit::POUNDS, new Weight(75, new WeightUnit(WeightUnit::POUNDS, $translator), $translator)->unit());
+        $this->assertSame(WeightUnit::KG, new Weight(75, translator: $translator)->unit());
     }
 
     public function testSettingInPreferredUnit(): void
@@ -71,9 +79,8 @@ final class WeightTest extends \PHPUnit\Framework\TestCase
     public function testStaticMethod(): void
     {
         $translator = new FakeTranslator();
-        new LegacyStateFixture()->run(function () use ($translator): void {
-            Configuration::General($translator)->weightUnit()->set(WeightUnit::KG);
-            $unit = '&nbsp;' . Configuration::General($translator)->weightUnit()->unit();
+        new LegacyStateFixture()->run(function (): void {
+            $unit = '&nbsp;' . WeightUnit::KG;
 
             $this->assertSame('10.0' . $unit, Weight::format(10, true, 1));
             $this->assertSame('12.346' . $unit, Weight::format(12.3456, true, 3));

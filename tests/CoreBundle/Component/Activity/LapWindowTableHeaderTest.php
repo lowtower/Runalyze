@@ -13,7 +13,6 @@ use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowTable;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Configuration;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
@@ -89,7 +88,6 @@ final class LapWindowTableHeaderTest extends TestCase
             $this->assertStringContainsString('>Pace<', $header);
             $this->assertStringNotContainsString('>Speed<', $header);
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 

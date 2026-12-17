@@ -484,7 +484,7 @@ class ActivityDataview
         $value = $this->usedVO2maxValue() * $this->settings->vo2maxIconCorrectionFactor();
 
         if ($value > 0) {
-            $Icon = new EffectiveVO2maxIcon($value, $this->settings->currentVO2maxShape(), $this->translator);
+            $Icon = new EffectiveVO2maxIcon($value, $this->settings->currentVO2maxShape());
 
             if (! $this->Activity->usesVO2max()) {
                 $Icon->setTransparent();
