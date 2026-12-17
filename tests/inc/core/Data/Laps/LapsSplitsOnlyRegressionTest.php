@@ -13,6 +13,8 @@ use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Runalyze\Translation\TranslatorRegistry;
 
 /**
  * Regression test for Lap objects created from splits-only data
@@ -26,7 +28,7 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $translator = new FakeTranslator();
-        $this->Laps = new Laps($translator, new RunalyzeConfigurationList($translator));
+        $this->Laps = new Laps($translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
     }
 
     private function createSingleSplit(): Splits\Entity
@@ -83,30 +85,56 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
 
     public function testComputedAndRecordedLapsUseInjectedSettings(): void
     {
-        $translator = new FakeTranslator();
-        $configuration = new RunalyzeConfigurationList($translator, [
-            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
-            'general.HEART_RATE_UNIT' => HeartRateUnit::HRRESERVE,
-            'data.HF_MAX' => '200',
-            'data.HF_REST' => '50',
-        ]);
-        $settings = new AccountActivityViewSettings($configuration);
-        $recorded = new Laps($translator, settings: $settings);
-        $recorded->readFrom($this->createSingleSplit());
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+                'general.HEART_RATE_UNIT' => HeartRateUnit::HRRESERVE,
+                'data.HF_MAX' => '200',
+                'data.HF_REST' => '50',
+            ]);
+            $settings = new AccountActivityViewSettings($configuration);
+            $recorded = new Laps($translator, $settings);
+            $recorded->readFrom($this->createSingleSplit());
 
-        $computed = new Laps($translator, settings: $settings);
-        $computed->calculateFrom([1.0], new Trackdata([
-            Trackdata::TIME => [0, 150, 300],
-            Trackdata::DISTANCE => [0.0, 0.5, 1.0],
-            Trackdata::HEARTRATE => [150, 150, 150],
-        ], $translator));
+            $computed = new Laps($translator, $settings);
+            $computed->calculateFrom([1.0], new Trackdata([
+                Trackdata::TIME => [0, 150, 300],
+                Trackdata::DISTANCE => [0.0, 0.5, 1.0],
+                Trackdata::HEARTRATE => [150, 150, 150],
+            ], $translator));
 
-        $this->assertSame($settings, $recorded->viewSettings());
-        $this->assertSame($settings, $computed->viewSettings());
-        $this->assertSame('mi', $recorded->at(0)->distance()->unit());
-        $this->assertSame($recorded->at(0)->distance()->string(), $computed->at(0)->distance()->string());
-        $this->assertSame(300, $computed->at(0)->paceInSecondsPerKilometer());
-        $this->assertSame('67&nbsp;%', $computed->at(0)->HRavg()->string());
+            $this->assertSame($settings, $recorded->viewSettings());
+            $this->assertSame($settings, $computed->viewSettings());
+            $this->assertSame('mi', $recorded->at(0)->distance()->unit());
+            $this->assertSame($recorded->at(0)->distance()->string(), $computed->at(0)->distance()->string());
+            $this->assertSame(300, $computed->at(0)->paceInSecondsPerKilometer());
+            $this->assertSame('67&nbsp;%', $computed->at(0)->HRavg()->string());
+            $this->assertFalse(TranslatorRegistry::has());
+        });
+    }
+
+    public function testExplicitLapSettingsDoNotRequireRegisteredTranslator(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $translator = new FakeTranslator();
+            $configuration = new RunalyzeConfigurationList($translator, [
+                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+                'general.HEART_RATE_UNIT' => HeartRateUnit::HRRESERVE,
+                'data.HF_MAX' => '200',
+                'data.HF_REST' => '50',
+            ]);
+            $lap = new Lap(300.0, 1.0, $translator, new AccountActivityViewSettings($configuration));
+            $lap->setTrackDistance(2.0);
+            $lap->setHR(150.0, 170.0);
+
+            $this->assertSame('mi', $lap->distance()->unit());
+            $this->assertSame('mi', $lap->trackDistance()->unit());
+            $this->assertSame('67&nbsp;%', $lap->HRavg()->string());
+            $this->assertSame('80&nbsp;%', $lap->HRmax()->string());
+            $this->assertTrue($lap->isActive());
+            $this->assertFalse(TranslatorRegistry::has());
+        });
     }
 
     public function testPacePreservesRoundingAndMissingDistance(): void

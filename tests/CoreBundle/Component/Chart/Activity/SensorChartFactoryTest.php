@@ -111,6 +111,7 @@ final class SensorChartFactoryTest extends TestCase
         $spec = $this->specification($chart);
 
         $this->assertSame('performancecondition_42', $chart->templateData()['css_id']);
+        $this->assertSame(['Performance condition'], array_column($spec['series'], 'name'));
         $this->assertSame([[1000, -6.0], [2000, 0.0], [3000, null], [4000, 12.0]], $spec['series'][0]['data']);
         $this->assertSame([10.5, 1.5, -1.5, -10.5, -20.5, 2.0], array_column($spec['series'][0]['markings'], 'from'));
         $this->assertSame([20.5, 10.5, 1.5, -1.5, -10.5], array_column($spec['series'][0]['markings'], 'to'));

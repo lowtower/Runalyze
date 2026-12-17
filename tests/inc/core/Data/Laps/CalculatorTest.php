@@ -29,7 +29,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $translator = new FakeTranslator();
-        $this->Laps = new Laps($translator, new RunalyzeConfigurationList($translator));
+        $this->Laps = new Laps($translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
         $this->object = new Calculator($this->Laps, $translator);
     }
 
@@ -143,8 +143,8 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
             'vo2max.VO2MAX_CORRECTION_POSITIVE_ELEVATION' => '5',
             'vo2max.VO2MAX_CORRECTION_NEGATIVE_ELEVATION' => '-1',
         ]);
-        $flatLaps = new Laps($translator, $flat);
-        $hillLaps = new Laps($translator, $flat, new AccountActivityViewSettings($hill));
+        $flatLaps = new Laps($translator, new AccountActivityViewSettings($flat));
+        $hillLaps = new Laps($translator, new AccountActivityViewSettings($hill));
 
         foreach ([$flatLaps, $hillLaps] as $laps) {
             $laps->enableCalculationOfAdditionalValues();

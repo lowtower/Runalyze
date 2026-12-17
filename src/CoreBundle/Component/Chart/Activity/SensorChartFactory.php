@@ -163,7 +163,7 @@ final readonly class SensorChartFactory
             ],
             'channels' => [[
                 'key' => Trackdata::PERFORMANCE_CONDITION,
-                'name' => $this->translator->trans('Leistungszustand'),
+                'name' => $this->translator->trans('Performance condition'),
                 'color' => 'rgb(100,0,200)',
                 'average' => true,
             ]],

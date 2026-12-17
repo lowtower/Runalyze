@@ -18,7 +18,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 abstract class TrainingViewSectionRowAbstract
 {
     public function __construct(
-        protected ?ActivityPresentationContext $Context = null
+        protected ActivityPresentationContext $Context
     ) {
         $this->setContent();
     }

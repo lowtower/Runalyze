@@ -53,7 +53,7 @@ class TableLapsComputed extends TableLapsAbstract
             }
         }
 
-        $this->Laps = new Laps($this->translator, $this->Context->configuration(), $this->Context->viewSettings());
+        $this->Laps = new Laps($this->translator, $this->Context->viewSettings());
         $this->Laps->calculateFrom($Distances, $this->Context->trackdata(), $this->Context->hasRoute() ? $this->Context->route() : null);
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Data\Laps;
 
 use PHPUnit\Framework\Attributes\Group;
+use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -26,7 +27,7 @@ final class SplitsReaderTest extends \PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $translator = new FakeTranslator();
-        $this->Laps = new Laps($translator, new RunalyzeConfigurationList($translator));
+        $this->Laps = new Laps($translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
         $this->object = new SplitsReader($this->Laps, $translator);
     }
 
