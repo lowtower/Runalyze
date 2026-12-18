@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Tests\Fake\FakeTranslator;
+
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class WeightUnitTest extends \PHPUnit\Framework\TestCase
 {
-    /**
-     * @var \Runalyze\Parameter\Application\WeightUnit
-     */
-    protected $object;
+    protected WeightUnit $object;
 
     protected function setUp(): void
     {
-        $this->object = new WeightUnit();
+        $this->object = new WeightUnit(translator: new FakeTranslator());
     }
 
     public function testKilograms(): void

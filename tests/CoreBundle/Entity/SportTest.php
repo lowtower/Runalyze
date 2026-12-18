@@ -155,7 +155,7 @@ final class SportTest extends TestCase
     public function testUnknownSportProfileThrows(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid enum "unknown".');
+        $this->expectExceptionMessageIsOrContains('Invalid enum "unknown".');
 
         SportProfileFactory::get('unknown');
     }
