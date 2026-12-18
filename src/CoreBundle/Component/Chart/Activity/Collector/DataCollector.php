@@ -6,9 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotPrecision;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Model\Trackdata\Loop;
-use Runalyze\Parameter\Application\ActivityPlotPrecision;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

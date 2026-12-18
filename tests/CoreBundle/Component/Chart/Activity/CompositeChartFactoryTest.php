@@ -10,6 +10,8 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model\Activity\Entity as Activity;
@@ -17,8 +19,6 @@ use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\HeartRateUnit;
-use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 

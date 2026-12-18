@@ -2,16 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter\Application;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
-final class ElevationMethodTest extends \PHPUnit\Framework\TestCase
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+#[Group('default')]
+final class ElevationMethodTest extends TestCase
 {
     protected ElevationMethod $object;
 
     protected function setUp(): void
     {
-        $this->object = new ElevationMethod(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->object = new ElevationMethod(new FakeTranslator());
     }
 
     public function testDefaultValueIsThreshold(): void
@@ -62,5 +68,20 @@ final class ElevationMethodTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse($this->object->usesThreshold());
         $this->assertFalse($this->object->usesNone());
         $this->assertFalse($this->object->usesDouglasPeucker());
+    }
+
+    public function testOptionsUseInjectedTranslator(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $parameter = new ElevationMethod($translator);
+
+        $this->assertSame([
+            ElevationMethod::NONE => 'translated: no smoothing',
+            ElevationMethod::THRESHOLD => 'translated: Threshold method',
+            ElevationMethod::DOUGLAS_PEUCKER => 'translated: Douglas-Peucker-Algorithm',
+            ElevationMethod::REUMANN_WITKAM => 'translated: Reumann-Witkam',
+        ], $parameter->options());
     }
 }

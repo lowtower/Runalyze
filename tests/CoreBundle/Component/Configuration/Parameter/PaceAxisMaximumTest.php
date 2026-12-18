@@ -2,12 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter\Application;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisLimit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMaximum;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
-final class PaceAxisMaximumTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class PaceAxisMaximumTest extends TestCase
 {
     protected PaceAxisMaximum $object;
 
@@ -45,5 +50,16 @@ final class PaceAxisMaximumTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame(PaceAxisLimit::AUTO, $this->object->value());
         $this->assertTrue($this->object->automatic());
+    }
+
+    public function testOptionsUseInjectedTranslator(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $parameter = new PaceAxisMaximum($translator);
+
+        $this->assertSame('translated: automatic', $parameter->options()[0]);
+        $this->assertSame('15:00/km', $parameter->options()[900]);
     }
 }

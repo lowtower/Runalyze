@@ -6,7 +6,7 @@ namespace Runalyze\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Athlete;
-use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]

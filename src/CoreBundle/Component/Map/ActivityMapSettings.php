@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Map;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRouteBreak;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrecision;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Parameter\Application\ActivityRouteBreak;
-use Runalyze\Parameter\Application\ActivityRoutePrecision;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 
 final readonly class ActivityMapSettings

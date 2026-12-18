@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Metrics;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Metrics\Energy\Unit\Kilocalories;
 use Runalyze\Metrics\Energy\Unit\Kilojoules;
 use Runalyze\Metrics\HeartRate\Unit\BeatsPerMinute;
@@ -16,7 +17,6 @@ use Runalyze\Metrics\Weight\Unit\Kilogram;
 use Runalyze\Metrics\Weight\Unit\Pounds;
 use Runalyze\Metrics\Weight\Unit\Stones;
 use Runalyze\Parameter\Application\EnergyUnit;
-use Runalyze\Parameter\Application\HeartRateUnit;
 use Runalyze\Parameter\Application\TemperatureUnit as TemperatureUnitParameter;
 use Runalyze\Parameter\Application\WeightUnit;
 

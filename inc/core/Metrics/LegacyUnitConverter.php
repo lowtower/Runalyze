@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Metrics;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
 use Runalyze\Metrics\Energy\Unit\EnergyEnum;
 use Runalyze\Metrics\HeartRate\Unit\HeartRateEnum;
@@ -39,9 +40,9 @@ class LegacyUnitConverter
     public function getHeartRateUnit($legacyHeartRateEnum, int $maximalHeartRate, int $restingHeartRate): \Runalyze\Metrics\HeartRate\Unit\AbstractHeartRateUnit
     {
         $heartRateUnitMap = [
-            Application\HeartRateUnit::BPM => HeartRateEnum::BEATS_PER_MINUTE,
-            Application\HeartRateUnit::HRMAX => HeartRateEnum::PERCENT_MAXIMUM,
-            Application\HeartRateUnit::HRRESERVE => HeartRateEnum::PERCENT_RESERVE,
+            HeartRateUnit::BPM => HeartRateEnum::BEATS_PER_MINUTE,
+            HeartRateUnit::HRMAX => HeartRateEnum::PERCENT_MAXIMUM,
+            HeartRateUnit::HRRESERVE => HeartRateEnum::PERCENT_RESERVE,
         ];
 
         if (isset($heartRateUnitMap[$legacyHeartRateEnum])) {

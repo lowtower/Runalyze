@@ -8,7 +8,7 @@
 namespace Runalyze\Activity;
 
 use Runalyze\Athlete;
-use Runalyze\Parameter\Application\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

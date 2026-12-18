@@ -87,21 +87,21 @@
             <file>tests/CoreBundle/Component/Configuration/SettingsFieldViewTest.php</file>
             <file>tests/inc/core/Parameter/SelectRowTest.php</file>
             <file>tests/inc/core/Parameter/SelectFileTest.php</file>
-            <file>tests/inc/core/Parameter/Application/ActivityCreationModeTest.php</file>
-            <file>tests/inc/core/Parameter/Application/ActivityPlotModeTest.php</file>
-            <file>tests/inc/core/Parameter/Application/ActivityPlotPrecisionTest.php</file>
-            <file>tests/inc/core/Parameter/Application/ActivityRouteBreakTest.php</file>
-            <file>tests/inc/core/Parameter/Application/ActivityRoutePrecisionTest.php</file>
-            <file>tests/inc/core/Parameter/Application/ActivityRoutePrivacyTest.php</file>
-            <file>tests/inc/core/Parameter/Application/DataBrowserModeTest.php</file>
-            <file>tests/inc/core/Parameter/Application/DatabaseOrderTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityCreationModeTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotModeTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityPlotPrecisionTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityRouteBreakTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrecisionTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrivacyTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/DataBrowserModeTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/DatabaseOrderTest.php</file>
             <file>tests/inc/core/Parameter/Application/DistanceUnitSystemTest.php</file>
-            <file>tests/inc/core/Parameter/Application/ElevationMethodTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/ElevationMethodTest.php</file>
             <file>tests/inc/core/Parameter/Application/EnergyUnitTest.php</file>
-            <file>tests/inc/core/Parameter/Application/HeartRateUnitTest.php</file>
-            <file>tests/inc/core/Parameter/Application/PaceAxisMaximumTest.php</file>
-            <file>tests/inc/core/Parameter/Application/PaceAxisMinimumTest.php</file>
-            <file>tests/inc/core/Parameter/Application/PaceAxisTypeTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/HeartRateUnitTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisMaximumTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisMinimumTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisTypeTest.php</file>
             <file>tests/inc/core/Parameter/Application/TemperatureUnitTest.php</file>
             <file>tests/inc/core/Parameter/Application/WeightUnitTest.php</file>
             <file>tests/inc/HelperTest.php</file>
@@ -166,22 +166,22 @@
             <file>src/CoreBundle/Component/Activity/Export/Share/Types.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
             <file>inc/core/Parameter/SelectFile.php</file>
-            <file>inc/core/Parameter/Application/ActivityCreationMode.php</file>
-            <file>inc/core/Parameter/Application/ActivityPlotMode.php</file>
-            <file>inc/core/Parameter/Application/ActivityPlotPrecision.php</file>
-            <file>inc/core/Parameter/Application/ActivityRouteBreak.php</file>
-            <file>inc/core/Parameter/Application/ActivityRoutePrecision.php</file>
-            <file>inc/core/Parameter/Application/ActivityRoutePrivacy.php</file>
-            <file>inc/core/Parameter/Application/DataBrowserMode.php</file>
-            <file>inc/core/Parameter/Application/DatabaseOrder.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityCreationMode.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityPlotMode.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityPlotPrecision.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityRouteBreak.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrecision.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrivacy.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/DataBrowserMode.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/DatabaseOrder.php</file>
             <file>inc/core/Parameter/Application/DistanceUnitSystem.php</file>
-            <file>inc/core/Parameter/Application/ElevationMethod.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/ElevationMethod.php</file>
             <file>inc/core/Parameter/Application/EnergyUnit.php</file>
-            <file>inc/core/Parameter/Application/HeartRateUnit.php</file>
-            <file>inc/core/Parameter/Application/PaceAxisLimit.php</file>
-            <file>inc/core/Parameter/Application/PaceAxisMaximum.php</file>
-            <file>inc/core/Parameter/Application/PaceAxisMinimum.php</file>
-            <file>inc/core/Parameter/Application/PaceAxisType.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/HeartRateUnit.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisLimit.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisMaximum.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisMinimum.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisType.php</file>
             <file>inc/core/Parameter/Application/TemperatureUnit.php</file>
             <file>inc/core/Parameter/Application/WeightUnit.php</file>
             <file>inc/class.Helper.php</file>

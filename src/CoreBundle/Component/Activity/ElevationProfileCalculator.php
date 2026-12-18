@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\AbstractStrategy;
-use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use TypeError;
 
 /**

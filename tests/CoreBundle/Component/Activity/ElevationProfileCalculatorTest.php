@@ -10,7 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\NoSmoothing
 use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\ReumannWitkam;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\Threshold;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
-use Runalyze\Parameter\Application\ElevationMethod;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;

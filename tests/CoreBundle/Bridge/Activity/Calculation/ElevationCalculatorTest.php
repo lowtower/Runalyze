@@ -8,8 +8,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ElevationCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
-use Runalyze\Parameter\Application\ElevationMethod;
 use Runalyze\Translation\TranslatorRegistry;
 
 final class ElevationCalculatorTest extends TestCase

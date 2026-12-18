@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DataBrowserMode;
 use Runalyze\Configuration\Category\DataBrowser as LegacyDataBrowser;
-use Runalyze\Parameter\Application\DataBrowserMode;
 
 /**
  * @extends AbstractCategory<LegacyDataBrowser>
