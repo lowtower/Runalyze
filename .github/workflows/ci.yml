@@ -368,7 +368,7 @@ jobs:
 
           echo "::group::Clock and notification lifecycle reference inventory"
           status=0
-          git grep -n -I -E 'ClockInterface|MockClock|Notification::createFromMessage|new[[:space:]]+[^[:space:]()]*Notification[[:space:]]*\(|new[[:space:]]+[^[:space:]()]*(AccountLastActionListener|AccountRepository|NotificationRepository|CreateNotificationCommand|BackupGenerationMessageHandler|PosterGenerationMessageHandler)[[:space:]]*\(|removeExpiredNotifications|deleteNotActivatedAccounts|setLastAction' -- '*.php' ':(exclude)docs/**' || status=$?
+          git grep -n -I -E 'ClockInterface|MockClock|Notification::createFromMessage|new[[:space:]]+[^[:space:]()]*Notification[[:space:]]*\(|new[[:space:]]+[^[:space:]()]*(AccountLastActionListener|AccountRepository|NotificationRepository|CreateNotificationCommand|BackupGenerationMessageHandler|PosterGenerationMessageHandler|RecalculationManager|MarathonShapeCalculation|VO2maxShapeCalculation|TrimpMaximaCalculation)[[:space:]]*\(|removeExpiredNotifications|deleteNotActivatedAccounts|setLastAction' -- '*.php' ':(exclude)docs/**' || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi
