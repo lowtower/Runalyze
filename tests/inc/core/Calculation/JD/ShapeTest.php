@@ -103,7 +103,7 @@ final class ShapeTest extends \PHPUnit\Framework\TestCase
     public function testVO2maxDays(): void
     {
         $this->PDO->exec('INSERT INTO `' . PREFIX . 'training` VALUES(1, 1, ' . time() . ', 1, 1, 50, 0)');
-        $this->PDO->exec('INSERT INTO `' . PREFIX . 'training` VALUES(1, 1, ' . (time() - 10 * DAY_IN_S) . ', 1, 1, 80, 0)');
+        $this->PDO->exec('INSERT INTO `' . PREFIX . 'training` VALUES(1, 1, ' . (time() - 10 * 86400) . ', 1, 1, 80, 0)');
 
         $Shape = new Shape($this->PDO, 1, 1, new CategoryFake(5));
         $Shape->calculate();

@@ -32,10 +32,6 @@ if ($_SERVER['APP_DEBUG']) {
     umask(0000);
 }
 
-if (! defined('RUNALYZE_TEST')) {
-    define('RUNALYZE_TEST', true);
-}
-
 define('TESTS_ROOT', __DIR__);
 
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
@@ -48,42 +44,12 @@ $container = $kernel->getContainer();
 
 TranslatorRegistry::set($container->get('translator'));
 
-require_once __DIR__ . '/../inc/system/define.consts.php';
-
-if (! defined('NL')) {
-    define('NL', "\n");
-}
-
-if (! defined('NBSP')) {
-    define('NBSP', '&nbsp;');
-}
-
 if (! defined('PREFIX')) {
     define('PREFIX', $container->getParameter('database_prefix.unittest'));
 }
 
-if (! defined('PERL_PATH')) {
-    define('PERL_PATH', '/usr/bin/perl');
-}
-
-if (! defined('TTBIN_PATH')) {
-    define('TTBIN_PATH', __DIR__ . '/../call/perl/ttbincnv');
-}
-
-if (! defined('DATA_DIRECTORY')) {
-    define('DATA_DIRECTORY', __DIR__ . '/../data');
-}
-
-if (! defined('GEONAMES_USERNAME')) {
-    define('GEONAMES_USERNAME', 'runalyze');
-}
-
 if (! defined('SQLITE_MOD_SPATIALITE')) {
     define('SQLITE_MOD_SPATIALITE', getenv('SQLITE_MOD_SPATIALITE') ?: 'mod_spatialite.so');
-}
-
-if (! defined('DAY_IN_S')) {
-    define('DAY_IN_S', 86400);
 }
 
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
@@ -109,9 +75,3 @@ try {
 
 // Clear cache
 LegacyCache::createPool(LegacyCache::PATH)->clear();
-
-// Load helper class
-Helper::Unknown('');
-
-// Load test helper
-require_once __DIR__ . '/fake/FakeContext.php';
