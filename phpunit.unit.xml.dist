@@ -94,6 +94,7 @@
             <file>tests/inc/core/Activity/EnergyTest.php</file>
             <file>tests/inc/core/Activity/TemperatureTest.php</file>
             <file>tests/inc/core/Activity/WeightTest.php</file>
+            <file>tests/CoreBundle/Entity/SportTest.php</file>
             <file>tests/inc/core/Util/TimeTest.php</file>
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
@@ -150,6 +151,8 @@
             <file>inc/core/Parameter/SelectFile.php</file>
             <file>inc/class.Helper.php</file>
             <file>inc/core/Data/Weather/Location.php</file>
+            <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
+            <file>src/CoreBundle/Entity/Sport.php</file>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>

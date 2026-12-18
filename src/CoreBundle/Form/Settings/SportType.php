@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Form\Settings;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -191,7 +192,7 @@ class SportType extends AbstractType
      */
     protected function getFilteredChoicesForInternalSportId(array $usedInternalIds, ?Sport $sport = null): array
     {
-        $choicesWithIdsAsKeys = array_flip(SportProfile::getChoices($this->translator));
+        $choicesWithIdsAsKeys = array_flip(SportProfileFactory::getChoices($this->translator));
 
         foreach ($usedInternalIds as $id) {
             if (! $sport instanceof Sport || $sport->getInternalSportId() != $id) {
