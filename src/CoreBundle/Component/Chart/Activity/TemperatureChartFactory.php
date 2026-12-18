@@ -53,7 +53,7 @@ final readonly class TemperatureChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $unit = (string) $temperatureUnit->unit();
+        $unit = $temperatureUnit->unit();
         $average = round($sum / $count, 1);
         $axisType = $collector->xAxis();
         $xAxis = $this->trackData->xAxis($axisType, $distanceUnit);
