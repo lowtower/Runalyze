@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Services\Recalculation\Task;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
@@ -22,7 +25,7 @@ class VO2maxShapeCalculation implements RecalculationTaskInterface
 
     public function run(): void
     {
-        if ($this->Account === null) {
+        if (! $this->Account instanceof Account) {
             return;
         }
 
