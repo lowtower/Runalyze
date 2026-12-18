@@ -7,7 +7,7 @@ namespace Runalyze\Plugins\Statistics\Hoehenmeter;
 use DateTimeImmutable;
 use DateTimeZone;
 use Runalyze\Activity\Distance;
-use Runalyze\Activity\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
@@ -96,13 +96,13 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
                 $months[$month] = [
                     'from' => $firstDay->format('d.m.Y'),
                     'until' => $firstDay->modify('last day of this month')->format('d.m.Y'),
-                    'value' => new Elevation($meters, $units, $this->translator)->string(),
+                    'value' => Elevation::format($meters, true, $units),
                 ];
             }
 
             $totals[$year] = [
                 'months' => $months,
-                'total' => new Elevation(array_sum($elevations), $units, $this->translator)->string(),
+                'total' => Elevation::format(array_sum($elevations), true, $units),
             ];
         }
 
@@ -131,7 +131,7 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
             'route' => $row['route'] ?? '',
             'title' => $row['title'] ?? '',
             'grade' => round((float) ($row['grade'] ?? 0), 2),
-            'elevation' => $row['elevation'] === null ? null : new Elevation((float) $row['elevation'], $units, $this->translator)->string(),
+            'elevation' => $row['elevation'] === null ? null : Elevation::format((float) $row['elevation'], true, $units),
             'distance' => $row['distance'] === null ? null : new Distance((float) $row['distance'], $units, $this->translator)->string(),
             'climbScore' => $row['climbScore'] === null ? null : number_format((float) $row['climbScore'], 1, '.', ''),
         ];

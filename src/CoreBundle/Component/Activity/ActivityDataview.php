@@ -8,11 +8,11 @@ use HTML;
 use InvalidArgumentException;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\Elevation;
 use Runalyze\Activity\FitTrainingEffectBenefit;
 use Runalyze\Activity\HeartRate;
 use Runalyze\Activity\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Energy;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PerformanceCondition;
@@ -392,7 +392,7 @@ class ActivityDataview
 
     public function elevation(): Elevation
     {
-        return $this->Elevation ??= new Elevation($this->Activity->elevation(), $this->settings->distanceUnitSystem(), $this->translator);
+        return $this->Elevation ??= new Elevation($this->translator, $this->Activity->elevation(), $this->settings->distanceUnitSystem());
     }
 
     /**

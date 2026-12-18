@@ -1,14 +1,15 @@
 <?php
 
-namespace Runalyze\Activity;
+declare(strict_types=1);
 
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
+
+use Runalyze\Activity\ValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
- * @package Runalyze\Activity
  */
 class Elevation implements ValueInterface
 {
@@ -21,27 +22,26 @@ class Elevation implements ValueInterface
 
     protected DistanceUnitSystem $UnitSystem;
 
-    public static function format(?int $meter, bool $withUnit = true): string
+    public static function format(?float $meter, bool $withUnit = true, ?DistanceUnitSystem $unitSystem = null): string
     {
-        $meter ??= 0;
-        return new self($meter)->string($withUnit);
+        $meter ??= 0.0;
+
+        if ($unitSystem?->isImperial()) {
+            return self::formatValue(self::feetFromMeter($meter), DistanceUnitSystem::FEET, $withUnit);
+        }
+
+        return self::formatValue((int) round($meter), DistanceUnitSystem::METER, $withUnit);
     }
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
+        private readonly TranslatorInterface $translator,
         ?float $value = 0.0,
-        ?DistanceUnitSystem $unitSystem = null,
-        ?TranslatorInterface $translator = null
+        ?DistanceUnitSystem $unitSystem = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value ?? 0.0);
         $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem($this->translator);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         return $this->translator->trans('Elevation');
@@ -49,17 +49,13 @@ class Elevation implements ValueInterface
 
     public function unit(): string
     {
-        if ($this->UnitSystem->isImperial()) {
-            return DistanceUnitSystem::FEET;
-        }
-
-        return DistanceUnitSystem::METER;
+        return $this->UnitSystem->elevationUnit();
     }
 
     public function set(mixed $value): self
     {
         $this->value = (float) $value;
-        $this->Meter = (int) round((float) $value);
+        $this->Meter = (int) round($this->value);
 
         return $this;
     }
@@ -97,7 +93,7 @@ class Elevation implements ValueInterface
 
     public function feet(): int
     {
-        return (int) round($this->value * DistanceUnitSystem::FEET_MULTIPLIER / 1000);
+        return self::feetFromMeter($this->value);
     }
 
     public function valueInPreferredUnit(): int
@@ -120,11 +116,21 @@ class Elevation implements ValueInterface
 
     public function stringMeter(bool $withUnit = true): string
     {
-        return number_format($this->Meter, 0, '', '.') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::METER : '');
+        return self::formatValue($this->Meter, DistanceUnitSystem::METER, $withUnit);
     }
 
     public function stringFeet(bool $withUnit = true): string
     {
-        return number_format($this->feet(), 0, '', '.') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::FEET : '');
+        return self::formatValue($this->feet(), DistanceUnitSystem::FEET, $withUnit);
+    }
+
+    private static function feetFromMeter(float $meter): int
+    {
+        return (int) round($meter * DistanceUnitSystem::FEET_MULTIPLIER / 1000);
+    }
+
+    private static function formatValue(int $value, string $unit, bool $withUnit): string
+    {
+        return number_format($value, 0, '', '.') . ($withUnit ? '&nbsp;' . $unit : '');
     }
 }
