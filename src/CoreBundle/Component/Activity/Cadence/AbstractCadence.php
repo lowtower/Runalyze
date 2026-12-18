@@ -58,6 +58,10 @@ abstract class AbstractCadence
         return TooltipRenderer::wrap($this->unitAsString(), $this->unitExplanation());
     }
 
+    /**
+     * @param array<array-key, int|null> $array
+     * @param-out array<array-key, float|null> $array
+     */
     final public function manipulateArray(array &$array): void
     {
         $array = array_map($this->useFactor(...), $array);
