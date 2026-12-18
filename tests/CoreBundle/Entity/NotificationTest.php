@@ -104,7 +104,7 @@ final class NotificationTest extends TestCase
         $this->Notification->setMessageType(-1);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Given notification is of unknown type.');
+        $this->expectExceptionMessageIsOrContains('Given notification is of unknown type.');
 
         $this->Notification->getMessage();
     }
