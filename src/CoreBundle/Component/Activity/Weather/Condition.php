@@ -16,6 +16,9 @@ class Condition
      */
     protected int $identifier;
 
+    /**
+     * @return array<array-key, int>
+     */
     public static function completeList(): array
     {
         return WeatherConditionProfile::getEnum();
