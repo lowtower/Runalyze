@@ -9,12 +9,12 @@ use InvalidArgumentException;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\FitTrainingEffectBenefit;
-use Runalyze\Activity\HeartRate;
 use Runalyze\Activity\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Energy;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PerformanceCondition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\StrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
@@ -387,7 +387,7 @@ class ActivityDataview
 
     private function heartRate(?float $value): HeartRate
     {
-        return new HeartRate($value, $this->settings->athlete(), $this->translator, $this->settings->heartRateUnit());
+        return new HeartRate($value, $this->settings->athlete(), $this->settings->heartRateUnit());
     }
 
     public function elevation(): Elevation

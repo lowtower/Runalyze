@@ -7,7 +7,7 @@
 
 namespace Runalyze\Dataset\Keys;
 
-use Runalyze\Activity\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Dataset\SummaryMode;
 
@@ -105,24 +105,30 @@ class HeartrateAverage extends AbstractKey
     }
 
     /**
-     * returns the css class and style to show the HR as a bar (depending of the rest- and max-HR).
-     * #TSC
-     * @return ?array with key "class" and "style"
+     * @return array{class: ?string, style: string}|null
      */
     public static function hrBarCssStyle(?HeartRate $hr, ?string $class = 'bar gray'): ?array
     {
-        $hrBpm = $hr->inBPM();
-        $hrMin = $hr->getHRrest() ?: self::HR_MIN;
-        $hrMax = $hr->getHRmax() ?: self::HR_MAX;
-
-        if (isset($hr) && $hrBpm > 0) {
-            $v = round(100 * ($hrBpm - $hrMin) / ($hrMax - $hrMin));
-            return [
-                'class' => $class,
-                'style' => '--perc: ' . $v . '%;',
-            ];
+        if ($hr === null) {
+            return null;
         }
 
-        return null;
+        $hrBpm = $hr->inBPM();
+        if ($hrBpm === null || $hrBpm <= 0) {
+            return null;
+        }
+
+        $hrMin = $hr->getHRrest() ?: self::HR_MIN;
+        $hrMax = $hr->getHRmax() ?: self::HR_MAX;
+        if ($hrMax <= $hrMin) {
+            return null;
+        }
+
+        $percentage = round(100 * ($hrBpm - $hrMin) / ($hrMax - $hrMin));
+
+        return [
+            'class' => $class,
+            'style' => '--perc: ' . $percentage . '%;',
+        ];
     }
 }
