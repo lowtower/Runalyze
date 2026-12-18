@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Goals;
 
-use DateTimeImmutable;
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Panel\PanelConfigurationInterface;
@@ -68,7 +68,7 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
         $stored = $this->configurationStorage->loadForPlugins([$id])[$id] ?? [];
         $configuration = $this->configurationManager->getList($account);
         $weekStartsOnMonday = (int) $configuration->get('general.WEEK_START') === 1;
-        $now = DateTimeImmutable::createFromInterface($this->clock->now());
+        $now = AccountLocalDate::fromInstant($account, $this->clock->now());
         $ranges = [];
 
         foreach ($this->timeRanges->getRanges($now, $weekStartsOnMonday) as $key => $range) {
@@ -110,7 +110,7 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
         $stored = $this->configurationStorage->loadForPlugins([$id])[$id] ?? [];
         $configuration = $this->configurationManager->getList($account);
         $weekStartsOnMonday = (int) $configuration->get('general.WEEK_START') === 1;
-        $now = DateTimeImmutable::createFromInterface($this->clock->now());
+        $now = AccountLocalDate::fromInstant($account, $this->clock->now());
 
         $settings = [
             'details' => ($data['details'] ?? null) === '1' ? '1' : '0',
@@ -180,8 +180,7 @@ final readonly class GoalsPanelPresenter implements PanelInterface, PanelConfigu
         $general = $this->configurationManager->getList($account);
         $runningSportId = $general->getGeneral()->getRunningSport();
         $weekStartsOnMonday = (int) $general->get('general.WEEK_START') === 1;
-        $now = $this->clock->now();
-        $today = DateTimeImmutable::createFromInterface($now)->setTime(0, 0);
+        $today = AccountLocalDate::fromInstant($account, $this->clock->now());
         $showDetails = ($configuration['details'] ?? '1') === '1';
         $ranges = [];
 
