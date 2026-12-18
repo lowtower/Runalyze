@@ -19,7 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[Group('dependsOnOldDatabase')]
 final class SearchResultsTest extends KernelTestCase
 {
-    private const int ACCOUNT_ID = 1;
+    private const int ACCOUNT_ID = 765431;
 
     private Connection $DB;
 
@@ -35,6 +35,11 @@ final class SearchResultsTest extends KernelTestCase
         $this->assertInstanceOf(Connection::class, $connection);
         $this->DB = $connection;
         $this->DB->beginTransaction();
+        $this->DB->insert($this->databasePrefix . 'account', [
+            'id' => self::ACCOUNT_ID,
+            'username' => 'search-results-test',
+            'mail' => 'search-results-test@example.test',
+        ]);
     }
 
     protected function tearDown(): void
