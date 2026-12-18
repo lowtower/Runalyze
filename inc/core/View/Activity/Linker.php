@@ -9,6 +9,4 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 /**
  * Compatibility adapter for legacy activity links.
  */
-class Linker extends ActivityLinker
-{
-}
+class Linker extends ActivityLinker {}
