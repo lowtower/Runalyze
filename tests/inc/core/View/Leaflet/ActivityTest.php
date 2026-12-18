@@ -30,7 +30,7 @@ final class ActivityTest extends TestCase
         $trackdata = new Entity([
             Entity::DISTANCE => [0, 1, 2],
             Entity::TIME => [],
-        ], $translator);
+        ]);
         $trackdata->pauses()->add(new Pause(123, 10));
 
         $activity = new ActivityRoute('test', $route, $translator, $settings, $trackdata);

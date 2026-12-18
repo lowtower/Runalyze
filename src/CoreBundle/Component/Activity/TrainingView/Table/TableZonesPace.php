@@ -68,7 +68,7 @@ class TableZonesPace extends TableZonesAbstract
         // - make zones configurable
         $Zones = [];
         $SmoothTrackdata = clone $this->Context->trackdata();
-        $Smoother = new PaceSmoother($SmoothTrackdata, true, $this->translator);
+        $Smoother = new PaceSmoother($SmoothTrackdata, true);
         $SmoothTrackdata->set(Trackdata\Entity::PACE, $Smoother->smooth(self::STEP_SIZE, PaceSmoother::MODE_STEP));
         $hasHR = $this->Context->trackdata()
             ->has(Trackdata\Entity::HEARTRATE);

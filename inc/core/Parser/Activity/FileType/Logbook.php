@@ -25,7 +25,7 @@ class Logbook extends AbstractMultipleParser implements FileContentAwareParserIn
 
     protected function parseSingleActivity(SimpleXMLElement $activity)
     {
-        $activityParser = new LogbookActivity($activity, $this->translator);
+        $activityParser = new LogbookActivity($activity);
         $activityParser->setLogger($this->logger);
         $activityParser->parse();
 

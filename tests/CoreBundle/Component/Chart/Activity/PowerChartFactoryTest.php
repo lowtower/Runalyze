@@ -142,7 +142,7 @@ final class PowerChartFactoryTest extends TestCase
     {
         $context = $this->context(new Trackdata([
             Trackdata::TIME => [0, 10, 20],
-        ], $this->translator), new Route([
+        ]), new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 100, 100],
         ]));
         $spec = $this->specification(new TerrainChartFactory($this->translator)->create($context, new DistanceUnitSystem($this->translator), false));
@@ -216,7 +216,7 @@ final class PowerChartFactoryTest extends TestCase
     public function testMissingPowerDoesNotProduceAChart(): void
     {
         $chart = new PowerChartFactory($this->translator)->create(
-            $this->context(new Trackdata([], $this->translator)),
+            $this->context(new Trackdata([])),
             new DistanceUnitSystem($this->translator),
             false
         );
@@ -259,7 +259,7 @@ final class PowerChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 10, 20, 30],
             Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
             Trackdata::POWER => [100, 200, null, 0],
-        ], $this->translator);
+        ]);
     }
 
     private function context(Trackdata $trackdata, ?Route $route = null, bool $timeAxis = true): ActivityPresentationContext

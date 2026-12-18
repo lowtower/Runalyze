@@ -37,7 +37,7 @@ final class PaceChartFactoryTest extends TestCase
     {
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20],
-        ], $this->translator);
+        ]);
         $trackdata->setTheoreticalPace([0, 300, 600]);
 
         $chart = new PaceChartFactory($this->translator)->create(
@@ -89,7 +89,7 @@ final class PaceChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20, 30],
             Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
-        ], $this->translator);
+        ]);
         $trackdata->setTheoreticalPace([0, 300, 600, 300]);
 
         $route = new Route([
@@ -127,7 +127,7 @@ final class PaceChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20],
             Trackdata::DISTANCE => [0, 0.1, 0.2],
-        ], $this->translator);
+        ]);
         $trackdata->setTheoreticalPace([0, 300, 300]);
 
         $route = new Route([
@@ -148,7 +148,7 @@ final class PaceChartFactoryTest extends TestCase
     public function testMissingPaceDoesNotProduceAChart(): void
     {
         $chart = new PaceChartFactory($this->translator)->create(
-            $this->context(new Trackdata([], $this->translator), PaceEnum::SECONDS_PER_KILOMETER),
+            $this->context(new Trackdata([]), PaceEnum::SECONDS_PER_KILOMETER),
             new DistanceUnitSystem($this->translator),
             false,
             PaceAxisType::AS_SPEED,
@@ -163,7 +163,7 @@ final class PaceChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20],
             Trackdata::DISTANCE => [0, 0.1, 0.2],
-        ], $this->translator);
+        ]);
         $trackdata->setTheoreticalPace([0, 300, 600]);
 
         $distanceUnit = new DistanceUnitSystem($this->translator, DistanceUnitSystem::IMPERIAL);
@@ -185,7 +185,7 @@ final class PaceChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20, 30],
             Trackdata::DISTANCE => [0.0, 0.1, 0.2, 0.3],
-        ], $this->translator);
+        ]);
         $trackdata->setTheoreticalPace([0, 300, 600, 300]);
 
         $route = new Route([

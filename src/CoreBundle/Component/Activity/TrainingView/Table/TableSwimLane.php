@@ -35,10 +35,10 @@ class TableSwimLane extends TableLapsAbstract
 
         $rows = [];
 
-        $Loop = new Swimdata\Loop($this->Context->swimdata(), $this->translator);
+        $Loop = new Swimdata\Loop($this->Context->swimdata());
         $Poollength = $this->Context->swimdata()
             ->poollength() / 100000;
-        $TrackLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
         $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, $this->translator);
         $Distance = new Distance($this->translator, 0, $this->Context->viewSettings()->distanceUnitSystem());
 

@@ -17,7 +17,7 @@ final class LoopTest extends TestCase
         $Loop = new Loop(new Entity([
             Entity::STROKE => [25, 20, 15, 20],
             Entity::STROKETYPE => [2, 2, 2, 2],
-        ], $translator), $translator);
+        ]));
 
         $Loop->nextStep();
         $this->assertSame(20, $Loop->stroke());

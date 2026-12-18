@@ -87,13 +87,13 @@ final class PaceTablesTest extends TestCase
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 50, 110],
             Trackdata::DISTANCE => [0.0, 0.1, 0.2],
-        ], $translator));
+        ]));
         $context->method('swimdata')->willReturn(new Swimdata([
             Swimdata::POOL_LENGTH => 10000,
             Swimdata::STROKE => [25, 20, 20],
             Swimdata::STROKETYPE => [0, 0, 0],
             Swimdata::SWOLF => [75, 70, 80],
-        ], $translator));
+        ]));
 
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
 
