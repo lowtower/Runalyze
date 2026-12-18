@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Runalyze\Activity\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Data\Weather\HeatIndex;
 use Runalyze\Data\Weather\Humidity;
@@ -48,7 +48,7 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
 
     public function testSettingTemperatureInstance(): void
     {
-        $temperature = new Temperature(20, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::CELSIUS));
+        $temperature = new Temperature(new FakeTranslator(), 20, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::CELSIUS));
         $obj = new HeatIndex();
         $obj->set($temperature);
 
@@ -61,7 +61,7 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
     {
         $heatIndex = new HeatIndex();
         $heatIndex->setFromWeather(
-            new \Runalyze\Data\Weather(new \Runalyze\Activity\Temperature(), new \Runalyze\Data\Weather\Condition(\Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN, new \Runalyze\Tests\Fake\FakeTranslator()), new \Runalyze\Data\Weather\WindSpeed(), new \Runalyze\Data\Weather\WindDegree(), new \Runalyze\Data\Weather\Humidity(50), new \Runalyze\Data\Weather\Pressure(), new \Runalyze\Tests\Fake\FakeTranslator())
+            new \Runalyze\Data\Weather(new \Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature(), new \Runalyze\Data\Weather\Condition(\Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN, new \Runalyze\Tests\Fake\FakeTranslator()), new \Runalyze\Data\Weather\WindSpeed(), new \Runalyze\Data\Weather\WindDegree(), new \Runalyze\Data\Weather\Humidity(50), new \Runalyze\Data\Weather\Pressure(), new \Runalyze\Tests\Fake\FakeTranslator())
         );
 
         $this->assertTrue($heatIndex->isUnknown());
@@ -80,7 +80,7 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
             [96, 75, 132],
         ];
 
-        $temp = new Temperature(null, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
+        $temp = new Temperature(new FakeTranslator(), null, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
         $humidity = new Humidity();
 
         foreach ($valuesToTest as $i => $dataToTest) {
@@ -100,7 +100,7 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
     {
         $heatIndex = new HeatIndex();
         $heatIndex->setFromWeather(
-            new \Runalyze\Data\Weather(new \Runalyze\Activity\Temperature(12.0), new \Runalyze\Data\Weather\Condition(\Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN, new \Runalyze\Tests\Fake\FakeTranslator()), new \Runalyze\Data\Weather\WindSpeed(), new \Runalyze\Data\Weather\WindDegree(), new \Runalyze\Data\Weather\Humidity(50), new \Runalyze\Data\Weather\Pressure(), new \Runalyze\Tests\Fake\FakeTranslator())
+            new \Runalyze\Data\Weather(new \Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature(12.0), new \Runalyze\Data\Weather\Condition(\Runalyze\Profile\Weather\WeatherConditionProfile::UNKNOWN, new \Runalyze\Tests\Fake\FakeTranslator()), new \Runalyze\Data\Weather\WindSpeed(), new \Runalyze\Data\Weather\WindDegree(), new \Runalyze\Data\Weather\Humidity(50), new \Runalyze\Data\Weather\Pressure(), new \Runalyze\Tests\Fake\FakeTranslator())
         );
 
         $this->assertEqualsWithDelta(10.5, $heatIndex->value(), 0.1);

@@ -7,7 +7,7 @@
 
 namespace Runalyze\Model\Activity;
 
-use Runalyze\Activity\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Data\Weather;
@@ -1305,7 +1305,7 @@ class Entity extends Model\EntityWithID
     private function createWeather(?TemperatureUnit $temperatureUnit, ?DistanceUnitSystem $distanceUnitSystem): Weather
     {
         $weather = new Weather(
-            new Temperature($this->Data[self::TEMPERATURE], $temperatureUnit, $this->translator),
+            new Temperature($this->translator, $this->Data[self::TEMPERATURE], $temperatureUnit),
             new Weather\Condition((int) $this->Data[self::WEATHERID], $this->translator),
             new Weather\WindSpeed($this->Data[self::WINDSPEED], $distanceUnitSystem, $this->translator),
             new Weather\WindDegree($this->Data[self::WINDDEG], $this->translator),

@@ -2,8 +2,8 @@
 
 namespace Runalyze\Data\Weather;
 
-use Runalyze\Activity\Temperature;
-use Runalyze\Activity\ValueInterface;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\ValueInterface;
 use Runalyze\Data\Weather;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -39,7 +39,7 @@ class HeatIndex implements ValueInterface
         } elseif ($heatIndex instanceof Temperature) {
             $this->HeatIndexTemperature = clone $heatIndex;
         } elseif (is_numeric($heatIndex)) {
-            $this->HeatIndexTemperature = new Temperature($heatIndex, translator: $this->translator);
+            $this->HeatIndexTemperature = new Temperature($this->translator, $heatIndex);
         } else {
             throw new \InvalidArgumentException("Can't handle given argument, must be null, numerical or an instance of Temperature.");
         }
@@ -67,7 +67,7 @@ class HeatIndex implements ValueInterface
 
     public function setUnknown(): void
     {
-        $this->HeatIndexTemperature = new Temperature(translator: $this->translator);
+        $this->HeatIndexTemperature = new Temperature($this->translator);
     }
 
     /**
