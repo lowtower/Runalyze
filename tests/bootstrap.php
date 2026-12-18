@@ -40,10 +40,6 @@ $container = $kernel->getContainer();
 
 TranslatorRegistry::set($container->get('translator'));
 
-if (! defined('PREFIX')) {
-    define('PREFIX', $container->getParameter('database_prefix.unittest'));
-}
-
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
 $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
 
