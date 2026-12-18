@@ -33,7 +33,7 @@ services:
 
   redis:
     image: docker.io/library/redis:6.2-alpine
-    container_name: runalyze43-redis
+    container_name: runalyze-redis
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis-data:/data
@@ -49,7 +49,7 @@ services:
     # build, one artifact, every role served via ENTRYPOINT_ROLE and compose
     # command overrides. The lean split targets (app, worker, worker-poster,
     # worker-garmin) remain available for production deployments.
-    image: localhost/runalyze43-full:${APP_ENV:-dev}
+    image: localhost/runalyze-full:${APP_ENV:-dev}
     pull_policy: never
     build:
       context: .
@@ -57,7 +57,7 @@ services:
       target: full
       args:
         APP_ENV: ${APP_ENV:-dev}
-    container_name: runalyze43-app
+    container_name: runalyze-app
     environment:
       <<: *app-environment
       DB_ROOT_USER: root
@@ -98,9 +98,9 @@ services:
     restart: unless-stopped
 
   worker-backup:
-    image: localhost/runalyze43-full:${APP_ENV:-dev}
+    image: localhost/runalyze-full:${APP_ENV:-dev}
     pull_policy: never
-    container_name: runalyze43-worker-backup
+    container_name: runalyze-worker-backup
     entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
     command: ["php", "bin/console", "messenger:consume", "backup", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
     environment: *worker-environment
@@ -109,9 +109,9 @@ services:
     restart: unless-stopped
 
   worker-poster:
-    image: localhost/runalyze43-full:${APP_ENV:-dev}
+    image: localhost/runalyze-full:${APP_ENV:-dev}
     pull_policy: never
-    container_name: runalyze43-worker-poster
+    container_name: runalyze-worker-poster
     entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
     command: ["php", "bin/console", "messenger:consume", "poster", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
     environment:
@@ -123,9 +123,9 @@ services:
     restart: unless-stopped
 
   worker-garmin:
-    image: localhost/runalyze43-full:${APP_ENV:-dev}
+    image: localhost/runalyze-full:${APP_ENV:-dev}
     pull_policy: never
-    container_name: runalyze43-worker-garmin
+    container_name: runalyze-worker-garmin
     entrypoint: ["/usr/local/bin/runalyze-entrypoint.sh"]
     command: ["php", "bin/console", "messenger:consume", "garmin", "--time-limit=3600", "--memory-limit=256M", "--no-interaction"]
     environment: *worker-environment
@@ -137,7 +137,7 @@ services:
 ###> doctrine/doctrine-bundle ###
   db:
     image: docker.io/library/mariadb:12.3
-    container_name: runalyze43-db
+    container_name: runalyze-db
     environment:
       MYSQL_DATABASE: ${DATABASE_NAME:-runalyze}
       MYSQL_USER: ${DATABASE_USER:-runalyze}
@@ -169,7 +169,7 @@ services:
 
   db-test:
     image: docker.io/library/mariadb:12.3
-    container_name: runalyze43-db-test
+    container_name: runalyze-db-test
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
       TZ: ${TZ:-Europe/Berlin}
@@ -199,7 +199,7 @@ volumes:
   redis-data:
   composer-cache:
   vendor:
-    name: runalyze43-vendor-${APP_ENV:-dev}
+    name: runalyze-vendor-${APP_ENV:-dev}
 
 ###> doctrine/doctrine-bundle ###
   database_data:
