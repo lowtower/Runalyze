@@ -25,6 +25,7 @@ use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -271,6 +272,29 @@ final class ActivityDataviewTest extends TestCase
                 TranslatorRegistry::set($previousTranslator);
             }
         }
+    }
+
+    public function testElevationUsesAccountUnitsWithoutRegistry(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $activity = [
+                'id' => 42,
+                'elevation' => 1000,
+            ];
+            $metric = $this->context($activity, [
+                'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
+            ])->dataview();
+            $imperial = $this->context($activity, [
+                'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+            ])->dataview();
+
+            $this->assertSame('1.000&nbsp;m', $metric->elevation()->string());
+            $this->assertSame('3.281&nbsp;ft', $imperial->elevation()->string());
+            $this->assertSame($metric->elevation(), $metric->elevation());
+            $this->assertSame('0&nbsp;m', $this->context([
+                'id' => 42,
+            ], [])->dataview()->elevation()->string());
+        });
     }
 
     public function testWindChillRejectsUnknownWeather(): void
