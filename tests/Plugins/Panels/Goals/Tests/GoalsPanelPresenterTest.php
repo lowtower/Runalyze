@@ -63,7 +63,10 @@ final class GoalsPanelPresenterTest extends TestCase
                     $start
                 );
 
-                return ['activity_count' => 0, 'distance_sum' => 0.0];
+                return [
+                    'activity_count' => 0,
+                    'distance_sum' => 0.0,
+                ];
             });
         $presenter = $this->presenter($repository, [
             'ziel_show_mon' => '0',
@@ -125,7 +128,10 @@ final class GoalsPanelPresenterTest extends TestCase
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('findTrainingTotalsSince')
-            ->willReturn(['activity_count' => 0, 'distance_sum' => 0.0]);
+            ->willReturn([
+                'activity_count' => 0,
+                'distance_sum' => 0.0,
+            ]);
         $presenter = $this->presenter($repository, [
             'ziel_woche' => '1e999',
             'ziel_show_mon' => '0',
