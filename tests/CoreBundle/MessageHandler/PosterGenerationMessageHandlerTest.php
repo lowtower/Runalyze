@@ -17,6 +17,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GenerateJsonData;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\PosterGenerationStateResolver;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Message\PosterGenerationMessage;
 use Runalyze\Bundle\CoreBundle\MessageHandler\PosterGenerationMessageHandler;
@@ -25,6 +26,7 @@ use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use RuntimeException;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Process;
@@ -50,6 +52,8 @@ final class PosterGenerationMessageHandlerTest extends TestCase
 
     private AccountMailer&Stub $accountMailerMock;
 
+    private MockClock $clock;
+
     /**
      * @var string[]
      */
@@ -65,6 +69,7 @@ final class PosterGenerationMessageHandlerTest extends TestCase
         $this->generatePosterMock = $this->createStub(GeneratePoster::class);
         $this->fileHandlerMock = $this->createStub(FileHandler::class);
         $this->accountMailerMock = $this->createStub(AccountMailer::class);
+        $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
     }
 
     protected function tearDown(): void
@@ -85,7 +90,8 @@ final class PosterGenerationMessageHandlerTest extends TestCase
             $this->accountMailerMock,
             new PosterGenerationStateResolver(),
             $dataDirectory ?? sys_get_temp_dir(),
-            $rsvgPath
+            $rsvgPath,
+            $this->clock
         );
     }
 
@@ -247,7 +253,7 @@ final class PosterGenerationMessageHandlerTest extends TestCase
 
     public function testInvokeNotifiesButSendsNoMailWhenThereIsNoDataForPosters(): void
     {
-        $this->arrangeSportOfRequestingAccount();
+        $account = $this->arrangeSportOfRequestingAccount();
 
         $generateJsonData = $this->createMock(GenerateJsonData::class);
         $generateJsonData->method('getPathToJsonFiles')
@@ -263,7 +269,12 @@ final class PosterGenerationMessageHandlerTest extends TestCase
 
         $notificationRepository = $this->createMock(NotificationRepository::class);
         $notificationRepository->expects($this->once())
-            ->method('save');
+            ->method('save')
+            ->willReturnCallback(function (Notification $notification) use ($account): void {
+                $this->assertSame($account, $notification->getAccount());
+                $this->assertSame($this->clock->now()->getTimestamp(), $notification->getCreatedAt());
+                $this->assertSame($this->clock->now()->getTimestamp() + 5 * 86400, $notification->getExpirationAt());
+            });
         $this->notificationRepositoryMock = $notificationRepository;
 
         $accountMailer = $this->createMock(AccountMailer::class);

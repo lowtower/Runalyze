@@ -9,6 +9,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Symfony\Bridge\Doctrine\Security\User\UserLoaderInterface;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
 
@@ -17,8 +18,10 @@ use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
  */
 class AccountRepository extends ServiceEntityRepository implements UserLoaderInterface, PasswordUpgraderInterface
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry $registry,
+        private readonly ClockInterface $clock
+    ) {
         parent::__construct($registry, Account::class);
     }
 
@@ -123,7 +126,7 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
      */
     public function deleteNotActivatedAccounts(int $days = 7): array
     {
-        $minimumAge = time() - $days * 86400;
+        $minimumAge = $this->clock->now()->getTimestamp() - $days * 86400;
 
         $deletedAccounts = $this->createQueryBuilder('u')
             ->select('u.id')

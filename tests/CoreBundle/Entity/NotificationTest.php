@@ -6,16 +6,49 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use DateTime;
 use DateTimeZone;
+use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\BackupReadyMessage;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 
-final class NotificationTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class NotificationTest extends TestCase
 {
     protected Notification $Notification;
 
+    private string $previousTimezone;
+
     protected function setUp(): void
     {
-        $this->Notification = new Notification();
+        $this->previousTimezone = date_default_timezone_get();
+        date_default_timezone_set('Europe/Berlin');
+        $this->Notification = new Notification(0);
+    }
+
+    protected function tearDown(): void
+    {
+        date_default_timezone_set($this->previousTimezone);
+    }
+
+    public function testExplicitCreationTimestampCanBeZero(): void
+    {
+        $this->assertSame(0, $this->Notification->getCreatedAt());
+    }
+
+    public function testMessageCreationUsesExplicitTimestampForLifetime(): void
+    {
+        $account = new Account();
+        $createdAt = new DateTime('2026-03-28 10:00:00', new DateTimeZone('Europe/Berlin'))->getTimestamp();
+        $expirationAt = new DateTime('2026-04-02 10:00:00', new DateTimeZone('Europe/Berlin'))->getTimestamp();
+        $notification = Notification::createFromMessage(new BackupReadyMessage(), $account, $createdAt);
+
+        $this->assertSame($createdAt, $notification->getCreatedAt());
+        $this->assertSame($expirationAt, $notification->getExpirationAt());
+        $this->assertSame($account, $notification->getAccount());
+        $this->assertFalse($notification->wasRead());
     }
 
     public function testSetLifetime(): void
@@ -30,7 +63,6 @@ final class NotificationTest extends \PHPUnit\Framework\TestCase
         $expiration = new DateTime('@' . $this->Notification->getExpirationAt())->setTimezone($timezone);
 
         $this->assertSame('+2 days', $created->diff($expiration)->format('%R%a days'));
-        // Uhrzeit muss trotz evtl. Zeitumstellung erhalten bleiben
         $this->assertSame($created->format('H:i:s'), $expiration->format('H:i:s'));
     }
 
@@ -52,9 +84,9 @@ final class NotificationTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * @return \Iterator<string, array<string>>
+     * @return Iterator<string, array<string>>
      */
-    public static function dstTransitionProvider(): \Iterator
+    public static function dstTransitionProvider(): Iterator
     {
         yield 'Start summertime (28.-30.03.2026)' => ['2026-03-28 10:00:00'];
         yield 'End summertime (23.-25.10.2026)' => ['2026-10-23 10:00:00'];

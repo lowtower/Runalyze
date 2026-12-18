@@ -54,9 +54,9 @@ class Notification implements AccountRelatedEntityInterface
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 
-    public function __construct()
+    public function __construct(?int $createdAt = null)
     {
-        $this->createdAt = time();
+        $this->createdAt = $createdAt ?? time();
     }
 
     public function getId(): ?int
@@ -174,9 +174,9 @@ class Notification implements AccountRelatedEntityInterface
         return new MessageFactory()->getMessage($this);
     }
 
-    public static function createFromMessage(MessageInterface $message, Account $account): self
+    public static function createFromMessage(MessageInterface $message, Account $account, ?int $createdAt = null): self
     {
-        $notification = new self();
+        $notification = new self($createdAt);
         $notification->setMessageType($message->getMessageType());
         $notification->setLifetime($message->getLifetime());
         $notification->setData($message->getData());
