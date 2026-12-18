@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  PHP_VERSION: '8.5.13'
+  PHP_VERSION: '8.5.14'
 
 jobs:
   checks:
@@ -38,7 +38,7 @@ jobs:
           - check: qa
             timeout: 15
           - check: phpunit
-            php-version: '8.5.13'
+            php-version: '8.5.14'
             timeout: 45
     services:
       mariadb:
