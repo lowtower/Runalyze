@@ -24,7 +24,7 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
         $this->Activity = new Training();
         $this->Activity->setRoute(new Route());
 
-        $this->Detector = new NightDetector(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->Detector = new NightDetector();
     }
 
     public function testEmptyActivity(): void

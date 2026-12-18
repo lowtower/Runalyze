@@ -49,7 +49,7 @@ final class ActivityLinkRendererTest extends TestCase
             'time' => mktime(12, 0, 0, 1, 4, 2024),
             's' => 1800,
         ], $translator);
-        $linker = new ActivityLinker($activity, $translator, new WeekStart(WeekStart::SUNDAY, $translator));
+        $linker = new ActivityLinker($activity, new WeekStart(WeekStart::SUNDAY, $translator));
 
         $this->assertSame('activity/42/edit', $linker->editUrl());
         $this->assertSame('activity/42/elevation-correction', $linker->urlToElevationCorrection());

@@ -27,7 +27,7 @@ final readonly class ElevationInfoPresenter
         $settings = $configuration->getActivityView();
         $selectedMethod = $settings->getElevationCalculationMethod();
         $threshold = $settings->getElevationCalculationThreshold();
-        $linker = new ActivityLinker($activity, $this->translator, $configuration->getGeneral()->getWeekStart());
+        $linker = new ActivityLinker($activity, $configuration->getGeneral()->getWeekStart());
         $elevations = $route->elevations();
         $ascent = $activity->fitTotalAscent();
         $descent = $activity->fitTotalDescent();

@@ -39,19 +39,17 @@ class WeekStart extends \Runalyze\Parameter\Select
      */
     public const int SUNDAY = 0;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         int|string $default = self::MONDAY,
         ?TranslatorInterface $translator = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+        $translator ??= TranslatorRegistry::translator();
         parent::__construct((string) $default, [
             'options' => [
-                self::MONDAY => $this->translator->trans('Monday'),
+                self::MONDAY => $translator->trans('Monday'),
                 // Saturday is not supported by MySQL as first day of the week
                 // self::SATURDAY => 'Saturday',
-                self::SUNDAY => $this->translator->trans('Sunday'),
+                self::SUNDAY => $translator->trans('Sunday'),
             ],
         ]);
     }
@@ -102,7 +100,7 @@ class WeekStart extends \Runalyze\Parameter\Select
         if ($now === false) {
             $now = time();
         } elseif ($transformToServerTime) {
-            $now = new LocalTime($now, $this->translator)->toServerTimestamp();
+            $now = new LocalTime($now)->toServerTimestamp();
         }
 
         if ($this->isSunday() && date('w', $now) == 0) {
