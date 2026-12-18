@@ -1831,7 +1831,6 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         use Runalyze\Bundle\CoreBundle\Entity\Conf;
         use Runalyze\Bundle\CoreBundle\Entity\Plugin;
         use Runalyze\Bundle\CoreBundle\Entity\PluginConf;
-        use Runalyze\Translation\TranslatorRegistry;
         use Symfony\Component\Dotenv\Dotenv;
 
         require 'vendor/autoload.php';
@@ -1842,7 +1841,6 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertFalse(defined('FRONTEND_PATH'));
             Assert::assertFalse(defined('PREFIX'));
             Assert::assertFalse(defined('DAY_IN_S'));
-            Assert::assertFalse(TranslatorRegistry::has());
         };
 
         $assertCold();

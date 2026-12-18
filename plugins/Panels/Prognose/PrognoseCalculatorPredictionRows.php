@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Util\LocalTime;
@@ -59,7 +59,7 @@ final readonly class PrognoseCalculatorPredictionRows
             $personalBestDate = $personalBest !== null
                 ? ActivityLinkRenderer::link(
                     $personalBest['activity_id'],
-                    new LocalTime($personalBest['timestamp'], $this->translator)->format('d.m.Y'),
+                    new LocalTime($personalBest['timestamp'])->format('d.m.Y'),
                     true
                 )
                 : '-';
@@ -67,7 +67,7 @@ final readonly class PrognoseCalculatorPredictionRows
             $formattedDistance = str_replace(
                 '&nbsp;',
                 "\u{00A0}",
-                new Distance($distance, $distanceUnitSystem, $this->translator)->stringAuto()
+                new Distance($this->translator, $distance, $distanceUnitSystem)->stringAuto()
             );
 
             if (str_ends_with($formattedDistance, 'm') && ! str_ends_with($formattedDistance, 'km')) {

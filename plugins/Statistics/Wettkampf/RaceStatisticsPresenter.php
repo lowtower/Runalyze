@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wettkampf;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\Temperature;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
@@ -23,8 +25,6 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\AgeGradeLookup;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
-use Runalyze\Data\Weather\Condition;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -187,11 +187,11 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         bool $fun
     ): array {
         $general = $configuration->getGeneral();
-        $distance = new Distance($race['officialDistance'], $general->getDistanceUnitSystem(), $this->translator);
+        $distance = new Distance($this->translator, $race['officialDistance'], $general->getDistanceUnitSystem());
         $duration = new Duration($race['officialTime']);
         $pace = PaceFormatter::secondsPerKilometer($race['officialTime'], $race['officialDistance'] ?? 0.0);
         $condition = new Condition($race['weatherid'], $this->translator);
-        $temperature = new Temperature($race['temperature'], $general->getTemperatureUnit(), $this->translator);
+        $temperature = new Temperature($this->translator, $race['temperature'], $general->getTemperatureUnit());
         $weatherIcon = $condition->icon();
         if ($race['isNight']) {
             $weatherIcon->setAsNight();
@@ -205,7 +205,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         return [
             'id' => $race['id'],
             'name' => $race['name'],
-            'dateLink' => new DataBrowserLinker($this->translator, weekStart: $general->getWeekStart())->weekLink(gmdate('d.m.Y', $race['time']), $race['time'], false),
+            'dateLink' => new DataBrowserLinker(weekStart: $general->getWeekStart())->weekLink(gmdate('d.m.Y', $race['time']), $race['time'], false),
             'distance' => $race['officialDistance'] > 0
                 ? ($race['isTrack'] ? $distance->stringMeter() : $distance->string(true, (int) $configuration->get('activity-view.TRAINING_DECIMALS')))
                 : '',
@@ -239,7 +239,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             }
         }
 
-        $name = new Distance($distance, $units, $this->translator)->stringAuto(true, 1);
+        $name = new Distance($this->translator, $distance, $units)->stringAuto(true, 1);
         $id = 'bestzeit' . (int) round($distance * 1000);
         ksort($results, SORT_NUMERIC);
         $points = [];

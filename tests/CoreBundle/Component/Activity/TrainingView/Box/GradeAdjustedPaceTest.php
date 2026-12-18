@@ -36,7 +36,7 @@ final class GradeAdjustedPaceTest extends TestCase
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 100, 200, 300],
             Trackdata::DISTANCE => [0, 0.3, 0.6, 1],
-        ], $translator));
+        ]));
         $context->method('route')->willReturn(new Route([
             Route::ELEVATIONS_ORIGINAL => [125, 125, 125, 125],
         ]));

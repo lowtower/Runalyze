@@ -6,11 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 use Runalyze\Model\Equipment\Entity as EquipmentEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Tag\Entity as TagEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
-use Runalyze\Parameter\Application\DatabaseOrder;
 
 final class DbalDatasetMetadata implements DatasetMetadataProvider
 {

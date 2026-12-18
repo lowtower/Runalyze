@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Runalyze\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PoolLength as PoolLengthValue;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -20,7 +20,7 @@ class PoolLength extends ValueBox
         TranslatorInterface $translator
     ) {
         parent::__construct(
-            new Activity\PoolLength($Context->swimdata()->poollength(), $Context->viewSettings()->distanceUnitSystem(), $translator)
+            new PoolLengthValue($translator, $Context->swimdata()->poollength(), $Context->viewSettings()->distanceUnitSystem())
         );
     }
 }

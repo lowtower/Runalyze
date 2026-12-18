@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Bundle\CoreBundle\Entity;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityContext
 {
@@ -11,14 +10,13 @@ class ActivityContext
 
     public function __construct(
         protected Entity\Training $Activity,
-        TranslatorInterface $translator,
         protected ?Entity\Trackdata $Trackdata = null,
         protected ?Entity\Swimdata $Swimdata = null,
         protected ?Entity\Route $Route = null,
         protected ?Entity\Hrv $HRV = null,
         protected ?Entity\Raceresult $RaceResult = null
     ) {
-        $this->Decorator = new ActivityDecorator($this, $translator);
+        $this->Decorator = new ActivityDecorator($this);
     }
 
     public function getAccount(): Entity\Account

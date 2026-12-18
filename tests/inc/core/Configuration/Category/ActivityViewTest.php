@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisLimit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Application\ActivityPlotMode;
-use Runalyze\Parameter\Application\ElevationMethod;
-use Runalyze\Parameter\Application\PaceAxisLimit;
-use Runalyze\Parameter\Application\PaceAxisType;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityViewTest extends \PHPUnit\Framework\TestCase

@@ -3,8 +3,8 @@
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
-use Runalyze\Parameter\Application\ElevationMethod;
 
 class ElevationCalculator
 {

@@ -2,10 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\FeedbackType;
 use Runalyze\Bundle\CoreBundle\Form\RegistrationType;
@@ -237,7 +237,7 @@ class DefaultController extends AbstractPluginsAwareController
 
         return [
             'user' => (int) $numUser,
-            'distance' => new Distance($numDistance, $this->configurationManager->getList()->getGeneral()->getDistanceUnitSystem(), $this->translator)->string(),
+            'distance' => new Distance($this->translator, $numDistance, $this->configurationManager->getList()->getGeneral()->getDistanceUnitSystem())->string(),
         ];
     }
 

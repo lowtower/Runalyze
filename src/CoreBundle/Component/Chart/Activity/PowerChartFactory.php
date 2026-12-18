@@ -7,8 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PowerChartFactory
@@ -37,7 +37,7 @@ final readonly class PowerChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $power = new DataCollector($trackdata, Trackdata::POWER, $this->translator, activityView: $context->activityPlotSettings());
+        $power = new DataCollector($trackdata, Trackdata::POWER, activityView: $context->activityPlotSettings());
         $points = $this->trackData->points($power);
         $axisType = $power->xAxis();
         $axes = [];
@@ -91,7 +91,7 @@ final readonly class PowerChartFactory
                 continue;
             }
 
-            $collector = new DataCollector($trackdata, $trackKey, $this->translator, activityView: $context->activityPlotSettings());
+            $collector = new DataCollector($trackdata, $trackKey, activityView: $context->activityPlotSettings());
             if ($collector->xAxis() !== $axisType) {
                 continue;
             }

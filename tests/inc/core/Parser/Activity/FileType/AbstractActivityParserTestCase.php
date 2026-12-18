@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
+use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Common\Filter\DefaultFilterCollection;
 use Runalyze\Parser\Activity\Common\ParserInterface;
@@ -36,7 +37,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
 
     protected function pathToTestFiles(): string
     {
-        return TESTS_ROOT . '/testfiles/';
+        return dirname(__DIR__, 5) . '/testfiles/';
     }
 
     /**
@@ -168,6 +169,20 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
         }
     }
 
+    protected function availableTimezoneLookup(): ?TimezoneLookup
+    {
+        $lookup = new TimezoneLookup(
+            __DIR__ . '/../../../../../../data/timezone.sqlite',
+            getenv('SQLITE_MOD_SPATIALITE') ?: 'mod_spatialite.so'
+        );
+
+        try {
+            return $lookup->getTimezoneForCoordinate(13.41, 52.52) === 'Europe/Berlin' ? $lookup : null;
+        } catch (TimezoneLookupException) {
+            return null;
+        }
+    }
+
     /**
      * Correct the activity timezone based on the first valid GPS coordinate.
      *
@@ -178,12 +193,8 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
      *
      * @return bool true if a timezone was found and applied
      */
-    protected function applyTimezoneLookup(ActivityDataContainer $container): bool
+    protected function applyTimezoneLookup(ActivityDataContainer $container, TimezoneLookup $lookup): bool
     {
-        if (! RUNALYZE_TEST_TZ_LOOKUP) {
-            return false;
-        }
-
         $latitude = null;
         $longitude = null;
         foreach ($container->ContinuousData->Latitude as $index => $value) {
@@ -203,7 +214,6 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
             return false;
         }
 
-        $lookup = new TimezoneLookup(TESTS_ROOT . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
         $timezoneName = $lookup->getTimezoneForCoordinate($longitude, $latitude);
         if ($timezoneName === null) {
             return false;

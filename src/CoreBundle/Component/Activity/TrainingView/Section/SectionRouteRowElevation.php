@@ -111,7 +111,7 @@ class SectionRouteRowElevation extends TrainingViewSectionRow
     {
         $this->Footer = '';
 
-        $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
+        $Linker = new ActivityLinker($this->Context->activity());
 
         if ($this->Context->activity()->climbScore() !== null) {
             $this->Footer .= HTML::info('<a class="window" href="' . $Linker->urlToClimbScore() . '">' . $this->translator->trans('Climb Score view') . '</a>');

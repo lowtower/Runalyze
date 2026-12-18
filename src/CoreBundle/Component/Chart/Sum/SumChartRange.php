@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
 
 use DateInterval;
 use DateTimeImmutable;
-use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 
 final readonly class SumChartRange
 {

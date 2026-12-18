@@ -7,7 +7,6 @@ use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use SimpleXMLElement;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class FitlogActivity extends AbstractSingleParser
 {
@@ -18,11 +17,9 @@ class FitlogActivity extends AbstractSingleParser
      */
     protected $StartTimeString = '';
 
-    public function __construct(
-        SimpleXMLElement $activity,
-        ?TranslatorInterface $translator = null
-    ) {
-        parent::__construct($translator);
+    public function __construct(SimpleXMLElement $activity)
+    {
+        parent::__construct();
 
         $this->checkThatActivityXmlIsValid($activity);
 

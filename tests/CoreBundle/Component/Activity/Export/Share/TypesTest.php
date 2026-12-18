@@ -15,8 +15,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\IFrame;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Twitter;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\Types;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class TypesTest extends TestCase
@@ -29,25 +27,22 @@ final class TypesTest extends TestCase
         Types::get(999, $this->createStub(ActivityPresentationContext::class), new FakeTranslator());
     }
 
-    public function testFactoryDoesNotInitializeGlobalTranslator(): void
+    public function testFactoryResolvesShareLabels(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $context = $this->createStub(ActivityPresentationContext::class);
-            $translator = new FakeTranslator();
+        $context = $this->createStub(ActivityPresentationContext::class);
+        $translator = new FakeTranslator();
 
-            $expected = [
-                Types::TWITTER => 'Twitter',
-                Types::FACEBOOK => 'Facebook',
-                Types::GOOGLE_PLUS => 'Google+',
-                Types::HTML => 'HTML',
-                Types::IFRAME => 'Widget',
-            ];
+        $expected = [
+            Types::TWITTER => 'Twitter',
+            Types::FACEBOOK => 'Facebook',
+            Types::GOOGLE_PLUS => 'Google+',
+            Types::HTML => 'HTML',
+            Types::IFRAME => 'Widget',
+        ];
 
-            foreach (Types::getEnum() as $typeId) {
-                $this->assertSame($expected[$typeId], Types::get($typeId, $context, $translator)->name());
-            }
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+        foreach (Types::getEnum() as $typeId) {
+            $this->assertSame($expected[$typeId], Types::get($typeId, $context, $translator)->name());
+        }
     }
 
     public function testAllConstructors(): void

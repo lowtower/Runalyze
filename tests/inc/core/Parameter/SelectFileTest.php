@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter;
 
-final class ParameterSelectFileTest extends \PHPUnit\Framework\TestCase
+#[\PHPUnit\Framework\Attributes\Group('default')]
+final class SelectFileTest extends \PHPUnit\Framework\TestCase
 {
     protected \Runalyze\Parameter\SelectFile $object;
 
@@ -60,6 +61,28 @@ final class ParameterSelectFileTest extends \PHPUnit\Framework\TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->object->allowUppercaseVariants(false);
         $this->object->set('another/path/to/file.PNG');
+    }
+
+    public function testOptionsResolveProjectRelativeFoldersWithoutFrontendPath(): void
+    {
+        $folder = 'public/assets/v2.x/img/backgrounds/';
+        $select = new SelectFile('runalyze.jpg', [
+            'folder' => $folder,
+            'extensions' => ['jpg'],
+        ]);
+
+        $this->assertFalse(defined('FRONTEND_PATH'));
+        $this->assertSame('runalyze.jpg', $select->options()['runalyze.jpg']);
+        $this->assertArrayNotHasKey('leer.png', $select->options());
+
+        $select = new SelectFile($folder . 'runalyze.jpg', [
+            'folder' => [$folder],
+            'extensions' => ['jpg'],
+            'filename_only' => false,
+        ]);
+
+        $this->assertSame('runalyze.jpg', $select->options()[$folder . 'runalyze.jpg']);
+        $this->assertArrayNotHasKey($folder . 'leer.png', $select->options());
     }
 
     public function testFilenameOnly(): void

@@ -5,14 +5,8 @@
  * @author Hannes Christiansen
  * @package Runalyze\PHPUnit
  */
-// ini_set('include_path', ini_get('include_path') . PATH_SEPARATOR.dirname(__FILE__) . '/../../../php/PEAR');
-
-# require dirname(__DIR__) . '/vendor/autoload.php';
 use App\Kernel;
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Dotenv\Dotenv;
 
 error_reporting(E_ALL);
@@ -32,16 +26,6 @@ if ($_SERVER['APP_DEBUG']) {
     umask(0000);
 }
 
-if (! defined('RUNALYZE_TEST')) {
-    define('RUNALYZE_TEST', true);
-}
-
-if (! defined('FRONTEND_PATH')) {
-    define('FRONTEND_PATH', __DIR__ . '/../inc/');
-}
-
-define('TESTS_ROOT', __DIR__);
-
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';
 
@@ -49,46 +33,6 @@ $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';
 $kernel = new Kernel($_SERVER['APP_ENV'], (bool) $_SERVER['APP_DEBUG']);
 $kernel->boot();
 $container = $kernel->getContainer();
-
-TranslatorRegistry::set($container->get('translator'));
-
-require_once FRONTEND_PATH . 'system/define.consts.php';
-
-if (! defined('NL')) {
-    define('NL', "\n");
-}
-
-if (! defined('NBSP')) {
-    define('NBSP', '&nbsp;');
-}
-
-if (! defined('PREFIX')) {
-    define('PREFIX', $container->getParameter('database_prefix.unittest'));
-}
-
-if (! defined('PERL_PATH')) {
-    define('PERL_PATH', '/usr/bin/perl');
-}
-
-if (! defined('TTBIN_PATH')) {
-    define('TTBIN_PATH', FRONTEND_PATH . '../call/perl/ttbincnv');
-}
-
-if (! defined('DATA_DIRECTORY')) {
-    define('DATA_DIRECTORY', FRONTEND_PATH . '../data');
-}
-
-if (! defined('GEONAMES_USERNAME')) {
-    define('GEONAMES_USERNAME', 'runalyze');
-}
-
-if (! defined('SQLITE_MOD_SPATIALITE')) {
-    define('SQLITE_MOD_SPATIALITE', getenv('SQLITE_MOD_SPATIALITE') ?: 'mod_spatialite.so');
-}
-
-if (! defined('DAY_IN_S')) {
-    define('DAY_IN_S', 86400);
-}
 
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
 $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
@@ -101,21 +45,5 @@ $unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`id`,`use
 $unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`username`,`mail`) VALUES("zero", "zero@test.com")');
 $unittestConnection->executeStatement('UPDATE `runalyze_account` SET `id`=0 WHERE `username`="zero"');
 
-// Define RUNALYZE_TEST_TZ_LOOKUP
-try {
-    $lookup = new TimezoneLookup(TESTS_ROOT . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
-    $detectedTimezone = $lookup->getTimezoneForCoordinate(13.41, 52.52);
-
-    define('RUNALYZE_TEST_TZ_LOOKUP', $detectedTimezone === 'Europe/Berlin');
-} catch (TimezoneLookupException $timezoneLookupException) {
-    define('RUNALYZE_TEST_TZ_LOOKUP', false);
-}
-
 // Clear cache
 LegacyCache::createPool(LegacyCache::PATH)->clear();
-
-// Load helper class
-Helper::Unknown('');
-
-// Load test helper
-require_once FRONTEND_PATH . '../tests/fake/FakeContext.php';

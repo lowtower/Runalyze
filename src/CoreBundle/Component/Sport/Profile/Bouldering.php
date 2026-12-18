@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
+
+use Runalyze\Metrics\Velocity\Unit\PaceEnum;
+use Runalyze\Profile\Sport\SportProfile;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+class Bouldering extends AbstractSport
+{
+    public function __construct()
+    {
+        parent::__construct(SportProfile::BOULDERING);
+    }
+
+    public function getIconClass(): string
+    {
+        return 'icons8-Bouldern';
+    }
+
+    public function getName(TranslatorInterface $translator): string
+    {
+        // #TSC: german text, so we need no translation
+        return $translator->trans('Bouldering');
+    }
+
+    public function getCaloriesPerHour(): int
+    {
+        return 500;
+    }
+
+    public function getAverageHeartRate(): int
+    {
+        return 120;
+    }
+
+    public function hasDistances(): bool
+    {
+        return false;
+    }
+
+    public function hasPower(): bool
+    {
+        return false;
+    }
+
+    public function isOutside(): bool
+    {
+        return false;
+    }
+
+    public function getPaceUnitEnum(): int
+    {
+        return PaceEnum::SECONDS_PER_KILOMETER;
+    }
+
+    public function usesShortDisplay(): bool
+    {
+        return false;
+    }
+}

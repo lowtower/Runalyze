@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Metrics;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit;
 use Runalyze\Metrics\Energy\Unit\AbstractEnergyUnit;
 use Runalyze\Metrics\Energy\Unit\EnergyEnum;
 use Runalyze\Metrics\HeartRate\Unit\HeartRateEnum;
@@ -11,7 +15,6 @@ use Runalyze\Metrics\Temperature\Unit\AbstractTemperatureUnit;
 use Runalyze\Metrics\Temperature\Unit\TemperatureEnum;
 use Runalyze\Metrics\Weight\Unit\AbstractWeightUnit;
 use Runalyze\Metrics\Weight\Unit\WeightEnum;
-use Runalyze\Parameter\Application;
 
 class LegacyUnitConverter
 {
@@ -22,8 +25,8 @@ class LegacyUnitConverter
     public function getEnergyUnit($legacyEnergyEnum)
     {
         $energyUnitMap = [
-            Application\EnergyUnit::KCAL => EnergyEnum::KILOCALORIES,
-            Application\EnergyUnit::KJ => EnergyEnum::KILOJOULES,
+            EnergyUnit::KCAL => EnergyEnum::KILOCALORIES,
+            EnergyUnit::KJ => EnergyEnum::KILOJOULES,
         ];
 
         if (isset($energyUnitMap[$legacyEnergyEnum])) {
@@ -39,9 +42,9 @@ class LegacyUnitConverter
     public function getHeartRateUnit($legacyHeartRateEnum, int $maximalHeartRate, int $restingHeartRate): \Runalyze\Metrics\HeartRate\Unit\AbstractHeartRateUnit
     {
         $heartRateUnitMap = [
-            Application\HeartRateUnit::BPM => HeartRateEnum::BEATS_PER_MINUTE,
-            Application\HeartRateUnit::HRMAX => HeartRateEnum::PERCENT_MAXIMUM,
-            Application\HeartRateUnit::HRRESERVE => HeartRateEnum::PERCENT_RESERVE,
+            HeartRateUnit::BPM => HeartRateEnum::BEATS_PER_MINUTE,
+            HeartRateUnit::HRMAX => HeartRateEnum::PERCENT_MAXIMUM,
+            HeartRateUnit::HRRESERVE => HeartRateEnum::PERCENT_RESERVE,
         ];
 
         if (isset($heartRateUnitMap[$legacyHeartRateEnum])) {
@@ -58,8 +61,8 @@ class LegacyUnitConverter
     public function getTemperatureUnit($legacyTemperatureEnum)
     {
         $temperatureUnitMap = [
-            Application\TemperatureUnit::CELSIUS => TemperatureEnum::CELSIUS,
-            Application\TemperatureUnit::FAHRENHEIT => TemperatureEnum::FAHRENHEIT,
+            TemperatureUnit::CELSIUS => TemperatureEnum::CELSIUS,
+            TemperatureUnit::FAHRENHEIT => TemperatureEnum::FAHRENHEIT,
         ];
 
         if (isset($temperatureUnitMap[$legacyTemperatureEnum])) {
@@ -76,9 +79,9 @@ class LegacyUnitConverter
     public function getWeightUnit($legacyWeightEnum)
     {
         $weightUnitMap = [
-            Application\WeightUnit::KG => WeightEnum::KILOGRAM,
-            Application\WeightUnit::POUNDS => WeightEnum::POUNDS,
-            Application\WeightUnit::STONES => WeightEnum::STONES,
+            WeightUnit::KG => WeightEnum::KILOGRAM,
+            WeightUnit::POUNDS => WeightEnum::POUNDS,
+            WeightUnit::STONES => WeightEnum::STONES,
         ];
 
         if (isset($weightUnitMap[$legacyWeightEnum])) {

@@ -6,10 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Fitlog;
+use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\FakeContext;
 use SimpleXMLElement;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class FitlogTest extends TestCase
 {
     public function testFileCreationForEmptyContext(): void

@@ -124,7 +124,7 @@ final class ContextTest extends TestCase
         $provider->expects($this->never())->method('equipmentForActivity');
         $provider->expects($this->never())->method('tagForActivity');
         $this->setProperty('dataProvider', $provider);
-        $this->setProperty('Activity', new Model\Activity\Entity(translator: new FakeTranslator()));
+        $this->setProperty('Activity', new Model\Activity\Entity([], new FakeTranslator()));
 
         $this->assertSame([], $this->context->equipment());
         $this->assertSame([], $this->context->tags());
