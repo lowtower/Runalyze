@@ -98,6 +98,18 @@ final class GoalsTimeRangeProviderTest extends TestCase
         }
     }
 
+    public function testSeasonSwitchesAtTheExactStartOfIsoWeekTwentySeven(): void
+    {
+        $provider = new GoalsTimeRangeProvider(new \Runalyze\Tests\Fake\FakeTranslator());
+        $before = $provider->getRanges(new DateTimeImmutable('2026-06-28 23:59:59 Europe/Berlin'), true);
+        $atBoundary = $provider->getRanges(new DateTimeImmutable('2026-06-29 00:00:00 Europe/Berlin'), true);
+
+        $this->assertSame('2025-12-29 00:00:00', $before['saison']['start']->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-06-28 00:00:00', $before['saison']['end']->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-06-29 00:00:00', $atBoundary['saison']['start']->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-03 00:00:00', $atBoundary['saison']['end']->format('Y-m-d H:i:s'));
+    }
+
     public function testSecondSeasonStartsWithIsoWeekTwentySeven(): void
     {
         $ranges = new GoalsTimeRangeProvider(new \Runalyze\Tests\Fake\FakeTranslator())->getRanges(new DateTimeImmutable('2026-11-22 12:00:00'), true);
