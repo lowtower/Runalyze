@@ -50,6 +50,8 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
         $start = mktime(0, 0, 0, 9, 14, 2015);
         $end = mktime(23, 59, 50, 9, 20, 2015);
 
+        $this->assertSame($start, Time::weekstart($today));
+        $this->assertSame($end, Time::weekend($today));
         $this->assertSame($start, Time::weekstart($today, new FakeTranslator()));
         $this->assertEquals($start, Time::weekstart($today, weekStart: $weekStart));
         $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
