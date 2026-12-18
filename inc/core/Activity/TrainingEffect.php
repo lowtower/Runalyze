@@ -26,53 +26,55 @@ class TrainingEffect implements ValueInterface
 
     protected ?float $Value = null;
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public static function format(?float $value): string
     {
-        return new self($value)->string();
+        return self::formatValue(self::normalizeValue($value));
     }
 
     private readonly TranslatorInterface $translator;
 
     /**
-     * @param float|null|string $value
+     * @throws \InvalidArgumentException
      */
     public function __construct(
-        $value = null,
+        mixed $value = null,
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         // #TSC: Add Aerobic-prefix
         return $this->translator->trans('(Aerob) Training Effect');
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function unit(): string
     {
         return '';
     }
 
     /**
-     * Set training effect
-     * @param float|null|string $value
-     * @return \Runalyze\Activity\TrainingEffect $this-reference
      * @throws \InvalidArgumentException
      */
-    public function set($value): self
+    public function set(mixed $value): self
+    {
+        $this->Value = self::normalizeValue($value);
+
+        return $this;
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private static function normalizeValue(mixed $value): ?float
     {
         if ($value === null) {
-            $this->Value = null;
-
-            return $this;
+            return null;
         }
 
         if (is_string($value)) {
@@ -88,9 +90,7 @@ class TrainingEffect implements ValueInterface
             throw new \InvalidArgumentException(sprintf('Training Effect must be between %s and %s.', self::LOWER_LIMIT, self::UPPER_LIMIT));
         }
 
-        $this->Value = $value;
-
-        return $this;
+        return $value;
     }
 
     /**
@@ -103,7 +103,12 @@ class TrainingEffect implements ValueInterface
             return '';
         }
 
-        return number_format($this->Value, self::DECIMALS);
+        return self::formatValue($this->Value);
+    }
+
+    private static function formatValue(?float $value): string
+    {
+        return $value === null ? '' : number_format($value, self::DECIMALS);
     }
 
     public function value(): ?float
@@ -130,9 +135,6 @@ class TrainingEffect implements ValueInterface
         return TrainingEffectLevel::levelFor($this->Value);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function shortDescription(): string
     {
         if (! $this->isKnown()) {
@@ -142,9 +144,6 @@ class TrainingEffect implements ValueInterface
         return TrainingEffectLevel::label($this->level(), $this->translator);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function description(): string
     {
         if (! $this->isKnown()) {
