@@ -30,17 +30,19 @@ if ($_SERVER['APP_DEBUG']) {
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';
 
-// Boot Kernel, to get access to the container
-$kernel = new Kernel($_SERVER['APP_ENV'], (bool) $_SERVER['APP_DEBUG']);
-$kernel->boot();
-$container = $kernel->getContainer();
-
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
 $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
 
-// Initialize the database fixtures through the configured unittest connection.
-$unittestConnection = $container->get('doctrine')->getConnection('unittest');
-MariaDbAccountFixture::reset($unittestConnection);
+if (getenv('RUNALYZE_TEST_SKIP_LEGACY_BOOTSTRAP') !== '1') {
+    $kernel = new Kernel($_SERVER['APP_ENV'], (bool) $_SERVER['APP_DEBUG']);
+    $kernel->boot();
 
-// Clear cache
-LegacyCache::createPool(LegacyCache::PATH)->clear();
+    try {
+        $unittestConnection = $kernel->getContainer()->get('doctrine')->getConnection('unittest');
+        MariaDbAccountFixture::reset($unittestConnection);
+    } finally {
+        $kernel->shutdown();
+    }
+
+    LegacyCache::createPool(LegacyCache::PATH)->clear();
+}
