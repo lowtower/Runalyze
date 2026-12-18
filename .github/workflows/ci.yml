@@ -229,7 +229,7 @@ jobs:
         if: matrix.check == 'qa'
         run: |
           status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|VerticalRatio)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::Retired Activity value API references found or tracked reference scan failed."
             exit 1
@@ -318,6 +318,14 @@ jobs:
           echo "::group::Application parameter API caller inventory"
           status=0
           git grep -n -I -E -e 'Runalyze\\Parameter\\Application' -e '(^|[^[:alnum:]_])(ActivityCreationMode|ActivityPlotMode|ActivityPlotPrecision|ActivityRouteBreak|ActivityRoutePrecision|ActivityRoutePrivacy|DataBrowserMode|DatabaseOrder|DistanceUnitSystem|ElevationMethod|EnergyUnit|HeartRateUnit|PaceAxisLimit|PaceAxisMinimum|PaceAxisMaximum|PaceAxisType|TemperatureUnit|WeekStart|WeightUnit)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Legacy Weight API retirement inventory"
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Weight|POUNDS_MULTIPLIER|STONES_MULTIPLIER|DefaultDecimals)([^[:alnum:]_]|$)' -e 'use[[:space:]]+Runalyze\\Activity([[:space:]]|;|\\)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' 'composer.json' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi
