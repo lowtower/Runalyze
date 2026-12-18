@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  PHP_VERSION: '8.5.13'
+  PHP_VERSION: '8.5.14'
 
 jobs:
   checks:
@@ -38,7 +38,7 @@ jobs:
           - check: qa
             timeout: 15
           - check: phpunit
-            php-version: '8.5.13'
+            php-version: '8.5.14'
             timeout: 45
     services:
       mariadb:
@@ -126,6 +126,56 @@ jobs:
           git grep -n -I -E -e 'Runalyze\\(Context|Calculation\\BasicEndurance)([^[:alnum:]_]|$)' -e 'Context::(Athlete|Factory|reset)[[:space:]]*\(' -e '->(basicEndurance|updateBasicEndurance|minKmForLongjog|daysForLongjogs|daysForWeekKm|daysForWeekKmMin|percentageWeekKm|percentageLongjogs)[[:space:]]*\(' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::Retired calculation or static context references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired model factory references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e 'Model\\Factory([^[:alnum:]_]|$)' -e 'LegacyFactoryActivityDataProvider' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired model factory references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired static cache references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e '(^|[^[:alnum:]_])Cache::' -e 'new[[:space:]]+Cache[[:space:]]*\(' -e 'use[[:space:]]+Cache;' -e 'LegacyMetadataCache::shared' -e 'class\.Cache\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired static cache references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired account and metadata cache references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -F -e 'SessionAccountHandler' -e 'LegacyAccountFixture' -e 'LegacyMetadataCache' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired account or metadata cache references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired database wrapper references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])DB::' -e 'use[[:space:]]+DB;' -e 'class\.DB\.php' -e 'PDOforRunalyze' -e 'DatabaseTestCase' -e 'EffectiveVO2maxCorrector::fromDatabase' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired database wrapper references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired configuration facade references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Configuration[[:space:]]*::' -e 'use[[:space:]]+\\?Runalyze\\Configuration([[:space:]]+as[[:space:]]+[[:alnum:]_]+)?;' -e 'inc/core/Configuration\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired configuration facade references found or tracked reference scan failed."
             exit 1
           fi
 

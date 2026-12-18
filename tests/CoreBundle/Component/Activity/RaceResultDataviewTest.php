@@ -6,9 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
-use Runalyze\Configuration;
 use Runalyze\Model\RaceResult\Entity;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
@@ -39,7 +37,6 @@ final class RaceResultDataviewTest extends TestCase
             $this->assertSame('<span rel="tooltip" title="of 20 in your age group (first 10%)">2.</span>', $view->placementAgeClassWithTooltip());
             $this->assertSame('<span rel="tooltip" title="of 100 men/women (first 5%)">5.</span>', $view->placementGenderWithTooltip());
             $this->assertFalse(TranslatorRegistry::has());
-            $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
         });
     }
 
