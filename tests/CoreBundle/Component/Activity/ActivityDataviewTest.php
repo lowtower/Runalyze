@@ -146,7 +146,7 @@ final class ActivityDataviewTest extends TestCase
 
         $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
         $this->assertSame('68&nbsp;°F', $context->weather()?->temperature()->string());
-        $this->assertSame('68&nbsp;°F', $context->activity()->weather()?->temperature()->string());
+        $this->assertSame('68&nbsp;°F', $context->activity()->weather()->temperature()->string());
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $context->linker()->weekLink('Week'));
 
         $context->setActivityData([
