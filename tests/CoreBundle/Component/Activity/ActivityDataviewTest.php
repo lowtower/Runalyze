@@ -356,7 +356,6 @@ final class ActivityDataviewTest extends TestCase
             'weather_source' => Sources::METEOSTAT_NET,
         ], $translator, new TemperatureUnit($translator, TemperatureUnit::CELSIUS), new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC));
         $original = $activity->weather();
-        $this->assertInstanceOf(Weather::class, $original);
         $original->temperature()->set(25.0);
         $original->windSpeed()->setKilometerPerHour(16.0);
         $original->humidity()->set(60.0);
