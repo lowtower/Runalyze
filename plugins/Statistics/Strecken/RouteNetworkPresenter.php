@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Strecken;
 
 use League\Geotools\Geohash\Geohash;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRouteBreak;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsFilterFactory;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Model\Route\Entity as LegacyRoute;
-use Runalyze\Parameter\Application\ActivityRouteBreak;
 use Symfony\Component\HttpFoundation\InputBag;
 
 /**

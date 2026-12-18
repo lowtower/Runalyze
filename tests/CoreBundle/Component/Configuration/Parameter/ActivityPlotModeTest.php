@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter\Application;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
 final class ActivityPlotModeTest extends TestCase
@@ -14,7 +17,7 @@ final class ActivityPlotModeTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->mode = new ActivityPlotMode(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->mode = new ActivityPlotMode(new FakeTranslator());
     }
 
     public function testDefaultModeIsSeperated(): void
@@ -51,5 +54,19 @@ final class ActivityPlotModeTest extends TestCase
         $this->mode->set('not-a-real-mode');
 
         $this->assertSame(ActivityPlotMode::SEPERATED, $this->mode->value());
+    }
+
+    public function testOptionsUseInjectedTranslator(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $parameter = new ActivityPlotMode($translator);
+
+        $this->assertSame([
+            ActivityPlotMode::SEPERATED => 'translated: all separated',
+            ActivityPlotMode::PACE_HR => 'translated: Pace / Heart rate',
+            ActivityPlotMode::PACE_HR_ELEVATION => 'translated: Pace / Heart rate / Elevation',
+        ], $parameter->options());
     }
 }
