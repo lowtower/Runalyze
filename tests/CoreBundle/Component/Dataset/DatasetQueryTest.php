@@ -19,7 +19,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[Group('dependsOnOldDatabase')]
 final class DatasetQueryTest extends KernelTestCase
 {
-    private const int ACCOUNT_ID = 1;
+    private const int ACCOUNT_ID = 650004;
+
+    private const int FOREIGN_ACCOUNT_ID = 650005;
 
     private const int SPORT_ID = 650001;
 
@@ -44,9 +46,17 @@ final class DatasetQueryTest extends KernelTestCase
         $this->connection = $connection;
         $this->connection->beginTransaction();
 
+        foreach ([self::ACCOUNT_ID, self::FOREIGN_ACCOUNT_ID] as $accountId) {
+            $this->connection->insert($this->databasePrefix . 'account', [
+                'id' => $accountId,
+                'username' => 'dataset-query-' . $accountId,
+                'mail' => 'dataset-query-' . $accountId . '@example.test',
+            ]);
+        }
+
         foreach ([
             [self::SPORT_ID, self::ACCOUNT_ID, 'Running', 1],
-            [self::FOREIGN_SPORT_ID, 0, 'Foreign sport', 1],
+            [self::FOREIGN_SPORT_ID, self::FOREIGN_ACCOUNT_ID, 'Foreign sport', 1],
             [self::EMPTY_SPORT_ID, self::ACCOUNT_ID, 'Empty sport', 0],
         ] as $row) {
             $this->connection->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name, short) VALUES (?, ?, ?, ?)', $row);
@@ -68,7 +78,7 @@ final class DatasetQueryTest extends KernelTestCase
     {
         $publicId = $this->insertActivity(self::ACCOUNT_ID, self::START, 300, 2.0, true);
         $privateId = $this->insertActivity(self::ACCOUNT_ID, self::START + 60, 600, 0.0, false);
-        $this->insertActivity(0, self::START + 120, 900, 3.0, true);
+        $this->insertActivity(self::FOREIGN_ACCOUNT_ID, self::START + 120, 900, 3.0, true);
         $this->insertActivity(self::ACCOUNT_ID, self::START + 86400, 1200, 4.0, true);
         $query = $this->query();
         $end = self::START + 86399;
@@ -108,7 +118,7 @@ final class DatasetQueryTest extends KernelTestCase
         foreach ([
             [650011, self::ACCOUNT_ID, self::SPORT_ID, 'Short', 1],
             [650012, self::ACCOUNT_ID, self::SPORT_ID, 'Full', 0],
-            [650013, 0, self::FOREIGN_SPORT_ID, 'Foreign', 1],
+            [650013, self::FOREIGN_ACCOUNT_ID, self::FOREIGN_SPORT_ID, 'Foreign', 1],
         ] as $row) {
             $this->connection->executeStatement('INSERT INTO ' . $this->databasePrefix . 'type (id, accountid, sportid, name, short) VALUES (?, ?, ?, ?, ?)', $row);
         }
@@ -174,7 +184,7 @@ final class DatasetQueryTest extends KernelTestCase
         $this->insertActivity(self::ACCOUNT_ID, self::START, 100, 1.0, true);
         $this->insertActivity(self::ACCOUNT_ID, self::START + 60, 200, 1.0, true, sportId: self::EMPTY_SPORT_ID);
         $this->insertActivity(self::ACCOUNT_ID, self::START + 120, 123, 1.0, true, sportId: self::EMPTY_SPORT_ID);
-        $this->insertActivity(0, self::START, 500, 1.0, true, sportId: self::FOREIGN_SPORT_ID);
+        $this->insertActivity(self::FOREIGN_ACCOUNT_ID, self::START, 500, 1.0, true, sportId: self::FOREIGN_SPORT_ID);
 
         $query = $this->query();
         $end = self::START + 86400;

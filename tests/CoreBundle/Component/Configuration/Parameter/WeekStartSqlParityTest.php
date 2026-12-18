@@ -13,6 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[Group('dependsOn')]
 #[Group('requiresKernel')]
 #[Group('requiresDoctrine')]
+#[Group('dependsOnOldDatabase')]
 final class WeekStartSqlParityTest extends KernelTestCase
 {
     protected WeekStart $Object;

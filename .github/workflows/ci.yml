@@ -348,6 +348,14 @@ jobs:
             exit 1
           fi
 
+          echo "::group::PHPUnit infrastructure dependency inventory"
+          status=0
+          git grep -n -I -E 'unittest_connection|DB_UNITTEST_NAME|runalyze_account|MariaDbAccountFixture|requiresDoctrine|requiresSqlite|requiresKernel|requiresClient|dependsOnOldDatabase|dependsOn|KernelTestCase|WebTestCase|DatabaseToolCollection|LegacyCache|SessionAccountHandler|PDOforRunalyze|DB::|DataProvider|dataProvider|proc_open|Process::|new[[:space:]]+Process' -- tests config phpunit.xml.dist phpunit.unit.xml.dist || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
           echo "::group::Remaining legacy state and connection inventory"
           status=0
           git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
@@ -451,6 +459,10 @@ jobs:
       - name: Run standalone unit tests without database services
         if: matrix.check == 'qa'
         run: composer test:unit
+
+      - name: Run full PHPUnit bootstrap without database services
+        if: matrix.check == 'qa'
+        run: XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --filter 'MariaDbAccountFixtureTest|TestBootstrapTest' --display-all
 
       - name: Rector (dry-run)
         if: matrix.check == 'qa'

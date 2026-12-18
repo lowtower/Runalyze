@@ -67,10 +67,6 @@ log "Clearing the caches of the test environments ..."
 rm -rf var/cache/test var/cache/test_empty \
     || log "WARNING: could not remove var/cache/test and var/cache/test_empty completely." >&2
 
-log "Ensuring the legacy cache directory exists and is writable ..."
-mkdir -p var/cache/legacy/cache
-chmod -R 777 var/cache/legacy
-
 log "Updating the schema of the SQLite database (environment test) ..."
 php bin/console --env=test doctrine:schema:update --force
 

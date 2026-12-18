@@ -45,6 +45,24 @@ final class ServiceConfigurationCacheTest extends TestCase
         }
     }
 
+    public function testTestKernelsUseTheRunSpecificLegacyCacheDirectory(): void
+    {
+        $directory = getenv('RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY');
+        $this->assertIsString($directory);
+        $this->assertDirectoryExists($directory);
+
+        foreach (['test', 'test_empty'] as $environment) {
+            $kernel = new Kernel($environment, true);
+            $kernel->boot();
+
+            try {
+                $this->assertSame($directory, $kernel->getContainer()->getParameter('app.legacy_cache_directory'));
+            } finally {
+                $kernel->shutdown();
+            }
+        }
+    }
+
     private function createKernel(string $projectDir): Kernel
     {
         return new class($projectDir) extends Kernel {
