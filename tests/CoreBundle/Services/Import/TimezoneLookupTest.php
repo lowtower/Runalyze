@@ -52,8 +52,8 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
     public function testSimpleLocations(): void
     {
         try {
-            $this->assertEquals('Europe/Berlin', $this->Lookup->getTimezoneForCoordinate(13.41, 52.52));
-            $this->assertEquals('America/Los_Angeles', $this->Lookup->getTimezoneForCoordinate(-122.420706, 37.776685));
+            $this->assertSame('Europe/Berlin', $this->Lookup->getTimezoneForCoordinate(13.41, 52.52));
+            $this->assertSame('America/Los_Angeles', $this->Lookup->getTimezoneForCoordinate(-122.420706, 37.776685));
         } catch (TimezoneLookupException $timezoneLookupException) {
             $this->markTestSkipped('Timezone lookup is not possible: ' . $timezoneLookupException->getMessage());
         }
