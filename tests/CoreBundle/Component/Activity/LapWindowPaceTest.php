@@ -76,7 +76,7 @@ final class LapWindowPaceTest extends TestCase
             Trackdata::TIME => [0, 280, 590],
             Trackdata::DISTANCE => [0, 1, 2],
             Trackdata::POWER => [230, 230, 230],
-        ], $translator));
+        ]));
         $context->method('titleWithComment')->willReturn('Lap pace test');
 
         ob_start();
@@ -126,7 +126,7 @@ final class LapWindowPaceTest extends TestCase
             $context->method('trackdata')->willReturn(new Trackdata([
                 Trackdata::TIME => [0, 280, 590],
                 Trackdata::DISTANCE => [0, 1, 2],
-            ], $translator));
+            ]));
             $context->method('titleWithComment')->willReturn('Recorded laps');
 
             $window = new LapWindow($context, new LapWindowOptions(), '/activity/42/splits-info', $translator);

@@ -47,7 +47,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
 
             $this->addRightContent('cadence', $Cadence->label(), $factory->createCadence(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::CADENCE, $this->translator, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($trackdata, Trackdata\Entity::CADENCE, activityView: $this->Context->activityPlotSettings()),
                 $Cadence,
                 $activity->cadence(),
                 $distanceUnit,
@@ -67,7 +67,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         ) {
             $this->addRightContent('stridelength', $this->translator->trans('Stride length'), $factory->createStrideLength(
                 $activity->id(),
-                new DataCollectorForStrideLength($trackdata, $this->translator, activityView: $this->Context->activityPlotSettings()),
+                new DataCollectorForStrideLength($trackdata, activityView: $this->Context->activityPlotSettings()),
                 $activity->strideLength(),
                 $distanceUnit,
                 $routeDistance
@@ -76,7 +76,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
             if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_RATIO)) {
                 $this->addRightContent('verticalratio', $this->translator->trans('Vertical ratio'), $factory->createVerticalRatio(
                     $activity->id(),
-                    new DataCollector($trackdata, Trackdata\Entity::VERTICAL_RATIO, $this->translator, activityView: $this->Context->activityPlotSettings()),
+                    new DataCollector($trackdata, Trackdata\Entity::VERTICAL_RATIO, activityView: $this->Context->activityPlotSettings()),
                     $activity->verticalRatio(),
                     $distanceUnit,
                     $routeDistance
@@ -87,7 +87,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::VERTICAL_OSCILLATION)) {
             $this->addRightContent('verticaloscillation', $this->translator->trans('Oscillation'), $factory->createVerticalOscillation(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::VERTICAL_OSCILLATION, $this->translator, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($trackdata, Trackdata\Entity::VERTICAL_OSCILLATION, activityView: $this->Context->activityPlotSettings()),
                 $activity->verticalOscillation(),
                 $distanceUnit,
                 $routeDistance
@@ -97,7 +97,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT)) {
             $this->addRightContent('groundcontact', $this->translator->trans('Ground contact'), $factory->createGroundContact(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT, $this->translator, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT, activityView: $this->Context->activityPlotSettings()),
                 $activity->groundcontact(),
                 $distanceUnit,
                 $routeDistance
@@ -107,7 +107,7 @@ class SectionRunningDynamicsRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->trackdata()->has(Trackdata\Entity::GROUNDCONTACT_BALANCE)) {
             $this->addRightContent('groundcontact_balance', $this->translator->trans('Ground contact balance'), $factory->createGroundContactBalance(
                 $activity->id(),
-                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT_BALANCE, $this->translator, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($trackdata, Trackdata\Entity::GROUNDCONTACT_BALANCE, activityView: $this->Context->activityPlotSettings()),
                 $activity->groundContactBalance(),
                 $distanceUnit,
                 $routeDistance

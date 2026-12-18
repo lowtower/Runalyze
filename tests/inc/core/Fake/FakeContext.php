@@ -48,7 +48,7 @@ final class FakeContext extends ActivityPresentationContext
         return new self(
             $activity,
             new Trackdata\Entity([]),
-            new Swimdata\Entity([], new FakeTranslator()),
+            new Swimdata\Entity([]),
             new Route\Entity([]),
             new HRV\Entity([]),
             new Sport\Entity([])
@@ -71,7 +71,7 @@ final class FakeContext extends ActivityPresentationContext
         return new self(
             $activity,
             $trackdata,
-            new Swimdata\Entity([], new FakeTranslator()),
+            new Swimdata\Entity([]),
             $route,
             new HRV\Entity([]),
             new Sport\Entity([
@@ -100,7 +100,7 @@ final class FakeContext extends ActivityPresentationContext
         return new self(
             new Activity\Entity([], new FakeTranslator()),
             new Trackdata\Entity([]),
-            new Swimdata\Entity([], new FakeTranslator()),
+            new Swimdata\Entity([]),
             new Route\Entity([]),
             new HRV\Entity([]),
             new Sport\Entity([])
@@ -124,7 +124,7 @@ final class FakeContext extends ActivityPresentationContext
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
                 Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
             ]),
-            new Swimdata\Entity([], new FakeTranslator()),
+            new Swimdata\Entity([]),
             new Route\Entity([]),
             new HRV\Entity([]),
             new Sport\Entity([
@@ -157,7 +157,7 @@ final class FakeContext extends ActivityPresentationContext
                 Trackdata\Entity::DISTANCE => [0.3, 0.6, 0.9, 1.25, 1.6, 2.0],
                 Trackdata\Entity::CADENCE => [90, 90, 90, 90, 90, 90],
             ]),
-            new Swimdata\Entity([], new FakeTranslator()),
+            new Swimdata\Entity([]),
             new Route\Entity([
                 Route\Entity::NAME => 'Some route',
                 Route\Entity::DISTANCE => 2.0,

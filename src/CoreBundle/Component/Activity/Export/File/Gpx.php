@@ -63,7 +63,7 @@ class Gpx extends AbstractFileExporter
         $Starttime = $this->Context->activity()
             ->timestamp();
 
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
         $Route = new Route\Loop($this->Context->route());
 
         $hasElevation = $this->Context->route()

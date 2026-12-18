@@ -55,7 +55,7 @@ class SectionHRVRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->hasTrackdata() && $this->Context->trackdata()->has(Trackdata\Entity::RESPIRATION_RATE)) {
             $this->addRightContent('respirationrate', $this->translator->trans('Atemfrequenz'), new TrackMetricChartFactory($this->translator)->createRespirationRate(
                 $this->Context->activity()->id(),
-                new DataCollector($this->Context->trackdata(), Trackdata\Entity::RESPIRATION_RATE, $this->translator, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($this->Context->trackdata(), Trackdata\Entity::RESPIRATION_RATE, activityView: $this->Context->activityPlotSettings()),
                 $this->Context->viewSettings()->distanceUnitSystem(),
                 $this->Context->activityPlotSettings()->shouldSmoothCurves(),
                 new TrackChartData($this->translator)->routeDistance($this->Context)

@@ -6,19 +6,10 @@ use Runalyze\Model\Route;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
 use Runalyze\Parser\Activity\Common\Data\ContinuousData;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ContinuousDataConverter
 {
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        protected ContinuousData $Data,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+    public function __construct(protected ContinuousData $Data) {}
 
     public function convertToLegacyTrackdataModel(): \Runalyze\Model\Trackdata\Entity
     {
@@ -45,7 +36,7 @@ class ContinuousDataConverter
             Trackdata\Entity::PRONATION_EXCURSION_RIGHT => $this->Data->PronationExcursionRight,
             Trackdata\Entity::PERFORMANCE_CONDITION => $this->Data->PerformanceCondition,
             Trackdata\Entity::RESPIRATION_RATE => $this->Data->RespirationRate,
-        ], $this->translator);
+        ]);
     }
 
     public function convertToLegacyRouteModel(): \Runalyze\Model\Route\Entity
@@ -64,6 +55,6 @@ class ContinuousDataConverter
         return new Swimdata\Entity([
             Swimdata\Entity::STROKE => $this->Data->Strokes,
             Swimdata\Entity::STROKETYPE => $this->Data->StrokeType,
-        ], $this->translator);
+        ]);
     }
 }

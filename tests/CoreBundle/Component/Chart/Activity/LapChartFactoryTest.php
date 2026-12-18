@@ -47,7 +47,7 @@ final class LapChartFactoryTest extends TestCase
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 308, 616],
             Trackdata::DISTANCE => [0, 1, 2],
-        ], $this->translator));
+        ]));
 
         $factory = new LapChartFactory($this->translator);
         $distanceUnit = new DistanceUnitSystem($this->translator);
@@ -116,7 +116,7 @@ final class LapChartFactoryTest extends TestCase
         $context->method('trackdata')->willReturn(new Trackdata([
             Trackdata::TIME => [0, 300, 600, 750],
             Trackdata::DISTANCE => [0, 1, 2, 2.5],
-        ], $this->translator));
+        ]));
 
         $chart = new LapChartFactory($this->translator)->createComputed($context, new DistanceUnitSystem($this->translator), false)->templateData();
         $spec = json_decode($chart['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
@@ -133,7 +133,7 @@ final class LapChartFactoryTest extends TestCase
         $context->method('configuration')->willReturn($configuration);
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings($configuration));
         $context->method('activity')->willReturn(new Activity([], $this->translator));
-        $context->method('trackdata')->willReturn(new Trackdata([], $this->translator));
+        $context->method('trackdata')->willReturn(new Trackdata([]));
         $factory = new LapChartFactory($this->translator);
         $unit = new DistanceUnitSystem($this->translator);
 

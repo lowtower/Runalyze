@@ -86,7 +86,7 @@ final class PaceSmootherTest extends \PHPUnit\Framework\TestCase
             ],
         ]);
 
-        $loop = new Loop($trackdata, new \Runalyze\Tests\Fake\FakeTranslator());
+        $loop = new Loop($trackdata);
 
         $this->assertEqualsWithDelta(0.1, $loop->current(
             Entity::DISTANCE
@@ -108,7 +108,7 @@ final class PaceSmootherTest extends \PHPUnit\Framework\TestCase
             ],
         ]);
 
-        $loop = new Loop($trackdata, new \Runalyze\Tests\Fake\FakeTranslator());
+        $loop = new Loop($trackdata);
 
         $this->assertSame(0, $loop->index());
 

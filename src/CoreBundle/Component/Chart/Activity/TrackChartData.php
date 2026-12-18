@@ -77,14 +77,14 @@ final readonly class TrackChartData
             return null;
         }
 
-        return new DataCollectorWithRoute($trackdata, $key, $route, $this->translator, activityView: $context->activityPlotSettings());
+        return new DataCollectorWithRoute($trackdata, $key, $route, activityView: $context->activityPlotSettings());
     }
 
     public function gradient(ActivityPresentationContext $context): ?DataCollector
     {
         $values = $this->gradientValues($context);
 
-        return $values === [] ? null : new DataCollectorForArray($context->trackdata(), $values, translator: $this->translator, activityView: $context->activityPlotSettings());
+        return $values === [] ? null : new DataCollectorForArray($context->trackdata(), $values, activityView: $context->activityPlotSettings());
     }
 
     /**
@@ -121,7 +121,7 @@ final readonly class TrackChartData
             && $context->route()->num() === $trackdata->num()
             && $trackdata->has(Trackdata::TIME)
             && $trackdata->has(Trackdata::DISTANCE)) {
-            return new DataCollector($trackdata, Trackdata::DISTANCE, $this->translator, activityView: $context->activityPlotSettings());
+            return new DataCollector($trackdata, Trackdata::DISTANCE, activityView: $context->activityPlotSettings());
         }
 
         return null;

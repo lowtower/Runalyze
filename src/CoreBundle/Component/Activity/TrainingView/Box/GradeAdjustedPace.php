@@ -23,7 +23,7 @@ class GradeAdjustedPace extends AbstractBox
         TranslatorInterface $translator
     ) {
         $formatter = new PaceFormatter($context->sport()->getSpeedUnit());
-        $adjustedTime = new GradeAdjustedPaceCalculator($context, $translator)->getAdjustedTime();
+        $adjustedTime = new GradeAdjustedPaceCalculator($context)->getAdjustedTime();
         $pace = PaceFormatter::secondsPerKilometer($adjustedTime, $context->activity()->distance() ?? 0.0);
 
         parent::__construct(

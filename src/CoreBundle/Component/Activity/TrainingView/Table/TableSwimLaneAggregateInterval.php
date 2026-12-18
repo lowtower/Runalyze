@@ -47,7 +47,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $rows = [];
 
         // needed data
-        $Loop = new Swimdata\Loop($this->Context->swimdata(), $this->translator);
+        $Loop = new Swimdata\Loop($this->Context->swimdata());
         $poollength = $this->Context->swimdata()
             ->poollength() / 100000; // in KM
         $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, $this->translator);
@@ -56,7 +56,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         $distance100 = new Distance($this->translator, 0, $distanceUnit); // distance for every 100m interval
         $duration = new Duration(0);    // duration for every 100m interval
 
-        $TrackLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
         // creates an array with indexes of the TrackLoop lap-changes
         $lapTrackloopIdx = $this->getTrackloopLapIdx($this->Context->activity()->splits(), $TrackLoop);
 

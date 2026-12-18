@@ -113,7 +113,7 @@ class ActivityRoute extends Route
             && ($this->Route->num() === $this->Trackdata->num())
             && $this->Trackdata->has(TrackdataEntity::TIME)
         ) {
-            $this->TrackdataLoop = new TrackdataLoop($this->Trackdata, $this->translator);
+            $this->TrackdataLoop = new TrackdataLoop($this->Trackdata);
             $this->TrackdataLoop->setStepSize($stepSize);
         }
     }

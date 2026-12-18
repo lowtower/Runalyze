@@ -57,7 +57,7 @@ final class TrainingPaceTablesTest extends TestCase
             Trackdata::TIME => [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300],
             Trackdata::DISTANCE => [0, 0.2, 0.4, 0.65, 0.82, 1, 1.21, 1.32, 1.5, 1.75, 2],
             Trackdata::HEARTRATE => [125, 140, 140, 155, 155, 155, 160, 160, 170, 175, 175],
-        ], $translator);
+        ]);
         $trackdata->calculatePaceArray();
 
         $context = $this->createStub(ActivityPresentationContext::class);
@@ -116,7 +116,7 @@ final class TrainingPaceTablesTest extends TestCase
                 Trackdata::TIME => [0, 60, 120],
                 Trackdata::DISTANCE => [0.0, 0.2, 0.4],
                 Trackdata::HEARTRATE => [150, 150, 150],
-            ], $translator);
+            ]);
             $owner = new RunalyzeConfigurationList($translator, [
                 'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
                 'general.HEART_RATE_UNIT' => HeartRateUnit::HRRESERVE,
@@ -179,7 +179,7 @@ final class TrainingPaceTablesTest extends TestCase
             Trackdata::TIME => [0, 300, 600, 900],
             Trackdata::DISTANCE => [0.0, 1.0, 2.0, 3.0],
             Trackdata::HEARTRATE => [150, 150, 150, 150],
-        ], $translator);
+        ]);
         $trackdata->pauses()->add(new Pause(300, 60)->setHeartRateDetails(170, 150));
         $owner = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
@@ -238,7 +238,7 @@ final class TrainingPaceTablesTest extends TestCase
             $activity = new Activity([
                 Activity::ELAPSED_TIME => 600,
             ], $translator);
-            $trackdata = new Trackdata(translator: $translator);
+            $trackdata = new Trackdata();
             $trackdata->pauses()->add(new Pause(60, 30));
             $trackdata->pauses()->add(new Pause(300, 30)->setHeartRateDetails(150, 150));
             $context = $this->zoneContext($configuration, $activity, $trackdata);
@@ -275,7 +275,7 @@ final class TrainingPaceTablesTest extends TestCase
             $trackdata = new Trackdata([
                 Trackdata::TIME => [0, 60, 120],
                 Trackdata::HEARTRATE => [150, 150, 150],
-            ], $translator);
+            ]);
             $context = $this->zoneContext($configuration, $activity, $trackdata);
             $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
             $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, $context->viewSettings()));
@@ -304,7 +304,7 @@ final class TrainingPaceTablesTest extends TestCase
             $translator = new FakeTranslator();
             $configuration = new RunalyzeConfigurationList($translator);
             $activity = new Activity(translator: $translator);
-            $context = $this->zoneContext($configuration, $activity, new Trackdata(translator: $translator));
+            $context = $this->zoneContext($configuration, $activity, new Trackdata());
             $route = $this->createStub(Route::class);
             $route->method('hasPositionData')->willReturn(true);
             $context->method('route')->willReturn($route);
@@ -328,10 +328,10 @@ final class TrainingPaceTablesTest extends TestCase
             $translator = new FakeTranslator();
             $configuration = new RunalyzeConfigurationList($translator);
             $activity = new Activity(translator: $translator);
-            $context = $this->zoneContext($configuration, $activity, new Trackdata(translator: $translator));
+            $context = $this->zoneContext($configuration, $activity, new Trackdata());
             $context->method('hasHRV')->willReturn(false);
             $context->method('hasTrackdata')->willReturn(false);
-            $context->method('swimdata')->willReturn(new Swimdata(translator: $translator));
+            $context->method('swimdata')->willReturn(new Swimdata());
 
             $this->assertSame([], new SectionHRV($context, $translator)->templateData());
             $this->assertSame([], new SectionRunningDynamics($context, $translator)->templateData());
@@ -393,7 +393,7 @@ final class TrainingPaceTablesTest extends TestCase
             ], $translator));
             $context->method('swimdata')->willReturn(new Swimdata([
                 Swimdata::POOL_LENGTH => 2500,
-            ], $translator));
+            ]));
 
             $distance = new DistanceBox($context, $translator)->templateData();
             $poolLength = new PoolLengthBox($context, $translator)->templateData();
@@ -430,13 +430,13 @@ final class TrainingPaceTablesTest extends TestCase
             $trackdata = new Trackdata([
                 Trackdata::TIME => [20, 42, 66, 92],
                 Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
-            ], $translator);
+            ]);
             $swimdata = new Swimdata([
                 Swimdata::POOL_LENGTH => 2500,
                 Swimdata::STROKE => [20, 22, 24, 26],
                 Swimdata::STROKETYPE => array_fill(0, 4, StrokeTypeProfile::FREESTYLE),
                 Swimdata::SWOLF => [40, 44, 48, 52],
-            ], $translator);
+            ]);
             $context = $this->zoneContext($configuration, $activity, $trackdata);
             $context->method('swimdata')->willReturn($swimdata);
 
@@ -461,7 +461,7 @@ final class TrainingPaceTablesTest extends TestCase
             $activity = new Activity([
                 Activity::SPLITS => 'R1.000|5:00',
             ], $translator);
-            $trackdata = new Trackdata(translator: $translator);
+            $trackdata = new Trackdata();
             $sport = new Sport([
                 Sport::PACE_UNIT => PaceEnum::SECONDS_PER_KILOMETER,
             ]);
@@ -503,7 +503,7 @@ final class TrainingPaceTablesTest extends TestCase
             $trackdata = new Trackdata([
                 Trackdata::TIME => [0, 150, 300, 460, 620],
                 Trackdata::DISTANCE => [0.0, 0.5, 1.0, 1.5, 2.0],
-            ], $translator);
+            ]);
             $context = $this->zoneContext($configuration, $activity, $trackdata);
             $context->method('hasRaceResult')->willReturn(true);
 
@@ -555,7 +555,7 @@ final class TrainingPaceTablesTest extends TestCase
             $context = $this->zoneContext($configuration, $activity, new Trackdata([
                 Trackdata::TIME => [0, 300, 620],
                 Trackdata::DISTANCE => [0.0, 1.0, 2.0],
-            ], $translator));
+            ]));
             $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
             $context->method('isShared')->willReturn($isShared);
 

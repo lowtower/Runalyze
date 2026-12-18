@@ -95,7 +95,7 @@ final class TemperatureChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 10, 20, 30, 40, 50, 60, 70, 80],
             Trackdata::DISTANCE => [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
             Trackdata::TEMPERATURE => array_fill(0, 9, 10),
-        ], $translator);
+        ]);
         $settings = new ActivityView($translator, [
             'TRAINING_PLOT_PRECISION' => $setting,
             'TRAINING_PLOT_XAXIS_TIME' => 'true',
@@ -103,7 +103,7 @@ final class TemperatureChartFactoryTest extends TestCase
 
         $chart = new TemperatureChartFactory($translator)->create(
             42,
-            new DataCollector($trackdata, Trackdata::TEMPERATURE, $translator, $settings),
+            new DataCollector($trackdata, Trackdata::TEMPERATURE, $settings),
             new TemperatureUnit($translator),
             new DistanceUnitSystem($translator),
             false

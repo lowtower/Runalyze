@@ -8,8 +8,6 @@ use Runalyze\Parser\Activity\Common\Data\Pause\PauseCollection;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollectionFiller;
 use Runalyze\Parser\Activity\Common\Filter\FilterCollection;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityDataContainer
 {
@@ -33,14 +31,10 @@ class ActivityDataContainer
 
     public array $RRIntervals = [];
 
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+    public function __construct()
+    {
         $this->Metadata = new Metadata();
-        $this->ActivityData = new ActivityData($this->translator);
+        $this->ActivityData = new ActivityData();
         $this->ContinuousData = new ContinuousData();
         $this->ContinuousDataAdapter = new ContinuousDataAdapter($this->ContinuousData);
         $this->Rounds = new RoundCollection();

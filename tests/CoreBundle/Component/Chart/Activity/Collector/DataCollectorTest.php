@@ -32,7 +32,7 @@ final class DataCollectorTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Trackdata has no data for "temperature".');
 
         $translator = new FakeTranslator();
-        new DataCollector(new Trackdata([], $translator), Trackdata::TEMPERATURE, $translator, new ActivityView($translator));
+        new DataCollector(new Trackdata([]), Trackdata::TEMPERATURE, new ActivityView($translator));
     }
 
     public function testRejectsUnavailableCadenceForStrideLength(): void
@@ -41,7 +41,7 @@ final class DataCollectorTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Trackdata has no data for "cadence".');
 
         $translator = new FakeTranslator();
-        new DataCollectorForStrideLength(new Trackdata([], $translator), $translator, new ActivityView($translator));
+        new DataCollectorForStrideLength(new Trackdata([]), new ActivityView($translator));
     }
 
     public function testRejectsUnavailableRouteMeasurement(): void
@@ -49,7 +49,7 @@ final class DataCollectorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         $translator = new FakeTranslator();
-        new DataCollectorWithRoute(new Trackdata([], $translator), Route::ELEVATIONS_ORIGINAL, new Route(), $translator, new ActivityView($translator));
+        new DataCollectorWithRoute(new Trackdata([]), Route::ELEVATIONS_ORIGINAL, new Route(), new ActivityView($translator));
     }
 
     public function testRejectsUnavailableSwimmingMeasurement(): void
@@ -57,7 +57,7 @@ final class DataCollectorTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         $translator = new FakeTranslator();
-        new DataCollectorWithSwimdata(new Trackdata([], $translator), Swimdata::STROKE, new Swimdata([], $translator), $translator, new ActivityView($translator));
+        new DataCollectorWithSwimdata(new Trackdata([]), Swimdata::STROKE, new Swimdata([]), new ActivityView($translator));
     }
 
     public function testRejectsMismatchedArraySize(): void
@@ -66,12 +66,12 @@ final class DataCollectorTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10],
             Trackdata::DISTANCE => [0.0, 0.125],
-        ], $translator);
+        ]);
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Provided data must be of same size as trackdata.');
 
-        new DataCollectorForArray($trackdata, [10.0], $translator, activityView: new ActivityView($translator));
+        new DataCollectorForArray($trackdata, [10.0], activityView: new ActivityView($translator));
     }
 
     /**
@@ -84,13 +84,13 @@ final class DataCollectorTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 10, 20],
             Trackdata::DISTANCE => [0.0, 0.125, 0.25],
-        ], $translator);
+        ]);
         $settings = new ActivityView($translator, [
             'TRAINING_PLOT_PRECISION' => '200points',
             'TRAINING_PLOT_XAXIS_TIME' => 'true',
         ]);
 
-        $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $translator, $settings, $interpolate);
+        $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $settings, $interpolate);
 
         $this->assertSame(DataCollector::X_AXIS_TIME, $collector->xAxis());
         $this->assertSame($expected, new TrackChartData($translator)->points($collector));
@@ -104,13 +104,13 @@ final class DataCollectorTest extends TestCase
             Trackdata::DISTANCE => [0.0, 0.025, 0.05],
             Trackdata::CADENCE => [75, 75, 75],
             Trackdata::TEMPERATURE => [12, 12, 12],
-        ], $translator);
+        ]);
         $route = new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140],
         ]);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22, 24],
-        ], $translator);
+        ]);
         $settings = new ActivityView($translator, [
             'TRAINING_PLOT_PRECISION' => '200points',
             'TRAINING_PLOT_XAXIS_TIME' => 'true',
@@ -122,20 +122,20 @@ final class DataCollectorTest extends TestCase
         try {
             $chartData = new TrackChartData($translator);
 
-            $collector = new DataCollector($trackdata, Trackdata::TEMPERATURE, $translator, $settings);
+            $collector = new DataCollector($trackdata, Trackdata::TEMPERATURE, $settings);
             $this->assertSame(DataCollector::X_AXIS_TIME, $collector->xAxis());
             $this->assertSame([[10000, 12.0], [20000, 12.0]], $chartData->points($collector));
 
-            $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $translator, activityView: $settings);
+            $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], activityView: $settings);
             $this->assertSame([[10000, 10.0], [20000, 20.0]], $chartData->points($collector));
 
-            $collector = new DataCollectorForStrideLength($trackdata, $translator, $settings);
+            $collector = new DataCollectorForStrideLength($trackdata, $settings);
             $this->assertSame([[10000, 100.0], [20000, 100.0]], $chartData->points($collector));
 
-            $collector = new DataCollectorWithRoute($trackdata, Route::ELEVATIONS_ORIGINAL, $route, $translator, $settings);
+            $collector = new DataCollectorWithRoute($trackdata, Route::ELEVATIONS_ORIGINAL, $route, $settings);
             $this->assertSame([[10000, 110.0], [20000, 140.0]], $chartData->points($collector));
 
-            $collector = new DataCollectorWithSwimdata($trackdata, Swimdata::STROKE, $swimdata, $translator, $settings);
+            $collector = new DataCollectorWithSwimdata($trackdata, Swimdata::STROKE, $swimdata, $settings);
             $this->assertSame([[10000, 21.0], [20000, 24.0]], $chartData->points($collector));
 
             $this->assertFalse(TranslatorRegistry::has());
@@ -160,22 +160,22 @@ final class DataCollectorTest extends TestCase
             Trackdata::DISTANCE => [0.0, 0.025, 0.05],
             Trackdata::CADENCE => [75, 75, 75],
             Trackdata::TEMPERATURE => [12, 12, 12],
-        ], $translator);
+        ]);
         $route = new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140],
         ]);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22, 24],
-        ], $translator);
+        ]);
         $chartData = new TrackChartData($translator);
 
         foreach ([$time, $distance, $time] as $settings) {
             $collectors = [
-                new DataCollector($trackdata, Trackdata::TEMPERATURE, $translator, $settings),
-                new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], $translator, activityView: $settings),
-                new DataCollectorForStrideLength($trackdata, $translator, $settings),
-                new DataCollectorWithRoute($trackdata, Route::ELEVATIONS_ORIGINAL, $route, $translator, $settings),
-                new DataCollectorWithSwimdata($trackdata, Swimdata::STROKE, $swimdata, $translator, $settings),
+                new DataCollector($trackdata, Trackdata::TEMPERATURE, $settings),
+                new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], activityView: $settings),
+                new DataCollectorForStrideLength($trackdata, $settings),
+                new DataCollectorWithRoute($trackdata, Route::ELEVATIONS_ORIGINAL, $route, $settings),
+                new DataCollectorWithSwimdata($trackdata, Swimdata::STROKE, $swimdata, $settings),
             ];
 
             foreach ($collectors as $collector) {

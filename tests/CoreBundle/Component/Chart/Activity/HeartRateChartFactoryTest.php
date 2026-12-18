@@ -32,7 +32,7 @@ final class HeartRateChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 1, 2, 3, 4, 5],
             Trackdata::HEARTRATE => [0, 0, 120, 0, null, 150],
-        ], $this->translator);
+        ]);
         $original = $trackdata->get(Trackdata::HEARTRATE);
         $chart = new HeartRateChartFactory($this->translator)->create(
             $this->context($trackdata, 135),
@@ -72,7 +72,7 @@ final class HeartRateChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 1, 2],
             Trackdata::HEARTRATE => [100, 140, 180],
-        ], $this->translator);
+        ]);
         $chart = new HeartRateChartFactory($this->translator)->create(
             $this->context($trackdata, 150),
             $this->unit($mode),
@@ -109,7 +109,7 @@ final class HeartRateChartFactoryTest extends TestCase
             $this->context(new Trackdata([
                 Trackdata::TIME => [0, 1, 2],
                 Trackdata::HEARTRATE => [180, 200, 210],
-            ], $this->translator)),
+            ])),
             $this->unit(HeartRateUnit::BPM),
             190,
             40,
@@ -128,7 +128,7 @@ final class HeartRateChartFactoryTest extends TestCase
             $this->context(new Trackdata([
                 Trackdata::TIME => [0, 1],
                 Trackdata::HEARTRATE => [100, 140],
-            ], $this->translator)),
+            ])),
             $this->unit(HeartRateUnit::HRMAX),
             200,
             40,
@@ -142,10 +142,10 @@ final class HeartRateChartFactoryTest extends TestCase
 
     public function testMissingHeartRateDoesNotProduceAChart(): void
     {
-        foreach ([new Trackdata([], $this->translator), new Trackdata([
+        foreach ([new Trackdata([]), new Trackdata([
             Trackdata::TIME => [0, 1, 2],
             Trackdata::HEARTRATE => [0, null, 0],
-        ], $this->translator)] as $trackdata) {
+        ])] as $trackdata) {
             $chart = new HeartRateChartFactory($this->translator)->create(
                 $this->context($trackdata),
                 $this->unit(HeartRateUnit::BPM),
@@ -165,7 +165,7 @@ final class HeartRateChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 1, 2],
             Trackdata::DISTANCE => [0.0, 0.125, 0.25],
             Trackdata::HEARTRATE => [100, 140, 180],
-        ], $this->translator);
+        ]);
         $factory = new HeartRateChartFactory($this->translator);
         $time = new RunalyzeConfigurationList($this->translator, [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',

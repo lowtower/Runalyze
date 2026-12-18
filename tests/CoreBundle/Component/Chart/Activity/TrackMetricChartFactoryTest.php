@@ -241,11 +241,11 @@ final class TrackMetricChartFactoryTest extends TestCase
     ): void {
         $trackdata = new Trackdata([
             Trackdata::TIME => [20, 42, 66, 92],
-        ], $this->translator);
+        ]);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22, 24, 26],
             Swimdata::POOL_LENGTH => 2500,
-        ], $this->translator);
+        ]);
         $swimdata->fillDistanceArray($trackdata);
         $swimdata->fillSwolfArray($trackdata);
 
@@ -281,10 +281,10 @@ final class TrackMetricChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [20, 42, 66, 92],
             Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
-        ], $this->translator);
+        ]);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22, 24, 26],
-        ], $this->translator);
+        ]);
         $spec = $this->specification(new TrackMetricChartFactory($this->translator)->createSwimming(
             $this->swimmingContext($trackdata, $swimdata, timeAxis: false),
             Swimdata::STROKE,
@@ -299,16 +299,16 @@ final class TrackMetricChartFactoryTest extends TestCase
     {
         $trackdata = new Trackdata([
             Trackdata::TIME => [20, 42, 66, 92],
-        ], $this->translator);
+        ]);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22],
-        ], $this->translator);
+        ]);
         $factory = new TrackMetricChartFactory($this->translator);
         $distanceUnit = new DistanceUnitSystem($this->translator);
 
         $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
-        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, new Swimdata([], $this->translator)), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
-        $this->assertNull($factory->createSwimming($this->swimmingContext(new Trackdata([], $this->translator), $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, new Swimdata([])), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
+        $this->assertNull($factory->createSwimming($this->swimmingContext(new Trackdata([]), $swimdata), Swimdata::STROKE, $distanceUnit)->templateData()['chart']);
         $this->assertNull($factory->createSwimming($this->swimmingContext($trackdata, $swimdata), Swimdata::SWOLF, $distanceUnit)->templateData()['chart']);
     }
 
@@ -317,7 +317,7 @@ final class TrackMetricChartFactoryTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Unknown swimming metric: invalid');
 
-        new TrackMetricChartFactory($this->translator)->createSwimming($this->swimmingContext(new Trackdata([], $this->translator), new Swimdata([], $this->translator)), 'invalid', new DistanceUnitSystem($this->translator));
+        new TrackMetricChartFactory($this->translator)->createSwimming($this->swimmingContext(new Trackdata([]), new Swimdata([])), 'invalid', new DistanceUnitSystem($this->translator));
     }
 
     public function testSwimmingMetricsFollowAccountAxisPreferences(): void
@@ -325,10 +325,10 @@ final class TrackMetricChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [20, 42, 66, 92],
             Trackdata::DISTANCE => [0.025, 0.05, 0.075, 0.1],
-        ], $this->translator);
+        ]);
         $swimdata = new Swimdata([
             Swimdata::STROKE => [20, 22, 24, 26],
-        ], $this->translator);
+        ]);
         $swimdata->fillSwolfArray($trackdata);
 
         $factory = new TrackMetricChartFactory($this->translator);

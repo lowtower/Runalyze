@@ -8,7 +8,6 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractMultipleParserWithSubParser;
 use Runalyze\Parser\Common\FileNameAwareParserInterface;
 use Runalyze\Parser\Common\LineByLineParserTrait;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class Fit extends AbstractMultipleParserWithSubParser implements FileNameAwareParserInterface
 {
@@ -22,11 +21,11 @@ class Fit extends AbstractMultipleParserWithSubParser implements FileNameAwarePa
 
     protected FitActivity $CurrentSubParser;
 
-    public function __construct(?TranslatorInterface $translator = null)
+    public function __construct()
     {
-        parent::__construct($translator);
+        parent::__construct();
 
-        $this->CurrentSubParser = new FitActivity($this->translator);
+        $this->CurrentSubParser = new FitActivity();
     }
 
     public function parse(): void
@@ -64,7 +63,7 @@ class Fit extends AbstractMultipleParserWithSubParser implements FileNameAwarePa
 
     protected function startAnotherSubParser()
     {
-        $this->CurrentSubParser = new FitActivity($this->translator);
+        $this->CurrentSubParser = new FitActivity();
         $this->CurrentSubParser->readMetadataForMultiSessionFrom(end($this->Container)->Metadata);
     }
 

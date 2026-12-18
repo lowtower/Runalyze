@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotPrecision;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Model\Trackdata\Loop;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Collect data from trackdata
@@ -52,7 +51,6 @@ class DataCollector
     public function __construct(
         Trackdata $trackdata,
         string $key,
-        protected readonly TranslatorInterface $translator,
         ActivityPlotSettings $activityView
     ) {
         if (! $trackdata->has($key)) {
@@ -88,7 +86,7 @@ class DataCollector
 
     protected function init(Trackdata $trackdata): void
     {
-        $this->Loop = new Loop($trackdata, $this->translator);
+        $this->Loop = new Loop($trackdata);
 
         $this->defineStepSize($trackdata);
         $this->defineXAxis($trackdata);

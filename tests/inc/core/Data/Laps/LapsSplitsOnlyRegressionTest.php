@@ -102,7 +102,7 @@ final class LapsSplitsOnlyRegressionTest extends \PHPUnit\Framework\TestCase
                 Trackdata::TIME => [0, 150, 300],
                 Trackdata::DISTANCE => [0.0, 0.5, 1.0],
                 Trackdata::HEARTRATE => [150, 150, 150],
-            ], $translator));
+            ]));
 
             $this->assertSame($settings, $recorded->viewSettings());
             $this->assertSame($settings, $computed->viewSettings());
