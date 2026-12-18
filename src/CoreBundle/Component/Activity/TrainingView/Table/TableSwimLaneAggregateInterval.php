@@ -2,9 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Data\Stroketype;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
 use Runalyze\Model\Activity\Splits;
@@ -52,8 +52,8 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
             ->poollength() / 100000; // in KM
         $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, $this->translator);
         $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
-        $distance = new Distance(0, $distanceUnit, $this->translator); // whole distance
-        $distance100 = new Distance(0, $distanceUnit, $this->translator); // distance for every 100m interval
+        $distance = new Distance($this->translator, 0, $distanceUnit); // whole distance
+        $distance100 = new Distance($this->translator, 0, $distanceUnit); // distance for every 100m interval
         $duration = new Duration(0);    // duration for every 100m interval
 
         $TrackLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
@@ -77,7 +77,7 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         for ($i = 1, $lap = 1, $beginLap = true; $i <= $max; ++$i) {
             $Stroketype->set($Loop->stroketype());
             $distance->set($TrackLoop->distance());
-            $distance100->add(new Distance($TrackLoop->difference(Trackdata\Entity::DISTANCE), $distanceUnit, $this->translator)); // in KM
+            $distance100->add(new Distance($this->translator, $TrackLoop->difference(Trackdata\Entity::DISTANCE), $distanceUnit)); // in KM
 
             // if no break aggregate and write 100m interval row
             if (! $Stroketype->isBreak()) {

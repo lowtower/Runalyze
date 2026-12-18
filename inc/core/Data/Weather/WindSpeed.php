@@ -7,7 +7,7 @@
 
 namespace Runalyze\Data\Weather;
 
-use Runalyze\Activity\ValueInterface;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\ValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MilesPerHour;

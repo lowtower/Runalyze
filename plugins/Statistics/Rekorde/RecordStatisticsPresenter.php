@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Rekorde;
 
 use DateTimeImmutable;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
@@ -128,7 +128,7 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
         $duration = $row['duration'] ?? 0.0;
         $value = match (true) {
             $paceFormatter instanceof PaceFormatter => $paceFormatter->format(PaceFormatter::secondsPerKilometer($duration, $distance)),
-            $distance !== 0.0 => new Distance($distance, $units, $this->translator)->string(),
+            $distance !== 0.0 => new Distance($this->translator, $distance, $units)->string(),
             default => Duration::format($duration),
         };
 
@@ -169,7 +169,7 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
             'label' => $label,
             'start' => $start->getTimestamp(),
             'end' => $end->getTimestamp(),
-            'value' => new Distance((float) $row['distance'], $units, $this->translator)->string(),
+            'value' => new Distance($this->translator, (float) $row['distance'], $units)->string(),
         ];
     }
 }

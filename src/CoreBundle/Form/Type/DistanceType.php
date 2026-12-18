@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
 use Closure;
-use Runalyze\Activity\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Metrics\Distance\Unit\AbstractDistanceUnit;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 

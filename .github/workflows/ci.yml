@@ -229,7 +229,7 @@ jobs:
         if: matrix.check == 'qa'
         run: |
           status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio|Weight)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(Elevation|HeartRate)([^[:alnum:]_\\]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio|Weight)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(Distance|Elevation|HeartRate|Temperature|ValueInterface)([^[:alnum:]_\\]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::Retired Activity value API references found or tracked reference scan failed."
             exit 1
@@ -341,6 +341,14 @@ jobs:
           fi
           status=0
           git grep -n -I -E '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)([^[:alnum:]_]|$)' -- inc/core/Activity tests/inc/core/Activity || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Translation dependency caller inventory"
+          status=0
+          git grep -l -I -E 'LegacyStateFixture|TranslatorRegistry|[Tt]rackdata|[Ss]wimdata|GradeAdjustedPaceCalculator|[Cc]adence|Stroketype|Weather|BeaufortScale|CardinalDirection|HeatIndex|Humidity|Pressure|WindChillFactor|WindDegree|WindSpeed|WindIcon|TrainingSelectWeather|DefaultConfiguration|DatasetPrivacyProfile|Dataset\\|Keys::get|ActivityData|ActivityEntity|Activity\\Entity|new (Entity|Activity|Table|Loop|[[:alnum:]_]+Parser|[[:alnum:]_]+Key)\(|ContinuousDataConverter|Configuration\\Category|extends (Category|AbstractKey|AbstractSingleParser)|new (Category|Configuration)\\' -- '*.php' '*.twig' '*.yaml' '*.neon' '*.xml.dist' || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi

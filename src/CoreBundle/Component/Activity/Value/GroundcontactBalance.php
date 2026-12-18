@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
-use Runalyze\Activity\ValueInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

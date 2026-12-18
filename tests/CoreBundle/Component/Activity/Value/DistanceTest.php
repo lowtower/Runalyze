@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Value;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
+#[Group('default')]
 final class DistanceTest extends TestCase
 {
     private string $OriginalDecimalSeparator;
@@ -33,17 +36,17 @@ final class DistanceTest extends TestCase
 
     public function testSimpleDistances(): void
     {
-        $Distance = new Distance();
+        $Distance = new Distance(new FakeTranslator());
 
         $this->assertTrue($Distance->isZero());
         $this->assertFalse($Distance->isNegative());
 
         $this->assertEquals(10, $Distance->set(10)->kilometer());
         $this->assertEquals(20, $Distance->multiply(2)->kilometer());
-        $this->assertEqualsWithDelta(21.1, $Distance->add(new Distance(1.1))->kilometer(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(21.1, $Distance->add(new Distance(new FakeTranslator(), 1.1))->kilometer(), PHP_FLOAT_EPSILON);
         $this->assertFalse($Distance->isZero());
 
-        $this->assertEqualsWithDelta(-0.9, $Distance->subtract(new Distance(22))->kilometer(), 0.0001);
+        $this->assertEqualsWithDelta(-0.9, $Distance->subtract(new Distance(new FakeTranslator(), 22))->kilometer(), 0.0001);
         $this->assertTrue($Distance->isNegative());
     }
 
@@ -54,7 +57,7 @@ final class DistanceTest extends TestCase
 
     public function testAutoFormat(): void
     {
-        $Distance = new Distance();
+        $Distance = new Distance(new FakeTranslator());
 
         $this->assertSame('100m', $Distance->set(0.1)->stringAuto());
         $this->assertSame('1.000m', $Distance->set(1.0)->stringAuto());
@@ -66,7 +69,7 @@ final class DistanceTest extends TestCase
 
     public function testWithoutUnit(): void
     {
-        $Distance = new Distance();
+        $Distance = new Distance(new FakeTranslator());
 
         $this->assertEquals('100', $Distance->set(0.1)->stringMeter(false));
         $this->assertSame('0,10', $Distance->set(0.1)->stringKilometer(false, 2));
@@ -77,7 +80,7 @@ final class DistanceTest extends TestCase
 
     public function testSetParsesCommaAsDecimalSeparator(): void
     {
-        $Distance = new Distance();
+        $Distance = new Distance(new FakeTranslator());
 
         $Distance->set('12,34');
 
@@ -86,7 +89,7 @@ final class DistanceTest extends TestCase
 
     public function testSetParsesDotAsDecimalSeparator(): void
     {
-        $Distance = new Distance();
+        $Distance = new Distance(new FakeTranslator());
 
         $Distance->set('12.34');
 
@@ -95,7 +98,7 @@ final class DistanceTest extends TestCase
 
     public function testSetAcceptsNumericValueDirectly(): void
     {
-        $Distance = new Distance();
+        $Distance = new Distance(new FakeTranslator());
 
         $Distance->set(7.5);
 
@@ -104,7 +107,7 @@ final class DistanceTest extends TestCase
 
     public function testValueIsAliasForKilometer(): void
     {
-        $Distance = new Distance(12.5);
+        $Distance = new Distance(new FakeTranslator(), 12.5);
 
         $this->assertSame($Distance->kilometer(), $Distance->value());
     }
@@ -112,7 +115,7 @@ final class DistanceTest extends TestCase
     #[DataProvider('provideMeterConversionCases')]
     public function testMeterConvertsKilometerToRoundedMeters(float $kilometer, int $expectedMeters): void
     {
-        $Distance = new Distance($kilometer);
+        $Distance = new Distance(new FakeTranslator(), $kilometer);
 
         $this->assertSame($expectedMeters, $Distance->meter());
     }
@@ -130,7 +133,7 @@ final class DistanceTest extends TestCase
 
     public function testMultiplyScalesKilometerAndReturnsSameInstance(): void
     {
-        $Distance = new Distance(10.0);
+        $Distance = new Distance(new FakeTranslator(), 10.0);
 
         $this->assertSame($Distance, $Distance->multiply(2.0));
         $this->assertEqualsWithDelta(20.0, $Distance->kilometer(), PHP_FLOAT_EPSILON);
@@ -138,32 +141,32 @@ final class DistanceTest extends TestCase
 
     public function testAddSumsKilometerAndReturnsSameInstance(): void
     {
-        $Distance = new Distance(10.0);
+        $Distance = new Distance(new FakeTranslator(), 10.0);
 
-        $this->assertSame($Distance, $Distance->add(new Distance(5.0)));
+        $this->assertSame($Distance, $Distance->add(new Distance(new FakeTranslator(), 5.0)));
         $this->assertEqualsWithDelta(15.0, $Distance->kilometer(), PHP_FLOAT_EPSILON);
     }
 
     public function testSubtractReducesKilometerAndReturnsSameInstance(): void
     {
-        $Distance = new Distance(10.0);
+        $Distance = new Distance(new FakeTranslator(), 10.0);
 
-        $this->assertSame($Distance, $Distance->subtract(new Distance(3.0)));
+        $this->assertSame($Distance, $Distance->subtract(new Distance(new FakeTranslator(), 3.0)));
         $this->assertEqualsWithDelta(7.0, $Distance->kilometer(), PHP_FLOAT_EPSILON);
     }
 
     public function testIsNegativeIsTrueOnlyForNegativeKilometer(): void
     {
-        $this->assertTrue(new Distance(-0.001)->isNegative());
-        $this->assertFalse(new Distance(0.0)->isNegative());
-        $this->assertFalse(new Distance(0.001)->isNegative());
+        $this->assertTrue(new Distance(new FakeTranslator(), -0.001)->isNegative());
+        $this->assertFalse(new Distance(new FakeTranslator(), 0.0)->isNegative());
+        $this->assertFalse(new Distance(new FakeTranslator(), 0.001)->isNegative());
     }
 
     public function testIsZeroIsTrueOnlyForZeroKilometer(): void
     {
-        $this->assertTrue(new Distance(0.0)->isZero());
-        $this->assertFalse(new Distance(0.001)->isZero());
-        $this->assertFalse(new Distance(-0.001)->isZero());
+        $this->assertTrue(new Distance(new FakeTranslator(), 0.0)->isZero());
+        $this->assertFalse(new Distance(new FakeTranslator(), 0.001)->isZero());
+        $this->assertFalse(new Distance(new FakeTranslator(), -0.001)->isZero());
     }
 
     public function testStringKilometerUsesDefaultDecimalsWhenNotGiven(): void
@@ -172,7 +175,7 @@ final class DistanceTest extends TestCase
         Distance::$DecimalSeparator = ',';
         Distance::$ThousandsSeparator = '.';
 
-        $Distance = new Distance(12.3456);
+        $Distance = new Distance(new FakeTranslator(), 12.3456);
 
         $this->assertSame('12,346&nbsp;km', $Distance->stringKilometer());
     }
@@ -182,7 +185,7 @@ final class DistanceTest extends TestCase
         Distance::$DecimalSeparator = ',';
         Distance::$ThousandsSeparator = '.';
 
-        $Distance = new Distance(12.3456);
+        $Distance = new Distance(new FakeTranslator(), 12.3456);
 
         $this->assertSame('12,35&nbsp;km', $Distance->stringKilometer(true, 2));
     }
@@ -191,14 +194,14 @@ final class DistanceTest extends TestCase
     {
         Distance::$DecimalSeparator = ',';
 
-        $Distance = new Distance(12.3456);
+        $Distance = new Distance(new FakeTranslator(), 12.3456);
 
         $this->assertSame('12,346', $Distance->stringKilometer(false));
     }
 
     public function testStringMeterIgnoresProvidedDecimalsParameter(): void
     {
-        $Distance = new Distance(1.5);
+        $Distance = new Distance(new FakeTranslator(), 1.5);
 
         $this->assertSame(
             $Distance->stringMeter(true),
@@ -226,7 +229,7 @@ final class DistanceTest extends TestCase
     {
         Distance::$DecimalSeparator = ',';
 
-        $Distance = new Distance($kilometer);
+        $Distance = new Distance(new FakeTranslator(), $kilometer);
 
         $this->assertSame($expected, $Distance->stringAuto());
     }
@@ -245,7 +248,7 @@ final class DistanceTest extends TestCase
     {
         Distance::$DecimalSeparator = ',';
 
-        $Distance = new Distance(1.001);
+        $Distance = new Distance(new FakeTranslator(), 1.001);
 
         $this->assertSame('1,001&nbsp;km', $Distance->stringAuto());
     }
@@ -253,7 +256,7 @@ final class DistanceTest extends TestCase
     #[DataProvider('provideMilesValues')]
     public function testSetMilesConvertsToExpectedKilometerValue(float $miles, float $expectedKilometer): void
     {
-        $Distance = new Distance();
+        $Distance = new Distance(new FakeTranslator());
 
         $Distance->setMiles($miles);
 
@@ -274,14 +277,14 @@ final class DistanceTest extends TestCase
 
     public function testSetMilesReturnsSameInstanceForChaining(): void
     {
-        $Distance = new Distance();
+        $Distance = new Distance(new FakeTranslator());
 
         $this->assertSame($Distance, $Distance->setMiles(5.0));
     }
 
     public function testSetMilesOverwritesPreviouslySetKilometerValue(): void
     {
-        $Distance = new Distance(100.0);
+        $Distance = new Distance(new FakeTranslator(), 100.0);
 
         $Distance->setMiles(1.0);
 
@@ -290,43 +293,54 @@ final class DistanceTest extends TestCase
 
     public function testStringMilesWithUnitUsesDefaultDecimalsAndDotSeparator(): void
     {
-        $Distance = new Distance(1.609);
+        $Distance = new Distance(new FakeTranslator(), 1.609);
 
         $this->assertSame('1.000&nbsp;mi', $Distance->stringMiles());
     }
 
     public function testStringMilesWithUnitUsesExplicitDecimals(): void
     {
-        $Distance = new Distance(5.0);
+        $Distance = new Distance(new FakeTranslator(), 5.0);
 
         $this->assertSame('3.1&nbsp;mi', $Distance->stringMiles(true, 1));
     }
 
     public function testStringFeetWithUnitUsesThousandsSeparatorAndNoDecimals(): void
     {
-        $Distance = new Distance(5.0);
+        $Distance = new Distance(new FakeTranslator(), 5.0);
 
         $this->assertSame('16.404&nbsp;ft', $Distance->stringFeet());
     }
 
     public function testStringYardsWithUnitUsesThousandsSeparatorAndNoDecimals(): void
     {
-        $Distance = new Distance(5.0);
+        $Distance = new Distance(new FakeTranslator(), 5.0);
 
         $this->assertSame('5.468&nbsp;yd', $Distance->stringYards());
     }
 
     public function testStringFeetWithUnitForValueBelowThousand(): void
     {
-        $Distance = new Distance(0.1);
+        $Distance = new Distance(new FakeTranslator(), 0.1);
 
         $this->assertSame('328&nbsp;ft', $Distance->stringFeet());
     }
 
     public function testStringYardsWithUnitForValueBelowThousand(): void
     {
-        $Distance = new Distance(0.1);
+        $Distance = new Distance(new FakeTranslator(), 0.1);
 
         $this->assertSame('109&nbsp;yd', $Distance->stringYards());
+    }
+
+    public function testStaticFormatUsesAccountUnitsAndCustomSeparators(): void
+    {
+        $translator = new FakeTranslator();
+        $unit = new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL);
+        Distance::$DecimalSeparator = ':';
+
+        $this->assertSame('1:50', Distance::format(1.5, false, 2));
+        $this->assertSame('0.93&nbsp;mi', Distance::format(1.5, true, 2, $unit));
+        $this->assertSame('Distance', new Distance($translator)->label());
     }
 }

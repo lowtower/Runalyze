@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Data\Weather;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Activity\Temperature as ActivityTemperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature as ActivityTemperature;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity;
@@ -18,12 +18,12 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
     public function testUnknownInputData(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new WindChillFactor(new WindSpeed(20), new ActivityTemperature());
+        new WindChillFactor(new WindSpeed(20), new ActivityTemperature(new FakeTranslator()));
     }
 
     public function testSimpleExample(): void
     {
-        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(10), 3.6);
+        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(new FakeTranslator(), 10), 3.6);
 
         $this->assertEqualsWithDelta(7.1, $WindChill->value(), 0.1);
     }
@@ -56,7 +56,7 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
 
     public function testThatObjectIsCloned(): void
     {
-        $Temperature = new ActivityTemperature(37.16, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
+        $Temperature = new ActivityTemperature(new FakeTranslator(), 37.16, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
         $WindChill = new WindChillFactor(new WindSpeed(0), $Temperature);
 
         $this->assertEquals($Temperature->valueInPreferredUnit(), $WindChill->adjustedTemperature()->valueInPreferredUnit());
@@ -65,7 +65,7 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
 
     public function testLabelAndUnit(): void
     {
-        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(10));
+        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(new FakeTranslator(), 10));
 
         $this->assertSame('Wind chill factor', $WindChill->label());
         $this->assertSame(TemperatureUnit::CELSIUS, $WindChill->unit());
@@ -73,7 +73,7 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
 
     public function testValueInPreferredUnitUsesInitialUnit(): void
     {
-        $Temperature = new ActivityTemperature(10, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
+        $Temperature = new ActivityTemperature(new FakeTranslator(), 10, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
         $WindChill = new WindChillFactor(new WindSpeed(20), $Temperature, 3.6);
 
         $this->assertEqualsWithDelta(44.708, $WindChill->valueInPreferredUnit(), 0.01);
@@ -81,7 +81,7 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
 
     public function testManualAdjustment(): void
     {
-        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(10));
+        $WindChill = new WindChillFactor(new WindSpeed(20), new ActivityTemperature(new FakeTranslator(), 10));
         $WindChill->set(-2.5);
 
         $this->assertEqualsWithDelta(-2.5, $WindChill->value(), 0.001);

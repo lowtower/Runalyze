@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
@@ -67,7 +67,7 @@ final readonly class PrognoseCalculatorPredictionRows
             $formattedDistance = str_replace(
                 '&nbsp;',
                 "\u{00A0}",
-                new Distance($distance, $distanceUnitSystem, $this->translator)->stringAuto()
+                new Distance($this->translator, $distance, $distanceUnitSystem)->stringAuto()
             );
 
             if (str_ends_with($formattedDistance, 'm') && ! str_ends_with($formattedDistance, 'km')) {

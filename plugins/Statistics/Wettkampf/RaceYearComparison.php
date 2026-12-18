@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wettkampf;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -50,7 +50,7 @@ final class RaceYearComparison
             }
 
             $rows[] = [
-                'label' => new Distance($distance, $units, $translator)->stringAuto(true, 1),
+                'label' => new Distance($translator, $distance, $units)->stringAuto(true, 1),
                 'cells' => $cells,
             ];
         }

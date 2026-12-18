@@ -1,20 +1,15 @@
 <?php
 
-/**
- * This file contains class::Distance
- * @package Runalyze\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen <hannes@runalyze.de>
  * @author Michael Pohl <michael@runalyze.de>
- * @package Runalyze\Activity
  */
 class Distance implements ValueInterface
 {
@@ -37,30 +32,28 @@ class Distance implements ValueInterface
 
     protected DistanceUnitSystem $UnitSystem;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
+        private readonly TranslatorInterface $translator,
         ?float $Kilometer = 0.0,
-        ?DistanceUnitSystem $unitSystem = null,
-        ?TranslatorInterface $translator = null
+        ?DistanceUnitSystem $unitSystem = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->Kilometer = $Kilometer ?? 0.0;
         $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem($this->translator);
     }
 
-    /**
-     * @param float $km [km]
-     * @param int|bool $decimals number of decimals
-     */
-    public static function format(float $km, bool $withUnit = true, $decimals = false): string
-    {
-        return new self($km)->string($withUnit, $decimals);
+    public static function format(
+        float $km,
+        bool $withUnit = true,
+        int|bool $decimals = false,
+        ?DistanceUnitSystem $unitSystem = null
+    ): string {
+        if ($unitSystem?->isImperial()) {
+            return self::formatMiles($km, $withUnit, $decimals);
+        }
+
+        return self::formatKilometers($km, $withUnit, $decimals);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         return $this->translator->trans('Distance');
@@ -69,7 +62,6 @@ class Distance implements ValueInterface
     /**
      * Set distance
      * @param mixed $km [km]
-     * @return \Runalyze\Activity\Distance $this-reference
      */
     public function set(mixed $km): self
     {
@@ -81,7 +73,6 @@ class Distance implements ValueInterface
     /**
      * Set distance in miles
      * @param float $miles [mi]
-     * @return \Runalyze\Activity\Distance $this-reference
      */
     public function setMiles(float $miles): self
     {
@@ -91,7 +82,6 @@ class Distance implements ValueInterface
 
     /**
      * @param float $distance [mixed unit]
-     * @return \Runalyze\Activity\Distance $this-reference
      */
     public function setInPreferredUnit(float $distance): self
     {
@@ -170,9 +160,8 @@ class Distance implements ValueInterface
 
     /**
      * Format distance as string
-     * @param int|bool $decimals number of decimals
      */
-    public function string(bool $withUnit = true, $decimals = false): string
+    public function string(bool $withUnit = true, int|bool $decimals = false): string
     {
         if ($this->UnitSystem->isImperial()) {
             return $this->stringMiles($withUnit, $decimals);
@@ -183,9 +172,8 @@ class Distance implements ValueInterface
 
     /**
      * Format distance with auto detection for track distances shown in meter
-     * @param int|bool $decimals number of decimals
      */
-    public function stringAuto(bool $withUnit = true, $decimals = false): string
+    public function stringAuto(bool $withUnit = true, int|bool $decimals = false): string
     {
         if ($this->Kilometer <= 1.0 || $this->Kilometer === 1.5 || $this->Kilometer === 3.0) {
             return $this->stringMeter($withUnit);
@@ -200,16 +188,20 @@ class Distance implements ValueInterface
 
     /**
      * String: as kilometer
-     * @param int|bool $decimals
      * @return string with unit
      */
-    public function stringKilometer(bool $withUnit = true, $decimals = false): string
+    public function stringKilometer(bool $withUnit = true, int|bool $decimals = false): string
+    {
+        return self::formatKilometers($this->Kilometer, $withUnit, $decimals);
+    }
+
+    private static function formatKilometers(float $km, bool $withUnit, int|bool $decimals): string
     {
         if ($decimals === false) {
             $decimals = self::$DefaultDecimals;
         }
 
-        return number_format($this->Kilometer, $decimals, self::$DecimalSeparator, self::$ThousandsSeparator) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::KM : '');
+        return number_format($km, (int) $decimals, self::$DecimalSeparator, self::$ThousandsSeparator) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::KM : '');
     }
 
     /**
@@ -241,21 +233,24 @@ class Distance implements ValueInterface
 
     /**
      * String: as miles
-     * @param int|bool $decimals
      * @return string with unit
      */
-    public function stringMiles(bool $withUnit = true, $decimals = false): string
+    public function stringMiles(bool $withUnit = true, int|bool $decimals = false): string
+    {
+        return self::formatMiles($this->Kilometer, $withUnit, $decimals);
+    }
+
+    private static function formatMiles(float $km, bool $withUnit, int|bool $decimals): string
     {
         if ($decimals === false) {
             $decimals = self::$DefaultDecimals;
         }
 
-        return number_format($this->Kilometer * DistanceUnitSystem::MILE_MULTIPLIER, $decimals, '.', ',') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::MILES : '');
+        return number_format($km * DistanceUnitSystem::MILE_MULTIPLIER, (int) $decimals, '.', ',') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::MILES : '');
     }
 
     /**
      * Multiply distance
-     * @return \Runalyze\Activity\Distance $this-reference
      */
     public function multiply(float $factor): self
     {
@@ -266,7 +261,6 @@ class Distance implements ValueInterface
 
     /**
      * Add another distance
-     * @return \Runalyze\Activity\Distance $this-reference
      */
     public function add(self $object): self
     {
@@ -277,7 +271,6 @@ class Distance implements ValueInterface
 
     /**
      * Subtract another distance
-     * @return \Runalyze\Activity\Distance $this-reference
      */
     public function subtract(self $object): self
     {

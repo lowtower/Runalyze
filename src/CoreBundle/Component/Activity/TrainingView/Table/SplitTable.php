@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Activity\Splits\Entity;
@@ -44,7 +44,7 @@ final class SplitTable
 
     private function formatDistance(float $distance): string
     {
-        return new Distance($distance, $this->distanceUnit, $this->translator)->string(true, Distance::$DefaultDecimalsSplitTable);
+        return new Distance($this->translator, $distance, $this->distanceUnit)->string(true, Distance::$DefaultDecimalsSplitTable);
     }
 
     private function init(): void

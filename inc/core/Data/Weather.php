@@ -7,7 +7,7 @@
 
 namespace Runalyze\Data;
 
-use Runalyze\Activity\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Data\Weather\Condition;
@@ -80,7 +80,7 @@ class Weather
     public function withUnits(TemperatureUnit $temperatureUnit, DistanceUnitSystem $distanceUnitSystem): self
     {
         $weather = clone $this;
-        $weather->Temperature = new Temperature($this->Temperature->value(), $temperatureUnit, $this->translator);
+        $weather->Temperature = new Temperature($this->translator, $this->Temperature->value(), $temperatureUnit);
         $weather->WindSpeed = new WindSpeed($this->WindSpeed->value(), $distanceUnitSystem, $this->translator);
 
         return $weather;

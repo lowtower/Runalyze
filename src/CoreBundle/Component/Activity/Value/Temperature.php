@@ -1,20 +1,15 @@
 <?php
 
-/**
- * This file contains class::Temperature
- * @package Runalyze\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen <hannes@runalyze.de>
  * @author Michael Pohl <michael@runalyze.de>
- * @package Runalyze\Activity
  */
 class Temperature implements ValueInterface
 {
@@ -30,30 +25,36 @@ class Temperature implements ValueInterface
     /**
      * @param float|null $temperature [°C]
      */
-    public static function format(?float $temperature, bool $withUnit = true, int|bool $decimals = false): string
-    {
-        return new self($temperature)->string($withUnit, $decimals);
-    }
+    public static function format(
+        ?float $temperature,
+        bool $withUnit = true,
+        int|bool $decimals = false,
+        ?TemperatureUnit $preferredUnit = null
+    ): string {
+        if ($temperature === null) {
+            return '';
+        }
 
-    private readonly TranslatorInterface $translator;
+        $celsius = round($temperature, 2);
+
+        return $preferredUnit?->isFahrenheit()
+            ? self::formatValue(self::toFahrenheit($celsius), TemperatureUnit::FAHRENHEIT, $withUnit, $decimals)
+            : self::formatValue($celsius, TemperatureUnit::CELSIUS, $withUnit, $decimals);
+    }
 
     /**
      * @param float|null $temperature [°C]
      */
     public function __construct(
+        private readonly TranslatorInterface $translator,
         ?float $temperature = null,
-        ?TemperatureUnit $preferredUnit = null,
-        ?TranslatorInterface $translator = null
+        ?TemperatureUnit $preferredUnit = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->PreferredUnit = $preferredUnit ?? new TemperatureUnit($this->translator);
 
         $this->set($temperature);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         return $this->translator->trans('Temperature');
@@ -140,7 +141,12 @@ class Temperature implements ValueInterface
             return null;
         }
 
-        return $this->Temperature * 1.8 + 32;
+        return self::toFahrenheit($this->Temperature);
+    }
+
+    private static function toFahrenheit(float $celsius): float
+    {
+        return $celsius * 1.8 + 32;
     }
 
     public function isEmpty(): bool
@@ -162,23 +168,22 @@ class Temperature implements ValueInterface
 
     public function stringCelsius(bool $withUnit = true, int|bool $decimals = false): string
     {
-        if ($this->isEmpty()) {
-            return '';
-        }
-
-        $decimals = ($decimals === false) ? self::$DefaultDecimals : $decimals;
-
-        return number_format($this->Temperature, $decimals, '.', '') . ($withUnit ? '&nbsp;' . TemperatureUnit::CELSIUS : '');
+        return self::formatValue($this->Temperature, TemperatureUnit::CELSIUS, $withUnit, $decimals);
     }
 
     public function stringFahrenheit(bool $withUnit = true, int|bool $decimals = false): string
     {
-        if ($this->isEmpty()) {
+        return self::formatValue($this->fahrenheit(), TemperatureUnit::FAHRENHEIT, $withUnit, $decimals);
+    }
+
+    private static function formatValue(?float $value, string $unit, bool $withUnit, int|bool $decimals): string
+    {
+        if ($value === null) {
             return '';
         }
 
-        $decimals = ($decimals === false) ? self::$DefaultDecimals : $decimals;
+        $precision = $decimals === false ? self::$DefaultDecimals : (int) $decimals;
 
-        return number_format($this->fahrenheit(), $decimals, '.', '') . ($withUnit ? '&nbsp;' . TemperatureUnit::FAHRENHEIT : '');
+        return number_format($value, $precision, '.', '') . ($withUnit ? '&nbsp;' . $unit : '');
     }
 }

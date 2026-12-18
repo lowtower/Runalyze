@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
 use InvalidArgumentException;
-use Runalyze\Activity\ValueInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

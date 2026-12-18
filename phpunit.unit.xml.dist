@@ -112,6 +112,8 @@
             <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
             <file>tests/CoreBundle/Form/Type/AbstractUnitBasedTypeTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffectTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/DistanceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/DistanceImperialTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/ElevationTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/EnergyTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/GroundcontactBalanceTest.php</file>
@@ -119,6 +121,7 @@
             <file>tests/CoreBundle/Component/Activity/Value/PerformanceConditionTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/PoolLengthTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/StrideLengthTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/TemperatureTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/TrainingEffectTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/TrainingEffectLevelTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/VerticalRatioTest.php</file>
@@ -204,6 +207,7 @@
             <file>inc/core/Data/Weather/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
             <file>src/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffect.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/Distance.php</file>
             <file>src/CoreBundle/Component/Activity/Value/Elevation.php</file>
             <file>src/CoreBundle/Component/Activity/Value/Energy.php</file>
             <file>src/CoreBundle/Component/Activity/Value/GroundcontactBalance.php</file>
@@ -211,6 +215,7 @@
             <file>src/CoreBundle/Component/Activity/Value/PerformanceCondition.php</file>
             <file>src/CoreBundle/Component/Activity/Value/PoolLength.php</file>
             <file>src/CoreBundle/Component/Activity/Value/StrideLength.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/Temperature.php</file>
             <file>src/CoreBundle/Component/Activity/Value/TrainingEffect.php</file>
             <file>src/CoreBundle/Component/Activity/Value/TrainingEffectLevel.php</file>
             <file>src/CoreBundle/Component/Activity/Value/VerticalRatio.php</file>
