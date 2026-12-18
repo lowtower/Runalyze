@@ -53,7 +53,7 @@ final class HeatIndexEffectTest extends TestCase
     public function testUnknownEffectHasNoLabel(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Provided level -1 is invalid.');
+        $this->expectExceptionMessageIsOrContains('Provided level -1 is invalid.');
 
         HeatIndexEffect::label(-1, new FakeTranslator());
     }
@@ -61,7 +61,7 @@ final class HeatIndexEffectTest extends TestCase
     public function testUnknownEffectHasNoDescription(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Provided level -1 is invalid.');
+        $this->expectExceptionMessageIsOrContains('Provided level -1 is invalid.');
 
         HeatIndexEffect::description(-1, new FakeTranslator());
     }
