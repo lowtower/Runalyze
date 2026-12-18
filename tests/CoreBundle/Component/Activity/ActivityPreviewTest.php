@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Parser\Activity\Common\Data\Round\RoundCollection;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -231,19 +229,10 @@ final class ActivityPreviewTest extends TestCase
             'getSport' => $this->createSport('Running'),
         ]);
 
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $preview = new ActivityPreview($activity);
 
-        try {
-            $preview = new ActivityPreview($activity);
-
-            $this->assertSame('Running: Long Run', $preview->getTitle());
-            $this->assertSame($timestamp, $preview->getDateTime()->getTimestamp());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame('Running: Long Run', $preview->getTitle());
+        $this->assertSame($timestamp, $preview->getDateTime()->getTimestamp());
     }
 
     public function testIsPossibleDuplicateDefaultsToFalseAndCanBeChanged(): void

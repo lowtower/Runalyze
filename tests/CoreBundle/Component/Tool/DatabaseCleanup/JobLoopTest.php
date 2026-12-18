@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
 use Doctrine\DBAL\Connection;
-use ReflectionProperty;
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -16,7 +15,6 @@ use Runalyze\Calculation\Trimp\DataCollector;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -56,7 +54,7 @@ final class JobLoopTest extends KernelTestCase
         }
     }
 
-    public function testRouteLoopUsesExplicitTranslatorAndConfigurationWithoutRegistry(): void
+    public function testRouteLoopUsesExplicitTranslatorAndConfiguration(): void
     {
         $this->connection->executeStatement('INSERT INTO runalyze_route (id, accountid, elevations_original) VALUES (1, 0, ?)', ['100|105|100']);
 
@@ -66,22 +64,13 @@ final class JobLoopTest extends KernelTestCase
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')
             ->willReturnCallback(static fn (string $id): string => 'translated-' . $id);
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $job = new JobLoop([
+            JobLoop::ELEVATION => true,
+        ], $this->connection, 0, 'runalyze_', $translator, self::getContainer()->get(LegacyCache::class), $this->configuration, null);
+        $job->run();
 
-        try {
-            $job = new JobLoop([
-                JobLoop::ELEVATION => true,
-            ], $this->connection, 0, 'runalyze_', $translator, self::getContainer()->get(LegacyCache::class), $this->configuration, null);
-            $job->run();
-
-            $this->assertSame(['translated-Elevations have been recalculated for 1 routes.'], $job->messages());
-            $this->assertEquals([5, 5, 5], $this->connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = 1'));
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame(['translated-Elevations have been recalculated for 1 routes.'], $job->messages());
+        $this->assertEquals([5, 5, 5], $this->connection->fetchNumeric('SELECT elevation, elevation_up, elevation_down FROM runalyze_route WHERE id = 1'));
     }
 
     public function testRouteOnlyCleanupInvalidatesTheExplicitAccount(): void
@@ -271,7 +260,7 @@ final class JobLoopTest extends KernelTestCase
         $this->assertSame(999, (int) $this->connection->fetchOne('SELECT elevation FROM runalyze_route WHERE id = 1'));
     }
 
-    public function testVO2maxUsesExplicitConfigurationWithoutRegistry(): void
+    public function testVO2maxUsesExplicitConfiguration(): void
     {
         $this->configuration->set('data.HF_MAX', '180');
         $this->configuration->set('vo2max.VO2MAX_CORRECTION_POSITIVE_ELEVATION', '4');
@@ -292,26 +281,17 @@ final class JobLoopTest extends KernelTestCase
         $expected->fromPaceAndHR(10.3, 3600, 150 / 180);
         $withElevation = $expected->value();
 
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $job = new JobLoop([
+            JobLoop::VO2MAX => true,
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
+        $job->run();
 
-        try {
-            $job = new JobLoop([
-                JobLoop::VO2MAX => true,
-            ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, null);
-            $job->run();
-
-            $data = $this->connection->fetchAssociative('SELECT vo2max, vo2max_by_time, vo2max_with_elevation FROM runalyze_training WHERE id = 1');
-            $this->assertIsArray($data);
-            $this->assertEqualsWithDelta((float) $byHeartRate, (float) $data['vo2max'], PHP_FLOAT_EPSILON);
-            $this->assertEqualsWithDelta((float) $byTime, (float) $data['vo2max_by_time'], PHP_FLOAT_EPSILON);
-            $this->assertEqualsWithDelta((float) $withElevation, (float) $data['vo2max_with_elevation'], PHP_FLOAT_EPSILON);
-            $this->assertSame(['1 activities have been updated.'], $job->messages());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $data = $this->connection->fetchAssociative('SELECT vo2max, vo2max_by_time, vo2max_with_elevation FROM runalyze_training WHERE id = 1');
+        $this->assertIsArray($data);
+        $this->assertEqualsWithDelta((float) $byHeartRate, (float) $data['vo2max'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta((float) $byTime, (float) $data['vo2max_by_time'], PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta((float) $withElevation, (float) $data['vo2max_with_elevation'], PHP_FLOAT_EPSILON);
+        $this->assertSame(['1 activities have been updated.'], $job->messages());
     }
 
     public function testTrimpUsesExplicitAthleteAndAccountScopedHeartRateFallbacks(): void
@@ -343,22 +323,13 @@ final class JobLoopTest extends KernelTestCase
 
         $expected[] = 17;
 
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $job = new JobLoop([
+            JobLoop::TRIMP => true,
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, Gender::FEMALE);
+        $job->run();
 
-        try {
-            $job = new JobLoop([
-                JobLoop::TRIMP => true,
-            ], $this->connection, 0, 'runalyze_', new FakeTranslator(), self::getContainer()->get(LegacyCache::class), $this->configuration, Gender::FEMALE);
-            $job->run();
-
-            $this->assertSame($expected, array_map(intval(...), $this->connection->fetchFirstColumn('SELECT trimp FROM runalyze_training ORDER BY id')));
-            $this->assertSame(['6 activities have been updated.'], $job->messages());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame($expected, array_map(intval(...), $this->connection->fetchFirstColumn('SELECT trimp FROM runalyze_training ORDER BY id')));
+        $this->assertSame(['6 activities have been updated.'], $job->messages());
     }
 
     public function testIgnoreVO2maxForNotRunning(): void

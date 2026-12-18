@@ -6,11 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 
 use League\Geotools\Coordinate\Coordinate;
 use League\Geotools\Geohash\Geohash;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\NightDetector;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 
 final class NightDetectorTest extends \PHPUnit\Framework\TestCase
@@ -87,29 +85,20 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
 
     public function testThatDurationIsRespected(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $detector = new NightDetector();
 
-        try {
-            $detector = new NightDetector();
+        /** @var Geohash $geohashObj */
+        $geohashObj = new Geohash()->encode(new Coordinate([49.44, 7.45]));
+        $this->Activity->getRoute()
+            ->setGeohashes([]);
+        $this->Activity->setTime(LocalTime::fromServerTime(strtotime('2016-01-13 08:00:00'))->getTimestamp());
+        $this->Activity->getRoute()
+            ->setStartpoint($geohashObj->getGeohash());
 
-            /** @var Geohash $geohashObj */
-            $geohashObj = new Geohash()->encode(new Coordinate([49.44, 7.45]));
-            $this->Activity->getRoute()
-                ->setGeohashes([]);
-            $this->Activity->setTime(LocalTime::fromServerTime(strtotime('2016-01-13 08:00:00'))->getTimestamp());
-            $this->Activity->getRoute()
-                ->setStartpoint($geohashObj->getGeohash());
+        $this->assertTrue($detector->isActivityAtNight($this->Activity));
 
-            $this->assertTrue($detector->isActivityAtNight($this->Activity));
+        $this->Activity->setS(3600);
 
-            $this->Activity->setS(3600);
-
-            $this->assertFalse($detector->isActivityAtNight($this->Activity));
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertFalse($detector->isActivityAtNight($this->Activity));
     }
 }

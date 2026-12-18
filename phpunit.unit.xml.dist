@@ -27,7 +27,6 @@
             <file>tests/CoreBundle/Component/Activity/Export/Share/GooglePlusTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/Share/TwitterTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/Share/TypesTest.php</file>
-            <file>tests/inc/core/Translation/TranslatorRegistryTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Category/BasicEnduranceTest.php</file>
             <file>tests/inc/core/Sports/Running/MarathonShapeTest.php</file>

@@ -9,7 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PoolLength;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
@@ -17,12 +16,10 @@ final class PoolLengthTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $this->assertSame('25&nbsp;' . DistanceUnitSystem::METER, PoolLength::format(2500, true));
-            $this->assertSame('25', PoolLength::format(2500, false));
-            $this->assertSame('26', PoolLength::format(2550, false));
-            $this->assertSame('1,500', PoolLength::format(150000, false));
-        });
+        $this->assertSame('25&nbsp;' . DistanceUnitSystem::METER, PoolLength::format(2500, true));
+        $this->assertSame('25', PoolLength::format(2500, false));
+        $this->assertSame('26', PoolLength::format(2550, false));
+        $this->assertSame('1,500', PoolLength::format(150000, false));
     }
 
     public function testInMeter(): void
@@ -133,16 +130,14 @@ final class PoolLengthTest extends TestCase
         $this->assertSame($PoolLength->stringYards(), $PoolLength->string());
     }
 
-    public function testLabelAndDefaultUnitWithoutRegistry(): void
+    public function testLabelAndDefaultUnit(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = $this->createStub(TranslatorInterface::class);
-            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-            $value = new PoolLength($translator);
+        $value = new PoolLength($translator);
 
-            $this->assertSame('translated: Pool length', $value->label());
-            $this->assertSame(DistanceUnitSystem::METER, $value->unit());
-        });
+        $this->assertSame('translated: Pool length', $value->label());
+        $this->assertSame(DistanceUnitSystem::METER, $value->unit());
     }
 }

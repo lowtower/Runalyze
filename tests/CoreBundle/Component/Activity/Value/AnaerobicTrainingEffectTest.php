@@ -10,7 +10,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffectLevel;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
@@ -129,13 +128,11 @@ final class AnaerobicTrainingEffectTest extends TestCase
 
     public function testFormattingValues(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $this->assertSame('', AnaerobicTrainingEffect::format(null));
-            $this->assertEquals('3.1', AnaerobicTrainingEffect::format(3.14));
-            $this->assertEquals('5.0', AnaerobicTrainingEffect::format(5.0));
-            $this->assertSame('3.5', AnaerobicTrainingEffect::format('3,5'));
-            $this->assertSame('0.0', AnaerobicTrainingEffect::format(0.0));
-        });
+        $this->assertSame('', AnaerobicTrainingEffect::format(null));
+        $this->assertEquals('3.1', AnaerobicTrainingEffect::format(3.14));
+        $this->assertEquals('5.0', AnaerobicTrainingEffect::format(5.0));
+        $this->assertSame('3.5', AnaerobicTrainingEffect::format('3,5'));
+        $this->assertSame('0.0', AnaerobicTrainingEffect::format(0.0));
     }
 
     public function testUnknownValue(): void
@@ -179,28 +176,24 @@ final class AnaerobicTrainingEffectTest extends TestCase
         $this->assertSame(TrainingEffectLevel::description($effect->level(), new FakeTranslator()), $effect->description());
     }
 
-    public function testLabelAndUnitUseExplicitTranslatorWithoutRegistry(): void
+    public function testLabelAndUnitUseExplicitTranslator(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = $this->createStub(TranslatorInterface::class);
-            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-            $value = new AnaerobicTrainingEffect($translator, 3.1);
+        $value = new AnaerobicTrainingEffect($translator, 3.1);
 
-            $this->assertSame('translated: Anaerob Training Effect', $value->label());
-            $this->assertSame('', $value->unit());
-            $this->assertSame('3.1', $value->string());
-            $this->assertSame('translated: Improving Fitness', $value->shortDescription());
-            $this->assertSame('translated: Improves your aerobic fitness if repeated as part of your weekly training program.', $value->description());
-        });
+        $this->assertSame('translated: Anaerob Training Effect', $value->label());
+        $this->assertSame('', $value->unit());
+        $this->assertSame('3.1', $value->string());
+        $this->assertSame('translated: Improving Fitness', $value->shortDescription());
+        $this->assertSame('translated: Improves your aerobic fitness if repeated as part of your weekly training program.', $value->description());
     }
 
     public function testStaticFormatRejectsOutOfRangeValueWithoutTranslator(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new LegacyStateFixture()->run(static function (): void {
-            AnaerobicTrainingEffect::format(5.1);
-        });
+        AnaerobicTrainingEffect::format(5.1);
     }
 }
