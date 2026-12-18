@@ -9,14 +9,14 @@ use InvalidArgumentException;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Elevation;
-use Runalyze\Activity\Energy;
 use Runalyze\Activity\FitTrainingEffectBenefit;
 use Runalyze\Activity\HeartRate;
-use Runalyze\Activity\StrideLength;
 use Runalyze\Activity\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Energy;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PerformanceCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\StrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
@@ -156,7 +156,7 @@ class ActivityDataview
 
     public function strideLength(): StrideLength
     {
-        return $this->StrideLength ??= new StrideLength($this->Activity->strideLength() ?? 0, $this->settings->distanceUnitSystem(), $this->translator);
+        return $this->StrideLength ??= new StrideLength($this->translator, $this->Activity->strideLength() ?? 0, $this->settings->distanceUnitSystem());
     }
 
     public function trimp(): string
@@ -367,7 +367,7 @@ class ActivityDataview
 
     public function energy(): Energy
     {
-        return $this->Energy ??= new Energy($this->Activity->energy(), $this->settings->energyUnit(), $this->translator);
+        return $this->Energy ??= new Energy($this->translator, $this->Activity->energy(), $this->settings->energyUnit());
     }
 
     public function hrMax(): HeartRate

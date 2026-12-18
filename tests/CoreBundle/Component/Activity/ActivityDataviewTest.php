@@ -55,6 +55,7 @@ final class ActivityDataviewTest extends TestCase
             'pulse_avg' => 160,
             'cadence' => 85,
             'kcal' => 100,
+            'stride_length' => 98,
             'temperature' => 20.0,
             'humidity' => 50.0,
             'wind_speed' => 10.0,
@@ -105,6 +106,10 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('85&nbsp;rpm', $viewerView->cadence()->asString());
         $this->assertSame('kJ', $ownerView->energy()->unit());
         $this->assertSame('kcal', $viewerView->energy()->unit());
+        $this->assertSame('419&nbsp;kJ', $ownerView->energy()->string());
+        $this->assertSame('100&nbsp;kcal', $viewerView->energy()->string());
+        $this->assertSame('3.2&nbsp;ft', $ownerView->strideLength()->string());
+        $this->assertSame('0.98&nbsp;m', $viewerView->strideLength()->string());
         $this->assertEqualsWithDelta(68.0, $ownerView->temperature()->valueInPreferredUnit(), 0.0001);
         $this->assertEqualsWithDelta(20.0, $viewerView->temperature()->valueInPreferredUnit(), 0.0001);
         $this->assertSame('°F', $ownerView->heatIndex()->unit());
