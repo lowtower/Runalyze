@@ -47,7 +47,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function registerUniqueAccount(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('default_test_' . uniqid('', true))
             ->setMail('default_test_' . uniqid('', true) . '@example.test');
 
@@ -66,7 +66,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function registerDisabledAccount(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('default_test_' . uniqid('', true))
             ->setMail('default_test_' . uniqid('', true) . '@example.test');
 
@@ -86,7 +86,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function registerAdminAccount(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('default_test_admin_' . uniqid('', true))
             ->setMail('default_test_admin_' . uniqid('', true) . '@example.test')
             ->setRole(UserRole::ROLE_ADMIN);

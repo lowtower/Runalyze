@@ -314,7 +314,7 @@ final class RegistrationTest extends KernelTestCase
 
     private function createAccount(): Account
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setUsername('foobar');
         $account->setMail('foo@bar.com');
 

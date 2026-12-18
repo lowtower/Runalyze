@@ -89,7 +89,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
     public function testFailedExportDoesNotNotifyAccount(): void
     {
-        $this->accountRepositoryMock->method('find')->willReturn(new Account());
+        $this->accountRepositoryMock->method('find')->willReturn(new Account(1_700_000_000));
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->never())->method('getNativeConnection');
         $connection->expects($this->once())->method('fetchAllAssociative')->willThrowException(new PDOException('Backup query failed'));
@@ -152,7 +152,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
                 '`value`' => $secondMarker,
             ]);
 
-            $this->accountRepositoryMock->method('find')->willReturn(new Account(), new Account());
+            $this->accountRepositoryMock->method('find')->willReturn(new Account(1_700_000_000), new Account(1_700_000_000));
 
             $notificationRepository = $this->createMock(NotificationRepository::class);
             $notificationRepository->expects($this->exactly(2))

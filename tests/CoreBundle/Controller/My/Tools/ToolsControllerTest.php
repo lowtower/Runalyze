@@ -1086,7 +1086,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         new JobGeneral(
             [],
-            new Account(),
+            new Account(1_700_000_000),
             new FakeTranslator(),
             $this->createStub(RecalculationManager::class),
             $this->createStub(ConfigurationManager::class),

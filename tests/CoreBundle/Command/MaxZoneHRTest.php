@@ -31,7 +31,7 @@ final class MaxZoneHRTest extends TestCase
 {
     private function createMaxZoneHRWithImportFlag(bool $import): MaxZoneHR
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createStub(ConfRepository::class);
         $repository->method('findForAccountAndKey')
             ->willReturn(new Conf()->setValue($import ? 'true' : 'false'));
@@ -72,7 +72,7 @@ final class MaxZoneHRTest extends TestCase
 
     public function testMissingImportConfigurationDisablesCollection(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createMock(ConfRepository::class);
         $repository
             ->expects($this->once())
@@ -216,7 +216,7 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
         $repository = $this->createStub(ConfRepository::class);
         $repository->method('findForAccountAndKey')
             ->willReturn(new Conf()->setValue('true'));
-        $instance = new MaxZoneHR(new Account(), $repository);
+        $instance = new MaxZoneHR(new Account(1_700_000_000), $repository);
 
         $instance->MaxHR = $maxHR;
         $instance->Time = $time;

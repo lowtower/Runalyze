@@ -43,7 +43,7 @@ final class MonthlyStatisticsDataTest extends TestCase
             new Selection([]),
             new MonthlyStatisticsMetricSelection(new FakeTranslator()),
             $this->getTrainingRepositoryMock($results),
-            new Account()
+            new Account(1_700_000_000)
         );
     }
 
@@ -134,7 +134,7 @@ final class MonthlyStatisticsDataTest extends TestCase
                     'value' => 3600,
                 ],
             ]),
-            new Account()
+            new Account(1_700_000_000)
         );
         $data->setValueExtension($this->createStub(ValueExtension::class));
 
@@ -144,7 +144,7 @@ final class MonthlyStatisticsDataTest extends TestCase
     #[DataProvider('metricsWithoutUnits')]
     public function testGetValueForMetricWithoutUnit(string $metric, ?string $column): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('getMonthlyStatsFor')
@@ -182,7 +182,7 @@ final class MonthlyStatisticsDataTest extends TestCase
     #[DataProvider('metricsWithUnits')]
     public function testGetValueUsesTheSelectedMetricFormatter(string $metric, string $column, string $formatter, string $unit): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('getMonthlyStatsFor')
@@ -231,7 +231,7 @@ final class MonthlyStatisticsDataTest extends TestCase
             $sportSelection,
             new MonthlyStatisticsMetricSelection(new FakeTranslator()),
             $this->getTrainingRepositoryMock(),
-            new Account()
+            new Account(1_700_000_000)
         );
 
         $this->assertSame($sportSelection, $data->getSportSelection());
@@ -245,7 +245,7 @@ final class MonthlyStatisticsDataTest extends TestCase
             new Selection([]),
             $metricSelection,
             $this->getTrainingRepositoryMock(),
-            new Account()
+            new Account(1_700_000_000)
         );
 
         $this->assertSame($metricSelection, $data->getMetricSelection());
@@ -263,7 +263,7 @@ final class MonthlyStatisticsDataTest extends TestCase
             $this->createSportSelection('1'),
             new MonthlyStatisticsMetricSelection(new FakeTranslator(), MonthlyStatisticsMetricSelection::ENERGY),
             $repository,
-            new Account()
+            new Account(1_700_000_000)
         );
     }
 
@@ -279,7 +279,7 @@ final class MonthlyStatisticsDataTest extends TestCase
             $this->createSportSelection(SportSelectionFactory::ALL),
             new MonthlyStatisticsMetricSelection(new FakeTranslator(), MonthlyStatisticsMetricSelection::DISTANCE),
             $repository,
-            new Account()
+            new Account(1_700_000_000)
         );
     }
 }

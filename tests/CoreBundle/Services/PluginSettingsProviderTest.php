@@ -110,7 +110,7 @@ final class PluginSettingsProviderTest extends TestCase
         $repository->method('findKeysForAccount')->willReturn($installedKeys);
 
         $token = $this->createStub(TokenInterface::class);
-        $token->method('getUser')->willReturn(new Account());
+        $token->method('getUser')->willReturn(new Account(1_700_000_000));
 
         $tokenStorage = $this->createStub(TokenStorageInterface::class);
         $tokenStorage->method('getToken')->willReturn($token);

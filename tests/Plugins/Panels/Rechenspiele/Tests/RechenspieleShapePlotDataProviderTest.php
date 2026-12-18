@@ -31,7 +31,7 @@ final class RechenspieleShapePlotDataProviderTest extends TestCase
 {
     public function testCombinesDailyTrainingWithPerformanceAndMarathonShapeForTheAccount(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setTimezone(Timezone::BERLIN);
 
         $repository = $this->createMock(TrainingRepository::class);
@@ -90,7 +90,7 @@ final class RechenspieleShapePlotDataProviderTest extends TestCase
 
     public function testHistoricalYearUsesStoredMaximaAndBanisterAbsoluteMode(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createStub(TrainingRepository::class);
         $repository->method('findShapePlotTrainingData')->willReturn([]);
 
@@ -119,7 +119,7 @@ final class RechenspieleShapePlotDataProviderTest extends TestCase
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->never())->method('findShapePlotTrainingData');
 
-        $this->assertNull($this->provider($repository)->getPlotData(new Account(), 'all', 'tsb'));
+        $this->assertNull($this->provider($repository)->getPlotData(new Account(1_700_000_000), 'all', 'tsb'));
     }
 
     #[DataProvider('invalidModels')]
@@ -130,7 +130,7 @@ final class RechenspieleShapePlotDataProviderTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
-        $this->provider($repository)->getPlotData(new Account(), 'all', $model);
+        $this->provider($repository)->getPlotData(new Account(1_700_000_000), 'all', $model);
     }
 
     /**
@@ -152,7 +152,7 @@ final class RechenspieleShapePlotDataProviderTest extends TestCase
         $this->provider($repository, [
             'data.START_TIME' => (string) new DateTimeImmutable('2026-11-01 UTC')->getTimestamp(),
             'trimp.ATL_DAYS' => '0',
-        ])->getPlotData(new Account(), 'all', 'tsb');
+        ])->getPlotData(new Account(1_700_000_000), 'all', 'tsb');
     }
 
     /**

@@ -51,7 +51,7 @@ final class AccountLastActionListenerTest extends TestCase
 
     public function testUpdatesStaleLastAction(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setLastAction($this->clock->now()->getTimestamp() - 3600);
 
         $storage = $this->storageFor($account);
@@ -65,7 +65,7 @@ final class AccountLastActionListenerTest extends TestCase
 
     public function testKeepsRecentLastAction(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $lastAction = $this->clock->now()->getTimestamp() - 1;
         $account->setLastAction($lastAction);
 
@@ -80,7 +80,7 @@ final class AccountLastActionListenerTest extends TestCase
 
     public function testUpdatesOnlyAfterTheExactCutoffAndDoesNotFlushAgainOnTheNextRequest(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $now = $this->clock->now()->getTimestamp();
         $account->setLastAction($now - 120);
 
