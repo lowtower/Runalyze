@@ -26,7 +26,7 @@ final class ConditionTest extends TestCase
             $this->object->set($id);
 
             $this->assertEquals($id, $this->object->id());
-            $this->assertStringContainsString('class="weather ', $this->object->icon()->code());
+            $this->assertMatchesRegularExpression('/^<i class="weather(?: |")/', $this->object->icon()->code());
             $this->assertNotEmpty($this->object->string());
         }
     }
@@ -36,6 +36,7 @@ final class ConditionTest extends TestCase
         $this->object->set(WeatherConditionProfile::UNKNOWN);
 
         $this->assertTrue($this->object->isUnknown());
+        $this->assertSame('<i class="weather"></i>', $this->object->icon()->code());
     }
 
     public function testWrongId(): void
