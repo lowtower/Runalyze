@@ -40,7 +40,7 @@ final class NotificationTest extends TestCase
 
     public function testMessageCreationUsesExplicitTimestampForLifetime(): void
     {
-        $account = new Account();
+        $account = new Account(0);
         $createdAt = new DateTime('2026-03-28 10:00:00', new DateTimeZone('Europe/Berlin'))->getTimestamp();
         $expirationAt = new DateTime('2026-04-02 10:00:00', new DateTimeZone('Europe/Berlin'))->getTimestamp();
         $notification = Notification::createFromMessage(new BackupReadyMessage(), $account, $createdAt);
@@ -49,6 +49,19 @@ final class NotificationTest extends TestCase
         $this->assertSame($expirationAt, $notification->getExpirationAt());
         $this->assertSame($account, $notification->getAccount());
         $this->assertFalse($notification->wasRead());
+    }
+
+    public function testUnassignedMessageCanBeAssignedToAnAccount(): void
+    {
+        $message = new BackupReadyMessage();
+        $notification = Notification::createUnassignedFromMessage($message, 0);
+        $account = new Account(0);
+
+        $this->assertSame(0, $notification->getCreatedAt());
+        $this->assertSame($message->getMessageType(), $notification->getMessageType());
+        $this->assertSame($message->getData(), $notification->getData());
+        $this->assertFalse($notification->wasRead());
+        $this->assertSame($account, $notification->setAccount($account)->getAccount());
     }
 
     public function testSetLifetime(): void
