@@ -48,7 +48,7 @@ $container = $kernel->getContainer();
 
 TranslatorRegistry::set($container->get('translator'));
 
-require_once dirname(__DIR__) . '/inc/system/define.consts.php';
+require_once __DIR__ . '/../inc/system/define.consts.php';
 
 if (! defined('NL')) {
     define('NL', "\n");
@@ -67,11 +67,11 @@ if (! defined('PERL_PATH')) {
 }
 
 if (! defined('TTBIN_PATH')) {
-    define('TTBIN_PATH', dirname(__DIR__) . '/call/perl/ttbincnv');
+    define('TTBIN_PATH', __DIR__ . '/../call/perl/ttbincnv');
 }
 
 if (! defined('DATA_DIRECTORY')) {
-    define('DATA_DIRECTORY', dirname(__DIR__) . '/data');
+    define('DATA_DIRECTORY', __DIR__ . '/../data');
 }
 
 if (! defined('GEONAMES_USERNAME')) {
