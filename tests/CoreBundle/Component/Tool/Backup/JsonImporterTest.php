@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -184,7 +185,7 @@ final class JsonImporterTest extends KernelTestCase
         $filesystem->mkdir($path);
 
         try {
-            $cache = new LegacyCache($path);
+            $cache = new LegacyCache(new FilesystemAdapter('legacy', 0, $path));
             $cache->set('training42', 'target', 3600, $this->AccountID);
             $cache->set('training42', 'other', 3600, 2);
             $cache->set('training42', 'account-zero', 3600, 0);
