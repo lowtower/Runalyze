@@ -38,6 +38,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('requiresKernel')]
 #[Group('requiresDoctrine')]
+#[Group('dependsOnOldDatabase')]
 final class TrainingViewTest extends KernelTestCase
 {
     private const int ACCOUNT_ID = 234567;

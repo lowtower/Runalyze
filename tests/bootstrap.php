@@ -5,10 +5,8 @@
  * @author Hannes Christiansen
  * @package Runalyze\PHPUnit
  */
-use App\Kernel;
-use App\Tests\Fixture\MariaDbAccountFixture;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Component\Dotenv\Dotenv;
+use Symfony\Component\Filesystem\Filesystem;
 
 error_reporting(E_ALL);
 
@@ -33,16 +31,11 @@ $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
 $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
 
-if (getenv('RUNALYZE_TEST_SKIP_LEGACY_BOOTSTRAP') !== '1') {
-    $kernel = new Kernel($_SERVER['APP_ENV'], (bool) $_SERVER['APP_DEBUG']);
-    $kernel->boot();
+$cacheDirectory = sys_get_temp_dir() . '/runalyze-phpunit-' . bin2hex(random_bytes(16));
+new Filesystem()->mkdir($cacheDirectory, 0700);
+$_SERVER['RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY'] = $_ENV['RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY'] = $cacheDirectory;
+putenv('RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY=' . $cacheDirectory);
 
-    try {
-        $unittestConnection = $kernel->getContainer()->get('doctrine')->getConnection('unittest');
-        MariaDbAccountFixture::reset($unittestConnection);
-    } finally {
-        $kernel->shutdown();
-    }
-
-    LegacyCache::createPool(LegacyCache::PATH)->clear();
-}
+register_shutdown_function(static function () use ($cacheDirectory): void {
+    new Filesystem()->remove($cacheDirectory);
+});

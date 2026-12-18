@@ -89,7 +89,16 @@ final class AbstractBackupTest extends KernelTestCase
         $connection->beginTransaction();
 
         try {
-            MariaDbAccountFixture::reset($connection);
+            $unrelatedAccountId = 765439;
+            $connection->insert('runalyze_account', [
+                'id' => $unrelatedAccountId,
+                'username' => 'backup-unrelated-account',
+                'mail' => 'backup-unrelated-account@example.test',
+            ]);
+
+            MariaDbAccountFixture::replaceLegacyAccounts($connection);
+
+            $this->assertSame('backup-unrelated-account', $connection->fetchOne('SELECT username FROM runalyze_account WHERE id = ?', [$unrelatedAccountId]));
             $firstRows = $this->createRelationRows($connection, 0);
             $secondRows = $this->createRelationRows($connection, 1);
 
