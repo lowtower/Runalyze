@@ -199,6 +199,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired sport profile API references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e 'Runalyze\\Profile\\Sport\\(AbstractSport|ProfileInterface|Generic|Running|Cycling|Swimming|Rowing|Hiking|Mountaineering|SnowShoeing|CrossCountrySkiing|Bouldering|ClimbingIndoor|StrengthTraining|EMtbMountain|HiitCardio)([^[:alnum:]_]|$)' -e 'SportProfile::(get|getChoices)[[:space:]]*\(' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired sport profile API references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining bootstrap constants and helpers
         if: matrix.check == 'qa'
         run: |
@@ -267,7 +277,7 @@ jobs:
 
           echo "::group::Sport profile API caller inventory"
           status=0
-          git grep -n -I -E -e 'Runalyze\\Profile\\Sport' -e '(^|[^[:alnum:]_])(SportProfile|AbstractSport|ProfileInterface|InterfaceChoosable|getInternalSport|setDataFrom|internalSport|internal_sport)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Generic|Running|Cycling|Swimming|Rowing|Hiking|Mountaineering|SnowShoeing|CrossCountrySkiing|Bouldering|ClimbingIndoor|StrengthTraining|EMtbMountain|HiitCardio)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          git grep -n -I -E -e 'Runalyze\\Profile\\Sport' -e '(^|[^[:alnum:]_])(SportProfile|SportProfileFactory|AbstractSport|ProfileInterface|InterfaceChoosable|getInternalSport|setDataFrom|internalSport|internal_sport)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Generic|Running|Cycling|Swimming|Rowing|Hiking|Mountaineering|SnowShoeing|CrossCountrySkiing|Bouldering|ClimbingIndoor|StrengthTraining|EMtbMountain|HiitCardio)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi

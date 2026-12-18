@@ -4,10 +4,10 @@ namespace Runalyze\Bundle\CoreBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Model\Sport\SportStatistics;
-use Runalyze\Profile\Sport\Running;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -48,7 +48,8 @@ class SportRepository extends ServiceEntityRepository
 
         if (! $sport instanceof Sport && ! $returnNull) {
             $sport = new Sport();
-            $sport->setDataFrom(new Running($this->translator));
+            $profile = SportProfileFactory::get(SportProfile::RUNNING);
+            $sport->setDataFrom($profile, $profile->getName($this->translator));
         }
 
         return $sport;
@@ -134,7 +135,7 @@ class SportRepository extends ServiceEntityRepository
      */
     public function getFreeInternalTypes(Account $account): array
     {
-        $allTypes = array_flip(SportProfile::getChoices($this->translator));
+        $allTypes = array_flip(SportProfileFactory::getChoices($this->translator));
 
         foreach ($this->getUsedInternalSportIdsFor($account) as $usedId) {
             if (isset($allTypes[$usedId])) {
