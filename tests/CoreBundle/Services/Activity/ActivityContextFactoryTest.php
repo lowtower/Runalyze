@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Activity;
 
 use InvalidArgumentException;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -13,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityContextFactory;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -87,20 +85,11 @@ final class ActivityContextFactoryTest extends AbstractFixturesAwareWebTestCase
     {
         $activity = $this->createTrainingForAccount($this->Account);
 
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $context = $this->createFactory()
+            ->getContext($activity);
 
-        try {
-            $context = $this->createFactory()
-                ->getContext($activity);
-
-            $this->assertSame($activity, $context->getActivity());
-            $this->assertSame($activity->getTime(), $context->getDecorator()->getDateTime()->getTimestamp());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame($activity, $context->getActivity());
+        $this->assertSame($activity->getTime(), $context->getDecorator()->getDateTime()->getTimestamp());
     }
 
     public function testGetContextLeavesAllOptionalRelatedEntitiesNullForAFreshActivity(): void

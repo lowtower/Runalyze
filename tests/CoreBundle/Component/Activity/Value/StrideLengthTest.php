@@ -9,7 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\StrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
@@ -17,11 +16,9 @@ final class StrideLengthTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $this->assertSame('1.23&nbsp;' . DistanceUnitSystem::METER, StrideLength::format(123, true));
-            $this->assertSame('1.23', StrideLength::format(123, false));
-            $this->assertSame('1,234.56', StrideLength::format(123456, false));
-        });
+        $this->assertSame('1.23&nbsp;' . DistanceUnitSystem::METER, StrideLength::format(123, true));
+        $this->assertSame('1.23', StrideLength::format(123, false));
+        $this->assertSame('1,234.56', StrideLength::format(123456, false));
     }
 
     public function testInMeter(): void
@@ -132,16 +129,14 @@ final class StrideLengthTest extends TestCase
         $this->assertSame($StrideLength->stringFeet(), $StrideLength->string());
     }
 
-    public function testLabelAndDefaultUnitWithoutRegistry(): void
+    public function testLabelAndDefaultUnit(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = $this->createStub(TranslatorInterface::class);
-            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-            $value = new StrideLength($translator);
+        $value = new StrideLength($translator);
 
-            $this->assertSame('translated: Stride length', $value->label());
-            $this->assertSame(DistanceUnitSystem::METER, $value->unit());
-        });
+        $this->assertSame('translated: Stride length', $value->label());
+        $this->assertSame(DistanceUnitSystem::METER, $value->unit());
     }
 }

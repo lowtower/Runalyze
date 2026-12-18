@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
@@ -16,12 +15,10 @@ final class VerticalRatioTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $this->assertSame('7.9&nbsp;%', VerticalRatio::format(79, true));
-            $this->assertEquals('6.8', VerticalRatio::format(68, false));
-            $this->assertSame('', VerticalRatio::format(0));
-            $this->assertSame('', VerticalRatio::format(-1, false));
-        });
+        $this->assertSame('7.9&nbsp;%', VerticalRatio::format(79, true));
+        $this->assertEquals('6.8', VerticalRatio::format(68, false));
+        $this->assertSame('', VerticalRatio::format(0));
+        $this->assertSame('', VerticalRatio::format(-1, false));
     }
 
     public function testSetter(): void
@@ -92,16 +89,14 @@ final class VerticalRatioTest extends TestCase
         $this->assertSame('7.9', $Ratio->string(false));
     }
 
-    public function testLabelAndUnitUseExplicitTranslatorWithoutRegistry(): void
+    public function testLabelAndUnitUseExplicitTranslator(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = $this->createStub(TranslatorInterface::class);
-            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-            $value = new VerticalRatio($translator, 79);
+        $value = new VerticalRatio($translator, 79);
 
-            $this->assertSame('translated: Vertical ratio', $value->label());
-            $this->assertSame('%', $value->unit());
-        });
+        $this->assertSame('translated: Vertical ratio', $value->label());
+        $this->assertSame('%', $value->unit());
     }
 }

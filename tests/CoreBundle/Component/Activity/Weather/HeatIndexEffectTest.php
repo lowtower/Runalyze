@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Weather;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\HeatIndexEffect;
@@ -52,6 +53,7 @@ final class HeatIndexEffectTest extends TestCase
     public function testUnknownEffectHasNoLabel(): void
     {
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Provided level -1 is invalid.');
 
         HeatIndexEffect::label(-1, new FakeTranslator());
     }
@@ -59,6 +61,7 @@ final class HeatIndexEffectTest extends TestCase
     public function testUnknownEffectHasNoDescription(): void
     {
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Provided level -1 is invalid.');
 
         HeatIndexEffect::description(-1, new FakeTranslator());
     }

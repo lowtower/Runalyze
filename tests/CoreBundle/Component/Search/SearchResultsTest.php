@@ -12,7 +12,6 @@ use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[Group('requiresKernel')]
@@ -117,21 +116,12 @@ final class SearchResultsTest extends KernelTestCase
 
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator);
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $this->databasePrefix, [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportFilter,
+        ], $translator);
 
-        try {
-            $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $this->databasePrefix, [
-                'send-to-multi-editor' => '1',
-                'sportid' => $sportFilter,
-            ], $translator);
-
-            $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
     }
 
     /**

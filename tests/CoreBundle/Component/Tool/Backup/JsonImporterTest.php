@@ -6,14 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -90,25 +88,16 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertEquals($numUser, $this->DB->executeQuery('SELECT COUNT(*) FROM `runalyze_user` WHERE `accountid`=' . $this->AccountID)->fetchOne());
     }
 
-    public function testImportResultsUseExplicitTranslatorWithoutRegistry(): void
+    public function testImportResultsUseExplicitTranslator(): void
     {
         $this->fillDummyTrainings();
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')
             ->willReturnCallback(static fn (string $id): string => 'translated-' . $id);
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, $translator, $this->legacyCache);
+        $importer->deleteOldActivities();
 
-        try {
-            $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, $translator, $this->legacyCache);
-            $importer->deleteOldActivities();
-
-            $this->assertStringContainsString('<strong>translated-Activities</strong>: 2 deleted, 0 updated, 0 inserted', $importer->resultsAsString());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertStringContainsString('<strong>translated-Activities</strong>: 2 deleted, 0 updated, 0 inserted', $importer->resultsAsString());
     }
 
     public function testDeleteBody(): void

@@ -14,8 +14,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
@@ -50,55 +48,44 @@ final class SportTest extends TestCase
         $this->assertTrue($this->Sport->getInternalSport()->isCycling());
     }
 
-    public function testAllSportProfilesCanBeConstructedWithoutRegisteredTranslator(): void
+    public function testAllSportProfilesCanBeConstructed(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            foreach (SportProfile::getEnum() as $id) {
-                $this->Sport->setInternalSportId($id);
-                $profile = $this->Sport->getInternalSport();
+        foreach (SportProfile::getEnum() as $id) {
+            $this->Sport->setInternalSportId($id);
+            $profile = $this->Sport->getInternalSport();
 
-                $this->assertSame($profile, $this->Sport->getInternalSport());
-                $this->assertSame($id, $profile->getInternalProfileEnum());
-                $this->assertSame($id === SportProfile::GENERIC, $profile->isCustom());
-                $this->assertSame($id === SportProfile::RUNNING, $profile->isRunning());
-                $this->assertSame(in_array($id, [SportProfile::CYCLING, SportProfile::E_MTB_MOUNTAIN], true), $profile->isCycling());
-                $this->assertSame($id === SportProfile::SWIMMING, $profile->isSwimming());
-            }
-
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+            $this->assertSame($profile, $this->Sport->getInternalSport());
+            $this->assertSame($id, $profile->getInternalProfileEnum());
+            $this->assertSame($id === SportProfile::GENERIC, $profile->isCustom());
+            $this->assertSame($id === SportProfile::RUNNING, $profile->isRunning());
+            $this->assertSame(in_array($id, [SportProfile::CYCLING, SportProfile::E_MTB_MOUNTAIN], true), $profile->isCycling());
+            $this->assertSame($id === SportProfile::SWIMMING, $profile->isSwimming());
+        }
     }
 
-    public function testAllSportProfilesCanBeTranslatedWithoutRegisteredTranslator(): void
+    public function testAllSportProfilesCanBeTranslated(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = new FakeTranslator();
-            $choices = SportProfileFactory::getChoices($translator);
-            $this->assertCount(count(SportProfile::getEnum()), $choices);
-            $this->assertSame(SportProfile::RUNNING, $choices['Running']);
+        $translator = new FakeTranslator();
+        $choices = SportProfileFactory::getChoices($translator);
+        $this->assertCount(count(SportProfile::getEnum()), $choices);
+        $this->assertSame(SportProfile::RUNNING, $choices['Running']);
 
-            foreach (SportProfile::getEnum() as $id) {
-                $profile = SportProfileFactory::get((string) $id);
-                $this->assertSame($id, $profile->getInternalProfileEnum());
-                $this->assertSame($id, $choices[$profile->getName($translator)]);
-            }
-
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+        foreach (SportProfile::getEnum() as $id) {
+            $profile = SportProfileFactory::get((string) $id);
+            $this->assertSame($id, $profile->getInternalProfileEnum());
+            $this->assertSame($id, $choices[$profile->getName($translator)]);
+        }
     }
 
-    public function testExplicitTranslatorIsUsedEvenWhenAnotherTranslatorIsRegistered(): void
+    public function testProfileLabelsAndChoicesUseTheProvidedTranslator(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = $this->createStub(TranslatorInterface::class);
-            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
-            $profile = SportProfileFactory::get(SportProfile::RUNNING);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        $profile = SportProfileFactory::get(SportProfile::RUNNING);
 
-            $this->assertSame('Running', $profile->getName(new FakeTranslator()));
-            $this->assertSame('translated: Running', $profile->getName($translator));
-            $this->assertSame(SportProfile::RUNNING, SportProfileFactory::getChoices($translator)['translated: Running']);
-            $this->assertTrue(TranslatorRegistry::has());
-        }, new FakeTranslator());
+        $this->assertSame('Running', $profile->getName(new FakeTranslator()));
+        $this->assertSame('translated: Running', $profile->getName($translator));
+        $this->assertSame(SportProfile::RUNNING, SportProfileFactory::getChoices($translator)['translated: Running']);
     }
 
     /**

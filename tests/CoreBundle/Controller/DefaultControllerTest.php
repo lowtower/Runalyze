@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -26,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Account\UserRole;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -129,27 +127,18 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('Location'));
     }
 
-    public function testAnonymousIndexAndLoginWorkWithoutRegisteredTranslator(): void
+    public function testAnonymousIndexAndLoginWork(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $client = $this->makeClient();
+        $client->request('GET', '/');
 
-        try {
-            $client = $this->makeClient();
-            $client->request('GET', '/');
+        $this->assertStatusCode(302, $client);
+        $this->assertSame('/en/login', $client->getResponse()->headers->get('Location'));
 
-            $this->assertStatusCode(302, $client);
-            $this->assertSame('/en/login', $client->getResponse()->headers->get('Location'));
+        $crawler = $client->followRedirect();
 
-            $crawler = $client->followRedirect();
-
-            $this->assertStatusCode(200, $client);
-            $this->assertCount(1, $crawler->filter('form input[name="_username"]'));
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $crawler->filter('form input[name="_username"]'));
     }
 
     public function testIndexActionRedirectsToDashboardWhenAuthenticated(): void

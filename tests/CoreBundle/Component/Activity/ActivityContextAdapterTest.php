@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContextAdapter;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -17,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEvalResult;
 use Runalyze\Service\WeatherForecast\Location;
-use Runalyze\Translation\TranslatorRegistry;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityContextAdapterTest extends TestCase
@@ -59,7 +57,7 @@ final class ActivityContextAdapterTest extends TestCase
         $adapter->guessWeatherConditions('Wolfsburg', $account);
     }
 
-    public function testGuessWeatherConditionsUsesActivityMidpointWithoutRegisteredTranslator(): void
+    public function testGuessWeatherConditionsUsesActivityMidpoint(): void
     {
         $sport = $this->createStub(Sport::class);
         $sport->method('getOutside')
@@ -84,19 +82,9 @@ final class ActivityContextAdapterTest extends TestCase
                 return null;
             });
 
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
-
-        try {
-            $context = new ActivityContext($activity);
-            $this->createAdapter($context, $weatherForecast)
-                ->guessWeatherConditions('Wolfsburg', new Account());
-
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $context = new ActivityContext($activity);
+        $this->createAdapter($context, $weatherForecast)
+            ->guessWeatherConditions('Wolfsburg', new Account());
     }
 
     public function testGuessRouteDetailsReturnsFalseWhenActivityHasNoRoute(): void

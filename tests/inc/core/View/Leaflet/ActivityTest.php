@@ -7,7 +7,6 @@ namespace Runalyze\View\Leaflet;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
@@ -15,7 +14,6 @@ use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity;
 use Runalyze\Parser\Activity\Common\Data\Pause\Pause;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class ActivityTest extends TestCase
@@ -41,7 +39,7 @@ final class ActivityTest extends TestCase
         $this->assertArrayNotHasKey('segmentsInfo', $data);
     }
 
-    public function testExplicitTranslatorDoesNotRequireRegisteredTranslator(): void
+    public function testMapUsesTheProvidedTranslator(): void
     {
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator, [
@@ -53,19 +51,10 @@ final class ActivityTest extends TestCase
         ]);
         $settings = ActivityMapSettings::fromConfiguration($configuration);
         $expected = new ActivityRoute('test', $route, $translator, $settings)->data();
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        TranslatorRegistry::reset();
+        $activity = new ActivityRoute('test', $route, $translator, $settings);
 
-        try {
-            $activity = new ActivityRoute('test', $route, $translator, $settings);
-
-            $this->assertFalse($activity->isEmpty());
-            $this->assertSame($expected, $activity->data());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertFalse($activity->isEmpty());
+        $this->assertSame($expected, $activity->data());
     }
 
     public function testRouteWithoutPositionDataIsRejected(): void

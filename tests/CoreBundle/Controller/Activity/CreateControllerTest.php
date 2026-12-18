@@ -9,10 +9,8 @@ use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -170,25 +168,12 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('*.zip', $this->responseContent());
     }
 
-    private function requestImportWithoutRegisteredTranslator(string $url, bool $ajax = false): void
+    private function requestImportForm(string $url, bool $ajax = false): void
     {
-        $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
-        TranslatorRegistry::reset();
-
-        try {
-            if ($ajax) {
-                $this->Client->xmlHttpRequest('GET', $url);
-            } else {
-                $this->Client->request('GET', $url);
-            }
-
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            if ($previousTranslator instanceof TranslatorInterface) {
-                TranslatorRegistry::set($previousTranslator);
-            } else {
-                TranslatorRegistry::reset();
-            }
+        if ($ajax) {
+            $this->Client->xmlHttpRequest('GET', $url);
+        } else {
+            $this->Client->request('GET', $url);
         }
     }
 
@@ -207,7 +192,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $fileName = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.fit');
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->requestImportWithoutRegisteredTranslator('/activity/upload?file=' . $fileName, $ajax);
+        $this->requestImportForm('/activity/upload?file=' . $fileName, $ajax);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
@@ -223,7 +208,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $succeedingFileName = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.fit');
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->requestImportWithoutRegisteredTranslator('/activity/upload?files=' . $failingFileName . ';' . $succeedingFileName);
+        $this->requestImportForm('/activity/upload?files=' . $failingFileName . ';' . $succeedingFileName);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
@@ -236,7 +221,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $secondFile = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.fit', 'fit/FR630-with-lth.fit');
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->requestImportWithoutRegisteredTranslator('/activity/upload?files=' . $firstFile . ';' . $secondFile);
+        $this->requestImportForm('/activity/upload?files=' . $firstFile . ';' . $secondFile);
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="multi-import-table" data-runalyze-multi-import', $this->responseContent());

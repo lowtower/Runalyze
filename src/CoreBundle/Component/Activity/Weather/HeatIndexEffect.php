@@ -63,7 +63,7 @@ class HeatIndexEffect extends AbstractEnum
             self::EXTREME_CAUTION => $translator->trans('Extreme caution'),
             self::DANGER => $translator->trans('Danger'),
             self::EXTREME_DANGER => $translator->trans('Extreme danger'),
-            default => throw new InvalidArgumentException(sprintf('Provided level %u is invalid.', $enum)),
+            default => throw new InvalidArgumentException(sprintf('Provided level %d is invalid.', $enum)),
         };
     }
 
@@ -93,7 +93,7 @@ class HeatIndexEffect extends AbstractEnum
             self::EXTREME_CAUTION => $translator->trans('Heat cramps and heat exhaustion are possible. Continuing activity could result in heat stroke.'),
             self::DANGER => $translator->trans('Heat cramps and heat exhaustion are likely; heat stroke is probable with continued activity.'),
             self::EXTREME_DANGER => $translator->trans('Heat stroke is imminent.'),
-            default => throw new InvalidArgumentException(sprintf('Provided level %u is invalid.', $enum)),
+            default => throw new InvalidArgumentException(sprintf('Provided level %d is invalid.', $enum)),
         };
     }
 

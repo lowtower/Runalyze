@@ -11,7 +11,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
@@ -58,11 +57,9 @@ final class ElevationTest extends TestCase
 
     public function testStaticMethod(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $this->assertSame('123', Elevation::format(123, false));
-            $this->assertSame('5.000&nbsp;m', Elevation::format(5000));
-            $this->assertSame('0&nbsp;m', Elevation::format(null));
-        });
+        $this->assertSame('123', Elevation::format(123, false));
+        $this->assertSame('5.000&nbsp;m', Elevation::format(5000));
+        $this->assertSame('0&nbsp;m', Elevation::format(null));
     }
 
     #[DataProvider('provideRoundingCases')]
@@ -146,32 +143,28 @@ final class ElevationTest extends TestCase
         $this->assertSame('5.000&nbsp;ft', $Elevation->stringFeet());
     }
 
-    public function testStaticFormattingInPreferredUnitsWithoutRegistry(): void
+    public function testStaticFormattingInPreferredUnits(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = new FakeTranslator();
-            $imperial = new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL);
-            $metric = new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC);
+        $translator = new FakeTranslator();
+        $imperial = new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL);
+        $metric = new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC);
 
-            $this->assertSame('31&nbsp;m', Elevation::format(30.7, unitSystem: $metric));
-            $this->assertSame('101&nbsp;ft', Elevation::format(30.7, unitSystem: $imperial));
-            $this->assertSame('-101', Elevation::format(-30.7, false, $imperial));
-            $this->assertSame('5.000&nbsp;ft', Elevation::format(1524, unitSystem: $imperial));
-            $this->assertSame('0&nbsp;ft', Elevation::format(null, unitSystem: $imperial));
-            $this->assertSame(new Elevation($translator, 30.7, $imperial)->string(), Elevation::format(30.7, unitSystem: $imperial));
-        });
+        $this->assertSame('31&nbsp;m', Elevation::format(30.7, unitSystem: $metric));
+        $this->assertSame('101&nbsp;ft', Elevation::format(30.7, unitSystem: $imperial));
+        $this->assertSame('-101', Elevation::format(-30.7, false, $imperial));
+        $this->assertSame('5.000&nbsp;ft', Elevation::format(1524, unitSystem: $imperial));
+        $this->assertSame('0&nbsp;ft', Elevation::format(null, unitSystem: $imperial));
+        $this->assertSame(new Elevation($translator, 30.7, $imperial)->string(), Elevation::format(30.7, unitSystem: $imperial));
     }
 
-    public function testLabelAndDefaultUnitWithoutRegistry(): void
+    public function testLabelAndDefaultUnit(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = $this->createStub(TranslatorInterface::class);
-            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-            $elevation = new Elevation($translator);
+        $elevation = new Elevation($translator);
 
-            $this->assertSame('translated: Elevation', $elevation->label());
-            $this->assertSame(DistanceUnitSystem::METER, $elevation->unit());
-        });
+        $this->assertSame('translated: Elevation', $elevation->label());
+        $this->assertSame(DistanceUnitSystem::METER, $elevation->unit());
     }
 }

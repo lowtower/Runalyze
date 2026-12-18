@@ -10,7 +10,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffectLevel;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
@@ -84,12 +83,10 @@ final class TrainingEffectTest extends TestCase
 
     public function testFormattingValues(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $this->assertSame('', TrainingEffect::format(null));
-            $this->assertEquals('3.1', TrainingEffect::format(3.14));
-            $this->assertEquals('5.0', TrainingEffect::format(5.0));
-            $this->assertSame('0.0', TrainingEffect::format(0.0));
-        });
+        $this->assertSame('', TrainingEffect::format(null));
+        $this->assertEquals('3.1', TrainingEffect::format(3.14));
+        $this->assertEquals('5.0', TrainingEffect::format(5.0));
+        $this->assertSame('0.0', TrainingEffect::format(0.0));
     }
 
     public function testUnknownValue(): void
@@ -105,28 +102,24 @@ final class TrainingEffectTest extends TestCase
         $this->assertNull($Effect->level());
     }
 
-    public function testLabelAndUnitUseExplicitTranslatorWithoutRegistry(): void
+    public function testLabelAndUnitUseExplicitTranslator(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = $this->createStub(TranslatorInterface::class);
-            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-            $value = new TrainingEffect($translator, 3.1);
+        $value = new TrainingEffect($translator, 3.1);
 
-            $this->assertSame('translated: (Aerob) Training Effect', $value->label());
-            $this->assertSame('', $value->unit());
-            $this->assertSame('3.1', $value->string());
-            $this->assertSame('translated: Improving Fitness', $value->shortDescription());
-            $this->assertSame('translated: Improves your aerobic fitness if repeated as part of your weekly training program.', $value->description());
-        });
+        $this->assertSame('translated: (Aerob) Training Effect', $value->label());
+        $this->assertSame('', $value->unit());
+        $this->assertSame('3.1', $value->string());
+        $this->assertSame('translated: Improving Fitness', $value->shortDescription());
+        $this->assertSame('translated: Improves your aerobic fitness if repeated as part of your weekly training program.', $value->description());
     }
 
     public function testStaticFormatRejectsOutOfRangeValueWithoutTranslator(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new LegacyStateFixture()->run(static function (): void {
-            TrainingEffect::format(5.1);
-        });
+        TrainingEffect::format(5.1);
     }
 }

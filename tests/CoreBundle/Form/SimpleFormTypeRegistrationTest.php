@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Form;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
@@ -39,7 +38,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\View\DataBrowserRowProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -62,21 +60,12 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     }
 
     #[DataProvider('translatedFormTypes')]
-    public function testTranslatedFormTypeIsAvailableWithoutRegisteredTranslator(string $type): void
+    public function testTranslatedFormTypeIsAvailable(string $type): void
     {
         self::bootKernel();
 
         $registry = self::getContainer()->get(FormRegistryInterface::class);
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
-
-        try {
-            $this->assertInstanceOf($type, $registry->getType($type)->getInnerType());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertInstanceOf($type, $registry->getType($type)->getInnerType());
     }
 
     /**
@@ -91,7 +80,7 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
         yield 'trend analysis' => [TrendAnalysisType::class];
     }
 
-    public function testSettingsChoiceLabelsUseSymfonyTranslatorWithoutRegistry(): void
+    public function testSettingsChoiceLabelsUseSymfonyTranslator(): void
     {
         self::bootKernel();
 
@@ -99,30 +88,21 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
         $formFactory = self::getContainer()->get('form.factory');
         $translator = self::getContainer()->get('translator.default');
         $this->assertInstanceOf(TranslatorInterface::class, $translator);
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $accountForm = $formFactory->create(AccountType::class);
+        $typeForm = $formFactory->create(SportTypeType::class);
 
-        try {
-            $accountForm = $formFactory->create(AccountType::class);
-            $typeForm = $formFactory->create(SportTypeType::class);
-
-            $this->assertSame([
-                'Deutsch' => 'de',
-                'English' => 'en',
-                'Polski' => 'pl',
-                'Català' => 'ca',
-                'Nederlandse' => 'nl',
-                'Italiano' => 'it',
-                'Español' => 'es',
-                'Français' => 'fr',
-            ], $accountForm->get('language')->getConfig()->getOption('choices'));
-            $this->assertSame(Gender::getChoices($translator), $accountForm->get('gender')->getConfig()->getOption('choices'));
-            $this->assertSame(DataBrowserRowProfile::getChoices($translator), $typeForm->get('displayMode')->getConfig()->getOption('choices'));
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame([
+            'Deutsch' => 'de',
+            'English' => 'en',
+            'Polski' => 'pl',
+            'Català' => 'ca',
+            'Nederlandse' => 'nl',
+            'Italiano' => 'it',
+            'Español' => 'es',
+            'Français' => 'fr',
+        ], $accountForm->get('language')->getConfig()->getOption('choices'));
+        $this->assertSame(Gender::getChoices($translator), $accountForm->get('gender')->getConfig()->getOption('choices'));
+        $this->assertSame(DataBrowserRowProfile::getChoices($translator), $typeForm->get('displayMode')->getConfig()->getOption('choices'));
     }
 
     /**

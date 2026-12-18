@@ -29,9 +29,6 @@ use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
@@ -133,7 +130,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
 
-            if (defined('RUNALYZE_TEST') || defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S') || Runalyze\Translation\TranslatorRegistry::has()) {
+            if (defined('RUNALYZE_TEST') || defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S')) {
                 throw new RuntimeException('Unexpected legacy bootstrap before request.');
             }
 
@@ -151,7 +148,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 throw new RuntimeException('Unexpected status: ' . $response->getStatusCode());
             }
 
-            if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S') || Runalyze\Translation\TranslatorRegistry::has()) {
+            if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S')) {
                 throw new RuntimeException('The request initialized the legacy frontend.');
             }
 
@@ -346,28 +343,21 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->flush();
 
-        new LegacyStateFixture()->run(function () use ($activity): void {
-            $translator = new FakeTranslator();
-            TranslatorRegistry::set($translator);
+        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
 
-            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
-
-            $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
-            $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
-            $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
-            $this->assertStringContainsString('15.06.2010, 00:15', $crawler->filter('#shared-iframe .panel-heading h2')->text());
-            $this->assertSame('mi', $crawler->filter('#training-overview .boxed-value-unit')->first()->text());
-            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
-            $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
-            $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
-            $this->assertSame(
-                'http://localhost/athlete/' . $this->Account->getUsername(),
-                $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
-            );
-
-            $this->assertSame($translator, TranslatorRegistry::translator());
-        });
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
+        $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+        $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+        $this->assertStringContainsString('15.06.2010, 00:15', $crawler->filter('#shared-iframe .panel-heading h2')->text());
+        $this->assertSame('mi', $crawler->filter('#training-overview .boxed-value-unit')->first()->text());
+        $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
+        $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
+        $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
+        $this->assertSame(
+            'http://localhost/athlete/' . $this->Account->getUsername(),
+            $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
+        );
 
         $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
         $this->assertCount(1, $freshPage->filter('#shared-iframe #training-overview'));

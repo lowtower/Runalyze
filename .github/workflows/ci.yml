@@ -218,12 +218,6 @@ jobs:
             echo "::error::Retired application parameter API references found or tracked reference scan failed."
             exit 1
           fi
-          status=0
-          git grep -n -I -F 'TranslatorRegistry' -- src/CoreBundle/Component/Configuration/Parameter || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Migrated application parameter registry reference found or tracked reference scan failed."
-            exit 1
-          fi
 
       - name: Check retired Activity value API references
         if: matrix.check == 'qa'
@@ -242,12 +236,6 @@ jobs:
           git grep -n -I -E -e '(^|[^[:alnum:]_])(POUNDS_MULTIPLIER|STONES_MULTIPLIER)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::Retired legacy Weight conversion constant references found or tracked reference scan failed."
-            exit 1
-          fi
-          status=0
-          git grep -n -I -F 'TranslatorRegistry' -- src/CoreBundle/Component/Activity/Value || status=$?
-          if [ "$status" -ne 1 ]; then
-            echo "::error::Migrated Activity value registry reference found or tracked reference scan failed."
             exit 1
           fi
 
@@ -353,17 +341,16 @@ jobs:
             exit 1
           fi
 
-          echo "::group::Translation dependency caller inventory"
           status=0
-          git grep -l -I -E 'LegacyStateFixture|TranslatorRegistry|[Tt]rackdata|[Ss]wimdata|GradeAdjustedPaceCalculator|[Cc]adence|Stroketype|Weather|BeaufortScale|CardinalDirection|HeatIndex|Humidity|Pressure|WindChillFactor|WindDegree|WindSpeed|WindIcon|TrainingSelectWeather|DefaultConfiguration|DatasetPrivacyProfile|Dataset\\|Keys::get|ActivityData|ActivityEntity|Activity\\Entity|new (Entity|Activity|Table|Loop|[[:alnum:]_]+Parser|[[:alnum:]_]+Key)\(|ContinuousDataConverter|Configuration\\Category|extends (Category|AbstractKey|AbstractSingleParser)|new (Category|Configuration)\\' -- '*.php' '*.twig' '*.yaml' '*.neon' '*.xml.dist' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
+          git grep -n -I -E 'TranslatorRegistry|LegacyStateFixture' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.xml' '*.xml.dist' '*.neon' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired translation registry or test fixture found or tracked reference scan failed."
+            exit 1
           fi
-          echo "::endgroup::"
 
           echo "::group::Remaining legacy state and connection inventory"
           status=0
-          git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|TranslatorRegistry|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
+          git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi

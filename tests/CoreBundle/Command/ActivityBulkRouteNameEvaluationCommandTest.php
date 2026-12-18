@@ -6,7 +6,6 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkRouteNameEvaluationCommand;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContextAdapter;
@@ -16,7 +15,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
@@ -366,7 +364,7 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('default')]
-    public function testExecuteSuccessfullyUpdatesRouteNameWithoutRegistryWhenNoneExistsYet(): void
+    public function testExecuteSuccessfullyUpdatesRouteNameWhenNoneExistsYet(): void
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')
@@ -412,28 +410,19 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
                 && $context->getRoute() === $route))
             ->willReturn($adapter);
 
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $command = $this->createCommand(
+            trainingRepository: $trainingRepository,
+            activityContextAdapterFactory: $activityContextAdapterFactory
+        );
 
-        try {
-            $command = $this->createCommand(
-                trainingRepository: $trainingRepository,
-                activityContextAdapterFactory: $activityContextAdapterFactory
-            );
+        $tester = new CommandTester($command);
+        $exitCode = $tester->execute([
+            'username' => 'runner',
+            'id' => '123',
+        ]);
 
-            $tester = new CommandTester($command);
-            $exitCode = $tester->execute([
-                'username' => 'runner',
-                'id' => '123',
-            ]);
-
-            $this->assertSame(0, $exitCode);
-            $this->assertStringContainsString('successfully updated id=123 / Morning Run / Nice Loop Trail', $tester->getDisplay());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('successfully updated id=123 / Morning Run / Nice Loop Trail', $tester->getDisplay());
     }
 
     public function testExecuteSkipsWhenGuessRouteDetailsFindsNothing(): void

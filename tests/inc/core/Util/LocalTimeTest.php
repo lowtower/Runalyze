@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Util;
 
 use PHPUnit\Framework\Attributes\Group;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class LocalTimeTest extends \PHPUnit\Framework\TestCase
@@ -185,24 +183,15 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($end)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
     }
 
-    public function testServerTimeWeekCalculationsWithoutRegistry(): void
+    public function testServerTimeWeekCalculations(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $localTime = LocalTime::fromServerTime(mktime(10, 22, 20, 9, 17, 2015));
 
-        try {
-            $localTime = LocalTime::fromServerTime(mktime(10, 22, 20, 9, 17, 2015));
-
-            $this->assertSame('14.09.2015 00:00:00', $localTime->weekstart(true)->format('d.m.Y H:i:s'));
-            $this->assertSame('20.09.2015 23:59:50', $localTime->weekend(true)->format('d.m.Y H:i:s'));
-            $this->assertSame(38, $localTime->week());
-            $this->assertSame(mktime(0, 0, 0, 9, 14, 2015), Time::weekstart($localTime->toServerTimestamp()));
-            $this->assertSame(mktime(23, 59, 50, 9, 20, 2015), Time::weekend($localTime->toServerTimestamp()));
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame('14.09.2015 00:00:00', $localTime->weekstart(true)->format('d.m.Y H:i:s'));
+        $this->assertSame('20.09.2015 23:59:50', $localTime->weekend(true)->format('d.m.Y H:i:s'));
+        $this->assertSame(38, $localTime->week());
+        $this->assertSame(mktime(0, 0, 0, 9, 14, 2015), Time::weekstart($localTime->toServerTimestamp()));
+        $this->assertSame(mktime(23, 59, 50, 9, 20, 2015), Time::weekend($localTime->toServerTimestamp()));
     }
 
     public function testWeekNumberUsesExplicitWeekStartAtTheYearBoundary(): void

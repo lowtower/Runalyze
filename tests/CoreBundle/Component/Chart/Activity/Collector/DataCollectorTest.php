@@ -8,7 +8,6 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForArray;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorForStrideLength;
@@ -21,7 +20,6 @@ use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class DataCollectorTest extends TestCase
@@ -96,7 +94,7 @@ final class DataCollectorTest extends TestCase
         $this->assertSame($expected, new TrackChartData($translator)->points($collector));
     }
 
-    public function testCollectorsPreserveMeasurementsWithoutRegistry(): void
+    public function testCollectorsPreserveMeasurements(): void
     {
         $translator = new FakeTranslator();
         $trackdata = new Trackdata([
@@ -115,33 +113,23 @@ final class DataCollectorTest extends TestCase
             'TRAINING_PLOT_PRECISION' => '200points',
             'TRAINING_PLOT_XAXIS_TIME' => 'true',
         ]);
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $chartData = new TrackChartData($translator);
 
-        try {
-            $chartData = new TrackChartData($translator);
+        $collector = new DataCollector($trackdata, Trackdata::TEMPERATURE, $settings);
+        $this->assertSame(DataCollector::X_AXIS_TIME, $collector->xAxis());
+        $this->assertSame([[10000, 12.0], [20000, 12.0]], $chartData->points($collector));
 
-            $collector = new DataCollector($trackdata, Trackdata::TEMPERATURE, $settings);
-            $this->assertSame(DataCollector::X_AXIS_TIME, $collector->xAxis());
-            $this->assertSame([[10000, 12.0], [20000, 12.0]], $chartData->points($collector));
+        $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], activityView: $settings);
+        $this->assertSame([[10000, 10.0], [20000, 20.0]], $chartData->points($collector));
 
-            $collector = new DataCollectorForArray($trackdata, [10.0, 20.0, 30.0], activityView: $settings);
-            $this->assertSame([[10000, 10.0], [20000, 20.0]], $chartData->points($collector));
+        $collector = new DataCollectorForStrideLength($trackdata, $settings);
+        $this->assertSame([[10000, 100.0], [20000, 100.0]], $chartData->points($collector));
 
-            $collector = new DataCollectorForStrideLength($trackdata, $settings);
-            $this->assertSame([[10000, 100.0], [20000, 100.0]], $chartData->points($collector));
+        $collector = new DataCollectorWithRoute($trackdata, Route::ELEVATIONS_ORIGINAL, $route, $settings);
+        $this->assertSame([[10000, 110.0], [20000, 140.0]], $chartData->points($collector));
 
-            $collector = new DataCollectorWithRoute($trackdata, Route::ELEVATIONS_ORIGINAL, $route, $settings);
-            $this->assertSame([[10000, 110.0], [20000, 140.0]], $chartData->points($collector));
-
-            $collector = new DataCollectorWithSwimdata($trackdata, Swimdata::STROKE, $swimdata, $settings);
-            $this->assertSame([[10000, 21.0], [20000, 24.0]], $chartData->points($collector));
-
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $collector = new DataCollectorWithSwimdata($trackdata, Swimdata::STROKE, $swimdata, $settings);
+        $this->assertSame([[10000, 21.0], [20000, 24.0]], $chartData->points($collector));
     }
 
     public function testExplicitAccountPreferencesAreIsolatedAcrossCollectors(): void

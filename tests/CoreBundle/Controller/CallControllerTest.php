@@ -111,7 +111,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         use PHPUnit\Framework\Assert;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
         use Runalyze\Profile\Sport\SportProfile;
-        use Runalyze\Translation\TranslatorRegistry;
         use Symfony\Component\Dotenv\Dotenv;
 
         require 'vendor/autoload.php';
@@ -122,7 +121,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertFalse(defined('FRONTEND_PATH'));
             Assert::assertFalse(defined('PREFIX'));
             Assert::assertFalse(defined('DAY_IN_S'));
-            Assert::assertFalse(TranslatorRegistry::has());
         };
 
         $assertCold();
@@ -419,7 +417,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         use App\Kernel;
         use PHPUnit\Framework\Assert;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
-        use Runalyze\Translation\TranslatorRegistry;
         use Symfony\Component\Dotenv\Dotenv;
         
         require 'vendor/autoload.php';
@@ -429,7 +426,6 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertFalse(defined('RUNALYZE'));
             Assert::assertFalse(defined('FRONTEND_PATH'));
             Assert::assertFalse(defined('PREFIX'));
-            Assert::assertFalse(TranslatorRegistry::has());
         };
         
         $assertCold();
