@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Command;
 
 use Doctrine\DBAL\Connection;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\TemplateBasedMessage;
-use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
@@ -151,9 +150,8 @@ class CreateNotificationCommand extends Command
 
     protected function createNotification(string $template, ?int $lifetime): Notification
     {
-        return Notification::createFromMessage(
+        return Notification::createUnassignedFromMessage(
             new TemplateBasedMessage($template, $lifetime),
-            new Account(),
             $this->clock->now()->getTimestamp()
         );
     }
