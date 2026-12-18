@@ -488,6 +488,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
         $this->assertInstanceOf(Account::class, $account);
         $this->assertSame('new_runner@example.test', $account->getMail());
+        $this->assertNotNull($account->getRegisterdate());
+        $this->assertSame($account->getRegisterdate(), $account->getLastAction());
 
         return $account;
     }

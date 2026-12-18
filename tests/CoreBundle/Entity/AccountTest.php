@@ -20,7 +20,7 @@ final class AccountTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->Account = new Account();
+        $this->Account = new Account(1_700_000_000);
     }
 
     private function serializeAndRestore(): Account
@@ -96,18 +96,25 @@ final class AccountTest extends TestCase
 
         $this->assertGreaterThanOrEqual($before, $account->getRegisterdate());
         $this->assertLessThanOrEqual($after, $account->getRegisterdate());
-        $this->assertGreaterThanOrEqual($before, $account->getLastAction());
-        $this->assertLessThanOrEqual($after, $account->getLastAction());
+        $this->assertSame($account->getRegisterdate(), $account->getLastAction());
     }
 
-    public function testSetLastActionWithoutArgumentUsesCurrentTime(): void
+    public function testConstructorUsesTheExplicitTimestampForRegistrationAndLastAction(): void
     {
-        $before = time();
-        $this->Account->setLastAction();
-        $after = time();
+        $account = new Account(1_700_000_000);
 
-        $this->assertGreaterThanOrEqual($before, $this->Account->getLastAction());
-        $this->assertLessThanOrEqual($after, $this->Account->getLastAction());
+        $this->assertSame(1_700_000_000, $account->getRegisterdate());
+        $this->assertSame(1_700_000_000, $account->getLastAction());
+    }
+
+    public function testConstructorAndLastActionAcceptZeroAsAnExplicitTimestamp(): void
+    {
+        $account = new Account(0);
+        $this->Account->setLastAction(0);
+
+        $this->assertSame(0, $account->getRegisterdate());
+        $this->assertSame(0, $account->getLastAction());
+        $this->assertSame(0, $this->Account->getLastAction());
     }
 
     public function testSetLastActionStoresGivenTimestamp(): void
@@ -162,7 +169,7 @@ final class AccountTest extends TestCase
 
     public function testChangePasswordHash(): void
     {
-        $this->Account->setNewChangePasswordHash();
+        $this->Account->setNewChangePasswordHash(1_700_000_000);
 
         $this->assertNotNull($this->Account->getChangepwHash());
         $this->assertNotNull($this->Account->getChangepwTimelimit());
@@ -175,13 +182,43 @@ final class AccountTest extends TestCase
 
     public function testNewChangePasswordHashIsValidForOneDay(): void
     {
-        $before = time();
-        $this->Account->setNewChangePasswordHash();
-        $after = time();
+        $this->Account->setNewChangePasswordHash(1_700_000_000);
 
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $this->Account->getChangepwHash());
-        $this->assertGreaterThanOrEqual($before + 86400, $this->Account->getChangepwTimelimit());
-        $this->assertLessThanOrEqual($after + 86400, $this->Account->getChangepwTimelimit());
+        $this->assertSame(1_700_086_400, $this->Account->getChangepwTimelimit());
+    }
+
+    public function testRenewingPasswordRecoveryReplacesTheHashAndDeadline(): void
+    {
+        $this->Account->setNewChangePasswordHash(1_700_000_000);
+        $originalHash = $this->Account->getChangepwHash();
+
+        $this->Account->setNewChangePasswordHash(1_700_000_060);
+
+        $this->assertNotSame($originalHash, $this->Account->getChangepwHash());
+        $this->assertSame(1_700_086_460, $this->Account->getChangepwTimelimit());
+    }
+
+    #[DataProvider('providePasswordResetExpiryCases')]
+    public function testPasswordResetHashValidityAtTheGivenInstant(?string $hash, ?int $deadline, int $timestamp, bool $valid): void
+    {
+        $this->Account->setChangepwHash($hash);
+        $this->Account->setChangepwTimelimit($deadline);
+
+        $this->assertSame($valid, $this->Account->hasValidChangePasswordHashAt($timestamp));
+    }
+
+    /**
+     * @return iterable<string, array{?string, ?int, int, bool}>
+     */
+    public static function providePasswordResetExpiryCases(): iterable
+    {
+        yield 'one second before expiry' => ['reset-hash', 1_700_086_400, 1_700_086_399, true];
+        yield 'exact expiry' => ['reset-hash', 1_700_086_400, 1_700_086_400, false];
+        yield 'after expiry' => ['reset-hash', 1_700_086_400, 1_700_086_401, false];
+        yield 'no deadline' => ['reset-hash', null, 1_700_086_399, false];
+        yield 'no hash' => [null, 1_700_086_400, 1_700_086_399, false];
+        yield 'empty hash' => ['', 1_700_086_400, 1_700_086_399, false];
     }
 
     public function testActivationHash(): void

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use RuntimeException;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 
@@ -16,11 +18,16 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
 
+    private MockClock $clock;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->Account = $this->getDefaultAccount();
+        $clock = self::getContainer()->get(MockClock::class);
+        $this->assertInstanceOf(MockClock::class, $clock);
+        $this->clock = $clock;
     }
 
     /**
@@ -237,9 +244,11 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $target = $this->reloadAccount($otherAccount->getId());
         $this->assertInstanceOf(Account::class, $target);
         $this->assertNotNull($target->getChangepwHash());
+        $this->assertSame($this->clock->now()->getTimestamp() + 86400, $target->getChangepwTimelimit());
         $untouched = $this->reloadAccount($this->Account->getId());
         $this->assertInstanceOf(Account::class, $untouched);
         $this->assertNull($untouched->getChangepwHash());
+        $this->assertNull($untouched->getChangepwTimelimit());
     }
 
     public function testSubmittingRecoverActionWithKnownUsernameSetsChangePasswordHash(): void
@@ -258,6 +267,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $reloaded = $this->reloadAccount($this->Account->getId());
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloaded);
         $this->assertNotNull($reloaded->getChangepwHash());
+        $this->assertSame($this->clock->now()->getTimestamp() + 86400, $reloaded->getChangepwTimelimit());
     }
 
     public function testRecoverForHashActionShowsInvalidHashPageForUnknownHash(): void
@@ -269,7 +279,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testRecoverForHashActionRendersFormForValidHash(): void
     {
-        $this->Account->setNewChangePasswordHash();
+        $this->Account->setNewChangePasswordHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getChangepwHash();
@@ -281,9 +291,61 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->findFieldName($form, 'plainPassword');
     }
 
+    #[DataProvider('provideInvalidRecoveryDeadlines')]
+    public function testRecoverForHashActionRejectsMissingOrExpiredDeadline(?int $secondsUntilExpiry): void
+    {
+        $now = $this->clock->now()->getTimestamp();
+        $this->Account->setNewChangePasswordHash($now);
+        $this->Account->setChangepwTimelimit($secondsUntilExpiry === null ? null : $now + $secondsUntilExpiry);
+        $this->getEntityManager()->flush();
+
+        $crawler = $this->Client->request('GET', '/en/account/recover/' . $this->Account->getChangepwHash());
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Your password recovery link is not valid.', $crawler->filter('body')->text());
+        $this->assertCount(0, $crawler->filter('form[name="recover_password"]'));
+    }
+
+    /**
+     * @return iterable<string, array{?int}>
+     */
+    public static function provideInvalidRecoveryDeadlines(): iterable
+    {
+        yield 'missing deadline' => [null];
+        yield 'exact expiry' => [0];
+        yield 'expired' => [-1];
+    }
+
+    public function testRecoveryExpiresBetweenRenderingAndSubmittingThePasswordForm(): void
+    {
+        $now = $this->clock->now()->getTimestamp();
+        $this->Account->setNewChangePasswordHash($now - 86399);
+        $this->getEntityManager()->flush();
+        $hash = $this->Account->getChangepwHash();
+        $originalPassword = $this->Account->getPassword();
+        $accountId = $this->Account->getId();
+
+        $crawler = $this->Client->request('GET', '/en/account/recover/' . $hash);
+        $form = $this->getFormByName($crawler, 'recover_password');
+        $form[$this->findFieldName($form, 'plainPassword][first]')] = 'brand-new-password-123';
+        $form[$this->findFieldName($form, 'plainPassword][second]')] = 'brand-new-password-123';
+
+        $this->clock->sleep(1);
+        $crawler = $this->Client->submit($form);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringContainsString('Your password recovery link is not valid.', $crawler->filter('body')->text());
+
+        $reloaded = $this->reloadAccount($accountId);
+        $this->assertInstanceOf(Account::class, $reloaded);
+        $this->assertSame($originalPassword, $reloaded->getPassword());
+        $this->assertSame($hash, $reloaded->getChangepwHash());
+        $this->assertSame($now + 1, $reloaded->getChangepwTimelimit());
+    }
+
     public function testSubmittingValidRecoverForHashFormChangesPasswordAndRemovesHash(): void
     {
-        $this->Account->setNewChangePasswordHash();
+        $this->Account->setNewChangePasswordHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getChangepwHash();
@@ -306,13 +368,14 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $reloaded);
         $this->assertNotSame($originalPasswordHash, $reloaded->getPassword());
         $this->assertNull($reloaded->getChangepwHash());
+        $this->assertNull($reloaded->getChangepwTimelimit());
 
         $this->assertTrue(password_verify('brand-new-password-123', $reloaded->getPassword()));
     }
 
     public function testSubmittingRecoverForHashFormWithMismatchedPasswordsDoesNotChangePassword(): void
     {
-        $this->Account->setNewChangePasswordHash();
+        $this->Account->setNewChangePasswordHash($this->clock->now()->getTimestamp());
         $this->getEntityManager()
             ->flush();
         $hash = $this->Account->getChangepwHash();

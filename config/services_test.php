@@ -5,11 +5,13 @@ declare(strict_types=1);
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
+use Runalyze\Bundle\CoreBundle\Controller\AccountController;
 use Runalyze\Bundle\CoreBundle\Controller\My\SearchController;
 use Runalyze\Bundle\CoreBundle\Controller\My\Tools\JsonImportToolController;
 use Runalyze\Bundle\CoreBundle\Controller\My\Tools\ToolsController;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -20,6 +22,11 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->public();
 
     $services->alias('test.registration', Registration::class);
+
+    $services->set(MockClock::class)
+        ->arg('$now', '2026-06-15T12:00:00+00:00');
+    $services->get(AccountController::class)
+        ->arg('$clock', service(MockClock::class));
 
     $services->get(SearchController::class)
         ->arg('$searchConnection', service('doctrine.dbal.unittest_connection'));
