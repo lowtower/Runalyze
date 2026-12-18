@@ -18,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Parameter\Application\Timezone;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -86,7 +85,7 @@ final class RegistrationTest extends KernelTestCase
         $this->assertNotNull($storedAccount->getActivationHash());
     }
 
-    public function testRegistrationUsesExplicitTranslatorWithoutRegistry(): void
+    public function testRegistrationUsesExplicitTranslator(): void
     {
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')
@@ -95,20 +94,11 @@ final class RegistrationTest extends KernelTestCase
                 'Clothes' => 'Translated clothes',
                 default => $id,
             });
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $registration = $this->createRegistration(translator: $translator);
+        $this->registerAndReload($registration);
 
-        try {
-            $registration = $this->createRegistration(translator: $translator);
-            $this->registerAndReload($registration);
-
-            $this->assertSame('Translated running', $registration->getRegisteredSportForRunning()->getName());
-            $this->assertSame('Translated clothes', $registration->getRegisteredEquipmentTypeClothes()->getName());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame('Translated running', $registration->getRegisteredSportForRunning()->getName());
+        $this->assertSame('Translated clothes', $registration->getRegisteredEquipmentTypeClothes()->getName());
     }
 
     public function testRequireAccountActivationSetsRandomHash(): void

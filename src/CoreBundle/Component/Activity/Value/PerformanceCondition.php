@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
+
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * FIT performance condition
+ *
+ * This value represents the current athlete's condition, based on his (by Garmin/Firstbeat) estimated VO2max.
+ * A value of 100 is interpreted as 100% which equals the current baseline value.
+ * A value of e.g. 97 is shown as "-3" on the device (usually within the first 20 minutes).
+ *
+ * @see http://www8.garmin.com/manuals/webhelp/fenix3/EN-US/GUID-901ACCFC-FB0D-414E-B80C-54970AF4E357.html
+ * @see https://www.youtube.com/watch?v=14gYdT8W2Ts
+ */
+class PerformanceCondition implements ValueInterface
+{
+    public const int BASELINE = 100;
+
+    public const int LOWER_LIMIT = 80;
+
+    public const int UPPER_LIMIT = 120;
+
+    protected ?int $Value = null;
+
+    public static function format(?int $value): string
+    {
+        return self::formatValue(self::normalizeValue($value));
+    }
+
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+        ?int $value = null
+    ) {
+        $this->set($value);
+    }
+
+    public function label(): string
+    {
+        return $this->translator->trans('Performance condition');
+    }
+
+    public function shortLabel(): string
+    {
+        return $this->translator->trans('PC');
+    }
+
+    public function unit(): string
+    {
+        return '';
+    }
+
+    public function set(mixed $value): self
+    {
+        $this->Value = self::normalizeValue($value);
+
+        return $this;
+    }
+
+    private static function normalizeValue(mixed $value): ?int
+    {
+        if ($value === null || (int) $value < self::LOWER_LIMIT || (int) $value > self::UPPER_LIMIT) {
+            return null;
+        }
+
+        return (int) $value;
+    }
+
+    /**
+     * Format training effect as string
+     * @param bool $withUnit [optional] show unit?
+     */
+    public function string(bool $withUnit = true): string
+    {
+        if (! $this->isKnown()) {
+            return '';
+        }
+
+        return self::formatValue($this->Value);
+    }
+
+    private static function formatValue(?int $value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        $baselineValue = $value - self::BASELINE;
+
+        return match (true) {
+            $baselineValue > 0 => '+' . $baselineValue,
+            $baselineValue === 0 => '&plusmn;0',
+            default => (string) $baselineValue,
+        };
+    }
+
+    public function value(): ?int
+    {
+        return $this->Value;
+    }
+
+    public function isKnown(): bool
+    {
+        return $this->Value !== null;
+    }
+}

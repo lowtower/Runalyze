@@ -19,7 +19,7 @@ final class NegativeTimeStepFilterTest extends \PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $this->Filter = new NegativeTimeStepFilter();
-        $this->Container = new ActivityDataContainer(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->Container = new ActivityDataContainer();
     }
 
     public function testEmptyContainer(): void

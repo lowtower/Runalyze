@@ -3,12 +3,12 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use HTML;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -30,9 +30,9 @@ class TablePaceGoal
         protected ActivityPresentationContext $context,
         private readonly TranslatorInterface $translator
     ) {
-        $unit = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $this->translator);
+        $unit = new DistanceUnitSystem($this->translator, DistanceUnitSystem::METRIC);
 
-        $this->distance = new Distance(0, $unit, $this->translator);
+        $this->distance = new Distance($this->translator, 0, $unit);
     }
 
     /**

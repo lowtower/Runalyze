@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Sum;
 
 use DateTimeImmutable;
-use Runalyze\Activity\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Model\Sport\Entity as SportEntity;
@@ -554,7 +554,7 @@ abstract class SumChartData
         if ($this->showsTarget()) {
             $shape = new MarathonShape($this->configuration->getCurrentVO2maxShape(), $this->configuration->getBasicEndurance());
 
-            $target = new Distance($this->factorForWeekKm() * $shape->getTargetForWeeklyMileage(), $this->configuration->getGeneral()->getDistanceUnitSystem(), $this->translator);
+            $target = new Distance($this->translator, $this->factorForWeekKm() * $shape->getTargetForWeeklyMileage(), $this->configuration->getGeneral()->getDistanceUnitSystem());
             $labelKeys = array_keys($this->getXLabels());
 
             $value = round($target->valueInPreferredUnit());
@@ -575,7 +575,7 @@ abstract class SumChartData
         $avg = $this->baseAverage;
 
         if ($this->usesDistance && $this->Analysis === self::ANALYSIS_DEFAULT) {
-            $avgDistance = new Distance($avg, $this->configuration->getGeneral()->getDistanceUnitSystem(), $this->translator);
+            $avgDistance = new Distance($this->translator, $avg, $this->configuration->getGeneral()->getDistanceUnitSystem());
             $avg = $avgDistance->valueInPreferredUnit();
             $string = $avgDistance->string(true, 0);
         } elseif ($this->Analysis === self::ANALYSIS_DEFAULT) {

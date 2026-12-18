@@ -11,13 +11,13 @@ use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\DataBrowser as BrowserConfiguration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
-use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Util\LocalTime;
 use Runalyze\Util\Time;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -136,7 +136,7 @@ class DataBrowserView
         private readonly ?int $localNow = null
     ) {
         $this->AdditionalColumns = $this->isShared ? 3 : 2;
-        $this->navigationLinker = new DataBrowserLinker($this->translator, $athleteUrl, $this->weekStart);
+        $this->navigationLinker = new DataBrowserLinker($athleteUrl, $this->weekStart);
         $this->initInternalObjects();
         $this->initTimestamps();
         $this->initSports();
@@ -161,7 +161,7 @@ class DataBrowserView
         $start = $this->query['start'] ?? null;
         $end = $this->query['end'] ?? null;
         if ($this->isShared) {
-            $now = new LocalTime($this->localNow ?? LocalTime::now(), $this->translator);
+            $now = new LocalTime($this->localNow ?? LocalTime::now());
             $this->TimestampStart = is_numeric($start) ? (int) $start : $now->monthStart();
             $this->TimestampEnd = is_numeric($end) ? (int) $end : $now->monthEnd();
         } elseif (! is_numeric($start) || ! is_numeric($end)) {
@@ -169,8 +169,8 @@ class DataBrowserView
                 $this->TimestampStart = LocalTime::fromString('first day of this month 00:00:00')->getTimestamp();
                 $this->TimestampEnd = LocalTime::fromString('last day of this month 23:59:59')->getTimestamp();
             } else {
-                $this->TimestampStart = new LocalTime(translator: $this->translator)->weekstart(weekStart: $this->weekStart);
-                $this->TimestampEnd = new LocalTime(translator: $this->translator)->weekend(weekStart: $this->weekStart);
+                $this->TimestampStart = new LocalTime()->weekstart(weekStart: $this->weekStart);
+                $this->TimestampEnd = new LocalTime()->weekend(weekStart: $this->weekStart);
             }
         } else {
             $this->TimestampStart = (int) $start;
@@ -231,7 +231,7 @@ class DataBrowserView
     protected function initEmptyDays(): void
     {
         $this->Days = [];
-        $date = new LocalTime($this->TimestampStart, $this->translator);
+        $date = new LocalTime($this->TimestampStart);
         $date->setTime(0, 0, 0);
 
         for ($w = 0; $w <= ($this->DayCount - 1); $w++) {
@@ -266,7 +266,7 @@ class DataBrowserView
         $showActiveDaysOnly = $this->browserConfiguration->showActiveDaysOnly();
 
         $Table = new DatasetTable($this->DatasetConfig, $this->translator);
-        $activity = new ActivityEntity(translator: $this->translator);
+        $activity = new ActivityEntity([], $this->translator);
         $Context = new DatasetContext($activity, $this->translator, $this->metadata, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, configuration: $this->configuration);
 
         $this->Table = $Table;
@@ -454,9 +454,9 @@ class DataBrowserView
 
     public function title(): string
     {
-        $now = $this->localNow ?? new LocalTime(translator: $this->translator)->getTimestamp();
+        $now = $this->localNow ?? new LocalTime()->getTimestamp();
         $timestampForLinks = ($this->TimestampStart < $now && $now < $this->TimestampEnd) ? $now : $this->TimestampStart;
-        $timeForLinks = new LocalTime($timestampForLinks, $this->translator);
+        $timeForLinks = new LocalTime($timestampForLinks);
 
         return $this->navigationLinker->monthLink(Time::month($this->translator, $timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
             . $this->navigationLinker->yearLink($timeForLinks->format('Y'), $timestampForLinks, $this->SportId) . ', '
@@ -567,7 +567,7 @@ class DataBrowserView
      */
     protected function getPrevLink(): string
     {
-        $timestamp_array = DataBrowserLinker::prevTimestamps($this->translator, $this->TimestampStart, $this->TimestampEnd);
+        $timestamp_array = DataBrowserLinker::prevTimestamps($this->TimestampStart, $this->TimestampEnd);
 
         return $this->navigationLinker->link(Icon::$BACK, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('back'), '', $this->SportId);
     }
@@ -577,7 +577,7 @@ class DataBrowserView
      */
     protected function getNextLink(): string
     {
-        $timestamp_array = DataBrowserLinker::nextTimestamps($this->translator, $this->TimestampStart, $this->TimestampEnd);
+        $timestamp_array = DataBrowserLinker::nextTimestamps($this->TimestampStart, $this->TimestampEnd);
 
         return $this->navigationLinker->link(Icon::$NEXT, $timestamp_array['start'], $timestamp_array['end'], $this->translator->trans('next'), '', $this->SportId);
     }
@@ -650,7 +650,7 @@ class DataBrowserView
     {
         $now = $this->localNow === null ? new DateTime('now', new DateTimeZone('UTC')) : new DateTime('@' . $this->localNow);
         $oneYear = new DateInterval('P1Y');
-        $selectedYear = new LocalTime($this->TimestampStart, $this->translator)->format('Y');
+        $selectedYear = new LocalTime($this->TimestampStart)->format('Y');
 
         $links = [];
 
@@ -727,7 +727,7 @@ class DataBrowserView
      */
     public function dateString(int $timestampInNoTimezone): string
     {
-        $localTime = new LocalTime($timestampInNoTimezone, $this->translator);
+        $localTime = new LocalTime($timestampInNoTimezone);
         $addLink = '';
         $weekDay = Time::weekday($this->translator, $localTime->format('w'), true);
 

@@ -7,12 +7,12 @@
 
 namespace Runalyze\Data\Laps;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\HeartRate;
 use Runalyze\Activity\LapIntensity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -87,7 +87,7 @@ class Lap
      */
     public function setDistance(float $distance): void
     {
-        $this->LapDistance = new Distance($distance, $this->settings->distanceUnitSystem(), $this->translator);
+        $this->LapDistance = new Distance($this->translator, $distance, $this->settings->distanceUnitSystem());
     }
 
     public function setMode(LapIntensity $mode): void
@@ -113,13 +113,13 @@ class Lap
      */
     public function setTrackDistance(float $distance): void
     {
-        $this->TrackDistanceAtEnd = new Distance($distance, $this->settings->distanceUnitSystem(), $this->translator);
+        $this->TrackDistanceAtEnd = new Distance($this->translator, $distance, $this->settings->distanceUnitSystem());
     }
 
     public function setHR(?float $avg, ?float $max): void
     {
-        $this->HRavg = new HeartRate($avg, $this->Athlete, $this->translator, $this->settings->heartRateUnit());
-        $this->HRmax = new HeartRate($max, $this->Athlete, $this->translator, $this->settings->heartRateUnit());
+        $this->HRavg = new HeartRate($avg, $this->Athlete, $this->settings->heartRateUnit());
+        $this->HRmax = new HeartRate($max, $this->Athlete, $this->settings->heartRateUnit());
     }
 
     /**

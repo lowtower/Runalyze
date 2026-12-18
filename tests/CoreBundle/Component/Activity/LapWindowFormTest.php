@@ -9,10 +9,8 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowForm;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[Group('default')]
@@ -28,15 +26,12 @@ final class LapWindowFormTest extends TestCase
         ];
         ob_start();
         try {
-            new LegacyStateFixture()->run(function () use ($checked, $unitSystem): void {
-                $translator = new FakeTranslator();
-                $distanceUnit = new DistanceUnitSystem($unitSystem, $translator);
-                $form = new LapWindowForm(new LapWindowOptions(calculateForSplits: $checked), true, $translator, $distanceUnit);
-                $form->activateHandmadeDifference();
-                $form->display('/activity/42/splits-info', 42);
+            $translator = new FakeTranslator();
+            $distanceUnit = new DistanceUnitSystem($translator, $unitSystem);
+            $form = new LapWindowForm(new LapWindowOptions(calculateForSplits: $checked), true, $translator, $distanceUnit);
+            $form->activateHandmadeDifference();
+            $form->display('/activity/42/splits-info', 42);
 
-                $this->assertFalse(TranslatorRegistry::has());
-            });
             $html = (string) ob_get_contents();
         } finally {
             ob_end_clean();
@@ -68,15 +63,12 @@ final class LapWindowFormTest extends TestCase
     {
         ob_start();
         try {
-            new LegacyStateFixture()->run(function (): void {
-                $translator = new FakeTranslator();
-                $distanceUnit = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator);
-                $form = new LapWindowForm(new LapWindowOptions(), true, $translator, $distanceUnit);
-                $form->activateHandmadeInfo();
-                $form->display('/activity/42/splits-info', 42);
+            $translator = new FakeTranslator();
+            $distanceUnit = new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC);
+            $form = new LapWindowForm(new LapWindowOptions(), true, $translator, $distanceUnit);
+            $form->activateHandmadeInfo();
+            $form->display('/activity/42/splits-info', 42);
 
-                $this->assertFalse(TranslatorRegistry::has());
-            });
             $html = (string) ob_get_contents();
         } finally {
             ob_end_clean();

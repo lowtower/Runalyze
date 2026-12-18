@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Settings;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
@@ -11,7 +12,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
-use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\View\DataBrowserRowProfile;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -188,7 +188,8 @@ class SportController extends AbstractController
         $sport->setAccount($account);
 
         if ($internalType !== null && $this->sportRepository->isInternalTypeFree((int) $internalType, $account)) {
-            $sport->setDataFrom(SportProfile::get((int) $internalType, $translator));
+            $profile = SportProfileFactory::get((int) $internalType);
+            $sport->setDataFrom($profile, $profile->getName($translator));
             $this->sportRepository
                 ->save($sport);
 

@@ -12,14 +12,13 @@ use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Entity\Type;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityDecoratorTest extends TestCase
 {
     private function createDecorator(Training $activity, ?Route $route = null): ActivityDecorator
     {
-        return new ActivityContext($activity, new FakeTranslator(), Route: $route)->getDecorator();
+        return new ActivityContext($activity, Route: $route)->getDecorator();
     }
 
     private function createSport(string $name = 'Running'): Sport
