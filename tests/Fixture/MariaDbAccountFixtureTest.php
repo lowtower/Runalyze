@@ -13,7 +13,7 @@ final class MariaDbAccountFixtureTest extends TestCase
     {
         $statements = [];
         $connection = $this->createMock(Connection::class);
-        $connection->expects(self::exactly(5))
+        $connection->expects($this->exactly(5))
             ->method('executeStatement')
             ->willReturnCallback(static function (string $sql) use (&$statements): int {
                 $statements[] = $sql;
@@ -23,7 +23,7 @@ final class MariaDbAccountFixtureTest extends TestCase
 
         MariaDbAccountFixture::reset($connection);
 
-        self::assertSame([
+        $this->assertSame([
             'SET SESSION sql_mode="TRADITIONAL"',
             'DELETE FROM `runalyze_account`',
             'INSERT INTO `runalyze_account` (`id`,`username`,`mail`) VALUES(1, "test", "test@test.com")',
