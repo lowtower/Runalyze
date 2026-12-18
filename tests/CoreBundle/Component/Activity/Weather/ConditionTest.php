@@ -9,7 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Icon;
 
 #[Group('default')]
 final class ConditionTest extends TestCase
@@ -27,7 +26,7 @@ final class ConditionTest extends TestCase
             $this->object->set($id);
 
             $this->assertEquals($id, $this->object->id());
-            $this->assertInstanceOf(Icon::class, $this->object->icon());
+            $this->assertStringContainsString('class="weather ', $this->object->icon()->code());
             $this->assertNotEmpty($this->object->string());
         }
     }
