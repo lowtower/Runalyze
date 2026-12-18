@@ -33,7 +33,7 @@ class HeartRate
             return $this->asHRrest();
         }
 
-        if (($this->preferredUnit === null || ! $this->preferredUnit->isBPM()) && $this->canShowInHRmax()) {
+        if (! $this->preferredUnit?->isBPM() && $this->canShowInHRmax()) {
             return $this->asHRmax();
         }
 
