@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Util;
 
 use PHPUnit\Framework\Attributes\Group;
-use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -44,20 +44,22 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekend(): void
     {
-        $weekStart = new WeekStart(WeekStart::MONDAY, new FakeTranslator());
+        $weekStart = new WeekStart(new FakeTranslator(), WeekStart::MONDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
         $start = mktime(0, 0, 0, 9, 14, 2015);
         $end = mktime(23, 59, 50, 9, 20, 2015);
 
-        $this->assertSame($start, Time::weekstart($today, new FakeTranslator()));
+        $this->assertSame($start, Time::weekstart($today));
+        $this->assertSame($end, Time::weekend($today));
+        $this->assertSame($start, Time::weekstart($end));
         $this->assertEquals($start, Time::weekstart($today, weekStart: $weekStart));
         $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
     }
 
     public function testWeekstartAndWeekendForSundaySimple(): void
     {
-        $weekStart = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
+        $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
         $start = mktime(0, 0, 0, 9, 13, 2015);
@@ -69,7 +71,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSundayBug(): void
     {
-        $weekStart = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
+        $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
         $today = mktime(0, 0, 0, 10, 25, 2015);
         $end = mktime(23, 59, 50, 10, 31, 2015);

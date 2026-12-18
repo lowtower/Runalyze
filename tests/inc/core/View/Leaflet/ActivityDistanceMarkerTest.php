@@ -8,12 +8,12 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityRoute;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Trackdata\Entity;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -29,7 +29,7 @@ final class ActivityDistanceMarkerTest extends TestCase
         $trackdata = new Entity([
             Entity::TIME => [0, 300, 300],
             Entity::DISTANCE => [0, $step, 2 * $step],
-        ], $translator);
+        ]);
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => $system,
             'activity-view.GMAP_PATH_PRECISION' => '1',
@@ -79,7 +79,7 @@ final class ActivityDistanceMarkerTest extends TestCase
         $trackdata = new Entity([
             Entity::TIME => [0, 300, 600],
             Entity::DISTANCE => [0.0, 1.0, 2.0],
-        ], $translator);
+        ]);
         $metric = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
             'activity-view.GMAP_PATH_PRECISION' => '1',
@@ -114,7 +114,7 @@ final class ActivityDistanceMarkerTest extends TestCase
         $trackdata = new Entity([
             Entity::TIME => [0, 300, 600],
             Entity::DISTANCE => [0.0, 1.0, 2.0],
-        ], $translator);
+        ]);
         $continuous = new RunalyzeConfigurationList($translator, [
             'activity-view.GMAP_PATH_PRECISION' => '1',
             'activity-view.GMAP_PATH_BREAK' => 'no',

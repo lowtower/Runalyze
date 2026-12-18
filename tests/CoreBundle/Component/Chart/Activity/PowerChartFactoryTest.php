@@ -12,11 +12,11 @@ use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PowerChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TerrainChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TrackChartData;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -36,7 +36,7 @@ final class PowerChartFactoryTest extends TestCase
             Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
         ]);
         $context = $this->context($this->trackdata(), $route);
-        $chart = new PowerChartFactory($this->translator)->create($context, new DistanceUnitSystem(translator: $this->translator), true);
+        $chart = new PowerChartFactory($this->translator)->create($context, new DistanceUnitSystem($this->translator), true);
         $spec = $this->specification($chart);
 
         $this->assertSame('power_42', $chart->templateData()['css_id']);
@@ -73,7 +73,7 @@ final class PowerChartFactoryTest extends TestCase
         ]);
         $spec = $this->specification(new PowerChartFactory($this->translator)->create(
             $this->context($this->trackdata(), $route, timeAxis: false),
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator),
+            new DistanceUnitSystem($this->translator, DistanceUnitSystem::IMPERIAL),
             false
         ));
 
@@ -92,7 +92,7 @@ final class PowerChartFactoryTest extends TestCase
         ])] as $route) {
             $spec = $this->specification(new PowerChartFactory($this->translator)->create(
                 $this->context($this->trackdata(), $route),
-                new DistanceUnitSystem(translator: $this->translator),
+                new DistanceUnitSystem($this->translator),
                 false
             ));
 
@@ -122,7 +122,7 @@ final class PowerChartFactoryTest extends TestCase
             Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
             Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
         ]));
-        $unit = new DistanceUnitSystem(translator: $this->translator);
+        $unit = new DistanceUnitSystem($this->translator);
         $chart = new TerrainChartFactory($this->translator)->create($context, $unit, true);
         $terrain = $this->specification($chart);
         $power = $this->specification(new PowerChartFactory($this->translator)->create($context, $unit, true));
@@ -142,10 +142,10 @@ final class PowerChartFactoryTest extends TestCase
     {
         $context = $this->context(new Trackdata([
             Trackdata::TIME => [0, 10, 20],
-        ], $this->translator), new Route([
+        ]), new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 100, 100],
         ]));
-        $spec = $this->specification(new TerrainChartFactory($this->translator)->create($context, new DistanceUnitSystem(translator: $this->translator), false));
+        $spec = $this->specification(new TerrainChartFactory($this->translator)->create($context, new DistanceUnitSystem($this->translator), false));
 
         $this->assertSame(['Elevation'], array_column($spec['series'], 'name'));
         $this->assertLessThan(100.0, $spec['yAxes'][0]['min']);
@@ -155,7 +155,7 @@ final class PowerChartFactoryTest extends TestCase
 
     public function testTerrainWithoutRouteDoesNotProduceAChart(): void
     {
-        $chart = new TerrainChartFactory($this->translator)->create($this->context($this->trackdata()), new DistanceUnitSystem(translator: $this->translator), false);
+        $chart = new TerrainChartFactory($this->translator)->create($this->context($this->trackdata()), new DistanceUnitSystem($this->translator), false);
 
         $this->assertNull($chart->templateData()['chart']);
     }
@@ -166,7 +166,7 @@ final class PowerChartFactoryTest extends TestCase
             Route::ELEVATIONS_ORIGINAL => [10, 20, 30, 40],
             Route::ELEVATIONS_CORRECTED => [100, 120, 140, 160],
         ]);
-        $chart = new TerrainChartFactory($this->translator)->createAlgorithms($this->context($this->trackdata(), $route), new DistanceUnitSystem(translator: $this->translator), 5);
+        $chart = new TerrainChartFactory($this->translator)->createAlgorithms($this->context($this->trackdata(), $route), new DistanceUnitSystem($this->translator), 5);
         $spec = $this->specification($chart);
 
         $this->assertSame('elevation-algorithms_42', $chart->templateData()['css_id']);
@@ -191,7 +191,7 @@ final class PowerChartFactoryTest extends TestCase
         ]), timeAxis: false);
         $spec = $this->specification(new TerrainChartFactory($this->translator)->createAlgorithms(
             $context,
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator),
+            new DistanceUnitSystem($this->translator, DistanceUnitSystem::IMPERIAL),
             5
         ));
 
@@ -208,7 +208,7 @@ final class PowerChartFactoryTest extends TestCase
         $context = $this->context($this->trackdata(), new Route([
             Route::ELEVATIONS_ORIGINAL => [100, 120],
         ]));
-        $chart = new TerrainChartFactory($this->translator)->createAlgorithms($context, new DistanceUnitSystem(translator: $this->translator), 5);
+        $chart = new TerrainChartFactory($this->translator)->createAlgorithms($context, new DistanceUnitSystem($this->translator), 5);
 
         $this->assertNull($chart->templateData()['chart']);
     }
@@ -216,8 +216,8 @@ final class PowerChartFactoryTest extends TestCase
     public function testMissingPowerDoesNotProduceAChart(): void
     {
         $chart = new PowerChartFactory($this->translator)->create(
-            $this->context(new Trackdata([], $this->translator)),
-            new DistanceUnitSystem(translator: $this->translator),
+            $this->context(new Trackdata([])),
+            new DistanceUnitSystem($this->translator),
             false
         );
 
@@ -233,7 +233,7 @@ final class PowerChartFactoryTest extends TestCase
         ]);
         $power = new PowerChartFactory($this->translator);
         $terrain = new TerrainChartFactory($this->translator);
-        $unit = new DistanceUnitSystem(translator: $this->translator);
+        $unit = new DistanceUnitSystem($this->translator);
 
         foreach ([true, false, true] as $timeAxis) {
             $context = $this->context($trackdata, $route, $timeAxis);
@@ -259,7 +259,7 @@ final class PowerChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 10, 20, 30],
             Trackdata::DISTANCE => [0, 0.1, 0.2, 0.3],
             Trackdata::POWER => [100, 200, null, 0],
-        ], $this->translator);
+        ]);
     }
 
     private function context(Trackdata $trackdata, ?Route $route = null, bool $timeAxis = true): ActivityPresentationContext

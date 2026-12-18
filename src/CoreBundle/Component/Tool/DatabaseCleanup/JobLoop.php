@@ -146,7 +146,7 @@ class JobLoop extends Job
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => $data['trackdata_time'],
                 Trackdata\Entity::HEARTRATE => $data['trackdata_heartrate'],
-            ], $this->translator),
+            ]),
             new Route\Entity([
                 Route\Entity::ELEVATION => $elevations[0],
                 Route\Entity::ELEVATION_UP => $elevations[1],

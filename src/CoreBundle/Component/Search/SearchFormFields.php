@@ -3,11 +3,11 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Search;
 
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Humidity;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Pressure;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
-use Runalyze\Data\Weather\Condition;
-use Runalyze\Data\Weather\Humidity;
-use Runalyze\Data\Weather\Pressure;
 use Runalyze\Dataset\Keys;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

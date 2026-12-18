@@ -3,10 +3,10 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use HTML;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -95,7 +95,7 @@ abstract class TableZonesAbstract
 
             $this->Data[$i]['percentage'] = $percentage;
             $this->Data[$i]['time'] = $totalTime > 0 ? Duration::format($Info['time']) : '-';
-            $this->Data[$i]['distance'] = $totalDist > 0 ? new Distance($Info['distance'], $distanceUnit, $this->translator)->string() : '-';
+            $this->Data[$i]['distance'] = $totalDist > 0 ? new Distance($this->translator, $Info['distance'], $distanceUnit)->string() : '-';
         }
     }
 

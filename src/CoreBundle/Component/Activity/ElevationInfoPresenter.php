@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
-use Runalyze\Activity\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\ElevationMethod;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class ElevationInfoPresenter
@@ -27,7 +27,7 @@ final readonly class ElevationInfoPresenter
         $settings = $configuration->getActivityView();
         $selectedMethod = $settings->getElevationCalculationMethod();
         $threshold = $settings->getElevationCalculationThreshold();
-        $linker = new ActivityLinker($activity, $this->translator, $configuration->getGeneral()->getWeekStart());
+        $linker = new ActivityLinker($activity, $configuration->getGeneral()->getWeekStart());
         $elevations = $route->elevations();
         $ascent = $activity->fitTotalAscent();
         $descent = $activity->fitTotalDescent();
@@ -91,6 +91,6 @@ final readonly class ElevationInfoPresenter
 
     private function format(?int $meters, DistanceUnitSystem $unit): string
     {
-        return html_entity_decode(new Elevation($meters, $unit, $this->translator)->string(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return html_entity_decode(Elevation::format($meters, true, $unit), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 }

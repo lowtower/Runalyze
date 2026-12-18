@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller\My\Tools;
 
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -564,7 +562,6 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         use PHPUnit\Framework\Assert;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
         use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-        use Runalyze\Translation\TranslatorRegistry;
         use Symfony\Component\Dotenv\Dotenv;
         use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -575,7 +572,6 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             Assert::assertFalse(defined('RUNALYZE'));
             Assert::assertFalse(defined('FRONTEND_PATH'));
             Assert::assertFalse(defined('PREFIX'));
-            Assert::assertFalse(TranslatorRegistry::has());
         };
 
         $assertCold();
@@ -691,7 +687,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     }
 
     #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-    public function testBackupImportDoActionImportsEmptyBackupWithoutRegisteredTranslator(): void
+    public function testBackupImportDoActionImportsEmptyBackup(): void
     {
         $importPath = $this->getImportFilePath();
         $filesystem = new Filesystem();
@@ -706,18 +702,12 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
         $originalFilename = 'full-round-trip.json.gz';
 
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-
         try {
             $client = $this->makeAuthenticatedClient();
             $this->uploadBackupFile($client, $localPath, $originalFilename);
 
             $client->request('GET', '/my/tools/backup-import/import');
             $this->assertStatusCode(200, $client);
-
-            $property->setValue(null, null);
-            $this->assertFalse(TranslatorRegistry::has());
 
             $client->request('POST', '/my/tools/backup-import/import/do');
 
@@ -726,9 +716,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertStringContainsString('Nothing changed.', $content);
             $this->assertStringContainsString('data-runalyze-command="reload-content"', $content);
             $this->assertStringNotContainsString('Runalyze.reloadContent();', $content);
-            $this->assertFalse(TranslatorRegistry::has());
         } finally {
-            $property->setValue(null, $originalTranslator);
             $filesystem->remove($importPath . $originalFilename);
             $this->removeGeneratedImportFiles($importPath, $accountId);
         }

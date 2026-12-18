@@ -7,17 +7,14 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\Round\Round;
 use SimpleXMLElement;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class XmlPolarExercise extends AbstractSingleParser
 {
     protected SimpleXMLElement $Xml;
 
-    public function __construct(
-        SimpleXMLElement $exercise,
-        ?TranslatorInterface $translator = null
-    ) {
-        parent::__construct($translator);
+    public function __construct(SimpleXMLElement $exercise)
+    {
+        parent::__construct();
 
         $this->checkThatActivityXmlIsValid($exercise);
 

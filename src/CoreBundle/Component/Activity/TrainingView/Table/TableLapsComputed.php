@@ -2,10 +2,10 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Distance;
-use Runalyze\Activity\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Model\Trackdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -98,7 +98,7 @@ class TableLapsComputed extends TableLapsAbstract
                 $cells[] = [
                     'class' => 'c',
                     'style' => '',
-                    'content' => '+' . new Elevation($Lap->elevationUp(), $distanceUnit, $this->translator)->string(false) . '/-' . new Elevation($Lap->elevationDown(), $distanceUnit, $this->translator)->string(false),
+                    'content' => '+' . Elevation::format($Lap->elevationUp(), false, $distanceUnit) . '/-' . Elevation::format($Lap->elevationDown(), false, $distanceUnit),
                 ];
             }
 

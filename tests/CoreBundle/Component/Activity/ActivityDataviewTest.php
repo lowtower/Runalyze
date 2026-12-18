@@ -10,23 +10,20 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Sources;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
-use Runalyze\Data\Weather;
-use Runalyze\Data\Weather\Sources;
 use Runalyze\Dataset\Keys\RaceResult as RaceResultKey;
 use Runalyze\Dataset\Keys\Temperature as TemperatureKey;
 use Runalyze\Dataset\Keys\Weather as WeatherKey;
 use Runalyze\Dataset\Keys\Wind as WindKey;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
 final class ActivityDataviewTest extends TestCase
@@ -55,6 +52,7 @@ final class ActivityDataviewTest extends TestCase
             'pulse_avg' => 160,
             'cadence' => 85,
             'kcal' => 100,
+            'stride_length' => 98,
             'temperature' => 20.0,
             'humidity' => 50.0,
             'wind_speed' => 10.0,
@@ -105,6 +103,10 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('85&nbsp;rpm', $viewerView->cadence()->asString());
         $this->assertSame('kJ', $ownerView->energy()->unit());
         $this->assertSame('kcal', $viewerView->energy()->unit());
+        $this->assertSame('419&nbsp;kJ', $ownerView->energy()->string());
+        $this->assertSame('100&nbsp;kcal', $viewerView->energy()->string());
+        $this->assertSame('3.2&nbsp;ft', $ownerView->strideLength()->string());
+        $this->assertSame('0.98&nbsp;m', $viewerView->strideLength()->string());
         $this->assertEqualsWithDelta(68.0, $ownerView->temperature()->valueInPreferredUnit(), 0.0001);
         $this->assertEqualsWithDelta(20.0, $viewerView->temperature()->valueInPreferredUnit(), 0.0001);
         $this->assertSame('°F', $ownerView->heatIndex()->unit());
@@ -143,7 +145,7 @@ final class ActivityDataviewTest extends TestCase
 
         $this->assertSame('3.11&nbsp;mi', $context->dataview()->distance());
         $this->assertSame('68&nbsp;°F', $context->weather()?->temperature()->string());
-        $this->assertSame('68&nbsp;°F', $context->activity()->weather()?->temperature()->string());
+        $this->assertSame('68&nbsp;°F', $context->activity()->weather()->temperature()->string());
         $this->assertStringContainsString('start=' . gmmktime(0, 0, 0, 12, 31, 2023), $context->linker()->weekLink('Week'));
 
         $context->setActivityData([
@@ -159,26 +161,16 @@ final class ActivityDataviewTest extends TestCase
     public function testDatasetWithoutConfigurationUsesIndependentDefaults(): void
     {
         $translator = new FakeTranslator();
-        $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
-        TranslatorRegistry::reset();
+        $context = new DatasetContext([
+            'id' => 42,
+            'distance' => 5.0,
+            'temperature' => 20.0,
+            'vo2max' => 40.0,
+        ], $translator, $this->createStub(DatasetMetadataProvider::class));
 
-        try {
-            $context = new DatasetContext([
-                'id' => 42,
-                'distance' => 5.0,
-                'temperature' => 20.0,
-                'vo2max' => 40.0,
-            ], $translator, $this->createStub(DatasetMetadataProvider::class));
-
-            $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
-            $this->assertSame('20&nbsp;°C', $context->weather()?->temperature()->string());
-            $this->assertEqualsWithDelta(40.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            if ($previousTranslator instanceof TranslatorInterface) {
-                TranslatorRegistry::set($previousTranslator);
-            }
-        }
+        $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
+        $this->assertSame('20&nbsp;°C', $context->weather()?->temperature()->string());
+        $this->assertEqualsWithDelta(40.0, $context->dataview()->vo2max()->exactValue(), PHP_FLOAT_EPSILON);
     }
 
     public function testRaceResultDatasetDistanceUsesTheAccountsUnitsAndPrecision(): void
@@ -226,46 +218,76 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('', $view->effectiveVO2maxIcon());
     }
 
-    public function testTrainingMetricsDoNotRequireTheLegacyTranslatorRegistry(): void
+    public function testTrainingMetricsUseTheActivitySettings(): void
     {
-        $previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
-        TranslatorRegistry::reset();
+        $missing = $this->context([
+            'id' => 42,
+        ], [])->dataview();
+        $this->assertSame('', $missing->fitTrainingEffect());
+        $this->assertSame('', $missing->fitAnaerobicTrainingEffect());
+        $this->assertSame('', $missing->fitPerformanceCondition());
+        $this->assertSame('', $missing->fitPerformanceConditionStart());
+        $this->assertSame('', $missing->fitPerformanceConditionEnd());
+        $this->assertSame('', $missing->groundcontactBalance());
+        $this->assertSame('', $missing->verticalRatio());
 
-        try {
-            $missing = $this->context([
-                'id' => 42,
-            ], [])->dataview();
-            $this->assertSame('', $missing->fitTrainingEffect());
-            $this->assertSame('', $missing->fitAnaerobicTrainingEffect());
-            $this->assertSame('', $missing->fitPerformanceCondition());
-            $this->assertSame('', $missing->fitPerformanceConditionStart());
-            $this->assertSame('', $missing->fitPerformanceConditionEnd());
-            $this->assertSame('', $missing->groundcontactBalance());
-            $this->assertSame('', $missing->verticalRatio());
+        $view = $this->context([
+            'id' => 42,
+            'fit_training_effect' => 3.2,
+            'fit_anaerobic_training_effect' => 1.4,
+            'fit_performance_condition' => 103,
+            'fit_performance_condition_end' => 97,
+            'groundcontact_balance' => 5100,
+            'vertical_ratio' => 82,
+        ], [])->dataview();
 
-            $view = $this->context([
-                'id' => 42,
-                'fit_training_effect' => 3.2,
-                'fit_anaerobic_training_effect' => 1.4,
-                'fit_performance_condition' => 103,
-                'fit_performance_condition_end' => 97,
-                'groundcontact_balance' => 5100,
-                'vertical_ratio' => 82,
-            ], [])->dataview();
+        $this->assertSame('3.2', $view->fitTrainingEffect());
+        $this->assertSame('1.4', $view->fitAnaerobicTrainingEffect());
+        $this->assertSame('+3', $view->fitPerformanceConditionStart());
+        $this->assertSame('-3', $view->fitPerformanceConditionEnd());
+        $this->assertSame('+3/-3', $view->fitPerformanceCondition());
+        $this->assertSame('51.0L/49.0R&nbsp;%', $view->groundcontactBalance());
+        $this->assertSame('8.2&nbsp;%', $view->verticalRatio());
+    }
 
-            $this->assertSame('3.2', $view->fitTrainingEffect());
-            $this->assertSame('1.4', $view->fitAnaerobicTrainingEffect());
-            $this->assertSame('+3', $view->fitPerformanceConditionStart());
-            $this->assertSame('-3', $view->fitPerformanceConditionEnd());
-            $this->assertSame('+3/-3', $view->fitPerformanceCondition());
-            $this->assertSame('51.0L/49.0R&nbsp;%', $view->groundcontactBalance());
-            $this->assertSame('8.2&nbsp;%', $view->verticalRatio());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            if ($previousTranslator instanceof TranslatorInterface) {
-                TranslatorRegistry::set($previousTranslator);
-            }
-        }
+    public function testHeartRateValuesUseTheAccountReserve(): void
+    {
+        $view = $this->context([
+            'id' => 42,
+            'pulse_avg' => 160,
+            'pulse_avg_active' => 168,
+            'pulse_max' => 192,
+        ], [
+            'general.HEART_RATE_UNIT' => 'hfres',
+            'data.HF_MAX' => '200',
+            'data.HF_REST' => '40',
+        ])->dataview();
+
+        $this->assertSame('75&nbsp;%', $view->hrAvg()->string());
+        $this->assertSame('80&nbsp;%', $view->hrAvgActive()->string());
+        $this->assertSame('95&nbsp;%', $view->hrMax()->string());
+        $this->assertSame($view->hrAvg(), $view->hrAvg());
+    }
+
+    public function testElevationUsesAccountUnits(): void
+    {
+        $activity = [
+            'id' => 42,
+            'elevation' => 1000,
+        ];
+        $metric = $this->context($activity, [
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
+        ])->dataview();
+        $imperial = $this->context($activity, [
+            'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::IMPERIAL,
+        ])->dataview();
+
+        $this->assertSame('1.000&nbsp;m', $metric->elevation()->string());
+        $this->assertSame('3.281&nbsp;ft', $imperial->elevation()->string());
+        $this->assertSame($metric->elevation(), $metric->elevation());
+        $this->assertSame('0&nbsp;m', $this->context([
+            'id' => 42,
+        ], [])->dataview()->elevation()->string());
     }
 
     public function testWindChillRejectsUnknownWeather(): void
@@ -331,9 +353,8 @@ final class ActivityDataviewTest extends TestCase
             'humidity' => 50.0,
             'weatherid' => WeatherConditionProfile::SUNNY,
             'weather_source' => Sources::METEOSTAT_NET,
-        ], $translator, new TemperatureUnit(TemperatureUnit::CELSIUS, $translator), new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator));
+        ], $translator, new TemperatureUnit($translator, TemperatureUnit::CELSIUS), new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC));
         $original = $activity->weather();
-        $this->assertInstanceOf(Weather::class, $original);
         $original->temperature()->set(25.0);
         $original->windSpeed()->setKilometerPerHour(16.0);
         $original->humidity()->set(60.0);

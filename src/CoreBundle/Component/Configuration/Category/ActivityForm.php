@@ -2,8 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 use Runalyze\Configuration\Category\ActivityForm as LegacyActivityForm;
-use Runalyze\Parameter\Application\DatabaseOrder;
 
 /**
  * @extends AbstractCategory<LegacyActivityForm>

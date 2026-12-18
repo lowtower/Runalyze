@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Map;
 use InvalidArgumentException;
 use League\Geotools\Geohash\Geohash;
 use League\Geotools\Geotools;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Model\Route\Entity as RouteEntity;
 use Runalyze\Model\Route\Loop as RouteLoop;
@@ -113,7 +113,7 @@ class ActivityRoute extends Route
             && ($this->Route->num() === $this->Trackdata->num())
             && $this->Trackdata->has(TrackdataEntity::TIME)
         ) {
-            $this->TrackdataLoop = new TrackdataLoop($this->Trackdata, $this->translator);
+            $this->TrackdataLoop = new TrackdataLoop($this->Trackdata);
             $this->TrackdataLoop->setStepSize($stepSize);
         }
     }
@@ -190,7 +190,7 @@ class ActivityRoute extends Route
             return;
         }
 
-        if (round(new Distance($this->TrackdataLoop->distance(), $this->settings->distanceUnit, $this->translator)->valueInPreferredUnit(), 2) >= $this->Dist) {
+        if (round(new Distance($this->translator, $this->TrackdataLoop->distance(), $this->settings->distanceUnit)->valueInPreferredUnit(), 2) >= $this->Dist) {
             $time = $this->TrackdataLoop->time();
             $splitTime = new PaceFormatter(new SecondsPerKilometer())->value($time - $this->Time);
 
@@ -222,7 +222,7 @@ class ActivityRoute extends Route
         );
 
         if ($this->hasTrackdataLoop()) {
-            $Tooltip = sprintf($this->translator->trans('<strong>Total:</strong> %s'), new Distance($this->TrackdataLoop->distance(), $this->settings->distanceUnit, $this->translator)->string());
+            $Tooltip = sprintf($this->translator->trans('<strong>Total:</strong> %s'), new Distance($this->translator, $this->TrackdataLoop->distance(), $this->settings->distanceUnit)->string());
             $Tooltip .= '<br>' . sprintf($this->translator->trans('<strong>Time:</strong> %s'), Duration::format($this->TrackdataLoop->time()));
         } else {
             $Tooltip = '';
@@ -306,7 +306,7 @@ class ActivityRoute extends Route
 
         // #TSC: add also pause-index to the tooltip
         $Tooltip = sprintf('<strong>%d.</strong> ' . $this->translator->trans('<strong>Pause</strong> of %s'), $this->PauseIndex + 1, Duration::format($Pause->getDuration()));
-        $Tooltip .= '<br>' . sprintf($this->translator->trans('<strong>Distance:</strong> %s'), new Distance((float) $this->Trackdata->at($Index, TrackdataEntity::DISTANCE), $this->settings->distanceUnit, $this->translator)->string());
+        $Tooltip .= '<br>' . sprintf($this->translator->trans('<strong>Distance:</strong> %s'), new Distance($this->translator, (float) $this->Trackdata->at($Index, TrackdataEntity::DISTANCE), $this->settings->distanceUnit)->string());
         $Tooltip .= '<br>' . sprintf($this->translator->trans('<strong>Time:</strong> %s'), Duration::format((int) $this->Trackdata->at($Index, TrackdataEntity::TIME)));
 
         if ($Pause->hasHeartRateDetails()) {

@@ -11,9 +11,7 @@ use DateInterval;
 use DateTime;
 use DateTimeZone;
 use InvalidArgumentException;
-use Runalyze\Parameter\Application\WeekStart;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 
 /**
  * Local time
@@ -39,8 +37,7 @@ class LocalTime extends DateTime
      * @param int|null $timestampInNoTimezone timestamp, it is assumed that this timestamp is correctly shown in +00:00
      */
     public function __construct(
-        ?int $timestampInNoTimezone = null,
-        private readonly ?TranslatorInterface $translator = null
+        ?int $timestampInNoTimezone = null
     ) {
         if ($timestampInNoTimezone === null) {
             parent::__construct('', new DateTimeZone('UTC'));
@@ -55,7 +52,7 @@ class LocalTime extends DateTime
      * @param int $timestampInServerTimezone timestamp (created by time(), mktime(), ...) that will be corrected
      * @throws InvalidArgumentException
      */
-    public static function fromServerTime($timestampInServerTimezone, ?TranslatorInterface $translator = null): self
+    public static function fromServerTime($timestampInServerTimezone): self
     {
         if (! is_numeric($timestampInServerTimezone)) {
             throw new InvalidArgumentException('Given timestamp must be numeric.');
@@ -64,7 +61,7 @@ class LocalTime extends DateTime
         $correctedTimestamp = $timestampInServerTimezone + new DateTime()->setTimestamp($timestampInServerTimezone)
             ->getOffset();
 
-        return new self($correctedTimestamp, $translator);
+        return new self($correctedTimestamp);
     }
 
     /**
@@ -98,7 +95,7 @@ class LocalTime extends DateTime
         $date = clone $this;
         $w = $date->format('w');
 
-        if (($weekStart ?? new WeekStart(translator: $this->translator ?? TranslatorRegistry::translator()))->isMonday()) {
+        if ($weekStart?->isMonday() ?? true) {
             if ($w == 0) {
                 $w = 6;
             } else {
@@ -127,7 +124,7 @@ class LocalTime extends DateTime
 
     public function week(?WeekStart $weekStart = null): int
     {
-        return ($weekStart ?? new WeekStart(translator: $this->translator ?? TranslatorRegistry::translator()))->phpWeek($this->toServerTimestamp());
+        return $weekStart?->phpWeek($this->toServerTimestamp()) ?? (int) date('W', $this->toServerTimestamp());
     }
 
     /**

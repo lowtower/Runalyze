@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Trainingszeiten;
 
 use DateTimeImmutable;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
@@ -17,7 +18,6 @@ use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsInterface;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -177,7 +177,7 @@ final readonly class TrainingTimeStatisticsPresenter implements StatisticsInterf
         $date = new DateTimeImmutable('@' . $row['time']);
         $daysSinceWeekStart = ((int) $date->format('w') + ($mondayStart ? 6 : 0)) % 7;
         $weekStart = $date->setTime(0, 0)->modify('-' . $daysSinceWeekStart . ' days');
-        $distance = new Distance($row['distance'], $units, $this->translator);
+        $distance = new Distance($this->translator, $row['distance'], $units);
         $value = match (true) {
             $row['distance'] <= 0 => Duration::format($row['duration']),
             $row['isTrack'] => $distance->stringMeter(),

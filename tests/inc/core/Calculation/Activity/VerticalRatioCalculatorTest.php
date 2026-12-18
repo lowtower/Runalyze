@@ -6,6 +6,7 @@ namespace Runalyze\Calculation\Activity;
 
 use Runalyze\Model\Activity;
 use Runalyze\Model\Trackdata;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class VerticalRatioCalculatorTest extends \PHPUnit\Framework\TestCase
 {
@@ -14,7 +15,7 @@ final class VerticalRatioCalculatorTest extends \PHPUnit\Framework\TestCase
         $this->assertEqualsWithDelta(53.0, VerticalRatioCalculator::forActivity(new Activity\Entity([
             Activity\Entity::VERTICAL_OSCILLATION => 53,
             Activity\Entity::STRIDE_LENGTH => 100,
-        ])), PHP_FLOAT_EPSILON);
+        ], new FakeTranslator())), PHP_FLOAT_EPSILON);
     }
 
     public function testSingleValue(): void
@@ -105,7 +106,7 @@ final class VerticalRatioCalculatorTest extends \PHPUnit\Framework\TestCase
                 new Activity\Entity([
                     Activity\Entity::VERTICAL_OSCILLATION => 0,
                     Activity\Entity::STRIDE_LENGTH => 100,
-                ])
+                ], new FakeTranslator())
             )
         );
     }

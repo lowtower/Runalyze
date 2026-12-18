@@ -58,7 +58,7 @@ final readonly class SportsPanelPresenter implements PanelInterface
      */
     public function present(Account $account, Plugin $installation): array
     {
-        $today = new LocalTime($this->clock->now()->getTimestamp(), $this->translator);
+        $today = new LocalTime($this->clock->now()->getTimestamp());
         $today->setTime(0, 0, 0);
 
         $weekStartDay = (int) $this->configurationManager->getList($account)->get('general.WEEK_START');

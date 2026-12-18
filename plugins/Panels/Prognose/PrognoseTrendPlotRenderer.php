@@ -47,7 +47,7 @@ final readonly class PrognoseTrendPlotRenderer
                 continue;
             }
 
-            $results[new LocalTime($result['time'], $this->translator)->toServerTimestamp() * 1000] = $result['official_time'] * 1000;
+            $results[new LocalTime($result['time'])->toServerTimestamp() * 1000] = $result['official_time'] * 1000;
         }
 
         return [

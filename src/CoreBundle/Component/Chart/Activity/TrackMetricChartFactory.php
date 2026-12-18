@@ -6,13 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence\AbstractCadence;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence\Running;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithSwimdata;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Data\Cadence\AbstractCadence;
-use Runalyze\Data\Cadence\Running;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TrackMetricChartFactory
@@ -340,7 +340,7 @@ final readonly class TrackMetricChartFactory
             return new ActivityChart($key, $id, null);
         }
 
-        $collector = new DataCollectorWithSwimdata($trackdata, $key, $swimdata, $this->translator, activityView: $context->activityPlotSettings());
+        $collector = new DataCollectorWithSwimdata($trackdata, $key, $swimdata, activityView: $context->activityPlotSettings());
 
         return $this->create(
             $key,

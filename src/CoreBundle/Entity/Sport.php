@@ -5,6 +5,9 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\AbstractSport;
+use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\SportProfileFactory;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
@@ -12,8 +15,6 @@ use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Calculation\Activity\HrZonesCalculator;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Profile\Sport\AbstractSport;
-use Runalyze\Profile\Sport\ProfileInterface;
 use Runalyze\Profile\Sport\SportProfile;
 
 #[ORM\Table(name: 'sport')]
@@ -141,12 +142,12 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
         $this->equipment = new ArrayCollection();
     }
 
-    public function setDataFrom(ProfileInterface $profile): self
+    public function setDataFrom(AbstractSport $profile, string $name): self
     {
         $this->setInternalSportId($profile->getInternalProfileEnum());
         $this->setImg($profile->getIconClass());
         $this->setHfavg($profile->getAverageHeartRate());
-        $this->setName($profile->getName());
+        $this->setName($name);
         $this->setDistances($profile->hasDistances());
         $this->setPower($profile->hasPower());
         $this->setOutside($profile->isOutside());
@@ -400,16 +401,16 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
         return $this->internalSportId;
     }
 
-    public function getInternalSport(): ?AbstractSport
+    public function getInternalSport(): AbstractSport
     {
         if (! $this->internalSport instanceof AbstractSport) {
             $id = $this->internalSportId ?? SportProfile::GENERIC;
 
             try {
-                $this->internalSport = SportProfile::get($id);
-            } catch (\InvalidArgumentException) {
+                $this->internalSport = SportProfileFactory::get($id);
+            } catch (InvalidArgumentException) {
                 $this->internalSportId = null;
-                $this->internalSport = SportProfile::get(SportProfile::GENERIC);
+                $this->internalSport = SportProfileFactory::get(SportProfile::GENERIC);
             }
         }
 

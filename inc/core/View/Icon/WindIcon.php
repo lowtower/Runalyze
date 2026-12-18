@@ -9,10 +9,9 @@ declare(strict_types=1);
 
 namespace Runalyze\View\Icon;
 
-use Runalyze\Data\Weather\BeaufortScale;
-use Runalyze\Data\Weather\WindDegree;
-use Runalyze\Data\Weather\WindSpeed;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\BeaufortScale;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindDegree;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -28,15 +27,12 @@ class WindIcon extends \Runalyze\View\Icon
 
     protected BeaufortScale $BeaufortScale;
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
         protected WindSpeed $WindSpeed,
         protected WindDegree $WindDegree,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->BeaufortScale = new BeaufortScale($this->WindSpeed, $this->translator);
+        $this->BeaufortScale = new BeaufortScale($this->translator, $this->WindSpeed);
 
         $this->setDefaultTooltip();
     }

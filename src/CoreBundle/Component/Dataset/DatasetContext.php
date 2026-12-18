@@ -10,9 +10,9 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityViewSettings;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Activity\SharedActivityUrlGenerator;
-use Runalyze\Data\Weather;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
 use Runalyze\Model\Type\Entity as TypeEntity;
@@ -68,7 +68,7 @@ class DatasetContext
         $this->Activity = $object;
         $this->Dataview = new ActivityDataview($object, $this->translator, $this->viewSettings);
 
-        $this->Linker = new ActivityLinker($object, $this->translator, $this->viewSettings->weekStart());
+        $this->Linker = new ActivityLinker($object, $this->viewSettings->weekStart());
 
         $this->Sport = $this->summarySport ?? ($object->sportid() > 0 ? $this->metadata()->sport($object->sportid()) : null);
         $this->Type = $object->typeid() > 0 ? $this->metadata()->type($object->typeid()) : null;

@@ -8,20 +8,17 @@ use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityContext;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityContextFactory
 {
     public function __construct(
-        private readonly TrainingRepository $trainingRepository,
-        private readonly TranslatorInterface $translator
+        private readonly TrainingRepository $trainingRepository
     ) {}
 
     public function getContext(Training $activity): ActivityContext
     {
         return new ActivityContext(
             $activity,
-            $this->translator,
             $activity->getTrackdata(),
             $activity->getSwimdata(),
             $activity->getRoute(),

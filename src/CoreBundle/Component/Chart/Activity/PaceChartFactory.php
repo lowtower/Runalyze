@@ -7,11 +7,11 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Calculation\Math\MovingAverage\Cumulative;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -77,7 +77,7 @@ final readonly class PaceChartFactory
         }
 
         $unit = $context->sport()->getSpeedUnit();
-        $collector = new DataCollector($trackdata, Trackdata::PACE, $this->translator, activityView: $context->activityPlotSettings());
+        $collector = new DataCollector($trackdata, Trackdata::PACE, activityView: $context->activityPlotSettings());
         $axisType = $collector->xAxis();
         $points = $this->points($collector, $unit);
         $values = array_values(array_filter(array_column($points, 1), static fn (?float $value): bool => $value !== null));
@@ -143,7 +143,7 @@ final readonly class PaceChartFactory
         $trackdata = clone $trackdata;
         $trackdata->setTheoreticalPace($values);
 
-        return $this->points(new DataCollector($trackdata, Trackdata::PACE, $this->translator, activityView: $context->activityPlotSettings()), $unit);
+        return $this->points(new DataCollector($trackdata, Trackdata::PACE, activityView: $context->activityPlotSettings()), $unit);
     }
 
     /**

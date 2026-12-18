@@ -143,7 +143,7 @@ class Location
      * Is the location old?
      * @return bool true if the timestamp is older than 24 hours
      */
-    public function isOlderThan(int $seconds = DAY_IN_S): bool
+    public function isOlderThan(int $seconds = 86400): bool
     {
         return $this->hasDateTime() && ($this->timestamp() < time() - $seconds);
     }

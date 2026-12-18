@@ -184,7 +184,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addVO2maxInfoLink(): void
     {
         if (! $this->Context->isShared() && $this->Context->dataview()->vo2max()->value() > 0) {
-            $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
+            $Linker = new ActivityLinker($this->Context->activity());
             $InfoLink = '<a data-size="small" class="window" href="' . $Linker->urlToVO2maxinfo() . '">' . $this->translator->trans('More about VO<sub>2</sub>max calculation') . '</a>';
 
             $this->Footer .= HTML::info($InfoLink);
@@ -281,7 +281,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addElevationInfoLink(): void
     {
         if (! $this->Context->isShared()) {
-            $Linker = new ActivityLinker($this->Context->activity(), $this->translator);
+            $Linker = new ActivityLinker($this->Context->activity());
             $InfoLink = '<a class="window" href="' . $Linker->urlToElevationInfo() . '">' . $this->translator->trans('More about elevation') . '</a>';
             $this->Footer .= HTML::info($InfoLink);
         }

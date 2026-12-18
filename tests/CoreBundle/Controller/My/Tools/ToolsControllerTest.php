@@ -696,7 +696,6 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         use Runalyze\Bundle\CoreBundle\Entity\Account;
         use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
         use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-        use Runalyze\Translation\TranslatorRegistry;
         use Symfony\Component\Dotenv\Dotenv;
         
         require 'vendor/autoload.php';
@@ -706,7 +705,6 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertFalse(defined('RUNALYZE'));
             Assert::assertFalse(defined('FRONTEND_PATH'));
             Assert::assertFalse(defined('PREFIX'));
-            Assert::assertFalse(TranslatorRegistry::has());
         };
         
         $assertCold();

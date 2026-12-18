@@ -6,12 +6,12 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorFormInput;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelFactory;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHintRenderer;
@@ -19,6 +19,7 @@ use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorResultTableRenderer;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
@@ -37,7 +38,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             [],
             50.0,
             80,
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC),
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC),
             new SecondsPerKilometer()
         );
 
@@ -83,7 +84,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             ],
             50.0,
             80,
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC),
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC),
             new SecondsPerKilometer()
         );
 
@@ -112,7 +113,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             [],
             50.0,
             80,
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC),
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC),
             new SecondsPerKilometer()
         );
 
@@ -131,7 +132,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             [],
             50.0,
             80,
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL),
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL),
             new SecondsPerMile()
         );
 

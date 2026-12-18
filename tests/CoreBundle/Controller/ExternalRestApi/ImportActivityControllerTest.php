@@ -76,7 +76,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
     private function makeUploadedFitFile(?string $clientFileName = null): UploadedFile
     {
-        $fixtureFitFile = TESTS_ROOT . '/testfiles/' . self::FIXTURE_FIT_FILE;
+        $fixtureFitFile = __DIR__ . '/../../../testfiles/' . self::FIXTURE_FIT_FILE;
 
         $temporaryPath = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR)
             . DIRECTORY_SEPARATOR . 'import_test_' . uniqid('', true) . '.fit';
@@ -216,7 +216,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
     public function testPostImportActivityDoesNotRemoveFileOutsideTemporaryUploadDirectory(): void
     {
-        $fixtureFitFile = TESTS_ROOT . '/testfiles/' . self::FIXTURE_FIT_FILE;
+        $fixtureFitFile = __DIR__ . '/../../../testfiles/' . self::FIXTURE_FIT_FILE;
         $victim = sys_get_temp_dir() . '/' . uniqid('import-victim-', true) . '.fit';
         new Filesystem()->copy($fixtureFitFile, $victim, true);
 

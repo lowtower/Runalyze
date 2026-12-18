@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration;
 
 use ArrayObject;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Configuration\Handle;
-use Runalyze\Parameter\Application\ActivityPlotMode;
-use Runalyze\Parameter\Application\ActivityRoutePrivacy;
-use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 use RuntimeException;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -146,76 +144,58 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(1, $data->getMaximalTrimp());
     }
 
-    public function testConfigurationAndLegacyCategoryAccessWithoutRegisteredTranslator(): void
+    public function testConfigurationAndLegacyCategoryAccess(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $config = new RunalyzeConfigurationList(new FakeTranslator(), [
+            'activity-form.TRAINING_LOAD_WEATHER' => 'false',
+            'activity-view.ELEVATION_TRESHOLD' => '7',
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ]);
 
-        try {
-            $config = new RunalyzeConfigurationList(new FakeTranslator(), [
-                'activity-form.TRAINING_LOAD_WEATHER' => 'false',
-                'activity-view.ELEVATION_TRESHOLD' => '7',
-                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
-            ]);
-
-            $this->assertFalse($config->getActivityForm()->isAutomaticWeatherForecastActivated());
-            $this->assertFalse($config->getActivityForm()->getLegacyCategory()->loadWeather());
-            $this->assertSame(7, $config->getActivityView()->getElevationCalculationThreshold());
-            $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertFalse($config->getActivityForm()->isAutomaticWeatherForecastActivated());
+        $this->assertFalse($config->getActivityForm()->getLegacyCategory()->loadWeather());
+        $this->assertSame(7, $config->getActivityView()->getElevationCalculationThreshold());
+        $this->assertSame('imperial', $config->get('general.DISTANCE_UNIT_SYSTEM'));
     }
 
-    public function testGeneralSettingsFormsAreIndependentWithoutRegisteredTranslator(): void
+    public function testGeneralSettingsFormsAreIndependent(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $translator = new FakeTranslator();
+        $first = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'metric',
+        ]);
+        $second = new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ]);
+        /** @var ArrayObject<int, array{string, string, string}> $writes */
+        $writes = new ArrayObject();
+        $persist = static function (string $category, string $key, string $value) use ($writes): void {
+            $writes[] = [$category, $key, $value];
+        };
+        $firstForm = GeneralSettingsForm::fromConfiguration($first, [], $persist);
+        $secondForm = GeneralSettingsForm::fromConfiguration($second, [], $persist);
+        $reload = static fn (Handle $handle): int => $handle->reloadFlag();
 
-        try {
-            $translator = new FakeTranslator();
-            $first = new RunalyzeConfigurationList($translator, [
-                'general.DISTANCE_UNIT_SYSTEM' => 'metric',
-            ]);
-            $second = new RunalyzeConfigurationList($translator, [
-                'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
-            ]);
-            /** @var ArrayObject<int, array{string, string, string}> $writes */
-            $writes = new ArrayObject();
-            $persist = static function (string $category, string $key, string $value) use ($writes): void {
-                $writes[] = [$category, $key, $value];
-            };
-            $firstForm = GeneralSettingsForm::fromConfiguration($first, [], $persist);
-            $secondForm = GeneralSettingsForm::fromConfiguration($second, [], $persist);
-            $reload = static fn (Handle $handle): int => $handle->reloadFlag();
-
-            foreach ([$firstForm, $secondForm] as $form) {
-                $fieldsets = $form->createFieldsets();
-                $this->assertCount(8, $fieldsets);
-                foreach ($fieldsets as $index => $fieldset) {
-                    $data = $fieldset->templateData();
-                    $this->assertSame('_legend_' . $index, $data['id']);
-                    $this->assertSame($index !== 0, $data['collapsed']);
-                    $this->assertNotEmpty($data['fields']);
-                }
+        foreach ([$firstForm, $secondForm] as $form) {
+            $fieldsets = $form->createFieldsets();
+            $this->assertCount(8, $fieldsets);
+            foreach ($fieldsets as $index => $fieldset) {
+                $data = $fieldset->templateData();
+                $this->assertSame('_legend_' . $index, $data['id']);
+                $this->assertSame($index !== 0, $data['collapsed']);
+                $this->assertNotEmpty($data['fields']);
             }
-            $this->assertSame(ReloadFlag::NONE, $secondForm->applyValidatedSettings([
-                'DISTANCE_UNIT_SYSTEM' => 'imperial',
-            ], $reload));
-            $this->assertSame(ReloadFlag::ALL, $firstForm->applyValidatedSettings([
-                'DISTANCE_UNIT_SYSTEM' => 'imperial',
-            ], $reload));
-            $this->assertSame(ReloadFlag::NONE, $firstForm->applyValidatedSettings([
-                'DISTANCE_UNIT_SYSTEM' => 'imperial',
-            ], $reload));
-            $this->assertSame([['general', 'DISTANCE_UNIT_SYSTEM', 'imperial']], $writes->getArrayCopy());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
         }
+        $this->assertSame(ReloadFlag::NONE, $secondForm->applyValidatedSettings([
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ], $reload));
+        $this->assertSame(ReloadFlag::ALL, $firstForm->applyValidatedSettings([
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ], $reload));
+        $this->assertSame(ReloadFlag::NONE, $firstForm->applyValidatedSettings([
+            'DISTANCE_UNIT_SYSTEM' => 'imperial',
+        ], $reload));
+        $this->assertSame([['general', 'DISTANCE_UNIT_SYSTEM', 'imperial']], $writes->getArrayCopy());
     }
 
     public function testGeneralSettingsRunCallbacksOnlyAfterAllCategoriesHaveBeenPersisted(): void
@@ -420,37 +400,28 @@ final class RunalyzeConfigurationListTest extends \PHPUnit\Framework\TestCase
 
     public function testLegacyCalendarAndDesignUpdatesDoNotRenderOutput(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $configuration = new RunalyzeConfigurationList(new FakeTranslator());
+        $browser = $configuration->getDataBrowser()->getLegacyCategory();
+        $design = $configuration->getDesign()->getLegacyCategory();
 
-        try {
-            $configuration = new RunalyzeConfigurationList(new FakeTranslator());
-            $browser = $configuration->getDataBrowser()->getLegacyCategory();
-            $design = $configuration->getDesign()->getLegacyCategory();
+        $this->expectOutputString('');
 
-            $this->expectOutputString('');
-
-            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
-                'DB_DISPLAY_MODE' => 'month',
-            ]));
-            $this->assertTrue($browser->mode()->showMonth());
-            $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues([
-                'DESIGN_BG_FILE' => 'folder/test&name.jpg',
-            ]));
-            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
-                'DB_DISPLAY_MODE' => 'week',
-            ]));
-            $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
-                'DB_DISPLAY_MODE' => 'week',
-            ]));
-            $this->assertFalse($browser->mode()->showMonth());
-            $this->assertSame('assets/v2.x/img/backgrounds/test&name.jpg', $design->backgroundImage());
-            $this->assertSame('assets/v2.x/img/backgrounds/runalyze.jpg', $configuration->getDesign()->getBackgroundImage());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+            'DB_DISPLAY_MODE' => 'month',
+        ]));
+        $this->assertTrue($browser->mode()->showMonth());
+        $this->assertSame(ReloadFlag::NONE, $design->updateFromValidatedValues([
+            'DESIGN_BG_FILE' => 'folder/test&name.jpg',
+        ]));
+        $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+            'DB_DISPLAY_MODE' => 'week',
+        ]));
+        $this->assertSame(ReloadFlag::NONE, $browser->updateFromValidatedValues([
+            'DB_DISPLAY_MODE' => 'week',
+        ]));
+        $this->assertFalse($browser->mode()->showMonth());
+        $this->assertSame('assets/v2.x/img/backgrounds/test&name.jpg', $design->backgroundImage());
+        $this->assertSame('assets/v2.x/img/backgrounds/runalyze.jpg', $configuration->getDesign()->getBackgroundImage());
     }
 
     public function testDesignPathUsesOnlyTheConfiguredFilename(): void

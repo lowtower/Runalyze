@@ -6,25 +6,23 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use HTML;
 use InvalidArgumentException;
-use Runalyze\Activity\AnaerobicTrainingEffect;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\Elevation;
-use Runalyze\Activity\Energy;
 use Runalyze\Activity\FitTrainingEffectBenefit;
-use Runalyze\Activity\GroundcontactBalance;
-use Runalyze\Activity\HeartRate;
-use Runalyze\Activity\PerformanceCondition;
-use Runalyze\Activity\StrideLength;
-use Runalyze\Activity\Temperature;
-use Runalyze\Activity\TrainingEffect;
-use Runalyze\Activity\VerticalRatio;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Energy;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PerformanceCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\StrideLength;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\HeatIndex;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindChillFactor;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
-use Runalyze\Data\Cadence;
-use Runalyze\Data\Weather;
-use Runalyze\Data\Weather\HeatIndex;
-use Runalyze\Data\Weather\WindChillFactor;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
@@ -68,12 +66,12 @@ class ActivityDataview
 
     public function date(string $format = 'd.m.Y'): string
     {
-        return new LocalTime($this->Activity->timestamp(), $this->translator)->format($format);
+        return new LocalTime($this->Activity->timestamp())->format($format);
     }
 
     public function daytime(): string
     {
-        $time = new LocalTime($this->Activity->timestamp(), $this->translator)->format('H:i');
+        $time = new LocalTime($this->Activity->timestamp())->format('H:i');
 
         if ($time !== '00:00') {
             return $time;
@@ -89,7 +87,7 @@ class ActivityDataview
 
     public function weekday(): string
     {
-        return Time::weekday($this->translator, new LocalTime($this->Activity->timestamp(), $this->translator)->format('w'));
+        return Time::weekday($this->translator, new LocalTime($this->Activity->timestamp())->format('w'));
     }
 
     public function duration(): Duration
@@ -116,7 +114,7 @@ class ActivityDataview
         $decimals ??= $this->settings->distanceDecimals();
 
         if ($kilometers > 0) {
-            $distance = new Distance($kilometers, $this->settings->distanceUnitSystem(), $this->translator);
+            $distance = new Distance($this->translator, $kilometers, $this->settings->distanceUnitSystem());
 
             return $isTrack ? $distance->stringMeter() : $distance->string(true, $decimals);
         }
@@ -150,13 +148,13 @@ class ActivityDataview
     public function cadence(): Cadence\AbstractCadence
     {
         return $this->Cadence ??= $this->Activity->sportid() === $this->settings->runningSport()
-            ? new Cadence\Running($this->Activity->cadence() ?? 0, $this->translator)
-            : new Cadence\General($this->Activity->cadence() ?? 0, $this->translator);
+            ? new Cadence\Running($this->translator, $this->Activity->cadence() ?? 0)
+            : new Cadence\General($this->translator, $this->Activity->cadence() ?? 0);
     }
 
     public function strideLength(): StrideLength
     {
-        return $this->StrideLength ??= new StrideLength($this->Activity->strideLength() ?? 0, $this->settings->distanceUnitSystem(), $this->translator);
+        return $this->StrideLength ??= new StrideLength($this->translator, $this->Activity->strideLength() ?? 0, $this->settings->distanceUnitSystem());
     }
 
     public function trimp(): string
@@ -225,7 +223,7 @@ class ActivityDataview
 
     public function fitTrainingEffect(): string
     {
-        return new TrainingEffect($this->Activity->fitTrainingEffect(), $this->translator)->string();
+        return TrainingEffect::format($this->Activity->fitTrainingEffect());
     }
 
     /**
@@ -233,7 +231,7 @@ class ActivityDataview
      */
     public function fitAnaerobicTrainingEffect(): string
     {
-        return new AnaerobicTrainingEffect($this->Activity->fitAnaerobicTrainingEffect(), $this->translator)->string();
+        return AnaerobicTrainingEffect::format($this->Activity->fitAnaerobicTrainingEffect());
     }
 
     public function fitPerformanceCondition(): string
@@ -250,12 +248,12 @@ class ActivityDataview
 
     public function fitPerformanceConditionStart(): string
     {
-        return new PerformanceCondition($this->Activity->fitPerformanceCondition(), $this->translator)->string();
+        return PerformanceCondition::format($this->Activity->fitPerformanceCondition());
     }
 
     public function fitPerformanceConditionEnd(): string
     {
-        return new PerformanceCondition($this->Activity->fitPerformanceConditionEnd(), $this->translator)->string();
+        return PerformanceCondition::format($this->Activity->fitPerformanceConditionEnd());
     }
 
     /**
@@ -288,7 +286,7 @@ class ActivityDataview
     public function groundcontactBalance(): string
     {
         if ($this->Activity->groundContactBalance() > 0) {
-            return new GroundcontactBalance($this->Activity->groundContactBalance(), $this->translator)->string();
+            return GroundcontactBalance::format($this->Activity->groundContactBalance());
         }
 
         return '';
@@ -309,7 +307,7 @@ class ActivityDataview
     public function verticalRatio(): string
     {
         if ($this->Activity->verticalRatio() > 0) {
-            return new VerticalRatio($this->Activity->verticalRatio(), $this->translator)->string();
+            return VerticalRatio::format($this->Activity->verticalRatio());
         }
 
         return '';
@@ -367,7 +365,7 @@ class ActivityDataview
 
     public function energy(): Energy
     {
-        return $this->Energy ??= new Energy($this->Activity->energy(), $this->settings->energyUnit(), $this->translator);
+        return $this->Energy ??= new Energy($this->translator, $this->Activity->energy(), $this->settings->energyUnit());
     }
 
     public function hrMax(): HeartRate
@@ -387,12 +385,12 @@ class ActivityDataview
 
     private function heartRate(?float $value): HeartRate
     {
-        return new HeartRate($value, $this->settings->athlete(), $this->translator, $this->settings->heartRateUnit());
+        return new HeartRate($value, $this->settings->athlete(), $this->settings->heartRateUnit());
     }
 
     public function elevation(): Elevation
     {
-        return $this->Elevation ??= new Elevation($this->Activity->elevation(), $this->settings->distanceUnitSystem(), $this->translator);
+        return $this->Elevation ??= new Elevation($this->translator, $this->Activity->elevation(), $this->settings->distanceUnitSystem());
     }
 
     /**
@@ -414,7 +412,7 @@ class ActivityDataview
 
     public function temperature(): Temperature
     {
-        return new Temperature($this->weather()->temperature()->value(), $this->settings->temperatureUnit(), $this->translator);
+        return new Temperature($this->translator, $this->weather()->temperature()->value(), $this->settings->temperatureUnit());
     }
 
     /**
@@ -423,19 +421,19 @@ class ActivityDataview
     public function windChillFactor(): WindChillFactor
     {
         return $this->WindChillFactor ??= new WindChillFactor(
+            $this->translator,
             $this->weather()->windSpeed(),
             $this->temperature(),
-            round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1),
-            $this->translator
+            round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1)
         );
     }
 
     public function heatIndex(): HeatIndex
     {
         return $this->HeatIndex ??= new HeatIndex(
+            $this->translator,
             $this->temperature(),
-            $this->weather()->humidity(),
-            $this->translator
+            $this->weather()->humidity()
         );
     }
 

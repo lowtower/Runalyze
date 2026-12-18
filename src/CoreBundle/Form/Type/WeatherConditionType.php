@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Form\Type;
 
-use Runalyze\Data\Weather\Condition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\OptionsResolver\OptionsResolver;

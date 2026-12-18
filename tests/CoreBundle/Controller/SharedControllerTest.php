@@ -11,6 +11,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Conf;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -23,15 +25,10 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Dataset\Keys;
-use Runalyze\Parameter\Application\ActivityRoutePrivacy;
-use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
-use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Process\Process;
@@ -44,9 +41,13 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
 
+    private string $databasePrefix;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
 
@@ -129,7 +130,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             new Symfony\Component\Dotenv\Dotenv()->bootEnv('.env');
 
-            if (defined('RUNALYZE_TEST') || defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S') || Runalyze\Translation\TranslatorRegistry::has()) {
+            if (defined('RUNALYZE_TEST') || defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S')) {
                 throw new RuntimeException('Unexpected legacy bootstrap before request.');
             }
 
@@ -147,7 +148,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 throw new RuntimeException('Unexpected status: ' . $response->getStatusCode());
             }
 
-            if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S') || Runalyze\Translation\TranslatorRegistry::has()) {
+            if (defined('RUNALYZE') || defined('FRONTEND_PATH') || defined('PREFIX') || defined('DAY_IN_S')) {
                 throw new RuntimeException('The request initialized the legacy frontend.');
             }
 
@@ -232,20 +233,20 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $db->beginTransaction();
         try {
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)',
+                'INSERT INTO `' . $this->databasePrefix . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)',
                 [$this->Account->getId(), $this->Account->getUsername(), $this->Account->getMail()]
             );
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`, `internal_sport_id`) VALUES (?, ?, ?, ?)',
+                'INSERT INTO `' . $this->databasePrefix . 'sport` (`id`, `accountid`, `name`, `internal_sport_id`) VALUES (?, ?, ?, ?)',
                 [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running', SportProfile::RUNNING]
             );
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'training`
+                'INSERT INTO `' . $this->databasePrefix . 'training`
                 (`id`, `accountid`, `sportid`, `time`, `s`, `distance`, `kcal`, `is_public`, `partner`) VALUES (?, ?, ?, ?, 1800, 5, 200, 1, ?)',
                 [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $activity->getTime(), 'Alex & Sam']
             );
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)',
+                'INSERT INTO `' . $this->databasePrefix . 'raceresult` (`activity_id`, `accountid`, `official_distance`, `official_time`, `officially_measured`, `name`) VALUES (?, ?, ?, ?, ?, ?)',
                 [$activity->getId(), $this->Account->getId(), 5.0, 1800, 1, 'New Year race']
             );
             $db->commit();
@@ -295,19 +296,19 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
-                $db->delete(PREFIX . 'raceresult', [
+                $db->delete($this->databasePrefix . 'raceresult', [
                     'activity_id' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->delete(PREFIX . 'training', [
+                $db->delete($this->databasePrefix . 'training', [
                     'id' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->delete(PREFIX . 'sport', [
+                $db->delete($this->databasePrefix . 'sport', [
                     'id' => $activity->getSport()->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->delete(PREFIX . 'account', [
+                $db->delete($this->databasePrefix . 'account', [
                     'id' => $this->Account->getId(),
                 ]);
             }
@@ -342,28 +343,21 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->flush();
 
-        new LegacyStateFixture()->run(function () use ($activity): void {
-            $translator = new FakeTranslator();
-            TranslatorRegistry::set($translator);
+        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
 
-            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
-
-            $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
-            $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
-            $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
-            $this->assertStringContainsString('15.06.2010, 00:15', $crawler->filter('#shared-iframe .panel-heading h2')->text());
-            $this->assertSame('mi', $crawler->filter('#training-overview .boxed-value-unit')->first()->text());
-            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
-            $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
-            $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
-            $this->assertSame(
-                'http://localhost/athlete/' . $this->Account->getUsername(),
-                $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
-            );
-
-            $this->assertSame($translator, TranslatorRegistry::translator());
-        });
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
+        $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+        $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+        $this->assertStringContainsString('15.06.2010, 00:15', $crawler->filter('#shared-iframe .panel-heading h2')->text());
+        $this->assertSame('mi', $crawler->filter('#training-overview .boxed-value-unit')->first()->text());
+        $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
+        $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
+        $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
+        $this->assertSame(
+            'http://localhost/athlete/' . $this->Account->getUsername(),
+            $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
+        );
 
         $freshPage = $this->requestWithoutLegacyBootstrap('/shared/' . $this->encodeActivityHash($activity->getId()) . '?mode=iframe');
         $this->assertCount(1, $freshPage->filter('#shared-iframe #training-overview'));
@@ -404,24 +398,24 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $db->beginTransaction();
         try {
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)',
+                'INSERT INTO `' . $this->databasePrefix . 'account` (`id`, `username`, `mail`) VALUES (?, ?, ?)',
                 [$this->Account->getId(), $this->Account->getUsername(), $this->Account->getMail()]
             );
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)',
+                'INSERT INTO `' . $this->databasePrefix . 'sport` (`id`, `accountid`, `name`) VALUES (?, ?, ?)',
                 [$activity->getSport()->getId(), $this->Account->getId(), 'Owner running']
             );
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'route` (`id`, `accountid`, `geohashes`) VALUES (?, ?, ?)',
+                'INSERT INTO `' . $this->databasePrefix . 'route` (`id`, `accountid`, `geohashes`) VALUES (?, ?, ?)',
                 [$route->getId(), $this->Account->getId(), 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg']
             );
             $db->executeStatement(
-                'INSERT INTO `' . PREFIX . 'training`
+                'INSERT INTO `' . $this->databasePrefix . 'training`
                 (`id`, `accountid`, `sportid`, `routeid`, `time`, `s`, `distance`, `kcal`, `is_public`) VALUES (?, ?, ?, ?, ?, 1800, 2, 200, 1)',
                 [$activity->getId(), $this->Account->getId(), $activity->getSport()->getId(), $route->getId(), $activity->getTime()]
             );
             if ($race) {
-                $db->insert(PREFIX . 'raceresult', [
+                $db->insert($this->databasePrefix . 'raceresult', [
                     'activity_id' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
                     'official_distance' => 2.0,
@@ -477,7 +471,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             // Preserve the original iframe fixture and exercise populated full-detail rendering separately.
             $db->transactional(function (Connection $db) use ($activity): void {
-                $db->update(PREFIX . 'training', [
+                $db->update($this->databasePrefix . 'training', [
                     'weatherid' => WeatherConditionProfile::SUNNY,
                     'temperature' => 10,
                     'wind_speed' => 12,
@@ -487,7 +481,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     'id' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->insert(PREFIX . 'trackdata', [
+                $db->insert($this->databasePrefix . 'trackdata', [
                     'activityid' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
                     'time' => '0|900|1800',
@@ -545,27 +539,27 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
-                $db->delete(PREFIX . 'raceresult', [
+                $db->delete($this->databasePrefix . 'raceresult', [
                     'activity_id' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->delete(PREFIX . 'trackdata', [
+                $db->delete($this->databasePrefix . 'trackdata', [
                     'activityid' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->delete(PREFIX . 'training', [
+                $db->delete($this->databasePrefix . 'training', [
                     'id' => $activity->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->delete(PREFIX . 'route', [
+                $db->delete($this->databasePrefix . 'route', [
                     'id' => $route->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->delete(PREFIX . 'sport', [
+                $db->delete($this->databasePrefix . 'sport', [
                     'id' => $activity->getSport()->getId(),
                     'accountid' => $this->Account->getId(),
                 ]);
-                $db->delete(PREFIX . 'account', [
+                $db->delete($this->databasePrefix . 'account', [
                     'id' => $this->Account->getId(),
                 ]);
             }
@@ -865,15 +859,15 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $privateId = $privateActivity->getId();
 
         // Both the DBAL browser and the legacy row renderer must see these fixtures.
-        $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicActivity, $privateActivity): void {
-            $db->executeStatement('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
+        $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicActivity, $privateActivity): void {
+            $db->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
 
-            $dataset = 'INSERT INTO ' . PREFIX . 'dataset (accountid, keyid, active, position, style, privacy) VALUES (?, ?, 1, ?, ?, ?)';
+            $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (accountid, keyid, active, position, style, privacy) VALUES (?, ?, 1, ?, ?, ?)';
             $db->executeStatement($dataset, [$accountId, Keys::DISTANCE, 1, '', 1]);
             $db->executeStatement($dataset, [$accountId, Keys::TITLE, 2, '', 1]);
             $db->executeStatement($dataset, [$accountId, Keys::HEARTRATE_AVG, 3, 'color:rgb(17, 18, 19);', 0]);
 
-            $insert = 'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, title, pulse_avg, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)';
+            $insert = 'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, title, pulse_avg, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)';
             $db->executeStatement($insert, [$publicActivity->getId(), $accountId, $sportId, $publicActivity->getTime(), 'Public browser run', 177, 1]);
             $db->executeStatement($insert, [$privateActivity->getId(), $accountId, $sportId, $privateActivity->getTime(), 'Private browser run', 188, 0]);
         });
@@ -924,10 +918,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 }
             }
         } finally {
-            $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
-                $db->executeStatement('DELETE FROM ' . PREFIX . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
-                $db->executeStatement('DELETE FROM ' . PREFIX . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, Keys::DISTANCE, Keys::TITLE, Keys::HEARTRATE_AVG]);
-                $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
+            $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?, ?)', [$accountId, Keys::DISTANCE, Keys::TITLE, Keys::HEARTRATE_AVG]);
+                $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
             });
         }
     }

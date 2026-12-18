@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Equipment;
 
 use InvalidArgumentException;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;

@@ -11,10 +11,10 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\SensorChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -42,8 +42,8 @@ final class SensorChartFactoryTest extends TestCase
             Trackdata::TIME => [0, 1, 2, 3, 4],
             $left => [5, 6, 0, null, 12],
             $right => [5, null, 8, 10, 0],
-        ], $this->translator);
-        $chart = new SensorChartFactory($this->translator)->createRunScribe($this->context($trackdata), $key, new DistanceUnitSystem(translator: $this->translator), true);
+        ]);
+        $chart = new SensorChartFactory($this->translator)->createRunScribe($this->context($trackdata), $key, new DistanceUnitSystem($this->translator), true);
         $spec = $this->specification($chart);
 
         $this->assertSame($key . '_42', $chart->templateData()['css_id']);
@@ -77,11 +77,11 @@ final class SensorChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 1, 2, 3],
             Trackdata::FOOTSTRIKE_TYPE_RIGHT => [1, 5, 6, 12],
-        ], $this->translator);
+        ]);
         $spec = $this->specification(new SensorChartFactory($this->translator)->createRunScribe(
             $this->context($trackdata),
             'footstrike_type',
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             false
         ));
 
@@ -98,7 +98,7 @@ final class SensorChartFactoryTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Unknown RunScribe metric: invalid');
 
-        new SensorChartFactory($this->translator)->createRunScribe($this->context(new Trackdata([], $this->translator)), 'invalid', new DistanceUnitSystem(translator: $this->translator), false);
+        new SensorChartFactory($this->translator)->createRunScribe($this->context(new Trackdata([])), 'invalid', new DistanceUnitSystem($this->translator), false);
     }
 
     public function testPerformanceConditionRetainsSignedValuesZeroAndMissingSamples(): void
@@ -106,8 +106,8 @@ final class SensorChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 1, 2, 3, 4],
             Trackdata::PERFORMANCE_CONDITION => [0, -6, 0, null, 12],
-        ], $this->translator);
-        $chart = new SensorChartFactory($this->translator)->createPerformanceCondition($this->context($trackdata), new DistanceUnitSystem(translator: $this->translator), false);
+        ]);
+        $chart = new SensorChartFactory($this->translator)->createPerformanceCondition($this->context($trackdata), new DistanceUnitSystem($this->translator), false);
         $spec = $this->specification($chart);
 
         $this->assertSame('performancecondition_42', $chart->templateData()['css_id']);
@@ -126,8 +126,8 @@ final class SensorChartFactoryTest extends TestCase
             Trackdata::SMO2_1 => [55, 50, 55, 60, 65],
             Trackdata::THB_0 => [1200, 1200, 0, null, 1600],
             Trackdata::THB_1 => [1300, 1300, 1400, 1500, 1600],
-        ], $this->translator);
-        $chart = new SensorChartFactory($this->translator)->createMuscleOxygenation($this->context($trackdata), new DistanceUnitSystem(translator: $this->translator), true);
+        ]);
+        $chart = new SensorChartFactory($this->translator)->createMuscleOxygenation($this->context($trackdata), new DistanceUnitSystem($this->translator), true);
         $spec = $this->specification($chart);
 
         $this->assertSame('smo2andthb_42', $chart->templateData()['css_id']);
@@ -149,10 +149,10 @@ final class SensorChartFactoryTest extends TestCase
         $trackdata = new Trackdata([
             Trackdata::TIME => [0, 1, 2],
             Trackdata::THB_1 => [1000, 1250, 1500],
-        ], $this->translator);
+        ]);
         $spec = $this->specification(new SensorChartFactory($this->translator)->createMuscleOxygenation(
             $this->context($trackdata),
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             false
         ));
 
@@ -166,8 +166,8 @@ final class SensorChartFactoryTest extends TestCase
     public function testNoMeasurementsDoNotProduceCharts(): void
     {
         $factory = new SensorChartFactory($this->translator);
-        $context = $this->context(new Trackdata([], $this->translator));
-        $distanceUnit = new DistanceUnitSystem(translator: $this->translator);
+        $context = $this->context(new Trackdata([]));
+        $distanceUnit = new DistanceUnitSystem($this->translator);
 
         $this->assertNull($factory->createRunScribe($context, 'impact_gs', $distanceUnit, false)->templateData()['chart']);
         $this->assertNull($factory->createPerformanceCondition($context, $distanceUnit, false)->templateData()['chart']);
@@ -181,9 +181,9 @@ final class SensorChartFactoryTest extends TestCase
             Trackdata::DISTANCE => [0.0, 0.025, 0.05],
             Trackdata::IMPACT_GS_LEFT => [5, 6, 8],
             Trackdata::IMPACT_GS_RIGHT => [6, 8, 10],
-        ], $this->translator);
+        ]);
         $factory = new SensorChartFactory($this->translator);
-        $distanceUnit = new DistanceUnitSystem(translator: $this->translator);
+        $distanceUnit = new DistanceUnitSystem($this->translator);
         $time = new RunalyzeConfigurationList($this->translator, [
             'activity-view.TRAINING_PLOT_PRECISION' => '200points',
             'activity-view.TRAINING_PLOT_XAXIS_TIME' => 'true',

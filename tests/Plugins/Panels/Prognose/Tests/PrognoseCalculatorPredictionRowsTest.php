@@ -6,16 +6,17 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
 use Runalyze\Sports\Running\Prognosis\PrognosisInterface;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
 final class PrognoseCalculatorPredictionRowsTest extends TestCase
@@ -49,7 +50,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             [5.72],
             $this->prognosis(2100.0),
             new SecondsPerKilometer(),
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         );
 
         $this->assertCount(1, $rows);
@@ -81,7 +82,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             [8.9],
             $this->prognosis(2400.0),
             new SecondsPerMile(),
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL)
         );
 
         $this->assertCount(1, $rows);
@@ -113,7 +114,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             [1.0, 3.0, 5.0],
             $this->prognosis(1200.0),
             new SecondsPerKilometer(),
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         );
 
         $this->assertSame("1.000\u{00A0}m", $rows[0]['distance']);
@@ -137,7 +138,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             [5.72],
             $prognosis,
             new SecondsPerKilometer(),
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         ));
     }
 
@@ -156,7 +157,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
             [5.72],
             $this->prognosis(null),
             new SecondsPerKilometer(),
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         );
 
         $this->assertSame('-', $rows[0]['prognosis']);

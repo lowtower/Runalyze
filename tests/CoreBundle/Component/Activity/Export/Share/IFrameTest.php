@@ -7,9 +7,10 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\Share;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\Share\IFrame;
 use Runalyze\Model\Activity;
+use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\FakeContext;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class IFrameTest extends TestCase
 {
     public function testFeasibility(): void
@@ -17,13 +18,13 @@ final class IFrameTest extends TestCase
         $this->assertFalse(new IFrame(FakeContext::onlyWithActivity(
             new Activity\Entity([
                 Activity\Entity::IS_PUBLIC => false,
-            ])
+            ], new FakeTranslator())
         ), new FakeTranslator())->isPossible());
 
         $this->assertTrue(new IFrame(FakeContext::onlyWithActivity(
             new Activity\Entity([
                 Activity\Entity::IS_PUBLIC => true,
-            ])
+            ], new FakeTranslator())
         ), new FakeTranslator())->isPossible());
     }
 

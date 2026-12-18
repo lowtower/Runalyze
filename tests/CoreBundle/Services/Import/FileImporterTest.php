@@ -13,40 +13,20 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
-use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Contracts\Translation\TranslatorInterface;
 use ZipArchive;
 
 final class FileImporterTest extends \PHPUnit\Framework\TestCase
 {
     protected FileImporter $Importer;
 
-    private ?TranslatorInterface $previousTranslator = null;
-
     protected function setUp(): void
     {
-        $this->previousTranslator = TranslatorRegistry::has() ? TranslatorRegistry::translator() : null;
-        TranslatorRegistry::reset();
-
         $this->Importer = new FileImporter(
-            new FitConverter(PERL_PATH, TESTS_ROOT . '/../call/perl/fittorunalyze.pl'),
-            new TtbinConverter(''),
-            new FakeTranslator()
+            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
+            new TtbinConverter('')
         );
         $this->Importer->disableFileDeletion();
-    }
-
-    protected function tearDown(): void
-    {
-        TranslatorRegistry::reset();
-
-        if ($this->previousTranslator instanceof TranslatorInterface) {
-            TranslatorRegistry::set($this->previousTranslator);
-        }
-
-        parent::tearDown();
     }
 
     protected function setLoggerToImporter(): TestHandler
@@ -98,8 +78,8 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     public function testMergingHrmAndGpx(): void
     {
         $results = $this->Importer->importFiles([
-            TESTS_ROOT . '/testfiles/hrm/12010401.gpx',
-            TESTS_ROOT . '/testfiles/hrm/12010401.hrm',
+            __DIR__ . '/../../../testfiles/hrm/12010401.gpx',
+            __DIR__ . '/../../../testfiles/hrm/12010401.hrm',
         ]);
 
         $this->assertCount(1, $results);
@@ -111,14 +91,13 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $this->assertNotEmpty($container->ContinuousData->Longitude);
         $this->assertNotEmpty($container->ContinuousData->HeartRate);
         $this->assertNotEmpty($container->ContinuousData->Time);
-        $this->assertFalse(TranslatorRegistry::has());
     }
 
     #[Group('import')]
-    public function testImportsAllFitSessionsWithoutRegisteredTranslator(): void
+    public function testImportsAllFitSessions(): void
     {
         $path = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true) . '.fit';
-        copy(TESTS_ROOT . '/testfiles/fit/Multisession.fit', $path);
+        copy(__DIR__ . '/../../../testfiles/fit/Multisession.fit', $path);
 
         try {
             $results = $this->Importer->importSingleFile($path);
@@ -128,7 +107,6 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
             $this->assertSame(2, $results->getTotalNumberOfActivities());
             $this->assertEqualsWithDelta(4.111, $results[0]->getContainer(0)->ActivityData->Distance, 0.001);
             $this->assertEqualsWithDelta(3.746, $results[0]->getContainer(1)->ActivityData->Distance, 0.001);
-            $this->assertFalse(TranslatorRegistry::has());
         } finally {
             unlink($path);
             if (is_file($path . 'temp')) {
@@ -139,9 +117,9 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
 
     #[Group('import')]
     #[DataProvider('provideXmlFiles')]
-    public function testImportsRecognizedXmlFormatsWithoutRegisteredTranslator(string $fixture, float $distance): void
+    public function testImportsRecognizedXmlFormats(string $fixture, float $distance): void
     {
-        $path = TESTS_ROOT . '/testfiles/' . $fixture;
+        $path = __DIR__ . '/../../../testfiles/' . $fixture;
         $results = $this->Importer->importSingleFile($path);
 
         $this->assertCount(1, $results);
@@ -152,7 +130,6 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         $this->assertInstanceOf(ActivityDataContainer::class, $container);
         $this->assertEqualsWithDelta($distance, $container->ActivityData->Distance, 0.001);
         $this->assertSame(basename($fixture), $container->Metadata->getUploadedFilename());
-        $this->assertFalse(TranslatorRegistry::has());
     }
 
     /**
@@ -165,7 +142,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     }
 
     #[Group('import')]
-    public function testRejectsRunningAheadXmlWithoutRegisteredTranslator(): void
+    public function testRejectsRunningAheadXml(): void
     {
         $path = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true) . '.xml';
         $handler = $this->setLoggerToImporter();
@@ -181,14 +158,13 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
             $this->assertInstanceOf(UnsupportedFileException::class, $exception);
             $this->assertSame('Support for xml-files from RunningAHEAD has been dropped.', $exception->getMessage());
             $this->assertTrue($handler->hasErrorThatContains(basename($path)));
-            $this->assertFalse(TranslatorRegistry::has());
         } finally {
             unlink($path);
         }
     }
 
     #[Group('import')]
-    public function testImportsZipWithFitAndGpxWithoutRegisteredTranslator(): void
+    public function testImportsZipWithFitAndGpx(): void
     {
         $directory = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true);
         $filesystem = new Filesystem();
@@ -199,8 +175,8 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         try {
             $archive = new ZipArchive();
             $this->assertTrue($archive->open($path, ZipArchive::CREATE | ZipArchive::EXCL));
-            $this->assertTrue($archive->addFile(TESTS_ROOT . '/testfiles/fit/Multisession.fit', 'activity.fit'));
-            $this->assertTrue($archive->addFile(TESTS_ROOT . '/testfiles/gpx/standard.gpx', 'route.gpx'));
+            $this->assertTrue($archive->addFile(__DIR__ . '/../../../testfiles/fit/Multisession.fit', 'activity.fit'));
+            $this->assertTrue($archive->addFile(__DIR__ . '/../../../testfiles/gpx/standard.gpx', 'route.gpx'));
             $this->assertTrue($archive->close());
             $this->Importer->disableFileDeletion(false);
 
@@ -220,7 +196,6 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
             $this->assertFileDoesNotExist($path . '.activity.fit');
             $this->assertFileDoesNotExist($path . '.activity.fittemp');
             $this->assertFileDoesNotExist($path . '.route.gpx');
-            $this->assertFalse(TranslatorRegistry::has());
         } finally {
             $filesystem->remove($directory);
         }
