@@ -185,19 +185,20 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('31.10.2015 23:59:50', LocalTime::fromServerTime($end)->weekend(true, $weekStart)->format('d.m.Y H:i:s'));
     }
 
-    public function testServerTimeWeekCalculationsUseExplicitTranslatorWithoutRegistry(): void
+    public function testServerTimeWeekCalculationsWithoutRegistry(): void
     {
-        $translator = new FakeTranslator();
         $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
         $originalTranslator = $property->getValue();
         $property->setValue(null, null);
 
         try {
-            $localTime = LocalTime::fromServerTime(mktime(10, 22, 20, 9, 17, 2015), $translator);
+            $localTime = LocalTime::fromServerTime(mktime(10, 22, 20, 9, 17, 2015));
 
             $this->assertSame('14.09.2015 00:00:00', $localTime->weekstart(true)->format('d.m.Y H:i:s'));
             $this->assertSame('20.09.2015 23:59:50', $localTime->weekend(true)->format('d.m.Y H:i:s'));
             $this->assertSame(38, $localTime->week());
+            $this->assertSame(mktime(0, 0, 0, 9, 14, 2015), Time::weekstart($localTime->toServerTimestamp()));
+            $this->assertSame(mktime(23, 59, 50, 9, 20, 2015), Time::weekend($localTime->toServerTimestamp()));
             $this->assertFalse(TranslatorRegistry::has());
         } finally {
             $property->setValue(null, $originalTranslator);
@@ -211,6 +212,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $monday = new WeekStart(WeekStart::MONDAY, $translator);
         $sunday = new WeekStart(WeekStart::SUNDAY, $translator);
 
+        $this->assertSame(53, $date->week());
         $this->assertSame(53, $date->week($monday));
         $this->assertSame(1, $date->week($sunday));
         $this->assertSame('2015-12-28', $date->weekstart(true, $monday)->format('Y-m-d'));
