@@ -6,11 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Gpx;
+use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\FakeContext;
 use SimpleXMLElement;
 use Symfony\Component\HttpFoundation\Response;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class GpxTest extends TestCase
 {
     public function testFileCreationForOutdoorActivity(): void

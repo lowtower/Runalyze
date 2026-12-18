@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Controller\Activity\EditController;
 use Runalyze\Bundle\CoreBundle\Controller\Activity\ExportController;
@@ -21,7 +20,6 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Plugins\Panels\Prognose\Controller\PrognoseWindowController;
 use Runalyze\Plugins\Panels\Rechenspiele\Controller\RechenspieleWindowController;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -64,33 +62,24 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
         ob_end_clean();
     }
 
-    public function testTranslatedServicesAreAvailableWithoutRegisteredTranslator(): void
+    public function testTranslatedServicesAreAvailable(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
-
-        try {
-            foreach ([
-                EditController::class,
-                ExportController::class,
-                ViewController::class,
-                CallController::class,
-                RaceResultsController::class,
-                PanelController::class,
-                JsonImportToolController::class,
-                SharedController::class,
-                ActivityListener::class,
-                SportRepository::class,
-                DataBrowserFactory::class,
-                PrognoseWindowController::class,
-                RechenspieleWindowController::class,
-            ] as $serviceClass) {
-                $this->assertInstanceOf($serviceClass, self::getContainer()->get($serviceClass));
-                $this->assertFalse(TranslatorRegistry::has());
-            }
-        } finally {
-            $property->setValue(null, $originalTranslator);
+        foreach ([
+            EditController::class,
+            ExportController::class,
+            ViewController::class,
+            CallController::class,
+            RaceResultsController::class,
+            PanelController::class,
+            JsonImportToolController::class,
+            SharedController::class,
+            ActivityListener::class,
+            SportRepository::class,
+            DataBrowserFactory::class,
+            PrognoseWindowController::class,
+            RechenspieleWindowController::class,
+        ] as $serviceClass) {
+            $this->assertInstanceOf($serviceClass, self::getContainer()->get($serviceClass));
         }
     }
 

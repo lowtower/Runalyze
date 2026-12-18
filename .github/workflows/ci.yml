@@ -179,6 +179,76 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired frontend path initialization
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e "define[[:space:]]*\\([[:space:]]*['\"]FRONTEND_PATH['\"]" -e 'FRONTEND_PATH[[:space:]]*\.' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired frontend path initialization found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired bootstrap constants and fixture loading
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e "define[[:space:]]*\\([[:space:]]*['\"](INFINITY|DAY_IN_S|YEAR|CUT_LENGTH|NL|NBSP|BR|RUNALYZE_TEST|RUNALYZE_VERSION|RUNALYZE_DATE|PERL_PATH|TTBIN_PATH|DATA_DIRECTORY|GEONAMES_USERNAME|SQLITE_MOD_SPATIALITE|PREFIX)['\"]" -e '(^|[^[:alnum:]_])(TESTS_ROOT|RUNALYZE_TEST_TZ_LOOKUP)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])PREFIX[[:space:]]*[.,)]' -e 'phpstan-bootstrap-constants\.php' -e 'Runalyze\\Calculation\\JD\\Shape([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])ShapeFake([^[:alnum:]_]|$)' -e 'mysqlVO2maxSum(Time)?[[:space:]]*\(' -e 'define\.consts\.php' -e 'tests/fake/FakeContext\.php' -e 'Runalyze\\View\\Activity\\FakeContext' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired bootstrap definitions or fixture references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired sport profile API references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e 'Runalyze\\Profile\\Sport\\(AbstractSport|ProfileInterface|Generic|Running|Cycling|Swimming|Rowing|Hiking|Mountaineering|SnowShoeing|CrossCountrySkiing|Bouldering|ClimbingIndoor|StrengthTraining|EMtbMountain|HiitCardio)([^[:alnum:]_]|$)' -e 'SportProfile::(get|getChoices)[[:space:]]*\(' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired sport profile API references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired application parameter API references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e '(^|[^[:alnum:]_])Application\\(ActivityCreationMode|ActivityPlotMode|ActivityPlotPrecision|ActivityRouteBreak|ActivityRoutePrecision|ActivityRoutePrivacy|DataBrowserMode|DatabaseOrder|ElevationMethod|HeartRateUnit|PaceAxisLimit|PaceAxisMinimum|PaceAxisMaximum|PaceAxisType|DistanceUnitSystem|EnergyUnit|TemperatureUnit|WeightUnit|WeekStart)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired application parameter API references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Check retired Activity value API references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio|Weight)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(Distance|Elevation|HeartRate|Temperature|ValueInterface)([^[:alnum:]_\\]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired Activity value API references found or tracked reference scan failed."
+            exit 1
+          fi
+          if [ -e inc/core/Activity/Weight.php ] || [ -e tests/inc/core/Activity/WeightTest.php ]; then
+            echo "::error::Retired legacy Weight class or test still exists."
+            exit 1
+          fi
+          status=0
+          git grep -n -I -E -e '(^|[^[:alnum:]_])(POUNDS_MULTIPLIER|STONES_MULTIPLIER)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired legacy Weight conversion constant references found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Inventory remaining bootstrap constants and helpers
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E '(^|[^[:alnum:]_])(INFINITY|DAY_IN_S|YEAR|CUT_LENGTH|NL|NBSP|BR|PREFIX|PERL_PATH|TTBIN_PATH|DATA_DIRECTORY|GEONAMES_USERNAME|RUNALYZE_TEST|RUNALYZE_TEST_TZ_LOOKUP|TESTS_ROOT|SQLITE_MOD_SPATIALITE|RUNALYZE_VERSION|RUNALYZE_DATE|FakeContext|trimValuesForArray)([^[:alnum:]_]|$)' -- '*.php' '*.neon' '*.xml.dist' 'composer.json' ':!docs/**' > "${RUNNER_TEMP}/remaining-bootstrap-constants.txt" || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          cat "${RUNNER_TEMP}/remaining-bootstrap-constants.txt"
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |
@@ -211,9 +281,76 @@ jobs:
           fi
           echo "::endgroup::"
 
+          echo "::group::Database prefix API caller inventory"
+          status=0
+          git grep -n -I -E -e 'joinDefinition[[:space:]]*\(' -e '(^|[^[:alnum:]_])(Shape|ShapeFake)([^[:alnum:]_]|$)' -e 'mysqlVO2maxSum(Time)?[[:space:]]*\(' -- '*.php' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Calendar translation API caller inventory"
+          status=0
+          git grep -n -I -E -e '(Time::(weekstart|weekend)|LocalTime::fromServerTime|new[[:space:]]+LocalTime|new[[:space:]]+.*WeekStart)[[:space:]]*\(' -- '*.php' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Calendar consumer API caller inventory"
+          status=0
+          git grep -n -I -E -e '(ActivityContextFactory|ActivityDataContainerToActivityContextConverter|ActivityDecorator|ActivityPreview|ActivityLinker|DataBrowserLinker|ActivityListener|NightDetector|ActivityBulkImportCommand|ActivityBulkRouteNameEvaluationCommand|RaceResultsController|PanelController|new[[:space:]]+Linker)' -- '*.php' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Sport profile API caller inventory"
+          status=0
+          git grep -n -I -E -e 'Runalyze\\Profile\\Sport' -e '(^|[^[:alnum:]_])(SportProfile|SportProfileFactory|AbstractSport|ProfileInterface|InterfaceChoosable|getInternalSport|setDataFrom|internalSport|internal_sport)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Generic|Running|Cycling|Swimming|Rowing|Hiking|Mountaineering|SnowShoeing|CrossCountrySkiing|Bouldering|ClimbingIndoor|StrengthTraining|EMtbMountain|HiitCardio)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Application parameter API caller inventory"
+          status=0
+          git grep -n -I -E -e 'Runalyze\\Parameter\\Application' -e '(^|[^[:alnum:]_])(ActivityCreationMode|ActivityPlotMode|ActivityPlotPrecision|ActivityRouteBreak|ActivityRoutePrecision|ActivityRoutePrivacy|DataBrowserMode|DatabaseOrder|DistanceUnitSystem|ElevationMethod|EnergyUnit|HeartRateUnit|PaceAxisLimit|PaceAxisMinimum|PaceAxisMaximum|PaceAxisType|TemperatureUnit|WeekStart|WeightUnit)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Legacy Activity measurement API caller inventory"
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|Distance|Elevation|Energy|GroundcontactBalance|HeartRate|PerformanceCondition|PoolLength|StrideLength|Temperature|TrainingEffect|TrainingEffectLevel|VerticalRatio|ValueInterface)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(AnaerobicTrainingEffect|GroundcontactBalance|PerformanceCondition|TrainingEffect|TrainingEffectLevel|VerticalRatio|ValueInterface)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)[[:space:]]*\(' -e '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)::' -e 'use[[:space:]]+Runalyze\\Activity([[:space:]]|;|\\)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          status=0
+          git grep -n -I -E '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)([^[:alnum:]_]|$)' -- inc/core/Activity tests/inc/core/Activity || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          status=0
+          git grep -n -I -E -e 'Runalyze\\Data\\(Cadence|Stroketype)([^[:alnum:]_\\]|$)' -e '(^|[[:space:]])use[[:space:]]+Runalyze\\Data\\Weather([[:space:];]|$)' -e 'Runalyze\\Data\\Weather(::|[[:space:]]*\()' -e 'Runalyze\\Data\\Weather\\(BeaufortScale|CardinalDirection|Condition|HeatIndex|HeatIndexEffect|Humidity|Pressure|Sources|WindChillFactor|WindDegree|WindSpeed)\b' -e 'Runalyze\\(Dataset\\DefaultConfiguration|View\\Dataset\\Table)\b|Keys::keepInstances\(' -- '*.php' '*.twig' '*.yaml' '*.neon' '*.xml.dist' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired measurement or dataset reference found or tracked reference scan failed."
+            exit 1
+          fi
+
+          status=0
+          git grep -n -I -E 'TranslatorRegistry|LegacyStateFixture' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.xml' '*.xml.dist' '*.neon' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired translation registry or test fixture found or tracked reference scan failed."
+            exit 1
+          fi
+
           echo "::group::Remaining legacy state and connection inventory"
           status=0
-          git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|TranslatorRegistry|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
+          git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi

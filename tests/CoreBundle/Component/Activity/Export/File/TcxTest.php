@@ -10,10 +10,11 @@ use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Parser\Activity\FileType\Tcx as TcxParser;
+use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\FakeContext;
 use SimpleXMLElement;
 
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class TcxTest extends TestCase
 {
     public function testThatEmptyContextIsNotPossible(): void
@@ -97,7 +98,7 @@ final class TcxTest extends TestCase
                 Activity\Entity::TIMESTAMP => time(),
                 Activity\Entity::TIMESTAMP_CREATED => time(),
                 Activity\Entity::TIME_IN_SECONDS => 600,
-            ]),
+            ], new FakeTranslator()),
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
             ])
@@ -121,7 +122,7 @@ final class TcxTest extends TestCase
                 Activity\Entity::TIMESTAMP => time(),
                 Activity\Entity::TIMESTAMP_CREATED => time(),
                 Activity\Entity::TIME_IN_SECONDS => 600,
-            ]),
+            ], new FakeTranslator()),
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
                 Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
@@ -145,7 +146,7 @@ final class TcxTest extends TestCase
                 Activity\Entity::TIMESTAMP => time(),
                 Activity\Entity::TIMESTAMP_CREATED => time(),
                 Activity\Entity::TIME_IN_SECONDS => 600,
-            ]),
+            ], new FakeTranslator()),
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
                 Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
@@ -175,7 +176,7 @@ final class TcxTest extends TestCase
                 Activity\Entity::TIMESTAMP => time(),
                 Activity\Entity::TIMESTAMP_CREATED => time(),
                 Activity\Entity::TIME_IN_SECONDS => 600,
-            ]),
+            ], new FakeTranslator()),
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
                 Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],

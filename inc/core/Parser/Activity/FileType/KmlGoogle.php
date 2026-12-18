@@ -7,7 +7,6 @@ use Runalyze\Parser\Activity\Common\AbstractSingleParser;
 use Runalyze\Parser\Activity\Common\Data\GpsDistanceCalculator;
 use Runalyze\Parser\Common\FileContentAwareParserInterface;
 use Runalyze\Parser\Common\XmlParserTrait;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserInterface
 {
@@ -23,11 +22,9 @@ class KmlGoogle extends AbstractSingleParser implements FileContentAwareParserIn
      */
     protected $CurrentDistance = 0.0;
 
-    public function __construct(
-        ?string $namespace = null,
-        ?TranslatorInterface $translator = null
-    ) {
-        parent::__construct($translator);
+    public function __construct(?string $namespace = null)
+    {
+        parent::__construct();
 
         $this->setNamespace($namespace);
     }

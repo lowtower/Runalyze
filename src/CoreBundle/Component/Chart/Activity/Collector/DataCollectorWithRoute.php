@@ -9,7 +9,6 @@ use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Route\Loop;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Collect data from trackdata
@@ -27,10 +26,8 @@ class DataCollectorWithRoute extends DataCollector
         Trackdata $trackdata,
         string $key,
         Route $route,
-        TranslatorInterface $translator,
         ActivityPlotSettings $activityView
     ) {
-        $this->translator = $translator;
         if (! $route->has($key)) {
             throw new InvalidArgumentException('Route has no data for "' . $key . '".');
         }

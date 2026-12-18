@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Metrics\Cadence;
 use Runalyze\Metrics\Common\Unit\Factorial;
@@ -11,7 +12,6 @@ use Runalyze\Metrics\LegacyUnitConverter;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 
 class UnitSystem
 {

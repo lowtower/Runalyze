@@ -8,16 +8,16 @@
 namespace Runalyze\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotPrecision;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRouteBreak;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrecision;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMaximum;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMinimum;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Application\ActivityPlotMode;
-use Runalyze\Parameter\Application\ActivityPlotPrecision;
-use Runalyze\Parameter\Application\ActivityRouteBreak;
-use Runalyze\Parameter\Application\ActivityRoutePrecision;
-use Runalyze\Parameter\Application\ElevationMethod;
-use Runalyze\Parameter\Application\PaceAxisMaximum;
-use Runalyze\Parameter\Application\PaceAxisMinimum;
-use Runalyze\Parameter\Application\PaceAxisType;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Integer;
 use Runalyze\Parameter\Select;
@@ -64,14 +64,14 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
 
     public function routePrecision(): \Runalyze\Parameter&ActivityRoutePrecision
     {
-        /** @var \Runalyze\Parameter\Application\ActivityRoutePrecision $parameter */
+        /** @var ActivityRoutePrecision $parameter */
         $parameter = $this->object('GMAP_PATH_PRECISION');
         return $parameter;
     }
 
     public function routeBreak(): \Runalyze\Parameter&ActivityRouteBreak
     {
-        /** @var \Runalyze\Parameter\Application\ActivityRouteBreak $parameter */
+        /** @var ActivityRouteBreak $parameter */
         $parameter = $this->object('GMAP_PATH_BREAK');
         return $parameter;
     }
@@ -138,7 +138,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
 
     public function plotMode(): \Runalyze\Parameter&ActivityPlotMode
     {
-        /** @var \Runalyze\Parameter\Application\ActivityPlotMode $parameter */
+        /** @var ActivityPlotMode $parameter */
         $parameter = $this->object('TRAINING_PLOT_MODE');
         return $parameter;
     }
@@ -180,7 +180,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
 
     public function plotPrecision(): \Runalyze\Parameter&ActivityPlotPrecision
     {
-        /** @var \Runalyze\Parameter\Application\ActivityPlotPrecision $parameter */
+        /** @var ActivityPlotPrecision $parameter */
         $parameter = $this->object('TRAINING_PLOT_PRECISION');
         return $parameter;
     }
@@ -212,7 +212,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
      */
     public function paceYaxisMinimum(): \Runalyze\Parameter&PaceAxisMinimum
     {
-        /** @var \Runalyze\Parameter\Application\PaceAxisMinimum $parameter */
+        /** @var PaceAxisMinimum $parameter */
         $parameter = $this->object('PACE_Y_LIMIT_MIN');
         return $parameter;
     }
@@ -222,7 +222,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
      */
     public function paceYaxisMaximum(): \Runalyze\Parameter&PaceAxisMaximum
     {
-        /** @var \Runalyze\Parameter\Application\PaceAxisMaximum $parameter */
+        /** @var PaceAxisMaximum $parameter */
         $parameter = $this->object('PACE_Y_LIMIT_MAX');
         return $parameter;
     }
@@ -232,7 +232,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
      */
     public function paceAxisType(): \Runalyze\Parameter&PaceAxisType
     {
-        /** @var \Runalyze\Parameter\Application\PaceAxisType $parameter */
+        /** @var PaceAxisType $parameter */
         $parameter = $this->object('PACE_Y_AXIS_TYPE');
         return $parameter;
     }
@@ -291,7 +291,7 @@ class ActivityView extends \Runalyze\Configuration\Category implements ActivityP
 
     public function elevationMethod(): \Runalyze\Parameter&ElevationMethod
     {
-        /** @var \Runalyze\Parameter\Application\ElevationMethod $parameter */
+        /** @var ElevationMethod $parameter */
         $parameter = $this->object('ELEVATION_METHOD');
         return $parameter;
     }

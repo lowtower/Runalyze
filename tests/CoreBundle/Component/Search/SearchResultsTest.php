@@ -12,7 +12,6 @@ use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchResults;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 #[Group('requiresKernel')]
@@ -24,9 +23,13 @@ final class SearchResultsTest extends KernelTestCase
 
     private Connection $DB;
 
+    private string $databasePrefix;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $connection);
@@ -57,7 +60,7 @@ final class SearchResultsTest extends KernelTestCase
         bool $valid
     ): void {
         $sportId = 765432;
-        $statement = 'INSERT INTO `' . PREFIX . 'training`
+        $statement = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)';
         $ids = [];
         foreach ([$midnight - 1, $midnight, $midnight + 86399, $midnight + 86401] as $time) {
@@ -74,7 +77,7 @@ final class SearchResultsTest extends KernelTestCase
         $previousTimezone = date_default_timezone_get();
         try {
             date_default_timezone_set('Europe/Berlin');
-            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator());
+            $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $this->databasePrefix, $filters, new FakeTranslator());
 
             $this->assertSame($valid ? [$ids[2], $ids[1]] : [], $results->getIdsForMultiEditor());
         } finally {
@@ -103,7 +106,7 @@ final class SearchResultsTest extends KernelTestCase
     #[DataProvider('sportFilters')]
     public function testSportFilterAcceptsSingleAndMultipleIds(string|array $sportFilter, array $expected): void
     {
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)';
         $ids = [];
         foreach ([765432, 765433, 765434] as $index => $sportId) {
@@ -113,21 +116,12 @@ final class SearchResultsTest extends KernelTestCase
 
         $translator = new FakeTranslator();
         $configuration = new RunalyzeConfigurationList($translator);
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $this->databasePrefix, [
+            'send-to-multi-editor' => '1',
+            'sportid' => $sportFilter,
+        ], $translator);
 
-        try {
-            $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, [
-                'send-to-multi-editor' => '1',
-                'sportid' => $sportFilter,
-            ], $translator);
-
-            $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame(array_map(fn (int $index): int => $ids[$index], $expected), $results->getIdsForMultiEditor());
     }
 
     /**
@@ -146,7 +140,7 @@ final class SearchResultsTest extends KernelTestCase
     public function testPaceFilterRoundsEqualityAndUsesRawPaceForComparisons(): void
     {
         $sportId = 765432;
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, ?)';
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $sportId, 1700000000, 1504, 5]);
 
@@ -165,16 +159,16 @@ final class SearchResultsTest extends KernelTestCase
             ],
         ];
 
-        $this->assertSame([$slower, $faster], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator())->getIdsForMultiEditor());
+        $this->assertSame([$slower, $faster], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $this->databasePrefix, $filters, new FakeTranslator())->getIdsForMultiEditor());
 
         $filters['opt']['pace'] = 'gt';
-        $this->assertSame([$slower], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator())->getIdsForMultiEditor());
+        $this->assertSame([$slower], new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $this->databasePrefix, $filters, new FakeTranslator())->getIdsForMultiEditor());
     }
 
     public function testGradientFilterAcceptsDecimalCommaAndRequiresDistanceAndElevation(): void
     {
         $sportId = 765432;
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`, `elevation`) VALUES (?, ?, ?, 1500, ?, ?)';
         $ids = [];
         foreach ([[5, 280], [5, 270], [0, 280], [5, 0]] as $i => [$distance, $elevation]) {
@@ -192,11 +186,11 @@ final class SearchResultsTest extends KernelTestCase
             ],
         ];
 
-        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator());
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $this->databasePrefix, $filters, new FakeTranslator());
         $this->assertSame([$ids[0]], $results->getIdsForMultiEditor());
 
         $filters['gradient'] = '0';
-        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator());
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $this->databasePrefix, $filters, new FakeTranslator());
         $this->assertSame([$ids[1], $ids[0]], $results->getIdsForMultiEditor());
     }
 
@@ -207,7 +201,7 @@ final class SearchResultsTest extends KernelTestCase
     public function testSortDirectionUsesSupportedValues(string|array|null $order, bool $ascending): void
     {
         $sportId = 765432;
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, 1500, 5)';
         $ids = [];
         foreach ([1700000000, 1700000001] as $timestamp) {
@@ -215,7 +209,7 @@ final class SearchResultsTest extends KernelTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, PREFIX, [
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $this->databasePrefix, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'search-sort-order' => $order,
@@ -245,7 +239,7 @@ final class SearchResultsTest extends KernelTestCase
     public function testSortFieldControlsOrderAndExcludedValues(string|array|null $sortBy, array $expected): void
     {
         $sportId = 765432;
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`, `temperature`) VALUES (?, ?, ?, ?, ?, ?)';
         $ids = [];
         foreach ([[1400, 5, null], [900, 3, 11], [600, 0, 20]] as $i => [$duration, $distance, $temperature]) {
@@ -253,7 +247,7 @@ final class SearchResultsTest extends KernelTestCase
             $ids[] = (int) $this->DB->lastInsertId();
         }
 
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, PREFIX, [
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $this->databasePrefix, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'search-sort-by' => $sortBy,
@@ -278,7 +272,7 @@ final class SearchResultsTest extends KernelTestCase
     public function testVo2maxFilterAndSortUseTheAccountConfiguration(): void
     {
         $sportId = 765432;
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`, `vo2max`, `vo2max_with_elevation`) VALUES (?, ?, ?, 1500, 5, ?, ?)';
         $ids = [];
         foreach ([[45, 55], [52, 0], [39, 60]] as $i => [$vo2max, $withElevation]) {
@@ -292,7 +286,7 @@ final class SearchResultsTest extends KernelTestCase
             'vo2max.VO2MAX_USE_CORRECTION_FOR_ELEVATION' => 'true',
         ]);
 
-        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, PREFIX, [
+        $results = new SearchResults($this->DB, $configuration, self::ACCOUNT_ID, $this->databasePrefix, [
             'send-to-multi-editor' => '1',
             'sportid' => $sportId,
             'vo2max' => '50',
@@ -307,7 +301,7 @@ final class SearchResultsTest extends KernelTestCase
 
     public function testTextFiltersPreserveQuotesAndWildcardsWithoutMatchingOtherAccounts(): void
     {
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`, `title`) VALUES (?, 765432, ?, 1500, 5, ?)';
         $title = 'Runner\'s "tempo" session';
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000000, $title]);
@@ -337,7 +331,7 @@ final class SearchResultsTest extends KernelTestCase
 
     public function testDecimalAndListFiltersCanBeCombined(): void
     {
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `typeid`, `time`, `s`, `distance`) VALUES (?, 765432, ?, ?, 1500, ?)';
         $ids = [];
         foreach ([[11, 1.25], [12, 1.75], [13, 2.10]] as $i => [$typeId, $distance]) {
@@ -366,7 +360,7 @@ final class SearchResultsTest extends KernelTestCase
 
     public function testNumericThresholdsUseAccountUnits(): void
     {
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`, `elevation`, `stride_length`, `temperature`, `wind_speed`, `kcal`) VALUES (?, 765432, ?, 1500, ?, ?, ?, ?, ?, ?)';
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000000, 1.61, 100, 100, 20, 16, 100]);
         $matchingId = (int) $this->DB->lastInsertId();
@@ -398,7 +392,7 @@ final class SearchResultsTest extends KernelTestCase
 
     public function testAssociationFiltersDoNotDuplicateActivitiesOrCountOtherAccounts(): void
     {
-        $insert = 'INSERT INTO `' . PREFIX . 'training`
+        $insert = 'INSERT INTO `' . $this->databasePrefix . 'training`
             (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, 765432, ?, 1500, 5)';
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000000]);
         $matchingId = (int) $this->DB->lastInsertId();
@@ -407,7 +401,7 @@ final class SearchResultsTest extends KernelTestCase
         $this->DB->executeStatement($insert, [0, 1700000002]);
         $otherAccountId = (int) $this->DB->lastInsertId();
 
-        $this->DB->insert(PREFIX . 'equipment_type', [
+        $this->DB->insert($this->databasePrefix . 'equipment_type', [
             'accountid' => self::ACCOUNT_ID,
             'name' => 'Search regression equipment type',
         ]);
@@ -415,7 +409,7 @@ final class SearchResultsTest extends KernelTestCase
         $equipmentIds = [];
         $tagIds = [];
         foreach (['First', 'Second'] as $name) {
-            $this->DB->insert(PREFIX . 'equipment', [
+            $this->DB->insert($this->databasePrefix . 'equipment', [
                 'accountid' => self::ACCOUNT_ID,
                 'typeid' => $equipmentType,
                 'name' => $name . ' search equipment',
@@ -424,20 +418,20 @@ final class SearchResultsTest extends KernelTestCase
             $equipmentId = (int) $this->DB->lastInsertId();
             $equipmentIds[] = $equipmentId;
             foreach ([$matchingId, $equipmentOnlyId, $otherAccountId] as $activityId) {
-                $this->DB->insert(PREFIX . 'activity_equipment', [
+                $this->DB->insert($this->databasePrefix . 'activity_equipment', [
                     'activityid' => $activityId,
                     'equipmentid' => $equipmentId,
                 ]);
             }
 
-            $this->DB->insert(PREFIX . 'tag', [
+            $this->DB->insert($this->databasePrefix . 'tag', [
                 'accountid' => self::ACCOUNT_ID,
                 'tag' => $name . ' search tag',
             ]);
             $tagId = (int) $this->DB->lastInsertId();
             $tagIds[] = $tagId;
             foreach ([$matchingId, $otherAccountId] as $activityId) {
-                $this->DB->insert(PREFIX . 'activity_tag', [
+                $this->DB->insert($this->databasePrefix . 'activity_tag', [
                     'activityid' => $activityId,
                     'tagid' => $tagId,
                 ]);
@@ -450,7 +444,7 @@ final class SearchResultsTest extends KernelTestCase
             'equipmentid' => $equipmentIds,
             'tagid' => $tagIds,
         ];
-        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, PREFIX, $filters, new FakeTranslator());
+        $results = new SearchResults($this->DB, new RunalyzeConfigurationList(new FakeTranslator()), self::ACCOUNT_ID, $this->databasePrefix, $filters, new FakeTranslator());
 
         $this->assertSame([$matchingId], $results->getIdsForMultiEditor());
         $this->assertSame(1, new ReflectionProperty(SearchResults::class, 'totalNumberOfTrainings')->getValue($results));
@@ -517,7 +511,7 @@ final class SearchResultsTest extends KernelTestCase
             $this->DB,
             $configuration ?? new RunalyzeConfigurationList($translator),
             self::ACCOUNT_ID,
-            PREFIX,
+            $this->databasePrefix,
             $filters + [
                 'send-to-multi-editor' => '1',
                 'sportid' => 765432,

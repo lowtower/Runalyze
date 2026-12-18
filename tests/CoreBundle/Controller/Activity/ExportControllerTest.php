@@ -23,9 +23,13 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
 
+    private string $databasePrefix;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
     }
@@ -134,22 +138,22 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $db = $this->insertExportFixture($accountId, $activityId, $sportId, time());
 
         try {
-            $routeId = $db->transactional(static function (Connection $connection) use ($accountId, $activityId, $username, $mail): int {
+            $routeId = $db->transactional(function (Connection $connection) use ($accountId, $activityId, $username, $mail): int {
                 $connection->executeStatement(
-                    'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                    'INSERT INTO ' . $this->databasePrefix . 'account (id, username, mail) VALUES (?, ?, ?)',
                     [$accountId, $username, $mail]
                 );
                 $connection->executeStatement(
-                    'INSERT INTO ' . PREFIX . 'route (accountid, distance, geohashes, elevations_original) VALUES (?, 5, ?, ?)',
+                    'INSERT INTO ' . $this->databasePrefix . 'route (accountid, distance, geohashes, elevations_original) VALUES (?, 5, ?, ?)',
                     [$accountId, 'u0v90mey4wr9|u0v90rp9092c|u0v90xh7kdtg', '100|105|110']
                 );
                 $routeId = (int) $connection->lastInsertId();
                 $connection->executeStatement(
-                    'UPDATE ' . PREFIX . 'training SET routeid = ? WHERE id = ? AND accountid = ?',
+                    'UPDATE ' . $this->databasePrefix . 'training SET routeid = ? WHERE id = ? AND accountid = ?',
                     [$routeId, $activityId, $accountId]
                 );
                 $connection->executeStatement(
-                    'INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance, heartrate) VALUES (?, ?, ?, ?, ?)',
+                    'INSERT INTO ' . $this->databasePrefix . 'trackdata (activityid, accountid, time, distance, heartrate) VALUES (?, ?, ?, ?, ?)',
                     [$activityId, $accountId, '0|900|1800', '0|2.5|5', '120|130|140']
                 );
 
@@ -178,17 +182,17 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
                 }, $content);
             }
         } finally {
-            $db->delete(PREFIX . 'trackdata', [
+            $db->delete($this->databasePrefix . 'trackdata', [
                 'activityid' => $activityId,
                 'accountid' => $accountId,
             ]);
             $this->deleteExportFixture($db, $accountId, $activityId, $sportId);
             if ($routeId !== null) {
-                $db->delete(PREFIX . 'route', [
+                $db->delete($this->databasePrefix . 'route', [
                     'id' => $routeId,
                     'accountid' => $accountId,
                 ]);
-                $db->delete(PREFIX . 'account', [
+                $db->delete($this->databasePrefix . 'account', [
                     'id' => $accountId,
                     'username' => $username,
                 ]);
@@ -280,7 +284,7 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
         $sportName = 'Run & <img src=x onerror=alert(1)>';
 
         try {
-            $db->update(PREFIX . 'sport', [
+            $db->update($this->databasePrefix . 'sport', [
                 'name' => $sportName,
             ], [
                 'id' => $sportId,
@@ -321,13 +325,13 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
     {
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
-        $db->transactional(static function (Connection $connection) use ($accountId, $activityId, $sportId, $timestamp, $isPublic): void {
+        $db->transactional(function (Connection $connection) use ($accountId, $activityId, $sportId, $timestamp, $isPublic): void {
             $connection->executeStatement(
-                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)',
                 [$sportId, $accountId, 'Running']
             );
             $connection->executeStatement(
-                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, kcal, is_public) VALUES (?, ?, ?, ?, 1800, 5, 200, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, kcal, is_public) VALUES (?, ?, ?, ?, 1800, 5, 200, ?)',
                 [$activityId, $accountId, $sportId, $timestamp, (int) $isPublic]
             );
         });
@@ -337,11 +341,11 @@ final class ExportControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function deleteExportFixture(Connection $db, int $accountId, int $activityId, int $sportId): void
     {
-        $db->delete(PREFIX . 'training', [
+        $db->delete($this->databasePrefix . 'training', [
             'id' => $activityId,
             'accountid' => $accountId,
         ]);
-        $db->delete(PREFIX . 'sport', [
+        $db->delete($this->databasePrefix . 'sport', [
             'id' => $sportId,
             'accountid' => $accountId,
         ]);

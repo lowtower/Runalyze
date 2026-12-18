@@ -87,7 +87,7 @@ class Fitlog extends AbstractFileExporter
 
         $Starttime = $this->Context->activity()
             ->timestamp();
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
         $Route = ($this->Context->hasRoute() && $this->Context->route()->hasPositionData())
             ? new Route\Loop($this->Context->route()) : null;
 

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
@@ -76,8 +76,8 @@ final readonly class PrognoseCalculatorWindowRenderer
 
         $infoLines = $this->buildInfoLines($topResults, $currentShape, $marathonShape, $unitSystem);
 
-        $input['best-result-km'] = new Distance((float) ($input['best-result-km'] ?? 0), $unitSystem, $this->translator)->string(false, self::DISTANCE_PRECISION);
-        $input['second-best-result-km'] = new Distance((float) ($input['second-best-result-km'] ?? 0), $unitSystem, $this->translator)->string(false, self::DISTANCE_PRECISION);
+        $input['best-result-km'] = new Distance($this->translator, (float) ($input['best-result-km'] ?? 0), $unitSystem)->string(false, self::DISTANCE_PRECISION);
+        $input['second-best-result-km'] = new Distance($this->translator, (float) ($input['second-best-result-km'] ?? 0), $unitSystem)->string(false, self::DISTANCE_PRECISION);
 
         return $this->twig->render('@Prognose/calculator_form.html.twig', [
             'input' => $input,
@@ -102,19 +102,19 @@ final readonly class PrognoseCalculatorWindowRenderer
         if (count($topResults) >= 2) {
             $resultLine = sprintf(
                 $this->translator->trans('%s in %s <small>(%s)</small> and %s in %s <small>(%s)</small>'),
-                new Distance((float) $topResults[0]['distance'], $unitSystem, $this->translator)->string(),
+                new Distance($this->translator, (float) $topResults[0]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[0]['s']),
-                new LocalTime($topResults[0]['time'], $this->translator)->format('d.m.Y'),
-                new Distance((float) $topResults[1]['distance'], $unitSystem, $this->translator)->string(),
+                new LocalTime($topResults[0]['time'])->format('d.m.Y'),
+                new Distance($this->translator, (float) $topResults[1]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[1]['s']),
-                new LocalTime($topResults[1]['time'], $this->translator)->format('d.m.Y')
+                new LocalTime($topResults[1]['time'])->format('d.m.Y')
             );
         } elseif (count($topResults) === 1) {
             $resultLine = sprintf(
                 $this->translator->trans('%s in %s <small>(%s)</small>'),
-                new Distance((float) $topResults[0]['distance'], $unitSystem, $this->translator)->string(),
+                new Distance($this->translator, (float) $topResults[0]['distance'], $unitSystem)->string(),
                 Duration::format($topResults[0]['s']),
-                new LocalTime($topResults[0]['time'], $this->translator)->format('d.m.Y')
+                new LocalTime($topResults[0]['time'])->format('d.m.Y')
             );
         } else {
             $resultLine = $this->translator->trans('none');

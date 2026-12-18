@@ -64,11 +64,11 @@ class RaceResult extends AbstractKey
     /**
      * @return array array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
-    public function joinDefinition(?string $tablePrefix = null): array
+    public function joinDefinition(string $tablePrefix): array
     {
         return [
             'column' => 'raceresult_placements',
-            'join' => 'LEFT JOIN `' . ($tablePrefix ?? PREFIX) . 'raceresult` AS `rrd` ON `rrd`.`activity_id` = `t`.id',
+            'join' => 'LEFT JOIN `' . $tablePrefix . 'raceresult` AS `rrd` ON `rrd`.`activity_id` = `t`.id',
             'field' => '`rrd`.`name` as `race_name`, `rrd`.`official_time`, `rrd`.`official_distance`, `rrd`.`place_total`, `rrd`.`place_gender`, `rrd`.`place_ageclass`, `rrd`.`participants_total`, `rrd`.`participants_ageclass`, `rrd`.`participants_gender`',
         ];
     }

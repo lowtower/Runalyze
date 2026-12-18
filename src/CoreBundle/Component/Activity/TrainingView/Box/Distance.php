@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Runalyze\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance as ActivityDistance;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -20,7 +20,7 @@ class Distance extends ValueBox
         TranslatorInterface $translator
     ) {
         parent::__construct(
-            new Activity\Distance($Context->activity()->distance(), $Context->viewSettings()->distanceUnitSystem(), $translator)
+            new ActivityDistance($translator, $Context->activity()->distance(), $Context->viewSettings()->distanceUnitSystem())
         );
     }
 }

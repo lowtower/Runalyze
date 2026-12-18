@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
@@ -11,7 +12,6 @@ use Runalyze\Metrics\Velocity\Unit\SecondsPer100y;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer500m;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer500y;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
-use Runalyze\Parameter\Application\PaceAxisType;
 
 final readonly class PaceChartAxis
 {

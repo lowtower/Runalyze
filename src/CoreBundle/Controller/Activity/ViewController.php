@@ -3,7 +3,6 @@
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
 use Runalyze\AgeGrade\Lookup;
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
@@ -383,7 +382,7 @@ class ViewController extends AbstractController
 
         return $this->render('activity/tool/climb_score.html.twig', [
             'context' => $activityContext,
-            'decorator' => new ActivityDecorator($activityContext, $this->translator),
+            'decorator' => $activityContext->getDecorator(),
             'paceUnit' => $activity->getSport()
                 ->getSpeedUnit(),
         ]);

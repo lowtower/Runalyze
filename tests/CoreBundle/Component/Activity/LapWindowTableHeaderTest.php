@@ -20,8 +20,6 @@ use Runalyze\Metrics\Velocity\Unit\MeterPerSecond;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[CoversClass(LapWindowTable::class)]
@@ -82,13 +80,10 @@ final class LapWindowTableHeaderTest extends TestCase
 
     public function testHeaderShowsPaceLabelForTimeFormatUnit(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $header = $this->renderHeader($this->createTable(new SecondsPerKilometer()));
+        $header = $this->renderHeader($this->createTable(new SecondsPerKilometer()));
 
-            $this->assertStringContainsString('>Pace<', $header);
-            $this->assertStringNotContainsString('>Speed<', $header);
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+        $this->assertStringContainsString('>Pace<', $header);
+        $this->assertStringNotContainsString('>Speed<', $header);
     }
 
     public function testHeaderShowsSpeedLabelForKmPerHourUnit(): void

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Configuration\Category;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Runalyze\Parameter\Application\ActivityCreationMode;
-use Runalyze\Parameter\Application\DatabaseOrder;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityCreationMode;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class ActivityFormTest extends \PHPUnit\Framework\TestCase
