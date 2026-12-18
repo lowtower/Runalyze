@@ -38,5 +38,6 @@ docker run --rm --network host --shm-size=512m \
         composer download:tif-testfiles || true
         composer test:setup
         mkdir -p var/log var/coverage
+        RUNALYZE_TEST_SKIP_LEGACY_BOOTSTRAP=1 php vendor/bin/phpunit -c phpunit.xml.dist --filter "DatasetQueryTest|SearchResultsTest|WeekStartSqlParityTest" --display-all
         composer test:coverage-clover
     '
