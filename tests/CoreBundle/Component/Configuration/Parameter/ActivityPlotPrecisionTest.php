@@ -2,16 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter\Application;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
-final class ActivityPlotPrecisionTest extends \PHPUnit\Framework\TestCase
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotPrecision;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+#[Group('default')]
+final class ActivityPlotPrecisionTest extends TestCase
 {
     protected ActivityPlotPrecision $object;
 
     protected function setUp(): void
     {
-        $this->object = new ActivityPlotPrecision(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->object = new ActivityPlotPrecision(new FakeTranslator());
     }
 
     public function testDefaultValueIsTwoHundredPoints(): void
@@ -40,7 +47,7 @@ final class ActivityPlotPrecisionTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(200, $this->object->numberOfPoints());
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('distanceOptionProvider')]
+    #[DataProvider('distanceOptionProvider')]
     public function testAllDistanceOptionsReportCorrectStep(string $option, int $expectedStep): void
     {
         $this->object->set($option);
@@ -60,7 +67,7 @@ final class ActivityPlotPrecisionTest extends \PHPUnit\Framework\TestCase
         yield '500m' => ['500m', 500];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('pointsOptionProvider')]
+    #[DataProvider('pointsOptionProvider')]
     public function testAllPointsOptionsReportCorrectCount(string $option, int $expectedCount): void
     {
         $this->object->set($option);
@@ -85,5 +92,28 @@ final class ActivityPlotPrecisionTest extends \PHPUnit\Framework\TestCase
         $this->object->set('unknown');
 
         $this->assertSame('200points', $this->object->value());
+    }
+
+    public function testOptionsUseInjectedTranslator(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $parameter = new ActivityPlotPrecision($translator);
+
+        $this->assertSame([
+            '50m' => 'translated: every 50m a data point',
+            '100m' => 'translated: every 100m a data point',
+            '200m' => 'translated: every 200m a data point',
+            '500m' => 'translated: every 500m a data point',
+            '50points' => 'translated: max. 50 data points',
+            '100points' => 'translated: max. 100 data points',
+            '200points' => 'translated: max. 200 data points (recommended)',
+            '300points' => 'translated: max. 300 data points',
+            '400points' => 'translated: max. 400 data points',
+            '500points' => 'translated: max. 500 data points',
+            '750points' => 'translated: max. 750 data points',
+            '1000points' => 'translated: max. 1000 data points',
+        ], $parameter->options());
     }
 }

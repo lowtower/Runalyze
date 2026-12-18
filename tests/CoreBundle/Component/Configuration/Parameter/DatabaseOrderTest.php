@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter\Application;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DatabaseOrderTestNamedFixture implements NamedEntityInterface
 {
@@ -33,8 +37,8 @@ final readonly class DatabaseOrderTestIdentifiableFixture implements Identifiabl
     }
 }
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
-final class DatabaseOrderTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class DatabaseOrderTest extends TestCase
 {
     protected DatabaseOrder $object;
 
@@ -244,5 +248,19 @@ final class DatabaseOrderTest extends \PHPUnit\Framework\TestCase
         $sorted = $this->object->sortCollection($collection);
 
         $this->assertSame(['Charlie', 'Alice', 'Bob'], array_values(array_map(static fn (NamedEntityInterface $entity): string => $entity->getName(), $sorted->toArray())));
+    }
+
+    public function testOptionsUseInjectedTranslator(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $parameter = new DatabaseOrder($translator);
+
+        $this->assertSame([
+            DatabaseOrder::ASC => 'translated: id (oldest first)',
+            DatabaseOrder::DESC => 'translated: id (latest first)',
+            DatabaseOrder::ALPHA => 'translated: alphabetical',
+        ], $parameter->options());
     }
 }

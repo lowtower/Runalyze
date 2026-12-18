@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartAxis;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer100y;
@@ -15,7 +16,6 @@ use Runalyze\Metrics\Velocity\Unit\SecondsPer500m;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer500y;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerMile;
-use Runalyze\Parameter\Application\PaceAxisType;
 
 #[Group('default')]
 final class PaceChartAxisTest extends TestCase

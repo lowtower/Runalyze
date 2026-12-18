@@ -2,22 +2,16 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::ActivityCreationMode
- * @package Runalyze\Parameter\Application
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-namespace Runalyze\Parameter\Application;
-
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Activity creation mode
  * @author Hannes Christiansen
- * @package Runalyze\Parameter\Application
  */
-class ActivityCreationMode extends \Runalyze\Parameter\Select
+class ActivityCreationMode extends Select
 {
     /**
      * Upload form
@@ -29,19 +23,12 @@ class ActivityCreationMode extends \Runalyze\Parameter\Select
      */
     public const string FORM = 'form';
 
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * Construct
-     */
-    public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+    public function __construct(TranslatorInterface $translator)
+    {
         parent::__construct(self::UPLOAD, [
             'options' => [
-                self::UPLOAD => $this->translator->trans('Upload form'),
-                self::FORM => $this->translator->trans('Standard form'),
+                self::UPLOAD => $translator->trans('Upload form'),
+                self::FORM => $translator->trans('Standard form'),
             ],
         ]);
     }

@@ -1,24 +1,21 @@
 <?php
 
-/**
- * This file contains class::DatabaseOrder
- * @package Runalyze\Parameter\Application
- */
+declare(strict_types=1);
 
-namespace Runalyze\Parameter\Application;
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
+use ArrayIterator;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
- * @package Runalyze\Parameter\Application
  */
-class DatabaseOrder extends \Runalyze\Parameter\Select
+class DatabaseOrder extends Select
 {
     /**
      * ID: ascending
@@ -35,20 +32,13 @@ class DatabaseOrder extends \Runalyze\Parameter\Select
      */
     public const string ALPHA = 'alpha';
 
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * Construct
-     */
-    public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+    public function __construct(TranslatorInterface $translator)
+    {
         parent::__construct(self::ASC, [
             'options' => [
-                self::ASC => $this->translator->trans('id (oldest first)'),
-                self::DESC => $this->translator->trans('id (latest first)'),
-                self::ALPHA => $this->translator->trans('alphabetical'),
+                self::ASC => $translator->trans('id (oldest first)'),
+                self::DESC => $translator->trans('id (latest first)'),
+                self::ALPHA => $translator->trans('alphabetical'),
             ],
         ]);
     }
@@ -66,7 +56,9 @@ class DatabaseOrder extends \Runalyze\Parameter\Select
     }
 
     /**
-     * Sort data
+     * @template TKey of array-key
+     * @template TRow of array<string, mixed>
+     * @param array<TKey, TRow> $data
      */
     public function sort(array &$data): void
     {
@@ -86,12 +78,18 @@ class DatabaseOrder extends \Runalyze\Parameter\Select
         });
     }
 
+    /**
+     * @template TKey of array-key
+     * @template TValue
+     * @param Collection<TKey, TValue> $collection
+     * @return Collection<TKey, TValue>
+     */
     public function sortCollection(Collection $collection): Collection
     {
         $key = ($this->value() == self::ALPHA) ? 'name' : 'id';
         $desc = ($this->value() == self::DESC) ? -1 : 1;
 
-        /** @var \ArrayIterator $iterator */
+        /** @var ArrayIterator<TKey, TValue> $iterator */
         $iterator = $collection->getIterator();
         $iterator->uasort(function ($a, $b) use ($key, $desc): int {
             if ($key === 'name' && $a instanceof NamedEntityInterface && $b instanceof NamedEntityInterface) {

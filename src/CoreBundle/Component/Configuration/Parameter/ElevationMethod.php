@@ -2,22 +2,16 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::ElevationMethod
- * @package Runalyze\Parameter\Application
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-namespace Runalyze\Parameter\Application;
-
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Elevation method
  * @author Hannes Christiansen
- * @package Runalyze\Parameter\Application
  */
-class ElevationMethod extends \Runalyze\Parameter\Select
+class ElevationMethod extends Select
 {
     /**
      * None
@@ -39,18 +33,14 @@ class ElevationMethod extends \Runalyze\Parameter\Select
      */
     public const string REUMANN_WITKAM = 'reumann-witkamm';
 
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+    public function __construct(TranslatorInterface $translator)
+    {
         parent::__construct(self::THRESHOLD, [
             'options' => [
-                self::NONE => $this->translator->trans('no smoothing'),
-                self::THRESHOLD => $this->translator->trans('Threshold method'),
-                self::DOUGLAS_PEUCKER => $this->translator->trans('Douglas-Peucker-Algorithm'),
-                self::REUMANN_WITKAM => $this->translator->trans('Reumann-Witkam'),
+                self::NONE => $translator->trans('no smoothing'),
+                self::THRESHOLD => $translator->trans('Threshold method'),
+                self::DOUGLAS_PEUCKER => $translator->trans('Douglas-Peucker-Algorithm'),
+                self::REUMANN_WITKAM => $translator->trans('Reumann-Witkam'),
             ],
         ]);
     }

@@ -2,22 +2,16 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::ActivityPlotMode
- * @package Runalyze\Parameter\Application
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-namespace Runalyze\Parameter\Application;
-
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Activity plot mode
  * @author Hannes Christiansen
- * @package Runalyze\Parameter\Application
  */
-class ActivityPlotMode extends \Runalyze\Parameter\Select
+class ActivityPlotMode extends Select
 {
     /**
      * All seperated
@@ -34,20 +28,13 @@ class ActivityPlotMode extends \Runalyze\Parameter\Select
      */
     public const string PACE_HR_ELEVATION = 'collection';
 
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * Construct
-     */
-    public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+    public function __construct(TranslatorInterface $translator)
+    {
         parent::__construct(self::SEPERATED, [
             'options' => [
-                self::SEPERATED => $this->translator->trans('all separated'),
-                self::PACE_HR => $this->translator->trans('Pace / Heart rate'),
-                self::PACE_HR_ELEVATION => $this->translator->trans('Pace / Heart rate / Elevation'),
+                self::SEPERATED => $translator->trans('all separated'),
+                self::PACE_HR => $translator->trans('Pace / Heart rate'),
+                self::PACE_HR_ELEVATION => $translator->trans('Pace / Heart rate / Elevation'),
             ],
         ]);
     }

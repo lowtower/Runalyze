@@ -2,38 +2,24 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::PaceAxisLimit
- * @package Runalyze\System\Configuration\Value
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-namespace Runalyze\Parameter\Application;
-
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Pace axis limit
  * @author Hannes Christiansen
- * @package Runalyze\System\Configuration\Value
  */
-abstract class PaceAxisLimit extends \Runalyze\Parameter\Select
+abstract class PaceAxisLimit extends Select
 {
-    /**
-     * Automatic
-     * @var string
-     */
-    public const AUTO = '0';
+    public const string AUTO = '0';
 
-    private readonly TranslatorInterface $translator;
-
-    public function __construct(
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
+    public function __construct(TranslatorInterface $translator)
+    {
         parent::__construct(self::AUTO, [
             'options' => [
-                0 => $this->translator->trans('automatic'),
+                0 => $translator->trans('automatic'),
                 60 => '1:00/km',
                 120 => '2:00/km',
                 180 => '3:00/km',

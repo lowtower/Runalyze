@@ -209,6 +209,22 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired application parameter API references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e '(^|[^[:alnum:]_])Application\\(ActivityCreationMode|ActivityPlotMode|ActivityPlotPrecision|ActivityRouteBreak|ActivityRoutePrecision|ActivityRoutePrivacy|DataBrowserMode|DatabaseOrder|ElevationMethod|HeartRateUnit|PaceAxisLimit|PaceAxisMinimum|PaceAxisMaximum|PaceAxisType)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired application parameter API references found or tracked reference scan failed."
+            exit 1
+          fi
+          status=0
+          git grep -n -I -F 'TranslatorRegistry' -- src/CoreBundle/Component/Configuration/Parameter || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Migrated application parameter registry reference found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining bootstrap constants and helpers
         if: matrix.check == 'qa'
         run: |
