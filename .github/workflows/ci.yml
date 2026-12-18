@@ -283,6 +283,14 @@ jobs:
           fi
           echo "::endgroup::"
 
+          echo "::group::Application parameter API caller inventory"
+          status=0
+          git grep -n -I -E -e 'Runalyze\\Parameter\\Application' -e '(^|[^[:alnum:]_])(ActivityCreationMode|ActivityPlotMode|ActivityPlotPrecision|ActivityRouteBreak|ActivityRoutePrecision|ActivityRoutePrivacy|DataBrowserMode|DatabaseOrder|DistanceUnitSystem|ElevationMethod|EnergyUnit|HeartRateUnit|PaceAxisLimit|PaceAxisMinimum|PaceAxisMaximum|PaceAxisType|TemperatureUnit|WeekStart|WeightUnit)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
           echo "::group::Remaining legacy state and connection inventory"
           status=0
           git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|TranslatorRegistry|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
