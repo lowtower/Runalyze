@@ -52,7 +52,7 @@ final class TimeTest extends \PHPUnit\Framework\TestCase
 
         $this->assertSame($start, Time::weekstart($today));
         $this->assertSame($end, Time::weekend($today));
-        $this->assertSame($start, Time::weekstart($today, new FakeTranslator()));
+        $this->assertSame($start, Time::weekstart($end));
         $this->assertEquals($start, Time::weekstart($today, weekStart: $weekStart));
         $this->assertEquals($end, Time::weekend($today, weekStart: $weekStart));
     }

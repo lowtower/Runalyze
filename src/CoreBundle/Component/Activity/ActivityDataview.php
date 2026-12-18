@@ -68,12 +68,12 @@ class ActivityDataview
 
     public function date(string $format = 'd.m.Y'): string
     {
-        return new LocalTime($this->Activity->timestamp(), $this->translator)->format($format);
+        return new LocalTime($this->Activity->timestamp())->format($format);
     }
 
     public function daytime(): string
     {
-        $time = new LocalTime($this->Activity->timestamp(), $this->translator)->format('H:i');
+        $time = new LocalTime($this->Activity->timestamp())->format('H:i');
 
         if ($time !== '00:00') {
             return $time;
@@ -89,7 +89,7 @@ class ActivityDataview
 
     public function weekday(): string
     {
-        return Time::weekday($this->translator, new LocalTime($this->Activity->timestamp(), $this->translator)->format('w'));
+        return Time::weekday($this->translator, new LocalTime($this->Activity->timestamp())->format('w'));
     }
 
     public function duration(): Duration

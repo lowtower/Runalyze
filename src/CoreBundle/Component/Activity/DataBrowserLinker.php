@@ -4,12 +4,10 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Util\LocalTime;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class DataBrowserLinker
 {
     public function __construct(
-        private TranslatorInterface $translator,
         private ?string $athleteUrl = null,
         private ?WeekStart $weekStart = null
     ) {}
@@ -56,7 +54,7 @@ final readonly class DataBrowserLinker
      */
     public function weekLink(string $name, $time, $transformToLocalTime = true, ?int $sportid = null): string
     {
-        $localTime = $transformToLocalTime ? LocalTime::fromServerTime($time, $this->translator) : new LocalTime($time, $this->translator);
+        $localTime = $transformToLocalTime ? LocalTime::fromServerTime($time) : new LocalTime($time);
 
         return $this->link($name, $localTime->weekstart(weekStart: $this->weekStart), $localTime->weekend(weekStart: $this->weekStart), '', 'week-link', $sportid);
     }
@@ -70,7 +68,7 @@ final readonly class DataBrowserLinker
      */
     public function monthLink(string $name, $timestampInNoTimezone, ?int $sportid = null): string
     {
-        $localTime = new LocalTime($timestampInNoTimezone, $this->translator);
+        $localTime = new LocalTime($timestampInNoTimezone);
 
         return $this->link($name, $localTime->monthStart(), $localTime->monthEnd(), '', 'month-link', $sportid);
     }
@@ -84,7 +82,7 @@ final readonly class DataBrowserLinker
      */
     public function yearLink(string $name, $timestampInNoTimezone, ?int $sportid = null): string
     {
-        $localTime = new LocalTime($timestampInNoTimezone, $this->translator);
+        $localTime = new LocalTime($timestampInNoTimezone);
 
         return $this->link($name, $localTime->yearStart(), $localTime->yearEnd(), '', 'year-link', $sportid);
     }
@@ -95,9 +93,9 @@ final readonly class DataBrowserLinker
      * @param int $endTimestampInNoTimezone Timestamp for last date in browser
      * @return array{start: int, end: int}
      */
-    public static function prevTimestamps(TranslatorInterface $translator, $startTimestampInNoTimezone, $endTimestampInNoTimezone): array
+    public static function prevTimestamps($startTimestampInNoTimezone, $endTimestampInNoTimezone): array
     {
-        return self::nextTimestamps($translator, $startTimestampInNoTimezone, $endTimestampInNoTimezone, true);
+        return self::nextTimestamps($startTimestampInNoTimezone, $endTimestampInNoTimezone, true);
     }
 
     /**
@@ -107,10 +105,10 @@ final readonly class DataBrowserLinker
      * @param bool $getPrev optional to get previous timestamps
      * @return array{start: int, end: int}
      */
-    public static function nextTimestamps(TranslatorInterface $translator, $startTimestampInNoTimezone, $endTimestampInNoTimezone, $getPrev = false): array
+    public static function nextTimestamps($startTimestampInNoTimezone, $endTimestampInNoTimezone, $getPrev = false): array
     {
-        $start = new LocalTime(is_numeric($startTimestampInNoTimezone) ? $startTimestampInNoTimezone : null, $translator);
-        $end = new LocalTime(is_numeric($endTimestampInNoTimezone) ? $endTimestampInNoTimezone : null, $translator);
+        $start = new LocalTime(is_numeric($startTimestampInNoTimezone) ? $startTimestampInNoTimezone : null);
+        $end = new LocalTime(is_numeric($endTimestampInNoTimezone) ? $endTimestampInNoTimezone : null);
 
         $date = [];
         $factor = $getPrev ? -1 : 1;

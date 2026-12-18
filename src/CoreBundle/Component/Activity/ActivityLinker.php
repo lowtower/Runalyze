@@ -11,7 +11,6 @@ use Runalyze\Model\Activity;
 use Runalyze\Model\Sport;
 use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Util\LocalTime;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Linker for activities
@@ -24,10 +23,9 @@ class ActivityLinker
 
     public function __construct(
         protected Activity\Entity $Activity,
-        private readonly TranslatorInterface $translator,
         ?WeekStart $weekStart = null
     ) {
-        $this->navigationLinker = new DataBrowserLinker($translator, weekStart: $weekStart);
+        $this->navigationLinker = new DataBrowserLinker(weekStart: $weekStart);
     }
 
     public function editUrl(): string
@@ -75,7 +73,7 @@ class ActivityLinker
     public function weekLink(string $name = ''): string
     {
         if ($name === '') {
-            $name = new LocalTime($this->Activity->timestamp(), $this->translator)->format('d.m.Y');
+            $name = new LocalTime($this->Activity->timestamp())->format('d.m.Y');
         }
 
         return $this->navigationLinker->weekLink($name, $this->Activity->timestamp());
