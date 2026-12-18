@@ -31,7 +31,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         TranslatorRegistry::reset();
 
         $this->Importer = new FileImporter(
-            new FitConverter(PERL_PATH, TESTS_ROOT . '/../call/perl/fittorunalyze.pl'),
+            new FitConverter('/usr/bin/perl', TESTS_ROOT . '/../call/perl/fittorunalyze.pl'),
             new TtbinConverter(''),
             new FakeTranslator()
         );

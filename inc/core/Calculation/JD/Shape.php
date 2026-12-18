@@ -46,7 +46,7 @@ class Shape
 			FROM `' . PREFIX . 'training`
 			WHERE
 				`sportid`=' . $this->RunningID . ' AND
-				`time` BETWEEN ' . ($time - $this->Configuration->days() * DAY_IN_S) . ' AND ' . $time . ' AND
+				`time` BETWEEN ' . ($time - $this->Configuration->days() * 86400) . ' AND ' . $time . ' AND
 				`accountid`=' . $this->AccountID . '
 			GROUP BY `sportid`
 			LIMIT 1'

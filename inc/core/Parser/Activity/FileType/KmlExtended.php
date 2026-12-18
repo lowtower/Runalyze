@@ -198,7 +198,7 @@ class KmlExtended extends AbstractSingleParser implements FileContentAwareParser
                         $end = strtotime($mark->description . 'Z');
 
                         $this->ResumeTimes[] = date('H:i:s', $end);
-                        $this->PauseTimes[] = ($end - $start) % DAY_IN_S;
+                        $this->PauseTimes[] = ($end - $start) % 86400;
                     }
                 }
             }
