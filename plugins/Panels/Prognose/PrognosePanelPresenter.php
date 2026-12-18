@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Prognose;
 
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
@@ -15,7 +16,7 @@ use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
-use Runalyze\Util\LocalTime;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class PrognosePanelPresenter implements PanelInterface, PanelConfigurationInterface
@@ -29,7 +30,8 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
         private RaceresultRepository $raceResultRepository,
         private ConfigurationManager $configurationManager,
         private PluginConfigurationStorageInterface $configurationStorage,
-        private TranslatorInterface $translator
+        private TranslatorInterface $translator,
+        private ClockInterface $clock
     ) {}
 
     public function getKey(): string
@@ -199,7 +201,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
             $configuration->getBasicEndurance(),
             $configuration->getCurrentVO2maxShape(),
             $configuration->getGeneral()->getRunningSport(),
-            LocalTime::fromServerTime(time())->setTime(23, 59, 59)->getTimestamp(),
+            AccountLocalDate::fromInstant($account, $this->clock->now())->setTime(23, 59, 59)->getTimestamp(),
             $configuration->getData()->getStartTime()
         );
     }
