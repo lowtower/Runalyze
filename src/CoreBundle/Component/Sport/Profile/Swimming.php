@@ -2,48 +2,42 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Profile\Sport;
+namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * Fallback for user-defined sport types
- *
- * @codeCoverageIgnore
- */
-class Generic extends AbstractSport
+class Swimming extends AbstractSport
 {
-    public function __construct(
-        private readonly ?TranslatorInterface $translator = null
-    ) {
-        parent::__construct(SportProfile::GENERIC);
+    public function __construct()
+    {
+        parent::__construct(SportProfile::SWIMMING);
     }
 
     public function getIconClass(): string
     {
-        return 'icons8-Sports-Mode';
+        return 'icons8-Swimming';
     }
 
-    public function getName(): string
+    public function getName(TranslatorInterface $translator): string
     {
-        return ($this->translator ?? TranslatorRegistry::translator())->trans('Generic');
+        return $translator->trans('Swimming');
     }
 
     public function getCaloriesPerHour(): int
     {
-        return 500;
+        return 743;
     }
 
     public function getAverageHeartRate(): int
     {
-        return 120;
+        return 130;
     }
 
     public function hasDistances(): bool
     {
-        return false;
+        return true;
     }
 
     public function hasPower(): bool
@@ -58,7 +52,7 @@ class Generic extends AbstractSport
 
     public function getPaceUnitEnum(): int
     {
-        return PaceEnum::KILOMETER_PER_HOUR;
+        return PaceEnum::SECONDS_PER_100M;
     }
 
     public function usesShortDisplay(): bool

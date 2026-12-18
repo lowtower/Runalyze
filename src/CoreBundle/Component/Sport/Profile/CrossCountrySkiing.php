@@ -2,44 +2,38 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Profile\Sport;
+namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * E-MTB Mountain.
- * #TSC
- *
- * @codeCoverageIgnore
- */
-class EMtbMountain extends AbstractSport
+class CrossCountrySkiing extends AbstractSport
 {
-    public function __construct(
-        private readonly ?TranslatorInterface $translator = null
-    ) {
-        parent::__construct(SportProfile::E_MTB_MOUNTAIN);
+    public function __construct()
+    {
+        parent::__construct(SportProfile::CROSS_COUNTRY_SKIING);
     }
 
     public function getIconClass(): string
     {
-        return 'icons8-Mountain-Biking';
+        return 'icons8-CrossCountrySkiing';
     }
 
-    public function getName(): string
+    public function getName(TranslatorInterface $translator): string
     {
-        return ($this->translator ?? TranslatorRegistry::translator())->trans('E-MTB Berg');
+        // #TSC: german text, so we need no translation
+        return $translator->trans('Langlauf');
     }
 
     public function getCaloriesPerHour(): int
     {
-        return 450;
+        return 500;
     }
 
     public function getAverageHeartRate(): int
     {
-        return 120;
+        return 115;
     }
 
     public function hasDistances(): bool
@@ -49,7 +43,7 @@ class EMtbMountain extends AbstractSport
 
     public function hasPower(): bool
     {
-        return true;
+        return false;
     }
 
     public function isOutside(): bool

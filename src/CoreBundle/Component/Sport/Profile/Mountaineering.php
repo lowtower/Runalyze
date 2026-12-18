@@ -2,48 +2,43 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Profile\Sport;
+namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * #TSC add new sport "Krafttraining"
- * @codeCoverageIgnore
- */
-class StrengthTraining extends AbstractSport
+class Mountaineering extends AbstractSport
 {
-    public function __construct(
-        private readonly ?TranslatorInterface $translator = null
-    ) {
-        parent::__construct(SportProfile::STRENGTH_TRAINING);
+    public function __construct()
+    {
+        parent::__construct(SportProfile::MOUNTAINEERING);
     }
 
     public function getIconClass(): string
     {
-        return 'icons8-Weightlift';
+        return 'icons8-Mountaineering';
     }
 
-    public function getName(): string
+    public function getName(TranslatorInterface $translator): string
     {
-        // #TSC: translation is available
-        return ($this->translator ?? TranslatorRegistry::translator())->trans('Krafttraining');
+        // #TSC: german text, so we need no translation
+        return $translator->trans('Bergsteigen');
     }
 
     public function getCaloriesPerHour(): int
     {
-        return 260;
+        return 540;
     }
 
     public function getAverageHeartRate(): int
     {
-        return 105;
+        return 120;
     }
 
     public function hasDistances(): bool
     {
-        return false;
+        return true;
     }
 
     public function hasPower(): bool
@@ -53,7 +48,7 @@ class StrengthTraining extends AbstractSport
 
     public function isOutside(): bool
     {
-        return false;
+        return true;
     }
 
     public function getPaceUnitEnum(): int

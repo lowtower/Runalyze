@@ -2,11 +2,11 @@
 
 namespace Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation;
 
+use Runalyze\Bundle\CoreBundle\Component\Sport\Profile\AbstractSport;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Calculation\Power\Calculator;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
-use Runalyze\Profile\Sport\AbstractSport;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PowerCalculator

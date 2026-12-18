@@ -2,41 +2,37 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Profile\Sport;
+namespace Runalyze\Bundle\CoreBundle\Component\Sport\Profile;
 
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/**
- * @codeCoverageIgnore
- */
-class Swimming extends AbstractSport
+class Running extends AbstractSport
 {
-    public function __construct(
-        private readonly ?TranslatorInterface $translator = null
-    ) {
-        parent::__construct(SportProfile::SWIMMING);
+    public function __construct()
+    {
+        parent::__construct(SportProfile::RUNNING);
     }
 
     public function getIconClass(): string
     {
-        return 'icons8-Swimming';
+        return 'icons8-Running';
     }
 
-    public function getName(): string
+    public function getName(TranslatorInterface $translator): string
     {
-        return ($this->translator ?? TranslatorRegistry::translator())->trans('Swimming');
+        return $translator->trans('Running');
     }
 
     public function getCaloriesPerHour(): int
     {
-        return 743;
+        return 880;
     }
 
     public function getAverageHeartRate(): int
     {
-        return 130;
+        return 140;
     }
 
     public function hasDistances(): bool
@@ -51,12 +47,12 @@ class Swimming extends AbstractSport
 
     public function isOutside(): bool
     {
-        return false;
+        return true;
     }
 
     public function getPaceUnitEnum(): int
     {
-        return PaceEnum::SECONDS_PER_100M;
+        return PaceEnum::SECONDS_PER_KILOMETER;
     }
 
     public function usesShortDisplay(): bool
