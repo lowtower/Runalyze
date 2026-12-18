@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Runalyze\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class FitTrainingEffect extends ValueBox
@@ -15,7 +15,7 @@ class FitTrainingEffect extends ValueBox
         TranslatorInterface $translator
     ) {
         parent::__construct(
-            new Activity\TrainingEffect($Context->activity()->fitTrainingEffect(), $translator),
+            new TrainingEffect($translator, $Context->activity()->fitTrainingEffect()),
             '',
             'training-effect'
         );

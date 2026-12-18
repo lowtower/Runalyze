@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Value;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -25,7 +26,7 @@ final class GroundcontactBalanceTest extends TestCase
 
     public function testSetter(): void
     {
-        $Balance = new GroundcontactBalance(4950, new FakeTranslator());
+        $Balance = new GroundcontactBalance(new FakeTranslator(), 4950);
 
         $this->assertSame('49.5', $Balance->leftInPercent());
         $this->assertSame('50.5', $Balance->rightInPercent());
@@ -42,7 +43,7 @@ final class GroundcontactBalanceTest extends TestCase
 
     public function testIsKnown(): void
     {
-        $Balance = new GroundcontactBalance(0, new FakeTranslator());
+        $Balance = new GroundcontactBalance(new FakeTranslator(), 0);
         $this->assertFalse($Balance->isKnown());
         $this->assertSame('-/-&nbsp;%', $Balance->string());
 
@@ -50,14 +51,16 @@ final class GroundcontactBalanceTest extends TestCase
         $this->assertTrue($Balance->isKnown());
     }
 
-    public function testLabelAndUnitUseExplicitTranslator(): void
+    public function testLabelAndUnitUseExplicitTranslatorWithoutRegistry(): void
     {
-        $translator = $this->createStub(TranslatorInterface::class);
-        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        new LegacyStateFixture()->run(function (): void {
+            $translator = $this->createStub(TranslatorInterface::class);
+            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-        $value = new GroundcontactBalance(4950, $translator);
+            $value = new GroundcontactBalance($translator, 4950);
 
-        $this->assertSame('translated: Groundcontact balance', $value->label());
-        $this->assertSame('%', $value->unit());
+            $this->assertSame('translated: Groundcontact balance', $value->label());
+            $this->assertSame('%', $value->unit());
+        });
     }
 }

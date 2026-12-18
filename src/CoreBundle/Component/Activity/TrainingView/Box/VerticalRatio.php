@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Runalyze\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio as VerticalRatioValue;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -20,7 +20,7 @@ class VerticalRatio extends ValueBox
         TranslatorInterface $translator
     ) {
         parent::__construct(
-            new Activity\VerticalRatio($Context->activity()->verticalRatio() ?? 0, $translator)
+            new VerticalRatioValue($translator, $Context->activity()->verticalRatio() ?? 0)
         );
     }
 }

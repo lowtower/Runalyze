@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Value;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffectLevel;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -15,59 +18,59 @@ final class TrainingEffectTest extends TestCase
 {
     public function testLowerBoundary(): void
     {
-        $effect = new TrainingEffect(0.0, new FakeTranslator());
+        $effect = new TrainingEffect(new FakeTranslator(), 0.0);
 
         $this->assertEqualsWithDelta(0.0, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testUpperBoundary(): void
     {
-        $effect = new TrainingEffect(5.0, new FakeTranslator());
+        $effect = new TrainingEffect(new FakeTranslator(), 5.0);
 
         $this->assertEqualsWithDelta(5.0, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testInvalidValueTooSmall(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new TrainingEffect(-0.1, new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new TrainingEffect(new FakeTranslator(), -0.1);
     }
 
     public function testInvalidValueTooBig(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new TrainingEffect(5.1, new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new TrainingEffect(new FakeTranslator(), 5.1);
     }
 
     public function testInvalidValueNonNumeric(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new TrainingEffect(false, new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new TrainingEffect(new FakeTranslator(), false);
     }
 
     public function testInvalidValueString(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new TrainingEffect('foobar', new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new TrainingEffect(new FakeTranslator(), 'foobar');
     }
 
     public function testValidValueZero(): void
     {
-        $effect = new TrainingEffect(0.0, new FakeTranslator());
+        $effect = new TrainingEffect(new FakeTranslator(), 0.0);
 
         $this->assertEqualsWithDelta(0.0, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testValidCommaValue(): void
     {
-        $effect = new TrainingEffect('3,5', new FakeTranslator());
+        $effect = new TrainingEffect(new FakeTranslator(), '3,5');
 
         $this->assertEqualsWithDelta(3.5, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testSimpleValue(): void
     {
-        $Effect = new TrainingEffect(3.1, new FakeTranslator());
+        $Effect = new TrainingEffect(new FakeTranslator(), 3.1);
 
         $this->assertTrue($Effect->isKnown());
         $this->assertEqualsWithDelta(3.1, $Effect->value(), PHP_FLOAT_EPSILON);
@@ -91,7 +94,7 @@ final class TrainingEffectTest extends TestCase
 
     public function testUnknownValue(): void
     {
-        $Effect = new TrainingEffect(translator: new FakeTranslator());
+        $Effect = new TrainingEffect(new FakeTranslator());
 
         $this->assertFalse($Effect->isKnown());
         $this->assertSame('', $Effect->string());
@@ -102,23 +105,25 @@ final class TrainingEffectTest extends TestCase
         $this->assertNull($Effect->level());
     }
 
-    public function testLabelAndUnitUseExplicitTranslator(): void
+    public function testLabelAndUnitUseExplicitTranslatorWithoutRegistry(): void
     {
-        $translator = $this->createStub(TranslatorInterface::class);
-        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        new LegacyStateFixture()->run(function (): void {
+            $translator = $this->createStub(TranslatorInterface::class);
+            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-        $value = new TrainingEffect(3.1, $translator);
+            $value = new TrainingEffect($translator, 3.1);
 
-        $this->assertSame('translated: (Aerob) Training Effect', $value->label());
-        $this->assertSame('', $value->unit());
-        $this->assertSame('3.1', $value->string());
-        $this->assertSame('translated: Improving Fitness', $value->shortDescription());
-        $this->assertSame('translated: Improves your aerobic fitness if repeated as part of your weekly training program.', $value->description());
+            $this->assertSame('translated: (Aerob) Training Effect', $value->label());
+            $this->assertSame('', $value->unit());
+            $this->assertSame('3.1', $value->string());
+            $this->assertSame('translated: Improving Fitness', $value->shortDescription());
+            $this->assertSame('translated: Improves your aerobic fitness if repeated as part of your weekly training program.', $value->description());
+        });
     }
 
     public function testStaticFormatRejectsOutOfRangeValueWithoutTranslator(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         new LegacyStateFixture()->run(static function (): void {
             TrainingEffect::format(5.1);
