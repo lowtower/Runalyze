@@ -80,6 +80,7 @@
             <file>tests/inc/core/Configuration/HandleTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/SettingsFieldViewTest.php</file>
             <file>tests/inc/core/Parameter/SelectRowTest.php</file>
+            <file>tests/inc/core/Parameter/SelectFileTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/inc/core/Activity/ElevationTest.php</file>
             <file>tests/inc/core/Activity/EnergyTest.php</file>
@@ -132,6 +133,7 @@
             <file>src/CoreBundle/Component/Activity/Export/Share/Twitter.php</file>
             <file>src/CoreBundle/Component/Activity/Export/Share/Types.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
+            <file>inc/core/Parameter/SelectFile.php</file>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>

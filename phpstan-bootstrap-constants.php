@@ -13,13 +13,7 @@ if (! defined('RUNALYZE_DATE')) {
     define('RUNALYZE_DATE', '1970-01-01');
 }
 
-// Legacy procedural code still uses FRONTEND_PATH and PREFIX.
-// The full test bootstrap provides these constants independently;
-// PHPStan needs its own placeholders without running that bootstrap.
-if (! defined('FRONTEND_PATH')) {
-    define('FRONTEND_PATH', __DIR__ . '/inc/');
-}
-
+// PHPStan needs a placeholder for the legacy database prefix without running the test bootstrap.
 if (! defined('PREFIX')) {
     define('PREFIX', 'runalyze_');
 }
