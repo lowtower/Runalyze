@@ -197,8 +197,7 @@ final class ActivityBulkImportCommandAdditionalTest extends TestCase
             $this->createStub(ActivityDataContainerFilter::class),
             $this->createStub(ActivityDataContainerToActivityContextConverter::class),
             $this->createStub(ActivityContextAdapterFactory::class),
-            $this->createStub(ConfigurationManager::class),
-            new \Runalyze\Tests\Fake\FakeTranslator()
+            $this->createStub(ConfigurationManager::class)
         );
     }
 
