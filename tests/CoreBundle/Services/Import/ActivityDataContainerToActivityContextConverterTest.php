@@ -42,7 +42,6 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
             $this->EntityManager->getRepository(Type::class),
             $this->EntityManager->getRepository(Equipment::class),
             new ConfigurationManager($this->EntityManager->getRepository(Conf::class), $tokenStorage, $translator),
-            $translator,
             $this->getDefaultAccount()
         );
     }

@@ -16,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Util\LocalTime;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[AsEntityListener(event: 'prePersist', lazy: true, entity: Training::class)]
 #[AsEntityListener(event: 'postPersist', lazy: true, entity: Training::class)]
@@ -29,8 +28,7 @@ class ActivityListener
         protected ConfigurationManager $ConfigurationManager,
         protected SportRepository $SportRepository,
         protected EquipmentRepository $EquipmentRepository,
-        protected TimezoneLookup $TimezoneLookup,
-        private readonly TranslatorInterface $translator
+        protected TimezoneLookup $TimezoneLookup
     ) {
         $this->TimezoneLookup->silentExceptions();
     }
@@ -347,10 +345,10 @@ class ActivityListener
             return false;
         }
 
-        $now = new LocalTime(translator: $this->translator);
-        $ageOfOldDate = new LocalTime($args->getOldValue('time'), $this->translator)->diff($now, true)
+        $now = new LocalTime();
+        $ageOfOldDate = new LocalTime($args->getOldValue('time'))->diff($now, true)
             ->days;
-        $ageOfNewDate = new LocalTime($args->getNewValue('time'), $this->translator)->diff($now, true)
+        $ageOfNewDate = new LocalTime($args->getNewValue('time'))->diff($now, true)
             ->days;
 
         return

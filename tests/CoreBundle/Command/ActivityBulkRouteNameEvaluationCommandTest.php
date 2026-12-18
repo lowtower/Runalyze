@@ -16,7 +16,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -47,7 +46,7 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
     ): ActivityBulkRouteNameEvaluationCommand {
         $accountRepository ??= $this->accountRepository;
 
-        return new ActivityBulkRouteNameEvaluationCommand($accountRepository, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory, new FakeTranslator());
+        return new ActivityBulkRouteNameEvaluationCommand($accountRepository, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory);
     }
 
     public function testCommandConfiguration(): void

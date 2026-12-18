@@ -13,7 +13,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEval;
 use Runalyze\Service\RouteNameEvaluation\RouteNameEvalFactory;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -28,7 +27,7 @@ final class ActivityContextAdapterFactoryTest extends TestCase
 
         $factory = new ActivityContextAdapterFactory($this->createStub(WeatherForecast::class), $this->createStub(TrainingRepository::class), $routeNameEvalFactory);
 
-        $context = new ActivityContext($this->createStub(Training::class), translator: new FakeTranslator());
+        $context = new ActivityContext($this->createStub(Training::class));
         $factory->getAdapterFor($context);
         $factory->getAdapterFor($context);
     }
@@ -45,7 +44,7 @@ final class ActivityContextAdapterFactoryTest extends TestCase
 
         try {
             $factory = new ActivityContextAdapterFactory($this->createStub(WeatherForecast::class), $this->createStub(TrainingRepository::class), $routeNameEvalFactory);
-            $context = new ActivityContext($this->createStub(Training::class), translator: new FakeTranslator());
+            $context = new ActivityContext($this->createStub(Training::class));
 
             $this->assertNotSame($factory->getAdapterFor($context), $factory->getAdapterFor($context));
             $this->assertFalse(TranslatorRegistry::has());

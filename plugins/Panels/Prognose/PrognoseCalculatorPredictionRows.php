@@ -59,7 +59,7 @@ final readonly class PrognoseCalculatorPredictionRows
             $personalBestDate = $personalBest !== null
                 ? ActivityLinkRenderer::link(
                     $personalBest['activity_id'],
-                    new LocalTime($personalBest['timestamp'], $this->translator)->format('d.m.Y'),
+                    new LocalTime($personalBest['timestamp'])->format('d.m.Y'),
                     true
                 )
                 : '-';

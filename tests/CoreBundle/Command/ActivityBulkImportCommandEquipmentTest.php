@@ -25,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -37,7 +36,7 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
 {
     private function createCommand(?AccountRepository $accountRepository = null): ActivityBulkImportCommand
     {
-        return new ActivityBulkImportCommand(sys_get_temp_dir(), $accountRepository ?? $this->createStub(AccountRepository::class), $this->createStub(TrainingRepository::class), $this->createStub(ConfRepository::class), $this->createStub(UserRepository::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class), new FakeTranslator());
+        return new ActivityBulkImportCommand(sys_get_temp_dir(), $accountRepository ?? $this->createStub(AccountRepository::class), $this->createStub(TrainingRepository::class), $this->createStub(ConfRepository::class), $this->createStub(UserRepository::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('default')]

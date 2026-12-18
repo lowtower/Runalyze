@@ -695,7 +695,7 @@ class SearchResults
             $context->setActivityData($training);
 
             $rows[] = [
-                'dateLink' => ActivityLinkRenderer::link($training['id'], new LocalTime($training['time'], $this->translator)->format('d.m.Y'), true),
+                'dateLink' => ActivityLinkRenderer::link($training['id'], new LocalTime($training['time'])->format('d.m.Y'), true),
                 'cells' => $table->codeForColumns($context),
             ];
         }

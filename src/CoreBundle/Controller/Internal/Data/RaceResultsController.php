@@ -10,7 +10,6 @@ use Runalyze\Util\LocalTime;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/_internal/data/race-results')]
 class RaceResultsController extends AbstractController
@@ -18,8 +17,7 @@ class RaceResultsController extends AbstractController
     public function __construct(
         private readonly RaceresultRepository $raceresultRepository,
         private readonly PluginConfRepository $pluginConfRepository,
-        private readonly AgeGradeLookup $ageGradeLookup,
-        private readonly TranslatorInterface $translator
+        private readonly AgeGradeLookup $ageGradeLookup
     ) {}
 
     #[Route(path: '/all', name: 'internal-data-race-results-all', methods: ['GET'])]
@@ -42,7 +40,7 @@ class RaceResultsController extends AbstractController
                 (int) $race->getOfficialTime(),
                 (int) $race->getActivity()
                     ->getDateTime()
-                    ->diff(new LocalTime(translator: $this->translator))
+                    ->diff(new LocalTime())
                     ->format('%y')
             );
 

@@ -51,7 +51,7 @@ class Time
     /**
      * Get the timestamp of the start of the week
      */
-    public static function weekstart(int $time, ?TranslatorInterface $translator = null, ?WeekStart $weekStart = null): int
+    public static function weekstart(int $time, ?WeekStart $weekStart = null): int
     {
         $w = date('w', $time);
 
@@ -69,9 +69,9 @@ class Time
     /**
      * Get the timestamp of the end of the week
      */
-    public static function weekend(int $time, ?TranslatorInterface $translator = null, ?WeekStart $weekStart = null): int
+    public static function weekend(int $time, ?WeekStart $weekStart = null): int
     {
-        $start = self::weekstart($time, $translator, $weekStart);
+        $start = self::weekstart($time, $weekStart);
 
         return mktime(23, 59, 50, (int) date('m', $start), (int) date('d', $start) + 6, (int) date('Y', $start));
     }

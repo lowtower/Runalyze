@@ -205,7 +205,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         return [
             'id' => $race['id'],
             'name' => $race['name'],
-            'dateLink' => new DataBrowserLinker($this->translator, weekStart: $general->getWeekStart())->weekLink(gmdate('d.m.Y', $race['time']), $race['time'], false),
+            'dateLink' => new DataBrowserLinker(weekStart: $general->getWeekStart())->weekLink(gmdate('d.m.Y', $race['time']), $race['time'], false),
             'distance' => $race['officialDistance'] > 0
                 ? ($race['isTrack'] ? $distance->stringMeter() : $distance->string(true, (int) $configuration->get('activity-view.TRAINING_DECIMALS')))
                 : '',

@@ -12,7 +12,7 @@ use Runalyze\Translation\TranslatorRegistry;
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LinkerTest extends \PHPUnit\Framework\TestCase
 {
-    public function testWeekLinkUsesExplicitTranslatorWithoutRegistry(): void
+    public function testWeekLinkWithoutRegistry(): void
     {
         $translator = new FakeTranslator();
         $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
@@ -22,7 +22,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
         try {
             $linker = new Linker(new Activity\Entity([
                 'time' => mktime(12, 0, 0, 9, 17, 2015),
-            ], $translator), $translator);
+            ], $translator));
             $start = gmmktime(0, 0, 0, 9, 14, 2015);
             $end = gmmktime(23, 59, 50, 9, 20, 2015);
 
@@ -37,7 +37,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]));
+        ], new FakeTranslator()));
 
         $this->assertSame('<a class="training " href="activity/42" rel="42">Activity</a>', $linker->link('Activity'));
     }
@@ -62,7 +62,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/edit', $Linker->editUrl());
     }
@@ -71,7 +71,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/elevation-correction', $Linker->urlToElevationCorrection());
     }
@@ -80,7 +80,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/climb-score', $Linker->urlToClimbScore());
     }
@@ -89,7 +89,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/elevation-info', $Linker->urlToElevationInfo());
     }
@@ -98,7 +98,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/elevation-info?foo=bar', $Linker->urlToElevationInfo('foo=bar'));
     }
@@ -107,7 +107,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/vo2max-info', $Linker->urlToVO2maxinfo());
     }
@@ -116,7 +116,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/vo2max-info?foo=bar', $Linker->urlToVO2maxinfo('foo=bar'));
     }
@@ -125,7 +125,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/splits-info', $Linker->urlToRoundsInfo());
     }
@@ -134,7 +134,7 @@ final class LinkerTest extends \PHPUnit\Framework\TestCase
     {
         $Linker = new Linker(new Activity\Entity([
             'id' => 42,
-        ]), new \Runalyze\Tests\Fake\FakeTranslator());
+        ], new FakeTranslator()));
 
         $this->assertSame('activity/42/splits-info?foo=bar', $Linker->urlToRoundsInfo('foo=bar'));
     }
