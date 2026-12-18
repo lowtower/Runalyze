@@ -89,8 +89,9 @@ class SelectFile extends Select
             $Folder = [$Folder];
         }
 
+        $root = dirname(__DIR__, 3) . '/';
+
         foreach ($Folder as $Fold) {
-            $root = defined('FRONTEND_PATH') ? FRONTEND_PATH . '../' : dirname(__DIR__, 3) . '/';
             $handle = opendir($root . $Fold);
             if ($handle) {
                 if ($this->Options['filename_only']) {

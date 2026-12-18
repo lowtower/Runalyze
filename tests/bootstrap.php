@@ -36,10 +36,6 @@ if (! defined('RUNALYZE_TEST')) {
     define('RUNALYZE_TEST', true);
 }
 
-if (! defined('FRONTEND_PATH')) {
-    define('FRONTEND_PATH', __DIR__ . '/../inc/');
-}
-
 define('TESTS_ROOT', __DIR__);
 
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
@@ -52,7 +48,7 @@ $container = $kernel->getContainer();
 
 TranslatorRegistry::set($container->get('translator'));
 
-require_once FRONTEND_PATH . 'system/define.consts.php';
+require_once dirname(__DIR__) . '/inc/system/define.consts.php';
 
 if (! defined('NL')) {
     define('NL', "\n");
@@ -71,11 +67,11 @@ if (! defined('PERL_PATH')) {
 }
 
 if (! defined('TTBIN_PATH')) {
-    define('TTBIN_PATH', FRONTEND_PATH . '../call/perl/ttbincnv');
+    define('TTBIN_PATH', dirname(__DIR__) . '/call/perl/ttbincnv');
 }
 
 if (! defined('DATA_DIRECTORY')) {
-    define('DATA_DIRECTORY', FRONTEND_PATH . '../data');
+    define('DATA_DIRECTORY', dirname(__DIR__) . '/data');
 }
 
 if (! defined('GEONAMES_USERNAME')) {
@@ -118,4 +114,4 @@ LegacyCache::createPool(LegacyCache::PATH)->clear();
 Helper::Unknown('');
 
 // Load test helper
-require_once FRONTEND_PATH . '../tests/fake/FakeContext.php';
+require_once __DIR__ . '/fake/FakeContext.php';
