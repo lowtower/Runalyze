@@ -144,7 +144,7 @@ final class CreateNotificationCommandTest extends TestCase
 
     public function testExecuteCreatesNotificationsForExplicitExistingAccountsOnly(): void
     {
-        $account = new Account();
+        $account = new Account(0);
         $accountRepository = $this->createMock(AccountRepository::class);
         $accountRepository
             ->expects($this->exactly(2))

@@ -179,11 +179,15 @@ class Notification implements AccountRelatedEntityInterface
 
     public static function createFromMessage(MessageInterface $message, Account $account, int $createdAt): self
     {
+        return self::createUnassignedFromMessage($message, $createdAt)->setAccount($account);
+    }
+
+    public static function createUnassignedFromMessage(MessageInterface $message, int $createdAt): self
+    {
         $notification = new self($createdAt);
         $notification->setMessageType($message->getMessageType());
         $notification->setLifetime($message->getLifetime());
         $notification->setData($message->getData());
-        $notification->setAccount($account);
 
         return $notification;
     }
