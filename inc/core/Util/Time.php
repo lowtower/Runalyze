@@ -55,7 +55,7 @@ class Time
     {
         $w = date('w', $time);
 
-        if (($weekStart?->isMonday() ?? true)) {
+        if ($weekStart?->isMonday() ?? true) {
             if ($w == 0) {
                 $w = 6;
             } else {
