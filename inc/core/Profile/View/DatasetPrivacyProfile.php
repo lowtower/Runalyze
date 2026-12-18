@@ -4,33 +4,30 @@ declare(strict_types=1);
 
 namespace Runalyze\Profile\View;
 
+use InvalidArgumentException;
 use Runalyze\Common\Enum\AbstractEnum;
-use Runalyze\Translation\TranslatorRegistry;
-use Runalyze\Util\InterfaceChoosable;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-class DatasetPrivacyProfile extends AbstractEnum implements InterfaceChoosable
+class DatasetPrivacyProfile extends AbstractEnum
 {
     public const int PRIVATE_KEY = 0;
 
     public const int PUBLIC_KEY = 1;
 
     /**
-     * @param int $id id from internal enum
+     * @throws InvalidArgumentException
      */
-    public static function stringFor(TranslatorInterface $translator, $id): string
+    public static function stringFor(TranslatorInterface $translator, int $id): string
     {
         return match ($id) {
             self::PRIVATE_KEY => $translator->trans('private'),
             self::PUBLIC_KEY => $translator->trans('public'),
-            default => throw new \InvalidArgumentException('Invalid databrowser row id "' . $id . '".'),
+            default => throw new InvalidArgumentException('Invalid databrowser row id "' . $id . '".'),
         };
     }
 
-    public static function getChoices(?TranslatorInterface $translator = null): array
+    public static function getChoices(TranslatorInterface $translator): array
     {
-        $translator ??= TranslatorRegistry::translator();
-
         return [
             self::stringFor($translator, self::PRIVATE_KEY) => self::PRIVATE_KEY,
             self::stringFor($translator, self::PUBLIC_KEY) => self::PUBLIC_KEY,

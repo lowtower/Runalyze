@@ -9,7 +9,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Command\ActivityBulkImportCommand;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
@@ -25,8 +24,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
-use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -37,24 +34,15 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
 {
     private function createCommand(?AccountRepository $accountRepository = null): ActivityBulkImportCommand
     {
-        return new ActivityBulkImportCommand(sys_get_temp_dir(), $accountRepository ?? $this->createStub(AccountRepository::class), $this->createStub(TrainingRepository::class), $this->createStub(ConfRepository::class), $this->createStub(UserRepository::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class), new FakeTranslator());
+        return new ActivityBulkImportCommand(sys_get_temp_dir(), $accountRepository ?? $this->createStub(AccountRepository::class), $this->createStub(TrainingRepository::class), $this->createStub(ConfRepository::class), $this->createStub(UserRepository::class), $this->createStub(TokenStorageInterface::class), $this->createStub(Filesystem::class), $this->createStub(FileImporter::class), $this->createStub(ActivityDataContainerFilter::class), $this->createStub(ActivityDataContainerToActivityContextConverter::class), $this->createStub(ActivityContextAdapterFactory::class), $this->createStub(ConfigurationManager::class));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('default')]
-    public function testCommandCanBeConstructedWithoutRegistry(): void
+    public function testCommandUsesConfiguredDependencies(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $command = $this->createCommand();
 
-        try {
-            $command = $this->createCommand();
-
-            $this->assertSame('runalyze:activity:bulk-import', $command->getName());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame('runalyze:activity:bulk-import', $command->getName());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('default')]

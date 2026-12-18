@@ -116,6 +116,16 @@ final class HelperTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(50, Helper::ceilFor(50.0, 10));
     }
 
+    public function testCutUsesTheDefaultLengthWithoutBootstrapConstants(): void
+    {
+        $short = str_repeat('a', 28);
+        $long = str_repeat('a', 29);
+
+        $this->assertSame($short, Helper::Cut($short));
+        $this->assertSame('<span rel="tooltip" title="' . $long . '">' . str_repeat('a', 26) . '...</span>', Helper::Cut($long));
+        $this->assertSame('<span rel="tooltip" title="abcdef">ab...</span>', Helper::Cut('abcdef', 5));
+    }
+
     public function testArrayTrimTrimsAllStringValues(): void
     {
         $result = Helper::arrayTrim([' foo ', 'bar  ', '  baz']);

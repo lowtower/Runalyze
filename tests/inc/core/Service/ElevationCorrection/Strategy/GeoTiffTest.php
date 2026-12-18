@@ -19,7 +19,7 @@ final class GeoTiffTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->SrtmRoot = TESTS_ROOT . '/../data/srtm';
+        $this->SrtmRoot = __DIR__ . '/../../../../../../data/srtm';
         $this->GeoTiff = new GeoTiff(
             new Reader(
                 new SRTM4Provider(

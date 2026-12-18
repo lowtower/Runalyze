@@ -7,9 +7,9 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\HeartRateUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class HeartRateChartFactory
@@ -88,7 +88,7 @@ final readonly class HeartRateChartFactory
         }
 
         $trackdata->set(Trackdata::HEARTRATE, $data);
-        $collector = new DataCollector($trackdata, Trackdata::HEARTRATE, $this->translator, activityView: $context->activityPlotSettings());
+        $collector = new DataCollector($trackdata, Trackdata::HEARTRATE, activityView: $context->activityPlotSettings());
         $points = $this->trackData->points($collector);
         $percentage = false;
         $offset = 0;

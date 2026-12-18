@@ -7,8 +7,8 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Parameter\Boolean;
 
 /**

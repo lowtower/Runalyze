@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Configuration;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DataBrowserMode;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Configuration\Category\ActivityForm;
 use Runalyze\Configuration\Category\ActivityView;
 use Runalyze\Configuration\Category\Design;
 use Runalyze\Configuration\Category\General;
-use Runalyze\Parameter\Application\DataBrowserMode;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;

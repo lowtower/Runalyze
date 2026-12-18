@@ -7,9 +7,9 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityCreationMode;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
-use Runalyze\Parameter\Application\ActivityCreationMode;
-use Runalyze\Parameter\Application\DatabaseOrder;
 use Runalyze\Parameter\Boolean;
 use Runalyze\Parameter\Set;
 use Runalyze\Parameter\Textline;

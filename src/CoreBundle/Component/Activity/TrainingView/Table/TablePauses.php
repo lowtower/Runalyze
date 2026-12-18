@@ -3,8 +3,8 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -31,7 +31,7 @@ class TablePauses
 
         $settings = $this->context->viewSettings();
         $unit = $settings->heartRateUnit();
-        $hr = new HeartRate(0, $settings->athlete(), $this->translator, $unit);
+        $hr = new HeartRate(0, $settings->athlete(), $unit);
         $allPause = 0;
         $rows = [];
 

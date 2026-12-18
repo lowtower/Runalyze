@@ -2,9 +2,9 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Data\Stroketype;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Stroketype;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
@@ -35,12 +35,12 @@ class TableSwimLane extends TableLapsAbstract
 
         $rows = [];
 
-        $Loop = new Swimdata\Loop($this->Context->swimdata(), $this->translator);
+        $Loop = new Swimdata\Loop($this->Context->swimdata());
         $Poollength = $this->Context->swimdata()
             ->poollength() / 100000;
-        $TrackLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $TrackLoop = new Trackdata\Loop($this->Context->trackdata());
         $Stroketype = new Stroketype(StrokeTypeProfile::FREESTYLE, $this->translator);
-        $Distance = new Distance(0, $this->Context->viewSettings()->distanceUnitSystem(), $this->translator);
+        $Distance = new Distance($this->translator, 0, $this->Context->viewSettings()->distanceUnitSystem());
 
         $pauseTrackloopIdx = $this->getTrackloopPauseIdx($this->Context->activity()->splits(), $TrackLoop);
 
@@ -170,7 +170,7 @@ class TableSwimLane extends TableLapsAbstract
      */
     protected function summaryRow(float $Poollength, int $interval, int $intervalLanes, int|float $swolfs, int|float $strokes): array
     {
-        $distance = new Distance($Poollength * $intervalLanes, $this->Context->viewSettings()->distanceUnitSystem(), $this->translator);
+        $distance = new Distance($this->translator, $Poollength * $intervalLanes, $this->Context->viewSettings()->distanceUnitSystem());
 
         return [
             'class' => 'r unimportant',

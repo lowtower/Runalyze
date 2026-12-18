@@ -9,14 +9,12 @@ use PDOException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use ReflectionObject;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -117,7 +115,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
     #[Group('requiresKernel')]
     #[Group('requiresDoctrine')]
     #[Group('dependsOnOldDatabase')]
-    public function testRepeatedExportsUseDoctrineConnectionWithoutLegacyTranslator(): void
+    public function testRepeatedExportsUseDoctrineConnection(): void
     {
         $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $connection);
@@ -125,9 +123,6 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $filesystem = new Filesystem();
         $directory = sys_get_temp_dir() . '/runalyze-backup-test-' . bin2hex(random_bytes(8));
         $backupDirectory = $directory . '/backup-tool/backup';
-
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
 
         $firstMarker = 'backup-first-' . bin2hex(random_bytes(8));
         $secondMarker = 'backup-second-' . bin2hex(random_bytes(8));
@@ -164,13 +159,9 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
                 dataDirectory: $directory
             );
 
-            $property->setValue(null, null);
-
             $handler(new BackupGenerationMessage(1, 'json'));
-            $this->assertFalse(TranslatorRegistry::has());
 
             $handler(new BackupGenerationMessage(0, 'sql'));
-            $this->assertFalse(TranslatorRegistry::has());
 
             $json = $this->readBackup($backupDirectory . '/1-runalyze-backup-*.json.gz');
             $sql = $this->readBackup($backupDirectory . '/0-runalyze-backup-*.sql.gz');
@@ -189,7 +180,6 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             $this->assertArrayNotHasKey(0, $row);
             $this->assertArrayNotHasKey('accountid', $row);
         } finally {
-            $property->setValue(null, $originalTranslator);
             try {
                 $connection->rollBack();
             } finally {

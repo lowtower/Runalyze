@@ -28,9 +28,13 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
 
+    private string $databasePrefix;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
     }
@@ -177,50 +181,50 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $db->beginTransaction();
         try {
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'account (id, username, mail) VALUES (?, ?, ?)',
                 [$ownerId, $owner->getUsername(), $owner->getMail()]
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name, internal_sport_id) VALUES (?, ?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name, internal_sport_id) VALUES (?, ?, ?, ?)',
                 [$sportId, $ownerId, 'Owner running', SportProfile::RUNNING]
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'type (accountid, sportid, name) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'type (accountid, sportid, name) VALUES (?, ?, ?)',
                 [$ownerId, $sportId, 'Owner intervals']
             );
             $typeId = (int) $db->lastInsertId();
 
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, typeid, title, s, distance, is_public) VALUES (?, ?, ?, ?, ?, ?, 1800, 5, 1)',
+                'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, typeid, title, s, distance, is_public) VALUES (?, ?, ?, ?, ?, ?, 1800, 5, 1)',
                 [$id, $ownerId, $sportId, $activity->getTime(), $typeId, 'Morning run']
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'equipment_type (accountid, name) VALUES (?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'equipment_type (accountid, name) VALUES (?, ?)',
                 [$ownerId, '<Shoes>']
             );
             $equipmentTypeId = (int) $db->lastInsertId();
 
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'equipment (accountid, typeid, name, notes) VALUES (?, ?, ?, ?)',
                 [$ownerId, $equipmentTypeId, 'Road <2026>', '']
             );
             $equipmentId = (int) $db->lastInsertId();
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'activity_equipment (activityid, equipmentid) VALUES (?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'activity_equipment (activityid, equipmentid) VALUES (?, ?)',
                 [$id, $equipmentId]
             );
 
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'tag (accountid, tag) VALUES (?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'tag (accountid, tag) VALUES (?, ?)',
                 [$ownerId, 'Run & walk']
             );
             $tagId = (int) $db->lastInsertId();
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'activity_tag (activityid, tagid) VALUES (?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'activity_tag (activityid, tagid) VALUES (?, ?)',
                 [$id, $tagId]
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'raceresult (activity_id, accountid, official_distance, official_time) VALUES (?, ?, 5, 1800)',
+                'INSERT INTO ' . $this->databasePrefix . 'raceresult (activity_id, accountid, official_distance, official_time) VALUES (?, ?, 5, 1800)',
                 [$id, $ownerId]
             );
 
@@ -261,49 +265,49 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
-                $db->delete(PREFIX . 'activity_equipment', [
+                $db->delete($this->databasePrefix . 'activity_equipment', [
                     'activityid' => $id,
                 ]);
-                $db->delete(PREFIX . 'activity_tag', [
+                $db->delete($this->databasePrefix . 'activity_tag', [
                     'activityid' => $id,
                 ]);
-                $db->delete(PREFIX . 'raceresult', [
+                $db->delete($this->databasePrefix . 'raceresult', [
                     'activity_id' => $id,
                     'accountid' => $ownerId,
                 ]);
-                $db->delete(PREFIX . 'training', [
+                $db->delete($this->databasePrefix . 'training', [
                     'id' => $id,
                     'accountid' => $ownerId,
                 ]);
                 if ($equipmentId !== null) {
-                    $db->delete(PREFIX . 'equipment', [
+                    $db->delete($this->databasePrefix . 'equipment', [
                         'id' => $equipmentId,
                         'accountid' => $ownerId,
                     ]);
                 }
                 if ($equipmentTypeId !== null) {
-                    $db->delete(PREFIX . 'equipment_type', [
+                    $db->delete($this->databasePrefix . 'equipment_type', [
                         'id' => $equipmentTypeId,
                         'accountid' => $ownerId,
                     ]);
                 }
                 if ($tagId !== null) {
-                    $db->delete(PREFIX . 'tag', [
+                    $db->delete($this->databasePrefix . 'tag', [
                         'id' => $tagId,
                         'accountid' => $ownerId,
                     ]);
                 }
                 if ($typeId !== null) {
-                    $db->delete(PREFIX . 'type', [
+                    $db->delete($this->databasePrefix . 'type', [
                         'id' => $typeId,
                         'accountid' => $ownerId,
                     ]);
                 }
-                $db->delete(PREFIX . 'sport', [
+                $db->delete($this->databasePrefix . 'sport', [
                     'id' => $sportId,
                     'accountid' => $ownerId,
                 ]);
-                $db->delete(PREFIX . 'account', [
+                $db->delete($this->databasePrefix . 'account', [
                     'id' => $ownerId,
                 ]);
             }
@@ -326,11 +330,11 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $db->beginTransaction();
         try {
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)',
                 [$sportId, $accountId, 'Running']
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public, title, partner) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, is_public, title, partner) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)',
                 [$id, $accountId, $sportId, $activity->getTime(), (int) $isPublic, 'Tempo & hills', 'Alex & Sam']
             );
             $db->commit();
@@ -371,11 +375,11 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
-                $db->delete(PREFIX . 'training', [
+                $db->delete($this->databasePrefix . 'training', [
                     'id' => $id,
                     'accountid' => $accountId,
                 ]);
-                $db->delete(PREFIX . 'sport', [
+                $db->delete($this->databasePrefix . 'sport', [
                     'id' => $sportId,
                     'accountid' => $accountId,
                 ]);
@@ -635,19 +639,19 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $db->beginTransaction();
         try {
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'account (id, username, mail) VALUES (?, ?, ?)',
                 [$accountId, $this->Account->getUsername(), $this->Account->getMail()]
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)',
                 [$sportId, $accountId, 'Running']
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, 590, 2)',
+                'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, 590, 2)',
                 [$id, $accountId, $sportId, $activity->getTime()]
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)',
                 [$id, $accountId, '0|280|450|590', '0|1|1.5|2']
             );
             $db->commit();
@@ -687,19 +691,19 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
-                $db->delete(PREFIX . 'trackdata', [
+                $db->delete($this->databasePrefix . 'trackdata', [
                     'activityid' => $id,
                     'accountid' => $accountId,
                 ]);
-                $db->delete(PREFIX . 'training', [
+                $db->delete($this->databasePrefix . 'training', [
                     'id' => $id,
                     'accountid' => $accountId,
                 ]);
-                $db->delete(PREFIX . 'sport', [
+                $db->delete($this->databasePrefix . 'sport', [
                     'id' => $sportId,
                     'accountid' => $accountId,
                 ]);
-                $db->delete(PREFIX . 'account', [
+                $db->delete($this->databasePrefix . 'account', [
                     'id' => $accountId,
                 ]);
             }
@@ -757,24 +761,24 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
         $db->beginTransaction();
         try {
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'account (id, username, mail) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'account (id, username, mail) VALUES (?, ?, ?)',
                 [$accountId, $this->Account->getUsername(), $this->Account->getMail()]
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)',
                 [$sportId, $accountId, 'Running']
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'route (accountid, distance, elevations_original, elevations_corrected) VALUES (?, 2, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'route (accountid, distance, elevations_original, elevations_corrected) VALUES (?, 2, ?, ?)',
                 [$accountId, '10|20|30', '100|120|140']
             );
             $routeId = (int) $db->lastInsertId();
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, routeid) VALUES (?, ?, ?, ?, 1800, 2, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, routeid) VALUES (?, ?, ?, ?, 1800, 2, ?)',
                 [$id, $accountId, $sportId, $activity->getTime(), $routeId]
             );
             $db->executeStatement(
-                'INSERT INTO ' . PREFIX . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'trackdata (activityid, accountid, time, distance) VALUES (?, ?, ?, ?)',
                 [$id, $accountId, '0|900|1800', '0|1|2']
             );
             $db->commit();
@@ -805,7 +809,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(4, $crawler->filter('a[target="gps-results"]'));
 
             $db->executeStatement(
-                'UPDATE ' . PREFIX . 'route SET elevations_original = ?, elevations_corrected = ? WHERE id = ? AND accountid = ?',
+                'UPDATE ' . $this->databasePrefix . 'route SET elevations_original = ?, elevations_corrected = ? WHERE id = ? AND accountid = ?',
                 ['', '', $routeId, $accountId]
             );
             $this->request('GET', '/activity/' . $id . '/elevation-info');
@@ -815,25 +819,25 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             if ($db->isTransactionActive()) {
                 $db->rollBack();
             } else {
-                $db->delete(PREFIX . 'trackdata', [
+                $db->delete($this->databasePrefix . 'trackdata', [
                     'activityid' => $id,
                     'accountid' => $accountId,
                 ]);
-                $db->delete(PREFIX . 'training', [
+                $db->delete($this->databasePrefix . 'training', [
                     'id' => $id,
                     'accountid' => $accountId,
                 ]);
                 if ($routeId !== null) {
-                    $db->delete(PREFIX . 'route', [
+                    $db->delete($this->databasePrefix . 'route', [
                         'id' => $routeId,
                         'accountid' => $accountId,
                     ]);
                 }
-                $db->delete(PREFIX . 'sport', [
+                $db->delete($this->databasePrefix . 'sport', [
                     'id' => $sportId,
                     'accountid' => $accountId,
                 ]);
-                $db->delete(PREFIX . 'account', [
+                $db->delete($this->databasePrefix . 'account', [
                     'id' => $accountId,
                 ]);
             }
@@ -888,13 +892,13 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     {
         /** @var Connection $db */
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
-        $db->transactional(static function (Connection $connection) use ($activity): void {
+        $db->transactional(function (Connection $connection) use ($activity): void {
             $connection->executeStatement(
-                'INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)',
                 [$activity->getSport()->getId(), $activity->getAccount()->getId(), 'Running']
             );
             $connection->executeStatement(
-                'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)',
+                'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)',
                 [$activity->getId(), $activity->getAccount()->getId(), $activity->getSport()->getId(), $activity->getTime(), (int) $activity->isPublic()]
             );
         });
@@ -904,11 +908,11 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function deleteActivityWithoutRelatedData(Connection $db, Training $activity): void
     {
-        $db->delete(PREFIX . 'training', [
+        $db->delete($this->databasePrefix . 'training', [
             'id' => $activity->getId(),
             'accountid' => $activity->getAccount()->getId(),
         ]);
-        $db->delete(PREFIX . 'sport', [
+        $db->delete($this->databasePrefix . 'sport', [
             'id' => $activity->getSport()->getId(),
             'accountid' => $activity->getAccount()->getId(),
         ]);

@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Twig;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Twig\ValueExtension;
 use Runalyze\Metrics;
+use Runalyze\Metrics\Weight\Unit\Kilogram;
+use Runalyze\Metrics\Weight\Unit\Pounds;
+use Runalyze\Metrics\Weight\Unit\Stones;
 use Runalyze\Tests\Fake\FakeTranslator;
 
+#[Group('default')]
 final class ValueExtensionTest extends \PHPUnit\Framework\TestCase
 {
     protected ValueExtension $Extension;
@@ -98,7 +104,33 @@ final class ValueExtensionTest extends \PHPUnit\Framework\TestCase
 
     public function testWeightWithGivenUnit(): void
     {
-        $this->assertSame('87.3&nbsp;kg', $this->Extension->weight(87.332, new Metrics\Weight\Unit\Kilogram())->getWithUnit());
+        $this->assertSame('87.3&nbsp;kg', $this->Extension->weight(87.332, new Kilogram())->getWithUnit());
+        $this->assertSame('165.3&nbsp;lbs', $this->Extension->weight(75, new Pounds())->getWithUnit());
+        $this->assertSame('11.8&nbsp;st', $this->Extension->weight(75, new Stones())->getWithUnit());
+    }
+
+    public function testWeightUsesConfiguredUnitWithoutChangingOtherInstances(): void
+    {
+        $pounds = $this->getExtensionFor([
+            'general.WEIGHT_UNIT' => WeightUnit::POUNDS,
+        ]);
+        $stones = $this->getExtensionFor([
+            'general.WEIGHT_UNIT' => WeightUnit::STONES,
+        ]);
+
+        $this->assertSame('75.0&nbsp;kg', $this->Extension->weight(75)->getWithUnit());
+        $this->assertSame('165.3&nbsp;lbs', $pounds->weight(75)->getWithUnit());
+        $this->assertSame('11.8&nbsp;st', $stones->weight(75)->getWithUnit());
+        $this->assertSame('75.0&nbsp;kg', $this->Extension->weight(75)->getWithUnit());
+    }
+
+    public function testWeightUsesExplicitPrecisionWithoutChangingTheDefault(): void
+    {
+        $value = $this->Extension->weight(12.3456, new Kilogram(), 3);
+
+        $this->assertSame('12.346&nbsp;kg', $value->getWithUnit());
+        $this->assertSame('12.3', $value->getValue(1));
+        $this->assertSame('12.3&nbsp;kg', $this->Extension->weight(12.3456)->getWithUnit());
     }
 
     public function testChartUnitReturnsDeclarativeConversion(): void

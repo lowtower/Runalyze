@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Configuration\Category\Privacy as LegacyPrivacy;
-use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 
 /**
  * @extends AbstractCategory<LegacyPrivacy>
