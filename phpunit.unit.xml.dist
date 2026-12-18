@@ -110,7 +110,8 @@
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/inc/core/Activity/ElevationTest.php</file>
             <file>tests/inc/core/Activity/TemperatureTest.php</file>
-            <file>tests/inc/core/Activity/WeightTest.php</file>
+            <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
+            <file>tests/CoreBundle/Form/Type/AbstractUnitBasedTypeTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffectTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/EnergyTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/GroundcontactBalanceTest.php</file>
@@ -194,6 +195,10 @@
             <file>src/CoreBundle/Component/Configuration/Parameter/TemperatureUnit.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/WeekStart.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/WeightUnit.php</file>
+            <file>src/CoreBundle/Twig/ValueExtension.php</file>
+            <file>src/CoreBundle/Twig/DisplayableValue.php</file>
+            <file>src/CoreBundle/Form/Type/AbstractUnitBasedType.php</file>
+            <file>src/CoreBundle/Form/Type/WeightType.php</file>
             <file>inc/class.Helper.php</file>
             <file>inc/core/Data/Weather/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
