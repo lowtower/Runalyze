@@ -1,21 +1,17 @@
 <?php
 
-/**
- * This file contains class::PoolLength
- * @package Runalyze\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
+use Runalyze\Activity\ValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
- * @package Runalyze\Activity
  */
-class PoolLength implements ValueInterface
+class StrideLength implements ValueInterface
 {
     /**
      * Value [cm]
@@ -28,33 +24,27 @@ class PoolLength implements ValueInterface
 
     public static function format(int $centimeter, bool $withUnit = true): string
     {
-        return new self($centimeter)->string($withUnit);
+        return self::formatMeter((int) round($centimeter), $withUnit);
     }
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
+        private readonly TranslatorInterface $translator,
         float $value = 0.0,
-        ?DistanceUnitSystem $unitSystem = null,
-        ?TranslatorInterface $translator = null
+        ?DistanceUnitSystem $unitSystem = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
         $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem($this->translator);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
-        return $this->translator->trans('Pool length');
+        return $this->translator->trans('Stride length');
     }
 
     public function unit(): string
     {
         if ($this->UnitSystem->isImperial()) {
-            return DistanceUnitSystem::YARDS;
+            return DistanceUnitSystem::FEET;
         }
 
         return DistanceUnitSystem::METER;
@@ -75,19 +65,22 @@ class PoolLength implements ValueInterface
         return $this;
     }
 
-    public function setYards(float $yards): self
+    public function setFeet(float $feet): self
     {
-        $this->set($yards / DistanceUnitSystem::YARD_MULTIPLIER * 1000 * 100);
+        $this->set($feet / DistanceUnitSystem::FEET_MULTIPLIER * 1000 * 100);
 
         return $this;
     }
 
-    public function setInPreferredUnit(float $poolLength): self
+    /**
+     * @param float $strideLength [mixed unit]
+     */
+    public function setInPreferredUnit(float $strideLength): self
     {
         if ($this->UnitSystem->isImperial()) {
-            $this->setYards($poolLength);
+            $this->setFeet($strideLength);
         } else {
-            $this->setMeter($poolLength);
+            $this->setMeter($strideLength);
         }
 
         return $this;
@@ -116,15 +109,15 @@ class PoolLength implements ValueInterface
         return round($this->value / 100, 2);
     }
 
-    public function yards(): float
+    public function feet(): float
     {
-        return round($this->value * DistanceUnitSystem::YARD_MULTIPLIER / 1000 / 100, 2);
+        return round($this->value * DistanceUnitSystem::FEET_MULTIPLIER / 1000 / 100, 2);
     }
 
     public function valueInPreferredUnit(): float
     {
         if ($this->UnitSystem->isImperial()) {
-            return $this->yards();
+            return $this->feet();
         }
 
         return $this->meter();
@@ -133,7 +126,7 @@ class PoolLength implements ValueInterface
     public function string(bool $withUnit = true): string
     {
         if ($this->UnitSystem->isImperial()) {
-            return $this->stringYards($withUnit);
+            return $this->stringFeet($withUnit);
         }
 
         return $this->stringMeter($withUnit);
@@ -141,16 +134,21 @@ class PoolLength implements ValueInterface
 
     public function stringMeter(bool $withUnit = true): string
     {
-        return number_format($this->Centimeter / 100, 0) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::METER : '');
+        return self::formatMeter($this->Centimeter, $withUnit);
+    }
+
+    private static function formatMeter(int $centimeter, bool $withUnit): string
+    {
+        return number_format($centimeter / 100, 2) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::METER : '');
     }
 
     public function stringCM(bool $withUnit = true): string
     {
-        return number_format($this->Centimeter, 0, '', '') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::CM : '');
+        return number_format($this->Centimeter, 0) . ($withUnit ? '&nbsp;' . DistanceUnitSystem::CM : '');
     }
 
-    public function stringYards(bool $withUnit = true): string
+    public function stringFeet(bool $withUnit = true): string
     {
-        return number_format($this->yards(), 2, '.', '') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::YARDS : '');
+        return number_format($this->feet(), 1, '.', '') . ($withUnit ? '&nbsp;' . DistanceUnitSystem::FEET : '');
     }
 }

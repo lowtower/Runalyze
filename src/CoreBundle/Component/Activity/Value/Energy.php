@@ -1,25 +1,20 @@
 <?php
 
-/**
- * This file contains class::Energy
- * @package Runalyze\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
+use Runalyze\Activity\ValueInterface;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Metrics\Energy\Unit\Kilojoules;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen <hannes@runalyze.de>
  * @author Michael Pohl <michael@runalyze.de>
- * @package Runalyze\Activity
  */
 class Energy implements ValueInterface
 {
-    public const float KJ_MULTIPLIER = 4.1868;
-
     /**
      * Energy [kcal]
      */
@@ -32,28 +27,22 @@ class Energy implements ValueInterface
      */
     public static function format(float $energy, bool $withUnit = true): string
     {
-        return new self($energy)->string($withUnit);
+        return self::formatKcal((int) round($energy), $withUnit);
     }
-
-    private readonly TranslatorInterface $translator;
 
     /**
      * @param ?float $energy [kcal]
      */
     public function __construct(
+        private readonly TranslatorInterface $translator,
         ?float $energy = 0,
-        ?EnergyUnit $preferredUnit = null,
-        ?TranslatorInterface $translator = null
+        ?EnergyUnit $preferredUnit = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->PreferredUnit = $preferredUnit ?? new EnergyUnit($this->translator);
 
         $this->set($energy ?? 0);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         return $this->translator->trans('Energy');
@@ -76,7 +65,7 @@ class Energy implements ValueInterface
      */
     public function setKJ(float $energy): self
     {
-        $this->Energy = (int) round($energy / self::KJ_MULTIPLIER);
+        $this->Energy = (int) round(new Kilojoules()->toBaseUnit($energy));
 
         return $this;
     }
@@ -125,7 +114,7 @@ class Energy implements ValueInterface
      */
     public function kj(): int
     {
-        return (int) round($this->Energy * self::KJ_MULTIPLIER);
+        return (int) round(new Kilojoules()->fromBaseUnit($this->Energy));
     }
 
     /**
@@ -142,7 +131,12 @@ class Energy implements ValueInterface
 
     public function stringKcal(bool $withUnit = true): string
     {
-        return number_format($this->Energy, 0, '.', '') . ($withUnit ? '&nbsp;' . EnergyUnit::KCAL : '');
+        return self::formatKcal($this->Energy, $withUnit);
+    }
+
+    private static function formatKcal(int $energy, bool $withUnit): string
+    {
+        return number_format($energy, 0, '.', '') . ($withUnit ? '&nbsp;' . EnergyUnit::KCAL : '');
     }
 
     public function stringKJ(bool $withUnit = true): string
