@@ -108,7 +108,6 @@
             <file>tests/inc/HelperTest.php</file>
             <file>tests/inc/core/Data/Weather/LocationTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
-            <file>tests/inc/core/Activity/TemperatureTest.php</file>
             <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
             <file>tests/CoreBundle/Form/Type/AbstractUnitBasedTypeTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffectTest.php</file>
