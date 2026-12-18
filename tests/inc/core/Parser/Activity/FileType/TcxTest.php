@@ -268,11 +268,12 @@ final class TcxTest extends AbstractActivityParserTestCase
     {
         $this->parseFile($this->Parser, 'tcx/Wrong-time-zone-by-polar.tcx');
 
-        if (RUNALYZE_TEST_TZ_LOOKUP) {
-            $this->assertTrue($this->applyTimezoneLookup($this->Container), 'Timezone lookup could not be applied.');
+        $lookup = $this->availableTimezoneLookup();
+        if ($lookup !== null) {
+            $this->assertTrue($this->applyTimezoneLookup($this->Container, $lookup), 'Timezone lookup could not be applied.');
         }
 
-        if (RUNALYZE_TEST_TZ_LOOKUP) {
+        if ($lookup !== null) {
             $this->assertSame('2016-04-10 19:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
             $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
         } else {
