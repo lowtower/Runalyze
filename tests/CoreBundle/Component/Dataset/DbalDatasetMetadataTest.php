@@ -254,18 +254,12 @@ final class DbalDatasetMetadataTest extends TestCase
             ],
         ], $firstTranslator);
 
-        Keys::keepInstances();
+        $first = new DatasetTable($configuration, $firstTranslator);
+        $second = new DatasetTable($configuration, $secondTranslator);
 
-        try {
-            $first = new DatasetTable($configuration, $firstTranslator);
-            $second = new DatasetTable($configuration, $secondTranslator);
-
-            $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
-            $this->assertSame('<td><span rel="tooltip" title="Second distance">Second distance</span></td>', $second->codeForColumnLabels());
-            $this->assertSame('Second distance', Keys::get(Keys::DISTANCE, $secondTranslator)->label());
-            $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
-        } finally {
-            Keys::keepInstances(false);
-        }
+        $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
+        $this->assertSame('<td><span rel="tooltip" title="Second distance">Second distance</span></td>', $second->codeForColumnLabels());
+        $this->assertSame('Second distance', Keys::get(Keys::DISTANCE, $secondTranslator)->label());
+        $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
     }
 }

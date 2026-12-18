@@ -7,8 +7,9 @@
 
 namespace Runalyze\Dataset;
 
+use InvalidArgumentException;
 use Runalyze\Common\Enum\AbstractEnum;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Dataset\Keys\AbstractKey;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -154,48 +155,19 @@ final class Keys extends AbstractEnum
     private static ?array $ClassNames = null;
 
     /**
-     * @var array instances of key objects
+     * @throws InvalidArgumentException
      */
-    private static array $Instances = [];
-
-    /**
-     * @var bool
-     */
-    private static $KeepInstances = false;
-
-    /**
-     * @param bool $flag
-     */
-    public static function keepInstances($flag = true): void
+    public static function get(int|string $keyid, TranslatorInterface $translator): AbstractKey
     {
-        self::$KeepInstances = $flag;
-    }
-
-    /**
-     * Get a key. Explicit translators never use the legacy instance cache.
-     * @param int $keyid int from internal enum
-     * @return \Runalyze\Dataset\Keys\AbstractKey
-     * @throws \InvalidArgumentException
-     */
-    public static function get(int|string $keyid, ?TranslatorInterface $translator = null)
-    {
-        $useCache = ! $translator instanceof TranslatorInterface && self::$KeepInstances;
-        $translator ??= TranslatorRegistry::translator();
-
         if (self::$ClassNames === null) {
             self::generateClassNamesArray();
         }
 
         if (! isset(self::$ClassNames[$keyid])) {
-            throw new \InvalidArgumentException('Invalid keyid "' . $keyid . '".');
+            throw new InvalidArgumentException('Invalid keyid "' . $keyid . '".');
         }
 
         $className = 'Runalyze\\Dataset\\Keys\\' . self::$ClassNames[$keyid];
-
-        if ($useCache) {
-            self::$Instances[$keyid] ??= new $className($translator);
-            return self::$Instances[$keyid];
-        }
 
         return new $className($translator);
     }
