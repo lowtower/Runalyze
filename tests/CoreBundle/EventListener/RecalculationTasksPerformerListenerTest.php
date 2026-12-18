@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationTaskCollection;
+use Symfony\Component\Clock\MockClock;
 
 #[Group('default')]
 final class RecalculationTasksPerformerListenerTest extends TestCase
@@ -38,7 +39,8 @@ final class RecalculationTasksPerformerListenerTest extends TestCase
             $this->createStub(ConfigurationManager::class),
             $this->createStub(ConfigurationUpdater::class),
             $this->createStub(TrainingRepository::class),
-            $this->createStub(RaceresultRepository::class)
+            $this->createStub(RaceresultRepository::class),
+            new MockClock('2025-01-03T12:00:00+00:00')
         );
 
         $tasks = $this->createMock(RecalculationTaskCollection::class);

@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\StartTimeCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\TrimpMaximaCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Lazy;
 
 #[Lazy]
@@ -33,7 +34,8 @@ class RecalculationManager
         protected ConfigurationManager $ConfigurationManager,
         protected ConfigurationUpdater $ConfigurationUpdater,
         protected TrainingRepository $TrainingRepository,
-        protected RaceresultRepository $RaceResultRepository
+        protected RaceresultRepository $RaceResultRepository,
+        private readonly ClockInterface $clock
     ) {
         $this->Tasks = new RecalculationTaskCollection();
     }
@@ -116,7 +118,7 @@ class RecalculationManager
     public function scheduleVO2maxShapeCalculation(Account $account): void
     {
         if (! $this->isTaskScheduled($account, VO2maxShapeCalculation::class)) {
-            $task = new VO2maxShapeCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater);
+            $task = new VO2maxShapeCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater, $this->clock);
             $this->scheduleTaskForAccount($account, $task);
         }
     }
@@ -124,7 +126,7 @@ class RecalculationManager
     public function scheduleMarathonShapeCalculation(Account $account): void
     {
         if (! $this->isTaskScheduled($account, MarathonShapeCalculation::class)) {
-            $task = new MarathonShapeCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater);
+            $task = new MarathonShapeCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater, $this->clock);
             $this->scheduleTaskForAccount($account, $task);
         }
     }
@@ -132,7 +134,7 @@ class RecalculationManager
     public function scheduleTrimpMaximaCalculation(Account $account): void
     {
         if (! $this->isTaskScheduled($account, TrimpMaximaCalculation::class)) {
-            $task = new TrimpMaximaCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater);
+            $task = new TrimpMaximaCalculation($this->TrainingRepository, $this->ConfigurationManager, $this->ConfigurationUpdater, $this->clock);
             $this->scheduleTaskForAccount($account, $task);
         }
     }

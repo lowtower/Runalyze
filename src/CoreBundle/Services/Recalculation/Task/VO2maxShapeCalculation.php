@@ -2,12 +2,12 @@
 
 namespace Runalyze\Bundle\CoreBundle\Services\Recalculation\Task;
 
-use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationTaskInterface;
+use Symfony\Component\Clock\ClockInterface;
 
 class VO2maxShapeCalculation implements RecalculationTaskInterface
 {
@@ -16,7 +16,8 @@ class VO2maxShapeCalculation implements RecalculationTaskInterface
     public function __construct(
         protected TrainingRepository $TrainingRepository,
         protected ConfigurationManager $ConfigurationManager,
-        protected ConfigurationUpdater $ConfigurationUpdater
+        protected ConfigurationUpdater $ConfigurationUpdater,
+        private readonly ClockInterface $clock
     ) {}
 
     public function run(): void
@@ -26,7 +27,7 @@ class VO2maxShapeCalculation implements RecalculationTaskInterface
         }
 
         $configList = $this->ConfigurationManager->getList($this->Account);
-        $timestamp = AccountLocalDate::fromInstant($this->Account, new DateTimeImmutable())->setTime(23, 59, 59)->getTimestamp();
+        $timestamp = AccountLocalDate::fromInstant($this->Account, $this->clock->now())->setTime(23, 59, 59)->getTimestamp();
         $shape = $this->TrainingRepository->calculateVO2maxShape(
             $this->Account,
             $configList->getVO2max(),
