@@ -6,14 +6,12 @@ namespace Runalyze\Model\Swimdata;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
 final class LoopTest extends TestCase
 {
     public function testSwimdataLoop(): void
     {
-        $translator = new FakeTranslator();
         $Loop = new Loop(new Entity([
             Entity::STROKE => [25, 20, 15, 20],
             Entity::STROKETYPE => [2, 2, 2, 2],

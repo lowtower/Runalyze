@@ -266,7 +266,7 @@ class DataBrowserView
         $showActiveDaysOnly = $this->browserConfiguration->showActiveDaysOnly();
 
         $Table = new DatasetTable($this->DatasetConfig, $this->translator);
-        $activity = new ActivityEntity(translator: $this->translator);
+        $activity = new ActivityEntity([], $this->translator);
         $Context = new DatasetContext($activity, $this->translator, $this->metadata, sharedActivityUrls: $sharedActivityUrls, isShared: $this->isShared, configuration: $this->configuration);
 
         $this->Table = $Table;

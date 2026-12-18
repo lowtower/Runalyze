@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Runalyze\Model\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class EntityTest extends \PHPUnit\Framework\TestCase
 {
     public function testEmptyObject(): void
     {
-        $A = new Entity();
+        $A = new Entity([], new FakeTranslator());
 
         $this->assertFalse($A->knowsTimezoneOffset());
 
@@ -34,14 +35,14 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
             Entity::WINDSPEED => null,
             Entity::PRESSURE => null,
             Entity::HUMIDITY => null,
-        ]);
+        ], new FakeTranslator());
         $B = new Entity([
             Entity::TEMPERATURE => '',
             Entity::WINDDEG => '',
             Entity::WINDSPEED => '',
             Entity::PRESSURE => '',
             Entity::HUMIDITY => '',
-        ]);
+        ], new FakeTranslator());
 
         $this->assertTrue($A->weather()->temperature()->isEmpty());
         $this->assertTrue($B->weather()->temperature()->isEmpty());
@@ -63,7 +64,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
             Entity::WINDSPEED => null,
             Entity::PRESSURE => null,
             Entity::HUMIDITY => null,
-        ]);
+        ], new FakeTranslator());
         $A->weather()
             ->temperature()
             ->set(17);
@@ -90,19 +91,19 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
 
     public function testIsNight(): void
     {
-        $EmptyEntity = new Entity([]);
+        $EmptyEntity = new Entity([], new FakeTranslator());
         $this->assertEquals(false, $EmptyEntity->knowsIfItIsNight());
         $this->assertEquals(false, $EmptyEntity->isNight());
 
         $IsNotNight = new Entity([
             Entity::IS_NIGHT => false,
-        ]);
+        ], new FakeTranslator());
         $this->assertEquals(true, $IsNotNight->knowsIfItIsNight());
         $this->assertEquals(false, $IsNotNight->isNight());
 
         $IsNight = new Entity([
             Entity::IS_NIGHT => true,
-        ]);
+        ], new FakeTranslator());
         $this->assertEquals(true, $IsNight->knowsIfItIsNight());
         $this->assertEquals(true, $IsNight->isNight());
     }
@@ -112,7 +113,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $Entity = new Entity([
             $key => null,
-        ]);
+        ], new FakeTranslator());
 
         $this->assertNull($Entity->{$method}());
     }
@@ -122,7 +123,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $Entity = new Entity([
             $key => $nonNullValue,
-        ]);
+        ], new FakeTranslator());
 
         $this->assertSame($expected, $Entity->{$method}());
     }
@@ -192,7 +193,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $Entity = new Entity([
             Entity::GROUNDCONTACT_BALANCE => null,
-        ]);
+        ], new FakeTranslator());
 
         $this->assertNull($Entity->groundContactBalanceRight());
     }
@@ -201,7 +202,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $Entity = new Entity([
             Entity::GROUNDCONTACT_BALANCE => '5000',
-        ]);
+        ], new FakeTranslator());
 
         $this->assertSame(5000, $Entity->groundContactBalanceRight());
     }
@@ -210,7 +211,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $Entity = new Entity([
             Entity::PACE_GOAL => null,
-        ]);
+        ], new FakeTranslator());
 
         $this->assertNull($Entity->paceGoal());
     }
@@ -219,7 +220,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $Entity = new Entity([
             Entity::PACE_GOAL => '{"foo":"bar"}',
-        ]);
+        ], new FakeTranslator());
 
         $this->assertSame([
             'foo' => 'bar',
@@ -230,7 +231,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $Entity = new Entity([
             Entity::FIT_SWEAT_LOSS => '750',
-        ]);
+        ], new FakeTranslator());
 
         $this->assertSame(750, $Entity->fitSweatLoss());
     }
@@ -239,7 +240,7 @@ final class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $Entity = new Entity([
             Entity::FIT_SWEAT_LOSS => null,
-        ]);
+        ], new FakeTranslator());
 
         $this->assertNull($Entity->fitSweatLoss());
     }

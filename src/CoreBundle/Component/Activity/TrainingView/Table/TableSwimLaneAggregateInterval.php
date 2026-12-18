@@ -4,8 +4,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
 use Runalyze\Activity\Duration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Stroketype;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
-use Runalyze\Data\Stroketype;
 use Runalyze\Metrics\Velocity\Unit\SecondsPer100m;
 use Runalyze\Model\Activity\Splits;
 use Runalyze\Model\Swimdata;

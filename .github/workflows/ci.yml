@@ -346,6 +346,13 @@ jobs:
           fi
           echo "::endgroup::"
 
+          status=0
+          git grep -n -I -E -e 'Runalyze\\Data\\(Cadence|Stroketype|Weather)([^[:alnum:]_\\]|$)' -e 'Runalyze\\Data\\Weather\\(BeaufortScale|CardinalDirection|Condition|HeatIndex|HeatIndexEffect|Humidity|Pressure|Sources|WindChillFactor|WindDegree|WindSpeed)\b' -e 'Runalyze\\(Dataset\\DefaultConfiguration|View\\Dataset\\Table)\b|Keys::keepInstances\(' -- '*.php' '*.twig' '*.yaml' '*.neon' '*.xml.dist' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired measurement or dataset reference found or tracked reference scan failed."
+            exit 1
+          fi
+
           echo "::group::Translation dependency caller inventory"
           status=0
           git grep -l -I -E 'LegacyStateFixture|TranslatorRegistry|[Tt]rackdata|[Ss]wimdata|GradeAdjustedPaceCalculator|[Cc]adence|Stroketype|Weather|BeaufortScale|CardinalDirection|HeatIndex|Humidity|Pressure|WindChillFactor|WindDegree|WindSpeed|WindIcon|TrainingSelectWeather|DefaultConfiguration|DatasetPrivacyProfile|Dataset\\|Keys::get|ActivityData|ActivityEntity|Activity\\Entity|new (Entity|Activity|Table|Loop|[[:alnum:]_]+Parser|[[:alnum:]_]+Key)\(|ContinuousDataConverter|Configuration\\Category|extends (Category|AbstractKey|AbstractSingleParser)|new (Category|Configuration)\\' -- '*.php' '*.twig' '*.yaml' '*.neon' '*.xml.dist' || status=$?
