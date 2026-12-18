@@ -2,7 +2,7 @@ services:
 
   phpmyadmin:
     image: docker.io/phpmyadmin/phpmyadmin:5.2
-    container_name: runalyze43-phpmyadmin
+    container_name: runalyze-phpmyadmin
     environment:
       PMA_HOST: db
       PMA_PORT: 3306
@@ -17,7 +17,7 @@ services:
   frontend:
     # Qualified multi-platform image; see CI 47366407354 and #536.
     image: docker.io/library/node:22.23.5@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
-    container_name: runalyze43-frontend
+    container_name: runalyze-frontend
     working_dir: /var/www/html
     volumes:
       - ./:/var/www/html
@@ -34,7 +34,7 @@ services:
 ###> symfony/mailer ###
   mailhog:
     image: docker.io/mailhog/mailhog:v1.0.1
-    container_name: runalyze43-mailhog
+    container_name: runalyze-mailhog
     ports:
       - "${MAILHOG_SMTP_BIND_ADDRESS:-127.0.0.1}:${MAILHOG_SMTP_PORT:-1025}:1025"
       - "${MAILHOG_UI_BIND_ADDRESS:-127.0.0.1}:${MAILHOG_UI_PORT:-8025}:8025"
