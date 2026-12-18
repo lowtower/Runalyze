@@ -24,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Repository\SportRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use RuntimeException;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
@@ -52,7 +53,8 @@ class PosterGenerationMessageHandler
         #[Autowire(param: 'app.data_directory')]
         string $dataDirectory,
         #[Autowire(param: 'app.rsvg_path')]
-        private readonly string $rsvgPath
+        private readonly string $rsvgPath,
+        private readonly ClockInterface $clock
     ) {
         $realDataDirectory = realpath($dataDirectory);
 
@@ -79,7 +81,7 @@ class PosterGenerationMessageHandler
 
             $state = $this->stateResolver->resolve($generatedFiles, count($message->getTypes()));
             $this->notificationRepository->save(
-                Notification::createFromMessage(new PosterGeneratedMessage($state), $account)
+                Notification::createFromMessage(new PosterGeneratedMessage($state), $account, $this->clock->now()->getTimestamp())
             );
 
             if ($state !== PosterGeneratedMessage::STATE_FAILED) {

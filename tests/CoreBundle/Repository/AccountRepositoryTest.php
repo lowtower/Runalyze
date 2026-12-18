@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Repository;
 
+use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
+use Symfony\Component\Clock\MockClock;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class AccountRepositoryTest extends AbstractRepositoryTestCase
@@ -101,23 +103,45 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
 
     public function testDeletingNonActivatedUsers(): void
     {
-        $notActivatedAccountNames = ['foo', 'bar', 'baz'];
-        $accountsToPersist = array_map(
-            fn (string $name): Account => $this->getNewAccount($name)
-                ->setActivationHash(bin2hex(random_bytes(16)))
-                ->setRegisterdate(strtotime('today -30 days')),
-            $notActivatedAccountNames
-        );
-        $accountsToPersist[] = $this->getNewAccount('foobar', 'foobar@test.com');
-        $accountsToPersist[] = $this->getNewAccount('todays_user')
+        $clock = new MockClock('2026-03-30 10:00:00 Europe/Berlin');
+        $registry = self::getContainer()->get('doctrine');
+        $this->assertInstanceOf(ManagerRegistry::class, $registry);
+        $repository = new AccountRepository($registry, $clock);
+        $cutoff = $clock->now()->getTimestamp() - 7 * 86400;
+
+        $expired = $this->getNewAccount('expired')
             ->setActivationHash(bin2hex(random_bytes(16)))
-            ->setRegisterdate(time());
+            ->setRegisterdate($cutoff - 1);
+        $atCutoff = $this->getNewAccount('at_cutoff')
+            ->setActivationHash(bin2hex(random_bytes(16)))
+            ->setRegisterdate($cutoff);
+        $recent = $this->getNewAccount('recent')
+            ->setActivationHash(bin2hex(random_bytes(16)))
+            ->setRegisterdate($cutoff + 1);
+        $activated = $this->getNewAccount('activated')
+            ->setRegisterdate($cutoff - 1);
 
-        $this->persistAccounts(...$accountsToPersist);
+        $this->persistAccounts($expired, $atCutoff, $recent, $activated);
 
-        $this->assertCount(3, $this->AccountRepository->deleteNotActivatedAccounts(7));
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $this->AccountRepository->loadUserByUsername('foobar'));
-        $this->assertInstanceOf(\Runalyze\Bundle\CoreBundle\Entity\Account::class, $this->AccountRepository->loadUserByUsername('todays_user'));
+        $this->assertSame([$expired->getId()], array_map(intval(...), $repository->deleteNotActivatedAccounts(7)));
+        $this->assertNull($repository->loadUserByUsername('expired'));
+        $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('at_cutoff'));
+        $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('recent'));
+        $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('activated'));
+
+        $clock->sleep(1);
+
+        $this->assertSame([$atCutoff->getId()], array_map(intval(...), $repository->deleteNotActivatedAccounts(7)));
+        $this->assertNull($repository->loadUserByUsername('at_cutoff'));
+        $this->assertEqualsCanonicalizing(
+            [$recent->getId(), $activated->getId()],
+            array_map(
+                static fn (Account $account): ?int => $account->getId(),
+                $repository->findBy([
+                    'username' => ['recent', 'activated'],
+                ])
+            )
+        );
     }
 
     public function testDeletingByHash(): void

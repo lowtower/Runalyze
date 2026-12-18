@@ -11,12 +11,14 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\MockObject\Stub;
 use ReflectionObject;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Message\BackupGenerationMessage;
 use Runalyze\Bundle\CoreBundle\MessageHandler\BackupGenerationMessageHandler;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Runalyze\Bundle\CoreBundle\Services\AccountMailer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
 
 final class BackupGenerationMessageHandlerTest extends KernelTestCase
@@ -29,12 +31,15 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
     private AccountMailer&Stub $accountMailerMock;
 
+    private MockClock $clock;
+
     protected function setUp(): void
     {
         $this->accountRepositoryMock = $this->createStub(AccountRepository::class);
         $this->notificationRepositoryMock = $this->createStub(NotificationRepository::class);
         $this->connectionMock = $this->createStub(Connection::class);
         $this->accountMailerMock = $this->createStub(AccountMailer::class);
+        $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
     }
 
     private function createHandler(
@@ -51,7 +56,8 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             $accountMailer ?? $this->accountMailerMock,
             $dataDirectory ?? sys_get_temp_dir(),
             'runalyze_',
-            '3.x-test'
+            '3.x-test',
+            $this->clock
         );
     }
 
@@ -149,7 +155,12 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
             $this->accountRepositoryMock->method('find')->willReturn(new Account(), new Account());
 
             $notificationRepository = $this->createMock(NotificationRepository::class);
-            $notificationRepository->expects($this->exactly(2))->method('save');
+            $notificationRepository->expects($this->exactly(2))
+                ->method('save')
+                ->willReturnCallback(function (Notification $notification): void {
+                    $this->assertSame($this->clock->now()->getTimestamp(), $notification->getCreatedAt());
+                    $this->assertSame($this->clock->now()->getTimestamp() + 5 * 86400, $notification->getExpirationAt());
+                });
 
             $accountMailer = $this->createMock(AccountMailer::class);
             $accountMailer->expects($this->exactly(2))->method('sendBackupGeneratedTo');
@@ -163,6 +174,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
 
             $handler(new BackupGenerationMessage(1, 'json'));
 
+            $this->clock->sleep(1);
             $handler(new BackupGenerationMessage(0, 'sql'));
 
             $json = $this->readBackup($backupDirectory . '/1-runalyze-backup-*.json.gz');
