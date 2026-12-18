@@ -7,7 +7,6 @@
 
 namespace Runalyze\Activity;
 
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\EnergyUnit;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -47,7 +46,7 @@ class Energy implements ValueInterface
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->PreferredUnit = $preferredUnit ?? Configuration::General($this->translator)->energyUnit();
+        $this->PreferredUnit = $preferredUnit ?? new EnergyUnit(translator: $this->translator);
 
         $this->set($energy ?? 0);
     }

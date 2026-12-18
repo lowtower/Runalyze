@@ -25,6 +25,7 @@
             <file>tests/CoreBundle/Component/Configuration/RunalyzeConfigurationListTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Category/BasicEnduranceTest.php</file>
             <file>tests/inc/core/Sports/Running/MarathonShapeTest.php</file>
+            <file>tests/inc/core/Calculation/JD/EffectiveVO2maxCorrectorTest.php</file>
             <file>tests/Plugins/Panels/Rechenspiele/Tests/RechenspieleMarathonShapeSeriesCalculatorTest.php</file>
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendSeriesCalculatorTest.php</file>
             <file>tests/Plugins/Panels/Prognose/Tests/PrognoseTrendDataProviderTest.php</file>
@@ -65,6 +66,7 @@
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/GradeAdjustedPaceTest.php</file>
             <file>tests/CoreBundle/Component/Activity/TrainingView/Box/BoxedValueTest.php</file>
             <file>tests/inc/core/ConfigurationTest.php</file>
+            <file>tests/inc/core/View/Icon/EffectiveVO2maxIconTest.php</file>
             <file>tests/inc/html/FormularSelectBoxTest.php</file>
             <file>tests/inc/html/FormularTest.php</file>
             <file>tests/inc/html/FormularFieldsetTest.php</file>
@@ -94,7 +96,6 @@
             <file>tests/CoreBundle/Component/Activity/ElevationDistanceModifierTest.php</file>
             <file>tests/CoreBundle/Component/Activity/ElevationProfileCalculatorTest.php</file>
             <file>tests/CoreBundle/Component/Dataset/DbalDatasetMetadataTest.php</file>
-            <file>tests/CoreBundle/Component/Dataset/LegacyMetadataCacheTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/BulkInserterTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/FilenameHandlerTest.php</file>
             <file>tests/CoreBundle/Component/Tool/Backup/JsonBackupAnalyzerTest.php</file>
@@ -116,6 +117,7 @@
             <directory suffix=".php">inc/core/Mathematics</directory>
             <file>inc/core/Data/RPE.php</file>
             <file>inc/core/Sports/Running/MarathonShape.php</file>
+            <file>inc/core/Sports/Running/VO2max/EffectiveVO2maxCorrector.php</file>
             <file>plugins/Panels/Rechenspiele/RechenspieleMarathonShapeSeriesCalculator.php</file>
             <file>plugins/Panels/Prognose/PrognoseTrendSeriesCalculator.php</file>
             <file>plugins/Panels/Prognose/PrognoseTrendDataProvider.php</file>

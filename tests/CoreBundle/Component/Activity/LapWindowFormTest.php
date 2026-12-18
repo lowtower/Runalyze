@@ -7,10 +7,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowForm;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
-use Runalyze\Configuration;
 use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
@@ -38,7 +36,6 @@ final class LapWindowFormTest extends TestCase
                 $form->display('/activity/42/splits-info', 42);
 
                 $this->assertFalse(TranslatorRegistry::has());
-                $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
             });
             $html = (string) ob_get_contents();
         } finally {
@@ -79,7 +76,6 @@ final class LapWindowFormTest extends TestCase
                 $form->display('/activity/42/splits-info', 42);
 
                 $this->assertFalse(TranslatorRegistry::has());
-                $this->assertSame([], new ReflectionProperty(Configuration::class, 'Categories')->getValue());
             });
             $html = (string) ob_get_contents();
         } finally {

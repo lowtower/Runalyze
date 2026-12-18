@@ -1,6 +1,6 @@
 # Development environment configuration
 
-The default Compose files are for development. They mount the checkout into the app and all workers. Only the app service builds the shared `localhost/runalyze43-full:dev` image; the workers reuse it without pulling or building it. The explicit local registry prefix prevents accidental lookup of the development image on a public registry.
+The default Compose files are for development. They mount the checkout into the app and all workers. Only the app service builds the shared `localhost/runalyze-full:dev` image; the workers reuse it without pulling or building it. The explicit local registry prefix prevents accidental lookup of the development image on a public registry.
 
 Build the image before the first startup and after changing build inputs (including Composer dependencies):
 
