@@ -5,14 +5,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 use FormularFieldset;
 use Helper;
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\Elevation;
-use Runalyze\Activity\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Swimdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Parser\Activity\FileType\FitWorkoutStep;
 use Runalyze\Profile\Sport\SportProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -207,7 +207,7 @@ class LapWindowTable
                 . ($this->demandedSecondsPerKilometer <= 0.0 ? '' : '<td>' . ($lapPace !== null ? $this->paceFormatter->compare($lapPace, (int) round($this->demandedSecondsPerKilometer)) : '-') . '</td>')
                 . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRavg()->string(), '-') : '-') . '</td>'
                 . '<td>' . ($Lap->hasHR() ? Helper::Unknown($Lap->HRmax()->string(), '-') : '-') . '</td>'
-                . '<td>' . ($Lap->hasElevation() ? '+' . new Elevation($Lap->elevationUp(), $this->distanceUnit, $this->translator)->string(false) . '/-' . new Elevation($Lap->elevationDown(), $this->distanceUnit, $this->translator)->string(false) : '-') . '</td>'
+                . '<td>' . ($Lap->hasElevation() ? '+' . Elevation::format($Lap->elevationUp(), false, $this->distanceUnit) . '/-' . Elevation::format($Lap->elevationDown(), false, $this->distanceUnit) : '-') . '</td>'
                 . $this->additionalTableCellsFor($Lap)
                 . $this->splitsAdditionalCells($i)
             . '</tr>';
@@ -291,7 +291,6 @@ class LapWindowTable
 
         $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(
             null,
-            translator: $this->translator,
             preferredUnit: $this->viewSettings->heartRateUnit()
         );
 

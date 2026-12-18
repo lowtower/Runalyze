@@ -8,8 +8,8 @@ use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class SensorChartFactory
@@ -247,7 +247,7 @@ final readonly class SensorChartFactory
                     continue;
                 }
 
-                $collector = new DataCollector($trackdata, $channel['key'], $this->translator, activityView: $context->activityPlotSettings());
+                $collector = new DataCollector($trackdata, $channel['key'], activityView: $context->activityPlotSettings());
                 $points = $this->trackData->points($collector);
                 $factor = $channel['factor'] ?? 1.0;
                 $filterZero = $channel['filterZero'] ?? false;

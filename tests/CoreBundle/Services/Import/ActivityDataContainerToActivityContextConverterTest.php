@@ -36,13 +36,12 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
             )
         );
         $translator = new FakeTranslator();
-        $this->Container = new ActivityDataContainer($translator);
+        $this->Container = new ActivityDataContainer();
         $this->Converter = new ActivityDataContainerToActivityContextConverter(
             $this->EntityManager->getRepository(Sport::class),
             $this->EntityManager->getRepository(Type::class),
             $this->EntityManager->getRepository(Equipment::class),
             new ConfigurationManager($this->EntityManager->getRepository(Conf::class), $tokenStorage, $translator),
-            $translator,
             $this->getDefaultAccount()
         );
     }

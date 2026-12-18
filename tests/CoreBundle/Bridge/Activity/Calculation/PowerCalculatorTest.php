@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Bridge\Activity\Calculation;
 
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\PowerCalculator;
 use Runalyze\Bundle\CoreBundle\Entity\Route;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Profile\Sport\SportProfile;
-use Runalyze\Translation\TranslatorRegistry;
 
 final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
 {
@@ -24,7 +22,7 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
         $this->Activity = new Training();
         $this->Activity->setSport(new Sport());
 
-        $this->Calculator = new PowerCalculator(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->Calculator = new PowerCalculator();
     }
 
     /**
@@ -100,23 +98,14 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
 
     public function testSimpleExample(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $calculator = new PowerCalculator();
 
-        try {
-            $calculator = new PowerCalculator();
+        $this->setDataToActivity([0.1, 0.2, 0.3, 0.4, 0.5], [100, 110, 120, 110, 100]);
 
-            $this->setDataToActivity([0.1, 0.2, 0.3, 0.4, 0.5], [100, 110, 120, 110, 100]);
+        $calculator->calculateFor($this->Activity);
 
-            $calculator->calculateFor($this->Activity);
-
-            $this->assertGreaterThan(0, $this->Activity->getPower());
-            $this->assertTrue($this->Activity->isPowerCalculated());
-            $this->assertCount(5, $this->Activity->getTrackdata()->getPower());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertGreaterThan(0, $this->Activity->getPower());
+        $this->assertTrue($this->Activity->isPowerCalculated());
+        $this->assertCount(5, $this->Activity->getTrackdata()->getPower());
     }
 }

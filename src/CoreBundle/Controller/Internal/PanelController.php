@@ -9,14 +9,12 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(path: '/_internal/panel')]
 class PanelController extends AbstractController
 {
     public function __construct(
-        private readonly SportRepository $sportRepository,
-        private readonly TranslatorInterface $translator
+        private readonly SportRepository $sportRepository
     ) {}
 
     /**
@@ -27,7 +25,7 @@ class PanelController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $today = new LocalTime(translator: $this->translator)->setTime(0, 0, 0);
+        $today = new LocalTime()->setTime(0, 0, 0);
         $weekStart = $today->weekstart();
         $monthStart = $today->monthStart();
         $yearStart = $today->yearStart();

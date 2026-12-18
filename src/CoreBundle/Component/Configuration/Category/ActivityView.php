@@ -3,15 +3,15 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotMode;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityPlotPrecision;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRouteBreak;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrecision;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMaximum;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisMinimum;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Configuration\Category\ActivityView as LegacyActivityView;
-use Runalyze\Parameter\Application\ActivityPlotMode;
-use Runalyze\Parameter\Application\ActivityPlotPrecision;
-use Runalyze\Parameter\Application\ActivityRouteBreak;
-use Runalyze\Parameter\Application\ActivityRoutePrecision;
-use Runalyze\Parameter\Application\ElevationMethod;
-use Runalyze\Parameter\Application\PaceAxisMaximum;
-use Runalyze\Parameter\Application\PaceAxisMinimum;
-use Runalyze\Parameter\Application\PaceAxisType;
 
 /**
  * @extends AbstractCategory<LegacyActivityView>

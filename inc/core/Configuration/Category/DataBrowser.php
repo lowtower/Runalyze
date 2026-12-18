@@ -7,9 +7,9 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DataBrowserMode;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Application\DataBrowserMode;
 use Runalyze\Parameter\Boolean;
 
 /**

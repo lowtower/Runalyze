@@ -60,7 +60,7 @@ class TrainingView
             return;
         }
 
-        $Linker = new ActivityLinker($this->Context->activity(), $this->translator, $this->Context->viewSettings()->weekStart());
+        $Linker = new ActivityLinker($this->Context->activity(), $this->Context->viewSettings()->weekStart());
         $this->initExportLinks();
         $this->initToolsLinks();
         $this->initEditLinks($Linker);

@@ -11,13 +11,13 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\SumChartRange;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\MarathonShape;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -257,8 +257,8 @@ final class SumPlotFactoryTest extends TestCase
     public function testWeek53UsesTheConfiguredWeekStart(): void
     {
         $now = new DateTimeImmutable('2021-01-03T12:00:00+00:00');
-        $monday = new WeekStart(WeekStart::MONDAY, new FakeTranslator());
-        $sunday = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
+        $monday = new WeekStart(new FakeTranslator(), WeekStart::MONDAY);
+        $sunday = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
         $iso = SumChartRange::forWeeks('2020', $now, $monday);
         $shifted = SumChartRange::forWeeks('2020', $now, $sunday);
 

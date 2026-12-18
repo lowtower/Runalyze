@@ -29,7 +29,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:activity:bulk-import', description: 'Bulk import of activity files')]
 class ActivityBulkImportCommand extends Command
@@ -60,8 +59,7 @@ class ActivityBulkImportCommand extends Command
         private readonly ActivityDataContainerFilter $activityDataContainerFilter,
         private readonly ActivityDataContainerToActivityContextConverter $activityDataContainerConverter,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private readonly ConfigurationManager $configurationManager,
-        private readonly TranslatorInterface $translator
+        private readonly ConfigurationManager $configurationManager
     ) {
         parent::__construct();
     }
@@ -171,7 +169,7 @@ class ActivityBulkImportCommand extends Command
                 // #TSC set the equipments for this training
                 $this->setEquipmentIfPossible($activity, $output);
 
-                $context = new ActivityContext($activity, $this->translator, Route: $activity->getRoute());
+                $context = new ActivityContext($activity, Route: $activity->getRoute());
                 $contextAdapter = $this->activityContextAdapterFactory->getAdapterFor($context);
                 $output->writeln('<info>' . $result->getOriginalFileName() . '</info>');
 

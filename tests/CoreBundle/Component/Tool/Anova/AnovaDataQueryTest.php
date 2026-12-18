@@ -10,7 +10,6 @@ use Doctrine\ORM\Query;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\UnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\AnovaDataQuery;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Anova\QueryGroup\Month;
@@ -24,7 +23,6 @@ use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Form\Tools\Anova\AnovaData;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Metrics\Common\UnitInterface;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -78,7 +76,7 @@ final class AnovaDataQueryTest extends TestCase
         $this->assertInstanceOf(Month::class, $this->getProtectedProperty($query, 'QueryGroup'));
     }
 
-    public function testLoadAllGroupsUsesExplicitTranslatorWithoutRegistry(): void
+    public function testLoadAllGroupsUsesExplicitTranslator(): void
     {
         $anovaData = $this->createAnovaDataMock();
         $anovaData->method('getDateFrom')
@@ -88,28 +86,19 @@ final class AnovaDataQueryTest extends TestCase
         $translator = $this->createStub(TranslatorInterface::class);
         $translator->method('trans')
             ->willReturnCallback(static fn (string $id): string => 'translated-' . $id);
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $query = new AnovaDataQuery($anovaData, $this->createQueryGroupFactory($translator));
+        $query->loadAllGroups($this->createStub(Account::class));
 
-        try {
-            $query = new AnovaDataQuery($anovaData, $this->createQueryGroupFactory($translator));
-            $query->loadAllGroups($this->createStub(Account::class));
-
-            $this->assertSame([
-                3 => [
-                    'label' => 'translated-March',
-                    'data' => [],
-                ],
-                4 => [
-                    'label' => 'translated-April',
-                    'data' => [],
-                ],
-            ], $this->getProtectedProperty($query, 'Groups'));
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame([
+            3 => [
+                'label' => 'translated-March',
+                'data' => [],
+            ],
+            4 => [
+                'label' => 'translated-April',
+                'data' => [],
+            ],
+        ], $this->getProtectedProperty($query, 'Groups'));
     }
 
     public function testConstructorResolvesQueryValueFromAnovaDatasLookAtValue(): void

@@ -97,7 +97,7 @@ class Kml extends AbstractFileExporter
     protected function prepareLoop(): void
     {
         $this->RouteLoop = new Route\Loop($this->Context->route());
-        $this->TrackdataLoop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $this->TrackdataLoop = new Trackdata\Loop($this->Context->trackdata());
         $this->Pauses = $this->Context->trackdata()
             ->pauses();
         $this->NumPauses = count($this->Pauses);

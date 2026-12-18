@@ -7,7 +7,6 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DataCollectorForArray extends DataCollector
 {
@@ -23,7 +22,6 @@ class DataCollectorForArray extends DataCollector
     public function __construct(
         Trackdata $trackdata,
         array $data,
-        TranslatorInterface $translator,
         ActivityPlotSettings $activityView,
         protected bool $InterpolateData = true
     ) {
@@ -33,7 +31,7 @@ class DataCollectorForArray extends DataCollector
 
         $this->RawData = $data;
 
-        parent::__construct($trackdata, Trackdata::DISTANCE, $translator, $activityView);
+        parent::__construct($trackdata, Trackdata::DISTANCE, $activityView);
     }
 
     #[\Override]

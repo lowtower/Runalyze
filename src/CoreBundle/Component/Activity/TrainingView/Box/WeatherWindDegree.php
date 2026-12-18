@@ -6,7 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
 use Helper;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
-use Runalyze\Data\Weather\CardinalDirection;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\CardinalDirection;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

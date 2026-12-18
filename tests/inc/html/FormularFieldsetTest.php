@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[Group('default')]
@@ -38,45 +36,39 @@ final class FormularFieldsetTest extends TestCase
         $this->assertSame('Options', $button->filter('strong')->text());
     }
 
-    public function testUntitledFieldsetHasNoToggleWithoutRegisteredTranslator(): void
+    public function testUntitledFieldsetHasNoToggle(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $fieldset = new FormularFieldset();
+        $fieldset = new FormularFieldset();
 
-            ob_start();
-            try {
-                $fieldset->display();
-                $html = (string) ob_get_contents();
-            } finally {
-                ob_end_clean();
-            }
+        ob_start();
+        try {
+            $fieldset->display();
+            $html = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
 
-            $page = new Crawler($html);
-            $this->assertCount(1, $page->filter('fieldset.without-legend'));
-            $this->assertCount(0, $page->filter('legend'));
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+        $page = new Crawler($html);
+        $this->assertCount(1, $page->filter('fieldset.without-legend'));
+        $this->assertCount(0, $page->filter('legend'));
     }
 
-    public function testExpandedFieldsetRendersWithoutRegisteredTranslator(): void
+    public function testExpandedFieldsetRenders(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $fieldset = new FormularFieldset('Options');
+        $fieldset = new FormularFieldset('Options');
 
-            ob_start();
-            try {
-                $fieldset->display();
-                $html = (string) ob_get_contents();
-            } finally {
-                ob_end_clean();
-            }
+        ob_start();
+        try {
+            $fieldset->display();
+            $html = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
 
-            $page = new Crawler($html);
-            $this->assertCount(0, $page->filter('fieldset.collapsed'));
-            $legend = $page->filter('legend[data-runalyze-fieldset-toggle=""]');
-            $this->assertCount(1, $legend);
-            $this->assertSame('Options', $legend->filter('button[aria-expanded="true"]')->text());
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+        $page = new Crawler($html);
+        $this->assertCount(0, $page->filter('fieldset.collapsed'));
+        $legend = $page->filter('legend[data-runalyze-fieldset-toggle=""]');
+        $this->assertCount(1, $legend);
+        $this->assertSame('Options', $legend->filter('button[aria-expanded="true"]')->text());
     }
 }

@@ -68,7 +68,7 @@ final class ActivityCalculatorTest extends TestCase
         $trackdata = new TrackdataEntity([
             TrackdataEntity::TIME => [1800, 3600],
             TrackdataEntity::HEARTRATE => [125, 175],
-        ], $translator);
+        ]);
         $calculator = new ActivityCalculator($activity, $trackdata);
         $athlete = new Athlete(null, 180, 50);
         $expected = new TrimpCalculator($athlete, [
@@ -91,7 +91,7 @@ final class ActivityCalculatorTest extends TestCase
         $trackdata = new TrackdataEntity([
             TrackdataEntity::TIME => [1800, 3600],
             TrackdataEntity::HEARTRATE => [0, 0],
-        ], $translator);
+        ]);
         $calculator = new ActivityCalculator($activity, $trackdata);
         $athlete = new Athlete(null, 180, 50);
         $expected = new TrimpCalculator($athlete, [
@@ -109,7 +109,7 @@ final class ActivityCalculatorTest extends TestCase
         $trackdata = new TrackdataEntity([
             TrackdataEntity::TIME => [10, 20, 30, 40],
             TrackdataEntity::HEARTRATE => [125, 175],
-        ], $translator);
+        ]);
         $calculator = new ActivityCalculator(new ActivityEntity([], $translator), $trackdata);
 
         $this->expectException(InvalidArgumentException::class);

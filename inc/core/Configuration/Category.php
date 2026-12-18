@@ -10,7 +10,6 @@ namespace Runalyze\Configuration;
 use Closure;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -26,12 +25,9 @@ abstract class Category
      */
     private ?array $Handles = null;
 
-    protected readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?TranslatorInterface $translator = null
+        protected readonly TranslatorInterface $translator
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->createHandles();
         $this->registerReloadFlags();
     }

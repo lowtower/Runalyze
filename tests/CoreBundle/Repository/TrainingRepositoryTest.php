@@ -1019,6 +1019,53 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         ), 0.01);
     }
 
+    public function testVO2maxShapeWeightsDurationAndRespectsAccountSportWindowAndUseFlag(): void
+    {
+        $timestamp = 1768046400;
+        $configuration = new VO2max(new FakeTranslator());
+        $configuration->set('VO2MAX_DAYS', '5');
+        $running = $this->getDefaultAccountsRunningSport();
+        $cycling = $this->getDefaultAccountsCyclingSport();
+        $start = $timestamp - 5 * 86400;
+
+        foreach ([
+            [$start, 1000, 50.0, 60.0, true, $running],
+            [$start + 1, 2000, 60.0, 70.0, true, $running],
+            [$timestamp, 1000, 80.0, 80.0, true, $running],
+            [$start - 1, 1000, 90.0, 90.0, true, $running],
+            [$timestamp + 1, 1000, 90.0, 90.0, true, $running],
+            [$timestamp, 1000, 90.0, 90.0, false, $running],
+            [$timestamp, 1000, 90.0, 90.0, true, $cycling],
+            [$timestamp, 1000, 0.0, 0.0, true, $running],
+        ] as [$time, $duration, $vo2max, $vo2maxWithElevation, $useVO2max, $sport]) {
+            $activity = $this->insertActivityForDefaultAccount($time, $duration, 5.0, $sport);
+            $activity->setVO2max($vo2max)->setVO2maxWithElevation($vo2maxWithElevation)->setUseVO2max($useVO2max);
+        }
+        $this->getEntityManager()->flush();
+
+        $configuration->set('VO2MAX_USE_CORRECTION_FOR_ELEVATION', 'false');
+        $this->assertSame(62.5, $this->TrainingRepository->calculateVO2maxShape(
+            $this->Account,
+            $configuration,
+            $running->getId(),
+            $timestamp
+        ));
+
+        $configuration->set('VO2MAX_USE_CORRECTION_FOR_ELEVATION', 'true');
+        $this->assertSame(70.0, $this->TrainingRepository->calculateVO2maxShape(
+            $this->Account,
+            $configuration,
+            $running->getId(),
+            $timestamp
+        ));
+        $this->assertSame(0.0, $this->TrainingRepository->calculateVO2maxShape(
+            $this->getEmptyAccount(),
+            $configuration,
+            $running->getId(),
+            $timestamp
+        ));
+    }
+
     public function testMarathonShapeMileageIsScopedToAccountSportAndInclusiveWindow(): void
     {
         $timestamp = 1768046400;

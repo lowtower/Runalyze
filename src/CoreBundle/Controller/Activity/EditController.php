@@ -2,7 +2,6 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\Activity;
 
-use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDecorator;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPreview;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Common\AccountRelatedEntityInterface;
@@ -134,7 +133,7 @@ class EditController extends AbstractController
             'form' => $form->createView(),
             'isNew' => false,
             'isMulti' => $request->query->getBoolean('multi'),
-            'decorator' => new ActivityDecorator($context, $this->translator),
+            'decorator' => $context->getDecorator(),
             'activity_id' => $activity->getId(),
             'prev_activity_id' => $this->trainingRepository
                 ->getIdOfPreviousActivity($activity),
@@ -172,7 +171,7 @@ class EditController extends AbstractController
      */
     protected function getResponseForMultiEditor(array $activityIds, Account $account): Response
     {
-        $previews = array_map(fn (Training $activity): ActivityPreview => new ActivityPreview($activity, translator: $this->translator), $this->trainingRepository
+        $previews = array_map(static fn (Training $activity): ActivityPreview => new ActivityPreview($activity), $this->trainingRepository
             ->getPartialEntitiesForPreview($activityIds, $account, 20));
 
         return $this->render('activity/multi_editor_navigation.html.twig', [

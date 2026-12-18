@@ -43,7 +43,6 @@ phpunit.xml.dist
 phpunit-baseline.xml
 phpstan.dist.neon
 phpstan-baseline.neon
-phpstan-bootstrap-constants.php
 rector.php
 ecs.php
 

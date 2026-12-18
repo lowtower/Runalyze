@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Runalyze\Activity\Elevation as ElevationBase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -22,7 +22,7 @@ class ElevationUpDown extends AbstractBox
         $unit = $Context->viewSettings()->distanceUnitSystem();
         $up = $Context->hasRoute() ? $Context->route()->elevationUp() : $Context->activity()->elevation();
         $down = $Context->hasRoute() ? $Context->route()->elevationDown() : $Context->activity()->elevation();
-        $upDown = '+' . new ElevationBase($up, $unit, $translator)->string(false) . '/-' . new ElevationBase($down, $unit, $translator)->string(false);
+        $upDown = '+' . Elevation::format($up, false, $unit) . '/-' . Elevation::format($down, false, $unit);
 
         parent::__construct(
             $upDown,

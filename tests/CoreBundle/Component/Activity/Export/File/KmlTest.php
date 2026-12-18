@@ -6,12 +6,11 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Export\File;
 
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Kml;
+use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\View\Activity\FakeContext;
 use SimpleXMLElement;
 
-#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnOldFactory')]
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class KmlTest extends TestCase
 {
     public function testFileCreationForOutdoorActivity(): void

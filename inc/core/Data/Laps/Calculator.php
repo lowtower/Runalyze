@@ -76,9 +76,9 @@ class Calculator
 
     public function calculateFrom(Trackdata\Entity $trackdata, ?Route\Entity $route = null, ?Swimdata\Entity $swimdata = null): void
     {
-        $this->TrackdataLoop = new Trackdata\Loop($trackdata, $this->translator);
+        $this->TrackdataLoop = new Trackdata\Loop($trackdata);
         $this->RouteLoop = $route instanceof \Runalyze\Model\Route\Entity ? new Route\Loop($route) : null;
-        $this->SwimdataLoop = $swimdata instanceof \Runalyze\Model\Swimdata\Entity ? new Swimdata\Loop($swimdata, $this->translator) : null;
+        $this->SwimdataLoop = $swimdata instanceof \Runalyze\Model\Swimdata\Entity ? new Swimdata\Loop($swimdata) : null;
 
         if ($this->Distances !== []) {
             $this->readLapsFromDistances();
@@ -259,7 +259,7 @@ class Calculator
             Activity\Entity::POWER => Trackdata\Entity::POWER,
         ];
 
-        $NewLoop = new Trackdata\Loop($Object, $this->translator);
+        $NewLoop = new Trackdata\Loop($Object);
         $NewLoop->goToEnd();
 
         foreach ($KeysToAverage as $objectKey => $trackdataKey) {
@@ -281,7 +281,7 @@ class Calculator
             Swimdata\Entity::SWOLFCYCLES => Swimdata\Entity::SWOLFCYCLES,
         ];
 
-        $NewLoop = new Swimdata\Loop($Object, $this->translator);
+        $NewLoop = new Swimdata\Loop($Object);
 
         // have we stroke-type and therefore rest lanes?
         if ($Object->has(Swimdata\Entity::STROKETYPE)) {

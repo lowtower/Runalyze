@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table;
 
-use Runalyze\Activity\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\PaceFormatter;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Calculation\Activity\PaceSmoother;
 use Runalyze\Calculation\Distribution\TimeSeriesForTrackdata;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceInTimeFormatUnit;
@@ -42,7 +42,7 @@ class TableZonesPace extends TableZonesAbstract
         $paceFormatter = new PaceFormatter($this->paceUnit);
 
         $settings = $this->viewSettings();
-        $HR = new HeartRate(0, $settings->athlete(), $this->translator, $settings->heartRateUnit());
+        $HR = new HeartRate(0, $settings->athlete(), $settings->heartRateUnit());
 
         foreach ($Zones as $paceInSeconds => $Info) {
             if ($Info['time'] > parent::MINIMUM_TIME_IN_ZONE) {
@@ -68,7 +68,7 @@ class TableZonesPace extends TableZonesAbstract
         // - make zones configurable
         $Zones = [];
         $SmoothTrackdata = clone $this->Context->trackdata();
-        $Smoother = new PaceSmoother($SmoothTrackdata, true, $this->translator);
+        $Smoother = new PaceSmoother($SmoothTrackdata, true);
         $SmoothTrackdata->set(Trackdata\Entity::PACE, $Smoother->smooth(self::STEP_SIZE, PaceSmoother::MODE_STEP));
         $hasHR = $this->Context->trackdata()
             ->has(Trackdata\Entity::HEARTRATE);

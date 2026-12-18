@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\Wetter;
 
 use DateTimeImmutable;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindSpeed;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Plugin\Statistics\StatisticsConfigurationInterface;
@@ -16,8 +18,6 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\DoctrinePluginConfigurationStorage;
-use Runalyze\Data\Weather\Condition;
-use Runalyze\Data\Weather\WindSpeed;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Util\Time;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -122,7 +122,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         $unit = $configuration->getUnitSystem()->getTemperatureUnit();
         $extremes = $this->trainingRepository->findWeatherExtremesFor($account, $sport, $from, $until);
         foreach ($extremes['wind'] as &$row) {
-            $row['formatted'] = html_entity_decode(new WindSpeed($row['value'], $units, $this->translator)->string(), ENT_QUOTES, 'UTF-8');
+            $row['formatted'] = html_entity_decode(new WindSpeed($this->translator, $row['value'], $units)->string(), ENT_QUOTES, 'UTF-8');
         }
 
         unset($row);

@@ -174,7 +174,7 @@ class CreateController extends AbstractController
                 foreach ($result->getContainer() as $container) {
                     $activity = $this->containerToActivity($container, $account);
                     $activity->getAdapter()->setActivityIdIfEmpty();
-                    $previews[] = new ActivityPreview($activity, $this->translator, $this->trainingRepository->isPossibleDuplicate($activity));
+                    $previews[] = new ActivityPreview($activity, $this->trainingRepository->isPossibleDuplicate($activity));
                     $activityHashes[] = $this->activityCache->save($activity);
                 }
             }
@@ -222,7 +222,7 @@ class CreateController extends AbstractController
                 $activity->getAdapter()
                     ->setAccountToRelatedEntities();
 
-                $context = new ActivityContext($activity, $this->translator, Route: $activity->getRoute());
+                $context = new ActivityContext($activity, Route: $activity->getRoute());
                 $this->activityContextAdapterFactory->getAdapterFor($context)
                     ->guessWeatherConditions($defaultLocation, $account);
 

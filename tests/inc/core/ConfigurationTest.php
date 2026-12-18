@@ -6,6 +6,7 @@ namespace Runalyze;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Configuration\Category\ActivityView;
 use Runalyze\Configuration\Category\BasicEndurance;
@@ -14,7 +15,6 @@ use Runalyze\Configuration\Category\DataBrowser;
 use Runalyze\Configuration\Category\General;
 use Runalyze\Configuration\Category\Privacy;
 use Runalyze\Configuration\Category\Trimp;
-use Runalyze\Parameter\Application\ActivityRoutePrivacy;
 use Runalyze\Tests\Fake\FakeTranslator;
 use RuntimeException;
 use Symfony\Contracts\Translation\TranslatorInterface;

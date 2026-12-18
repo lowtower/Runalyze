@@ -12,7 +12,6 @@ use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
 use Runalyze\Model;
-use Runalyze\Profile\Sport\ProfileInterface;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\View\Icon\SportIcon;
 
@@ -22,7 +21,7 @@ use Runalyze\View\Icon\SportIcon;
  * @author Hannes Christiansen
  * @package Runalyze\Model\Sport
  */
-class Entity extends Model\EntityWithID implements ProfileInterface
+class Entity extends Model\EntityWithID
 {
     /**
      * Key: name

@@ -6,8 +6,9 @@ namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorFormInput;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('plugin')]
 final class PrognoseCalculatorFormInputTest extends TestCase
@@ -20,7 +21,7 @@ final class PrognoseCalculatorFormInputTest extends TestCase
             [5, 10, 21.1],
             48.5,
             78,
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         );
 
         $this->assertSame('vo2max', $input['model']);
@@ -53,7 +54,7 @@ final class PrognoseCalculatorFormInputTest extends TestCase
             [5, 10],
             50.0,
             75,
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL)
         );
 
         $this->assertSame('3.11, 6.21', $input['distances']);
@@ -78,7 +79,7 @@ final class PrognoseCalculatorFormInputTest extends TestCase
             [5, 10],
             50.0,
             80,
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL)
         );
 
         $this->assertSame('robert-bock', $input['model']);
@@ -103,7 +104,7 @@ final class PrognoseCalculatorFormInputTest extends TestCase
             [5, 10],
             50.0,
             80,
-            new DistanceUnitSystem(DistanceUnitSystem::METRIC)
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC)
         );
 
         $this->assertSame('vo2max', $input['model']);
@@ -115,7 +116,7 @@ final class PrognoseCalculatorFormInputTest extends TestCase
     public function testRejectsNonFiniteAndNonPositiveSubmittedDistances(): void
     {
         $service = new PrognoseCalculatorFormInput();
-        $unit = new DistanceUnitSystem(DistanceUnitSystem::METRIC);
+        $unit = new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC);
 
         foreach (['-5', '0', '1e999', '1, 0'] as $invalidDistances) {
             $input = $service->prepare(

@@ -58,7 +58,7 @@ class TableLaps extends TableLapsAbstract
     {
         $Halfs = [];
 
-        $Loop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $Loop = new Trackdata\Loop($this->Context->trackdata());
         $Loop->moveToDistance($this->Context->trackdata()->totalDistance() / 2);
         $Halfs[] = $this->halfFromLoop($Loop);
 

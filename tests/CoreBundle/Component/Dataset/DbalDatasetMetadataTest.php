@@ -9,6 +9,7 @@ use Doctrine\DBAL\DriverManager;
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DatabaseOrder;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfiguration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
@@ -16,7 +17,6 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Dataset\Keys;
 use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Parameter\Application\DatabaseOrder;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -254,18 +254,12 @@ final class DbalDatasetMetadataTest extends TestCase
             ],
         ], $firstTranslator);
 
-        Keys::keepInstances();
+        $first = new DatasetTable($configuration, $firstTranslator);
+        $second = new DatasetTable($configuration, $secondTranslator);
 
-        try {
-            $first = new DatasetTable($configuration, $firstTranslator);
-            $second = new DatasetTable($configuration, $secondTranslator);
-
-            $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
-            $this->assertSame('<td><span rel="tooltip" title="Second distance">Second distance</span></td>', $second->codeForColumnLabels());
-            $this->assertSame('Second distance', Keys::get(Keys::DISTANCE, $secondTranslator)->label());
-            $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
-        } finally {
-            Keys::keepInstances(false);
-        }
+        $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
+        $this->assertSame('<td><span rel="tooltip" title="Second distance">Second distance</span></td>', $second->codeForColumnLabels());
+        $this->assertSame('Second distance', Keys::get(Keys::DISTANCE, $secondTranslator)->label());
+        $this->assertSame('<td><span rel="tooltip" title="First distance">First distance</span></td>', $first->codeForColumnLabels());
     }
 }
