@@ -6,11 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use DateTime;
 use DateTimeZone;
+use InvalidArgumentException;
 use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\BackupReadyMessage;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\PosterGeneratedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 
@@ -40,7 +42,7 @@ final class NotificationTest extends TestCase
 
     public function testMessageCreationUsesExplicitTimestampForLifetime(): void
     {
-        $account = new Account();
+        $account = new Account(0);
         $createdAt = new DateTime('2026-03-28 10:00:00', new DateTimeZone('Europe/Berlin'))->getTimestamp();
         $expirationAt = new DateTime('2026-04-02 10:00:00', new DateTimeZone('Europe/Berlin'))->getTimestamp();
         $notification = Notification::createFromMessage(new BackupReadyMessage(), $account, $createdAt);
@@ -49,6 +51,62 @@ final class NotificationTest extends TestCase
         $this->assertSame($expirationAt, $notification->getExpirationAt());
         $this->assertSame($account, $notification->getAccount());
         $this->assertFalse($notification->wasRead());
+    }
+
+    public function testUnassignedMessageCanBeAssignedToAnAccount(): void
+    {
+        $message = new BackupReadyMessage();
+        $notification = Notification::createUnassignedFromMessage($message, 0);
+        $account = new Account(0);
+
+        $this->assertSame(0, $notification->getCreatedAt());
+        $this->assertSame($message->getMessageType(), $notification->getMessageType());
+        $this->assertSame($message->getData(), $notification->getData());
+        $this->assertFalse($notification->wasRead());
+        $this->assertSame($account, $notification->setAccount($account)->getAccount());
+    }
+
+    public function testReadStateCanBeSetAndCleared(): void
+    {
+        $this->assertFalse($this->Notification->wasRead());
+        $this->assertSame($this->Notification, $this->Notification->setRead());
+        $this->assertTrue($this->Notification->wasRead());
+        $this->assertSame($this->Notification, $this->Notification->setRead(false));
+        $this->assertFalse($this->Notification->wasRead());
+    }
+
+    public function testNewNotificationHasNoId(): void
+    {
+        $this->assertNull($this->Notification->getId());
+    }
+
+    public function testPosterMessageIsRestoredWithItsOriginalState(): void
+    {
+        $message = new PosterGeneratedMessage(PosterGeneratedMessage::STATE_FAILED);
+        $notification = Notification::createFromMessage($message, new Account(0), 0);
+
+        $restored = $notification->getMessage();
+
+        $this->assertInstanceOf(PosterGeneratedMessage::class, $restored);
+        $this->assertSame($message->getData(), $restored->getData());
+        $this->assertFalse($restored->hasLink());
+    }
+
+    public function testBackupMessageIsRestored(): void
+    {
+        $notification = Notification::createFromMessage(new BackupReadyMessage(), new Account(0), 0);
+
+        $this->assertInstanceOf(BackupReadyMessage::class, $notification->getMessage());
+    }
+
+    public function testUnknownMessageTypeIsRejected(): void
+    {
+        $this->Notification->setMessageType(-1);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageIsOrContains('Given notification is of unknown type.');
+
+        $this->Notification->getMessage();
     }
 
     public function testSetLifetime(): void
