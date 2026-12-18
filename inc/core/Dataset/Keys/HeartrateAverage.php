@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * This file contains class::HeartrateAverage
  * @package Runalyze
@@ -109,7 +111,7 @@ class HeartrateAverage extends AbstractKey
      */
     public static function hrBarCssStyle(?HeartRate $hr, ?string $class = 'bar gray'): ?array
     {
-        if ($hr === null) {
+        if (! $hr instanceof HeartRate) {
             return null;
         }
 
