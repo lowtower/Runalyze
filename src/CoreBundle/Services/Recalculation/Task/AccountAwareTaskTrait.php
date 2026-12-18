@@ -6,10 +6,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 
 trait AccountAwareTaskTrait
 {
-    /**
-     * @var Account|null
-     */
-    protected $Account;
+    protected ?Account $Account = null;
 
     public function setAccount(Account $account): void
     {
