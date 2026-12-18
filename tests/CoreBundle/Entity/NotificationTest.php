@@ -6,11 +6,13 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Entity;
 
 use DateTime;
 use DateTimeZone;
+use InvalidArgumentException;
 use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\BackupReadyMessage;
+use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\PosterGeneratedMessage;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 
@@ -76,6 +78,28 @@ final class NotificationTest extends TestCase
     public function testNewNotificationHasNoId(): void
     {
         $this->assertNull($this->Notification->getId());
+    }
+
+    public function testPosterMessageIsRestoredWithItsOriginalState(): void
+    {
+        $message = new PosterGeneratedMessage(PosterGeneratedMessage::STATE_FAILED);
+        $notification = Notification::createFromMessage($message, new Account(0), 0);
+
+        $restored = $notification->getMessage();
+
+        $this->assertInstanceOf(PosterGeneratedMessage::class, $restored);
+        $this->assertSame($message->getData(), $restored->getData());
+        $this->assertFalse($restored->hasLink());
+    }
+
+    public function testUnknownMessageTypeIsRejected(): void
+    {
+        $this->Notification->setMessageType(-1);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Given notification is of unknown type.');
+
+        $this->Notification->getMessage();
     }
 
     public function testSetLifetime(): void
