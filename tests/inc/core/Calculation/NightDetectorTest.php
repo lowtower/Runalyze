@@ -9,8 +9,8 @@ use League\Geotools\Geohash\Geohash;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
+use Runalyze\Tests\Fake\FakeContext;
 use Runalyze\Util\LocalTime;
-use Runalyze\View\Activity\FakeContext;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class NightDetectorTest extends \PHPUnit\Framework\TestCase
