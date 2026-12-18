@@ -20,7 +20,7 @@ final class StatisticsFilterFactoryTest extends TestCase
 {
     public function testDateBoundsUseTheAccountsLocalCalendarAtNewYear(): void
     {
-        $account = new Account()->setTimezone(Timezone::BERLIN);
+        $account = new Account(1_700_000_000)->setTimezone(Timezone::BERLIN);
         $sports = $this->createStub(SportRepository::class);
         $sports->method('findAllFor')->willReturn([]);
         $training = $this->createStub(TrainingRepository::class);
@@ -57,7 +57,7 @@ final class StatisticsFilterFactoryTest extends TestCase
 
     public function testInvalidYearFallsBackToDefaultPeriodForEmptyAccount(): void
     {
-        $account = new Account()->setTimezone(Timezone::BERLIN);
+        $account = new Account(1_700_000_000)->setTimezone(Timezone::BERLIN);
         $sports = $this->createStub(SportRepository::class);
         $training = $this->createStub(TrainingRepository::class);
         $training->method('getStartTime')->willReturn(null);

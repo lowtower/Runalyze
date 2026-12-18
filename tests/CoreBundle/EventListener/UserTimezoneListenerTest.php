@@ -32,7 +32,7 @@ final class UserTimezoneListenerTest extends TestCase
 
     public function testAppliesTimezoneOfAuthenticatedAccount(): void
     {
-        $account = new Account()->setTimezone(Timezone::UTC);
+        $account = new Account(1_700_000_000)->setTimezone(Timezone::UTC);
 
         $this->listenerFor($account)->onKernelRequest();
 
@@ -41,7 +41,7 @@ final class UserTimezoneListenerTest extends TestCase
 
     public function testIgnoresInvalidTimezone(): void
     {
-        $account = new Account()->setTimezone(PHP_INT_MAX);
+        $account = new Account(1_700_000_000)->setTimezone(PHP_INT_MAX);
 
         $this->listenerFor($account)->onKernelRequest();
 

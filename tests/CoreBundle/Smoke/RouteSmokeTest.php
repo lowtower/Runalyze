@@ -37,7 +37,7 @@ final class RouteSmokeTest extends WebTestCase
             return $userProvider->loadUserByIdentifier($email);
         } catch (\Exception) {
             $em = $this->container->get('doctrine')->getManager();
-            $user = new Account()
+            $user = new Account(1_700_000_000)
                 ->setMail($email)
                 ->setPassword('');
 

@@ -48,7 +48,7 @@ final class DataBrowserFactoryTest extends TestCase
         );
 
         $this->expectException(InvalidArgumentException::class);
-        $factory->create(new Account(), []);
+        $factory->create(new Account(1_700_000_000), []);
     }
 
     public function testPrivateBrowserUsesExplicitPreferencesWithoutDatabaseServices(): void

@@ -45,8 +45,8 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
 
     public function testEmptyDatabase(): void
     {
-        $this->assertFalse($this->TrainingRepository->accountHasLockedTrainings(new Account()));
-        $this->assertSame(0, $this->TrainingRepository->getNumberOfActivitiesFor(new Account()));
+        $this->assertFalse($this->TrainingRepository->accountHasLockedTrainings(new Account(1_700_000_000)));
+        $this->assertSame(0, $this->TrainingRepository->getNumberOfActivitiesFor(new Account(1_700_000_000)));
     }
 
     public function testTrainingTotalsSinceAreScopedByAccountSportAndInclusiveStart(): void

@@ -14,7 +14,7 @@ final class PrognosisDataTest extends TestCase
 {
     public function testUsesAccountScopedPersonalBestDetailsForEachDistance(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $runningSportId = 1;
         $distances = [5.0, 10.0];
 
