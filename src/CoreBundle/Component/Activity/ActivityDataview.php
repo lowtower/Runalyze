@@ -6,17 +6,17 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use HTML;
 use InvalidArgumentException;
-use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\FitTrainingEffectBenefit;
-use Runalyze\Activity\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Energy;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PerformanceCondition;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\StrideLength;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
@@ -116,7 +116,7 @@ class ActivityDataview
         $decimals ??= $this->settings->distanceDecimals();
 
         if ($kilometers > 0) {
-            $distance = new Distance($kilometers, $this->settings->distanceUnitSystem(), $this->translator);
+            $distance = new Distance($this->translator, $kilometers, $this->settings->distanceUnitSystem());
 
             return $isTrack ? $distance->stringMeter() : $distance->string(true, $decimals);
         }
@@ -414,7 +414,7 @@ class ActivityDataview
 
     public function temperature(): Temperature
     {
-        return new Temperature($this->weather()->temperature()->value(), $this->settings->temperatureUnit(), $this->translator);
+        return new Temperature($this->translator, $this->weather()->temperature()->value(), $this->settings->temperatureUnit());
     }
 
     /**

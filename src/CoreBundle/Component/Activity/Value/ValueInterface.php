@@ -2,18 +2,12 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::ValueInterface
- * @package Runalyze\Activity
- */
-
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
 /**
  * Interface for any value
  *
  * @author Hannes Christiansen <hannes@runalyze.de>
- * @package Runalyze\Activity
  */
 interface ValueInterface
 {

@@ -7,8 +7,8 @@
 
 namespace Runalyze\Data\Weather;
 
-use Runalyze\Activity\Temperature as ActivityTemperature;
-use Runalyze\Activity\ValueInterface;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature as ActivityTemperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\ValueInterface;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

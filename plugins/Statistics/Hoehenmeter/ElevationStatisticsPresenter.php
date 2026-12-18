@@ -6,7 +6,7 @@ namespace Runalyze\Plugins\Statistics\Hoehenmeter;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use Runalyze\Activity\Distance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -132,7 +132,7 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
             'title' => $row['title'] ?? '',
             'grade' => round((float) ($row['grade'] ?? 0), 2),
             'elevation' => $row['elevation'] === null ? null : Elevation::format((float) $row['elevation'], true, $units),
-            'distance' => $row['distance'] === null ? null : new Distance((float) $row['distance'], $units, $this->translator)->string(),
+            'distance' => $row['distance'] === null ? null : new Distance($this->translator, (float) $row['distance'], $units)->string(),
             'climbScore' => $row['climbScore'] === null ? null : number_format((float) $row['climbScore'], 1, '.', ''),
         ];
     }
