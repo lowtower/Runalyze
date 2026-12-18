@@ -23,7 +23,9 @@ class GroundcontactBalance implements ValueInterface
      */
     public static function format(int $basispoint, bool $withUnit = true): string
     {
-        return new self($basispoint)->string($withUnit);
+        $string = $basispoint > 0 ? self::formatLeft($basispoint) . 'L/' . self::formatRight($basispoint) . 'R' : '-/-';
+
+        return $string . ($withUnit ? '&nbsp;%' : '');
     }
 
     private readonly TranslatorInterface $translator;
@@ -38,17 +40,11 @@ class GroundcontactBalance implements ValueInterface
         $this->translator = $translator ?? TranslatorRegistry::translator();
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         return $this->translator->trans('Groundcontact balance');
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function unit(): string
     {
         return '%';
@@ -59,7 +55,7 @@ class GroundcontactBalance implements ValueInterface
      * @param int $basispoint [%oo L]
      * @return \Runalyze\Activity\GroundcontactBalance $this-reference
      */
-    public function set($basispoint): self
+    public function set(mixed $basispoint): self
     {
         $this->BasisPoint = $basispoint;
 
@@ -107,12 +103,22 @@ class GroundcontactBalance implements ValueInterface
 
     public function leftInPercent(): string
     {
-        return number_format($this->BasisPoint / 100, 1);
+        return self::formatLeft($this->BasisPoint);
     }
 
     public function rightInPercent(): string
     {
-        return number_format(100 - $this->BasisPoint / 100, 1);
+        return self::formatRight($this->BasisPoint);
+    }
+
+    private static function formatLeft(int $basispoint): string
+    {
+        return number_format($basispoint / 100, 1);
+    }
+
+    private static function formatRight(int $basispoint): string
+    {
+        return number_format(100 - $basispoint / 100, 1);
     }
 
     public function isKnown(): bool

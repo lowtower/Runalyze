@@ -64,7 +64,6 @@ class TrainingEffectLevel extends AbstractEnum
     /**
      * @param int $enum internal enum
      * @throws \InvalidArgumentException
-     * @codeCoverageIgnore
      */
     public static function label(int $enum, ?TranslatorInterface $translator = null): string
     {
@@ -83,7 +82,6 @@ class TrainingEffectLevel extends AbstractEnum
     /**
      * @param int $enum internal enum
      * @throws \InvalidArgumentException
-     * @codeCoverageIgnore
      */
     public static function description(int $enum, ?TranslatorInterface $translator = null): string
     {

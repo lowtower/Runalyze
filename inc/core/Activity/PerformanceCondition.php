@@ -33,7 +33,7 @@ class PerformanceCondition implements ValueInterface
 
     public static function format(?int $value): string
     {
-        return new self($value)->string();
+        return self::formatValue(self::normalizeValue($value));
     }
 
     private readonly TranslatorInterface $translator;
@@ -46,45 +46,35 @@ class PerformanceCondition implements ValueInterface
         $this->set($value);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         return $this->translator->trans('Performance condition');
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function shortLabel(): string
     {
         return $this->translator->trans('PC');
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function unit(): string
     {
         return '';
     }
 
-    /**
-     * Set training effect
-     * @param int|null|string $value
-     * @return \Runalyze\Activity\PerformanceCondition $this-reference
-     * @throws \InvalidArgumentException
-     */
-    public function set($value): self
+    public function set(mixed $value): self
     {
-        if ($value === null || (int) $value < self::LOWER_LIMIT || (int) $value > self::UPPER_LIMIT) {
-            $this->Value = null;
-        } else {
-            $this->Value = (int) $value;
-        }
+        $this->Value = self::normalizeValue($value);
 
         return $this;
+    }
+
+    private static function normalizeValue(mixed $value): ?int
+    {
+        if ($value === null || (int) $value < self::LOWER_LIMIT || (int) $value > self::UPPER_LIMIT) {
+            return null;
+        }
+
+        return (int) $value;
     }
 
     /**
@@ -97,15 +87,22 @@ class PerformanceCondition implements ValueInterface
             return '';
         }
 
-        $baselineValue = $this->Value - self::BASELINE;
+        return self::formatValue($this->Value);
+    }
 
-        if ($baselineValue > 0) {
-            $baselineValue = '+' . $baselineValue;
-        } elseif ($baselineValue === 0) {
-            $baselineValue = '&plusmn;0';
+    private static function formatValue(?int $value): string
+    {
+        if ($value === null) {
+            return '';
         }
 
-        return $baselineValue;
+        $baselineValue = $value - self::BASELINE;
+
+        return match (true) {
+            $baselineValue > 0 => '+' . $baselineValue,
+            $baselineValue === 0 => '&plusmn;0',
+            default => (string) $baselineValue,
+        };
     }
 
     public function value(): ?int

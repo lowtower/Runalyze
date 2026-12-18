@@ -4,18 +4,28 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
-final class VerticalRatioTest extends \PHPUnit\Framework\TestCase
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+#[Group('default')]
+final class VerticalRatioTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        $this->assertSame('7.9&nbsp;%', VerticalRatio::format(79, true));
-        $this->assertEquals('6.8', VerticalRatio::format(68, false));
+        new LegacyStateFixture()->run(function (): void {
+            $this->assertSame('7.9&nbsp;%', VerticalRatio::format(79, true));
+            $this->assertEquals('6.8', VerticalRatio::format(68, false));
+            $this->assertSame('', VerticalRatio::format(0));
+            $this->assertSame('', VerticalRatio::format(-1, false));
+        });
     }
 
     public function testSetter(): void
     {
-        $Ratio = new VerticalRatio(49);
+        $Ratio = new VerticalRatio(49, new FakeTranslator());
 
         $this->assertSame(49, $Ratio->value());
         $this->assertEqualsWithDelta(4.9, $Ratio->inPercent(), PHP_FLOAT_EPSILON);
@@ -30,7 +40,7 @@ final class VerticalRatioTest extends \PHPUnit\Framework\TestCase
 
     public function testSetPercentRoundsInsteadOfTruncating(): void
     {
-        $Ratio = new VerticalRatio();
+        $Ratio = new VerticalRatio(translator: new FakeTranslator());
         $Ratio->setPercent(4.97);
 
         $this->assertSame(50, $Ratio->value());
@@ -38,7 +48,7 @@ final class VerticalRatioTest extends \PHPUnit\Framework\TestCase
 
     public function testSetAcceptsNumericString(): void
     {
-        $Ratio = new VerticalRatio();
+        $Ratio = new VerticalRatio(translator: new FakeTranslator());
         $Ratio->set('49');
 
         $this->assertSame(49, $Ratio->value());
@@ -46,7 +56,7 @@ final class VerticalRatioTest extends \PHPUnit\Framework\TestCase
 
     public function testDefaultConstructorResultsInZeroValue(): void
     {
-        $Ratio = new VerticalRatio();
+        $Ratio = new VerticalRatio(translator: new FakeTranslator());
 
         $this->assertSame(0, $Ratio->value());
         $this->assertEqualsWithDelta(0.0, $Ratio->inPercent(), PHP_FLOAT_EPSILON);
@@ -54,14 +64,14 @@ final class VerticalRatioTest extends \PHPUnit\Framework\TestCase
 
     public function testUnitReturnsPercentSign(): void
     {
-        $Ratio = new VerticalRatio(49);
+        $Ratio = new VerticalRatio(49, new FakeTranslator());
 
         $this->assertSame('%', $Ratio->unit());
     }
 
     public function testStringReturnsEmptyStringForZeroValue(): void
     {
-        $Ratio = new VerticalRatio(0);
+        $Ratio = new VerticalRatio(0, new FakeTranslator());
 
         $this->assertSame('', $Ratio->string());
         $this->assertSame('', $Ratio->string(false));
@@ -69,15 +79,26 @@ final class VerticalRatioTest extends \PHPUnit\Framework\TestCase
 
     public function testStringReturnsEmptyStringForNegativeValue(): void
     {
-        $Ratio = new VerticalRatio(-15);
+        $Ratio = new VerticalRatio(-15, new FakeTranslator());
 
         $this->assertSame('', $Ratio->string());
     }
 
     public function testStringWithoutUnitOmitsPercentSign(): void
     {
-        $Ratio = new VerticalRatio(79);
+        $Ratio = new VerticalRatio(79, new FakeTranslator());
 
         $this->assertSame('7.9', $Ratio->string(false));
+    }
+
+    public function testLabelAndUnitUseExplicitTranslator(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $value = new VerticalRatio(79, $translator);
+
+        $this->assertSame('translated: Vertical ratio', $value->label());
+        $this->assertSame('%', $value->unit());
     }
 }

@@ -18,7 +18,11 @@ class VerticalRatio implements ValueInterface
 {
     public static function format(int $permille, bool $withUnit = true): string
     {
-        return new self($permille)->string($withUnit);
+        if ($permille > 0) {
+            return number_format($permille / 10, 1, '.', '') . ($withUnit ? '&nbsp;%' : '');
+        }
+
+        return '';
     }
 
     private readonly TranslatorInterface $translator;
@@ -33,17 +37,11 @@ class VerticalRatio implements ValueInterface
         $this->translator = $translator ?? TranslatorRegistry::translator();
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         return $this->translator->trans('Vertical ratio');
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function unit(): string
     {
         return '%';
@@ -84,10 +82,6 @@ class VerticalRatio implements ValueInterface
 
     public function string(bool $withUnit = true): string
     {
-        if ($this->Permille > 0) {
-            return number_format($this->Permille / 10, 1, '.', '') . ($withUnit ? '&nbsp;%' : '');
-        }
-
-        return '';
+        return self::format($this->Permille, $withUnit);
     }
 }
