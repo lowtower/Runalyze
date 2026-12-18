@@ -304,19 +304,20 @@ final class DataBrowserSharedTest extends KernelTestCase
 
     public function testDatasetMetadataRemainsWithItsContextAcrossAccounts(): void
     {
+        $translator = new FakeTranslator();
         $viewer = $this->metadataContext(self::ACCOUNT_ID, 'Viewer', false);
 
-        $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS)->stringFor($viewer));
-        $this->assertStringContainsString('Viewer shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT)->stringFor($viewer));
+        $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS, $translator)->stringFor($viewer));
+        $this->assertStringContainsString('Viewer shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($viewer));
 
         $owner = $this->metadataContext(1, 'Owner', true);
         $translator = new FakeTranslator();
         $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
-        $this->assertSame('#Owner tag ', Keys::get(Keys::TAGS)->stringFor($owner));
-        $this->assertSame('Owner shoes', Keys::get(Keys::MAIN_EQUIPMENT)->stringFor($owner));
-        $this->assertStringContainsString('Owner shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT)->stringFor($owner));
+        $this->assertSame('#Owner tag ', Keys::get(Keys::TAGS, $translator)->stringFor($owner));
+        $this->assertSame('Owner shoes', Keys::get(Keys::MAIN_EQUIPMENT, $translator)->stringFor($owner));
+        $this->assertStringContainsString('Owner shoes', (string) Keys::get(Keys::COMPLETE_EQUIPMENT, $translator)->stringFor($owner));
         $this->assertStringContainsString('Owner sport', $table->codeForShortLink($owner));
-        $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS)->stringFor($viewer));
+        $this->assertSame('#Viewer tag ', Keys::get(Keys::TAGS, $translator)->stringFor($viewer));
     }
 
     private function metadataContext(int $accountId, string $prefix, bool $isShared): DatasetContext

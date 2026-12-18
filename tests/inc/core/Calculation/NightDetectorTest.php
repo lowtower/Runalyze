@@ -10,6 +10,7 @@ use Runalyze\Model\Activity;
 use Runalyze\Model\Route;
 use Runalyze\Model\Trackdata;
 use Runalyze\Tests\Fake\FakeContext;
+use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -92,7 +93,7 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
             new Activity\Entity([
                 Activity\Entity::TIMESTAMP => LocalTime::fromString('2016-01-13 08:00:00')->getTimestamp(),
                 Activity\Entity::TIME_IN_SECONDS => 0,
-            ]),
+            ], new FakeTranslator()),
             new Trackdata\Entity([]),
             new Route\Entity([
                 Route\Entity::GEOHASHES => [
@@ -116,7 +117,7 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
             new Activity\Entity([
                 Activity\Entity::TIMESTAMP => time(),
                 Activity\Entity::TIME_IN_SECONDS => 600,
-            ])
+            ], new FakeTranslator())
         );
         $Detector = new NightDetector();
         $Detector->setFromEntities($Context->activity(), $Context->route());
@@ -131,7 +132,7 @@ final class NightDetectorTest extends \PHPUnit\Framework\TestCase
             new Activity\Entity([
                 Activity\Entity::TIMESTAMP => time(),
                 Activity\Entity::TIME_IN_SECONDS => 600,
-            ]),
+            ], new FakeTranslator()),
             new Route\Entity([
                 Route\Entity::DISTANCE => 10,
             ])

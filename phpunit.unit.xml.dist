@@ -63,7 +63,7 @@
             <file>tests/CoreBundle/Component/Dataset/DatasetContextTest.php</file>
             <file>tests/inc/core/Dataset/KeysTest.php</file>
             <file>tests/inc/core/Dataset/SummaryModeTest.php</file>
-            <file>tests/inc/core/Dataset/DefaultConfigurationTest.php</file>
+            <file>tests/CoreBundle/Component/Dataset/DatasetConfigurationTest.php</file>
             <file>tests/inc/core/Dataset/PaceKeyTest.php</file>
             <file>tests/inc/core/Data/Laps/CalculatorTest.php</file>
             <file>tests/inc/core/Data/Laps/SplitsReaderTest.php</file>
@@ -106,6 +106,9 @@
             <file>tests/CoreBundle/Component/Configuration/Parameter/WeekStartTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/WeightUnitTest.php</file>
             <file>tests/inc/HelperTest.php</file>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Cadence</directory>
+            <directory suffix="Test.php">tests/CoreBundle/Component/Activity/Weather</directory>
+            <file>tests/CoreBundle/Component/Activity/StroketypeTest.php</file>
             <file>tests/inc/core/Data/Weather/LocationTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/CoreBundle/Twig/ValueExtensionTest.php</file>
@@ -203,6 +206,10 @@
             <file>src/CoreBundle/Form/Type/AbstractUnitBasedType.php</file>
             <file>src/CoreBundle/Form/Type/WeightType.php</file>
             <file>inc/class.Helper.php</file>
+            <directory suffix=".php">src/CoreBundle/Component/Activity/Cadence</directory>
+            <directory suffix=".php">src/CoreBundle/Component/Activity/Weather</directory>
+            <file>src/CoreBundle/Component/Activity/Weather.php</file>
+            <file>src/CoreBundle/Component/Activity/Stroketype.php</file>
             <file>inc/core/Data/Weather/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
             <file>src/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffect.php</file>

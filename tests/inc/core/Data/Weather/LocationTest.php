@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Data\Weather;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class LocationTest extends \PHPUnit\Framework\TestCase

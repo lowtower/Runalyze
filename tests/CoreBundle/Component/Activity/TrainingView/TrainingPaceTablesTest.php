@@ -129,7 +129,7 @@ final class TrainingPaceTablesTest extends TestCase
                 'data.HF_MAX' => '180',
                 'data.HF_REST' => '60',
             ]);
-            $activity = new Activity(translator: $translator);
+            $activity = new Activity([], $translator);
             $ownerContext = $this->zoneContext($owner, $activity, $trackdata);
             $viewerContext = $this->zoneContext($viewer, $activity, $trackdata);
 
@@ -191,7 +191,7 @@ final class TrainingPaceTablesTest extends TestCase
             'general.DISTANCE_UNIT_SYSTEM' => 'metric',
             'general.HEART_RATE_UNIT' => HeartRateUnit::BPM,
         ]);
-        $activity = new Activity(translator: $translator);
+        $activity = new Activity([], $translator);
         $ownerContext = $this->zoneContext($owner, $activity, $trackdata);
         $viewerContext = $this->zoneContext($viewer, $activity, $trackdata);
         $ownerLaps = new TableLapsComputed($ownerContext, $translator)->templateData();
@@ -303,7 +303,7 @@ final class TrainingPaceTablesTest extends TestCase
         new LegacyStateFixture()->run(function (): void {
             $translator = new FakeTranslator();
             $configuration = new RunalyzeConfigurationList($translator);
-            $activity = new Activity(translator: $translator);
+            $activity = new Activity([], $translator);
             $context = $this->zoneContext($configuration, $activity, new Trackdata());
             $route = $this->createStub(Route::class);
             $route->method('hasPositionData')->willReturn(true);
@@ -327,7 +327,7 @@ final class TrainingPaceTablesTest extends TestCase
         new LegacyStateFixture()->run(function (): void {
             $translator = new FakeTranslator();
             $configuration = new RunalyzeConfigurationList($translator);
-            $activity = new Activity(translator: $translator);
+            $activity = new Activity([], $translator);
             $context = $this->zoneContext($configuration, $activity, new Trackdata());
             $context->method('hasHRV')->willReturn(false);
             $context->method('hasTrackdata')->willReturn(false);

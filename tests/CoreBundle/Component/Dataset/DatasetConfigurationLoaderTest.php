@@ -103,11 +103,13 @@ final class DatasetConfigurationLoaderTest extends TestCase
     public function testMissingConfigurationUsesDefaultsOnlyWhenRequested(): void
     {
         $configuration = $this->loader->load(3);
+        $this->assertTrue($configuration->isDefault());
         $this->assertFalse($configuration->isEmpty());
         $this->assertContains(Keys::DURATION, $configuration->activeKeys());
         $this->assertContains(Keys::VO2MAX_VALUE, $configuration->allKeys());
 
         $empty = $this->loader->load(3, false);
+        $this->assertFalse($empty->isDefault());
         $this->assertTrue($empty->isEmpty());
         $this->assertSame([], $empty->allKeys());
         $this->assertSame([], $empty->activeKeys());

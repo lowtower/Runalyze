@@ -8,11 +8,10 @@
 namespace Runalyze\Model\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
-use Runalyze\Data\Weather;
 use Runalyze\Model;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -23,15 +22,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Entity extends Model\EntityWithID
 {
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        array $data = [],
-        ?TranslatorInterface $translator = null,
+        array $data,
+        private readonly TranslatorInterface $translator,
         private readonly ?TemperatureUnit $temperatureUnit = null,
         private readonly ?DistanceUnitSystem $distanceUnitSystem = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($data);
     }
 
@@ -446,7 +442,7 @@ class Entity extends Model\EntityWithID
      */
     public const string ACTIVITY_ID = 'activity_id';
 
-    protected ?\Runalyze\Data\Weather $Weather = null;
+    protected ?Weather $Weather = null;
 
     protected ?\Runalyze\Model\Activity\Splits\Entity $Splits = null;
 
@@ -1285,7 +1281,7 @@ class Entity extends Model\EntityWithID
         return $this->nullableFloat(self::AVG_PRONATION_EXCURSION_RIGHT);
     }
 
-    public function weather(): ?Weather
+    public function weather(): Weather
     {
         return $this->Weather ??= $this->createWeather($this->temperatureUnit, $this->distanceUnitSystem);
     }
@@ -1307,10 +1303,10 @@ class Entity extends Model\EntityWithID
         $weather = new Weather(
             new Temperature($this->translator, $this->Data[self::TEMPERATURE], $temperatureUnit),
             new Weather\Condition((int) $this->Data[self::WEATHERID], $this->translator),
-            new Weather\WindSpeed($this->Data[self::WINDSPEED], $distanceUnitSystem, $this->translator),
-            new Weather\WindDegree($this->Data[self::WINDDEG], $this->translator),
-            new Weather\Humidity($this->Data[self::HUMIDITY], $this->translator),
-            new Weather\Pressure($this->Data[self::PRESSURE], $this->translator),
+            new Weather\WindSpeed($this->translator, $this->Data[self::WINDSPEED], $distanceUnitSystem),
+            new Weather\WindDegree($this->translator, $this->Data[self::WINDDEG]),
+            new Weather\Humidity($this->translator, $this->Data[self::HUMIDITY]),
+            new Weather\Pressure($this->translator, $this->Data[self::PRESSURE]),
             $this->translator
         );
         $weather->setSource($this->Data[self::WEATHER_SOURCE]);

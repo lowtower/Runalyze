@@ -8,6 +8,7 @@ use HTML;
 use InvalidArgumentException;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\FitTrainingEffectBenefit;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Distance;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
@@ -19,12 +20,11 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Value\StrideLength;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Temperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\HeatIndex;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\WindChillFactor;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
-use Runalyze\Data\Cadence;
-use Runalyze\Data\Weather;
-use Runalyze\Data\Weather\HeatIndex;
-use Runalyze\Data\Weather\WindChillFactor;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Model\Activity;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
@@ -150,8 +150,8 @@ class ActivityDataview
     public function cadence(): Cadence\AbstractCadence
     {
         return $this->Cadence ??= $this->Activity->sportid() === $this->settings->runningSport()
-            ? new Cadence\Running($this->Activity->cadence() ?? 0, $this->translator)
-            : new Cadence\General($this->Activity->cadence() ?? 0, $this->translator);
+            ? new Cadence\Running($this->translator, $this->Activity->cadence() ?? 0)
+            : new Cadence\General($this->translator, $this->Activity->cadence() ?? 0);
     }
 
     public function strideLength(): StrideLength
@@ -423,19 +423,19 @@ class ActivityDataview
     public function windChillFactor(): WindChillFactor
     {
         return $this->WindChillFactor ??= new WindChillFactor(
+            $this->translator,
             $this->weather()->windSpeed(),
             $this->temperature(),
-            round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1),
-            $this->translator
+            round(new KilometerPerHour()->fromBaseUnit($this->paceInSecondsPerKilometer()), 1)
         );
     }
 
     public function heatIndex(): HeatIndex
     {
         return $this->HeatIndex ??= new HeatIndex(
+            $this->translator,
             $this->temperature(),
-            $this->weather()->humidity(),
-            $this->translator
+            $this->weather()->humidity()
         );
     }
 

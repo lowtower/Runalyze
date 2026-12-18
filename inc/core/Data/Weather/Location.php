@@ -2,10 +2,10 @@
 
 /**
  * This file contains class::Location
- * @package Runalyze\Data\Weather
+ * @package Runalyze\Bundle\CoreBundle\Component\Activity\Weather
  */
 
-namespace Runalyze\Data\Weather;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Weather;
 
 use League\Geotools\Coordinate\Coordinate;
 use League\Geotools\Coordinate\CoordinateInterface;
@@ -15,7 +15,7 @@ use League\Geotools\Geohash\Geohash;
  * Weather location
  *
  * @author Hannes Christiansen
- * @package Runalyze\Data\Weather
+ * @package Runalyze\Bundle\CoreBundle\Component\Activity\Weather
  */
 class Location
 {

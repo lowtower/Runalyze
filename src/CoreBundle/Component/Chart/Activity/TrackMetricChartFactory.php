@@ -6,12 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence\AbstractCadence;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Cadence\Running;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollectorWithSwimdata;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
-use Runalyze\Data\Cadence\AbstractCadence;
-use Runalyze\Data\Cadence\Running;
 use Runalyze\Model\Swimdata\Entity as Swimdata;
 use Symfony\Contracts\Translation\TranslatorInterface;
 

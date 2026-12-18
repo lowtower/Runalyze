@@ -18,7 +18,8 @@ class DatasetConfiguration
      */
     public function __construct(
         protected array $Data,
-        private readonly bool $isShared = false
+        private readonly bool $isShared = false,
+        private readonly bool $isDefault = false
     ) {}
 
     /**
@@ -26,17 +27,8 @@ class DatasetConfiguration
      */
     public static function fromRows(array $rows, TranslatorInterface $translator, bool $fallbackToDefault = true, bool $isShared = false): self
     {
-        return new self(self::dataFromRows($rows, $translator, $fallbackToDefault), $isShared);
-    }
-
-    /**
-     * @param list<array<string, mixed>> $rows
-     * @return array<int, array<string, mixed>>
-     */
-    protected static function dataFromRows(array $rows, TranslatorInterface $translator, bool $fallbackToDefault): array
-    {
         if ($rows === [] && $fallbackToDefault) {
-            return self::defaultData($translator);
+            return new self(self::defaultData($translator), $isShared, isDefault: true);
         }
 
         $data = [];
@@ -44,13 +36,13 @@ class DatasetConfiguration
             $data[(int) $row['keyid']] = $row;
         }
 
-        return $data;
+        return new self($data, $isShared);
     }
 
     /**
      * @return array<int, array<string, mixed>>
      */
-    protected static function defaultData(TranslatorInterface $translator): array
+    private static function defaultData(TranslatorInterface $translator): array
     {
         $keys = [
             Keys::SETTING => true,
@@ -137,7 +129,7 @@ class DatasetConfiguration
 
     public function isDefault(): bool
     {
-        return false;
+        return $this->isDefault;
     }
 
     /**

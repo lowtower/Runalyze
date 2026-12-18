@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Form;
 
 use ReflectionProperty;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Weather\Condition;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
@@ -13,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Form\Type\RpeType;
 use Runalyze\Bundle\CoreBundle\Form\Type\WeatherConditionType;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Data\RPE;
-use Runalyze\Data\Weather\Condition;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Form\FormFactoryInterface;
