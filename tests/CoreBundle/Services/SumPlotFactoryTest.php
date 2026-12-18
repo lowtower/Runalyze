@@ -170,7 +170,7 @@ final class SumPlotFactoryTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Cannot create a sum chart for an account without an ID.');
-        $factory->create(new Account(), new InputBag(), '/plot');
+        $factory->create(new Account(1_700_000_000), new InputBag(), '/plot');
     }
 
     public function testGroupedTrimpKeepsDuplicateTypeLabelsAndStackedTotals(): void

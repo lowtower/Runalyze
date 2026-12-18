@@ -52,7 +52,7 @@ final class HrvTest extends TestCase
 
     public function testSetAccountGetAccount(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $this->hrv->setAccount($account);
 
         $this->assertSame($account, $this->hrv->getAccount());
@@ -69,7 +69,7 @@ final class HrvTest extends TestCase
     public function testSettersAreFluent(): void
     {
         $this->assertSame($this->hrv, $this->hrv->setData());
-        $this->assertSame($this->hrv, $this->hrv->setAccount(new Account()));
+        $this->assertSame($this->hrv, $this->hrv->setAccount(new Account(1_700_000_000)));
         $this->assertSame($this->hrv, $this->hrv->setActivity(new Training()));
     }
 

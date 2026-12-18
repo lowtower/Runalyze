@@ -328,7 +328,7 @@ final class LegacyCacheTest extends TestCase
 
     private function createAccountWithId(int $id): Account
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $this->setEntityId($account, $id);
 
         return $account;

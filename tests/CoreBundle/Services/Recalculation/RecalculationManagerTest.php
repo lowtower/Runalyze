@@ -47,7 +47,7 @@ final class RecalculationManagerTest extends TestCase
     protected function setUp(): void
     {
         $this->clock = new MockClock('2025-01-03T12:00:00+00:00');
-        $this->Account = new Account();
+        $this->Account = new Account(1_700_000_000);
         $confRepository = $this->getConfRepositoryStub();
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new PreAuthenticatedToken($this->Account, 'bar'));

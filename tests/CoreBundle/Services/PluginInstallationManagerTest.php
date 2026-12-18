@@ -141,7 +141,7 @@ final class PluginInstallationManagerTest extends TestCase
 
     public function testInstallsRegisteredPanel(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createMock(PluginRepository::class);
         $repository->expects($this->once())
             ->method('findForAccountAndKey')
@@ -172,7 +172,7 @@ final class PluginInstallationManagerTest extends TestCase
     private function createManagerWithAuthenticatedAccount(?PluginRepository $repository = null): PluginInstallationManager
     {
         $token = $this->createStub(TokenInterface::class);
-        $token->method('getUser')->willReturn(new Account());
+        $token->method('getUser')->willReturn(new Account(1_700_000_000));
 
         $tokenStorage = $this->createStub(TokenStorageInterface::class);
         $tokenStorage->method('getToken')->willReturn($token);

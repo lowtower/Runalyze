@@ -8,6 +8,7 @@ use Doctrine\Persistence\ManagerRegistry;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class AccountRepositoryTest extends AbstractRepositoryTestCase
@@ -30,7 +31,7 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
             $mail = $username . '@test.com';
         }
 
-        return new Account()
+        return new Account(1_700_000_000)
             ->setUsername($username)
             ->setMail($mail)
             ->setPassword('');
@@ -59,6 +60,24 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
         $this->assertInstanceOf(Account::class, $accountInRepository);
         $this->assertSame('foobar', $accountInRepository->getUsername());
         $this->assertEquals($accountInRepository, $this->AccountRepository->loadUserByUsername('foo@bar.com'));
+    }
+
+    public function testPasswordUpgradeIgnoresOtherUserTypesWithoutFlushing(): void
+    {
+        $account = $this->getNewAccount('password-upgrade')->setPassword('original-hash');
+        $this->persistAccounts($account);
+        $account->setPassword('pending-hash');
+
+        $this->AccountRepository->upgradePassword(
+            $this->createStub(PasswordAuthenticatedUserInterface::class),
+            'new-hash'
+        );
+
+        $this->getEntityManager()->clear();
+
+        $reloaded = $this->AccountRepository->loadUserByUsername('password-upgrade');
+        $this->assertInstanceOf(Account::class, $reloaded);
+        $this->assertSame('original-hash', $reloaded->getPassword());
     }
 
     public function testFindingByUsernameDoesNotMatchByMail(): void

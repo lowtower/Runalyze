@@ -25,7 +25,7 @@ final class LoadAccountData extends Fixture implements OrderedFixtureInterface
 
     protected function addEmptyAccount(ObjectManager $manager): void
     {
-        $emptyAccount = new Account();
+        $emptyAccount = new Account(1_700_000_000);
         $emptyAccount->setUsername('empty');
         // example.test is reserved for testing/documentation purposes (RFC 2606) and is not a
         // real, registrable domain, unlike test.com - which ContainsDisposableMailAddress()
@@ -41,7 +41,7 @@ final class LoadAccountData extends Fixture implements OrderedFixtureInterface
 
     protected function registerDefaultAccount(ObjectManager $manager): void
     {
-        $defaultAccount = new Account();
+        $defaultAccount = new Account(1_700_000_000);
         $defaultAccount->setUsername('default');
         $defaultAccount->setMail('default@example.test');
 

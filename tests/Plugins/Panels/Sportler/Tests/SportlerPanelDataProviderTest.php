@@ -441,7 +441,7 @@ final class SportlerPanelDataProviderTest extends TestCase
 
     private function createAccount(int $id): Account
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         new ReflectionProperty(Account::class, 'id')->setValue($account, $id);
 
         return $account;
