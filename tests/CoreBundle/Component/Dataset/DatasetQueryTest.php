@@ -31,9 +31,13 @@ final class DatasetQueryTest extends KernelTestCase
 
     private Connection $connection;
 
+    private string $databasePrefix;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $this->assertInstanceOf(Connection::class, $connection);
@@ -45,7 +49,7 @@ final class DatasetQueryTest extends KernelTestCase
             [self::FOREIGN_SPORT_ID, 0, 'Foreign sport', 1],
             [self::EMPTY_SPORT_ID, self::ACCOUNT_ID, 'Empty sport', 0],
         ] as $row) {
-            $this->connection->executeStatement('INSERT INTO ' . PREFIX . 'sport (id, accountid, name, short) VALUES (?, ?, ?, ?)', $row);
+            $this->connection->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name, short) VALUES (?, ?, ?, ?)', $row);
         }
     }
 
@@ -106,7 +110,7 @@ final class DatasetQueryTest extends KernelTestCase
             [650012, self::ACCOUNT_ID, self::SPORT_ID, 'Full', 0],
             [650013, 0, self::FOREIGN_SPORT_ID, 'Foreign', 1],
         ] as $row) {
-            $this->connection->executeStatement('INSERT INTO ' . PREFIX . 'type (id, accountid, sportid, name, short) VALUES (?, ?, ?, ?, ?)', $row);
+            $this->connection->executeStatement('INSERT INTO ' . $this->databasePrefix . 'type (id, accountid, sportid, name, short) VALUES (?, ?, ?, ?, ?)', $row);
         }
 
         $this->assertContains(650011, $query->fetchShortTypeIds(true));
@@ -147,7 +151,7 @@ final class DatasetQueryTest extends KernelTestCase
         $translator = new FakeTranslator();
         $configuration = DatasetConfiguration::fromRows([], $translator);
 
-        $query = new DatasetQuery($this->connection, $configuration, self::ACCOUNT_ID, $translator, PREFIX, false);
+        $query = new DatasetQuery($this->connection, $configuration, self::ACCOUNT_ID, $translator, $this->databasePrefix, false);
         $end = self::START + 86400;
 
         $this->assertSame([$id], array_map(intval(...), array_column($query->fetchActivities(self::START, $end, self::SPORT_ID), 'id')));
@@ -156,7 +160,7 @@ final class DatasetQueryTest extends KernelTestCase
         $this->assertCount(1, $query->fetchSummaryForTimerange(self::SPORT_ID, 604800, self::START, $end));
 
         foreach ([$query->queryToSelectAllKeys(), $query->queryToSelectActiveKeys()] as $columns) {
-            $row = $this->connection->fetchAssociative('SELECT ' . $columns . ' FROM ' . PREFIX . 'training AS t WHERE t.id = :id AND t.accountid = :accountId', [
+            $row = $this->connection->fetchAssociative('SELECT ' . $columns . ' FROM ' . $this->databasePrefix . 'training AS t WHERE t.id = :id AND t.accountid = :accountId', [
                 'id' => $id,
                 'accountId' => self::ACCOUNT_ID,
             ]);
@@ -258,13 +262,13 @@ final class DatasetQueryTest extends KernelTestCase
             ],
         ], $translator);
 
-        return new DatasetQuery($this->connection, $configuration, self::ACCOUNT_ID, $translator, PREFIX, $elevationCorrection);
+        return new DatasetQuery($this->connection, $configuration, self::ACCOUNT_ID, $translator, $this->databasePrefix, $elevationCorrection);
     }
 
     private function insertActivity(int $accountId, int $time, int $duration, float $distance, bool $public, int $useVO2max = 1, int $sportId = self::SPORT_ID): int
     {
         $this->connection->executeStatement(
-            'INSERT INTO ' . PREFIX . 'training (accountid, sportid, time, s, distance, is_public, vo2max, vo2max_with_elevation, use_vo2max) VALUES (?, ?, ?, ?, ?, ?, 40, 50, ?)',
+            'INSERT INTO ' . $this->databasePrefix . 'training (accountid, sportid, time, s, distance, is_public, vo2max, vo2max_with_elevation, use_vo2max) VALUES (?, ?, ?, ?, ?, ?, 40, 50, ?)',
             [$accountId, $sportId, $time, $duration, $distance, (int) $public, $useVO2max]
         );
 

@@ -26,9 +26,13 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
 
+    private string $databasePrefix;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
     }
@@ -277,13 +281,13 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $privateId = 2304;
         $time = gmmktime(12, 0, 0, 6, 1, 2022);
         // Both DBAL search and legacy dataset rendering must see the committed fixtures.
-        $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId, $time): void {
-            $db->executeStatement('INSERT INTO ' . PREFIX . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
-            $dataset = 'INSERT INTO ' . PREFIX . 'dataset (keyid, accountid, position) VALUES (?, ?, ?)';
+        $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId, $time): void {
+            $db->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
+            $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (keyid, accountid, position) VALUES (?, ?, ?)';
             $db->executeStatement($dataset, [Keys::SHARED_LINK, $accountId, 1]);
             $db->executeStatement($dataset, [Keys::SETTING, $accountId, 2]);
 
-            $training = 'INSERT INTO ' . PREFIX . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)';
+            $training = 'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?)';
             $db->executeStatement($training, [$publicId, $accountId, $sportId, $time, 1]);
             $db->executeStatement($training, [$privateId, $accountId, $sportId, $time, 0]);
         });
@@ -316,10 +320,10 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(0, $page->filter('a[href="' . $privateUrl . '"]'));
         } finally {
             try {
-                $db->transactional(static function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
-                    $db->executeStatement('DELETE FROM ' . PREFIX . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
-                    $db->executeStatement('DELETE FROM ' . PREFIX . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, Keys::SHARED_LINK, Keys::SETTING]);
-                    $db->executeStatement('DELETE FROM ' . PREFIX . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
+                $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicId, $privateId): void {
+                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'training WHERE accountid = ? AND id IN (?, ?)', [$accountId, $publicId, $privateId]);
+                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'dataset WHERE accountid = ? AND keyid IN (?, ?)', [$accountId, Keys::SHARED_LINK, Keys::SETTING]);
+                    $db->executeStatement('DELETE FROM ' . $this->databasePrefix . 'sport WHERE accountid = ? AND id = ?', [$accountId, $sportId]);
                 });
             } finally {
                 self::getContainer()->get(LegacyCache::class)->delete('training' . $publicId, (int) $accountId);
