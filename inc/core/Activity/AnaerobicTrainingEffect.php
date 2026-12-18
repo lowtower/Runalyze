@@ -26,13 +26,19 @@ class AnaerobicTrainingEffect implements ValueInterface
 
     protected ?float $Value = null;
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public static function format(mixed $value): string
     {
-        return new self($value)->string();
+        return self::formatValue(self::normalizeValue($value));
     }
 
     private readonly TranslatorInterface $translator;
 
+    /**
+     * @throws \InvalidArgumentException
+     */
     public function __construct(
         mixed $value = null,
         ?TranslatorInterface $translator = null
@@ -41,18 +47,12 @@ class AnaerobicTrainingEffect implements ValueInterface
         $this->set($value);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function label(): string
     {
         // #TSC: this label is shown on the statistic heart-rate "box"
         return $this->translator->trans('Anaerob Training Effect');
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function unit(): string
     {
         return '';
@@ -65,10 +65,18 @@ class AnaerobicTrainingEffect implements ValueInterface
      */
     public function set(mixed $value): self
     {
-        if ($value === null) {
-            $this->Value = null;
+        $this->Value = self::normalizeValue($value);
 
-            return $this;
+        return $this;
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private static function normalizeValue(mixed $value): ?float
+    {
+        if ($value === null) {
+            return null;
         }
 
         if (is_string($value)) {
@@ -85,9 +93,7 @@ class AnaerobicTrainingEffect implements ValueInterface
             throw new \InvalidArgumentException(sprintf('Anaerobic Training Effect must be between %s and %s.', self::LOWER_LIMIT, self::UPPER_LIMIT));
         }
 
-        $this->Value = $value;
-
-        return $this;
+        return $value;
     }
 
     /**
@@ -99,7 +105,12 @@ class AnaerobicTrainingEffect implements ValueInterface
             return '';
         }
 
-        return number_format($this->Value, self::DECIMALS);
+        return self::formatValue($this->Value);
+    }
+
+    private static function formatValue(?float $value): string
+    {
+        return $value === null ? '' : number_format($value, self::DECIMALS);
     }
 
     public function value(): ?float

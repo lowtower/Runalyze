@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
-final class TrainingEffectLevelTest extends \PHPUnit\Framework\TestCase
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+#[Group('default')]
+final class TrainingEffectLevelTest extends TestCase
 {
     public function testInvalidLevelTooSmall(): void
     {
@@ -48,20 +54,38 @@ final class TrainingEffectLevelTest extends \PHPUnit\Framework\TestCase
     public function testLabelForInvalidLevel(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        TrainingEffectLevel::label(0);
+        TrainingEffectLevel::label(0, new FakeTranslator());
     }
 
     public function testDescriptionForInvalidLevel(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        TrainingEffectLevel::description(TrainingEffectLevel::OVERREACHING + 1);
+        TrainingEffectLevel::description(TrainingEffectLevel::OVERREACHING + 1, new FakeTranslator());
     }
 
     public function testThatLabelAndDescriptionAreDefinedForAllLevels(): void
     {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $labels = [
+            TrainingEffectLevel::EASY => 'Easy',
+            TrainingEffectLevel::MAINTAINING => 'Maintaining workout',
+            TrainingEffectLevel::IMPROVING => 'Improving Fitness',
+            TrainingEffectLevel::HIGHLY_IMPROVING => 'Highly Improving',
+            TrainingEffectLevel::OVERREACHING => 'Overreaching',
+        ];
+        $descriptions = [
+            TrainingEffectLevel::EASY => 'Helps recovery (short activities). Improves endurance with longer activities (more than 40 minutes).',
+            TrainingEffectLevel::MAINTAINING => 'Maintains your aerobic fitness.',
+            TrainingEffectLevel::IMPROVING => 'Improves your aerobic fitness if repeated as part of your weekly training program.',
+            TrainingEffectLevel::HIGHLY_IMPROVING => 'Highly improves your aerobic fitness if repeated 1-2 times per week with adequate recovery time.',
+            TrainingEffectLevel::OVERREACHING => 'Causes temporary overload with high improvement. Train up to this number with extreme care. Requires additional recovery days.',
+        ];
+
         foreach (TrainingEffectLevel::getEnum() as $level) {
-            $this->assertNotEmpty(TrainingEffectLevel::label($level));
-            $this->assertNotEmpty(TrainingEffectLevel::description($level));
+            $this->assertSame('translated: ' . $labels[$level], TrainingEffectLevel::label($level, $translator));
+            $this->assertSame('translated: ' . $descriptions[$level], TrainingEffectLevel::description($level, $translator));
         }
     }
 }

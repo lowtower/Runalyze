@@ -307,6 +307,19 @@ jobs:
           fi
           echo "::endgroup::"
 
+          echo "::group::Legacy Activity measurement API caller inventory"
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|Distance|Elevation|Energy|GroundcontactBalance|HeartRate|PerformanceCondition|PoolLength|StrideLength|Temperature|TrainingEffect|TrainingEffectLevel|VerticalRatio|Weight|ValueInterface)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(AnaerobicTrainingEffect|GroundcontactBalance|PerformanceCondition|TrainingEffect|TrainingEffectLevel|VerticalRatio|ValueInterface)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature|Weight)[[:space:]]*\(' -e '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature|Weight)::' -e 'use[[:space:]]+Runalyze\\Activity([[:space:]]|;|\\)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          status=0
+          git grep -n -I -E '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature|Weight)([^[:alnum:]_]|$)' -- inc/core/Activity tests/inc/core/Activity || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
           echo "::group::Remaining legacy state and connection inventory"
           status=0
           git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|TranslatorRegistry|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?

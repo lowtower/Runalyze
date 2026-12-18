@@ -4,35 +4,60 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
-final class GroundcontactBalanceTest extends \PHPUnit\Framework\TestCase
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+#[Group('default')]
+final class GroundcontactBalanceTest extends TestCase
 {
     public function testStaticFunction(): void
     {
-        $this->assertSame('49.5L/50.5R&nbsp;%', GroundcontactBalance::format(4950, true));
-        $this->assertSame('49.5L/50.5R', GroundcontactBalance::format(4950, false));
+        new LegacyStateFixture()->run(function (): void {
+            $this->assertSame('49.5L/50.5R&nbsp;%', GroundcontactBalance::format(4950, true));
+            $this->assertSame('49.5L/50.5R', GroundcontactBalance::format(4950, false));
+            $this->assertSame('-/-&nbsp;%', GroundcontactBalance::format(0));
+            $this->assertSame('-/-', GroundcontactBalance::format(-1, false));
+        });
     }
 
     public function testSetter(): void
     {
-        $Balance = new GroundcontactBalance(4950);
+        $Balance = new GroundcontactBalance(4950, new FakeTranslator());
 
-        $this->assertEqualsWithDelta(49.5, $Balance->leftInPercent(), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(50.5, $Balance->rightInPercent(), PHP_FLOAT_EPSILON);
+        $this->assertSame('49.5', $Balance->leftInPercent());
+        $this->assertSame('50.5', $Balance->rightInPercent());
+        $this->assertSame('49.5L/50.5R&nbsp;%', $Balance->string());
+        $this->assertSame('49.5L/50.5R', $Balance->string(false));
 
         $Balance->set(5000);
-        $this->assertEqualsWithDelta(50.0, $Balance->leftInPercent(), PHP_FLOAT_EPSILON);
+        $this->assertSame('50.0', $Balance->leftInPercent());
 
         $Balance->setPercent(50.5);
-        $this->assertEqualsWithDelta(50.5, $Balance->leftInPercent(), PHP_FLOAT_EPSILON);
+        $this->assertSame('50.5', $Balance->leftInPercent());
         $this->assertSame(5050, $Balance->value());
     }
 
     public function testIsKnown(): void
     {
-        $Balance = new GroundcontactBalance(0);
+        $Balance = new GroundcontactBalance(0, new FakeTranslator());
         $this->assertFalse($Balance->isKnown());
+        $this->assertSame('-/-&nbsp;%', $Balance->string());
 
         $Balance->set(5050);
         $this->assertTrue($Balance->isKnown());
+    }
+
+    public function testLabelAndUnitUseExplicitTranslator(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $value = new GroundcontactBalance(4950, $translator);
+
+        $this->assertSame('translated: Groundcontact balance', $value->label());
+        $this->assertSame('%', $value->unit());
     }
 }
