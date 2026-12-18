@@ -10,6 +10,8 @@
 >
     <testsuites>
         <testsuite name="Unit">
+            <file>tests/Fixture/MariaDbAccountFixtureTest.php</file>
+            <file>tests/Fixture/TestBootstrapTest.php</file>
             <directory suffix="Test.php">tests/inc/core/Mathematics</directory>
             <file>tests/inc/core/Data/RPETest.php</file>
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
