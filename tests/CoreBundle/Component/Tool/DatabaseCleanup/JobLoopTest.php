@@ -6,7 +6,9 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
 use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
+use Override;
 use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\JobLoop;
@@ -16,7 +18,9 @@ use Runalyze\Calculation\Trimp\DataCollector;
 use Runalyze\Profile\Athlete\Gender;
 use Runalyze\Sports\Running\VO2max\EffectiveVO2max;
 use Runalyze\Tests\Fake\FakeTranslator;
+use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
@@ -96,6 +100,62 @@ final class JobLoopTest extends KernelTestCase
             JobLoop::TRIMP => true,
         ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $cache, $this->configuration, null);
         $job->run();
+    }
+
+    public function testFailedActivityDoesNotPreventOtherUpdatesOrAccountCacheInvalidation(): void
+    {
+        $this->configuration->set('data.HF_MAX', '180');
+        $this->configuration->set('data.HF_REST', '50');
+
+        $runningSport = $this->configuration->getGeneral()->getRunningSport();
+        $this->connection->executeStatement(
+            'INSERT INTO runalyze_training (id, accountid, sportid, time, distance, s, pulse_avg, trimp) VALUES
+                (1, 0, ?, 1477839906, 10, 3600, 150, 17),
+                (2, 0, ?, 1477839906, 10, 3600, 150, 0),
+                (3, 1, ?, 1477839906, 10, 3600, 150, 23)',
+            [$runningSport, $runningSport, $runningSport]
+        );
+
+        $cache = new LegacyCache(new ArrayAdapter());
+        $cache->set('training1', 'failed', 3600, 0);
+        $cache->set('training2', 'updated', 3600, 0);
+        $cache->set('training1', 'other-account', 3600, 1);
+        $cache->set('training1', 'shared', 3600);
+        $this->assertSame('failed', $cache->get('training1', 0));
+        $this->assertSame('updated', $cache->get('training2', 0));
+
+        $job = new class([
+            JobLoop::TRIMP => true,
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $cache, $this->configuration, Gender::FEMALE) extends JobLoop {
+            /**
+             * @param array<string, mixed> $data
+             * @throws RuntimeException
+             */
+            #[Override]
+            protected function calculatorFor(array $data): ActivityCalculator
+            {
+                if ((int) $data['id'] === 1) {
+                    throw new RuntimeException('Calculation failed.');
+                }
+
+                return parent::calculatorFor($data);
+            }
+        };
+        $job->run();
+
+        $this->assertSame([
+            'There was a problem with activity 1.<br>Error message: Calculation failed.',
+            '1 activities have been updated.',
+        ], $job->messages());
+
+        $this->assertSame(17, (int) $this->connection->fetchOne('SELECT trimp FROM runalyze_training WHERE id = 1'));
+        $this->assertGreaterThan(0, (int) $this->connection->fetchOne('SELECT trimp FROM runalyze_training WHERE id = 2'));
+        $this->assertSame(23, (int) $this->connection->fetchOne('SELECT trimp FROM runalyze_training WHERE id = 3'));
+
+        $this->assertNull($cache->get('training1', 0));
+        $this->assertNull($cache->get('training2', 0));
+        $this->assertSame('other-account', $cache->get('training1', 1));
+        $this->assertSame('shared', $cache->get('training1'));
     }
 
     public function testNoLoopForSingleActivity(): void
