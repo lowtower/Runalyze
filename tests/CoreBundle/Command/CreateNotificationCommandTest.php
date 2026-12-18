@@ -15,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -28,6 +29,8 @@ final class CreateNotificationCommandTest extends TestCase
 
     private TestableCreateNotificationCommand $command;
 
+    private MockClock $clock;
+
     protected function setUp(): void
     {
         $configuration = new Configuration();
@@ -40,6 +43,7 @@ final class CreateNotificationCommandTest extends TestCase
 
         $this->createSchema();
 
+        $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
         $this->command = $this->createCommand();
     }
 
@@ -51,7 +55,8 @@ final class CreateNotificationCommandTest extends TestCase
             'runalyze_',
             $this->connection,
             $accountRepository ?? $this->createStub(AccountRepository::class),
-            $notificationRepository ?? $this->createStub(NotificationRepository::class)
+            $notificationRepository ?? $this->createStub(NotificationRepository::class),
+            $this->clock
         );
     }
 
@@ -104,6 +109,37 @@ final class CreateNotificationCommandTest extends TestCase
         $this->assertCount(1, $rows);
         $this->assertSame($matchingId, (int) $rows[0]['account_id']);
         $this->assertSame(self::TEMPLATE, $rows[0]['data']);
+        $this->assertSame($this->clock->now()->getTimestamp(), (int) $rows[0]['createdAt']);
+        $this->assertNull($rows[0]['expirationAt']);
+    }
+
+    public function testExecuteUsesOneClockTimestampPerBulkCreationAndSupportsZeroLifetime(): void
+    {
+        $this->insertAccount('de', 1_650_000_000, 1_600_000_000);
+        $this->insertAccount('en', 1_650_000_000, 1_600_000_000);
+        $tester = new CommandTester($this->command);
+
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'template' => self::TEMPLATE,
+            '--lifetime' => '0',
+            '--force' => true,
+        ]));
+
+        $now = $this->clock->now()->getTimestamp();
+        $rows = $this->connection->fetchAllAssociative('SELECT createdAt, expirationAt FROM runalyze_notification ORDER BY id');
+        $this->assertCount(2, $rows);
+        foreach ($rows as $row) {
+            $this->assertSame($now, (int) $row['createdAt']);
+            $this->assertSame($now, (int) $row['expirationAt']);
+        }
+
+        $this->clock->sleep(1);
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'template' => self::TEMPLATE,
+            '--force' => true,
+        ]));
+
+        $this->assertSame([$now, $now, $now + 1, $now + 1], array_map(intval(...), $this->connection->fetchFirstColumn('SELECT createdAt FROM runalyze_notification ORDER BY id')));
     }
 
     public function testExecuteCreatesNotificationsForExplicitExistingAccountsOnly(): void
@@ -125,6 +161,8 @@ final class CreateNotificationCommandTest extends TestCase
             ->willReturnCallback(function (Notification $notification) use ($account): void {
                 $this->assertSame($account, $notification->getAccount());
                 $this->assertSame(self::TEMPLATE, $notification->getData());
+                $this->assertSame($this->clock->now()->getTimestamp(), $notification->getCreatedAt());
+                $this->assertSame($this->clock->now()->getTimestamp() + 2 * 86400, $notification->getExpirationAt());
             });
 
         $tester = new CommandTester($this->createCommand($accountRepository, $notificationRepository));
@@ -132,6 +170,7 @@ final class CreateNotificationCommandTest extends TestCase
         $this->assertSame(Command::SUCCESS, $tester->execute([
             'template' => self::TEMPLATE,
             '--account' => ['1', '2'],
+            '--lifetime' => '2',
             '--force' => true,
         ]));
         $this->assertStringContainsString('1 notifications have been created.', $tester->getDisplay());
