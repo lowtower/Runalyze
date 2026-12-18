@@ -15,6 +15,12 @@
             <file>tests/inc/core/Fake/FakeTranslatorTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/AbstractFileExporterTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/File/TypesTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/File/FitlogTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/File/GpxTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/File/KmlTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/File/TcxTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/Share/HtmlTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Export/Share/IFrameTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/Share/AbstractSharerTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/Share/AbstractSnippetSharerTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Export/Share/FacebookTest.php</file>
@@ -81,6 +87,8 @@
             <file>tests/CoreBundle/Component/Configuration/SettingsFieldViewTest.php</file>
             <file>tests/inc/core/Parameter/SelectRowTest.php</file>
             <file>tests/inc/core/Parameter/SelectFileTest.php</file>
+            <file>tests/inc/HelperTest.php</file>
+            <file>tests/inc/core/Data/Weather/LocationTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
             <file>tests/inc/core/Activity/ElevationTest.php</file>
             <file>tests/inc/core/Activity/EnergyTest.php</file>
@@ -125,6 +133,12 @@
             <file>src/CoreBundle/Component/Activity/Export/AbstractExporter.php</file>
             <file>src/CoreBundle/Component/Activity/Export/File/AbstractFileExporter.php</file>
             <file>src/CoreBundle/Component/Activity/Export/File/Types.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/File/Fitlog.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/File/Gpx.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/File/Kml.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/File/Tcx.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/Html.php</file>
+            <file>src/CoreBundle/Component/Activity/Export/Share/IFrame.php</file>
             <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSharer.php</file>
             <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSnippetSharer.php</file>
             <file>src/CoreBundle/Component/Activity/Export/Share/AbstractSocialSharer.php</file>
@@ -134,6 +148,8 @@
             <file>src/CoreBundle/Component/Activity/Export/Share/Types.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Configuration</directory>
             <file>inc/core/Parameter/SelectFile.php</file>
+            <file>inc/class.Helper.php</file>
+            <file>inc/core/Data/Weather/Location.php</file>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>

@@ -1,6 +1,6 @@
 <?php
 
-namespace Runalyze\View\Activity;
+namespace Runalyze\Tests\Fake;
 
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
@@ -12,8 +12,6 @@ use Runalyze\Model\Route;
 use Runalyze\Model\Sport;
 use Runalyze\Model\Swimdata;
 use Runalyze\Model\Trackdata;
-use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\InMemoryActivityPresentationDataProvider;
 
 /**
  * Fake activity context
@@ -50,7 +48,7 @@ final class FakeContext extends ActivityPresentationContext
         return new self(
             $activity,
             new Trackdata\Entity([]),
-            new Swimdata\Entity([]),
+            new Swimdata\Entity([], new FakeTranslator()),
             new Route\Entity([]),
             new HRV\Entity([]),
             new Sport\Entity([])
@@ -73,7 +71,7 @@ final class FakeContext extends ActivityPresentationContext
         return new self(
             $activity,
             $trackdata,
-            new Swimdata\Entity([]),
+            new Swimdata\Entity([], new FakeTranslator()),
             $route,
             new HRV\Entity([]),
             new Sport\Entity([
@@ -100,9 +98,9 @@ final class FakeContext extends ActivityPresentationContext
     public static function emptyContext(): self
     {
         return new self(
-            new Activity\Entity([]),
+            new Activity\Entity([], new FakeTranslator()),
             new Trackdata\Entity([]),
-            new Swimdata\Entity([]),
+            new Swimdata\Entity([], new FakeTranslator()),
             new Route\Entity([]),
             new HRV\Entity([]),
             new Sport\Entity([])
@@ -121,12 +119,12 @@ final class FakeContext extends ActivityPresentationContext
                 Activity\Entity::HR_AVG => 140,
                 Activity\Entity::HR_MAX => 160,
                 Activity\Entity::TRIMP => 50,
-            ]),
+            ], new FakeTranslator()),
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
                 Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
             ]),
-            new Swimdata\Entity([]),
+            new Swimdata\Entity([], new FakeTranslator()),
             new Route\Entity([]),
             new HRV\Entity([]),
             new Sport\Entity([
@@ -152,14 +150,14 @@ final class FakeContext extends ActivityPresentationContext
                 Activity\Entity::HR_MAX => 160,
                 Activity\Entity::TRIMP => 50,
                 Activity\Entity::CADENCE => 90,
-            ]),
+            ], new FakeTranslator()),
             new Trackdata\Entity([
                 Trackdata\Entity::TIME => [100, 200, 300, 400, 500, 600],
                 Trackdata\Entity::HEARTRATE => [120, 130, 140, 140, 150, 160],
                 Trackdata\Entity::DISTANCE => [0.3, 0.6, 0.9, 1.25, 1.6, 2.0],
                 Trackdata\Entity::CADENCE => [90, 90, 90, 90, 90, 90],
             ]),
-            new Swimdata\Entity([]),
+            new Swimdata\Entity([], new FakeTranslator()),
             new Route\Entity([
                 Route\Entity::NAME => 'Some route',
                 Route\Entity::DISTANCE => 2.0,

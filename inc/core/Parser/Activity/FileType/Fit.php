@@ -95,7 +95,7 @@ class Fit extends AbstractMultipleParserWithSubParser implements FileNameAwarePa
         }
 
         if (str_starts_with($line, self::PERL_GENERAL_MESSAGE_START)) {
-            $message .= NL . NL . 'See https://github.com/Runalyze/Runalyze/issues/1701';
+            $message .= PHP_EOL . PHP_EOL . 'See https://github.com/Runalyze/Runalyze/issues/1701';
 
             throw new InstallationSpecificException($message);
         }

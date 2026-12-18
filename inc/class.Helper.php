@@ -11,6 +11,8 @@ use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
  */
 class Helper
 {
+    private const int DEFAULT_CUT_LENGTH = 29;
+
     /**
      * Trim all values of an array
      */
@@ -63,12 +65,12 @@ class Helper
     }
 
     /**
-     * Cut a string if it is longer than $cut (default CUT_LENGTH)
+     * Cut a string if it is longer than $cut (default 29 characters)
      */
     public static function Cut(string $text, int $cut = 0): string
     {
         if ($cut === 0) {
-            $cut = CUT_LENGTH;
+            $cut = self::DEFAULT_CUT_LENGTH;
         }
 
         if (mb_strlen($text) >= $cut) {

@@ -61,7 +61,7 @@ final class JsonImporterTest extends KernelTestCase
 
     private function fillDummyTrainings(): int
     {
-        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`sportid`, `time`, `distance`, `accountid`, `s`) VALUES (?, ?, ?, ?, ?)', [1, time() - DAY_IN_S, 15, $this->AccountID, 2]);
+        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`sportid`, `time`, `distance`, `accountid`, `s`) VALUES (?, ?, ?, ?, ?)', [1, time() - 86400, 15, $this->AccountID, 2]);
         $this->DB->executeStatement('INSERT INTO `runalyze_training` (`sportid`, `time`, `distance`, `accountid`, `s`) VALUES (?, ?, ?, ?, ?)', [1, time(), 10, $this->AccountID, 2]);
 
         return 2;
@@ -69,7 +69,7 @@ final class JsonImporterTest extends KernelTestCase
 
     private function fillDummyUser(): int
     {
-        $this->DB->executeStatement('INSERT INTO `runalyze_user` (`time`, `weight`, `accountid`) VALUES (?, ?, ?)', [time() - DAY_IN_S, 72, $this->AccountID]);
+        $this->DB->executeStatement('INSERT INTO `runalyze_user` (`time`, `weight`, `accountid`) VALUES (?, ?, ?)', [time() - 86400, 72, $this->AccountID]);
         $this->DB->executeStatement('INSERT INTO `runalyze_user` (`time`, `weight`, `accountid`) VALUES (?, ?, ?)', [time(), 70, $this->AccountID]);
 
         return 2;

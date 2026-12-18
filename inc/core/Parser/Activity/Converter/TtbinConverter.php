@@ -39,7 +39,7 @@ class TtbinConverter extends AbstractShellBasedFileTypeConverter
     {
         if (str_contains($firstLine, 'ttbincnv')) {
             $message = 'Executing ttbincnv did not work: ' . $firstLine;
-            $message .= NL . NL . 'You may need to compile ttbincnv for your environment.';
+            $message .= PHP_EOL . PHP_EOL . 'You may need to compile ttbincnv for your environment.';
 
             throw new InstallationSpecificException($message);
         }
