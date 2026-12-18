@@ -92,6 +92,13 @@ final class NotificationTest extends TestCase
         $this->assertFalse($restored->hasLink());
     }
 
+    public function testBackupMessageIsRestored(): void
+    {
+        $notification = Notification::createFromMessage(new BackupReadyMessage(), new Account(0), 0);
+
+        $this->assertInstanceOf(BackupReadyMessage::class, $notification->getMessage());
+    }
+
     public function testUnknownMessageTypeIsRejected(): void
     {
         $this->Notification->setMessageType(-1);
