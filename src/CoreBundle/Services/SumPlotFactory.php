@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Services;
 
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\MonthlySumChartData;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\SumChartQuery;
@@ -14,6 +15,7 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,7 +26,8 @@ final readonly class SumPlotFactory
         private TrainingRepository $trainingRepository,
         private Connection $connection,
         private ConfigurationManager $configurationManager,
-        private string $databasePrefix
+        private string $databasePrefix,
+        private ClockInterface $clock
     ) {}
 
     /**
@@ -44,9 +47,10 @@ final readonly class SumPlotFactory
         $startTime = $this->trainingRepository->getStartTime($account, $onlyPublic);
         $metadata = new DbalDatasetMetadata($this->connection, $accountId, $this->databasePrefix);
         $queryData = new SumChartQuery($this->connection, $accountId, $this->databasePrefix, $onlyPublic);
+        $now = AccountLocalDate::fromInstant($account, $this->clock->now());
         $plot = $query->getString('type') === 'week'
-            ? new WeeklySumChartData($query, $navigationUrl, 'week', $startTime, $this->translator, $metadata, $queryData, $configuration, $onlyPublic)
-            : new MonthlySumChartData($query, $navigationUrl, 'month', $startTime, $this->translator, $metadata, $queryData, $configuration, $onlyPublic);
+            ? new WeeklySumChartData($query, $navigationUrl, 'week', $startTime, $this->translator, $metadata, $queryData, $configuration, $now, $onlyPublic)
+            : new MonthlySumChartData($query, $navigationUrl, 'month', $startTime, $this->translator, $metadata, $queryData, $configuration, $now, $onlyPublic);
         $data = $plot->chartData();
         $presentation = $plot->templateData();
 
