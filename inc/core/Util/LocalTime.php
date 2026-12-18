@@ -12,7 +12,6 @@ use DateTime;
 use DateTimeZone;
 use InvalidArgumentException;
 use Runalyze\Parameter\Application\WeekStart;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -40,7 +39,7 @@ class LocalTime extends DateTime
      */
     public function __construct(
         ?int $timestampInNoTimezone = null,
-        private readonly ?TranslatorInterface $translator = null
+        ?TranslatorInterface $translator = null
     ) {
         if ($timestampInNoTimezone === null) {
             parent::__construct('', new DateTimeZone('UTC'));
@@ -98,7 +97,7 @@ class LocalTime extends DateTime
         $date = clone $this;
         $w = $date->format('w');
 
-        if (($weekStart ?? new WeekStart(translator: $this->translator ?? TranslatorRegistry::translator()))->isMonday()) {
+        if (($weekStart?->isMonday() ?? true)) {
             if ($w == 0) {
                 $w = 6;
             } else {
@@ -127,7 +126,7 @@ class LocalTime extends DateTime
 
     public function week(?WeekStart $weekStart = null): int
     {
-        return ($weekStart ?? new WeekStart(translator: $this->translator ?? TranslatorRegistry::translator()))->phpWeek($this->toServerTimestamp());
+        return $weekStart?->phpWeek($this->toServerTimestamp()) ?? (int) $this->format('W');
     }
 
     /**
