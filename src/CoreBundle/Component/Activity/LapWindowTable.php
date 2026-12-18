@@ -5,8 +5,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 use FormularFieldset;
 use Helper;
 use Runalyze\Activity\Duration;
-use Runalyze\Activity\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Elevation;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Data\Laps\Lap;
 use Runalyze\Data\Laps\Laps;
@@ -291,7 +291,6 @@ class LapWindowTable
 
         $hr = $FirstLap->hasHR() ? clone $FirstLap->HRavg() : new HeartRate(
             null,
-            translator: $this->translator,
             preferredUnit: $this->viewSettings->heartRateUnit()
         );
 

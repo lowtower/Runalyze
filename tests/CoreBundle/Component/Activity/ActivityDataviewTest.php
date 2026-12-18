@@ -274,6 +274,27 @@ final class ActivityDataviewTest extends TestCase
         }
     }
 
+    public function testHeartRateValuesUseTheAccountReserveWithoutRegistry(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $view = $this->context([
+                'id' => 42,
+                'pulse_avg' => 160,
+                'pulse_avg_active' => 168,
+                'pulse_max' => 192,
+            ], [
+                'general.HEART_RATE_UNIT' => 'hfres',
+                'data.HF_MAX' => '200',
+                'data.HF_REST' => '40',
+            ])->dataview();
+
+            $this->assertSame('75&nbsp;%', $view->hrAvg()->string());
+            $this->assertSame('80&nbsp;%', $view->hrAvgActive()->string());
+            $this->assertSame('95&nbsp;%', $view->hrMax()->string());
+            $this->assertSame($view->hrAvg(), $view->hrAvg());
+        });
+    }
+
     public function testElevationUsesAccountUnitsWithoutRegistry(): void
     {
         new LegacyStateFixture()->run(function (): void {

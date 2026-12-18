@@ -1,42 +1,26 @@
 <?php
 
-/**
- * This file contains class::HeartRate
- * @package Runalyze\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
-use Runalyze\Translation\TranslatorRegistry;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
- * @package Runalyze\Activity
  */
 class HeartRate
 {
     /**
-     * Value [bpm]
+     * @param ?float $value Heart rate in beats per minute
+     * @param ?HeartRateUnit $preferredUnit Defaults to percentage of maximum heart rate when available
      */
-    protected ?float $value;
-
-    protected HeartRateUnit $PreferredUnit;
-
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?float $value,
-        protected ?Athlete $Athlete = null,
-        ?TranslatorInterface $translator = null,
-        ?HeartRateUnit $preferredUnit = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->setBPM($value);
-        $this->PreferredUnit = $preferredUnit ?? new HeartRateUnit($this->translator);
-    }
+        private ?float $value,
+        private readonly ?Athlete $athlete = null,
+        private readonly ?HeartRateUnit $preferredUnit = null
+    ) {}
 
     public function setBPM(?float $value): void
     {
@@ -45,11 +29,11 @@ class HeartRate
 
     public function string(): string
     {
-        if ($this->PreferredUnit->isHRreserve() && $this->canShowInHRrest()) {
+        if ($this->preferredUnit?->isHRreserve() && $this->canShowInHRrest()) {
             return $this->asHRrest();
         }
 
-        if (! $this->PreferredUnit->isBPM() && $this->canShowInHRmax()) {
+        if (($this->preferredUnit === null || ! $this->preferredUnit->isBPM()) && $this->canShowInHRmax()) {
             return $this->asHRmax();
         }
 
@@ -71,7 +55,7 @@ class HeartRate
     }
 
     /**
-     * As [%HRrest]
+     * Percentage of heart rate reserve
      * Check first 'canShowInHRrest'!
      */
     public function asHRrest(): string
@@ -98,7 +82,7 @@ class HeartRate
     }
 
     /**
-     * Value in [%HRrest]
+     * Percentage of heart rate reserve
      */
     public function inHRrest(): ?float
     {
@@ -117,7 +101,7 @@ class HeartRate
      */
     public function inPercent(): ?float
     {
-        if ($this->PreferredUnit->isHRreserve() && $this->canShowInHRrest()) {
+        if ($this->preferredUnit?->isHRreserve() && $this->canShowInHRrest()) {
             return $this->inHRrest();
         }
 
@@ -141,16 +125,11 @@ class HeartRate
 
     public function getHRmax(): ?int
     {
-        return $this->knowsAthlete() ? $this->Athlete->maximalHR() : null;
+        return $this->athlete?->maximalHR();
     }
 
     public function getHRrest(): ?int
     {
-        return $this->knowsAthlete() ? $this->Athlete->restingHR() : null;
-    }
-
-    protected function knowsAthlete(): bool
-    {
-        return $this->Athlete instanceof Athlete;
+        return $this->athlete?->restingHR();
     }
 }

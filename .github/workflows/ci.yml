@@ -229,7 +229,7 @@ jobs:
         if: matrix.check == 'qa'
         run: |
           status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio|Weight)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(Activity|runActivity)\\Elevation([^[:alnum:]_\\]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio|Weight)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(Elevation|HeartRate)([^[:alnum:]_\\]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::Retired Activity value API references found or tracked reference scan failed."
             exit 1
