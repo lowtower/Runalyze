@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
+use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Parser\Activity\FileType\Tcx;
 use Runalyze\Util\LocalTime;
 
@@ -269,11 +270,11 @@ final class TcxTest extends AbstractActivityParserTestCase
         $this->parseFile($this->Parser, 'tcx/Wrong-time-zone-by-polar.tcx');
 
         $lookup = $this->availableTimezoneLookup();
-        if ($lookup !== null) {
+        if ($lookup instanceof TimezoneLookup) {
             $this->assertTrue($this->applyTimezoneLookup($this->Container, $lookup), 'Timezone lookup could not be applied.');
         }
 
-        if ($lookup !== null) {
+        if ($lookup instanceof TimezoneLookup) {
             $this->assertSame('2016-04-10 19:40', LocalTime::date('Y-m-d H:i', $this->Container->Metadata->getTimestamp()));
             $this->assertEquals(120, $this->Container->Metadata->getTimezoneOffset());
         } else {
