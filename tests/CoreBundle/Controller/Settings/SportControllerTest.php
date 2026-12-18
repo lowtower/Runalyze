@@ -461,7 +461,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
         $matching = array_filter($sports, fn (Sport $s): bool => $s->getInternalSportId() === $freeInternalTypeId);
         $this->assertNotEmpty($matching, sprintf('Expected a new Sport with internalSportId=%d to have been created.', $freeInternalTypeId));
-        $this->assertSame($freeInternalTypes[$freeInternalTypeId], array_values($matching)[0]->getName());
+        $this->assertSame($freeInternalTypes[$freeInternalTypeId], array_first($matching)->getName());
     }
 
     public function testSportAddActionWithAlreadyUsedInternalTypeFallsBackToCustomForm(): void

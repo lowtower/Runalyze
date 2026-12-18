@@ -7,6 +7,7 @@ namespace Runalyze\Parameter\Application;
 use Doctrine\Common\Collections\ArrayCollection;
 use Runalyze\Bundle\CoreBundle\Entity\Common\IdentifiableEntityInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Common\NamedEntityInterface;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final readonly class DatabaseOrderTestNamedFixture implements NamedEntityInterface
 {
@@ -32,14 +33,14 @@ final readonly class DatabaseOrderTestIdentifiableFixture implements Identifiabl
     }
 }
 
-#[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
+#[\PHPUnit\Framework\Attributes\Group('default')]
 final class DatabaseOrderTest extends \PHPUnit\Framework\TestCase
 {
     protected DatabaseOrder $object;
 
     protected function setUp(): void
     {
-        $this->object = new DatabaseOrder(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->object = new DatabaseOrder(new FakeTranslator());
     }
 
     public function testAsQuery(): void

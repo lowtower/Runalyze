@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Runalyze\Tests\Fake\FakeTranslator;
+
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class PaceAxisMaximumTest extends \PHPUnit\Framework\TestCase
 {
@@ -11,7 +13,7 @@ final class PaceAxisMaximumTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->object = new PaceAxisMaximum();
+        $this->object = new PaceAxisMaximum(new FakeTranslator());
     }
 
     public function testDefaultValueIsAutomatic(): void

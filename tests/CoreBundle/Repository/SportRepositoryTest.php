@@ -60,6 +60,7 @@ final class SportRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertNull($this->SportRepository->findRunningFor($account, true));
         $running = $this->SportRepository->findRunningFor($account);
+        $this->assertInstanceOf(Sport::class, $running);
         $this->assertNull($running->getId());
         $this->assertSame(SportProfile::RUNNING, $running->getInternalSportId());
         $this->assertSame('icons8-Running', $running->getImg());
