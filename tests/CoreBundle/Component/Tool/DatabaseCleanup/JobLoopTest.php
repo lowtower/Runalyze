@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\DatabaseCleanup;
 
+use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
@@ -38,6 +39,7 @@ final class JobLoopTest extends KernelTestCase
         $this->assertInstanceOf(Connection::class, $connection);
         $this->connection = $connection;
         $this->connection->beginTransaction();
+        MariaDbAccountFixture::reset($connection);
         $this->connection->executeStatement('DELETE FROM `runalyze_trackdata`');
         $this->connection->executeStatement('DELETE FROM `runalyze_training`');
         $this->connection->executeStatement('DELETE FROM `runalyze_route`');
