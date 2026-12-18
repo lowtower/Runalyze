@@ -13,7 +13,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 class Unit
 {
-    public function __construct(private readonly TranslatorInterface $translator) {}
+    public function __construct(
+        private readonly TranslatorInterface $translator
+    ) {}
 
     public const int GENERAL = 1;
 

@@ -9,7 +9,9 @@ use Runalyze\Parser\Activity\Common\Data\ContinuousData;
 
 class ContinuousDataConverter
 {
-    public function __construct(protected ContinuousData $Data) {}
+    public function __construct(
+        protected ContinuousData $Data
+    ) {}
 
     public function convertToLegacyTrackdataModel(): \Runalyze\Model\Trackdata\Entity
     {

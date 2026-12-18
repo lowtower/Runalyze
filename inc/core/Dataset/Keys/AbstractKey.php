@@ -22,7 +22,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 abstract class AbstractKey
 {
-    public function __construct(protected readonly TranslatorInterface $translator) {}
+    public function __construct(
+        protected readonly TranslatorInterface $translator
+    ) {}
 
     /**
      * Enum id
