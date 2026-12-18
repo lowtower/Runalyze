@@ -20,9 +20,13 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 {
     protected Account $Account;
 
+    private string $databasePrefix;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->databasePrefix = (string) self::getContainer()->getParameter('database_prefix.unittest');
 
         $this->Account = $this->registerUniqueAccount();
     }
@@ -139,7 +143,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
         $db->beginTransaction();
         try {
-            $training = 'INSERT INTO `' . PREFIX . 'training`
+            $training = 'INSERT INTO `' . $this->databasePrefix . 'training`
                 (`accountid`, `sportid`, `time`, `s`, `distance`) VALUES (?, ?, ?, ?, 5)';
             foreach ([1500, 1500, 1800] as $i => $seconds) {
                 $db->executeStatement($training, [$accountId, $sportId, gmmktime(12, 0, $i, 6, 1, 2025), $seconds]);
