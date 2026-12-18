@@ -229,9 +229,19 @@ jobs:
         if: matrix.check == 'qa'
         run: |
           status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Activity|runActivity)\\(AnaerobicTrainingEffect|Energy|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|PoolLength|StrideLength|VerticalRatio|Weight)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::Retired Activity value API references found or tracked reference scan failed."
+            exit 1
+          fi
+          if [ -e inc/core/Activity/Weight.php ] || [ -e tests/inc/core/Activity/WeightTest.php ]; then
+            echo "::error::Retired legacy Weight class or test still exists."
+            exit 1
+          fi
+          status=0
+          git grep -n -I -E -e '(^|[^[:alnum:]_])(POUNDS_MULTIPLIER|STONES_MULTIPLIER)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired legacy Weight conversion constant references found or tracked reference scan failed."
             exit 1
           fi
           status=0
@@ -323,22 +333,14 @@ jobs:
           fi
           echo "::endgroup::"
 
-          echo "::group::Legacy Weight API retirement inventory"
-          status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])(Weight|POUNDS_MULTIPLIER|STONES_MULTIPLIER|DefaultDecimals)([^[:alnum:]_]|$)' -e 'use[[:space:]]+Runalyze\\Activity([[:space:]]|;|\\)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' 'composer.json' ':(exclude).github/workflows/ci.yml' || status=$?
-          if [ "$status" -gt 1 ]; then
-            exit "$status"
-          fi
-          echo "::endgroup::"
-
           echo "::group::Legacy Activity measurement API caller inventory"
           status=0
-          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|Distance|Elevation|Energy|GroundcontactBalance|HeartRate|PerformanceCondition|PoolLength|StrideLength|Temperature|TrainingEffect|TrainingEffectLevel|VerticalRatio|Weight|ValueInterface)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(AnaerobicTrainingEffect|GroundcontactBalance|PerformanceCondition|TrainingEffect|TrainingEffectLevel|VerticalRatio|ValueInterface)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature|Weight)[[:space:]]*\(' -e '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature|Weight)::' -e 'use[[:space:]]+Runalyze\\Activity([[:space:]]|;|\\)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|Distance|Elevation|Energy|GroundcontactBalance|HeartRate|PerformanceCondition|PoolLength|StrideLength|Temperature|TrainingEffect|TrainingEffectLevel|VerticalRatio|ValueInterface)([^[:alnum:]_]|$)' -e '(^|[^[:alnum:]_])(AnaerobicTrainingEffect|GroundcontactBalance|PerformanceCondition|TrainingEffect|TrainingEffectLevel|VerticalRatio|ValueInterface)([^[:alnum:]_]|$)' -e 'new[[:space:]]+(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)[[:space:]]*\(' -e '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)::' -e 'use[[:space:]]+Runalyze\\Activity([[:space:]]|;|\\)' -- '*.php' '*.twig' '*.yaml' '*.yml' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi
           status=0
-          git grep -n -I -E '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature|Weight)([^[:alnum:]_]|$)' -- inc/core/Activity tests/inc/core/Activity || status=$?
+          git grep -n -I -E '(^|[^[:alnum:]_])(Distance|Elevation|Energy|HeartRate|PoolLength|StrideLength|Temperature)([^[:alnum:]_]|$)' -- inc/core/Activity tests/inc/core/Activity || status=$?
           if [ "$status" -gt 1 ]; then
             exit "$status"
           fi
