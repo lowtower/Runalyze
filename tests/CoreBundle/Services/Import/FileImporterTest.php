@@ -31,7 +31,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         TranslatorRegistry::reset();
 
         $this->Importer = new FileImporter(
-            new FitConverter('/usr/bin/perl', TESTS_ROOT . '/../call/perl/fittorunalyze.pl'),
+            new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
             new TtbinConverter(''),
             new FakeTranslator()
         );
@@ -98,8 +98,8 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     public function testMergingHrmAndGpx(): void
     {
         $results = $this->Importer->importFiles([
-            TESTS_ROOT . '/testfiles/hrm/12010401.gpx',
-            TESTS_ROOT . '/testfiles/hrm/12010401.hrm',
+            __DIR__ . '/../../../testfiles/hrm/12010401.gpx',
+            __DIR__ . '/../../../testfiles/hrm/12010401.hrm',
         ]);
 
         $this->assertCount(1, $results);
@@ -118,7 +118,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     public function testImportsAllFitSessionsWithoutRegisteredTranslator(): void
     {
         $path = sys_get_temp_dir() . '/runalyze_import_' . uniqid('', true) . '.fit';
-        copy(TESTS_ROOT . '/testfiles/fit/Multisession.fit', $path);
+        copy(__DIR__ . '/../../../testfiles/fit/Multisession.fit', $path);
 
         try {
             $results = $this->Importer->importSingleFile($path);
@@ -141,7 +141,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
     #[DataProvider('provideXmlFiles')]
     public function testImportsRecognizedXmlFormatsWithoutRegisteredTranslator(string $fixture, float $distance): void
     {
-        $path = TESTS_ROOT . '/testfiles/' . $fixture;
+        $path = __DIR__ . '/../../../testfiles/' . $fixture;
         $results = $this->Importer->importSingleFile($path);
 
         $this->assertCount(1, $results);
@@ -199,8 +199,8 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
         try {
             $archive = new ZipArchive();
             $this->assertTrue($archive->open($path, ZipArchive::CREATE | ZipArchive::EXCL));
-            $this->assertTrue($archive->addFile(TESTS_ROOT . '/testfiles/fit/Multisession.fit', 'activity.fit'));
-            $this->assertTrue($archive->addFile(TESTS_ROOT . '/testfiles/gpx/standard.gpx', 'route.gpx'));
+            $this->assertTrue($archive->addFile(__DIR__ . '/../../../testfiles/fit/Multisession.fit', 'activity.fit'));
+            $this->assertTrue($archive->addFile(__DIR__ . '/../../../testfiles/gpx/standard.gpx', 'route.gpx'));
             $this->assertTrue($archive->close());
             $this->Importer->disableFileDeletion(false);
 

@@ -19,7 +19,7 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Lookup = new TimezoneLookup(TESTS_ROOT . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
+        $this->Lookup = new TimezoneLookup(__DIR__ . '/../../../../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
     }
 
     public function testSilenceConstructor(): void
@@ -42,7 +42,7 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 
     public function testConstructorWithWrongExtensionName(): void
     {
-        $lookup = new TimezoneLookup(TESTS_ROOT . '/../data/timezone.sqlite', 'non-existant-extension.so');
+        $lookup = new TimezoneLookup(__DIR__ . '/../../../../data/timezone.sqlite', 'non-existant-extension.so');
 
         $this->expectException(TimezoneLookupException::class);
 

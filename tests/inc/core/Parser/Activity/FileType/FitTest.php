@@ -22,7 +22,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->Parser = new Fit();
         $this->Converter = new FitConverter(
             '/usr/bin/perl',
-            TESTS_ROOT . '/../call/perl/fittorunalyze.pl'
+            __DIR__ . '/../../../../../../call/perl/fittorunalyze.pl'
         );
     }
 

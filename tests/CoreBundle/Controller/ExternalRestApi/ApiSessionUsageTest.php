@@ -73,7 +73,7 @@ final class ApiSessionUsageTest extends AbstractFixturesAwareWebTestCase
         $this->temporaryUploadCopy = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR)
             . DIRECTORY_SEPARATOR . 'session_test_' . uniqid('', true) . '.fit';
 
-        new Filesystem()->copy(TESTS_ROOT . '/testfiles/' . self::FIXTURE_FIT_FILE, $this->temporaryUploadCopy, true);
+        new Filesystem()->copy(__DIR__ . '/../../../testfiles/' . self::FIXTURE_FIT_FILE, $this->temporaryUploadCopy, true);
 
         return new UploadedFile($this->temporaryUploadCopy, 'session_test_' . uniqid('', true) . '.fit', 'application/octet-stream', null, true);
     }
