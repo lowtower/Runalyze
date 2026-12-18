@@ -97,7 +97,7 @@ class LocalTime extends DateTime
         $date = clone $this;
         $w = $date->format('w');
 
-        if (($weekStart?->isMonday() ?? true)) {
+        if ($weekStart?->isMonday() ?? true) {
             if ($w == 0) {
                 $w = 6;
             } else {
@@ -126,7 +126,7 @@ class LocalTime extends DateTime
 
     public function week(?WeekStart $weekStart = null): int
     {
-        return $weekStart?->phpWeek($this->toServerTimestamp()) ?? (int) $this->format('W');
+        return $weekStart?->phpWeek($this->toServerTimestamp()) ?? (int) date('W', $this->toServerTimestamp());
     }
 
     /**
