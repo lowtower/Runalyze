@@ -179,6 +179,26 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired frontend path initialization
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E -e "define[[:space:]]*\\([[:space:]]*['\"]FRONTEND_PATH['\"]" -e 'FRONTEND_PATH[[:space:]]*\.' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired frontend path initialization found or tracked reference scan failed."
+            exit 1
+          fi
+
+      - name: Inventory remaining bootstrap constants and helpers
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -E '(^|[^[:alnum:]_])(INFINITY|DAY_IN_S|YEAR|CUT_LENGTH|NL|NBSP|BR|PREFIX|PERL_PATH|TTBIN_PATH|DATA_DIRECTORY|GEONAMES_USERNAME|RUNALYZE_TEST|RUNALYZE_TEST_TZ_LOOKUP|TESTS_ROOT|SQLITE_MOD_SPATIALITE|RUNALYZE_VERSION|RUNALYZE_DATE|FakeContext|trimValuesForArray)([^[:alnum:]_]|$)' -- '*.php' '*.neon' '*.xml.dist' 'composer.json' ':!docs/**' > "${RUNNER_TEMP}/remaining-bootstrap-constants.txt" || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          cat "${RUNNER_TEMP}/remaining-bootstrap-constants.txt"
+
       - name: Inventory remaining legacy bootstrap references
         if: matrix.check == 'qa'
         run: |
