@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
+use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Result;
 use PDOException;
@@ -88,6 +89,7 @@ final class AbstractBackupTest extends KernelTestCase
         $connection->beginTransaction();
 
         try {
+            MariaDbAccountFixture::reset($connection);
             $firstRows = $this->createRelationRows($connection, 0);
             $secondRows = $this->createRelationRows($connection, 1);
 
