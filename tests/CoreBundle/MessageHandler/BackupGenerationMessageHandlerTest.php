@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\MessageHandler;
 
+use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use PDOException;
 use PHPUnit\Framework\Attributes\Group;
@@ -130,6 +131,7 @@ final class BackupGenerationMessageHandlerTest extends KernelTestCase
         $connection->beginTransaction();
 
         try {
+            MariaDbAccountFixture::replaceLegacyAccounts($connection);
             $filesystem->mkdir($backupDirectory);
             $connection->insert('runalyze_conf', [
                 'accountid' => 1,

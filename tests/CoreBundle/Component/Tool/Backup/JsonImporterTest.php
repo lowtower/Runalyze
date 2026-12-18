@@ -42,7 +42,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertInstanceOf(Connection::class, $connection);
         $this->DB = $connection;
         $this->DB->beginTransaction();
-        MariaDbAccountFixture::reset($connection);
+        MariaDbAccountFixture::replaceLegacyAccounts($connection);
 
         $this->AccountID = 1;
         $this->legacyCache = $this->createStub(LegacyCache::class);
@@ -206,10 +206,16 @@ final class JsonImporterTest extends KernelTestCase
     {
         $this->DB->rollBack();
 
-        $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
-        $this->assertNotFalse($filename);
+        $accountId = $this->insertRoundTripEntity('account', [
+            'username' => 'backup-rollback-without-caller',
+            'mail' => 'backup-rollback-without-caller@example.test',
+        ]);
+        $filename = false;
 
         try {
+            $filename = tempnam(sys_get_temp_dir(), 'runalyze-import-');
+            $this->assertNotFalse($filename);
+            $this->assertFalse($this->DB->isTransactionActive());
             $this->writeImportArchive($filename, [
                 'version=test',
                 '',
@@ -219,7 +225,7 @@ final class JsonImporterTest extends KernelTestCase
                 '',
             ]);
 
-            $importer = new JsonImporter($filename, $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $this->legacyCache);
+            $importer = new JsonImporter($filename, $this->DB, $accountId, $this->Prefix, new FakeTranslator(), $this->legacyCache);
             try {
                 $importer->importData();
                 $this->fail('The incomplete backup must not be imported.');
@@ -228,10 +234,22 @@ final class JsonImporterTest extends KernelTestCase
             }
 
             $this->assertFalse($this->DB->isTransactionActive());
-            $this->assertFalse($this->DB->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$this->AccountID, 'Rollback-only backup sport']));
+            $this->assertFalse($this->DB->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, 'Rollback-only backup sport']));
             $this->assertSame('Nothing changed.', $importer->resultsAsString());
         } finally {
-            unlink($filename);
+            try {
+                while ($this->DB->isTransactionActive()) {
+                    $this->DB->rollBack();
+                }
+
+                $this->DB->delete('runalyze_account', [
+                    'id' => $accountId,
+                ]);
+            } finally {
+                if ($filename !== false) {
+                    unlink($filename);
+                }
+            }
         }
     }
 

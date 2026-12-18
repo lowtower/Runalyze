@@ -64,6 +64,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('test_sqlite_path', '%kernel.cache_dir%/test.db');
 
+    $parameters->set('app.test_legacy_cache_directory', '%kernel.cache_dir%/legacy');
+    $parameters->set('app.legacy_cache_directory', '%env(default:app.test_legacy_cache_directory:RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY)%');
+
     $parameters->set('database_prefix', 'runalyze_test_');
 
     $parameters->set('database_prefix.functional', 'runalyze_test_');
