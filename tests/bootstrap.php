@@ -6,6 +6,7 @@
  * @package Runalyze\PHPUnit
  */
 use App\Kernel;
+use App\Tests\Fixture\MariaDbAccountFixture;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Component\Dotenv\Dotenv;
 
@@ -39,11 +40,7 @@ $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
 
 // Initialize the database fixtures through the configured unittest connection.
 $unittestConnection = $container->get('doctrine')->getConnection('unittest');
-$unittestConnection->executeStatement('SET SESSION sql_mode="TRADITIONAL"');
-$unittestConnection->executeStatement('DELETE FROM `runalyze_account`');
-$unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`id`,`username`,`mail`) VALUES(1, "test", "test@test.com")');
-$unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`username`,`mail`) VALUES("zero", "zero@test.com")');
-$unittestConnection->executeStatement('UPDATE `runalyze_account` SET `id`=0 WHERE `username`="zero"');
+MariaDbAccountFixture::reset($unittestConnection);
 
 // Clear cache
 LegacyCache::createPool(LegacyCache::PATH)->clear();
