@@ -45,11 +45,11 @@ class Route extends AbstractKey
     /**
      * @return array array('column' => '...', 'join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
-    public function joinDefinition(?string $tablePrefix = null): array
+    public function joinDefinition(string $tablePrefix): array
     {
         return [
             'column' => self::ROUTE_NAME_KEY,
-            'join' => 'LEFT JOIN `' . ($tablePrefix ?? PREFIX) . 'route` AS `route` ON `t`.`routeid` = `route`.id',
+            'join' => 'LEFT JOIN `' . $tablePrefix . 'route` AS `route` ON `t`.`routeid` = `route`.id',
             'field' => '`route`.`name` AS `' . self::ROUTE_NAME_KEY . '`',
         ];
     }

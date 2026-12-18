@@ -66,7 +66,7 @@ abstract class AbstractKey
      * field: query part for the field(s) to select (will be available via $context->data('...'))
      * @return array<string, string> array('column' => '...','join' => 'LEFT JOIN ...', 'field' => '`x`.`y`)
      */
-    public function joinDefinition(?string $tablePrefix = null)
+    public function joinDefinition(string $tablePrefix)
     {
         return [
             'column' => '',

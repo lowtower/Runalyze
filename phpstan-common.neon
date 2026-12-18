@@ -8,7 +8,6 @@ parameters:
     bootstrapFiles:
         - vendor/autoload.php
         - inc/class.Helper.php
-        - phpstan-bootstrap-constants.php
 
     doctrine:
         repositoryClass: null
