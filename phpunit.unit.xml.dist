@@ -130,6 +130,7 @@
             <file>tests/CoreBundle/Component/Activity/Value/VerticalRatioTest.php</file>
             <file>tests/CoreBundle/Entity/SportTest.php</file>
             <file>tests/CoreBundle/Entity/NotificationTest.php</file>
+            <file>tests/CoreBundle/EventListener/AccountLastActionListenerTest.php</file>
             <file>tests/CoreBundle/Command/CleanupRegistrationsCommandTest.php</file>
             <file>tests/CoreBundle/Command/DeleteExpiredNotificationsCommandTest.php</file>
             <file>tests/CoreBundle/MessageHandler/PosterGenerationMessageHandlerTest.php</file>
@@ -233,6 +234,7 @@
             <file>src/CoreBundle/Component/Activity/Value/VerticalRatio.php</file>
             <file>src/CoreBundle/Entity/Sport.php</file>
             <file>src/CoreBundle/Entity/Notification.php</file>
+            <file>src/CoreBundle/EventListener/AccountLastActionListener.php</file>
             <file>src/CoreBundle/Command/CleanupRegistrationsCommand.php</file>
             <file>src/CoreBundle/Command/DeleteExpiredNotificationsCommand.php</file>
             <file>src/CoreBundle/MessageHandler/PosterGenerationMessageHandler.php</file>

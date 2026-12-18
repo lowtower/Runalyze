@@ -28,20 +28,17 @@ final class NotificationRepositoryTest extends AbstractRepositoryTestCase
     }
 
     /**
-     * @param ?int $createdAt [timestamp]
+     * @param int $createdAt [timestamp]
      * @param ?int $expirationAt [timestamp]
      */
-    protected function insertMessageFor(Account $account, ?int $createdAt = null, ?int $expirationAt = null): int
+    protected function insertMessageFor(Account $account, int $createdAt = 1_700_000_000, ?int $expirationAt = null): int
     {
         $notification = Notification::createFromMessage(
             new TemplateBasedMessage('../../../tests/CoreBundle/DataFixtures/messages/test-message.yml'),
-            $account
+            $account,
+            $createdAt
         );
-
-        if ($createdAt !== null) {
-            $notification->setCreatedAt($createdAt);
-            $notification->setExpirationAt($expirationAt);
-        }
+        $notification->setExpirationAt($expirationAt);
 
         $this->NotificationRepository->save($notification);
 
