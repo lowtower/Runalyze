@@ -1,20 +1,14 @@
 <?php
 
-/**
- * This file contains class::GroundcontactBalance
- * @package Runalyze\Activity
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
-namespace Runalyze\Activity;
-
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Activity\ValueInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Groundcontact balance
  *
  * @author Hannes Christiansen
- * @package Runalyze\Activity
  */
 class GroundcontactBalance implements ValueInterface
 {
@@ -28,17 +22,13 @@ class GroundcontactBalance implements ValueInterface
         return $string . ($withUnit ? '&nbsp;%' : '');
     }
 
-    private readonly TranslatorInterface $translator;
-
     /**
      * @param int $BasisPoint [%oo L]
      */
     public function __construct(
-        protected int $BasisPoint = 0,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator,
+        protected int $BasisPoint = 0
+    ) {}
 
     public function label(): string
     {
@@ -53,7 +43,6 @@ class GroundcontactBalance implements ValueInterface
     /**
      * Set groundcontact balance
      * @param int $basispoint [%oo L]
-     * @return \Runalyze\Activity\GroundcontactBalance $this-reference
      */
     public function set(mixed $basispoint): self
     {
@@ -65,7 +54,6 @@ class GroundcontactBalance implements ValueInterface
     /**
      * Set groundcontact balance in percent
      * @param float $percent [% L]
-     * @return \Runalyze\Activity\GroundcontactBalance $this-reference
      */
     public function setPercent(float $percent): self
     {

@@ -1,22 +1,19 @@
 <?php
 
-/**
- * This file contains class::TrainingEffect
- * @package Runalyze\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
-use Runalyze\Translation\TranslatorRegistry;
+use InvalidArgumentException;
+use Runalyze\Activity\ValueInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Training Effect
  *
  * @see https://www.firstbeat.com/en/consumer-products/features/#training-effect
- * @package Runalyze\Activity
  */
-class TrainingEffect implements ValueInterface
+class AnaerobicTrainingEffect implements ValueInterface
 {
     public const float LOWER_LIMIT = 0.0;
 
@@ -27,30 +24,27 @@ class TrainingEffect implements ValueInterface
     protected ?float $Value = null;
 
     /**
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
-    public static function format(?float $value): string
+    public static function format(mixed $value): string
     {
         return self::formatValue(self::normalizeValue($value));
     }
 
-    private readonly TranslatorInterface $translator;
-
     /**
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     public function __construct(
-        mixed $value = null,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator,
+        mixed $value = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
     }
 
     public function label(): string
     {
-        // #TSC: Add Aerobic-prefix
-        return $this->translator->trans('(Aerob) Training Effect');
+        // #TSC: this label is shown on the statistic heart-rate "box"
+        return $this->translator->trans('Anaerob Training Effect');
     }
 
     public function unit(): string
@@ -59,7 +53,9 @@ class TrainingEffect implements ValueInterface
     }
 
     /**
-     * @throws \InvalidArgumentException
+     * Set training effect
+     *
+     * @throws InvalidArgumentException
      */
     public function set(mixed $value): self
     {
@@ -69,7 +65,7 @@ class TrainingEffect implements ValueInterface
     }
 
     /**
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     private static function normalizeValue(mixed $value): ?float
     {
@@ -82,12 +78,13 @@ class TrainingEffect implements ValueInterface
         }
 
         if (! is_numeric($value)) {
-            throw new \InvalidArgumentException('Training Effect must be a number, not ' . $value);
+            throw new InvalidArgumentException('Anaerobic Training Effect must be numeric.');
         }
 
         $value = (float) $value;
-        if ($value < self::LOWER_LIMIT || $value > self::UPPER_LIMIT) {
-            throw new \InvalidArgumentException(sprintf('Training Effect must be between %s and %s.', self::LOWER_LIMIT, self::UPPER_LIMIT));
+
+        if (is_nan($value) || $value < self::LOWER_LIMIT || $value > self::UPPER_LIMIT) {
+            throw new InvalidArgumentException(sprintf('Anaerobic Training Effect must be between %s and %s.', self::LOWER_LIMIT, self::UPPER_LIMIT));
         }
 
         return $value;
@@ -95,7 +92,6 @@ class TrainingEffect implements ValueInterface
 
     /**
      * Format training effect as string
-     * @param bool $withUnit [optional] show unit?
      */
     public function string(bool $withUnit = true): string
     {
@@ -118,7 +114,7 @@ class TrainingEffect implements ValueInterface
 
     public function numericValue(): float
     {
-        return ($this->isKnown()) ? $this->Value : 0.0;
+        return $this->Value ?? 0.0;
     }
 
     public function isKnown(): bool
@@ -126,30 +122,35 @@ class TrainingEffect implements ValueInterface
         return $this->Value !== null;
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function level(): ?int
     {
-        if (! $this->isKnown()) {
+        if ($this->Value === null) {
             return null;
         }
 
         return TrainingEffectLevel::levelFor($this->Value);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function shortDescription(): string
     {
-        if (! $this->isKnown()) {
-            return '';
-        }
+        $level = $this->level();
 
-        return TrainingEffectLevel::label($this->level(), $this->translator);
+        return $level === null ? '' : TrainingEffectLevel::label($level, $this->translator);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function description(): string
     {
-        if (! $this->isKnown()) {
-            return '';
-        }
+        $level = $this->level();
 
-        return TrainingEffectLevel::description($this->level(), $this->translator);
+        return $level === null ? '' : TrainingEffectLevel::description($level, $this->translator);
     }
 }

@@ -1,13 +1,10 @@
 <?php
 
-/**
- * This file contains class::PerformanceCondition
- * @package Runalyze\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Activity\ValueInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -19,7 +16,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @see http://www8.garmin.com/manuals/webhelp/fenix3/EN-US/GUID-901ACCFC-FB0D-414E-B80C-54970AF4E357.html
  * @see https://www.youtube.com/watch?v=14gYdT8W2Ts
- * @package Runalyze\Activity
  */
 class PerformanceCondition implements ValueInterface
 {
@@ -36,13 +32,10 @@ class PerformanceCondition implements ValueInterface
         return self::formatValue(self::normalizeValue($value));
     }
 
-    private readonly TranslatorInterface $translator;
-
     public function __construct(
-        ?int $value = null,
-        ?TranslatorInterface $translator = null
+        private readonly TranslatorInterface $translator,
+        ?int $value = null
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
     }
 

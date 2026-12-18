@@ -1,18 +1,14 @@
 <?php
 
-/**
- * This file contains class::VerticalRatio
- * @package Runalyze\Activity
- */
+declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Component\Activity\Value;
 
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Activity\ValueInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @author Hannes Christiansen
- * @package Runalyze\Activity
  */
 class VerticalRatio implements ValueInterface
 {
@@ -25,17 +21,13 @@ class VerticalRatio implements ValueInterface
         return '';
     }
 
-    private readonly TranslatorInterface $translator;
-
     /**
      * @param int $Permille [%o]
      */
     public function __construct(
-        protected int $Permille = 0,
-        ?TranslatorInterface $translator = null
-    ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
-    }
+        private readonly TranslatorInterface $translator,
+        protected int $Permille = 0
+    ) {}
 
     public function label(): string
     {

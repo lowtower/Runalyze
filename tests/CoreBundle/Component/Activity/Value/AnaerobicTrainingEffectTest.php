@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Value;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffectLevel;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -15,97 +18,97 @@ final class AnaerobicTrainingEffectTest extends TestCase
 {
     public function testLowerBoundary(): void
     {
-        $effect = new AnaerobicTrainingEffect(0.0, new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 0.0);
 
         $this->assertEqualsWithDelta(0.0, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testUpperBoundary(): void
     {
-        $effect = new AnaerobicTrainingEffect(5.0, new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 5.0);
 
         $this->assertEqualsWithDelta(5.0, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testInvalidValueTooSmall(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AnaerobicTrainingEffect(-0.1, new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new AnaerobicTrainingEffect(new FakeTranslator(), -0.1);
     }
 
     public function testInvalidValueTooBig(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AnaerobicTrainingEffect(5.1, new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new AnaerobicTrainingEffect(new FakeTranslator(), 5.1);
     }
 
     public function testInvalidValueTooSmallAsString(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AnaerobicTrainingEffect('-0.1', new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new AnaerobicTrainingEffect(new FakeTranslator(), '-0.1');
     }
 
     public function testInvalidValueTooBigAsString(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AnaerobicTrainingEffect('5.1', new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new AnaerobicTrainingEffect(new FakeTranslator(), '5.1');
     }
 
     public function testInvalidValueNonNumeric(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AnaerobicTrainingEffect(false, new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new AnaerobicTrainingEffect(new FakeTranslator(), false);
     }
 
     public function testBooleanTrueIsRejectedWithoutBeingCoercedToOne(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AnaerobicTrainingEffect(true, new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new AnaerobicTrainingEffect(new FakeTranslator(), true);
     }
 
     public function testInvalidValueString(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AnaerobicTrainingEffect('foobar', new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new AnaerobicTrainingEffect(new FakeTranslator(), 'foobar');
     }
 
     public function testValidValueZero(): void
     {
-        $effect = new AnaerobicTrainingEffect(0.0, new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 0.0);
 
         $this->assertEqualsWithDelta(0.0, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testValidCommaValue(): void
     {
-        $effect = new AnaerobicTrainingEffect('3,5', new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), '3,5');
 
         $this->assertEqualsWithDelta(3.5, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testValidCommaValueWithSurroundingWhitespace(): void
     {
-        $effect = new AnaerobicTrainingEffect(' 3,25 ', new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), ' 3,25 ');
 
         $this->assertEqualsWithDelta(3.25, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testIntegerValueIsAcceptedAsFloat(): void
     {
-        $effect = new AnaerobicTrainingEffect(3, new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 3);
 
         $this->assertEqualsWithDelta(3.0, $effect->value(), PHP_FLOAT_EPSILON);
     }
 
     public function testNanValueIsRejected(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        new AnaerobicTrainingEffect(NAN, new FakeTranslator());
+        $this->expectException(InvalidArgumentException::class);
+        new AnaerobicTrainingEffect(new FakeTranslator(), NAN);
     }
 
     public function testSimpleValue(): void
     {
-        $Effect = new AnaerobicTrainingEffect(3.1, new FakeTranslator());
+        $Effect = new AnaerobicTrainingEffect(new FakeTranslator(), 3.1);
 
         $this->assertTrue($Effect->isKnown());
         $this->assertEqualsWithDelta(3.1, $Effect->value(), PHP_FLOAT_EPSILON);
@@ -119,7 +122,7 @@ final class AnaerobicTrainingEffectTest extends TestCase
 
     public function testSetReturnsSelfForFluentChaining(): void
     {
-        $effect = new AnaerobicTrainingEffect(translator: new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator());
 
         $this->assertSame($effect, $effect->set(1.5));
     }
@@ -137,7 +140,7 @@ final class AnaerobicTrainingEffectTest extends TestCase
 
     public function testUnknownValue(): void
     {
-        $Effect = new AnaerobicTrainingEffect(translator: new FakeTranslator());
+        $Effect = new AnaerobicTrainingEffect(new FakeTranslator());
 
         $this->assertFalse($Effect->isKnown());
         $this->assertSame('', $Effect->string());
@@ -150,49 +153,51 @@ final class AnaerobicTrainingEffectTest extends TestCase
 
     public function testNumericValueReturnsStoredValueWhenKnown(): void
     {
-        $effect = new AnaerobicTrainingEffect(2.7, new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 2.7);
 
         $this->assertEqualsWithDelta(2.7, $effect->numericValue(), PHP_FLOAT_EPSILON);
     }
 
     public function testLevelDelegatesToTrainingEffectLevel(): void
     {
-        $effect = new AnaerobicTrainingEffect(3.1, new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 3.1);
 
         $this->assertSame(TrainingEffectLevel::levelFor(3.1), $effect->level());
     }
 
     public function testShortDescriptionDelegatesToTrainingEffectLevel(): void
     {
-        $effect = new AnaerobicTrainingEffect(3.1, new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 3.1);
 
         $this->assertSame(TrainingEffectLevel::label($effect->level(), new FakeTranslator()), $effect->shortDescription());
     }
 
     public function testDescriptionDelegatesToTrainingEffectLevel(): void
     {
-        $effect = new AnaerobicTrainingEffect(3.1, new FakeTranslator());
+        $effect = new AnaerobicTrainingEffect(new FakeTranslator(), 3.1);
 
         $this->assertSame(TrainingEffectLevel::description($effect->level(), new FakeTranslator()), $effect->description());
     }
 
-    public function testLabelAndUnitUseExplicitTranslator(): void
+    public function testLabelAndUnitUseExplicitTranslatorWithoutRegistry(): void
     {
-        $translator = $this->createStub(TranslatorInterface::class);
-        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        new LegacyStateFixture()->run(function (): void {
+            $translator = $this->createStub(TranslatorInterface::class);
+            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-        $value = new AnaerobicTrainingEffect(3.1, $translator);
+            $value = new AnaerobicTrainingEffect($translator, 3.1);
 
-        $this->assertSame('translated: Anaerob Training Effect', $value->label());
-        $this->assertSame('', $value->unit());
-        $this->assertSame('3.1', $value->string());
-        $this->assertSame('translated: Improving Fitness', $value->shortDescription());
-        $this->assertSame('translated: Improves your aerobic fitness if repeated as part of your weekly training program.', $value->description());
+            $this->assertSame('translated: Anaerob Training Effect', $value->label());
+            $this->assertSame('', $value->unit());
+            $this->assertSame('3.1', $value->string());
+            $this->assertSame('translated: Improving Fitness', $value->shortDescription());
+            $this->assertSame('translated: Improves your aerobic fitness if repeated as part of your weekly training program.', $value->description());
+        });
     }
 
     public function testStaticFormatRejectsOutOfRangeValueWithoutTranslator(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         new LegacyStateFixture()->run(static function (): void {
             AnaerobicTrainingEffect::format(5.1);

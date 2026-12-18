@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Runalyze\Activity;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance as GroundcontactBalanceValue;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -21,7 +21,7 @@ class GroundContactBalance extends ValueBox
         TranslatorInterface $translator
     ) {
         parent::__construct(
-            new Activity\GroundcontactBalance($Context->activity()->groundContactBalance() ?? 0, $translator)
+            new GroundcontactBalanceValue($translator, $Context->activity()->groundContactBalance() ?? 0)
         );
     }
 }

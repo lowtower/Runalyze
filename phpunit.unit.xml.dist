@@ -112,12 +112,12 @@
             <file>tests/inc/core/Activity/EnergyTest.php</file>
             <file>tests/inc/core/Activity/TemperatureTest.php</file>
             <file>tests/inc/core/Activity/WeightTest.php</file>
-            <file>tests/inc/core/Activity/AnaerobicTrainingEffectTest.php</file>
-            <file>tests/inc/core/Activity/GroundcontactBalanceTest.php</file>
-            <file>tests/inc/core/Activity/PerformanceConditionTest.php</file>
-            <file>tests/inc/core/Activity/TrainingEffectTest.php</file>
-            <file>tests/inc/core/Activity/TrainingEffectLevelTest.php</file>
-            <file>tests/inc/core/Activity/VerticalRatioTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffectTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/GroundcontactBalanceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/PerformanceConditionTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/TrainingEffectTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/TrainingEffectLevelTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/VerticalRatioTest.php</file>
             <file>tests/CoreBundle/Entity/SportTest.php</file>
             <file>tests/inc/core/Util/TimeTest.php</file>
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
@@ -195,12 +195,12 @@
             <file>inc/class.Helper.php</file>
             <file>inc/core/Data/Weather/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
-            <file>inc/core/Activity/AnaerobicTrainingEffect.php</file>
-            <file>inc/core/Activity/GroundcontactBalance.php</file>
-            <file>inc/core/Activity/PerformanceCondition.php</file>
-            <file>inc/core/Activity/TrainingEffect.php</file>
-            <file>inc/core/Activity/TrainingEffectLevel.php</file>
-            <file>inc/core/Activity/VerticalRatio.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/AnaerobicTrainingEffect.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/GroundcontactBalance.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/PerformanceCondition.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/TrainingEffect.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/TrainingEffectLevel.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/VerticalRatio.php</file>
             <file>src/CoreBundle/Entity/Sport.php</file>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
