@@ -66,6 +66,8 @@ final class WeekStartSqlParityTest extends KernelTestCase
                 'PHP Week number check failed for "' . $dateString . '".'
             );
 
+            $this->assertEquals($week[$expectedWeekIndex], $this->Object->phpWeek((int) strtotime($dateString . ' UTC'), true));
+
             $this->assertEquals(
                 $week[$expectedWeekIndex],
                 $this->connection->fetchOne('SELECT ' . $this->Object->mysqlWeek('?'), [date('Y-m-d', strtotime($dateString))]),

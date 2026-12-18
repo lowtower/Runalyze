@@ -96,6 +96,27 @@ final class WeekStartTest extends TestCase
         $this->assertSame(44, $this->Object->phpWeek(strtotime('2015-10-26 12:00:00')));
     }
 
+    public function testLocalWeekNumberDoesNotDependOnTheProcessTimezone(): void
+    {
+        $timezone = date_default_timezone_get();
+
+        try {
+            date_default_timezone_set('Pacific/Kiritimati');
+            $localDate = gmmktime(12, 0, 0, 12, 31, 1994);
+            $followingDay = gmmktime(12, 0, 0, 1, 1, 1995);
+
+            $this->Object->set(WeekStart::MONDAY);
+            $this->assertSame(52, $this->Object->phpWeek($localDate, true));
+            $this->assertSame(52, $this->Object->phpWeek($followingDay, true));
+
+            $this->Object->set(WeekStart::SUNDAY);
+            $this->assertSame(52, $this->Object->phpWeek($localDate, true));
+            $this->assertSame(1, $this->Object->phpWeek($followingDay, true));
+        } finally {
+            date_default_timezone_set($timezone);
+        }
+    }
+
     public function testOptionsUseInjectedTranslator(): void
     {
         $translator = $this->createStub(TranslatorInterface::class);
