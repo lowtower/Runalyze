@@ -31,6 +31,9 @@ class Stroketype
         $this->Identifier = $identifier;
     }
 
+    /**
+     * @return array<array-key, int>
+     */
     public static function completeList(): array
     {
         return StrokeTypeProfile::getEnum();
