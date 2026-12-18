@@ -630,7 +630,6 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         use PHPUnit\Framework\Assert;
         use Runalyze\Bundle\CoreBundle\Entity\Account;
         use Runalyze\Dataset\Keys;
-        use Runalyze\Translation\TranslatorRegistry;
         use Symfony\Component\Dotenv\Dotenv;
 
         require 'vendor/autoload.php';
@@ -641,7 +640,6 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
             Assert::assertFalse(defined('FRONTEND_PATH'));
             Assert::assertFalse(defined('PREFIX'));
             Assert::assertFalse(defined('DAY_IN_S'));
-            Assert::assertFalse(TranslatorRegistry::has());
         };
 
         $assertCold();

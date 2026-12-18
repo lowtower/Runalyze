@@ -9,7 +9,6 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\Energy;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Group('default')]
@@ -56,11 +55,9 @@ final class EnergyTest extends TestCase
 
     public function testStaticMethod(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $this->assertSame('123', Energy::format(123, false));
-            $this->assertSame('101&nbsp;kcal', Energy::format(100.9));
-            $this->assertSame('150000', Energy::format(150000, false));
-        });
+        $this->assertSame('123', Energy::format(123, false));
+        $this->assertSame('101&nbsp;kcal', Energy::format(100.9));
+        $this->assertSame('150000', Energy::format(150000, false));
     }
 
     public function testSetAcceptsNumericString(): void
@@ -129,17 +126,15 @@ final class EnergyTest extends TestCase
         $this->assertSame(24, $Energy->kcal());
     }
 
-    public function testLabelAndDefaultUnitWithoutRegistry(): void
+    public function testLabelAndDefaultUnit(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = $this->createStub(TranslatorInterface::class);
-            $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-            $value = new Energy($translator);
+        $value = new Energy($translator);
 
-            $this->assertSame('translated: Energy', $value->label());
-            $this->assertSame(EnergyUnit::KCAL, $value->unit());
-        });
+        $this->assertSame('translated: Energy', $value->label());
+        $this->assertSame(EnergyUnit::KCAL, $value->unit());
     }
 
     public function testNullEnergyIsRepresentedAsZero(): void

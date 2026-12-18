@@ -11,20 +11,17 @@ use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
 
 #[Group('default')]
 final class HeartRateTest extends TestCase
 {
-    public function testDefaultDisplayUsesMaximumWithoutTranslatorRegistry(): void
+    public function testDefaultDisplayUsesMaximum(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $hr = new HeartRate(160, new Athlete(maximalHR: 200, restingHR: 40));
+        $hr = new HeartRate(160, new Athlete(maximalHR: 200, restingHR: 40));
 
-            $this->assertSame('80&nbsp;%', $hr->string());
-            $this->assertSame(80.0, $hr->inPercent());
-            $this->assertSame('160&nbsp;bpm', new HeartRate(160)->string());
-        });
+        $this->assertSame('80&nbsp;%', $hr->string());
+        $this->assertSame(80.0, $hr->inPercent());
+        $this->assertSame('160&nbsp;bpm', new HeartRate(160)->string());
     }
 
     public function testPercentagesUseUnroundedBpmAndKeepValuesAboveMaximum(): void

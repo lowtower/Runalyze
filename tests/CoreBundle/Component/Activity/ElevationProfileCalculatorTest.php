@@ -12,8 +12,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Elevation\Strategy\Threshold;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationProfileCalculator;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 use TypeError;
 
 #[Group('default')]
@@ -94,34 +92,31 @@ final class ElevationProfileCalculatorTest extends TestCase
         $this->assertSame(13, $Calc->elevationDown());
     }
 
-    public function testExplicitMethodAndThresholdCanBeChangedWithoutLegacyState(): void
+    public function testExplicitMethodAndThresholdCanBeChanged(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = new FakeTranslator();
-            $method = new ElevationMethod($translator);
-            $method->set(ElevationMethod::NONE);
+        $translator = new FakeTranslator();
+        $method = new ElevationMethod($translator);
+        $method->set(ElevationMethod::NONE);
 
-            $calculator = new ElevationProfileCalculator([0, 2, 0], $method, 3);
-            $calculator->calculate();
+        $calculator = new ElevationProfileCalculator([0, 2, 0], $method, 3);
+        $calculator->calculate();
 
-            $this->assertSame(2, $calculator->elevationUp());
-            $this->assertSame(2, $calculator->elevationDown());
-            $this->assertInstanceOf(NoSmoothing::class, $calculator->strategy());
+        $this->assertSame(2, $calculator->elevationUp());
+        $this->assertSame(2, $calculator->elevationDown());
+        $this->assertInstanceOf(NoSmoothing::class, $calculator->strategy());
 
-            $thresholdMethod = new ElevationMethod($translator);
-            $thresholdMethod->set(ElevationMethod::THRESHOLD);
-            $calculator->setMethod($thresholdMethod);
-            $calculator->calculate();
+        $thresholdMethod = new ElevationMethod($translator);
+        $thresholdMethod->set(ElevationMethod::THRESHOLD);
+        $calculator->setMethod($thresholdMethod);
+        $calculator->calculate();
 
-            $this->assertSame(0, $calculator->totalElevation());
-            $this->assertInstanceOf(Threshold::class, $calculator->strategy());
+        $this->assertSame(0, $calculator->totalElevation());
+        $this->assertInstanceOf(Threshold::class, $calculator->strategy());
 
-            $calculator->setThreshold(1);
-            $calculator->calculate();
+        $calculator->setThreshold(1);
+        $calculator->calculate();
 
-            $this->assertSame(2, $calculator->totalElevation());
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+        $this->assertSame(2, $calculator->totalElevation());
     }
 
     public function testFractionalElevationsRetainIntegerTotals(): void

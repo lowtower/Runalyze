@@ -25,7 +25,6 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityContextAdapterFactory;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerFilter;
 use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityContextConverter;
 use Runalyze\Bundle\CoreBundle\Services\Import\FileImporter;
-use Runalyze\Translation\TranslatorRegistry;
 use Runalyze\Util\LocalTime;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -40,20 +39,11 @@ final class ActivityBulkImportCommandEquipmentTest extends TestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('default')]
-    public function testCommandCanBeConstructedWithoutRegistry(): void
+    public function testCommandUsesConfiguredDependencies(): void
     {
-        $property = new ReflectionProperty(TranslatorRegistry::class, 'translator');
-        $originalTranslator = $property->getValue();
-        $property->setValue(null, null);
+        $command = $this->createCommand();
 
-        try {
-            $command = $this->createCommand();
-
-            $this->assertSame('runalyze:activity:bulk-import', $command->getName());
-            $this->assertFalse(TranslatorRegistry::has());
-        } finally {
-            $property->setValue(null, $originalTranslator);
-        }
+        $this->assertSame('runalyze:activity:bulk-import', $command->getName());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('default')]

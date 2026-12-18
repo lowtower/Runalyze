@@ -9,35 +9,30 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\RaceResultDataview;
 use Runalyze\Model\RaceResult\Entity;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class RaceResultDataviewTest extends TestCase
 {
-    public function testOfficialTimeAndPlacementsWithoutLegacyState(): void
+    public function testOfficialTimeAndPlacements(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $translator = new FakeTranslator();
-            $view = new RaceResultDataview(new Entity([
-                Entity::OFFICIAL_TIME => 2400,
-                Entity::PLACE_TOTAL => 10,
-                Entity::PARTICIPANTS_TOTAL => 200,
-                Entity::PLACE_AGECLASS => 2,
-                Entity::PARTICIPANTS_AGECLASS => 20,
-                Entity::PLACE_GENDER => 5,
-                Entity::PARTICIPANTS_GENDER => 100,
-            ]), $translator);
+        $translator = new FakeTranslator();
+        $view = new RaceResultDataview(new Entity([
+            Entity::OFFICIAL_TIME => 2400,
+            Entity::PLACE_TOTAL => 10,
+            Entity::PARTICIPANTS_TOTAL => 200,
+            Entity::PLACE_AGECLASS => 2,
+            Entity::PARTICIPANTS_AGECLASS => 20,
+            Entity::PLACE_GENDER => 5,
+            Entity::PARTICIPANTS_GENDER => 100,
+        ]), $translator);
 
-            $this->assertSame('40:00', $view->officialTime()->string());
-            $this->assertSame('10. of 200', $view->placementTotalWithParticipants());
-            $this->assertSame('2. of 20', $view->placementAgeClassWithParticipants());
-            $this->assertSame('5. of 100', $view->placementGenderWithParticipants());
-            $this->assertSame('<span rel="tooltip" title="of 200 overall (first 5%)">10.</span>', $view->placementTotalWithTooltip());
-            $this->assertSame('<span rel="tooltip" title="of 20 in your age group (first 10%)">2.</span>', $view->placementAgeClassWithTooltip());
-            $this->assertSame('<span rel="tooltip" title="of 100 men/women (first 5%)">5.</span>', $view->placementGenderWithTooltip());
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+        $this->assertSame('40:00', $view->officialTime()->string());
+        $this->assertSame('10. of 200', $view->placementTotalWithParticipants());
+        $this->assertSame('2. of 20', $view->placementAgeClassWithParticipants());
+        $this->assertSame('5. of 100', $view->placementGenderWithParticipants());
+        $this->assertSame('<span rel="tooltip" title="of 200 overall (first 5%)">10.</span>', $view->placementTotalWithTooltip());
+        $this->assertSame('<span rel="tooltip" title="of 20 in your age group (first 10%)">2.</span>', $view->placementAgeClassWithTooltip());
+        $this->assertSame('<span rel="tooltip" title="of 100 men/women (first 5%)">5.</span>', $view->placementGenderWithTooltip());
     }
 
     public function testTooltipHandlesMissingPlaceOrParticipantCount(): void

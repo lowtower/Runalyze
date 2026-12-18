@@ -14,8 +14,6 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Kml;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Tcx;
 use Runalyze\Bundle\CoreBundle\Component\Activity\Export\File\Types;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyStateFixture;
-use Runalyze\Translation\TranslatorRegistry;
 
 #[Group('default')]
 final class TypesTest extends TestCase
@@ -28,18 +26,14 @@ final class TypesTest extends TestCase
         Types::get(999, $this->createStub(ActivityPresentationContext::class), new FakeTranslator());
     }
 
-    public function testFactoryDoesNotInitializeGlobalTranslator(): void
+    public function testFactoryPreservesExportTypeIds(): void
     {
-        new LegacyStateFixture()->run(function (): void {
-            $context = $this->createStub(ActivityPresentationContext::class);
-            $translator = new FakeTranslator();
+        $context = $this->createStub(ActivityPresentationContext::class);
+        $translator = new FakeTranslator();
 
-            foreach (Types::getEnum() as $typeId) {
-                $this->assertSame($typeId, Types::get($typeId, $context, $translator)->enum());
-            }
-
-            $this->assertFalse(TranslatorRegistry::has());
-        });
+        foreach (Types::getEnum() as $typeId) {
+            $this->assertSame($typeId, Types::get($typeId, $context, $translator)->enum());
+        }
     }
 
     public function testAllConstructors(): void

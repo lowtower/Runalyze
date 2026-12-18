@@ -5,12 +5,8 @@
  * @author Hannes Christiansen
  * @package Runalyze\PHPUnit
  */
-// ini_set('include_path', ini_get('include_path') . PATH_SEPARATOR.dirname(__FILE__) . '/../../../php/PEAR');
-
-# require dirname(__DIR__) . '/vendor/autoload.php';
 use App\Kernel;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Dotenv\Dotenv;
 
 error_reporting(E_ALL);
@@ -37,8 +33,6 @@ $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';
 $kernel = new Kernel($_SERVER['APP_ENV'], (bool) $_SERVER['APP_DEBUG']);
 $kernel->boot();
 $container = $kernel->getContainer();
-
-TranslatorRegistry::set($container->get('translator'));
 
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
 $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
