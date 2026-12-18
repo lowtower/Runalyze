@@ -64,6 +64,20 @@ final class NotificationTest extends TestCase
         $this->assertSame($account, $notification->setAccount($account)->getAccount());
     }
 
+    public function testReadStateCanBeSetAndCleared(): void
+    {
+        $this->assertFalse($this->Notification->wasRead());
+        $this->assertSame($this->Notification, $this->Notification->setRead());
+        $this->assertTrue($this->Notification->wasRead());
+        $this->assertSame($this->Notification, $this->Notification->setRead(false));
+        $this->assertFalse($this->Notification->wasRead());
+    }
+
+    public function testNewNotificationHasNoId(): void
+    {
+        $this->assertNull($this->Notification->getId());
+    }
+
     public function testSetLifetime(): void
     {
         $timezone = new DateTimeZone('Europe/Berlin');
