@@ -82,7 +82,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function copyFixtureIntoImportDirectory(string $clientFileName, string $fixture = self::FIXTURE_FIT_FILE): string
     {
-        $fixtureFitFile = TESTS_ROOT . '/testfiles/' . $fixture;
+        $fixtureFitFile = __DIR__ . '/../../../testfiles/' . $fixture;
         $targetPath = $this->importDirectory() . $clientFileName;
 
         new Filesystem()->copy($fixtureFitFile, $targetPath, true);

@@ -32,8 +32,6 @@ if ($_SERVER['APP_DEBUG']) {
     umask(0000);
 }
 
-define('TESTS_ROOT', __DIR__);
-
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';
 
@@ -65,7 +63,7 @@ $unittestConnection->executeStatement('UPDATE `runalyze_account` SET `id`=0 WHER
 
 // Define RUNALYZE_TEST_TZ_LOOKUP
 try {
-    $lookup = new TimezoneLookup(TESTS_ROOT . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
+    $lookup = new TimezoneLookup(__DIR__ . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
     $detectedTimezone = $lookup->getTimezoneForCoordinate(13.41, 52.52);
 
     define('RUNALYZE_TEST_TZ_LOOKUP', $detectedTimezone === 'Europe/Berlin');
