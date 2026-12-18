@@ -149,6 +149,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired cache backend references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e 'phpfastcache' -e 'LegacyCache::(PATH|createPool|cacheKey|invalidateAccount)' -e 'Psr\\SimpleCache' -- '*.php' '*.json' '*.lock' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired cache backend references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Check retired account and metadata cache references
         if: matrix.check == 'qa'
         run: |
