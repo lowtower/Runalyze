@@ -43,7 +43,7 @@ final class MariaDbAccountFixtureTest extends TestCase
         $connection->expects($this->never())->method('executeStatement');
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('Legacy account fixtures require an active transaction.');
+        $this->expectExceptionMessageIsOrContains('Legacy account fixtures require an active transaction.');
 
         MariaDbAccountFixture::replaceLegacyAccounts($connection);
     }
