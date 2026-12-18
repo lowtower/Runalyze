@@ -12,19 +12,19 @@ use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
 #[\PHPUnit\Framework\Attributes\Group('requiresSqlite')]
 final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 {
-    /**
-     * @var TimezoneLookup
-     */
-    protected $Lookup;
+    private TimezoneLookup $Lookup;
+
+    private string $spatialiteExtensionName;
 
     protected function setUp(): void
     {
-        $this->Lookup = new TimezoneLookup(__DIR__ . '/../../../../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
+        $this->spatialiteExtensionName = getenv('SQLITE_MOD_SPATIALITE') ?: 'mod_spatialite.so';
+        $this->Lookup = new TimezoneLookup(__DIR__ . '/../../../../data/timezone.sqlite', $this->spatialiteExtensionName);
     }
 
     public function testSilenceConstructor(): void
     {
-        $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite', SQLITE_MOD_SPATIALITE);
+        $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite', $this->spatialiteExtensionName);
         $lookup->silentExceptions();
 
         $this->assertFalse($lookup->isPossible());
@@ -33,7 +33,7 @@ final class TimezoneLookupTest extends \PHPUnit\Framework\TestCase
 
     public function testConstructorWithException(): void
     {
-        $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite', SQLITE_MOD_SPATIALITE);
+        $lookup = new TimezoneLookup('here/is/no/timezone/database.sqlite', $this->spatialiteExtensionName);
 
         $this->expectException(TimezoneLookupException::class);
 

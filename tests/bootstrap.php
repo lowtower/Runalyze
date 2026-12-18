@@ -9,8 +9,6 @@
 
 # require dirname(__DIR__) . '/vendor/autoload.php';
 use App\Kernel;
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookupException;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Dotenv\Dotenv;
@@ -46,10 +44,6 @@ if (! defined('PREFIX')) {
     define('PREFIX', $container->getParameter('database_prefix.unittest'));
 }
 
-if (! defined('SQLITE_MOD_SPATIALITE')) {
-    define('SQLITE_MOD_SPATIALITE', getenv('SQLITE_MOD_SPATIALITE') ?: 'mod_spatialite.so');
-}
-
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
 $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
 
@@ -60,16 +54,6 @@ $unittestConnection->executeStatement('DELETE FROM `runalyze_account`');
 $unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`id`,`username`,`mail`) VALUES(1, "test", "test@test.com")');
 $unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`username`,`mail`) VALUES("zero", "zero@test.com")');
 $unittestConnection->executeStatement('UPDATE `runalyze_account` SET `id`=0 WHERE `username`="zero"');
-
-// Define RUNALYZE_TEST_TZ_LOOKUP
-try {
-    $lookup = new TimezoneLookup(__DIR__ . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
-    $detectedTimezone = $lookup->getTimezoneForCoordinate(13.41, 52.52);
-
-    define('RUNALYZE_TEST_TZ_LOOKUP', $detectedTimezone === 'Europe/Berlin');
-} catch (TimezoneLookupException $timezoneLookupException) {
-    define('RUNALYZE_TEST_TZ_LOOKUP', false);
-}
 
 // Clear cache
 LegacyCache::createPool(LegacyCache::PATH)->clear();

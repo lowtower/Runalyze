@@ -193,7 +193,7 @@ jobs:
         if: matrix.check == 'qa'
         run: |
           status=0
-          git grep -n -I -E -e "define[[:space:]]*\\([[:space:]]*['\"](INFINITY|DAY_IN_S|YEAR|CUT_LENGTH|NL|NBSP|BR|RUNALYZE_TEST|RUNALYZE_VERSION|RUNALYZE_DATE|PERL_PATH|TTBIN_PATH|DATA_DIRECTORY|GEONAMES_USERNAME)['\"]" -e '(^|[^[:alnum:]_])TESTS_ROOT([^[:alnum:]_]|$)' -e 'define\.consts\.php' -e 'tests/fake/FakeContext\.php' -e 'Runalyze\\View\\Activity\\FakeContext' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          git grep -n -I -E -e "define[[:space:]]*\\([[:space:]]*['\"](INFINITY|DAY_IN_S|YEAR|CUT_LENGTH|NL|NBSP|BR|RUNALYZE_TEST|RUNALYZE_VERSION|RUNALYZE_DATE|PERL_PATH|TTBIN_PATH|DATA_DIRECTORY|GEONAMES_USERNAME|SQLITE_MOD_SPATIALITE)['\"]" -e '(^|[^[:alnum:]_])(TESTS_ROOT|RUNALYZE_TEST_TZ_LOOKUP)([^[:alnum:]_]|$)' -e 'define\.consts\.php' -e 'tests/fake/FakeContext\.php' -e 'Runalyze\\View\\Activity\\FakeContext' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::Retired bootstrap definitions or fixture references found or tracked reference scan failed."
             exit 1
