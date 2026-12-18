@@ -36,7 +36,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
 
     protected function pathToTestFiles(): string
     {
-        return TESTS_ROOT . '/testfiles/';
+        return dirname(__DIR__, 5) . '/testfiles/';
     }
 
     /**
@@ -203,7 +203,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
             return false;
         }
 
-        $lookup = new TimezoneLookup(TESTS_ROOT . '/../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
+        $lookup = new TimezoneLookup(__DIR__ . '/../../../../../../data/timezone.sqlite', SQLITE_MOD_SPATIALITE);
         $timezoneName = $lookup->getTimezoneForCoordinate($longitude, $latitude);
         if ($timezoneName === null) {
             return false;
