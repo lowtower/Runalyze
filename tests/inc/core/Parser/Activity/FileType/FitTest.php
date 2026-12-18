@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Parser\Activity\FileType;
 
-use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Activity\SelfEvaluationFeeling;
+use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\FileType\Fit;
