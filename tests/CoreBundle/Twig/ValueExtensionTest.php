@@ -111,8 +111,12 @@ final class ValueExtensionTest extends \PHPUnit\Framework\TestCase
 
     public function testWeightUsesConfiguredUnitWithoutChangingOtherInstances(): void
     {
-        $pounds = $this->getExtensionFor(['general.WEIGHT_UNIT' => WeightUnit::POUNDS]);
-        $stones = $this->getExtensionFor(['general.WEIGHT_UNIT' => WeightUnit::STONES]);
+        $pounds = $this->getExtensionFor([
+            'general.WEIGHT_UNIT' => WeightUnit::POUNDS,
+        ]);
+        $stones = $this->getExtensionFor([
+            'general.WEIGHT_UNIT' => WeightUnit::STONES,
+        ]);
 
         $this->assertSame('75.0&nbsp;kg', $this->Extension->weight(75)->getWithUnit());
         $this->assertSame('165.3&nbsp;lbs', $pounds->weight(75)->getWithUnit());
