@@ -225,6 +225,22 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired Activity value API references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e '(^|[^[:alnum:]_])Activity\\(AnaerobicTrainingEffect|TrainingEffect|TrainingEffectLevel|PerformanceCondition|GroundcontactBalance|VerticalRatio)([^[:alnum:]_]|$)' -- '*.php' '*.twig' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired Activity value API references found or tracked reference scan failed."
+            exit 1
+          fi
+          status=0
+          git grep -n -I -F 'TranslatorRegistry' -- src/CoreBundle/Component/Activity/Value || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Migrated Activity value registry reference found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Inventory remaining bootstrap constants and helpers
         if: matrix.check == 'qa'
         run: |

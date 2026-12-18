@@ -6,19 +6,19 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use HTML;
 use InvalidArgumentException;
-use Runalyze\Activity\AnaerobicTrainingEffect;
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
 use Runalyze\Activity\Elevation;
 use Runalyze\Activity\Energy;
 use Runalyze\Activity\FitTrainingEffectBenefit;
-use Runalyze\Activity\GroundcontactBalance;
 use Runalyze\Activity\HeartRate;
-use Runalyze\Activity\PerformanceCondition;
 use Runalyze\Activity\StrideLength;
 use Runalyze\Activity\Temperature;
-use Runalyze\Activity\TrainingEffect;
-use Runalyze\Activity\VerticalRatio;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\AnaerobicTrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\GroundcontactBalance;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\PerformanceCondition;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\TrainingEffect;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\VerticalRatio;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Search\SearchLink;
 use Runalyze\Data\Cadence;
@@ -225,7 +225,7 @@ class ActivityDataview
 
     public function fitTrainingEffect(): string
     {
-        return new TrainingEffect($this->Activity->fitTrainingEffect(), $this->translator)->string();
+        return TrainingEffect::format($this->Activity->fitTrainingEffect());
     }
 
     /**
@@ -233,7 +233,7 @@ class ActivityDataview
      */
     public function fitAnaerobicTrainingEffect(): string
     {
-        return new AnaerobicTrainingEffect($this->Activity->fitAnaerobicTrainingEffect(), $this->translator)->string();
+        return AnaerobicTrainingEffect::format($this->Activity->fitAnaerobicTrainingEffect());
     }
 
     public function fitPerformanceCondition(): string
@@ -250,12 +250,12 @@ class ActivityDataview
 
     public function fitPerformanceConditionStart(): string
     {
-        return new PerformanceCondition($this->Activity->fitPerformanceCondition(), $this->translator)->string();
+        return PerformanceCondition::format($this->Activity->fitPerformanceCondition());
     }
 
     public function fitPerformanceConditionEnd(): string
     {
-        return new PerformanceCondition($this->Activity->fitPerformanceConditionEnd(), $this->translator)->string();
+        return PerformanceCondition::format($this->Activity->fitPerformanceConditionEnd());
     }
 
     /**
@@ -288,7 +288,7 @@ class ActivityDataview
     public function groundcontactBalance(): string
     {
         if ($this->Activity->groundContactBalance() > 0) {
-            return new GroundcontactBalance($this->Activity->groundContactBalance(), $this->translator)->string();
+            return GroundcontactBalance::format($this->Activity->groundContactBalance());
         }
 
         return '';
@@ -309,7 +309,7 @@ class ActivityDataview
     public function verticalRatio(): string
     {
         if ($this->Activity->verticalRatio() > 0) {
-            return new VerticalRatio($this->Activity->verticalRatio(), $this->translator)->string();
+            return VerticalRatio::format($this->Activity->verticalRatio());
         }
 
         return '';
