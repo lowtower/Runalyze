@@ -115,6 +115,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('id="search"', $content);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
     public function testLegacySearchLinkPrefillsTheFormAndKeepsQueryPagination(): void
     {
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
