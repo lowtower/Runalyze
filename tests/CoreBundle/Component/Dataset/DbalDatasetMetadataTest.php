@@ -15,6 +15,8 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetTable;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DbalDatasetMetadata;
 use Runalyze\Dataset\Keys;
+use Runalyze\Model\Sport\Entity as SportEntity;
+use Runalyze\Parameter\Application\DatabaseOrder;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -62,6 +64,30 @@ final class DbalDatasetMetadataTest extends TestCase
         $this->assertSame('Foreign equipment', $viewer->equipment(6)->name());
         $this->assertSame('Foreign tag', $viewer->tag(8)->tag());
         $this->assertNull($viewer->sport(1)->id());
+    }
+
+    public function testSportOrderingRemainsExplicitAfterMetadataWasLoaded(): void
+    {
+        $this->connection->executeStatement("INSERT INTO custom_sport VALUES (9, 10, 'Zulu', 'fa-running', 3), (10, 10, 'Alpha', 'fa-running', 3)");
+        $translator = new FakeTranslator();
+        $ascending = new RunalyzeConfigurationList($translator, [
+            'activity-form.TRAINING_SORT_SPORTS' => DatabaseOrder::ASC,
+        ]);
+        $descending = new RunalyzeConfigurationList($translator, [
+            'activity-form.TRAINING_SORT_SPORTS' => DatabaseOrder::DESC,
+        ]);
+        $metadata = new DbalDatasetMetadata($this->connection, 10, 'custom_');
+        $ids = static fn (array $sports): array => array_map(static fn (SportEntity $sport): ?int => $sport->id(), $sports);
+
+        $this->assertSame('Running', $metadata->sport(1)->name());
+        $this->assertSame([1, 9, 10], $ids($metadata->allSports($ascending->getActivityForm()->getDatabaseOrderForSport())));
+        $this->assertSame([10, 9, 1], $ids($metadata->allSports($descending->getActivityForm()->getDatabaseOrderForSport())));
+        $this->assertSame([1, 9, 10], $ids($metadata->allSports($ascending->getActivityForm()->getDatabaseOrderForSport())));
+
+        $descending->set('activity-form.TRAINING_SORT_SPORTS', DatabaseOrder::ALPHA);
+
+        $this->assertSame([10, 1, 9], $ids($metadata->allSports($descending->getActivityForm()->getDatabaseOrderForSport())));
+        $this->assertSame([10, 1, 9], $ids(new DbalDatasetMetadata($this->connection, 10, 'custom_')->allSports($descending->getActivityForm()->getDatabaseOrderForSport())));
     }
 
     public function testMetadataCacheIsLocalToTheProvider(): void

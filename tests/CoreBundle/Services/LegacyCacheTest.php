@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
+use DateInterval;
 use Phpfastcache\CacheManager;
 use Phpfastcache\Config\ConfigurationOption;
 use Phpfastcache\Core\Item\ExtendedCacheItemInterface;
@@ -107,6 +108,20 @@ final class LegacyCacheTest extends TestCase
         $this->assertNull($this->legacyCache->get('training42', 7));
         $this->assertSame([], $this->legacyCache->get('training42', 8));
         $this->assertFalse($this->legacyCache->get('training42'));
+    }
+
+    public function testDateIntervalExpirationAndIndependentServiceInstances(): void
+    {
+        $other = new LegacyCache($this->cacheDir);
+
+        $this->legacyCache->set('training42', 'account-value', new DateInterval('PT1H'), 7);
+        $this->legacyCache->set('training42', 'shared-value', new DateInterval('PT1H'));
+
+        $this->assertSame('account-value', $other->get('training42', 7));
+        $this->assertSame('shared-value', $other->get('training42'));
+        $this->assertTrue($other->delete('training42', 7));
+        $this->assertNull($this->legacyCache->get('training42', 7));
+        $this->assertSame('shared-value', $this->legacyCache->get('training42'));
     }
 
     public function testDeleteReturnsFalseWhenKeyDoesNotExist(): void

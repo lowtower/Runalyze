@@ -36,7 +36,7 @@ for path, garmin_enabled in zip(sys.argv[1:], (False, True)):
     app = services["app"]
     assert app["build"]["target"] == "full"
     assert app["build"]["args"]["APP_ENV"] == "dev"
-    assert app["image"] == "localhost/runalyze43-full:dev"
+    assert app["image"] == "localhost/runalyze-full:dev"
     assert app["environment"]["ENTRYPOINT_ROLE"] == "app"
 
     queues = ["backup", "poster"] + (["garmin"] if garmin_enabled else [])

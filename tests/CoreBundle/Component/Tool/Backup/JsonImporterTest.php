@@ -11,9 +11,8 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackupAnalyzer;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonImporter;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
-use Runalyze\Configuration;
+use Runalyze\Configuration\Category\General;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Runalyze\Tests\Fake\LegacyAccountFixture;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -197,17 +196,15 @@ final class JsonImporterTest extends KernelTestCase
             $cache = new LegacyCache($path);
             $cache->set('training42', 'target', 3600, $this->AccountID);
             $cache->set('training42', 'other', 3600, 2);
-            $cache->set('training42', 'session', 3600, 0);
+            $cache->set('training42', 'account-zero', 3600, 0);
             $cache->set('training42', 'shared', 3600);
 
             $importer = new JsonImporter($this->Base . 'default-empty.json.gz', $this->DB, $this->AccountID, $this->Prefix, new FakeTranslator(), $cache);
-            LegacyAccountFixture::runWithId(0, static function () use ($importer): void {
-                $importer->importData();
-            });
+            $importer->importData();
 
             $this->assertNull($cache->get('training42', $this->AccountID));
             $this->assertSame('other', $cache->get('training42', 2));
-            $this->assertSame('session', $cache->get('training42', 0));
+            $this->assertSame('account-zero', $cache->get('training42', 0));
             $this->assertSame('shared', $cache->get('training42'));
         } finally {
             $filesystem->remove($path);
@@ -874,7 +871,7 @@ final class JsonImporterTest extends KernelTestCase
         $FirstEquipment = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_route` (`accountid`) VALUES(0)');
         $FirstRoute = $this->DB->lastInsertId();
-        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(0, ' . $FirstRoute . ', 1477839906, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 2)');
+        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(0, ' . $FirstRoute . ', 1477839906, ' . new General(new FakeTranslator())->runningSport() . ', 2)');
         $FirstTraining = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_trackdata` (`accountid`,`activityid`) VALUES(0, ' . $FirstTraining . ')');
         $this->DB->executeStatement('INSERT INTO `runalyze_swimdata` (`accountid`,`activityid`) VALUES(0, ' . $FirstTraining . ')');
@@ -893,7 +890,7 @@ final class JsonImporterTest extends KernelTestCase
         $SecondEquipment = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_route` (`accountid`) VALUES(1)');
         $SecondRoute = $this->DB->lastInsertId();
-        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(1, ' . $SecondRoute . ', 1477839906, ' . Configuration::General(new \Runalyze\Tests\Fake\FakeTranslator())->runningSport() . ', 2)');
+        $this->DB->executeStatement('INSERT INTO `runalyze_training` (`accountid`,`routeid`, `time`, `sportid`, `s`) VALUES(1, ' . $SecondRoute . ', 1477839906, ' . new General(new FakeTranslator())->runningSport() . ', 2)');
         $SecondTraining = $this->DB->lastInsertId();
         $this->DB->executeStatement('INSERT INTO `runalyze_trackdata` (`accountid`,`activityid`) VALUES(1, ' . $SecondTraining . ')');
         $this->DB->executeStatement('INSERT INTO `runalyze_swimdata` (`accountid`,`activityid`) VALUES(1, ' . $SecondTraining . ')');

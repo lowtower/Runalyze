@@ -206,7 +206,7 @@ final class InstallCheckCommandTest extends TestCase
         $command = new TestableInstallCheckCommand($this->tempRootDirectory . '/app', 'runalyze_', $this->connection);
 
         $this->assertSame(InstallCheckCommand::OKAY, $command->evaluatePhpVersionPublic(InstallCheckCommand::REQUIRED_PHP_VERSION));
-        $this->assertSame(InstallCheckCommand::OKAY, $command->evaluatePhpVersionPublic('8.5.13'));
+        $this->assertSame(InstallCheckCommand::OKAY, $command->evaluatePhpVersionPublic('8.6.0'));
     }
 
     public function testEvaluatePhpVersionReturnsErrorWhenRunningVersionIsTooOld(): void

@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Runalyze\Parameter\Application;
 
+use Doctrine\DBAL\Connection;
+use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
-final class WeekStartTest extends \PHPUnit\Framework\TestCase
+#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
+#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
+final class WeekStartTest extends KernelTestCase
 {
     protected WeekStart $Object;
 
-    protected \PDO $PDO;
+    private Connection $connection;
 
     /**
      * @var array<string, array{int, int}> Date mapped to Monday-start and Sunday-start week numbers.
@@ -27,8 +32,12 @@ final class WeekStartTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Object = new WeekStart();
-        $this->PDO = \DB::getInstance();
+        parent::setUp();
+
+        $this->Object = new WeekStart(translator: new FakeTranslator());
+        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $this->assertInstanceOf(Connection::class, $connection);
+        $this->connection = $connection;
     }
 
     public function testNoneSet(): void
@@ -132,7 +141,7 @@ final class WeekStartTest extends \PHPUnit\Framework\TestCase
 
             $this->assertEquals(
                 $week[$expectedWeekIndex],
-                $this->PDO->query('SELECT ' . $this->Object->mysqlWeek('"' . date('Y-m-d', strtotime($dateString)) . '"'))->fetchColumn(),
+                $this->connection->fetchOne('SELECT ' . $this->Object->mysqlWeek('?'), [date('Y-m-d', strtotime($dateString))]),
                 'SQL Week number check failed for "' . $dateString . '".'
             );
         }

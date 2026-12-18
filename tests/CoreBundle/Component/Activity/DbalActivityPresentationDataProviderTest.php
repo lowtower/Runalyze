@@ -183,6 +183,36 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $this->assertSame([], $viewerProvider->tagForActivity(42));
     }
 
+    public function testMissingOptionalPresentationDataUsesTheDocumentedEmptyValues(): void
+    {
+        $this->connection->executeStatement('CREATE TABLE custom_equipment_type (id INTEGER, accountid INTEGER, name TEXT)');
+        $provider = $this->provider(10);
+
+        $this->assertSame(10, $provider->accountId());
+        $this->assertTrue($provider->trackdata(999)->isEmpty());
+        $this->assertTrue($provider->swimdata(999)->isEmpty());
+        $this->assertTrue($provider->hrv(999)->isEmpty());
+        $this->assertTrue($provider->raceResult(999)->isEmpty());
+        $this->assertNull($provider->route(999));
+        $this->assertTrue($provider->sport(999)->isEmpty());
+        $this->assertTrue($provider->type(999)->isEmpty());
+        $this->assertTrue($provider->equipmentType(999)->isEmpty());
+    }
+
+    public function testProviderReadsUpdatedActivityDataWithoutPersistentCache(): void
+    {
+        $owner = $this->provider(10);
+        $viewer = $this->provider(20);
+
+        $this->assertEqualsWithDelta(2.0, $owner->activity(42)->distance(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(3.0, $viewer->activity(43)->distance(), PHP_FLOAT_EPSILON);
+
+        $this->connection->executeStatement('UPDATE custom_training SET distance = 4.5 WHERE id = 42 AND accountid = 10');
+
+        $this->assertEqualsWithDelta(4.5, $owner->activity(42)->distance(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(3.0, $viewer->activity(43)->distance(), PHP_FLOAT_EPSILON);
+    }
+
     public function testProviderRejectsAnActivityOfAnotherAccount(): void
     {
         $provider = $this->provider(20);
