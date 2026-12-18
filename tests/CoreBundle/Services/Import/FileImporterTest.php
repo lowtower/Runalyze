@@ -13,7 +13,6 @@ use Runalyze\Import\Exception\UnsupportedFileException;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Parser\Activity\Converter\FitConverter;
 use Runalyze\Parser\Activity\Converter\TtbinConverter;
-use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -32,8 +31,7 @@ final class FileImporterTest extends \PHPUnit\Framework\TestCase
 
         $this->Importer = new FileImporter(
             new FitConverter('/usr/bin/perl', __DIR__ . '/../../../../call/perl/fittorunalyze.pl'),
-            new TtbinConverter(''),
-            new FakeTranslator()
+            new TtbinConverter('')
         );
         $this->Importer->disableFileDeletion();
     }

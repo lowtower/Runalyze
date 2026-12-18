@@ -60,7 +60,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
                 185, 180, 175,
                 170, 160, 150, 140, 130,
             ],
-        ], new FakeTranslator());
+        ]);
     }
 
     protected function route(): \Runalyze\Model\Route\Entity
@@ -288,7 +288,7 @@ final class CalculatorTest extends \PHPUnit\Framework\TestCase
                     150,
                     150,
                 ],
-            ], new FakeTranslator())
+            ])
         );
 
         $this->assertSame(10, $this->Laps->num());

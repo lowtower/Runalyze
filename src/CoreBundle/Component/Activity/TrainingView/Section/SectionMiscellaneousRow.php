@@ -64,7 +64,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
             $this->addRightContent('cadence', $this->translator->trans('Cadence plot'), new TrackMetricChartFactory($this->translator)->createCadence(
                 $activity->id(),
-                new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE, $this->translator, activityView: $this->Context->activityPlotSettings()),
+                new DataCollector($this->Context->trackdata(), Trackdata\Entity::CADENCE, activityView: $this->Context->activityPlotSettings()),
                 $cadence,
                 $activity->cadence(),
                 $this->Context->viewSettings()->distanceUnitSystem(),
@@ -118,7 +118,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         return new TemperatureChartFactory($this->translator)->create(
             $this->Context->activity()->id(),
-            new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE, $this->translator, activityView: $this->Context->activityPlotSettings()),
+            new DataCollector($trackdata, Trackdata\Entity::TEMPERATURE, activityView: $this->Context->activityPlotSettings()),
             $this->Context->viewSettings()->temperatureUnit(),
             $this->Context->viewSettings()->distanceUnitSystem(),
             $this->Context->activityPlotSettings()->shouldSmoothCurves(),

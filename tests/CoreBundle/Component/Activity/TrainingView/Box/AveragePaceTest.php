@@ -45,7 +45,7 @@ final class AveragePaceTest extends TestCase
         $context->method('sport')->willReturn(new Sport([
             Sport::PACE_UNIT => $sportUnit,
         ]));
-        $context->method('trackdata')->willReturn(new Trackdata([], $translator));
+        $context->method('trackdata')->willReturn(new Trackdata([]));
 
         $boxes = new SectionPaceRow($context, $translator)->templateData()['info']['boxed_values'];
 

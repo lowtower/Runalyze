@@ -29,7 +29,7 @@ final class ActivityDistanceMarkerTest extends TestCase
         $trackdata = new Entity([
             Entity::TIME => [0, 300, 300],
             Entity::DISTANCE => [0, $step, 2 * $step],
-        ], $translator);
+        ]);
         $configuration = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => $system,
             'activity-view.GMAP_PATH_PRECISION' => '1',
@@ -79,7 +79,7 @@ final class ActivityDistanceMarkerTest extends TestCase
         $trackdata = new Entity([
             Entity::TIME => [0, 300, 600],
             Entity::DISTANCE => [0.0, 1.0, 2.0],
-        ], $translator);
+        ]);
         $metric = new RunalyzeConfigurationList($translator, [
             'general.DISTANCE_UNIT_SYSTEM' => DistanceUnitSystem::METRIC,
             'activity-view.GMAP_PATH_PRECISION' => '1',
@@ -114,7 +114,7 @@ final class ActivityDistanceMarkerTest extends TestCase
         $trackdata = new Entity([
             Entity::TIME => [0, 300, 600],
             Entity::DISTANCE => [0.0, 1.0, 2.0],
-        ], $translator);
+        ]);
         $continuous = new RunalyzeConfigurationList($translator, [
             'activity-view.GMAP_PATH_PRECISION' => '1',
             'activity-view.GMAP_PATH_BREAK' => 'no',

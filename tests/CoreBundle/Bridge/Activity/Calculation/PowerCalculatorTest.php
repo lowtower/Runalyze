@@ -24,7 +24,7 @@ final class PowerCalculatorTest extends \PHPUnit\Framework\TestCase
         $this->Activity = new Training();
         $this->Activity->setSport(new Sport());
 
-        $this->Calculator = new PowerCalculator(new \Runalyze\Tests\Fake\FakeTranslator());
+        $this->Calculator = new PowerCalculator();
     }
 
     /**

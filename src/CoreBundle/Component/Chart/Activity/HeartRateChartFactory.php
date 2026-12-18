@@ -88,7 +88,7 @@ final readonly class HeartRateChartFactory
         }
 
         $trackdata->set(Trackdata::HEARTRATE, $data);
-        $collector = new DataCollector($trackdata, Trackdata::HEARTRATE, $this->translator, activityView: $context->activityPlotSettings());
+        $collector = new DataCollector($trackdata, Trackdata::HEARTRATE, activityView: $context->activityPlotSettings());
         $points = $this->trackData->points($collector);
         $percentage = false;
         $offset = 0;

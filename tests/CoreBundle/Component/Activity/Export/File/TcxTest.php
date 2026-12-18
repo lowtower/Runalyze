@@ -105,7 +105,7 @@ final class TcxTest extends TestCase
         ), new FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
-        $parser = new TcxParser(new FakeTranslator());
+        $parser = new TcxParser();
         $parser->setFileContent($Exporter->fileContent());
         $parser->parse();
 
@@ -130,7 +130,7 @@ final class TcxTest extends TestCase
         ), new FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
-        $parser = new TcxParser(new FakeTranslator());
+        $parser = new TcxParser();
         $parser->setFileContent($Exporter->fileContent());
         $parser->parse();
 
@@ -157,7 +157,7 @@ final class TcxTest extends TestCase
         ), new FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
-        $parser = new TcxParser(new FakeTranslator());
+        $parser = new TcxParser();
         $parser->setFileContent($Exporter->fileContent());
         $parser->parse();
 
@@ -187,7 +187,7 @@ final class TcxTest extends TestCase
         ), new FakeTranslator());
         $Exporter->createFileWithoutDirectDownload();
 
-        $parser = new TcxParser(new FakeTranslator());
+        $parser = new TcxParser();
         $parser->setFileContent($Exporter->fileContent());
         $parser->parse();
 

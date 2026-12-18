@@ -129,7 +129,7 @@ class Tcx extends AbstractFileExporter
         $Starttime = $this->Context->activity()
             ->timestamp();
 
-        $Loop = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $Loop = new Trackdata\Loop($this->Context->trackdata());
 
         while (! $Loop->isAtEnd()) {
             if ($this->TrackdataHas[Trackdata\Entity::DISTANCE]) {
@@ -169,7 +169,7 @@ class Tcx extends AbstractFileExporter
     {
         $Starttime = $this->Context->activity()
             ->timestamp();
-        $Trackdata = new Trackdata\Loop($this->Context->trackdata(), $this->translator);
+        $Trackdata = new Trackdata\Loop($this->Context->trackdata());
 
         $Route = $this->HasRoute ? new Route\Loop($this->Context->route()) : null;
 
