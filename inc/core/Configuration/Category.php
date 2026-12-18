@@ -25,8 +25,9 @@ abstract class Category
      */
     private ?array $Handles = null;
 
-    public function __construct(protected readonly TranslatorInterface $translator)
-    {
+    public function __construct(
+        protected readonly TranslatorInterface $translator
+    ) {
         $this->createHandles();
         $this->registerReloadFlags();
     }
