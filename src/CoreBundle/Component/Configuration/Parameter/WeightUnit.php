@@ -2,22 +2,16 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::WeightUnit
- * @package Runalyze\Parameter\Application
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-namespace Runalyze\Parameter\Application;
-
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Weight Unit
  * @author Hannes Christiansen & Michael Pohl
- * @package Runalyze\Parameter\Application
  */
-class WeightUnit extends \Runalyze\Parameter\Select
+class WeightUnit extends Select
 {
     /**
      * KG
@@ -34,21 +28,15 @@ class WeightUnit extends \Runalyze\Parameter\Select
      */
     public const string STONES = 'st';
 
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * Construct
-     */
     public function __construct(
-        string $default = self::KG,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator,
+        string $default = self::KG
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($default, [
             'options' => [
-                self::KG => $this->translator->trans('kilograms'),
-                self::POUNDS => $this->translator->trans('pounds'),
-                self::STONES => $this->translator->trans('stones'),
+                self::KG => $translator->trans('kilograms'),
+                self::POUNDS => $translator->trans('pounds'),
+                self::STONES => $translator->trans('stones'),
             ],
         ]);
     }
@@ -77,12 +65,8 @@ class WeightUnit extends \Runalyze\Parameter\Select
         return $this->value() == self::STONES;
     }
 
-    /**
-     * Get current user weight unit
-     * @return string
-     */
-    public function unit(): mixed
+    public function unit(): string
     {
-        return $this->value();
+        return $this->valueAsString();
     }
 }

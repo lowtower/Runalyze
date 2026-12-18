@@ -6,7 +6,7 @@ namespace Runalyze\Plugins\Statistics\Wettkampf;
 
 use Runalyze\Activity\Distance;
 use Runalyze\Activity\Duration;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class RaceYearComparison

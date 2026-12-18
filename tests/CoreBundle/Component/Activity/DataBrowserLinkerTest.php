@@ -7,7 +7,7 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
-use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Util\LocalTime;
 
@@ -39,8 +39,8 @@ final class DataBrowserLinkerTest extends TestCase
         $translator = new FakeTranslator();
         $time = LocalTime::fromString('2024-01-01 12:00:00')->getTimestamp();
 
-        $sunday = new DataBrowserLinker('/athlete/example', new WeekStart(WeekStart::SUNDAY, $translator));
-        $monday = new DataBrowserLinker(weekStart: new WeekStart(WeekStart::MONDAY, $translator));
+        $sunday = new DataBrowserLinker('/athlete/example', new WeekStart($translator, WeekStart::SUNDAY));
+        $monday = new DataBrowserLinker(weekStart: new WeekStart($translator, WeekStart::MONDAY));
 
         $this->assertStringContainsString(
             '?start=' . LocalTime::fromString('2023-12-31 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-06 23:59:50')->getTimestamp(),

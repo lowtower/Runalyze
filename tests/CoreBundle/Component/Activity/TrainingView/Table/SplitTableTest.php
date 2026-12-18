@@ -7,12 +7,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\TrainingView\Table
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Table\SplitTable;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Metrics\Velocity\Unit\AbstractPaceUnit;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
 use Runalyze\Model\Activity\Splits\Entity;
 use Runalyze\Model\Activity\Splits\Split;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
@@ -42,8 +42,8 @@ final class SplitTableTest extends TestCase
     public function testExplicitDistanceUnitsApplyToSplitsAndCompetitionHalves(): void
     {
         $translator = new FakeTranslator();
-        $metric = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator);
-        $imperial = new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator);
+        $metric = new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC);
+        $imperial = new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL);
 
         $splits = new Entity([
             new Split(1.0, 300, true),
@@ -205,7 +205,7 @@ final class SplitTableTest extends TestCase
                 new Split(1.0, 300, true),
                 new Split(1.0, 360, true),
             ]);
-            $table = new SplitTable($splits, new SecondsPerKilometer(), $translator, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator));
+            $table = new SplitTable($splits, new SecondsPerKilometer(), $translator, new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL));
 
             $this->assertFalse(TranslatorRegistry::has());
             $data = $table->templateData();
@@ -232,6 +232,6 @@ final class SplitTableTest extends TestCase
     {
         $translator = new FakeTranslator();
 
-        return new SplitTable($splits, $paceUnit, $translator, new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator));
+        return new SplitTable($splits, $paceUnit, $translator, new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC));
     }
 }

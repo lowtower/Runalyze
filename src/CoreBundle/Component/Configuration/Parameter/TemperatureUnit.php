@@ -2,23 +2,18 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::TemperatureUnit
- * @package Runalyze\Parameter\Application
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-namespace Runalyze\Parameter\Application;
-
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Metrics\Temperature\Unit\Fahrenheit;
+use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Temperature Unit
  * @author Hannes Christiansen
  * @author Michael Pohl
- * @package Runalyze\Parameter\Application
  */
-class TemperatureUnit extends \Runalyze\Parameter\Select
+class TemperatureUnit extends Select
 {
     /**
      * Celsius
@@ -30,20 +25,14 @@ class TemperatureUnit extends \Runalyze\Parameter\Select
      */
     public const string FAHRENHEIT = '°F';
 
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * Construct
-     */
     public function __construct(
-        string $default = self::CELSIUS,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator,
+        string $default = self::CELSIUS
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($default, [
             'options' => [
-                self::CELSIUS => $this->translator->trans('Celsius (°C)'),
-                self::FAHRENHEIT => $this->translator->trans('Fahrenheit (°F)'),
+                self::CELSIUS => $translator->trans('Celsius (°C)'),
+                self::FAHRENHEIT => $translator->trans('Fahrenheit (°F)'),
             ],
         ]);
     }
@@ -64,23 +53,19 @@ class TemperatureUnit extends \Runalyze\Parameter\Select
         return $this->value() == self::FAHRENHEIT;
     }
 
-    /**
-     * Get current user temperature unit
-     * @return string
-     */
-    public function unit(): mixed
+    public function unit(): string
     {
-        return $this->value();
+        return $this->valueAsString();
     }
 
     /**
      * @param float $celsius [°C]
      * @return float [°C|°F]
      */
-    public function celsiusToUnit($celsius)
+    public function celsiusToUnit(float $celsius): float
     {
         if ($this->isFahrenheit()) {
-            return $celsius * 1.8 + 32;
+            return new Fahrenheit()->fromBaseUnit($celsius);
         }
 
         return $celsius;

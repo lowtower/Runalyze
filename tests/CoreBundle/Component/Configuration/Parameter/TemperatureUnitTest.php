@@ -2,18 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter\Application;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
-final class TemperatureUnitTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class TemperatureUnitTest extends TestCase
 {
     protected TemperatureUnit $object;
 
     protected function setUp(): void
     {
-        $this->object = new TemperatureUnit(translator: new FakeTranslator());
+        $this->object = new TemperatureUnit(new FakeTranslator());
     }
 
     public function testHasTemperature(): void
@@ -38,11 +42,24 @@ final class TemperatureUnitTest extends \PHPUnit\Framework\TestCase
 
     public function testOptions(): void
     {
-        $unit = new TemperatureUnit(TemperatureUnit::CELSIUS, new FakeTranslator());
+        $unit = new TemperatureUnit(new FakeTranslator(), TemperatureUnit::CELSIUS);
 
         $this->assertSame([
             TemperatureUnit::CELSIUS => 'Celsius (°C)',
             TemperatureUnit::FAHRENHEIT => 'Fahrenheit (°F)',
         ], $unit->options());
+    }
+
+    public function testOptionsUseInjectedTranslator(): void
+    {
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
+
+        $parameter = new TemperatureUnit($translator);
+
+        $this->assertSame([
+            TemperatureUnit::CELSIUS => 'translated: Celsius (°C)',
+            TemperatureUnit::FAHRENHEIT => 'translated: Fahrenheit (°F)',
+        ], $parameter->options());
     }
 }

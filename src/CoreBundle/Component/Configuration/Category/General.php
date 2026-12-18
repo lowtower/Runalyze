@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Configuration\Category\General as LegacyGeneral;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\EnergyUnit;
-use Runalyze\Parameter\Application\TemperatureUnit;
-use Runalyze\Parameter\Application\WeekStart;
 
 /**
  * @extends AbstractCategory<LegacyGeneral>
@@ -35,7 +35,7 @@ class General extends AbstractCategory
 
     public function getWeekStart(): WeekStart
     {
-        $weekStart = new WeekStart(translator: $this->translator);
+        $weekStart = new WeekStart($this->translator);
         $weekStart->set($this->Variables['WEEK_START']);
 
         return $weekStart;
@@ -43,7 +43,7 @@ class General extends AbstractCategory
 
     public function getDistanceUnitSystem(): DistanceUnitSystem
     {
-        $unitSystem = new DistanceUnitSystem(translator: $this->translator);
+        $unitSystem = new DistanceUnitSystem($this->translator);
         $unitSystem->set($this->Variables['DISTANCE_UNIT_SYSTEM']);
 
         return $unitSystem;
@@ -51,7 +51,7 @@ class General extends AbstractCategory
 
     public function getTemperatureUnit(): TemperatureUnit
     {
-        $unit = new TemperatureUnit(translator: $this->translator);
+        $unit = new TemperatureUnit($this->translator);
         $unit->set($this->Variables['TEMPERATURE_UNIT']);
 
         return $unit;
@@ -59,7 +59,7 @@ class General extends AbstractCategory
 
     public function getEnergyUnit(): EnergyUnit
     {
-        $unit = new EnergyUnit(translator: $this->translator);
+        $unit = new EnergyUnit($this->translator);
         $unit->set($this->Variables['ENERGY_UNIT']);
 
         return $unit;

@@ -6,7 +6,8 @@ namespace Runalyze\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class DistanceImperialTest extends TestCase
@@ -73,35 +74,35 @@ final class DistanceImperialTest extends TestCase
 
     public function testUnitReturnsKmForMetricSystem(): void
     {
-        $Distance = new Distance(1.0, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $Distance = new Distance(1.0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertSame(DistanceUnitSystem::KM, $Distance->unit());
     }
 
     public function testUnitReturnsMilesForImperialSystem(): void
     {
-        $Distance = new Distance(1.0, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $Distance = new Distance(1.0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertSame(DistanceUnitSystem::MILES, $Distance->unit());
     }
 
     public function testValueInPreferredUnitReturnsKilometerForMetricSystem(): void
     {
-        $Distance = new Distance(10.0, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $Distance = new Distance(10.0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertEqualsWithDelta(10.0, $Distance->valueInPreferredUnit(), PHP_FLOAT_EPSILON);
     }
 
     public function testValueInPreferredUnitReturnsMilesForImperialSystem(): void
     {
-        $Distance = new Distance(5.0, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $Distance = new Distance(5.0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertSame($Distance->miles(), $Distance->valueInPreferredUnit());
     }
 
     public function testSetInPreferredUnitSetsKilometerDirectlyForMetricSystem(): void
     {
-        $Distance = new Distance(0.0, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $Distance = new Distance(0.0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $Distance->setInPreferredUnit(10.0);
 
@@ -110,7 +111,7 @@ final class DistanceImperialTest extends TestCase
 
     public function testSetInPreferredUnitInterpretsValueAsMilesForImperialSystem(): void
     {
-        $Distance = new Distance(0.0, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $Distance = new Distance(0.0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $Distance->setInPreferredUnit(10.0);
 
@@ -119,21 +120,21 @@ final class DistanceImperialTest extends TestCase
 
     public function testStringMilesFormatsWithDotDecimalAndCommaThousands(): void
     {
-        $Distance = new Distance(1.609, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $Distance = new Distance(1.609, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertSame('1.0', $Distance->stringMiles(false, 1));
     }
 
     public function testStringDelegatesToStringMilesForImperialSystem(): void
     {
-        $Distance = new Distance(1.0, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $Distance = new Distance(1.0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertSame($Distance->stringMiles(), $Distance->string());
     }
 
     public function testStringDelegatesToStringKilometerForMetricSystem(): void
     {
-        $Distance = new Distance(1.0, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $Distance = new Distance(1.0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertSame($Distance->stringKilometer(), $Distance->string());
     }

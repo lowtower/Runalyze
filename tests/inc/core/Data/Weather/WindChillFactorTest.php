@@ -8,9 +8,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\Activity\Temperature as ActivityTemperature;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity;
-use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
@@ -56,7 +56,7 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
 
     public function testThatObjectIsCloned(): void
     {
-        $Temperature = new ActivityTemperature(37.16, new TemperatureUnit(TemperatureUnit::FAHRENHEIT));
+        $Temperature = new ActivityTemperature(37.16, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
         $WindChill = new WindChillFactor(new WindSpeed(0), $Temperature);
 
         $this->assertEquals($Temperature->valueInPreferredUnit(), $WindChill->adjustedTemperature()->valueInPreferredUnit());
@@ -73,7 +73,7 @@ final class WindChillFactorTest extends \PHPUnit\Framework\TestCase
 
     public function testValueInPreferredUnitUsesInitialUnit(): void
     {
-        $Temperature = new ActivityTemperature(10, new TemperatureUnit(TemperatureUnit::FAHRENHEIT));
+        $Temperature = new ActivityTemperature(10, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
         $WindChill = new WindChillFactor(new WindSpeed(20), $Temperature, 3.6);
 
         $this->assertEqualsWithDelta(44.708, $WindChill->valueInPreferredUnit(), 0.01);
