@@ -2,16 +2,44 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Activity;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Activity\Value;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
 use Runalyze\Athlete;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Runalyze\Tests\Fake\LegacyStateFixture;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
-final class HeartRateTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class HeartRateTest extends TestCase
 {
+    public function testDefaultDisplayUsesMaximumWithoutTranslatorRegistry(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $hr = new HeartRate(160, new Athlete(maximalHR: 200, restingHR: 40));
+
+            $this->assertSame('80&nbsp;%', $hr->string());
+            $this->assertSame(80.0, $hr->inPercent());
+            $this->assertSame('160&nbsp;bpm', new HeartRate(160)->string());
+        });
+    }
+
+    public function testPercentagesUseUnroundedBpmAndKeepValuesAboveMaximum(): void
+    {
+        $hr = new HeartRate(160.5, new Athlete(maximalHR: 200, restingHR: 40));
+
+        $this->assertSame(161, $hr->inBPM());
+        $this->assertSame(80.0, $hr->inHRmax());
+        $this->assertSame(75.0, $hr->inHRrest());
+
+        $hr->setBPM(208);
+        $this->assertSame('104&nbsp;%', $hr->string());
+        $this->assertSame(105.0, $hr->inHRrest());
+    }
+
     public function testWithoutAthlete(): void
     {
         $HR = new HeartRate(150);
@@ -169,13 +197,6 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($HR->getHRrest());
     }
 
-    /**
-     * Regression test for a bug: inHRmax() only checked whether a bpm
-     * value was known, not whether an Athlete was known at all. Calling it
-     * on a HeartRate without an Athlete used to crash with
-     * "Call to a member function maximalHR() on null" instead of returning
-     * null, even though the return type is already nullable.
-     */
     public function testInHRmaxReturnsNullWithoutAthleteInsteadOfCrashing(): void
     {
         $HR = new HeartRate(160);
@@ -183,9 +204,6 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($HR->inHRmax());
     }
 
-    /**
-     * Same regression as above, but for inHRrest().
-     */
     public function testInHRrestReturnsNullWithoutAthleteInsteadOfCrashing(): void
     {
         $HR = new HeartRate(160);
@@ -193,17 +211,12 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($HR->inHRrest());
     }
 
-    /**
-     * inPercent() delegates to inHRmax() when the preferred unit is not
-     * HRreserve (or HRrest cannot be shown), so it inherits the same crash
-     * without an Athlete unless the underlying methods guard against it.
-     */
     public function testInPercentReturnsNullWithoutAthleteInsteadOfCrashing(): void
     {
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRMAX);
-        $HR = new HeartRate(160, translator: $translator, preferredUnit: $unit);
+        $HR = new HeartRate(160, preferredUnit: $unit);
 
         $this->assertNull($HR->inPercent());
     }
@@ -213,7 +226,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::BPM);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
 
         $this->assertSame('160&nbsp;bpm', $HR->string());
     }
@@ -223,7 +236,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRMAX);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
 
         $this->assertSame('80&nbsp;%', $HR->string());
     }
@@ -233,7 +246,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRRESERVE);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
 
         $this->assertSame('75&nbsp;%', $HR->string());
     }
@@ -243,7 +256,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRMAX);
-        $HR = new HeartRate(160, translator: $translator, preferredUnit: $unit);
+        $HR = new HeartRate(160, preferredUnit: $unit);
 
         $this->assertSame('160&nbsp;bpm', $HR->string());
     }
@@ -253,7 +266,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRMAX);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
 
         $this->assertEqualsWithDelta(80.0, $HR->inPercent(), PHP_FLOAT_EPSILON);
     }
@@ -263,7 +276,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $translator = new FakeTranslator();
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRRESERVE);
-        $HR = new HeartRate(160, new Athlete(null, 200, 40), translator: $translator, preferredUnit: $unit);
+        $HR = new HeartRate(160, new Athlete(null, 200, 40), preferredUnit: $unit);
 
         $this->assertEqualsWithDelta(75.0, $HR->inPercent(), PHP_FLOAT_EPSILON);
     }
@@ -275,7 +288,7 @@ final class HeartRateTest extends \PHPUnit\Framework\TestCase
         $unit = new HeartRateUnit($translator);
         $unit->set(HeartRateUnit::HRRESERVE);
 
-        $heartRate = new HeartRate(150, new Athlete(maximalHR: $maximum, restingHR: $resting), $translator, $unit);
+        $heartRate = new HeartRate(150, new Athlete(maximalHR: $maximum, restingHR: $resting), $unit);
 
         $this->assertSame($expectedMaximum !== null, $heartRate->canShowInHRmax());
         $this->assertFalse($heartRate->canShowInHRrest());

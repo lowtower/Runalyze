@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\Box;
 
-use Runalyze\Activity\HeartRate;
+use Runalyze\Bundle\CoreBundle\Component\Activity\Value\HeartRate;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

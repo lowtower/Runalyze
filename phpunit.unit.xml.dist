@@ -115,6 +115,7 @@
             <file>tests/CoreBundle/Component/Activity/Value/ElevationTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/EnergyTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/GroundcontactBalanceTest.php</file>
+            <file>tests/CoreBundle/Component/Activity/Value/HeartRateTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/PerformanceConditionTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/PoolLengthTest.php</file>
             <file>tests/CoreBundle/Component/Activity/Value/StrideLengthTest.php</file>
@@ -206,6 +207,7 @@
             <file>src/CoreBundle/Component/Activity/Value/Elevation.php</file>
             <file>src/CoreBundle/Component/Activity/Value/Energy.php</file>
             <file>src/CoreBundle/Component/Activity/Value/GroundcontactBalance.php</file>
+            <file>src/CoreBundle/Component/Activity/Value/HeartRate.php</file>
             <file>src/CoreBundle/Component/Activity/Value/PerformanceCondition.php</file>
             <file>src/CoreBundle/Component/Activity/Value/PoolLength.php</file>
             <file>src/CoreBundle/Component/Activity/Value/StrideLength.php</file>
