@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
+use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Result;
 use PDOException;
@@ -88,6 +89,16 @@ final class AbstractBackupTest extends KernelTestCase
         $connection->beginTransaction();
 
         try {
+            $unrelatedAccountId = 765439;
+            $connection->insert('runalyze_account', [
+                'id' => $unrelatedAccountId,
+                'username' => 'backup-unrelated-account',
+                'mail' => 'backup-unrelated-account@example.test',
+            ]);
+
+            MariaDbAccountFixture::replaceLegacyAccounts($connection);
+
+            $this->assertSame('backup-unrelated-account', $connection->fetchOne('SELECT username FROM runalyze_account WHERE id = ?', [$unrelatedAccountId]));
             $firstRows = $this->createRelationRows($connection, 0);
             $secondRows = $this->createRelationRows($connection, 1);
 

@@ -19,7 +19,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[Group('dependsOnOldDatabase')]
 final class SearchResultsTest extends KernelTestCase
 {
-    private const int ACCOUNT_ID = 1;
+    private const int ACCOUNT_ID = 765431;
+
+    private const int OTHER_ACCOUNT_ID = 765439;
 
     private Connection $DB;
 
@@ -35,6 +37,16 @@ final class SearchResultsTest extends KernelTestCase
         $this->assertInstanceOf(Connection::class, $connection);
         $this->DB = $connection;
         $this->DB->beginTransaction();
+        $this->DB->insert($this->databasePrefix . 'account', [
+            'id' => self::ACCOUNT_ID,
+            'username' => 'search-results-test',
+            'mail' => 'search-results-test@example.test',
+        ]);
+        $this->DB->insert($this->databasePrefix . 'account', [
+            'id' => self::OTHER_ACCOUNT_ID,
+            'username' => 'search-results-other',
+            'mail' => 'search-results-other@example.test',
+        ]);
     }
 
     protected function tearDown(): void
@@ -307,7 +319,7 @@ final class SearchResultsTest extends KernelTestCase
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000000, $title]);
         $id = (int) $this->DB->lastInsertId();
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000001, 'Easy run']);
-        $this->DB->executeStatement($insert, [0, 1700000002, $title]);
+        $this->DB->executeStatement($insert, [self::OTHER_ACCOUNT_ID, 1700000002, $title]);
 
         $this->assertSame([$id], $this->searchIds([
             'title' => $title,
@@ -338,7 +350,7 @@ final class SearchResultsTest extends KernelTestCase
             $this->DB->executeStatement($insert, [self::ACCOUNT_ID, $typeId, 1700000000 + $i, $distance]);
             $ids[] = (int) $this->DB->lastInsertId();
         }
-        $this->DB->executeStatement($insert, [0, 12, 1700000003, 1.75]);
+        $this->DB->executeStatement($insert, [self::OTHER_ACCOUNT_ID, 12, 1700000003, 1.75]);
 
         $this->assertSame([$ids[2], $ids[1]], $this->searchIds([
             'distance' => '1,5',
@@ -365,7 +377,7 @@ final class SearchResultsTest extends KernelTestCase
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000000, 1.61, 100, 100, 20, 16, 100]);
         $matchingId = (int) $this->DB->lastInsertId();
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000001, 1.59, 99, 99, 19, 15, 99]);
-        $this->DB->executeStatement($insert, [0, 1700000002, 1.61, 100, 100, 20, 16, 100]);
+        $this->DB->executeStatement($insert, [self::OTHER_ACCOUNT_ID, 1700000002, 1.61, 100, 100, 20, 16, 100]);
 
         $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
             'general.DISTANCE_UNIT_SYSTEM' => 'imperial',
@@ -398,8 +410,8 @@ final class SearchResultsTest extends KernelTestCase
         $matchingId = (int) $this->DB->lastInsertId();
         $this->DB->executeStatement($insert, [self::ACCOUNT_ID, 1700000001]);
         $equipmentOnlyId = (int) $this->DB->lastInsertId();
-        $this->DB->executeStatement($insert, [0, 1700000002]);
-        $otherAccountId = (int) $this->DB->lastInsertId();
+        $this->DB->executeStatement($insert, [self::OTHER_ACCOUNT_ID, 1700000002]);
+        $otherActivityId = (int) $this->DB->lastInsertId();
 
         $this->DB->insert($this->databasePrefix . 'equipment_type', [
             'accountid' => self::ACCOUNT_ID,
@@ -417,7 +429,7 @@ final class SearchResultsTest extends KernelTestCase
             ]);
             $equipmentId = (int) $this->DB->lastInsertId();
             $equipmentIds[] = $equipmentId;
-            foreach ([$matchingId, $equipmentOnlyId, $otherAccountId] as $activityId) {
+            foreach ([$matchingId, $equipmentOnlyId, $otherActivityId] as $activityId) {
                 $this->DB->insert($this->databasePrefix . 'activity_equipment', [
                     'activityid' => $activityId,
                     'equipmentid' => $equipmentId,
@@ -430,7 +442,7 @@ final class SearchResultsTest extends KernelTestCase
             ]);
             $tagId = (int) $this->DB->lastInsertId();
             $tagIds[] = $tagId;
-            foreach ([$matchingId, $otherAccountId] as $activityId) {
+            foreach ([$matchingId, $otherActivityId] as $activityId) {
                 $this->DB->insert($this->databasePrefix . 'activity_tag', [
                     'activityid' => $activityId,
                     'tagid' => $tagId,

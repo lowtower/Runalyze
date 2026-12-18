@@ -12,6 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 #[\PHPUnit\Framework\Attributes\Group('dependsOn')]
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
+#[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]
 final class EquipmentStatisticsUpdaterTest extends KernelTestCase
 {
     private Connection $connection;
