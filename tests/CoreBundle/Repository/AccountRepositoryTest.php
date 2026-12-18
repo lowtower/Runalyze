@@ -133,8 +133,15 @@ final class AccountRepositoryTest extends AbstractRepositoryTestCase
 
         $this->assertSame([$atCutoff->getId()], array_map(intval(...), $repository->deleteNotActivatedAccounts(7)));
         $this->assertNull($repository->loadUserByUsername('at_cutoff'));
-        $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('recent'));
-        $this->assertInstanceOf(Account::class, $repository->loadUserByUsername('activated'));
+        $this->assertEqualsCanonicalizing(
+            [$recent->getId(), $activated->getId()],
+            array_map(
+                static fn (Account $account): ?int => $account->getId(),
+                $repository->findBy([
+                    'username' => ['recent', 'activated'],
+                ])
+            )
+        );
     }
 
     public function testDeletingByHash(): void
