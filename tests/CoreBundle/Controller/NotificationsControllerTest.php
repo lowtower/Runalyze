@@ -26,7 +26,8 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $notification = Notification::createFromMessage(
             new TemplateBasedMessage('../../../tests/CoreBundle/DataFixtures/messages/test-message.yml'),
-            $account
+            $account,
+            1_700_000_000
         );
 
         $this->getEntityManager()

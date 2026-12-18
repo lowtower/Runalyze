@@ -2,7 +2,8 @@
 
 namespace Runalyze\Bundle\CoreBundle\Entity;
 
-use DateTime;
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\Mapping as ORM;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\MessageInterface;
 use Runalyze\Bundle\CoreBundle\Component\Notifications\MessageFactory;
@@ -54,9 +55,9 @@ class Notification implements AccountRelatedEntityInterface
     #[ORM\ManyToOne(targetEntity: Account::class)]
     private Account $account;
 
-    public function __construct()
+    public function __construct(int $createdAt)
     {
-        $this->createdAt = time();
+        $this->createdAt = $createdAt;
     }
 
     public function getId(): ?int
@@ -108,8 +109,10 @@ class Notification implements AccountRelatedEntityInterface
         if ($lifetime === null) {
             $this->expirationAt = null;
         } else {
-            $this->expirationAt = new DateTime()->setTimestamp($this->createdAt)
-                ->modify('+' . $lifetime . ' days')->getTimestamp();
+            $this->expirationAt = new DateTimeImmutable('@' . $this->createdAt)
+                ->setTimezone(new DateTimeZone(date_default_timezone_get()))
+                ->modify('+' . $lifetime . ' days')
+                ->getTimestamp();
         }
 
         return $this;
@@ -174,9 +177,9 @@ class Notification implements AccountRelatedEntityInterface
         return new MessageFactory()->getMessage($this);
     }
 
-    public static function createFromMessage(MessageInterface $message, Account $account): self
+    public static function createFromMessage(MessageInterface $message, Account $account, int $createdAt): self
     {
-        $notification = new self();
+        $notification = new self($createdAt);
         $notification->setMessageType($message->getMessageType());
         $notification->setLifetime($message->getLifetime());
         $notification->setData($message->getData());

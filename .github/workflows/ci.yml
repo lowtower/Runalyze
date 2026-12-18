@@ -366,6 +366,19 @@ jobs:
           fi
           echo "::endgroup::"
 
+          echo "::group::Clock and notification lifecycle reference inventory"
+          status=0
+          git grep -n -I -E 'ClockInterface|MockClock|Notification::createFromMessage|new[[:space:]]+[^[:space:]()]*Notification[[:space:]]*\(|new[[:space:]]+[^[:space:]()]*(AccountLastActionListener|AccountRepository|NotificationRepository|CreateNotificationCommand|BackupGenerationMessageHandler|PosterGenerationMessageHandler)[[:space:]]*\(|removeExpiredNotifications|deleteNotActivatedAccounts|setLastAction' -- '*.php' ':(exclude)docs/**' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          status=0
+          git grep -n -I -E '(^|[^[:alnum:]_])(time|microtime|hrtime|strtotime)[[:space:]]*\(|new[[:space:]]+DateTime(Immutable)?[[:space:]]*\(' -- src inc plugins || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
           echo "::group::Remaining legacy state and connection inventory"
           status=0
           git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
