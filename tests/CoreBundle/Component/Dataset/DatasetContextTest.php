@@ -19,6 +19,7 @@ use Runalyze\Model\Activity;
 use Runalyze\Model\Equipment\Entity as Equipment;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Type\Entity as Type;
+use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
@@ -134,6 +135,33 @@ final class DatasetContextTest extends TestCase
 
         $this->assertStringEndsWith('&nbsp;km', $context->dataview()->distance());
         $this->assertEqualsWithDelta(4.0, $context->activity()->distance(), PHP_FLOAT_EPSILON);
+    }
+
+    public function testReplacingActivityRetainsAccountWeekStartWithoutLegacyState(): void
+    {
+        new LegacyStateFixture()->run(function (): void {
+            $configuration = new RunalyzeConfigurationList(new FakeTranslator(), [
+                'general.WEEK_START' => (string) WeekStart::SUNDAY,
+            ]);
+            $context = $this->createContext([
+                Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 1, 4, 2024),
+            ], $configuration);
+
+            $this->assertStringContainsString(
+                '?start=' . gmmktime(0, 0, 0, 12, 31, 2023) . '&amp;end=' . gmmktime(23, 59, 50, 1, 6, 2024),
+                $context->linker()->weekLink('Week')
+            );
+
+            $context->setActivityData([
+                Activity\Entity::TIMESTAMP => mktime(12, 0, 0, 1, 11, 2024),
+            ]);
+
+            $this->assertStringContainsString(
+                '?start=' . gmmktime(0, 0, 0, 1, 7, 2024) . '&amp;end=' . gmmktime(23, 59, 50, 1, 13, 2024),
+                $context->linker()->weekLink('Week')
+            );
+            $this->assertFalse(TranslatorRegistry::has());
+        });
     }
 
     public function testRaceResultExampleUsesAccountDistanceSettingsWithoutLegacyState(): void
