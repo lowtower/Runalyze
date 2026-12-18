@@ -88,17 +88,6 @@ final class AccountTest extends TestCase
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $this->Account->getSalt());
     }
 
-    public function testRegisterdateAndLastActionAreSetByConstructor(): void
-    {
-        $before = time();
-        $account = new Account();
-        $after = time();
-
-        $this->assertGreaterThanOrEqual($before, $account->getRegisterdate());
-        $this->assertLessThanOrEqual($after, $account->getRegisterdate());
-        $this->assertSame($account->getRegisterdate(), $account->getLastAction());
-    }
-
     public function testConstructorUsesTheExplicitTimestampForRegistrationAndLastAction(): void
     {
         $account = new Account(1_700_000_000);
@@ -390,7 +379,7 @@ final class AccountTest extends TestCase
 
     public function testUnserializeWithoutDataFallsBackToDefaults(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
 
         $account->__unserialize([]);
 
@@ -506,7 +495,7 @@ final class AccountTest extends TestCase
         string $salt = 'same-salt',
         int $role = UserRole::ROLE_USER
     ): Account {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername($username)
             ->setPassword($password)
             ->setSalt($salt)

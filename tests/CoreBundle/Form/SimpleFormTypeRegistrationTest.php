@@ -173,8 +173,8 @@ final class SimpleFormTypeRegistrationTest extends KernelTestCase
     ): void {
         self::bootKernel();
         $container = self::getContainer();
-        $first = new Account();
-        $second = new Account();
+        $first = new Account(1_700_000_000);
+        $second = new Account(1_700_000_000);
         $settings = [];
         foreach ([
             'DISTANCE_UNIT_SYSTEM' => 'imperial',

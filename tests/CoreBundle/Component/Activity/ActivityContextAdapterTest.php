@@ -84,7 +84,7 @@ final class ActivityContextAdapterTest extends TestCase
 
         $context = new ActivityContext($activity);
         $this->createAdapter($context, $weatherForecast)
-            ->guessWeatherConditions('Wolfsburg', new Account());
+            ->guessWeatherConditions('Wolfsburg', new Account(1_700_000_000));
     }
 
     public function testGuessRouteDetailsReturnsFalseWhenActivityHasNoRoute(): void

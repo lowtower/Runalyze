@@ -24,7 +24,7 @@ final class AccountCheckerTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testCheckPreAuthAllowsAccountWithoutActivationHash(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
 
         $this->checker->checkPreAuth($account);
     }
@@ -32,7 +32,7 @@ final class AccountCheckerTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testCheckPreAuthAllowsAccountWithClearedActivationHash(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setNewActivationHash();
         $account->removeActivationHash();
 
@@ -41,7 +41,7 @@ final class AccountCheckerTest extends TestCase
 
     public function testCheckPreAuthThrowsDisabledExceptionForAccountWithActivationHash(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setNewActivationHash();
 
         $this->expectException(DisabledException::class);
@@ -62,7 +62,7 @@ final class AccountCheckerTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testCheckPostAuthIsANoOpForEnabledAccount(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
 
         $this->checker->checkPostAuth($account);
     }
@@ -70,7 +70,7 @@ final class AccountCheckerTest extends TestCase
     #[\PHPUnit\Framework\Attributes\DoesNotPerformAssertions]
     public function testCheckPostAuthIsANoOpEvenForAccountWithActivationHash(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setNewActivationHash();
 
         $this->checker->checkPostAuth($account);

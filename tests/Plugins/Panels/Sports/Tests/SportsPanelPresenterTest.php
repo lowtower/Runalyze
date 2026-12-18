@@ -21,7 +21,7 @@ final class SportsPanelPresenterTest extends TestCase
 {
     public function testPresentsStatisticsForAllPeriodsUsingTheCurrentTime(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $installation = new Plugin();
         $now = new DateTimeImmutable('2026-11-18T12:34:56+00:00');
 
@@ -91,7 +91,7 @@ final class SportsPanelPresenterTest extends TestCase
 
     public function testUsesTheConfiguredSundayAsTheWeekStart(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $now = new DateTimeImmutable('2026-11-18T12:34:56+00:00');
 
         $clock = $this->createStub(ClockInterface::class);

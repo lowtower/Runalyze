@@ -38,7 +38,7 @@ final class ConfigurationManagerTest extends TestCase
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMock([]);
         $manager = new ConfigurationManager($repository, new TokenStorage(), new FakeTranslator());
-        $list = $manager->getList(new Account());
+        $list = $manager->getList(new Account(1_700_000_000));
 
         $this->assertEquals('metric', $list->get('general.DISTANCE_UNIT_SYSTEM'));
     }
@@ -53,7 +53,7 @@ final class ConfigurationManagerTest extends TestCase
         /** @var ConfRepository&MockObject $repository */
         $repository = $this->getConfRepositoryMock([$existingConf]);
         $manager = new ConfigurationManager($repository, new TokenStorage(), new FakeTranslator());
-        $list = $manager->getList(new Account());
+        $list = $manager->getList(new Account(1_700_000_000));
 
         $this->assertEquals('imperial', $list->get('general.DISTANCE_UNIT_SYSTEM'));
     }
@@ -71,7 +71,7 @@ final class ConfigurationManagerTest extends TestCase
 
     public function testConfigurationAccess(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $this->setAccountId($account, 5);
 
         $repository = $this->getConfRepositoryMockExpectingCalls([], 1);
@@ -90,7 +90,7 @@ final class ConfigurationManagerTest extends TestCase
 
     public function testGetListForOwnAccountCachesResultAcrossCallsIncludingNullAccount(): void
     {
-        $user = new Account();
+        $user = new Account(1_700_000_000);
         $this->setAccountId($user, 5);
 
         /** @var ConfRepository&MockObject $repository */
@@ -105,9 +105,9 @@ final class ConfigurationManagerTest extends TestCase
 
     public function testCurrentConfigurationFollowsAccountSwitchAndLogout(): void
     {
-        $firstAccount = new Account();
+        $firstAccount = new Account(1_700_000_000);
         $this->setAccountId($firstAccount, 5);
-        $secondAccount = new Account();
+        $secondAccount = new Account(1_700_000_000);
         $this->setAccountId($secondAccount, 99);
 
         $imperial = new Conf();
@@ -140,8 +140,8 @@ final class ConfigurationManagerTest extends TestCase
 
     public function testDistinctAccountsWithoutAnIdDoNotShareConfiguration(): void
     {
-        $currentAccount = new Account();
-        $otherAccount = new Account();
+        $currentAccount = new Account(1_700_000_000);
+        $otherAccount = new Account(1_700_000_000);
 
         $repository = $this->getConfRepositoryMockExpectingCalls([], 2);
         $manager = new ConfigurationManager($repository, $this->createLoggedInTokenStorage($currentAccount), new FakeTranslator());
@@ -155,10 +155,10 @@ final class ConfigurationManagerTest extends TestCase
 
     public function testGetListForDifferentAccountIsNeverCachedAndAlwaysQueriesRepository(): void
     {
-        $loggedInUser = new Account();
+        $loggedInUser = new Account(1_700_000_000);
         $this->setAccountId($loggedInUser, 5);
 
-        $otherAccount = new Account();
+        $otherAccount = new Account(1_700_000_000);
         $this->setAccountId($otherAccount, 99);
 
         /** @var ConfRepository&MockObject $repository */
@@ -173,7 +173,7 @@ final class ConfigurationManagerTest extends TestCase
 
     public function testCategoryUpdatePersistsForTheAccountAndRefreshesTheCachedList(): void
     {
-        $user = new Account();
+        $user = new Account(1_700_000_000);
         $this->setAccountId($user, 5);
 
         $repository = $this->createMock(ConfRepository::class);
@@ -201,7 +201,7 @@ final class ConfigurationManagerTest extends TestCase
 
     public function testResetReloadsConfigurationEvenWhenTheAccountDoesNotChange(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $this->setAccountId($account, 5);
 
         $imperial = new Conf();
@@ -230,7 +230,7 @@ final class ConfigurationManagerTest extends TestCase
 
     public function testResetToDefaultsReloadsCurrentConfiguration(): void
     {
-        $user = new Account();
+        $user = new Account(1_700_000_000);
         $this->setAccountId($user, 5);
 
         $location = new Conf();

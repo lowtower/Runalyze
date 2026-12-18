@@ -96,7 +96,7 @@ final class RaceresultTest extends TestCase
 
     public function testSetAccountGetAccount(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $this->raceresult->setAccount($account);
 
         $this->assertSame($account, $this->raceresult->getAccount());
@@ -112,7 +112,7 @@ final class RaceresultTest extends TestCase
 
     public function testFillFromActivityCopiesActivityAndAccount(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $activity = new Training();
         $activity->setAccount($account);
 
@@ -125,7 +125,7 @@ final class RaceresultTest extends TestCase
     public function testFillFromActivityUsesActivityDistanceAsOfficialDistance(): void
     {
         $activity = new Training();
-        $activity->setAccount(new Account());
+        $activity->setAccount(new Account(1_700_000_000));
         $activity->setDistance(21.1);
 
         $this->raceresult->fillFromActivity($activity);
@@ -136,7 +136,7 @@ final class RaceresultTest extends TestCase
     public function testFillFromActivityFallsBackToZeroDistanceWhenActivityHasNoDistance(): void
     {
         $activity = new Training();
-        $activity->setAccount(new Account());
+        $activity->setAccount(new Account(1_700_000_000));
 
         $this->raceresult->fillFromActivity($activity);
 
@@ -146,7 +146,7 @@ final class RaceresultTest extends TestCase
     public function testFillFromActivityUsesActivityDurationAsOfficialTime(): void
     {
         $activity = new Training();
-        $activity->setAccount(new Account());
+        $activity->setAccount(new Account(1_700_000_000));
         $activity->setS(9045.0);
 
         $this->raceresult->fillFromActivity($activity);
@@ -157,7 +157,7 @@ final class RaceresultTest extends TestCase
     public function testFillFromActivityUsesActivityTitleAsName(): void
     {
         $activity = new Training();
-        $activity->setAccount(new Account());
+        $activity->setAccount(new Account(1_700_000_000));
         $activity->setTitle('Berlin Marathon');
 
         $this->raceresult->fillFromActivity($activity);
@@ -168,7 +168,7 @@ final class RaceresultTest extends TestCase
     public function testFillFromActivityFallsBackToEmptyNameWhenActivityHasNoTitle(): void
     {
         $activity = new Training();
-        $activity->setAccount(new Account());
+        $activity->setAccount(new Account(1_700_000_000));
 
         $this->raceresult->fillFromActivity($activity);
 

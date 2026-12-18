@@ -189,11 +189,10 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     /**
      * @throws Exception if no secure random source is available
      */
-    public function __construct(?int $registeredAt = null)
+    public function __construct(int $registeredAt)
     {
         $this->initializeCollections();
 
-        $registeredAt ??= time();
         $this->setRegisterdate($registeredAt);
         $this->setLastAction($registeredAt);
         $this->setNewSalt();

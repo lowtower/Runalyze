@@ -96,8 +96,8 @@ final class TrainingViewTest extends KernelTestCase
             'data.HF_REST' => '65',
             'vo2max.VO2MAX_MANUAL_VALUE' => '45',
         ]));
-        $firstAccount = new Account()->setGender(Gender::MALE)->setBirthyear(1990);
-        $secondAccount = new Account()->setGender(Gender::FEMALE)->setBirthyear(1985);
+        $firstAccount = new Account(1_700_000_000)->setGender(Gender::MALE)->setBirthyear(1990);
+        $secondAccount = new Account(1_700_000_000)->setGender(Gender::FEMALE)->setBirthyear(1985);
         $tokenStorage = $this->createMock(TokenStorageInterface::class);
         $tokenStorage->expects($this->never())->method('getToken');
         $ageGradeLookup = new AgeGradeLookup($tokenStorage);

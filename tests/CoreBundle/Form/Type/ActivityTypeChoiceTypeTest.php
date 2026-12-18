@@ -21,8 +21,8 @@ final class ActivityTypeChoiceTypeTest extends TestCase
 {
     public function testChoicesFollowTheAccountWhenTheFormFactoryIsReused(): void
     {
-        $firstAccount = new Account();
-        $secondAccount = new Account();
+        $firstAccount = new Account(1_700_000_000);
+        $secondAccount = new Account(1_700_000_000);
         $activityType = $this->createStub(Type::class);
         $activityType->method('getId')->willReturn(1);
         $firstAccount->getActivityTypes()->add($activityType);

@@ -57,7 +57,7 @@ final class ImportActivityControllerTest extends AbstractFixturesAwareWebTestCas
 
     private function registerUniqueAccount(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('import_test_' . uniqid('', true))
             ->setMail('import_test_' . uniqid('', true) . '@example.test');
 

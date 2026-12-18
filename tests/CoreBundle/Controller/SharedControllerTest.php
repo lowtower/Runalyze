@@ -65,7 +65,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function registerUniqueAccount(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('shared_test_' . uniqid('', true))
             ->setMail('shared_test_' . uniqid('', true) . '@example.test');
 

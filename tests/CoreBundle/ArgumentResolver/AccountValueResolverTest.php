@@ -42,7 +42,7 @@ final class AccountValueResolverTest extends TestCase
 
     public function testResolvesLoggedInAccountForAccountArgument(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setUsername('johndoe');
 
         $this->tokenStorage->setToken(new UsernamePasswordToken($account, 'default', ['ROLE_USER']));
@@ -66,7 +66,7 @@ final class AccountValueResolverTest extends TestCase
 
     public function testResolvesNothingForArgumentsOfOtherTypes(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setUsername('johndoe');
 
         $this->tokenStorage->setToken(new UsernamePasswordToken($account, 'default', ['ROLE_USER']));
@@ -76,7 +76,7 @@ final class AccountValueResolverTest extends TestCase
 
     public function testResolvesNothingForArgumentsWithoutType(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setUsername('johndoe');
 
         $this->tokenStorage->setToken(new UsernamePasswordToken($account, 'default', ['ROLE_USER']));

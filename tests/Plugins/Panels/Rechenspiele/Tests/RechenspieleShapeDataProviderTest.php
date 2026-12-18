@@ -20,7 +20,7 @@ final class RechenspieleShapeDataProviderTest extends TestCase
 {
     public function testFetchesAccountScopedHistoryIncludingWarmupAndAggregatesByDay(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('findShapePlotTrainingData')
@@ -57,7 +57,7 @@ final class RechenspieleShapeDataProviderTest extends TestCase
 
     public function testUsesCalendarDayBoundariesAcrossDaylightSavingChanges(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $repository = $this->createMock(TrainingRepository::class);
         $repository->expects($this->once())
             ->method('findShapePlotTrainingData')
@@ -87,7 +87,7 @@ final class RechenspieleShapeDataProviderTest extends TestCase
 
     public function testAccountTimezoneDeterminesHistoryBoundsAcrossDaylightSavingChange(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $account->setTimezone(TimezoneEnum::BERLIN);
 
         $timezone = new DateTimeZone('Europe/Berlin');
@@ -129,7 +129,7 @@ final class RechenspieleShapeDataProviderTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->provider($repository)->getDailyData(
-            new Account(),
+            new Account(1_700_000_000),
             1,
             $this->day('2026-11-21'),
             $this->day('2026-11-20'),
@@ -147,7 +147,7 @@ final class RechenspieleShapeDataProviderTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->provider($repository)->getDailyData(
-            new Account(),
+            new Account(1_700_000_000),
             1,
             $this->day('2026-11-20'),
             $this->day('2026-11-21'),

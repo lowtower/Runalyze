@@ -35,7 +35,7 @@ final class LoginPasswordMigrationTest extends AbstractFixturesAwareWebTestCase
      */
     private function registerAccountWithLegacyHash(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('legacy_hash_' . uniqid('', true))
             ->setMail('legacy_hash_' . uniqid('', true) . '@example.test');
 
