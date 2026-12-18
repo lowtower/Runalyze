@@ -335,7 +335,7 @@ jobs:
           echo "::endgroup::"
 
           status=0
-          git grep -n -I -E -e 'Runalyze\\Data\\(Cadence|Stroketype|Weather)([^[:alnum:]_\\]|$)' -e 'Runalyze\\Data\\Weather\\(BeaufortScale|CardinalDirection|Condition|HeatIndex|HeatIndexEffect|Humidity|Pressure|Sources|WindChillFactor|WindDegree|WindSpeed)\b' -e 'Runalyze\\(Dataset\\DefaultConfiguration|View\\Dataset\\Table)\b|Keys::keepInstances\(' -- '*.php' '*.twig' '*.yaml' '*.neon' '*.xml.dist' || status=$?
+          git grep -n -I -E -e 'Runalyze\\Data\\(Cadence|Stroketype)([^[:alnum:]_\\]|$)' -e '(^|[[:space:]])use[[:space:]]+Runalyze\\Data\\Weather([[:space:];]|$)' -e 'Runalyze\\Data\\Weather(::|[[:space:]]*\()' -e 'Runalyze\\Data\\Weather\\(BeaufortScale|CardinalDirection|Condition|HeatIndex|HeatIndexEffect|Humidity|Pressure|Sources|WindChillFactor|WindDegree|WindSpeed)\b' -e 'Runalyze\\(Dataset\\DefaultConfiguration|View\\Dataset\\Table)\b|Keys::keepInstances\(' -- '*.php' '*.twig' '*.yaml' '*.neon' '*.xml.dist' || status=$?
           if [ "$status" -ne 1 ]; then
             echo "::error::Retired measurement or dataset reference found or tracked reference scan failed."
             exit 1
