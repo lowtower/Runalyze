@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Backup;
 
+use App\Tests\Fixture\MariaDbAccountFixture;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\JsonBackup;
@@ -41,6 +42,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertInstanceOf(Connection::class, $connection);
         $this->DB = $connection;
         $this->DB->beginTransaction();
+        MariaDbAccountFixture::reset($connection);
 
         $this->AccountID = 1;
         $this->legacyCache = $this->createStub(LegacyCache::class);
