@@ -6,10 +6,10 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Icon;
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Model\Activity;
 use Runalyze\Model\Sport;
-use Runalyze\Parameter\Application\WeekStart;
 use Runalyze\Util\LocalTime;
 
 /**

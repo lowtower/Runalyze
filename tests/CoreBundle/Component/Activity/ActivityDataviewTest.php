@@ -10,6 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\AccountActivityViewSettings;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityDataview;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinker;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetContext;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetMetadataProvider;
@@ -21,8 +23,6 @@ use Runalyze\Dataset\Keys\Weather as WeatherKey;
 use Runalyze\Dataset\Keys\Wind as WindKey;
 use Runalyze\Model\Activity\Entity as ActivityEntity;
 use Runalyze\Model\Sport\Entity as SportEntity;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
@@ -331,7 +331,7 @@ final class ActivityDataviewTest extends TestCase
             'humidity' => 50.0,
             'weatherid' => WeatherConditionProfile::SUNNY,
             'weather_source' => Sources::METEOSTAT_NET,
-        ], $translator, new TemperatureUnit(TemperatureUnit::CELSIUS, $translator), new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator));
+        ], $translator, new TemperatureUnit($translator, TemperatureUnit::CELSIUS), new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC));
         $original = $activity->weather();
         $this->assertInstanceOf(Weather::class, $original);
         $original->temperature()->set(25.0);

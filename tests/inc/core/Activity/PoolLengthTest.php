@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class PoolLengthTest extends \PHPUnit\Framework\TestCase
@@ -44,8 +45,8 @@ final class PoolLengthTest extends \PHPUnit\Framework\TestCase
 
     public function testSettingInPreferredUnit(): void
     {
-        $this->assertEquals(25, new PoolLength(0, new DistanceUnitSystem(DistanceUnitSystem::METRIC))->setInPreferredUnit(25)->meter());
-        $this->assertEqualsWithDelta(54.68, new PoolLength(0, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL))->setInPreferredUnit(54.68)->yards(), PHP_FLOAT_EPSILON);
+        $this->assertEquals(25, new PoolLength(0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC))->setInPreferredUnit(25)->meter());
+        $this->assertEqualsWithDelta(54.68, new PoolLength(0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL))->setInPreferredUnit(54.68)->yards(), PHP_FLOAT_EPSILON);
     }
 
     public function testSetRoundsInsteadOfTruncatingWhenDerivedFromYards(): void
@@ -83,42 +84,42 @@ final class PoolLengthTest extends \PHPUnit\Framework\TestCase
 
     public function testUnitReturnsMeterForMetricSystem(): void
     {
-        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertSame(DistanceUnitSystem::METER, $PoolLength->unit());
     }
 
     public function testUnitReturnsYardsForImperialSystem(): void
     {
-        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertSame(DistanceUnitSystem::YARDS, $PoolLength->unit());
     }
 
     public function testValueInPreferredUnitReturnsMeterForMetricSystem(): void
     {
-        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertEqualsWithDelta(25.0, $PoolLength->valueInPreferredUnit(), PHP_FLOAT_EPSILON);
     }
 
     public function testValueInPreferredUnitReturnsYardsForImperialSystem(): void
     {
-        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertEqualsWithDelta(27.34, $PoolLength->valueInPreferredUnit(), PHP_FLOAT_EPSILON);
     }
 
     public function testStringReturnsMeterFormatForMetricSystem(): void
     {
-        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertSame($PoolLength->stringMeter(), $PoolLength->string());
     }
 
     public function testStringReturnsYardsFormatForImperialSystem(): void
     {
-        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $PoolLength = new PoolLength(2500, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertSame($PoolLength->stringYards(), $PoolLength->string());
     }

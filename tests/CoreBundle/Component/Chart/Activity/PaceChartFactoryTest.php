@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Metrics\Velocity\Unit\PaceEnum;
@@ -17,7 +18,6 @@ use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\GradeAdjustedPace\Algorithm\Minetti;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -42,7 +42,7 @@ final class PaceChartFactoryTest extends TestCase
 
         $chart = new PaceChartFactory($this->translator)->create(
             $this->context($trackdata, $unit),
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             false,
             PaceAxisType::AS_SPEED,
             false
@@ -99,7 +99,7 @@ final class PaceChartFactoryTest extends TestCase
         $factory = new PaceChartFactory($this->translator);
         $spec = $this->specification($factory->create(
             $context,
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             true,
             PaceAxisType::AS_SPEED,
             false
@@ -149,7 +149,7 @@ final class PaceChartFactoryTest extends TestCase
     {
         $chart = new PaceChartFactory($this->translator)->create(
             $this->context(new Trackdata([], $this->translator), PaceEnum::SECONDS_PER_KILOMETER),
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             false,
             PaceAxisType::AS_SPEED,
             false
@@ -166,7 +166,7 @@ final class PaceChartFactoryTest extends TestCase
         ], $this->translator);
         $trackdata->setTheoreticalPace([0, 300, 600]);
 
-        $distanceUnit = new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $this->translator);
+        $distanceUnit = new DistanceUnitSystem($this->translator, DistanceUnitSystem::IMPERIAL);
 
         $spec = $this->specification(new PaceChartFactory($this->translator)->create(
             $this->context($trackdata, PaceEnum::SECONDS_PER_KILOMETER, timeAxis: false),
@@ -192,7 +192,7 @@ final class PaceChartFactoryTest extends TestCase
             Route::ELEVATIONS_ORIGINAL => [100, 120, 140, 160],
         ]);
         $factory = new PaceChartFactory($this->translator);
-        $distanceUnit = new DistanceUnitSystem(translator: $this->translator);
+        $distanceUnit = new DistanceUnitSystem($this->translator);
 
         foreach ([true, false, true] as $timeAxis) {
             $spec = $this->specification($factory->create(

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Prognose;
 
 use Runalyze\Activity\Duration;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 
 final readonly class PrognoseCalculatorFormInput
 {

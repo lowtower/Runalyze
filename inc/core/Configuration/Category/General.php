@@ -7,14 +7,14 @@
 
 namespace Runalyze\Configuration\Category;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\SettingsFieldset;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\EnergyUnit;
-use Runalyze\Parameter\Application\TemperatureUnit;
-use Runalyze\Parameter\Application\WeekStart;
-use Runalyze\Parameter\Application\WeightUnit;
 use Runalyze\Parameter\SelectRow;
 
 /**
@@ -49,7 +49,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createWeekStart()
     {
-        $this->createHandle('WEEK_START', new WeekStart(translator: $this->translator));
+        $this->createHandle('WEEK_START', new WeekStart($this->translator));
     }
 
     public function weekStart(): \Runalyze\Parameter&WeekStart
@@ -64,7 +64,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createDistanceUnitSystem()
     {
-        $this->createHandle('DISTANCE_UNIT_SYSTEM', new DistanceUnitSystem(translator: $this->translator));
+        $this->createHandle('DISTANCE_UNIT_SYSTEM', new DistanceUnitSystem($this->translator));
     }
 
     /**
@@ -82,7 +82,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createWeightUnit()
     {
-        $this->createHandle('WEIGHT_UNIT', new WeightUnit(translator: $this->translator));
+        $this->createHandle('WEIGHT_UNIT', new WeightUnit($this->translator));
     }
 
     public function weightUnit(): \Runalyze\Parameter&WeightUnit
@@ -97,7 +97,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createEnergyUnit()
     {
-        $this->createHandle('ENERGY_UNIT', new EnergyUnit(translator: $this->translator));
+        $this->createHandle('ENERGY_UNIT', new EnergyUnit($this->translator));
     }
 
     public function energyUnit(): \Runalyze\Parameter&EnergyUnit
@@ -112,7 +112,7 @@ class General extends \Runalyze\Configuration\Category
      */
     protected function createTemperatureUnit()
     {
-        $this->createHandle('TEMPERATURE_UNIT', new TemperatureUnit(translator: $this->translator));
+        $this->createHandle('TEMPERATURE_UNIT', new TemperatureUnit($this->translator));
     }
 
     public function temperatureUnit(): \Runalyze\Parameter&TemperatureUnit

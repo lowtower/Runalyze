@@ -7,7 +7,7 @@
 
 namespace Runalyze\Util;
 
-use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

@@ -7,7 +7,7 @@
 
 namespace Runalyze\Activity;
 
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -40,7 +40,7 @@ class PoolLength implements ValueInterface
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($value);
-        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem(translator: $this->translator);
+        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem($this->translator);
     }
 
     /**

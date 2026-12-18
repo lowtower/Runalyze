@@ -7,7 +7,7 @@
 
 namespace Runalyze\Activity;
 
-use Runalyze\Parameter\Application\WeightUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeightUnit;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -50,7 +50,7 @@ class Weight implements ValueInterface
         ?TranslatorInterface $translator = null
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
-        $this->PreferredUnit = $preferredUnit ?? new WeightUnit(translator: $this->translator);
+        $this->PreferredUnit = $preferredUnit ?? new WeightUnit($this->translator);
 
         $this->set($weight);
     }

@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 use Runalyze\Activity\Temperature;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Data\Weather\HeatIndex;
 use Runalyze\Data\Weather\Humidity;
-use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class HeatIndexTest extends \PHPUnit\Framework\TestCase
 {
@@ -47,7 +48,7 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
 
     public function testSettingTemperatureInstance(): void
     {
-        $temperature = new Temperature(20, new TemperatureUnit(TemperatureUnit::CELSIUS));
+        $temperature = new Temperature(20, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::CELSIUS));
         $obj = new HeatIndex();
         $obj->set($temperature);
 
@@ -79,7 +80,7 @@ final class HeatIndexTest extends \PHPUnit\Framework\TestCase
             [96, 75, 132],
         ];
 
-        $temp = new Temperature(null, new TemperatureUnit(TemperatureUnit::FAHRENHEIT));
+        $temp = new Temperature(null, new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT));
         $humidity = new Humidity();
 
         foreach ($valuesToTest as $i => $dataToTest) {

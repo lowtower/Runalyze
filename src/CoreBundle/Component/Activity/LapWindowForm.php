@@ -8,9 +8,9 @@ use Formular;
 use FormularCheckbox;
 use FormularFieldset;
 use FormularInput;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Html\TooltipRenderer;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

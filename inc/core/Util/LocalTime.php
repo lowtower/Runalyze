@@ -11,7 +11,7 @@ use DateInterval;
 use DateTime;
 use DateTimeZone;
 use InvalidArgumentException;
-use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 
 /**
  * Local time

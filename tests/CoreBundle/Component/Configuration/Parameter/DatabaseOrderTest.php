@@ -218,7 +218,7 @@ final class DatabaseOrderTest extends TestCase
         $this->object->set(DatabaseOrder::ASC);
         $sorted = $this->object->sortCollection($collection);
 
-        $this->assertSame([1, 2, 3], array_values(array_map(static fn (IdentifiableEntityInterface $entity): ?int => $entity->getId(), $sorted->toArray())));
+        $this->assertSame([1, 2, 3], array_values(array_map(static fn (DatabaseOrderTestIdentifiableFixture $entity): int => $entity->getId(), $sorted->toArray())));
     }
 
     public function testSortCollectionOrdersByIdDescending(): void
@@ -232,7 +232,7 @@ final class DatabaseOrderTest extends TestCase
         $this->object->set(DatabaseOrder::DESC);
         $sorted = $this->object->sortCollection($collection);
 
-        $this->assertSame([3, 2, 1], array_values(array_map(static fn (IdentifiableEntityInterface $entity): ?int => $entity->getId(), $sorted->toArray())));
+        $this->assertSame([3, 2, 1], array_values(array_map(static fn (DatabaseOrderTestIdentifiableFixture $entity): int => $entity->getId(), $sorted->toArray())));
     }
 
     public function testSortCollectionLeavesOrderUnchangedWhenEntitiesDoNotImplementRequiredInterface(): void

@@ -1,13 +1,8 @@
 <?php
 
-/**
- * This file contains class::WeekStart
- * @package Runalyze\Parameter\Application
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-namespace Runalyze\Parameter\Application;
-
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Parameter\Select;
 use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -20,9 +15,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * @author Hannes Christiansen
  * @author Michael Pohl <michael@runalyze.de>
- * @package Runalyze\Parameter\Application
  */
-class WeekStart extends \Runalyze\Parameter\Select
+class WeekStart extends Select
 {
     /**
      * Monday
@@ -40,10 +34,9 @@ class WeekStart extends \Runalyze\Parameter\Select
     public const int SUNDAY = 0;
 
     public function __construct(
-        int|string $default = self::MONDAY,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator,
+        int|string $default = self::MONDAY
     ) {
-        $translator ??= TranslatorRegistry::translator();
         parent::__construct((string) $default, [
             'options' => [
                 self::MONDAY => $translator->trans('Monday'),
@@ -82,26 +75,20 @@ class WeekStart extends \Runalyze\Parameter\Select
         return 0;
     }
 
-    /**
-     * Get current week start
-     * @return string
-     */
     public function unit(): mixed
     {
         return $this->value();
     }
 
-    /**
-     * @param int|bool $now
-     * @param bool $transformToServerTime
-     */
-    public function phpWeek($now = false, $transformToServerTime = false): int
+    public function phpWeek(int|bool $now = false, bool $transformToServerTime = false): int
     {
         if ($now === false) {
             $now = time();
         } elseif ($transformToServerTime) {
-            $now = new LocalTime($now)->toServerTimestamp();
+            $now = new LocalTime((int) $now)->toServerTimestamp();
         }
+
+        $now = (int) $now;
 
         if ($this->isSunday() && date('w', $now) == 0) {
             if (date('W', $now) == 53 || date('W', $now) === date('W', mktime(0, 0, 0, 12, 28, (int) date('Y', $now)))) {
@@ -118,10 +105,9 @@ class WeekStart extends \Runalyze\Parameter\Select
      * Fixed version to get correct mysql week
      * @see https://github.com/Runalyze/Runalyze/issues/1941
      *
-     * @param string $dateString
      * @return string Query part to select correct week number
      */
-    public function mysqlWeek($dateString): string
+    public function mysqlWeek(string $dateString): string
     {
         if ($this->isSunday()) {
             return 'WEEK(DATE_ADD(' . $dateString . ', INTERVAL 1 DAY), 3)';
@@ -130,28 +116,25 @@ class WeekStart extends \Runalyze\Parameter\Select
         return 'WEEK(' . $dateString . ', 3)';
     }
 
-    /**
-     * @param string $dateString
-     */
-    public function mysqlYearWeek($dateString): string
+    public function mysqlYearWeek(string $dateString): string
     {
         return 'YEAR' . $this->mysqlWeek($dateString);
     }
 
     public function firstDayOfWeekForStrtotime(): string
     {
-        return match ($this->value()) {
-            self::SUNDAY => 'sunday',
-            self::SATURDAY => 'saturday',
+        return match (true) {
+            $this->isSunday() => 'sunday',
+            $this->isSaturday() => 'saturday',
             default => 'monday',
         };
     }
 
     public function lastDayOfWeekForStrtotime(): string
     {
-        return match ($this->value()) {
-            self::SUNDAY => 'saturday',
-            self::SATURDAY => 'friday',
+        return match (true) {
+            $this->isSunday() => 'saturday',
+            $this->isSaturday() => 'friday',
             default => 'sunday',
         };
     }

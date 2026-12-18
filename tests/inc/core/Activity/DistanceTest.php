@@ -6,7 +6,7 @@ namespace Runalyze\Activity;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class DistanceTest extends TestCase

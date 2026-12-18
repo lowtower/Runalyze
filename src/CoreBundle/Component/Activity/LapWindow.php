@@ -3,10 +3,10 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 
 use Runalyze\Activity\Duration;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Data\Laps\Calculator;
 use Runalyze\Data\Laps\Laps;
 use Runalyze\Metrics\Velocity\Unit\SecondsPerKilometer;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**

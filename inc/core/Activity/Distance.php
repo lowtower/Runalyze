@@ -7,7 +7,7 @@
 
 namespace Runalyze\Activity;
 
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -46,7 +46,7 @@ class Distance implements ValueInterface
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->Kilometer = $Kilometer ?? 0.0;
-        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem(translator: $this->translator);
+        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem($this->translator);
     }
 
     /**

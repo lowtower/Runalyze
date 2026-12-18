@@ -7,14 +7,14 @@ namespace Runalyze\Bundle\CoreBundle\Component\Activity;
 use Runalyze\Athlete;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\ActivityPlotSettings;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ActivityRoutePrivacy;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\ElevationMethod;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\EnergyUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Map\ActivityMapSettings;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\EnergyUnit;
-use Runalyze\Parameter\Application\TemperatureUnit;
-use Runalyze\Parameter\Application\WeekStart;
 
 final readonly class AccountActivityViewSettings implements ActivityPresentationSettings
 {

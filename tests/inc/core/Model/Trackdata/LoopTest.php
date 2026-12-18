@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Model\Trackdata;
 
 use PHPUnit\Framework\Attributes\Group;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -116,8 +116,8 @@ final class LoopTest extends \PHPUnit\Framework\TestCase
         $imperial = new Loop($trackdata, $translator);
 
         $default->nextDistance();
-        $metric->nextDistance(new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator));
-        $imperial->nextDistance(new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, $translator));
+        $metric->nextDistance(new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC));
+        $imperial->nextDistance(new DistanceUnitSystem($translator, DistanceUnitSystem::IMPERIAL));
 
         $this->assertEqualsWithDelta(1.0, $default->distance(), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(1.0, $metric->distance(), PHP_FLOAT_EPSILON);

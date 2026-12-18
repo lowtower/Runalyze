@@ -10,9 +10,9 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\TemperatureChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Category\ActivityView;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\TemperatureUnit;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -27,8 +27,8 @@ final class TemperatureChartFactoryTest extends TestCase
                 2000 => null,
                 3000 => 10,
             ]),
-            new TemperatureUnit(TemperatureUnit::FAHRENHEIT, new FakeTranslator()),
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, new FakeTranslator()),
+            new TemperatureUnit(new FakeTranslator(), TemperatureUnit::FAHRENHEIT),
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL),
             true,
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 0.1,
@@ -62,8 +62,8 @@ final class TemperatureChartFactoryTest extends TestCase
                 '1.5' => -5,
                 '0.5' => 0,
             ]),
-            new TemperatureUnit(translator: new FakeTranslator()),
-            new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL, new FakeTranslator()),
+            new TemperatureUnit(new FakeTranslator()),
+            new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL),
             false,
             $this->collector(DataCollector::X_AXIS_DISTANCE, [
                 '0.5' => 0.5,
@@ -104,8 +104,8 @@ final class TemperatureChartFactoryTest extends TestCase
         $chart = new TemperatureChartFactory($translator)->create(
             42,
             new DataCollector($trackdata, Trackdata::TEMPERATURE, $translator, $settings),
-            new TemperatureUnit(translator: $translator),
-            new DistanceUnitSystem(translator: $translator),
+            new TemperatureUnit($translator),
+            new DistanceUnitSystem($translator),
             false
         )->templateData();
 
@@ -133,8 +133,8 @@ final class TemperatureChartFactoryTest extends TestCase
         $chart = new TemperatureChartFactory(new FakeTranslator())->create(
             42,
             $this->collector(DataCollector::X_AXIS_INDEX, [0]),
-            new TemperatureUnit(translator: new FakeTranslator()),
-            new DistanceUnitSystem(translator: new FakeTranslator()),
+            new TemperatureUnit(new FakeTranslator()),
+            new DistanceUnitSystem(new FakeTranslator()),
             false,
             $this->collector(DataCollector::X_AXIS_INDEX, [0])
         )->templateData();
@@ -153,8 +153,8 @@ final class TemperatureChartFactoryTest extends TestCase
             $this->collector(DataCollector::X_AXIS_TIME, [
                 1000 => 0,
             ]),
-            new TemperatureUnit(translator: new FakeTranslator()),
-            new DistanceUnitSystem(translator: new FakeTranslator()),
+            new TemperatureUnit(new FakeTranslator()),
+            new DistanceUnitSystem(new FakeTranslator()),
             false
         )->templateData();
 
@@ -171,8 +171,8 @@ final class TemperatureChartFactoryTest extends TestCase
                 1000 => null,
                 2000 => INF,
             ]),
-            new TemperatureUnit(translator: new FakeTranslator()),
-            new DistanceUnitSystem(translator: new FakeTranslator()),
+            new TemperatureUnit(new FakeTranslator()),
+            new DistanceUnitSystem(new FakeTranslator()),
             false
         )->templateData();
 

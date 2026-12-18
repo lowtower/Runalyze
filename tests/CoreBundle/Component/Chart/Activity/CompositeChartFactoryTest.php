@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\CompositeChartFactory;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\PaceChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\PaceAxisType;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
@@ -18,7 +19,6 @@ use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Route\Entity as Route;
 use Runalyze\Model\Sport\Entity as Sport;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
 
@@ -83,7 +83,7 @@ final class CompositeChartFactoryTest extends TestCase
 
         $pace = $this->specification(new PaceChartFactory($this->translator)->create(
             $context,
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             false,
             PaceAxisType::AS_SPEED,
             false,
@@ -187,7 +187,7 @@ final class CompositeChartFactoryTest extends TestCase
 
         return $this->factory->create(
             $context,
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             $unit,
             200,
             40,

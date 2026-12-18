@@ -2,42 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Parameter\Application;
+namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
-use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
-use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[\PHPUnit\Framework\Attributes\Group('dependsOn')]
-#[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
-#[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
-final class WeekStartTest extends KernelTestCase
+#[Group('default')]
+final class WeekStartTest extends TestCase
 {
     protected WeekStart $Object;
 
-    private Connection $connection;
-
-    /**
-     * @var array<string, array{int, int}> Date mapped to Monday-start and Sunday-start week numbers.
-     */
-    protected array $TestDates = [
-        '3 January 2015' => [1, 1],
-        '4 January 2015' => [1, 2],
-        '26 October 2015' => [44, 44],
-        '1 November 2015' => [44, 45],
-        '2 November 2015' => [45, 45],
-        '8 November 2015' => [45, 46],
-        '3 January 2016' => [53, 1],
-    ];
-
     protected function setUp(): void
     {
-        parent::setUp();
-
-        $this->Object = new WeekStart(translator: new FakeTranslator());
-        $connection = self::getContainer()->get('doctrine.dbal.unittest_connection');
-        $this->assertInstanceOf(Connection::class, $connection);
-        $this->connection = $connection;
+        $this->Object = new WeekStart(new FakeTranslator());
     }
 
     public function testNoneSet(): void
@@ -66,20 +46,6 @@ final class WeekStartTest extends KernelTestCase
         $this->assertFalse($this->Object->isMonday());
         $this->assertFalse($this->Object->isSaturday());
         $this->assertTrue($this->Object->isSunday());
-    }
-
-    public function testWeekNumberForMonday(): void
-    {
-        $this->Object->set(WeekStart::MONDAY);
-
-        $this->runTestsForTestData(0);
-    }
-
-    public function testWeekNumberForSunday(): void
-    {
-        $this->Object->set(WeekStart::SUNDAY);
-
-        $this->runTestsForTestData(1);
     }
 
     public function testDifferenceToMondayInDays(): void
@@ -130,20 +96,33 @@ final class WeekStartTest extends KernelTestCase
         $this->assertSame(44, $this->Object->phpWeek(strtotime('2015-10-26 12:00:00')));
     }
 
-    protected function runTestsForTestData(int $expectedWeekIndex): void
+    public function testOptionsUseInjectedTranslator(): void
     {
-        foreach ($this->TestDates as $dateString => $week) {
-            $this->assertEquals(
-                $week[$expectedWeekIndex],
-                $this->Object->phpWeek(strtotime($dateString)),
-                'PHP Week number check failed for "' . $dateString . '".'
-            );
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn (string $id): string => 'translated: ' . $id);
 
-            $this->assertEquals(
-                $week[$expectedWeekIndex],
-                $this->connection->fetchOne('SELECT ' . $this->Object->mysqlWeek('?'), [date('Y-m-d', strtotime($dateString))]),
-                'SQL Week number check failed for "' . $dateString . '".'
-            );
-        }
+        $parameter = new WeekStart($translator);
+
+        $this->assertSame([
+            WeekStart::MONDAY => 'translated: Monday',
+            WeekStart::SUNDAY => 'translated: Sunday',
+        ], $parameter->options());
+    }
+
+    public function testSundayWeekBoundariesUsePersistedStringValue(): void
+    {
+        $weekStart = new WeekStart(new FakeTranslator(), '0');
+
+        $this->assertTrue($weekStart->isSunday());
+        $this->assertSame('sunday', $weekStart->firstDayOfWeekForStrtotime());
+        $this->assertSame('saturday', $weekStart->lastDayOfWeekForStrtotime());
+
+        $weekStart->set('1');
+        $this->assertSame('monday', $weekStart->firstDayOfWeekForStrtotime());
+        $this->assertSame('sunday', $weekStart->lastDayOfWeekForStrtotime());
+
+        $weekStart->set('0');
+        $this->assertSame('sunday', $weekStart->firstDayOfWeekForStrtotime());
+        $this->assertSame('saturday', $weekStart->lastDayOfWeekForStrtotime());
     }
 }

@@ -6,7 +6,7 @@ namespace Runalyze\Util;
 
 use PHPUnit\Framework\Attributes\Group;
 use ReflectionProperty;
-use Runalyze\Parameter\Application\WeekStart;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Translation\TranslatorRegistry;
 
@@ -154,7 +154,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForMonday(): void
     {
-        $weekStart = new WeekStart(WeekStart::MONDAY, new FakeTranslator());
+        $weekStart = new WeekStart(new FakeTranslator(), WeekStart::MONDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
 
@@ -164,7 +164,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSunday(): void
     {
-        $weekStart = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
+        $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
         $today = mktime(10, 22, 20, 9, 17, 2015);
 
@@ -174,7 +174,7 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
 
     public function testWeekstartAndWeekendForSundayThatWasABug(): void
     {
-        $weekStart = new WeekStart(WeekStart::SUNDAY, new FakeTranslator());
+        $weekStart = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
 
         $today = mktime(0, 0, 0, 10, 25, 2015);
         $end = mktime(23, 59, 50, 10, 31, 2015);
@@ -209,8 +209,8 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
     {
         $translator = new FakeTranslator();
         $date = LocalTime::fromString('2016-01-03 12:00:00');
-        $monday = new WeekStart(WeekStart::MONDAY, $translator);
-        $sunday = new WeekStart(WeekStart::SUNDAY, $translator);
+        $monday = new WeekStart($translator, WeekStart::MONDAY);
+        $sunday = new WeekStart($translator, WeekStart::SUNDAY);
 
         $this->assertSame(53, $date->week());
         $this->assertSame(53, $date->week($monday));

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Data\Weather;
 
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 final class WindSpeedTest extends \PHPUnit\Framework\TestCase
 {
@@ -52,7 +53,7 @@ final class WindSpeedTest extends \PHPUnit\Framework\TestCase
 
     public function testMetricUnit(): void
     {
-        $WindSpeed = new WindSpeed(null, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $WindSpeed = new WindSpeed(null, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
         $WindSpeed->setInPreferredUnit(37);
 
         $this->assertEquals(37, $WindSpeed->value());
@@ -62,7 +63,7 @@ final class WindSpeedTest extends \PHPUnit\Framework\TestCase
 
     public function testImperialUnit(): void
     {
-        $WindSpeed = new WindSpeed(null, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $WindSpeed = new WindSpeed(null, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
         $WindSpeed->setInPreferredUnit(37);
 
         $this->assertNotEquals(37, $WindSpeed->value());
