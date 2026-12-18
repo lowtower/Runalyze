@@ -24,7 +24,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->alias('test.registration', Registration::class);
 
     $services->set(MockClock::class)
-        ->args(['2026-06-15T12:00:00+00:00']);
+        ->arg('$now', '2026-06-15T12:00:00+00:00');
     $services->get(AccountController::class)
         ->arg('$clock', service(MockClock::class));
 
