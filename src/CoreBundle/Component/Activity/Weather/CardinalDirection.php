@@ -22,7 +22,7 @@ class CardinalDirection
 
     public function setDegree(float $degrees): self
     {
-        $this->Value = $degrees === null ? null : (float) $degrees;
+        $this->Value = $degrees;
 
         return $this;
     }
