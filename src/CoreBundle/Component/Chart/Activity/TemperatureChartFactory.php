@@ -6,8 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Component\Chart\Activity;
 
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\Collector\DataCollector;
 use Runalyze\Bundle\CoreBundle\Component\Chart\ChartDefinition;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
-use Runalyze\Parameter\Application\TemperatureUnit;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\TemperatureUnit;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class TemperatureChartFactory

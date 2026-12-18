@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Runalyze\Activity;
 
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
+use Runalyze\Tests\Fake\FakeTranslator;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
 final class StrideLengthTest extends \PHPUnit\Framework\TestCase
@@ -44,8 +45,8 @@ final class StrideLengthTest extends \PHPUnit\Framework\TestCase
 
     public function testSettingInPreferredUnit(): void
     {
-        $this->assertEqualsWithDelta(1.23, new StrideLength(0, new DistanceUnitSystem(DistanceUnitSystem::METRIC))->setInPreferredUnit(1.23)->meter(), PHP_FLOAT_EPSILON);
-        $this->assertEqualsWithDelta(3.2, new StrideLength(0, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL))->setInPreferredUnit(3.2)->feet(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(1.23, new StrideLength(0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC))->setInPreferredUnit(1.23)->meter(), PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(3.2, new StrideLength(0, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL))->setInPreferredUnit(3.2)->feet(), PHP_FLOAT_EPSILON);
     }
 
     public function testSetRoundsInsteadOfTruncatingWhenDerivedFromFeet(): void
@@ -83,42 +84,42 @@ final class StrideLengthTest extends \PHPUnit\Framework\TestCase
 
     public function testUnitReturnsMeterForMetricSystem(): void
     {
-        $StrideLength = new StrideLength(123, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $StrideLength = new StrideLength(123, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertSame(DistanceUnitSystem::METER, $StrideLength->unit());
     }
 
     public function testUnitReturnsFeetForImperialSystem(): void
     {
-        $StrideLength = new StrideLength(123, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $StrideLength = new StrideLength(123, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertSame(DistanceUnitSystem::FEET, $StrideLength->unit());
     }
 
     public function testValueInPreferredUnitReturnsMeterForMetricSystem(): void
     {
-        $StrideLength = new StrideLength(123, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $StrideLength = new StrideLength(123, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertEqualsWithDelta(1.23, $StrideLength->valueInPreferredUnit(), PHP_FLOAT_EPSILON);
     }
 
     public function testValueInPreferredUnitReturnsFeetForImperialSystem(): void
     {
-        $StrideLength = new StrideLength(98, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $StrideLength = new StrideLength(98, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertEqualsWithDelta(3.22, $StrideLength->valueInPreferredUnit(), PHP_FLOAT_EPSILON);
     }
 
     public function testStringReturnsMeterFormatForMetricSystem(): void
     {
-        $StrideLength = new StrideLength(123, new DistanceUnitSystem(DistanceUnitSystem::METRIC));
+        $StrideLength = new StrideLength(123, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::METRIC));
 
         $this->assertSame($StrideLength->stringMeter(), $StrideLength->string());
     }
 
     public function testStringReturnsFeetFormatForImperialSystem(): void
     {
-        $StrideLength = new StrideLength(98, new DistanceUnitSystem(DistanceUnitSystem::IMPERIAL));
+        $StrideLength = new StrideLength(98, new DistanceUnitSystem(new FakeTranslator(), DistanceUnitSystem::IMPERIAL));
 
         $this->assertSame($StrideLength->stringFeet(), $StrideLength->string());
     }

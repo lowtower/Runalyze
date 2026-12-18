@@ -7,8 +7,8 @@
 
 namespace Runalyze\Model\Trackdata;
 
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Model\Loopable;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -51,7 +51,7 @@ class Loop extends \Runalyze\Model\Loop
      */
     public function nextDistance(?DistanceUnitSystem $unitSystem = null): bool
     {
-        if (($unitSystem ?? new DistanceUnitSystem(translator: $this->translator ?? TranslatorRegistry::translator()))->isImperial()) {
+        if (($unitSystem ?? new DistanceUnitSystem($this->translator ?? TranslatorRegistry::translator()))->isImperial()) {
             return $this->nextMile();
         }
 

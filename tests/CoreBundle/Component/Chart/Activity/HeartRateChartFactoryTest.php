@@ -10,11 +10,11 @@ use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationContext;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\ActivityChart;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Activity\HeartRateChartFactory;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\HeartRateUnit;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Model\Activity\Entity as Activity;
 use Runalyze\Model\Trackdata\Entity as Trackdata;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 
 #[Group('default')]
@@ -39,7 +39,7 @@ final class HeartRateChartFactoryTest extends TestCase
             $this->unit(HeartRateUnit::BPM),
             200,
             40,
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             true
         );
         $spec = $this->specification($chart);
@@ -78,7 +78,7 @@ final class HeartRateChartFactoryTest extends TestCase
             $this->unit($mode),
             $maximum,
             $resting,
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             false
         );
         $spec = $this->specification($chart);
@@ -113,7 +113,7 @@ final class HeartRateChartFactoryTest extends TestCase
             $this->unit(HeartRateUnit::BPM),
             190,
             40,
-            new DistanceUnitSystem(translator: $this->translator),
+            new DistanceUnitSystem($this->translator),
             false
         ));
 
@@ -151,7 +151,7 @@ final class HeartRateChartFactoryTest extends TestCase
                 $this->unit(HeartRateUnit::BPM),
                 200,
                 40,
-                new DistanceUnitSystem(translator: $this->translator),
+                new DistanceUnitSystem($this->translator),
                 false
             );
 

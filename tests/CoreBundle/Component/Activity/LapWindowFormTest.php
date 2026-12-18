@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowForm;
 use Runalyze\Bundle\CoreBundle\Component\Activity\LapWindowOptions;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Tests\Fake\FakeTranslator;
 use Runalyze\Tests\Fake\LegacyStateFixture;
 use Runalyze\Translation\TranslatorRegistry;
@@ -30,7 +30,7 @@ final class LapWindowFormTest extends TestCase
         try {
             new LegacyStateFixture()->run(function () use ($checked, $unitSystem): void {
                 $translator = new FakeTranslator();
-                $distanceUnit = new DistanceUnitSystem($unitSystem, $translator);
+                $distanceUnit = new DistanceUnitSystem($translator, $unitSystem);
                 $form = new LapWindowForm(new LapWindowOptions(calculateForSplits: $checked), true, $translator, $distanceUnit);
                 $form->activateHandmadeDifference();
                 $form->display('/activity/42/splits-info', 42);
@@ -70,7 +70,7 @@ final class LapWindowFormTest extends TestCase
         try {
             new LegacyStateFixture()->run(function (): void {
                 $translator = new FakeTranslator();
-                $distanceUnit = new DistanceUnitSystem(DistanceUnitSystem::METRIC, $translator);
+                $distanceUnit = new DistanceUnitSystem($translator, DistanceUnitSystem::METRIC);
                 $form = new LapWindowForm(new LapWindowOptions(), true, $translator, $distanceUnit);
                 $form->activateHandmadeInfo();
                 $form->display('/activity/42/splits-info', 42);

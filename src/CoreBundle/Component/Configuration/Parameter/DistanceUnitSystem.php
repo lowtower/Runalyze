@@ -2,25 +2,16 @@
 
 declare(strict_types=1);
 
-/**
- * This file contains class::DistanceUnitSystem
- * @package Runalyze\Parameter\Application
- */
+namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
-namespace Runalyze\Parameter\Application;
-
-use Runalyze\Activity\Distance;
-use Runalyze\Activity\Elevation;
-use Runalyze\Activity\StrideLength;
-use Runalyze\Translation\TranslatorRegistry;
+use Runalyze\Parameter\Select;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * System for distance units (metric / imperial)
  * @author Hannes Christiansen & Michael Pohl
- * @package Runalyze\Parameter\Application
  */
-class DistanceUnitSystem extends \Runalyze\Parameter\Select
+class DistanceUnitSystem extends Select
 {
     /**
      * Metric system (km, m, cm)
@@ -77,21 +68,14 @@ class DistanceUnitSystem extends \Runalyze\Parameter\Select
      */
     public const string FEET = 'ft';
 
-    private readonly TranslatorInterface $translator;
-
-    /**
-     * Construct
-     * @param string $default from class enum
-     */
     public function __construct(
-        string $default = self::METRIC,
-        ?TranslatorInterface $translator = null
+        TranslatorInterface $translator,
+        string $default = self::METRIC
     ) {
-        $this->translator = $translator ?? TranslatorRegistry::translator();
         parent::__construct($default, [
             'options' => [
-                self::METRIC => $this->translator->trans('Metric units'),
-                self::IMPERIAL => $this->translator->trans('Imperial units'),
+                self::METRIC => $translator->trans('Metric units'),
+                self::IMPERIAL => $translator->trans('Imperial units'),
             ],
         ]);
     }
@@ -126,16 +110,16 @@ class DistanceUnitSystem extends \Runalyze\Parameter\Select
 
     public function distanceUnit(): string
     {
-        return new Distance(0, $this, $this->translator)->unit();
+        return $this->isImperial() ? self::MILES : self::KM;
     }
 
     public function elevationUnit(): string
     {
-        return new Elevation(0, $this, $this->translator)->unit();
+        return $this->isImperial() ? self::FEET : self::METER;
     }
 
     public function strideLengthUnit(): string
     {
-        return new StrideLength(0, $this, $this->translator)->unit();
+        return $this->elevationUnit();
     }
 }

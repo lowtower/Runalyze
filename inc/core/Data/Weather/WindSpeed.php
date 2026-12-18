@@ -8,9 +8,9 @@
 namespace Runalyze\Data\Weather;
 
 use Runalyze\Activity\ValueInterface;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\DistanceUnitSystem;
 use Runalyze\Metrics\Velocity\Unit\KilometerPerHour;
 use Runalyze\Metrics\Velocity\Unit\MilesPerHour;
-use Runalyze\Parameter\Application\DistanceUnitSystem;
 use Runalyze\Translation\TranslatorRegistry;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -44,7 +44,7 @@ class WindSpeed implements ValueInterface
     ) {
         $this->translator = $translator ?? TranslatorRegistry::translator();
         $this->set($kilometerPerHour);
-        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem(translator: $this->translator);
+        $this->UnitSystem = $unitSystem ?? new DistanceUnitSystem($this->translator);
     }
 
     /**

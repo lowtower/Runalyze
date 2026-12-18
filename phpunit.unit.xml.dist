@@ -95,15 +95,16 @@
             <file>tests/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrivacyTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/DataBrowserModeTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/DatabaseOrderTest.php</file>
-            <file>tests/inc/core/Parameter/Application/DistanceUnitSystemTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/DistanceUnitSystemTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/ElevationMethodTest.php</file>
-            <file>tests/inc/core/Parameter/Application/EnergyUnitTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/EnergyUnitTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/HeartRateUnitTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisMaximumTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisMinimumTest.php</file>
             <file>tests/CoreBundle/Component/Configuration/Parameter/PaceAxisTypeTest.php</file>
-            <file>tests/inc/core/Parameter/Application/TemperatureUnitTest.php</file>
-            <file>tests/inc/core/Parameter/Application/WeightUnitTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/TemperatureUnitTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/WeekStartTest.php</file>
+            <file>tests/CoreBundle/Component/Configuration/Parameter/WeightUnitTest.php</file>
             <file>tests/inc/HelperTest.php</file>
             <file>tests/inc/core/Data/Weather/LocationTest.php</file>
             <file>tests/CoreBundle/Services/Configuration/ConfigurationManagerTest.php</file>
@@ -174,16 +175,17 @@
             <file>src/CoreBundle/Component/Configuration/Parameter/ActivityRoutePrivacy.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/DataBrowserMode.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/DatabaseOrder.php</file>
-            <file>inc/core/Parameter/Application/DistanceUnitSystem.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/DistanceUnitSystem.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/ElevationMethod.php</file>
-            <file>inc/core/Parameter/Application/EnergyUnit.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/EnergyUnit.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/HeartRateUnit.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisLimit.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisMaximum.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisMinimum.php</file>
             <file>src/CoreBundle/Component/Configuration/Parameter/PaceAxisType.php</file>
-            <file>inc/core/Parameter/Application/TemperatureUnit.php</file>
-            <file>inc/core/Parameter/Application/WeightUnit.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/TemperatureUnit.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/WeekStart.php</file>
+            <file>src/CoreBundle/Component/Configuration/Parameter/WeightUnit.php</file>
             <file>inc/class.Helper.php</file>
             <file>inc/core/Data/Weather/Location.php</file>
             <directory suffix=".php">src/CoreBundle/Component/Sport/Profile</directory>
