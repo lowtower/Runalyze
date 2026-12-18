@@ -189,12 +189,13 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     /**
      * @throws Exception if no secure random source is available
      */
-    public function __construct()
+    public function __construct(?int $registeredAt = null)
     {
         $this->initializeCollections();
 
-        $this->setRegisterdate(time());
-        $this->setLastAction(time());
+        $registeredAt ??= time();
+        $this->setRegisterdate($registeredAt);
+        $this->setLastAction($registeredAt);
         $this->setNewSalt();
     }
 
@@ -406,11 +407,11 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     }
 
     /**
-     * @param ?int $lastAction [timestamp]
+     * @param int $lastAction [timestamp]
      */
-    public function setLastAction(?int $lastAction = null): self
+    public function setLastAction(int $lastAction): self
     {
-        $this->lastaction = $lastAction ?? time();
+        $this->lastaction = $lastAction;
 
         return $this;
     }
@@ -426,12 +427,18 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     /**
      * @throws Exception if no secure random source is available
      */
-    public function setNewChangePasswordHash(): self
+    public function setNewChangePasswordHash(int $requestedAt): self
     {
         $this->setChangepwHash(self::getRandomHash(16));
-        $this->setChangepwTimelimit(time() + 86400);
+        $this->setChangepwTimelimit($requestedAt + 86400);
 
         return $this;
+    }
+
+    public function hasValidChangePasswordHashAt(int $timestamp): bool
+    {
+        return $this->changepwHash !== null && $this->changepwHash !== ''
+            && $this->changepwTimelimit !== null && $timestamp < $this->changepwTimelimit;
     }
 
     public function removeChangePasswordHash(): self
