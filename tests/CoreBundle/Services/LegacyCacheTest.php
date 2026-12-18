@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services;
 
 use DateInterval;
-use Phpfastcache\CacheManager;
-use Phpfastcache\Config\ConfigurationOption;
-use Phpfastcache\Core\Item\ExtendedCacheItemInterface;
-use Phpfastcache\Core\Pool\ExtendedCacheItemPoolInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\CacheItemInterface;
+use Psr\Cache\CacheItemPoolInterface;
+use ReflectionProperty;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Hrv;
 use Runalyze\Bundle\CoreBundle\Entity\Raceresult;
@@ -20,71 +19,43 @@ use Runalyze\Bundle\CoreBundle\Entity\Trackdata;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use RuntimeException;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\Process;
 
 #[Group('default')]
 final class LegacyCacheTest extends TestCase
 {
     private string $cacheDir;
 
+    private FilesystemAdapter $pool;
+
     private LegacyCache $legacyCache;
 
     protected function setUp(): void
     {
-        $this->cacheDir = sys_get_temp_dir() . '/legacy_cache_test_' . uniqid('', true);
-        mkdir($this->cacheDir, 0777, true);
-
-        $this->legacyCache = new LegacyCache($this->cacheDir);
+        $this->cacheDir = sys_get_temp_dir() . '/legacy_cache_test_' . bin2hex(random_bytes(8));
+        new Filesystem()->mkdir($this->cacheDir);
+        $this->pool = new FilesystemAdapter('legacy', 0, $this->cacheDir);
+        $this->legacyCache = new LegacyCache($this->pool);
     }
 
     protected function tearDown(): void
     {
-        $this->removeDirectory($this->cacheDir);
-    }
-
-    private function removeDirectory(string $dir): void
-    {
-        if (! is_dir($dir)) {
-            return;
-        }
-
-        $items = scandir($dir);
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
-                continue;
-            }
-
-            $path = $dir . '/' . $item;
-            if (is_dir($path)) {
-                $this->removeDirectory($path);
-            } else {
-                unlink($path);
-            }
-        }
-
-        rmdir($dir);
+        new Filesystem()->remove($this->cacheDir);
     }
 
     private function seedCacheItem(string $keyword, int|bool $accountId, string $value = 'cached-value'): void
     {
-        $property = new \ReflectionProperty(LegacyCache::class, 'cache');
-        $pool = $property->getValue($this->legacyCache);
-
-        $item = $pool->getItem(LegacyCache::cacheKey($pool, $keyword, $accountId));
-        $item->set($value);
-
-        $pool->save($item);
+        $this->legacyCache->set($keyword, $value, 3600, $accountId);
     }
 
-    public function testDifferentCachePathsDoNotShareEntriesOrChangeDefaultConfiguration(): void
+    public function testDifferentCachePathsDoNotShareEntries(): void
     {
-        $defaultConfig = CacheManager::getDefaultConfig();
-        $otherPath = $this->cacheDir . '/other';
-        mkdir($otherPath);
-        $otherCache = new LegacyCache($otherPath);
+        $otherCache = new LegacyCache(new FilesystemAdapter('legacy', 0, $this->cacheDir . '/other'));
 
         $this->seedCacheItem('training42', 7);
 
-        $this->assertSame($defaultConfig, CacheManager::getDefaultConfig());
         $this->assertFalse($otherCache->delete('training42', 7));
         $this->assertTrue($this->legacyCache->delete('training42', 7));
     }
@@ -112,7 +83,7 @@ final class LegacyCacheTest extends TestCase
 
     public function testDateIntervalExpirationAndIndependentServiceInstances(): void
     {
-        $other = new LegacyCache($this->cacheDir);
+        $other = new LegacyCache(new FilesystemAdapter('legacy', 0, $this->cacheDir));
 
         $this->legacyCache->set('training42', 'account-value', new DateInterval('PT1H'), 7);
         $this->legacyCache->set('training42', 'shared-value', new DateInterval('PT1H'));
@@ -174,15 +145,13 @@ final class LegacyCacheTest extends TestCase
 
     public function testAmbiguousOldCacheKeysAreNotReadOrDeletedByTheNewEncoder(): void
     {
-        $property = new \ReflectionProperty(LegacyCache::class, 'cache');
-        $pool = $property->getValue($this->legacyCache);
-        $item = $pool->getItem('training421');
+        $item = $this->pool->getItem('training421');
         $item->set('old-value');
+        $this->pool->save($item);
 
-        $pool->save($item);
-
+        $this->assertNull($this->legacyCache->get('training42', 1));
         $this->assertFalse($this->legacyCache->delete('training42', 1));
-        $this->assertTrue($pool->hasItem('training421'));
+        $this->assertTrue($this->pool->hasItem('training421'));
     }
 
     public function testDeleteWithDifferentAccountIdsAreIndependentKeys(): void
@@ -227,34 +196,101 @@ final class LegacyCacheTest extends TestCase
 
     public function testAccountInvalidationIsObservedByAnIndependentPool(): void
     {
-        $pool = CacheManager::getInstance('files', new ConfigurationOption([
-            'path' => $this->cacheDir,
-            'useStaticItemCaching' => false,
-        ]), uniqid('cache-test-independent-', true));
-
+        $other = new LegacyCache(new FilesystemAdapter('legacy', 0, $this->cacheDir));
         $this->seedCacheItem('training42', 7);
-        $oldKey = LegacyCache::cacheKey($pool, 'training42', 7);
-        $this->assertTrue($pool->hasItem($oldKey));
+        $this->assertSame('cached-value', $other->get('training42', 7));
 
         $this->legacyCache->clearAccount(7);
 
-        $newKey = LegacyCache::cacheKey($pool, 'training42', 7);
-        $this->assertNotSame($oldKey, $newKey);
-        $this->assertFalse($pool->hasItem($newKey));
+        $this->assertNull($other->get('training42', 7));
+        $other->set('training42', 'new-value', 3600, 7);
+        $this->assertSame('new-value', $this->legacyCache->get('training42', 7));
     }
 
     public function testMissingGenerationDoesNotReactivateOldEntries(): void
     {
-        $pool = LegacyCache::createPool($this->cacheDir);
         $this->seedCacheItem('training42', 7);
-        $oldKey = LegacyCache::cacheKey($pool, 'training42', 7);
+        $oldGeneration = $this->pool->getItem('v3.generation.7')->get();
+        $this->assertIsString($oldGeneration);
+        $oldKey = hash('sha256', 'v3.account.7.' . $oldGeneration . '.training42');
+        $this->assertTrue($this->pool->hasItem($oldKey));
 
-        $this->assertTrue($pool->deleteItem('v3.generation.7'));
+        $this->assertTrue($this->pool->deleteItem('v3.generation.7'));
 
-        $newKey = LegacyCache::cacheKey($pool, 'training42', 7);
-        $this->assertNotSame($oldKey, $newKey);
-        $this->assertFalse($pool->hasItem($newKey));
-        $this->assertTrue($pool->hasItem($oldKey));
+        $this->assertNull($this->legacyCache->get('training42', 7));
+        $this->assertNotSame($oldGeneration, $this->pool->getItem('v3.generation.7')->get());
+        $this->assertTrue($this->pool->hasItem($oldKey));
+    }
+
+    public function testInvalidGenerationDoesNotReactivateOldEntries(): void
+    {
+        $this->seedCacheItem('training42', 7);
+
+        foreach ([42, 'short', str_repeat('z', 32)] as $invalidGeneration) {
+            $item = $this->pool->getItem('v3.generation.7');
+            $item->set($invalidGeneration);
+            $this->assertTrue($this->pool->save($item));
+
+            $this->assertNull($this->legacyCache->get('training42', 7));
+            $generation = $this->pool->getItem('v3.generation.7')->get();
+            $this->assertIsString($generation);
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $generation);
+        }
+    }
+
+    public function testExpiredGenerationAndEntriesAreNotRead(): void
+    {
+        $this->seedCacheItem('training42', 7);
+        $item = $this->pool->getItem('v3.generation.7');
+        $item->expiresAfter(-1);
+        $this->pool->save($item);
+
+        $this->assertNull($this->legacyCache->get('training42', 7));
+
+        $this->legacyCache->set('expired', 'value', -1);
+        $this->assertNull($this->legacyCache->get('expired'));
+        $this->assertFalse($this->legacyCache->delete('expired'));
+    }
+
+    public function testKeywordsWithReservedCharactersAndLongKeywordsAreSupported(): void
+    {
+        $keyword = str_repeat('keyword{}()/\\@:', 10);
+        $this->legacyCache->set($keyword, 'account-value', 3600, 7);
+        $this->legacyCache->set($keyword, 'shared-value', 3600);
+
+        $this->assertSame('account-value', $this->legacyCache->get($keyword, 7));
+        $this->assertSame('shared-value', $this->legacyCache->get($keyword));
+        $this->assertTrue($this->legacyCache->delete($keyword, 7));
+        $this->assertNull($this->legacyCache->get($keyword, 7));
+        $this->assertSame('shared-value', $this->legacyCache->get($keyword));
+    }
+
+    public function testAccountInvalidationAndWritesAreObservedAcrossProcesses(): void
+    {
+        $this->seedCacheItem('training42', 7);
+        $this->seedCacheItem('training42', 8, 'other');
+        $this->seedCacheItem('training42', false, 'shared');
+
+        $script = <<<'PHP'
+            use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
+            use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+
+            require 'vendor/autoload.php';
+
+            $cache = new LegacyCache(new FilesystemAdapter('legacy', 0, $argv[1]));
+            echo $cache->get('training42', 7);
+            $cache->clearAccount(7);
+            $cache->set('route42', 'new-value', 3600, 7);
+            PHP;
+
+        $process = new Process([PHP_BINARY, '-r', $script, $this->cacheDir], dirname(__DIR__, 3));
+        $process->mustRun();
+
+        $this->assertSame('cached-value', $process->getOutput());
+        $this->assertNull($this->legacyCache->get('training42', 7));
+        $this->assertSame('new-value', $this->legacyCache->get('route42', 7));
+        $this->assertSame('other', $this->legacyCache->get('training42', 8));
+        $this->assertSame('shared', $this->legacyCache->get('training42'));
     }
 
     public function testExplicitAccountZeroInvalidationDoesNotClearSharedEntries(): void
@@ -270,23 +306,23 @@ final class LegacyCacheTest extends TestCase
 
     public function testInvalidationThrowsWhenGenerationCannotBePersisted(): void
     {
-        $item = $this->createStub(ExtendedCacheItemInterface::class);
+        $item = $this->createStub(CacheItemInterface::class);
         $item->method('set')->willReturnSelf();
         $item->method('expiresAfter')->willReturnSelf();
 
-        $pool = $this->createMock(ExtendedCacheItemPoolInterface::class);
+        $pool = $this->createMock(CacheItemPoolInterface::class);
         $pool->method('getItem')->willReturn($item);
         $pool->expects($this->once())->method('save')->with($item)->willReturn(false);
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains('Cannot persist the legacy cache generation.');
 
-        LegacyCache::invalidateAccount($pool, 7);
+        new LegacyCache($pool)->clearAccount(7);
     }
 
     private function setEntityId(object $entity, int $id): void
     {
-        $property = new \ReflectionProperty($entity, 'id');
+        $property = new ReflectionProperty($entity, 'id');
         $property->setValue($entity, $id);
     }
 
