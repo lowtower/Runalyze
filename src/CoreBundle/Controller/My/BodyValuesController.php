@@ -14,7 +14,9 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 #[Route(path: '/my/body-values')]
 class BodyValuesController extends AbstractController
@@ -87,7 +89,11 @@ class BodyValuesController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['GET', 'POST'])]
+    /**
+     * @throws NotFoundHttpException if the entry does not belong to the account or does not exist
+     */
+    #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
+    #[IsCsrfTokenValid('body-values-delete', tokenKey: '_token')]
     public function deleteAction(int $id, ?Account $account = null): RedirectResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
