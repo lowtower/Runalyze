@@ -2,8 +2,8 @@
 
 namespace Runalyze\Service\WeatherForecast\Strategy;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\RequestException;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -34,7 +34,7 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
     public function __construct(
         protected string $ApiKey,
         protected ?string $Proxy,
-        protected Client $HttpClient,
+        protected HttpClientInterface $HttpClient,
         #[WithMonologChannel('external_services')]
         ?LoggerInterface $logger = null
     ) {
@@ -137,8 +137,7 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
             $response = $this->HttpClient->request('GET', $url, $headers);
             $statusCode = $response->getStatusCode();
 
-            $repCont = $response->getBody()
-                ->getContents();
+            $repCont = $response->getContent();
             $this->logger->info(sprintf('status-code >> %d result-raw >> %s', $statusCode, $repCont));
 
             $result = json_decode($repCont, true);
@@ -149,7 +148,7 @@ class MeteostatNet implements StrategyInterface, LoggerAwareInterface, LastExcep
                     return $this->getDataElementOfTime($this->getReferenceDateTime($location), $result['data']);
                 }
             }
-        } catch (RequestException $requestException) {
+        } catch (ExceptionInterface $requestException) {
             $this->logger->error('MeteostatNet API request failed.', [
                 'exception' => $requestException,
             ]);
