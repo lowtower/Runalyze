@@ -24,6 +24,7 @@ use Runalyze\Parser\Activity\Common\Data\WeatherData;
 use Runalyze\Profile\Sport\Mapping\EnglishLanguageMapping;
 use Runalyze\Profile\Sport\SportProfile;
 use RuntimeException;
+use Symfony\Component\Clock\ClockInterface;
 
 class ActivityDataContainerToActivityContextConverter
 {
@@ -43,6 +44,7 @@ class ActivityDataContainerToActivityContextConverter
         protected TypeRepository $TypeRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected ConfigurationManager $ConfigurationManager,
+        private readonly ClockInterface $clock,
         protected ?Account $Account = null
     ) {}
 
@@ -97,7 +99,7 @@ class ActivityDataContainerToActivityContextConverter
 
     protected function setActivityMetadataFor(Training $activity, Metadata $metadata): void
     {
-        $activity->setTime($metadata->getTimestamp() ?? time());
+        $activity->setTime($metadata->getTimestamp() ?? $this->clock->now()->getTimestamp());
         $activity->setTimezoneOffset($metadata->getTimezoneOffset());
         $activity->setActivityId($metadata->getActivityId());
         $activity->setCreator($metadata->getCreator());
