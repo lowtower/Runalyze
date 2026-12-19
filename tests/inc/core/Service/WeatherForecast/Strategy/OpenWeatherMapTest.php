@@ -149,7 +149,9 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
     public function testHttpErrorReturnsNullAndRecordsException(): void
     {
         $openWeatherMap = new OpenWeatherMap('invalid-key', null, new MockHttpClient([
-            new MockResponse('Unauthorized', ['http_code' => 401]),
+            new MockResponse('Unauthorized', [
+                'http_code' => 401,
+            ]),
         ]));
 
         $location = new Location();
@@ -164,7 +166,9 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
     public function testTransportErrorReturnsNullAndRecordsException(): void
     {
         $openWeatherMap = new OpenWeatherMap('some-api-key', null, new MockHttpClient([
-            new MockResponse('', ['error' => 'Connection failed']),
+            new MockResponse('', [
+                'error' => 'Connection failed',
+            ]),
         ]));
 
         $location = new Location();
@@ -193,6 +197,5 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
         $location->setDateTime(new \DateTime());
 
         $openWeatherMap->loadForecast($location);
-
     }
 }
