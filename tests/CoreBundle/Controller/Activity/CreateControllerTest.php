@@ -49,7 +49,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function registerUniqueAccount(): Account
     {
-        $account = new Account()
+        $account = new Account(1_700_000_000)
             ->setUsername('create_test_' . uniqid('', true))
             ->setMail('create_test_' . uniqid('', true) . '@example.test');
 

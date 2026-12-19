@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Dataset;
 
 use DateInterval;
-use DateTime;
-use DateTimeZone;
+use DateTimeImmutable;
 use Icon;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityLinkRenderer;
 use Runalyze\Bundle\CoreBundle\Component\Activity\DataBrowserLinker;
@@ -129,11 +128,11 @@ class DataBrowserView
         private readonly DatasetMetadataProvider $metadata,
         private readonly BrowserConfiguration $browserConfiguration,
         private readonly WeekStart $weekStart,
+        private readonly int $localNow,
         private readonly ?RunalyzeConfigurationList $configuration = null,
         private readonly ?string $athleteUrl = null,
         protected bool $isShared = false,
-        private readonly bool $showPrivateActivities = false,
-        private readonly ?int $localNow = null
+        private readonly bool $showPrivateActivities = false
     ) {
         $this->AdditionalColumns = $this->isShared ? 3 : 2;
         $this->navigationLinker = new DataBrowserLinker($athleteUrl, $this->weekStart);
@@ -160,17 +159,18 @@ class DataBrowserView
     {
         $start = $this->query['start'] ?? null;
         $end = $this->query['end'] ?? null;
+        $now = new LocalTime($this->localNow);
+
         if ($this->isShared) {
-            $now = new LocalTime($this->localNow ?? LocalTime::now());
             $this->TimestampStart = is_numeric($start) ? (int) $start : $now->monthStart();
             $this->TimestampEnd = is_numeric($end) ? (int) $end : $now->monthEnd();
         } elseif (! is_numeric($start) || ! is_numeric($end)) {
             if ($this->browserConfiguration->showMonth()) {
-                $this->TimestampStart = LocalTime::fromString('first day of this month 00:00:00')->getTimestamp();
-                $this->TimestampEnd = LocalTime::fromString('last day of this month 23:59:59')->getTimestamp();
+                $this->TimestampStart = $now->monthStart();
+                $this->TimestampEnd = $now->monthEnd();
             } else {
-                $this->TimestampStart = new LocalTime()->weekstart(weekStart: $this->weekStart);
-                $this->TimestampEnd = new LocalTime()->weekend(weekStart: $this->weekStart);
+                $this->TimestampStart = $now->weekstart(weekStart: $this->weekStart);
+                $this->TimestampEnd = $now->weekend(weekStart: $this->weekStart);
             }
         } else {
             $this->TimestampStart = (int) $start;
@@ -454,8 +454,7 @@ class DataBrowserView
 
     public function title(): string
     {
-        $now = $this->localNow ?? new LocalTime()->getTimestamp();
-        $timestampForLinks = ($this->TimestampStart < $now && $now < $this->TimestampEnd) ? $now : $this->TimestampStart;
+        $timestampForLinks = ($this->TimestampStart < $this->localNow && $this->localNow < $this->TimestampEnd) ? $this->localNow : $this->TimestampStart;
         $timeForLinks = new LocalTime($timestampForLinks);
 
         return $this->navigationLinker->monthLink(Time::month($this->translator, $timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
@@ -648,7 +647,7 @@ class DataBrowserView
      */
     public function yearLinksData(): array
     {
-        $now = $this->localNow === null ? new DateTime('now', new DateTimeZone('UTC')) : new DateTime('@' . $this->localNow);
+        $now = new DateTimeImmutable('@' . $this->localNow);
         $oneYear = new DateInterval('P1Y');
         $selectedYear = new LocalTime($this->TimestampStart)->format('Y');
 
@@ -711,13 +710,13 @@ class DataBrowserView
     /**
      * Get ajax-link for adding a training at a given date
      */
-    protected function getAddLinkForDate(int $timestampInServerTime): string
+    protected function getAddLinkForDate(int $timestampInNoTimezone): string
     {
-        if ($timestampInServerTime > time()) {
+        if ($timestampInNoTimezone > $this->localNow) {
             return '<span style="opacity:.25;">' . Icon::$ADD_SMALL . '</span>';
         }
 
-        $date = date('d.m.Y', $timestampInServerTime);
+        $date = gmdate('d.m.Y', $timestampInNoTimezone);
 
         return '<a data-size="small" class="window" href="' . self::ADD_URL_FORM . '?date=' . $date . '">' . Icon::$ADD_SMALL . '</a>';
     }
@@ -732,10 +731,10 @@ class DataBrowserView
         $weekDay = Time::weekday($this->translator, $localTime->format('w'), true);
 
         if ($this->browserConfiguration->showCreateLink() && ! $this->isShared) {
-            $addLink = $this->getAddLinkForDate($localTime->toServerTimestamp());
+            $addLink = $this->getAddLinkForDate($timestampInNoTimezone);
         }
 
-        $isToday = $this->localNow === null ? $localTime->isToday() : gmdate('Y-m-d', $this->localNow) === $localTime->format('Y-m-d');
+        $isToday = gmdate('Y-m-d', $this->localNow) === $localTime->format('Y-m-d');
         if ($isToday) {
             $weekDay = '<strong>' . $weekDay . '</strong>';
         }

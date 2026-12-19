@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Command;
 
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Runalyze\Bundle\CoreBundle\Entity\Training;
 use Runalyze\Bundle\CoreBundle\Repository\ConfRepository;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
@@ -37,8 +38,17 @@ class MaxZoneHR
                 ->isMain()
             && $container->ActivityData->MaxHeartRateUser !== null
             && $container->ActivityData->MaxHeartRateUser > $this->MaxHR) {
+            $timestamp = $container->Metadata->getTimestamp();
+            if ($timestamp === null && $activity instanceof Training) {
+                $timestamp = $activity->getTime();
+            }
+
+            if ($timestamp === null) {
+                return;
+            }
+
             $this->MaxHR = $container->ActivityData->MaxHeartRateUser;
-            $this->Time = $container->Metadata->getTimestamp();
+            $this->Time = $timestamp;
         }
     }
 

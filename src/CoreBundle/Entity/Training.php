@@ -762,12 +762,6 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
         return $this->created;
     }
 
-    #[ORM\PrePersist]
-    public function setCreatedToNow(): void
-    {
-        $this->setCreated(time());
-    }
-
     /**
      * @param ?int $edited [timestamp]
      */
@@ -784,12 +778,6 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     public function getEdited(): ?int
     {
         return $this->edited;
-    }
-
-    #[ORM\PreUpdate]
-    public function setEditedToNow(): void
-    {
-        $this->setEdited(time());
     }
 
     public function setPublic(bool $isPublic): self

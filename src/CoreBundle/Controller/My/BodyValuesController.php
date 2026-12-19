@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Metrics\HeartRate\Unit\BeatsPerMinute;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +22,8 @@ class BodyValuesController extends AbstractController
     public function __construct(
         private readonly ConfigurationManager $configurationManager,
         public AutomaticReloadFlagSetter $reloadFlagSetter,
-        private readonly UserRepository $userRepository
+        private readonly UserRepository $userRepository,
+        private readonly ClockInterface $clock
     ) {}
 
     #[Route(path: '/add', name: 'body-values-add', methods: ['GET', 'POST'])]
@@ -29,11 +31,11 @@ class BodyValuesController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        /** @var User $oldUser */
-        $oldUser = $this->userRepository
-            ->getLatestEntryFor($account);
-        $user = $oldUser ? $oldUser->cloneObjectForForm() : new User()->setAccount($account)
-            ->setCurrentTimestamp();
+        $oldUser = $this->userRepository->getLatestEntryFor($account);
+        $timestamp = $this->clock->now()->getTimestamp();
+        $user = $oldUser instanceof User
+            ? $oldUser->copyForNewEntry($timestamp)
+            : new User()->setAccount($account)->setTime($timestamp);
 
         $form = $this->createForm(BodyValuesType::class, $user, [
             'action' => $this->generateUrl('body-values-add'),

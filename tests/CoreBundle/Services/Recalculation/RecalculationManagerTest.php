@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Services\Recalculation;
 
 use DateTimeImmutable;
-use DateTimeZone;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Account\AccountLocalDate;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\GeneralSettingsForm;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
@@ -17,14 +18,21 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\GeneralSettingsUpdater;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\MarathonShapeCalculation;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\StartTimeCalculation;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\TrimpMaximaCalculation;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxCorrectionFactorCalculation;
+use Runalyze\Bundle\CoreBundle\Services\Recalculation\Task\VO2maxShapeCalculation;
 use Runalyze\Bundle\CoreBundle\Services\ReloadFlag;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Authentication\Token\PreAuthenticatedToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
-#[\PHPUnit\Framework\Attributes\Group('default')]
-final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
+#[Group('default')]
+final class RecalculationManagerTest extends TestCase
 {
     protected RecalculationManager $Manager;
 
@@ -34,10 +42,12 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
 
     protected ConfigurationUpdater $ConfigurationUpdater;
 
+    private MockClock $clock;
+
     protected function setUp(): void
     {
-        $this->Account = new Account();
-        /** @var ConfRepository&MockObject $confRepository */
+        $this->clock = new MockClock('2025-01-03T12:00:00+00:00');
+        $this->Account = new Account(1_700_000_000);
         $confRepository = $this->getConfRepositoryStub();
         $tokenStorage = new TokenStorage();
         $tokenStorage->setToken(new PreAuthenticatedToken($this->Account, 'bar'));
@@ -55,7 +65,8 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
             $this->ConfigurationManager,
             $this->ConfigurationUpdater,
             $this->getTrainingRepositoryStub(),
-            $this->getRaceResultRepositoryStub()
+            $this->getRaceResultRepositoryStub(),
+            $this->clock
         );
     }
 
@@ -106,7 +117,8 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
             $this->ConfigurationManager,
             $this->ConfigurationUpdater,
             $repository,
-            $this->getRaceResultRepositoryStub()
+            $this->getRaceResultRepositoryStub(),
+            $this->clock
         );
         $manager->scheduleMarathonShapeCalculation($this->Account);
         $manager->scheduleVO2maxShapeCalculation($this->Account);
@@ -164,34 +176,79 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('2025-07-02T23:59:59+00:00', AccountLocalDate::fromInstant($this->Account, $instant)->setTime(23, 59, 59)->format(DATE_ATOM));
     }
 
-    public function testShapeCalculationsUseTheAccountLocalEndOfDay(): void
+    #[DataProvider('provideLocalMidnightCases')]
+    public function testShapeCalculationsUseTheAccountLocalEndOfDay(int $timezone, string $instant, string $firstDate, string $nextDate): void
     {
-        $this->Account->setTimezone(Timezone::AUCKLAND);
-        $localDate = new DateTimeImmutable('now', new DateTimeZone('Pacific/Auckland'))->format('Y-m-d');
-        $timestamp = new DateTimeImmutable($localDate . ' 23:59:59', new DateTimeZone('UTC'))->getTimestamp();
+        $this->Account->setTimezone($timezone);
+        $clock = new MockClock($instant);
+        $expectedTimestamp = new DateTimeImmutable($firstDate . 'T23:59:59+00:00')->getTimestamp();
+        $matchesExecutionDate = $this->callback(static function (int $timestamp) use (&$expectedTimestamp): bool {
+            return $timestamp === $expectedTimestamp;
+        });
 
         $repository = $this->createMock(TrainingRepository::class);
-        $repository->expects($this->once())
+        $repository->expects($this->exactly(2))
             ->method('calculateVO2maxShape')
-            ->with($this->Account, $this->anything(), $this->anything(), $timestamp)
+            ->with($this->Account, $this->anything(), $this->anything(), $matchesExecutionDate)
             ->willReturn(42.0);
-        $repository->expects($this->once())
+        $repository->expects($this->exactly(2))
             ->method('calculateMarathonShape')
-            ->with($this->Account, $this->anything(), $this->anything(), $this->anything(), $timestamp, $this->anything())
+            ->with($this->Account, $this->anything(), $this->anything(), $this->anything(), $matchesExecutionDate, $this->anything())
             ->willReturn(68);
 
         $manager = new RecalculationManager(
             $this->ConfigurationManager,
             $this->ConfigurationUpdater,
             $repository,
-            $this->getRaceResultRepositoryStub()
+            $this->getRaceResultRepositoryStub(),
+            $clock
         );
 
         $manager->scheduleEffectiveVO2maxShapeCalculation($this->Account);
         $manager->runScheduledTasks();
 
+        $manager->scheduleEffectiveVO2maxShapeCalculation($this->Account);
+        $clock->sleep(1);
+        $expectedTimestamp = new DateTimeImmutable($nextDate . 'T23:59:59+00:00')->getTimestamp();
+        $manager->runScheduledTasks();
+
         $this->assertSame('42', $this->ConfigurationManager->getList($this->Account)->get('data.VO2MAX_FORM'));
         $this->assertSame('68', $this->ConfigurationManager->getList($this->Account)->get('data.BASIC_ENDURANCE'));
+    }
+
+    /**
+     * @return iterable<string, array{int, string, string, string}>
+     */
+    public static function provideLocalMidnightCases(): iterable
+    {
+        yield 'Auckland summer' => [Timezone::AUCKLAND, '2025-01-01T10:59:59+00:00', '2025-01-01', '2025-01-02'];
+        yield 'Los Angeles winter' => [Timezone::LOS_ANGELES, '2025-01-02T07:59:59+00:00', '2025-01-01', '2025-01-02'];
+        yield 'Berlin summer time transition day' => [Timezone::BERLIN, '2025-03-30T21:59:59+00:00', '2025-03-30', '2025-03-31'];
+        yield 'Berlin winter time transition day' => [Timezone::BERLIN, '2025-10-26T22:59:59+00:00', '2025-10-26', '2025-10-27'];
+    }
+
+    public function testUnassignedTasksDoNotReadTimeOrConfiguration(): void
+    {
+        $clock = $this->createMock(ClockInterface::class);
+        $clock->expects($this->never())->method('now');
+
+        $configuration = $this->createMock(ConfigurationManager::class);
+        $configuration->expects($this->never())->method('getList');
+
+        $training = $this->createMock(TrainingRepository::class);
+        $training->expects($this->never())->method('getStartTime');
+        $training->expects($this->never())->method('calculateVO2maxShape');
+        $training->expects($this->never())->method('calculateMarathonShape');
+        $training->expects($this->never())->method('findDailyTrimpForAccount');
+
+        $races = $this->createMock(RaceresultRepository::class);
+        $races->expects($this->never())->method('getEffectiveVO2maxCorrectionFactor');
+
+        new StartTimeCalculation($training, $this->ConfigurationUpdater)->run();
+        new VO2maxCorrectionFactorCalculation($races, $configuration, $this->ConfigurationUpdater)->run();
+        new VO2maxShapeCalculation($training, $configuration, $this->ConfigurationUpdater, $clock)->run();
+        new MarathonShapeCalculation($training, $configuration, $this->ConfigurationUpdater, $clock)->run();
+        new TrimpMaximaCalculation($training, $configuration, $this->ConfigurationUpdater, $clock)->run();
     }
 
     public function testTrimpMaximaUseConfiguredTimeConstantsAndAreScheduledOnce(): void
@@ -215,11 +272,15 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
                 ],
             ]);
 
+        $clock = $this->createMock(ClockInterface::class);
+        $clock->expects($this->once())->method('now')->willReturn($this->clock->now());
+
         $manager = new RecalculationManager(
             $this->ConfigurationManager,
             $this->ConfigurationUpdater,
             $repository,
-            $this->getRaceResultRepositoryStub()
+            $this->getRaceResultRepositoryStub(),
+            $clock
         );
         $manager->scheduleTrimpMaximaCalculation($this->Account);
         $manager->scheduleTrimpMaximaCalculation($this->Account);
@@ -232,6 +293,34 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('26', $configuration->get('data.MAX_CTL'));
         $this->assertSame('90', $configuration->get('data.MAX_TRIMP'));
         $this->assertSame(0, $manager->getNumberOfScheduledTasksFor($this->Account));
+    }
+
+    public function testTrimpMaximaAreResetForAnAccountWithoutActivities(): void
+    {
+        $configuration = $this->ConfigurationManager->getList($this->Account);
+        $configuration->set('data.MAX_ATL', '40');
+        $configuration->set('data.MAX_CTL', '26');
+        $configuration->set('data.MAX_TRIMP', '90');
+
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())
+            ->method('findDailyTrimpForAccount')
+            ->with($this->Account)
+            ->willReturn([]);
+
+        $manager = new RecalculationManager(
+            $this->ConfigurationManager,
+            $this->ConfigurationUpdater,
+            $repository,
+            $this->getRaceResultRepositoryStub(),
+            $this->clock
+        );
+        $manager->scheduleTrimpMaximaCalculation($this->Account);
+        $manager->runScheduledTasks();
+
+        $this->assertSame('0', $configuration->get('data.MAX_ATL'));
+        $this->assertSame('0', $configuration->get('data.MAX_CTL'));
+        $this->assertSame('0', $configuration->get('data.MAX_TRIMP'));
     }
 
     public function testGeneralSettingsRecalculatePerformanceValuesOnceAfterPersistence(): void
@@ -269,7 +358,8 @@ final class RecalculationManagerTest extends \PHPUnit\Framework\TestCase
             $this->ConfigurationManager,
             $this->ConfigurationUpdater,
             $repository,
-            $this->getRaceResultRepositoryStub()
+            $this->getRaceResultRepositoryStub(),
+            $this->clock
         );
         $updater = new GeneralSettingsUpdater($this->ConfigurationManager, $manager, new FakeTranslator());
         $form = GeneralSettingsForm::fromConfiguration($configuration, [], function (string $category, string $key, string $value): void {

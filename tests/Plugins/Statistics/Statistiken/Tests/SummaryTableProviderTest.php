@@ -61,7 +61,7 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessageIsOrContains('Summary statistics require a persisted account.');
 
-        self::getContainer()->get(SummaryTableProvider::class)->years(new Account(), null);
+        self::getContainer()->get(SummaryTableProvider::class)->years(new Account(1_700_000_000), null);
     }
 
     public function testTableRejectsAnUnpersistedAccount(): void
@@ -70,7 +70,7 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
         $this->expectExceptionMessageIsOrContains('Summary statistics require a persisted account.');
 
         self::getContainer()->get(SummaryTableProvider::class)->table(
-            new Account(),
+            new Account(1_700_000_000),
             null,
             new DateTimeImmutable('2023-01-01 UTC'),
             new DateTimeImmutable('2024-01-01 UTC'),

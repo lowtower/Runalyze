@@ -25,6 +25,7 @@ use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Runalyze\Bundle\CoreBundle\Services\PluginInstallationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginSettingsProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -153,6 +154,7 @@ class DefaultController extends AbstractPluginsAwareController
     public function registerAction(
         Request $request,
         Registration $registration,
+        ClockInterface $clock,
         #[Autowire(param: 'app.user_can_register')]
         bool $canRegister,
         #[Autowire(param: 'app.user_disable_account_activation')]
@@ -162,7 +164,7 @@ class DefaultController extends AbstractPluginsAwareController
             return $this->render('register/disabled.html.twig');
         }
 
-        $account = new Account();
+        $account = new Account($clock->now()->getTimestamp());
         $form = $this->createForm(RegistrationType::class, $account);
         $form->handleRequest($request);
 

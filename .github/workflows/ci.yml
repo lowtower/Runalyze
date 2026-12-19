@@ -149,6 +149,16 @@ jobs:
             exit 1
           fi
 
+      - name: Check retired cache backend references
+        if: matrix.check == 'qa'
+        run: |
+          status=0
+          git grep -n -I -i -E -e 'phpfastcache' -e 'LegacyCache::(PATH|createPool|cacheKey|invalidateAccount)' -e 'Psr\\SimpleCache' -- '*.php' '*.json' '*.lock' '*.yaml' '*.yml' '*.neon' '*.xml.dist' ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' || status=$?
+          if [ "$status" -ne 1 ]; then
+            echo "::error::Retired cache backend references found or tracked reference scan failed."
+            exit 1
+          fi
+
       - name: Check retired account and metadata cache references
         if: matrix.check == 'qa'
         run: |
@@ -348,6 +358,27 @@ jobs:
             exit 1
           fi
 
+          echo "::group::PHPUnit infrastructure dependency inventory"
+          status=0
+          git grep -n -I -E 'unittest_connection|DB_UNITTEST_NAME|runalyze_account|MariaDbAccountFixture|requiresDoctrine|requiresSqlite|requiresKernel|requiresClient|dependsOnOldDatabase|dependsOn|KernelTestCase|WebTestCase|DatabaseToolCollection|LegacyCache|SessionAccountHandler|PDOforRunalyze|DB::|DataProvider|dataProvider|proc_open|Process::|new[[:space:]]+Process' -- tests config phpunit.xml.dist phpunit.unit.xml.dist || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
+          echo "::group::Clock and notification lifecycle reference inventory"
+          status=0
+          git grep -n -I -E 'ClockInterface|MockClock|Notification::createFromMessage|new[[:space:]]+[^[:space:]()]*Notification[[:space:]]*\(|new[[:space:]]+[^[:space:]()]*(AccountLastActionListener|AccountRepository|NotificationRepository|CreateNotificationCommand|BackupGenerationMessageHandler|PosterGenerationMessageHandler|RecalculationManager|MarathonShapeCalculation|VO2maxShapeCalculation|TrimpMaximaCalculation)[[:space:]]*\(|removeExpiredNotifications|deleteNotActivatedAccounts|setLastAction|setNewChangePasswordHash|hasValidChangePasswordHashAt|changepwTimelimit|ChangepwTimelimit|new[[:space:]]+[^[:space:]()]*Account[[:space:]]*\(|new[[:space:]]+[^[:space:]()]*AccountController[[:space:]]*\(|registerAction[[:space:]]*\(|->getAge[[:space:]]*\(' -- '*.php' ':(exclude)docs/**' || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          status=0
+          git grep -n -I -E '(^|[^[:alnum:]_])(time|microtime|hrtime|strtotime)[[:space:]]*\(|new[[:space:]]+DateTime(Immutable)?[[:space:]]*\(' -- src inc plugins || status=$?
+          if [ "$status" -gt 1 ]; then
+            exit "$status"
+          fi
+          echo "::endgroup::"
+
           echo "::group::Remaining legacy state and connection inventory"
           status=0
           git grep -n -I -E 'SessionAccountHandler|PDOforRunalyze|DB::|Configuration::|setGlobalFactor|FRONTEND_PATH|define\.consts\.php' -- . ':(exclude)docs/**' ':(exclude).github/workflows/ci.yml' > "${RUNNER_TEMP}/legacy-bootstrap-references.txt" || status=$?
@@ -451,6 +482,10 @@ jobs:
       - name: Run standalone unit tests without database services
         if: matrix.check == 'qa'
         run: composer test:unit
+
+      - name: Run full PHPUnit bootstrap without database services
+        if: matrix.check == 'qa'
+        run: XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --filter 'MariaDbAccountFixtureTest|TestBootstrapTest' --display-all
 
       - name: Rector (dry-run)
         if: matrix.check == 'qa'

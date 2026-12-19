@@ -54,7 +54,7 @@ final class StatisticsInstallationTest extends TestCase
 
     private function accountWithId(?int $id): Account
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         new \ReflectionProperty(Account::class, 'id')->setValue($account, $id);
 
         return $account;

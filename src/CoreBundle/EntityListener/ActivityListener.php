@@ -16,6 +16,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\TimezoneLookup;
 use Runalyze\Bundle\CoreBundle\Services\Recalculation\RecalculationManager;
 use Runalyze\Util\LocalTime;
+use Symfony\Component\Clock\ClockInterface;
 
 #[AsEntityListener(event: 'prePersist', lazy: true, entity: Training::class)]
 #[AsEntityListener(event: 'postPersist', lazy: true, entity: Training::class)]
@@ -28,7 +29,8 @@ class ActivityListener
         protected ConfigurationManager $ConfigurationManager,
         protected SportRepository $SportRepository,
         protected EquipmentRepository $EquipmentRepository,
-        protected TimezoneLookup $TimezoneLookup
+        protected TimezoneLookup $TimezoneLookup,
+        private readonly ClockInterface $clock
     ) {
         $this->TimezoneLookup->silentExceptions();
     }
@@ -49,6 +51,7 @@ class ActivityListener
 
     public function prePersist(Training $activity): void
     {
+        $activity->setCreated($this->clock->now()->getTimestamp());
         $this->setActivityIdIfEmpty($activity);
         $this->checkRelatedEntitiesForConsistency($activity);
         $this->removeWeatherIfInside($activity);
@@ -71,6 +74,7 @@ class ActivityListener
 
     public function preUpdate(Training $activity, PreUpdateEventArgs $args): void
     {
+        $activity->setEdited($this->clock->now()->getTimestamp());
         $this->checkRelatedEntitiesForConsistency($activity, $args);
 
         if ($args->hasChangedField('sport')) {

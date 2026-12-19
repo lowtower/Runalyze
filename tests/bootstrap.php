@@ -5,9 +5,8 @@
  * @author Hannes Christiansen
  * @package Runalyze\PHPUnit
  */
-use App\Kernel;
-use Runalyze\Bundle\CoreBundle\Services\LegacyCache;
 use Symfony\Component\Dotenv\Dotenv;
+use Symfony\Component\Filesystem\Filesystem;
 
 error_reporting(E_ALL);
 
@@ -29,21 +28,14 @@ if ($_SERVER['APP_DEBUG']) {
 $_SERVER['APP_ENV'] = $_ENV['APP_ENV'] = 'test';
 $_SERVER['APP_DEBUG'] = $_ENV['APP_DEBUG'] = '1';
 
-// Boot Kernel, to get access to the container
-$kernel = new Kernel($_SERVER['APP_ENV'], (bool) $_SERVER['APP_DEBUG']);
-$kernel->boot();
-$container = $kernel->getContainer();
-
 $_SERVER['REQUEST_URI'] = '/runalyze/index.php';
 $_SERVER['SCRIPT_NAME'] = '/runalyze/index.php';
 
-// Initialize the database fixtures through the configured unittest connection.
-$unittestConnection = $container->get('doctrine')->getConnection('unittest');
-$unittestConnection->executeStatement('SET SESSION sql_mode="TRADITIONAL"');
-$unittestConnection->executeStatement('DELETE FROM `runalyze_account`');
-$unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`id`,`username`,`mail`) VALUES(1, "test", "test@test.com")');
-$unittestConnection->executeStatement('INSERT INTO `runalyze_account` (`username`,`mail`) VALUES("zero", "zero@test.com")');
-$unittestConnection->executeStatement('UPDATE `runalyze_account` SET `id`=0 WHERE `username`="zero"');
+$cacheDirectory = sys_get_temp_dir() . '/runalyze-phpunit-' . bin2hex(random_bytes(16));
+new Filesystem()->mkdir($cacheDirectory, 0700);
+$_SERVER['RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY'] = $_ENV['RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY'] = $cacheDirectory;
+putenv('RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY=' . $cacheDirectory);
 
-// Clear cache
-LegacyCache::createPool(LegacyCache::PATH)->clear();
+register_shutdown_function(static function () use ($cacheDirectory): void {
+    new Filesystem()->remove($cacheDirectory);
+});
