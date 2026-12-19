@@ -2,6 +2,7 @@
 
 {% block content %}
     <main data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
+        {% include 'flashmessages.html.twig' %}
         <nav class="panel-content" aria-label="{{ 'Administration'|trans }}">
             <a class="button" href="{{ path('admin_accounts') }}"{% if app.current_route starts with 'admin_account' %} aria-current="{{ app.current_route == 'admin_accounts' ? 'page' : 'location' }}"{% endif %}>{% trans %}Accounts{% endtrans %}</a>
             <a class="button" href="{{ path('admin_system') }}"{% if app.current_route == 'admin_system' %} aria-current="page"{% endif %}>{% trans %}System{% endtrans %}</a>

@@ -249,6 +249,40 @@ final class AccountTest extends TestCase
         yield 'zero as text is a hash' => ['0', false];
     }
 
+    public function testSuspensionIsIndependentFromActivationAndChangesAuthenticationState(): void
+    {
+        $this->Account->setSuspended(true)->setAuthenticationVersion(1);
+
+        $this->assertTrue($this->Account->isActivated());
+        $this->assertTrue($this->Account->isSuspended());
+        $this->assertFalse($this->Account->isEnabled());
+        $this->assertSame(1, $this->Account->getAuthenticationVersion());
+
+        $this->Account->setSuspended(false)->setAuthenticationVersion(2);
+
+        $this->assertTrue($this->Account->isEnabled());
+        $this->assertSame(2, $this->Account->getAuthenticationVersion());
+    }
+
+    public function testAuthenticationStateSurvivesSerialization(): void
+    {
+        $this->Account->setSuspended(true)->setAuthenticationVersion(7);
+
+        $restored = $this->serializeAndRestore();
+
+        $this->assertTrue($restored->isSuspended());
+        $this->assertSame(7, $restored->getAuthenticationVersion());
+        $this->assertFalse($restored->isEnabled());
+    }
+
+    public function testAuthenticationVersionMakesSerializedAccountUnequal(): void
+    {
+        $other = clone $this->Account;
+        $other->setAuthenticationVersion(1);
+
+        $this->assertFalse($this->Account->isEqualTo($other));
+    }
+
     #[DataProvider('hashLengthsInBytes')]
     public function testGetRandomHashHasTwoHexCharactersPerByte(int $bytes): void
     {

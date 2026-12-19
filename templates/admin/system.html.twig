@@ -8,6 +8,17 @@
     </div>
 
     <div class="panel-content">
+        <dl class="system-health">
+            <dt>{% trans %}Application version{% endtrans %}</dt>
+            <dd>{{ health.version }}</dd>
+            <dt>{% trans %}Public registration{% endtrans %}</dt>
+            <dd>{{ health.registrationEnabled ? 'Enabled'|trans : 'Disabled'|trans }}</dd>
+            <dt>{% trans %}Database{% endtrans %}</dt>
+            <dd>{{ health.databaseAvailable ? 'Available'|trans : 'Unavailable'|trans }}</dd>
+            <dt>{% trans %}Failed background jobs{% endtrans %}</dt>
+            <dd>{{ health.failedJobs is null ? 'Unavailable'|trans : health.failedJobs }}</dd>
+        </dl>
+
         {% if webUpdatesEnabled %}
             <a class="button" href="{{ path('update') }}">{% trans %}Database update{% endtrans %}</a>
         {% else %}

@@ -22,6 +22,94 @@
                 <source>Switch to this account</source>
                 <target>Zu diesem Konto wechseln</target>
             </trans-unit>
+            <trans-unit id="admin-suspend-account">
+                <source>Suspend account</source>
+                <target>Konto sperren</target>
+            </trans-unit>
+            <trans-unit id="admin-restore-access">
+                <source>Restore access</source>
+                <target>Zugriff wiederherstellen</target>
+            </trans-unit>
+            <trans-unit id="admin-suspended">
+                <source>Suspended</source>
+                <target>Gesperrt</target>
+            </trans-unit>
+            <trans-unit id="admin-restored">
+                <source>Restored</source>
+                <target>Wiederhergestellt</target>
+            </trans-unit>
+            <trans-unit id="admin-access-audit">
+                <source>Access audit</source>
+                <target>Zugriffsaudit</target>
+            </trans-unit>
+            <trans-unit id="admin-no-access-events">
+                <source>No access changes have been recorded.</source>
+                <target>Es wurden keine Zugriffsänderungen protokolliert.</target>
+            </trans-unit>
+            <trans-unit id="admin-action">
+                <source>Action</source>
+                <target>Aktion</target>
+            </trans-unit>
+            <trans-unit id="admin-actor">
+                <source>Actor</source>
+                <target>Ausführender</target>
+            </trans-unit>
+            <trans-unit id="admin-date">
+                <source>Date</source>
+                <target>Datum</target>
+            </trans-unit>
+            <trans-unit id="admin-application-version">
+                <source>Application version</source>
+                <target>Anwendungsversion</target>
+            </trans-unit>
+            <trans-unit id="admin-public-registration">
+                <source>Public registration</source>
+                <target>Öffentliche Registrierung</target>
+            </trans-unit>
+            <trans-unit id="admin-enabled">
+                <source>Enabled</source>
+                <target>Aktiviert</target>
+            </trans-unit>
+            <trans-unit id="admin-disabled">
+                <source>Disabled</source>
+                <target>Deaktiviert</target>
+            </trans-unit>
+            <trans-unit id="admin-database">
+                <source>Database</source>
+                <target>Datenbank</target>
+            </trans-unit>
+            <trans-unit id="admin-available">
+                <source>Available</source>
+                <target>Verfügbar</target>
+            </trans-unit>
+            <trans-unit id="admin-unavailable">
+                <source>Unavailable</source>
+                <target>Nicht verfügbar</target>
+            </trans-unit>
+            <trans-unit id="admin-failed-jobs">
+                <source>Failed background jobs</source>
+                <target>Fehlgeschlagene Hintergrundjobs</target>
+            </trans-unit>
+            <trans-unit id="admin-account-suspended">
+                <source>Account suspended.</source>
+                <target>Konto gesperrt.</target>
+            </trans-unit>
+            <trans-unit id="admin-access-restored">
+                <source>Access restored.</source>
+                <target>Zugriff wiederhergestellt.</target>
+            </trans-unit>
+            <trans-unit id="admin-access-change-failed">
+                <source>The account access state could not be changed.</source>
+                <target>Der Zugriffsstatus des Kontos konnte nicht geändert werden.</target>
+            </trans-unit>
+            <trans-unit id="admin-suspend-confirmation">
+                <source>Suspend access for %username%?</source>
+                <target>Zugriff für %username% sperren?</target>
+            </trans-unit>
+            <trans-unit id="admin-restore-confirmation">
+                <source>Restore access for %username%?</source>
+                <target>Zugriff für %username% wiederherstellen?</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

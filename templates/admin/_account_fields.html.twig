@@ -8,11 +8,13 @@
     {% endif %}
 {% endmacro %}
 
-{% macro status(activated) %}
-    {% if activated %}
-        {% trans %}Active{% endtrans %}
-    {% else %}
+{% macro status(activated, suspended = false) %}
+    {% if not activated %}
         {% trans %}Pending activation{% endtrans %}
+    {% elseif suspended %}
+        {% trans %}Suspended{% endtrans %}
+    {% else %}
+        {% trans %}Active{% endtrans %}
     {% endif %}
 {% endmacro %}
 

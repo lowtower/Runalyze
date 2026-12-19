@@ -149,7 +149,7 @@ class SwitchUserListener implements FirewallListenerInterface
 
         $user = $target instanceof Account ? $target : $this->provider->loadUserByIdentifier($username);
         if ($user instanceof Account && ! $user->isEnabled()) {
-            throw new AccessDeniedException('The target account is not activated.');
+            throw new AccessDeniedException('The target account is not active.');
         }
 
         if ($user instanceof Account && $user->getAllowSupport() === false) {

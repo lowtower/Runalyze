@@ -23,6 +23,7 @@
                 <option value="">{% trans %}All statuses{% endtrans %}</option>
                 <option value="active"{% if filters.status == 'active' %} selected{% endif %}>{% trans %}Active{% endtrans %}</option>
                 <option value="pending"{% if filters.status == 'pending' %} selected{% endif %}>{% trans %}Pending activation{% endtrans %}</option>
+                <option value="suspended"{% if filters.status == 'suspended' %} selected{% endif %}>{% trans %}Suspended{% endtrans %}</option>
             </select>
             <button type="submit">{% trans %}Search{% endtrans %}</button>
         </form>
@@ -45,7 +46,7 @@
                         <tr>
                             <td><a href="{{ path('admin_account', {id: account.id}) }}">{{ account.username }}</a></td>
                             <td>{{ fields.role(account.role) }}</td>
-                            <td>{{ fields.status(account.activated) }}</td>
+                            <td>{{ fields.status(account.activated, account.suspended) }}</td>
                             <td>{{ fields.date(account.registerdate) }}</td>
                             <td>{{ fields.date(account.lastaction) }}</td>
                         </tr>

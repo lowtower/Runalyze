@@ -50,6 +50,16 @@ final class AccountCheckerTest extends TestCase
         $this->checker->checkPreAuth($account);
     }
 
+    public function testCheckPreAuthThrowsDisabledExceptionForSuspendedAccount(): void
+    {
+        $account = (new Account(1_700_000_000))->setSuspended(true);
+
+        $this->expectException(DisabledException::class);
+        $this->expectExceptionMessageIsOrContains('Your account has been suspended.');
+
+        $this->checker->checkPreAuth($account);
+    }
+
     public function testCheckPreAuthDoesNothingForNonAccountUserImplementations(): void
     {
         $user = $this->createStub(UserInterface::class);
