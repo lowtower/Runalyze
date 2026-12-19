@@ -21,6 +21,22 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             'cookie_samesite' => 'lax',
         ],
         'form' => null,
+        'rate_limiter' => [
+            'limiters' => [
+                'password_recovery_ip' => [
+                    'policy' => 'sliding_window',
+                    'limit' => 10,
+                    'interval' => '15 minutes',
+                    'cache_pool' => 'app.cache.password_recovery',
+                ],
+                'password_recovery_account' => [
+                    'policy' => 'sliding_window',
+                    'limit' => 3,
+                    'interval' => '1 hour',
+                    'cache_pool' => 'app.cache.password_recovery',
+                ],
+            ],
+        ],
         'assets' => null,
         'php_errors' => [
             'log' => true,
