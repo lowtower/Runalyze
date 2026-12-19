@@ -8,6 +8,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $containerConfigurator->extension('framework', [
         'secret' => '%env(APP_SECRET)%',
         'http_method_override' => false,
+        'http_client' => true,
         'handle_all_throwables' => true,
         'serializer' => [
             'enable_attributes' => true,

@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\WeatherForecast\Strategy;
 
-use GuzzleHttp\Psr7\Response;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Tests\Service\HttpClientAwareTestCaseTrait;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 {
-    use HttpClientAwareTestCaseTrait;
-
     public function testEmptyResponse(): void
     {
-        $darkSky = new OpenWeatherMap('', null, $this->getMockForResponses([
-            new Response(200, [], ''),
+        $darkSky = new OpenWeatherMap('', null, new MockHttpClient([
+            new MockResponse(''),
         ]));
 
         $location = new Location();
@@ -32,8 +30,8 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
     public function testSimpleResponse(): void
     {
-        $darkSky = new OpenWeatherMap('', null, $this->getMockForResponses([
-            new Response(200, [], '{
+        $darkSky = new OpenWeatherMap('', null, new MockHttpClient([
+            new MockResponse('{
 				"coord":{"lon":7.75,"lat":49.45},
 				"sys":{"message":0.0221,"country":"DE","sunrise":1401334144,"sunset":1401391431},
 				"weather":[{"id":803,"main":"Clouds","description":"broken clouds","icon":"04d"}],
@@ -67,8 +65,8 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
     public function testWindDirectionOf360(): void
     {
-        $darkSky = new OpenWeatherMap('', null, $this->getMockForResponses([
-            new Response(200, [], '{
+        $darkSky = new OpenWeatherMap('', null, new MockHttpClient([
+            new MockResponse('{
 				"wind":{"speed":1.76,"deg":359.9}
 			}'),
         ]));
@@ -86,7 +84,7 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
     public function testTooOldActivityReturnsNullNotEmptyWeatherData(): void
     {
-        $openWeatherMap = new OpenWeatherMap('some-api-key', null, $this->getMockForResponses([]));
+        $openWeatherMap = new OpenWeatherMap('some-api-key', null, new MockHttpClient([]));
 
         $location = new Location();
         $location->setPosition(49.45, 7.75);
@@ -110,8 +108,8 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
     {
         $oneDayInSeconds = 86400;
 
-        $openWeatherMap = new OpenWeatherMap('some-api-key', null, $this->getMockForResponses([
-            new Response(200, [], '{
+        $openWeatherMap = new OpenWeatherMap('some-api-key', null, new MockHttpClient([
+            new MockResponse('{
 				"weather":[{"id":800,"main":"Clear","description":"clear sky","icon":"01d"}],
 				"main":{"temp":290,"pressure":1013,"humidity":50},
 				"wind":{"speed":2.0,"deg":90},
@@ -133,8 +131,8 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
     public function testInvalidApiKeyResponseReturnsNullAndRecordsException(): void
     {
-        $openWeatherMap = new OpenWeatherMap('invalid-key', null, $this->getMockForResponses([
-            new Response(200, [], '{"cod":401,"message":"Invalid API key. Please see https://openweathermap.org/faq#error401 for more info."}'),
+        $openWeatherMap = new OpenWeatherMap('invalid-key', null, new MockHttpClient([
+            new MockResponse('{"cod":401,"message":"Invalid API key. Please see https://openweathermap.org/faq#error401 for more info."}'),
         ]));
 
         $location = new Location();
@@ -146,5 +144,58 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($result);
         $this->assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
         $this->assertStringContainsString('401', $openWeatherMap->getLastException()->getMessage());
+    }
+
+    public function testHttpErrorReturnsNullAndRecordsException(): void
+    {
+        $openWeatherMap = new OpenWeatherMap('invalid-key', null, new MockHttpClient([
+            new MockResponse('Unauthorized', [
+                'http_code' => 401,
+            ]),
+        ]));
+
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \DateTime());
+
+        $this->assertNull($openWeatherMap->loadForecast($location));
+        $this->assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
+        $this->assertStringContainsString('401', $openWeatherMap->getLastException()->getMessage());
+    }
+
+    public function testTransportErrorReturnsNullAndRecordsException(): void
+    {
+        $openWeatherMap = new OpenWeatherMap('some-api-key', null, new MockHttpClient([
+            new MockResponse('', [
+                'error' => 'Connection failed',
+            ]),
+        ]));
+
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \DateTime());
+
+        $this->assertNull($openWeatherMap->loadForecast($location));
+        $this->assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
+        $this->assertStringContainsString('Connection failed', $openWeatherMap->getLastException()->getMessage());
+    }
+
+    public function testProxyIsPassedAsHttpClientOption(): void
+    {
+        $httpClient = new MockHttpClient(
+            static function (string $method, string $url, array $options): MockResponse {
+                self::assertSame('GET', $method);
+                self::assertSame('http://proxy.example:8080', $options['proxy']);
+
+                return new MockResponse('{"cod":200}');
+            }
+        );
+        $openWeatherMap = new OpenWeatherMap('some-api-key', 'http://proxy.example:8080', $httpClient);
+
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \DateTime());
+
+        $openWeatherMap->loadForecast($location);
     }
 }
