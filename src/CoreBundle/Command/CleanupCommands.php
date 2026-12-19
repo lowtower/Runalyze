@@ -29,14 +29,14 @@ final readonly class CleanupCommands
     public function backups(
         OutputInterface $output,
         #[Argument(description: 'min. age backups')]
-        ?string $days = null,
+        ?int $days = null,
     ): int {
         return $this->cleanup(
             $output,
             'backups',
             $this->dataDirectory . '/backup-tool/backup',
             '*.gz',
-            $days ?: (string) $this->backupStoragePeriod,
+            $days ?: $this->backupStoragePeriod,
         );
     }
 
@@ -44,27 +44,27 @@ final readonly class CleanupCommands
     public function posters(
         OutputInterface $output,
         #[Argument(description: 'min. age posters')]
-        ?string $days = null,
+        ?int $days = null,
     ): int {
         return $this->cleanup(
             $output,
             'posters',
             $this->dataDirectory . '/poster/',
             '*.png',
-            $days ?: (string) $this->posterStoragePeriod,
+            $days ?: $this->posterStoragePeriod,
         );
     }
 
-    private function cleanup(OutputInterface $output, string $kind, string $directory, string $pattern, string $days): int
+    private function cleanup(OutputInterface $output, string $kind, string $directory, string $pattern, int $days): int
     {
-        $output->writeln(sprintf('<info>Delete all %s older than %s days</info>', $kind, $days));
+        $output->writeln(sprintf('<info>Delete all %s older than %d days</info>', $kind, $days));
 
         $finder = $this->finderFactory->create();
         $finder
             ->files()
             ->name($pattern)
             ->in($directory)
-            ->date(sprintf('until %s days ago', $days));
+            ->date(sprintf('until %d days ago', $days));
 
         $deleted = $finder->count();
 
