@@ -11,6 +11,7 @@ use Runalyze\Bundle\CoreBundle\Repository\RouteRepository;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -20,7 +21,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 #[Route(path: '/my/tools/backup')]
@@ -85,15 +88,28 @@ class BackupToolController extends AbstractController
         return $response;
     }
 
+    /**
+     * @throws TooManyRequestsHttpException if the account's backup generation quota is exhausted
+     */
     #[Route(path: '', name: 'tools-backup', methods: ['GET', 'POST'])]
-    public function backupAction(?Account $account = null, ?Request $request = null): RedirectResponse|Response
-    {
+    public function backupAction(
+        Request $request,
+        #[Target('backup_generation_account')]
+        RateLimiterFactoryInterface $limiter,
+        ?Account $account = null
+    ): RedirectResponse|Response {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $form = $this->createForm(BackupExportType::class);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $limit = $limiter->create((string) $account->getId())->consume();
+
+            if (! $limit->isAccepted()) {
+                throw new TooManyRequestsHttpException(gmdate(DATE_RFC7231, $limit->getRetryAfter()->getTimestamp()));
+            }
+
             $formdata = $request->request->all($form->getName());
             $this->messageBus->dispatch(new BackupGenerationMessage(
                 $account->getId(),

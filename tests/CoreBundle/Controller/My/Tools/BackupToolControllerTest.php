@@ -12,6 +12,7 @@ use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\FormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -23,6 +24,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     {
         parent::setUp();
 
+        self::getContainer()->get('app.cache.generation')->clear();
         $this->Account = $this->getDefaultAccount();
     }
 
@@ -144,6 +146,58 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(BackupGenerationMessage::class, $message);
         $this->assertSame($this->Account->getId(), $message->getAccountId());
         $this->assertSame('json', $message->getExportType());
+    }
+
+    public function testBackupRateLimitAppliesPerAccountAndOnlyToValidSubmissions(): void
+    {
+        $otherAccount = $this->getEmptyAccount();
+        $client = $this->makeAuthenticatedClient();
+
+        $client->request('POST', '/my/tools/backup', [
+            'backup_export' => [
+                'fileFormat' => 'invalid',
+            ],
+        ]);
+        $this->assertStatusCode(200, $client);
+        $transport = self::getContainer()->get('messenger.transport.backup');
+        $this->assertInstanceOf(InMemoryTransport::class, $transport);
+        $this->assertCount(0, $transport->getSent());
+
+        for ($attempt = 0; $attempt < 3; ++$attempt) {
+            $crawler = $client->request('GET', '/my/tools/backup');
+            $client->submit($this->findAndFillFileFormatForm($crawler, $attempt === 0 ? 'sql' : 'json'));
+            $this->assertStatusCode(302, $client);
+            $transport = self::getContainer()->get('messenger.transport.backup');
+            $this->assertInstanceOf(InMemoryTransport::class, $transport);
+            $this->assertCount(1, $transport->getSent());
+        }
+
+        $client->setServerParameter('REMOTE_ADDR', '198.51.100.50');
+        $crawler = $client->request('GET', '/my/tools/backup');
+        $this->assertStatusCode(200, $client);
+        $client->submit($this->findAndFillFileFormatForm($crawler, 'json'));
+        $this->assertStatusCode(429, $client);
+        $retryAfter = $client->getResponse()->headers->get('Retry-After');
+        $this->assertNotNull($retryAfter);
+        $this->assertGreaterThan(time(), strtotime($retryAfter));
+        $transport = self::getContainer()->get('messenger.transport.backup');
+        $this->assertInstanceOf(InMemoryTransport::class, $transport);
+        $this->assertCount(0, $transport->getSent());
+
+        $otherClient = $this->makeClient([
+            'REMOTE_ADDR' => '198.51.100.50',
+        ]);
+        $this->loginClient($otherClient, $otherAccount, 'default');
+        $crawler = $otherClient->request('GET', '/my/tools/backup');
+        $otherClient->submit($this->findAndFillFileFormatForm($crawler, 'json'));
+        $this->assertStatusCode(302, $otherClient);
+        $transport = self::getContainer()->get('messenger.transport.backup');
+        $this->assertInstanceOf(InMemoryTransport::class, $transport);
+        $envelopes = $transport->getSent();
+        $this->assertCount(1, $envelopes);
+        $message = array_last($envelopes)->getMessage();
+        $this->assertInstanceOf(BackupGenerationMessage::class, $message);
+        $this->assertSame($otherAccount->getId(), $message->getAccountId());
     }
 
     public function testBackupActionShowsSuccessMessageAfterSuccessfulSubmission(): void
