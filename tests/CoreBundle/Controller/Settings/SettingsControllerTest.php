@@ -6,6 +6,8 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller\Settings;
 
 use Locale;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
+use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Dataset;
 use Runalyze\Bundle\CoreBundle\Entity\Tag;
@@ -281,6 +283,8 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/settings/account');
 
         $this->assertStatusCode(200, $this->Client);
+
+        $this->assertSame('2027', $crawler->filter('input[name="account[birthyear]"]')->attr('max'));
 
         for ($i = 0; $i < 6; ++$i) {
             $id = 'legend' . $i;
@@ -609,6 +613,19 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/settings/dataset');
 
         $this->assertStatusCode(200, $this->Client);
+    }
+
+    public function testDatasetPreviewUsesOneClockTimestamp(): void
+    {
+        $controller = self::getContainer()->get(SettingsController::class);
+        $this->assertInstanceOf(SettingsController::class, $controller);
+        $example = new ReflectionMethod(SettingsController::class, 'getExampleTraining')->invoke($controller, $this->Account);
+        $this->assertIsArray($example);
+
+        $expected = gmmktime(12, 0, 0, 1, 1, 2027);
+        $this->assertSame($expected, $example['time']);
+        $this->assertSame($expected, $example['created']);
+        $this->assertSame($expected, $example['edited']);
     }
 
     public function testDatasetSettingsRenderAllExamplesWithoutLegacyFrontend(): void

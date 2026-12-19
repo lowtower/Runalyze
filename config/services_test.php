@@ -7,10 +7,13 @@ use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use Runalyze\Bundle\CoreBundle\Controller\AccountController;
 use Runalyze\Bundle\CoreBundle\Controller\My\BodyValuesController;
+use Runalyze\Bundle\CoreBundle\Controller\My\EquipmentController;
 use Runalyze\Bundle\CoreBundle\Controller\My\SearchController;
 use Runalyze\Bundle\CoreBundle\Controller\My\Tools\JsonImportToolController;
 use Runalyze\Bundle\CoreBundle\Controller\My\Tools\ToolsController;
+use Runalyze\Bundle\CoreBundle\Controller\Settings\SettingsController;
 use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
+use Runalyze\Bundle\CoreBundle\Form\Settings\AccountType;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
 use Symfony\Component\Clock\MockClock;
@@ -37,7 +40,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->get(ActivityListener::class)
         ->arg('$clock', service('test.activity_timestamp_clock'));
 
+    $services->set('test.ui_clock', MockClock::class)
+        ->arg('$now', '2027-01-01T12:00:00+00:00');
+    $services->get(EquipmentController::class)
+        ->arg('$clock', service('test.ui_clock'));
+    $services->get(SettingsController::class)
+        ->arg('$clock', service('test.ui_clock'));
+    $services->get(AccountType::class)
+        ->arg('$clock', service('test.ui_clock'));
     $services->get(SearchController::class)
+        ->arg('$clock', service('test.ui_clock'))
         ->arg('$searchConnection', service('doctrine.dbal.unittest_connection'));
     $services->get(JsonImportToolController::class)
         ->arg('$connection', service('doctrine.dbal.unittest_connection'));

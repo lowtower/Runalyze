@@ -24,6 +24,7 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationUpdater;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
 use Runalyze\Dataset\Keys;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -51,7 +52,8 @@ class SettingsController extends AbstractController
         private readonly UserLocaleSynchronizer $localeSynchronizer,
         private readonly AccountMailer $accountMailer,
         private readonly ConfigurationManager $configurationManager,
-        private readonly ConfigurationUpdater $configurationUpdater
+        private readonly ConfigurationUpdater $configurationUpdater,
+        private readonly ClockInterface $clock
     ) {}
 
     /**
@@ -323,14 +325,16 @@ class SettingsController extends AbstractController
         $configuration = $this->configurationManager
             ->getList($account);
 
+        $timestamp = $this->clock->now()->getTimestamp();
+
         return [
             'id' => 0,
             'sportid' => $configuration->getGeneral()
                 ->getRunningSport(),
             'typeid' => 0,
-            'time' => time(),
-            'created' => time(),
-            'edited' => time(),
+            'time' => $timestamp,
+            'created' => $timestamp,
+            'edited' => $timestamp,
             'is_public' => 1,
             'is_track' => 1,
             'distance' => 10,
