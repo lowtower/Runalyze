@@ -72,10 +72,10 @@ class CreateNotificationCommand
                 $notification,
                 $lang,
                 $excludeLang,
-                $lastActionBefore === null ? null : $lastActionBefore,
-                $lastActionAfter === null ? null : $lastActionAfter,
-                $registrationBefore === null ? null : $registrationBefore,
-                $registrationAfter === null ? null : $registrationAfter,
+                $lastActionBefore === null ? null : (int) $lastActionBefore,
+                $lastActionAfter === null ? null : (int) $lastActionAfter,
+                $registrationBefore === null ? null : (int) $registrationBefore,
+                $registrationAfter === null ? null : (int) $registrationAfter,
             );
         }
 
