@@ -175,4 +175,25 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
         self::assertInstanceOf(\\Throwable::class, $openWeatherMap->getLastException());
         self::assertStringContainsString('Connection failed', $openWeatherMap->getLastException()->getMessage());
     }
+
+    public function testProxyIsPassedAsHttpClientOption(): void
+    {
+        $requestOptions = null;
+        $httpClient = new MockHttpClient(
+            static function (string $method, string $url, array $options) use (&$requestOptions): MockResponse {
+                $requestOptions = $options;
+
+                return new MockResponse('{"cod":200}');
+            }
+        );
+        $openWeatherMap = new OpenWeatherMap('some-api-key', 'http://proxy.example:8080', $httpClient);
+
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \\DateTime());
+
+        $openWeatherMap->loadForecast($location);
+
+        self::assertSame('http://proxy.example:8080', $requestOptions['proxy']);
+    }
 }
