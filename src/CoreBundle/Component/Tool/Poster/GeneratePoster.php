@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Poster;
 
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
@@ -17,7 +18,7 @@ class GeneratePoster
      */
     protected array $Parameter = [];
 
-    protected string $Filename;
+    protected ?string $Filename = null;
 
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
@@ -37,17 +38,22 @@ class GeneratePoster
         return $this->projectDir . '/var/poster/';
     }
 
-    protected function generateRandomFileName(string $athlete, string $year): void
+    protected function generateRandomFileName(): void
     {
-        $this->Filename = md5($athlete . $year . time()) . '.svg';
+        $this->Filename = bin2hex(random_bytes(16)) . '.svg';
     }
 
     /**
      * @return string path to generated file
+     * @throws LogicException if no poster command has been built
      * @throws ProcessFailedException
      */
     public function generate(): string
     {
+        if ($this->Filename === null || $this->Parameter === []) {
+            throw new LogicException('No poster command has been built.');
+        }
+
         $command = array_merge(
             [$this->Python3Path, '-m', 'gpxtrackposter.cli'],
             $this->Parameter
@@ -65,7 +71,8 @@ class GeneratePoster
 
     public function buildCommand(string $type, string $jsonDir, int $year, Account $account, Sport $sport, ?string $title, string $backgroundColor, string $trackColor, string $textColor, string $raceColor): void
     {
-        $this->generateRandomFileName($account->getUsername(), (string) $year);
+        $this->deleteSvg();
+        $this->generateRandomFileName();
 
         $this->Parameter = [
             '--json-dir', $jsonDir,
@@ -116,7 +123,12 @@ class GeneratePoster
 
     public function deleteSvg(): void
     {
-        $filesystem = new Filesystem();
-        $filesystem->remove($this->pathToSvgDirectory() . $this->Filename);
+        if ($this->Filename === null) {
+            return;
+        }
+
+        new Filesystem()->remove($this->pathToSvgDirectory() . $this->Filename);
+        $this->Filename = null;
+        $this->Parameter = [];
     }
 }
