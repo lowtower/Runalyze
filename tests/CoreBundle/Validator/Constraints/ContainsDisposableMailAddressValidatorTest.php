@@ -45,7 +45,7 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
     #[Test]
     public function testAcceptsValidEmail(): void
     {
-        $this->validate('user@gmail.com', new ContainsDisposableMailAddress(), $this->context);
+        $this->validate('user@gmail.com', new ContainsDisposableMailAddress());
         $this->assertNoViolation();
     }
 
@@ -69,7 +69,7 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
             ->setInvalidValue($email)
             ->addViolation();
 
-        $this->validate($email, $constraint, $this->context);
+        $this->validate($email, $constraint);
     }
 
     #[Test]
@@ -92,7 +92,7 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
             ->setInvalidValue($email)
             ->addViolation();
 
-        $this->validate($email, $constraint, $this->context);
+        $this->validate($email, $constraint);
     }
 
     #[Test]
@@ -115,7 +115,7 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
             ->setInvalidValue($email)
             ->addViolation();
 
-        $this->validate($email, $constraint, $this->context);
+        $this->validate($email, $constraint);
     }
 
     #[Test]
