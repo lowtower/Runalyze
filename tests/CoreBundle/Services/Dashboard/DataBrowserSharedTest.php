@@ -254,14 +254,14 @@ final class DataBrowserSharedTest extends KernelTestCase
             'data-browser.DB_DISPLAY_MODE' => DataBrowserMode::MONTH,
         ])->templateData();
 
-        $this->assertSame(LocalTime::fromString('first day of this month 00:00:00')->getTimestamp(), $data['timestamp_start']);
-        $this->assertSame(LocalTime::fromString('last day of this month 23:59:59')->getTimestamp(), $data['timestamp_end']);
+        $this->assertSame(LocalTime::fromString('2026-12-01 00:00:00 UTC')->getTimestamp(), $data['timestamp_start']);
+        $this->assertSame(LocalTime::fromString('2026-12-31 23:59:59 UTC')->getTimestamp(), $data['timestamp_end']);
     }
 
     public function testPrivateBrowserUsesTheRequestedDaysForCreationLinksAndReverseOrder(): void
     {
-        $yesterday = LocalTime::fromString('yesterday 00:00:00');
-        $tomorrow = LocalTime::fromString('tomorrow 23:59:59');
+        $yesterday = LocalTime::fromString('2026-12-30 00:00:00 UTC');
+        $tomorrow = LocalTime::fromString('2027-01-01 23:59:59 UTC');
         $data = $this->createBrowser([
             'start' => $yesterday->getTimestamp(),
             'end' => $tomorrow->getTimestamp(),
@@ -275,6 +275,8 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertCount(3, $dates);
         $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates[0]);
         $this->assertStringNotContainsString('href=', (string) $dates[0]);
+        $this->assertStringContainsString('activity/new?date=31.12.2026', (string) $dates[1]);
+        $this->assertStringContainsString('<strong>', (string) $dates[1]);
         $this->assertStringContainsString('<a data-size="small" class="window" href="activity/new?date=' . $yesterday->format('d.m.Y') . '"', (string) $dates[2]);
     }
 
