@@ -72,10 +72,10 @@ class CreateNotificationCommand
                 $notification,
                 $lang,
                 $excludeLang,
-                $lastActionBefore === null ? null : (int) $lastActionBefore,
-                $lastActionAfter === null ? null : (int) $lastActionAfter,
-                $registrationBefore === null ? null : (int) $registrationBefore,
-                $registrationAfter === null ? null : (int) $registrationAfter,
+                $lastActionBefore === null ? null : $lastActionBefore,
+                $lastActionAfter === null ? null : $lastActionAfter,
+                $registrationBefore === null ? null : $registrationBefore,
+                $registrationAfter === null ? null : $registrationAfter,
             );
         }
 
@@ -229,19 +229,19 @@ class CreateNotificationCommand
         $exclude = false;
 
         if ($lastActionAfter) {
-            $whereCondition[] = '`a`.`lastaction` > ' . (int) $lastActionAfter;
+            $whereCondition[] = '`a`.`lastaction` > ' . $lastActionAfter;
         }
 
         if ($lastActionBefore) {
-            $whereCondition[] = '`a`.`lastaction` < ' . (int) $lastActionBefore;
+            $whereCondition[] = '`a`.`lastaction` < ' . $lastActionBefore;
         }
 
         if ($registrationAfter) {
-            $whereCondition[] = '`a`.`registerdate` > ' . (int) $registrationAfter;
+            $whereCondition[] = '`a`.`registerdate` > ' . $registrationAfter;
         }
 
         if ($registrationBefore) {
-            $whereCondition[] = '`a`.`registerdate` < ' . (int) $registrationBefore;
+            $whereCondition[] = '`a`.`registerdate` < ' . $registrationBefore;
         }
 
         if ($excludeLang !== []) {
