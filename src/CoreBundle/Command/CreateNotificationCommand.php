@@ -19,7 +19,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-#[AsCommand(name: 'runalyze:notifications:create', description: 'Create global notifications')]
 class CreateNotificationCommand
 {
     public function __construct(
@@ -31,6 +30,7 @@ class CreateNotificationCommand
         private readonly ClockInterface $clock
     ) {}
 
+    #[AsCommand(name: 'runalyze:notifications:create', description: 'Create global notifications')]
     public function __invoke(
         InputInterface $input,
         OutputInterface $output,
@@ -144,7 +144,7 @@ class CreateNotificationCommand
     {
         return array_reduce(
             $accountIds,
-            fn (bool $state, $value): bool => $state && ctype_digit($value),
+            fn (bool $state, string $value): bool => $state && ctype_digit($value),
             true
         );
     }
@@ -216,10 +216,6 @@ class CreateNotificationCommand
     /**
      * @param string[] $lang
      * @param string[] $excludeLang
-     * @param mixed $lastActionBefore
-     * @param mixed $lastActionAfter
-     * @param mixed $registrationBefore
-     * @param mixed $registrationAfter
      */
     protected function getWhereToFindRelevantAccounts(
         array $lang,
