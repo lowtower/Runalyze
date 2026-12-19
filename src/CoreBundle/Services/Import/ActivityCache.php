@@ -4,44 +4,64 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Services\Import;
 
+use InvalidArgumentException;
+use Psr\Cache\CacheItemPoolInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Training;
-use Symfony\Component\Cache\Adapter\AdapterInterface;
+use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class ActivityCache
 {
     public function __construct(
         #[Autowire(service: 'app.cache.activity_uploads')]
-        protected AdapterInterface $Cache
+        private readonly CacheItemPoolInterface $cache
     ) {}
 
+    /**
+     * @throws InvalidArgumentException if the activity does not belong to a persisted account
+     * @throws RuntimeException if the activity cannot be cached
+     */
     public function save(Training $activity): string
     {
-        $hash = $this->getRandomHash($activity->hasAccount() ? $activity->getAccount() : null);
-        $item = $this->Cache->getItem($hash);
+        if (! $activity->hasAccount()) {
+            throw new InvalidArgumentException('Cannot cache an activity without an account.');
+        }
+
+        $accountId = self::accountId($activity->getAccount());
+        $hash = bin2hex(random_bytes(32));
+        $item = $this->cache->getItem(self::cacheKey($accountId, $hash));
         $item->set($activity);
 
-        $this->Cache->save($item);
+        if (! $this->cache->save($item)) {
+            throw new RuntimeException('Cannot cache the imported activity.');
+        }
 
         return $hash;
     }
 
-    public function get(?string $hash, ?Training $activityToMerge = null, bool $removerAfterwards = false): ?Training
+    /**
+     * Return the form activity for an empty token (manual entry), or null for an invalid or expired import.
+     *
+     * @throws InvalidArgumentException if the account is not persisted or the merge target belongs to a different account
+     */
+    public function get(Account $account, ?string $hash, ?Training $activityToMerge = null): ?Training
     {
+        $accountId = self::accountId($account);
+
+        if ($activityToMerge instanceof Training && ! self::belongsTo($activityToMerge, $accountId)) {
+            throw new InvalidArgumentException('Cannot merge an activity for a different account.');
+        }
+
         if ($hash === null || $hash === '') {
             return $activityToMerge;
         }
 
-        $activity = $this->Cache->getItem($hash)
-            ->get();
+        $item = $this->cache->getItem(self::cacheKey($accountId, $hash));
+        $activity = $item->isHit() ? $item->get() : null;
 
-        if ($removerAfterwards) {
-            $this->remove($hash);
-        }
-
-        if (! ($activity instanceof Training)) {
-            return $activityToMerge;
+        if (! $activity instanceof Training || ! self::belongsTo($activity, $accountId)) {
+            return null;
         }
 
         if ($activityToMerge instanceof Training) {
@@ -51,12 +71,38 @@ class ActivityCache
         return $activity;
     }
 
-    public function remove(string $hash): void
+    /**
+     * @throws InvalidArgumentException if the account is not persisted
+     */
+    public function remove(Account $account, string $hash): void
     {
-        $this->Cache->deleteItem($hash);
+        $this->cache->deleteItem(self::cacheKey(self::accountId($account), $hash));
     }
 
-    public function merge(Training $activityFromCache, Training $activityToMerge): Training
+    /**
+     * @throws InvalidArgumentException if the account is not persisted
+     */
+    private static function accountId(Account $account): int
+    {
+        $id = $account->getId();
+        if ($id === null) {
+            throw new InvalidArgumentException('Cannot access the activity cache without a persisted account.');
+        }
+
+        return $id;
+    }
+
+    private static function cacheKey(int $accountId, string $hash): string
+    {
+        return hash('sha256', 'v2.activity_upload.' . $accountId . '.' . $hash);
+    }
+
+    private static function belongsTo(Training $activity, int $accountId): bool
+    {
+        return $activity->hasAccount() && $activity->getAccount()->getId() === $accountId;
+    }
+
+    private function merge(Training $activityFromCache, Training $activityToMerge): Training
     {
         $this->mergeActivityDataFromParserThatIsNotInForm($activityFromCache, $activityToMerge);
 
@@ -125,10 +171,5 @@ class ActivityCache
         if ($activityFromCache->isPowerCalculated() !== null) {
             $activityToMerge->setPower($activityFromCache->getPower());
         }
-    }
-
-    protected function getRandomHash(?Account $account = null): string
-    {
-        return hash('sha256', ($account instanceof Account ? $account->getName() : '') . uniqid());
     }
 }
