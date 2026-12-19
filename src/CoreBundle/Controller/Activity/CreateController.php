@@ -32,6 +32,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class CreateController extends AbstractController
@@ -192,6 +193,10 @@ class CreateController extends AbstractController
         ]);
     }
 
+    /**
+     * @throws AccessDeniedException if the authenticated account is missing
+     * @throws BadRequestHttpException if a staged import is invalid or expired
+     */
     #[Route(path: '/activity/multi-import', name: 'activity-multi-importer', methods: ['POST'])]
     public function multiImporterAction(Request $request, ?Account $account = null): RedirectResponse|Response
     {
@@ -202,12 +207,26 @@ class CreateController extends AbstractController
         ]);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted()) {
+        if ($form->isSubmitted() && $form->isValid()) {
+            if (! $account instanceof Account) {
+                throw $this->createAccessDeniedException();
+            }
+
             $hashes = $form->get('activity')
                 ->getData();
 
-            if (! is_array($hashes)) {
+            if (! is_array($hashes) || $hashes === []) {
                 return $this->redirectToRoute('activity-upload');
+            }
+
+            $activities = [];
+            foreach ($hashes as $hash) {
+                $activity = $this->activityCache->get($account, $hash);
+                if (! $activity instanceof Training) {
+                    throw new BadRequestHttpException('Invalid or expired activity import.');
+                }
+
+                $activities[$hash] = $activity;
             }
 
             $defaultLocation = $this->configurationManager
@@ -216,8 +235,7 @@ class CreateController extends AbstractController
                 ->getDefaultLocationForWeatherForecast();
             $activityIds = [];
 
-            foreach ($hashes as $hash) {
-                $activity = $this->activityCache->get($hash, null, true);
+            foreach ($activities as $hash => $activity) {
                 $activity->setAccount($account);
                 $activity->getAdapter()
                     ->setAccountToRelatedEntities();
@@ -227,6 +245,7 @@ class CreateController extends AbstractController
                     ->guessWeatherConditions($defaultLocation, $account);
 
                 $activityIds[] = $this->trainingRepository->save($activity, true);
+                $this->activityCache->remove($account, $hash);
             }
 
             $this->automaticReloadFlagSetter->set(AutomaticReloadFlagSetter::FLAG_ALL);
@@ -300,10 +319,17 @@ class CreateController extends AbstractController
 
     /**
      * @param FormInterface<covariant Training> $form
+     * @throws BadRequestHttpException if the staged import is invalid or expired
      */
     protected function handleSubmitOfNewActivityForm(Training $newActivity, FormInterface $form): void
     {
-        $activity = $this->activityCache->get($form->get('temporaryHash')->getData(), $newActivity, true);
+        $account = $newActivity->getAccount();
+        $hash = $form->get('temporaryHash')->getData();
+        $activity = $this->activityCache->get($account, $hash, $newActivity);
+
+        if (! $activity instanceof Training) {
+            throw new BadRequestHttpException('Invalid or expired activity import.');
+        }
 
         if ($activity->getRouteName() != '') {
             if (! $activity->hasRoute()) {
@@ -326,6 +352,10 @@ class CreateController extends AbstractController
 
         $this->trainingRepository
             ->save($activity);
+
+        if (is_string($hash) && $hash !== '') {
+            $this->activityCache->remove($account, $hash);
+        }
     }
 
     protected function getDefaultNewActivity(?Account $account = null, ?int $time = null): Training
