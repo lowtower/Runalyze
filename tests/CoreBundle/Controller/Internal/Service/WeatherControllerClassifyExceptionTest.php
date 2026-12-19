@@ -14,7 +14,6 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use RuntimeException;
-use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -84,7 +83,6 @@ final class WeatherControllerClassifyExceptionTest extends TestCase
 
     private function httpExceptionWithStatus(int $statusCode): HttpExceptionInterface
     {
-        $response = (new MockHttpClient())->request('GET', 'https://example.test/weather');
         $mockResponse = new MockResponse('', ['http_code' => $statusCode]);
 
         try {
