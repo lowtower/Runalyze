@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbFinder;
 use Runalyze\Bundle\CoreBundle\Bridge\Activity\Calculation\ClimbScoreCalculator;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ElevationInfoPresenter;
@@ -60,6 +61,7 @@ use Runalyze\Bundle\CoreBundle\Services\Sha256SaltedEncoder;
 use Runalyze\Bundle\CoreBundle\Services\SharedAthleteStatisticsProvider;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
 use Runalyze\Bundle\CoreBundle\Services\SupportedLocales;
+use Runalyze\Bundle\CoreBundle\Services\SystemHealthProvider;
 use Runalyze\Bundle\CoreBundle\Services\UnitSystemFactory;
 use Runalyze\Bundle\CoreBundle\Services\UnsubscribeHashGenerator;
 use Runalyze\Bundle\CoreBundle\Services\UserLocaleSynchronizer;
@@ -246,12 +248,16 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $services->set(AccountChecker::class);
 
+    $services->set(SystemHealthProvider::class);
+
     $services->set(AccountMailer::class);
 
     // Each registration holds the new account and its default sports and equipment.
     $services->set(Registration::class)->share(false);
 
     $services->set(FirstAdministrator::class);
+
+    $services->set(AccountAccessManager::class);
 
     $services->set(QueryGroupFactory::class);
 

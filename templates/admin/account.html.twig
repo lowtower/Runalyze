@@ -16,17 +16,61 @@
             <dt>{% trans %}Role{% endtrans %}</dt>
             <dd>{{ fields.role(account.role) }}</dd>
             <dt>{% trans %}Status{% endtrans %}</dt>
-            <dd>{{ fields.status(account.activated) }}</dd>
+            <dd>{{ fields.status(account.activated, account.suspended) }}</dd>
             <dt>{% trans %}Registered{% endtrans %}</dt>
             <dd>{{ fields.date(account.registerdate) }}</dd>
             <dt>{% trans %}Last access{% endtrans %}</dt>
             <dd>{{ fields.date(account.lastaction) }}</dd>
         </dl>
+        {% if account.activated and account.role == constant('Runalyze\\Model\\Account\\UserRole::ROLE_USER') %}
+            {% if account.suspended %}
+                {{ form_start(restoreForm) }}
+                <p>{{ 'Restore access for %username%?'|trans({'%username%': account.username}) }}</p>
+                <button type="submit">{% trans %}Restore access{% endtrans %}</button>
+                {{ form_end(restoreForm) }}
+            {% else %}
+                {{ form_start(suspendForm) }}
+                <p>{{ 'Suspend access for %username%?'|trans({'%username%': account.username}) }}</p>
+                <button type="submit">{% trans %}Suspend account{% endtrans %}</button>
+                {{ form_end(suspendForm) }}
+            {% endif %}
+        {% endif %}
+
         {% if account.activated and account.allowSupport and account.id != app.user.id %}
             <form method="post" action="{{ path('admin_account_impersonate', {id: account.id}) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('impersonate-account-' ~ account.id) }}">
                 <button type="submit">{% trans %}Switch to this account{% endtrans %}</button>
             </form>
+        {% endif %}
+
+        <h2>{% trans %}Access audit{% endtrans %}</h2>
+        {% if accessEvents is empty %}
+            <p>{% trans %}No access changes have been recorded.{% endtrans %}</p>
+        {% else %}
+            <table class="fullwidth zebra-style account-access-events">
+                <thead>
+                    <tr>
+                        <th scope="col">{% trans %}Action{% endtrans %}</th>
+                        <th scope="col">{% trans %}Actor{% endtrans %}</th>
+                        <th scope="col">{% trans %}Date{% endtrans %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for event in accessEvents %}
+                        <tr>
+                            <td>
+                                {% if event.action == 'suspended' %}
+                                    {% trans %}Suspended{% endtrans %}
+                                {% else %}
+                                    {% trans %}Restored{% endtrans %}
+                                {% endif %}
+                            </td>
+                            <td>#{{ event.actorId }}</td>
+                            <td>{{ fields.date(event.createdAt) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         {% endif %}
     </div>
 {% endblock %}

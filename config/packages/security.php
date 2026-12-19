@@ -70,6 +70,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
                 'remember_me' => [
                     'secret' => '%app.secret%',
+                    'signature_properties' => ['password', 'authenticationVersion'],
                     'lifetime' => 604800,
                     'path' => '/',
                     'secure' => $containerConfigurator->env() === 'prod' ? true : 'auto',

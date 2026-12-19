@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Exception;
 use LogicException;
@@ -148,6 +149,17 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     #[ORM\Column(name: 'allow_support', type: \Doctrine\DBAL\Types\Types::BOOLEAN)]
     #[Assert\Type('bool')]
     private bool $allowSupport = false;
+
+    #[ORM\Column(name: 'suspended', type: Types::BOOLEAN, options: [
+        'default' => false,
+    ])]
+    private bool $suspended = false;
+
+    #[ORM\Column(name: 'authentication_version', type: Types::INTEGER, options: [
+        'unsigned' => true,
+        'default' => 0,
+    ])]
+    private int $authenticationVersion = 0;
 
     /**
      * @var Collection<int, Sport>
@@ -500,6 +512,35 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         return $this->activationHash;
     }
 
+    public function isActivated(): bool
+    {
+        return $this->activationHash === null || $this->activationHash === '';
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended;
+    }
+
+    public function setSuspended(bool $suspended): self
+    {
+        $this->suspended = $suspended;
+
+        return $this;
+    }
+
+    public function getAuthenticationVersion(): int
+    {
+        return $this->authenticationVersion;
+    }
+
+    public function setAuthenticationVersion(int $authenticationVersion): self
+    {
+        $this->authenticationVersion = $authenticationVersion;
+
+        return $this;
+    }
+
     /**
      * @throws Exception if no secure random source is available
      */
@@ -607,7 +648,7 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
     /**
      * Intentionally leaves out the plain password, so that it never ends up in the session.
      *
-     * @return array{id: ?int, username: string, mail: string, password: string, salt: string, activationHash: ?string, language: string, role: ?int, allowSupport: bool}
+     * @return array{id: ?int, username: string, mail: string, password: string, salt: string, activationHash: ?string, language: string, role: ?int, allowSupport: bool, suspended: bool, authenticationVersion: int}
      */
     public function __serialize(): array
     {
@@ -621,6 +662,8 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
             'language' => $this->language,
             'role' => $this->role,
             'allowSupport' => $this->allowSupport,
+            'suspended' => $this->suspended,
+            'authenticationVersion' => $this->authenticationVersion,
         ];
     }
 
@@ -640,11 +683,13 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         $this->language = $data['language'] ?? 'en';
         $this->role = $data['role'] ?? UserRole::ROLE_USER;
         $this->allowSupport = $data['allowSupport'] ?? false;
+        $this->suspended = $data['suspended'] ?? false;
+        $this->authenticationVersion = $data['authenticationVersion'] ?? 0;
     }
 
     public function isEnabled(): bool
     {
-        return $this->activationHash === null || $this->activationHash === '';
+        return $this->isActivated() && ! $this->suspended;
     }
 
     private function initializeCollections(): void
@@ -663,6 +708,8 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         && $this->username === $user->getUsername()
         && $this->password === $user->getPassword()
         && $this->salt === $user->getSalt()
-        && $this->role === $user->getRole();
+        && $this->role === $user->getRole()
+        && $this->suspended === $user->isSuspended()
+        && $this->authenticationVersion === $user->getAuthenticationVersion();
     }
 }

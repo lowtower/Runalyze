@@ -6,8 +6,12 @@ namespace Runalyze\Bundle\CoreBundle\Tests\Controller;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
+use Runalyze\Bundle\CoreBundle\Component\Account\AccountAccessManager;
+use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Model\Account\UserRole;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 #[Group('requiresKernel')]
@@ -53,6 +57,9 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $system->filter('a[href="/update"]'));
+        $this->assertCount(1, $system->filter('.system-health'));
+        $this->assertStringContainsString('Application version', $system->filter('.system-health')->text());
+        $this->assertStringContainsString('Failed background jobs', $system->filter('.system-health')->text());
     }
 
     #[WithEnvironmentVariable('MAINTENANCE', 'true')]
@@ -149,6 +156,165 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(403, $this->Client);
         $details = $this->Client->request('GET', $detailsPath);
         $this->assertCount(0, $details->filter('form[action$="/impersonate"]'));
+    }
+
+    public function testAdministratorCanSuspendAndRestoreRegularAccountWithAuditTrail(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $detailsPath = '/admin/accounts/' . $target->getId();
+
+        $details = $this->Client->request('GET', $detailsPath);
+        $this->assertSame('Active', trim($details->filter('dl dd')->eq(2)->text()));
+        $this->Client->submit($details->filter('form[action$="/suspend"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+
+        $this->getEntityManager()->refresh($target);
+        $this->assertTrue($target->isSuspended());
+        $this->assertSame(1, $target->getAuthenticationVersion());
+
+        $details = $this->Client->request('GET', $detailsPath);
+        $this->assertSame('Suspended', trim($details->filter('dl dd')->eq(2)->text()));
+        $this->assertCount(1, $details->filter('form[action$="/restore"]'));
+        $this->assertStringContainsString('Suspended', $details->filter('.account-access-events')->text());
+
+        $filtered = $this->Client->request('GET', '/admin/accounts', [
+            'role' => 'user',
+            'status' => 'suspended',
+        ]);
+        $this->assertStringContainsString($target->getUsername(), $filtered->filter('tbody')->text());
+        $this->assertStringNotContainsString($admin->getUsername(), $filtered->filter('tbody')->text());
+
+        $this->Client->submit($details->filter('form[action$="/restore"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+
+        $this->getEntityManager()->refresh($target);
+        $this->assertFalse($target->isSuspended());
+        $this->assertSame(2, $target->getAuthenticationVersion());
+
+        $details = $this->Client->request('GET', $detailsPath);
+        $this->assertCount(2, $details->filter('.account-access-events tbody tr'));
+        $this->assertStringContainsString('Restored', $details->filter('.account-access-events')->text());
+    }
+
+    public function testDuplicateSuspensionDoesNotCreateAnotherAuditEvent(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+        $detailsPath = '/admin/accounts/' . $target->getId();
+
+        $details = $this->Client->request('GET', $detailsPath);
+        $token = (string) $details->filter('form[action$="/suspend"] input[name="_token"]')->attr('value');
+
+        $this->Client->request('POST', $detailsPath . '/suspend', ['_token' => $token]);
+        $this->assertStatusCode(303, $this->Client);
+        $this->Client->request('POST', $detailsPath . '/suspend', ['_token' => $token]);
+        $this->assertStatusCode(303, $this->Client);
+
+        $this->getEntityManager()->refresh($target);
+        $this->assertSame(1, $target->getAuthenticationVersion());
+        $details = $this->Client->request('GET', $detailsPath);
+        $this->assertCount(1, $details->filter('.account-access-events tbody tr'));
+    }
+
+    public function testSuspensionRequiresCsrfToken(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/suspend');
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->getEntityManager()->refresh($target);
+        $this->assertFalse($target->isSuspended());
+    }
+
+    public function testAdministratorCannotSuspendAnotherAdministrator(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount()->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $details->filter('form[action$="/suspend"]'));
+    }
+
+    public function testAccessManagerRejectsInvalidTransitions(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $regular = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $manager = self::getContainer()->get(AccountAccessManager::class);
+        $unsaved = new Account(1_700_000_000);
+
+        $this->assertFalse($manager->suspend($unsaved, $admin));
+        $this->assertFalse($manager->suspend($regular, $unsaved));
+        $this->assertFalse($manager->suspend($regular, $regular));
+        $this->assertFalse($manager->suspend($admin, $regular));
+        $this->assertTrue($manager->suspend($regular, $admin));
+        $this->assertFalse($manager->suspend($regular, $admin));
+        $this->assertTrue($manager->restore($regular, $admin));
+        $this->assertFalse($manager->restore($regular, $admin));
+
+        $regular->setRole(UserRole::ROLE_ADMIN);
+        $this->getEntityManager()->flush();
+        $this->assertFalse($manager->suspend($regular, $admin));
+
+        $regular->setRole(UserRole::ROLE_USER)->setActivationHash('pending');
+        $this->getEntityManager()->flush();
+        $this->assertFalse($manager->suspend($regular, $admin));
+    }
+
+    public function testSuspensionInvalidatesAnExistingBrowserSession(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $this->getEntityManager()->flush();
+        $targetClient = new KernelBrowser(self::$kernel);
+        $targetClient->disableReboot();
+        $this->loginClient($targetClient, $target, 'default');
+        $targetClient->request('GET', '/settings/account');
+        $this->assertStatusCode(200, $targetClient);
+
+        $this->loginClient($this->Client, $admin, 'default');
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->Client->submit($details->filter('form[action$="/suspend"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+
+        $targetClient->request('GET', '/settings/account');
+
+        $this->isSuccessful($targetClient->getResponse(), false);
+    }
+
+    public function testSuspendedAccountIsRejectedByApiAuthentication(): void
+    {
+        $admin = $this->getDefaultAccount()->setRole(UserRole::ROLE_ADMIN);
+        $target = $this->getEmptyAccount();
+        $passwordHasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        $target->setPassword($passwordHasher->hashPassword($target, 'emptyPassword'));
+        $this->getEntityManager()->flush();
+        $this->loginClient($this->Client, $admin, 'default');
+
+        $details = $this->Client->request('GET', '/admin/accounts/' . $target->getId());
+        $this->Client->submit($details->filter('form[action$="/suspend"] button')->form());
+        $this->assertStatusCode(303, $this->Client);
+
+        $apiClient = $this->makeClient([
+            'PHP_AUTH_USER' => 'empty',
+            'PHP_AUTH_PW' => 'emptyPassword',
+        ]);
+        $apiClient->request('GET', '/api/import/activity');
+
+        $this->assertStatusCode(401, $apiClient);
     }
 
     public function testImpersonatedAdministratorCannotOpenAccountDirectory(): void

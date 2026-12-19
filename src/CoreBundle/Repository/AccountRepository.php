@@ -61,9 +61,13 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
         }
 
         if ($status === 'active') {
-            $query->andWhere("(u.activationHash IS NULL OR u.activationHash = '')");
+            $query->andWhere("(u.activationHash IS NULL OR u.activationHash = '')")
+                ->andWhere('u.suspended = 0');
         } elseif ($status === 'pending') {
             $query->andWhere("u.activationHash IS NOT NULL AND u.activationHash <> ''");
+        } elseif ($status === 'suspended') {
+            $query->andWhere("(u.activationHash IS NULL OR u.activationHash = '')")
+                ->andWhere('u.suspended = 1');
         }
 
         return $query->getQuery()->getArrayResult();
@@ -85,7 +89,7 @@ class AccountRepository extends ServiceEntityRepository implements UserLoaderInt
     private function administrationQuery(): QueryBuilder
     {
         return $this->createQueryBuilder('u')
-            ->select('u.id', 'u.username', 'u.role', 'u.registerdate', 'u.lastaction')
+            ->select('u.id', 'u.username', 'u.role', 'u.registerdate', 'u.lastaction', 'u.suspended')
             ->addSelect("CASE WHEN (u.activationHash IS NULL OR u.activationHash = '') THEN 1 ELSE 0 END AS activated");
     }
 

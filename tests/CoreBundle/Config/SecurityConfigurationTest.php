@@ -128,6 +128,14 @@ final class SecurityConfigurationTest extends TestCase
         $this->assertSame(self::ACCOUNT_CHECKER, $this->firewalls()['default']['user_checker']);
     }
 
+    public function testRememberMeCookiesAreInvalidatedWhenAuthenticationVersionChanges(): void
+    {
+        $this->assertSame(
+            ['password', 'authenticationVersion'],
+            $this->firewalls()['default']['remember_me']['signature_properties']
+        );
+    }
+
     public function testEveryFirewallWithAuthenticationUsesAnExistingProvider(): void
     {
         $providers = array_keys($this->security['providers']);
