@@ -49,7 +49,9 @@ final readonly class SystemHealthProvider
         try {
             $count = $this->connection->fetchOne(
                 'SELECT COUNT(*) FROM messenger_messages WHERE queue_name = :queue',
-                ['queue' => 'failed']
+                [
+                    'queue' => 'failed',
+                ]
             );
 
             return is_numeric($count) ? (int) $count : null;
