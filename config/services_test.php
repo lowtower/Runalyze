@@ -5,11 +5,16 @@ declare(strict_types=1);
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
 use Runalyze\Bundle\CoreBundle\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
+use Runalyze\Bundle\CoreBundle\Controller\AccountController;
+use Runalyze\Bundle\CoreBundle\Controller\My\BodyValuesController;
 use Runalyze\Bundle\CoreBundle\Controller\My\SearchController;
 use Runalyze\Bundle\CoreBundle\Controller\My\Tools\JsonImportToolController;
 use Runalyze\Bundle\CoreBundle\Controller\My\Tools\ToolsController;
+use Runalyze\Bundle\CoreBundle\EntityListener\ActivityListener;
 use Runalyze\Bundle\CoreBundle\Services\Activity\ActivityPresentationContextFactory;
 use Runalyze\Bundle\CoreBundle\Services\Dashboard\DataBrowserFactory;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
@@ -20,6 +25,17 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->public();
 
     $services->alias('test.registration', Registration::class);
+
+    $services->set(MockClock::class)
+        ->arg('$now', '2026-06-15T12:00:00+00:00');
+    $services->get(AccountController::class)
+        ->arg('$clock', service(MockClock::class));
+    $services->get(BodyValuesController::class)
+        ->arg('$clock', service(MockClock::class));
+
+    $services->set('test.activity_timestamp_clock', NativeClock::class);
+    $services->get(ActivityListener::class)
+        ->arg('$clock', service('test.activity_timestamp_clock'));
 
     $services->get(SearchController::class)
         ->arg('$searchConnection', service('doctrine.dbal.unittest_connection'));
@@ -63,6 +79,9 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $parameters->set('app.darksky_api_key', '');
 
     $parameters->set('test_sqlite_path', '%kernel.cache_dir%/test.db');
+
+    $parameters->set('app.test_legacy_cache_directory', '%kernel.cache_dir%/legacy');
+    $parameters->set('app.legacy_cache_directory', '%env(default:app.test_legacy_cache_directory:RUNALYZE_TEST_LEGACY_CACHE_DIRECTORY)%');
 
     $parameters->set('database_prefix', 'runalyze_test_');
 

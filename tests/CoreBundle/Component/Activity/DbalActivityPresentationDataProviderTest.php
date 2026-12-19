@@ -242,12 +242,12 @@ final class DbalActivityPresentationDataProviderTest extends TestCase
         $factory = new ActivityPresentationContextFactory($this->connection, $this->createStub(ConfigurationManager::class), new FakeTranslator(), 'custom_');
 
         $this->expectException(InvalidArgumentException::class);
-        $factory->create(42, new Account());
+        $factory->create(42, new Account(1_700_000_000));
     }
 
     private function account(int $id): Account
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         new ReflectionProperty(Account::class, 'id')->setValue($account, $id);
 
         return $account;

@@ -235,7 +235,7 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $this->assertEquals(2400, $this->RaceresultRepository->findForAccount($race->getActivity()->getId(), $this->Account->getId())->getOfficialTime());
         $this->assertEmpty($this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsRunningSport(), 2017));
         $this->assertEmpty($this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsCyclingSport(), 2016));
-        $this->assertEmpty($this->RaceresultRepository->findForSportAndYear(new Account(), $this->getDefaultAccountsRunningSport(), 2016));
+        $this->assertEmpty($this->RaceresultRepository->findForSportAndYear(new Account(1_700_000_000), $this->getDefaultAccountsRunningSport(), 2016));
 
         $races = $this->RaceresultRepository->findForSportAndYear($this->Account, $this->getDefaultAccountsRunningSport(), 2016);
 

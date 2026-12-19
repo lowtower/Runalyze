@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Chart\Sum\SumChartRange;
@@ -18,9 +19,12 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\SumPlotFactory;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\Sport\SportProfile;
 use Runalyze\Sports\Running\MarathonShape;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\InputBag;
 
 #[Group('requiresSqlite')]
@@ -48,20 +52,20 @@ final class SumPlotFactoryTest extends TestCase
     /**
      * @param array<string, mixed> $variables
      */
-    private function factory(TrainingRepository $repository, array $variables = []): SumPlotFactory
+    private function factory(TrainingRepository $repository, array $variables = [], ?ClockInterface $clock = null): SumPlotFactory
     {
         $translator = new FakeTranslator();
         $manager = $this->createStub(ConfigurationManager::class);
         $manager->method('getList')->willReturn(new RunalyzeConfigurationList($translator, $variables));
 
-        return new SumPlotFactory($translator, $repository, $this->connection, $manager, 'custom_');
+        return new SumPlotFactory($translator, $repository, $this->connection, $manager, 'custom_', $clock ?? new MockClock('2026-07-15 12:00:00 UTC'));
     }
 
     public function testThePlotUsesTheSameExplicitAccountForTotalsAndDistanceMode(): void
     {
         $accountId = 1;
         $sportId = 765432;
-        $year = (int) gmdate('Y');
+        $year = 2026;
         $time = gmmktime(12, 0, 0, 6, 15, $year);
         $this->connection->executeStatement('INSERT INTO `custom_sport` (`id`, `accountid`, `name`, `distances`) VALUES (?, ?, ?, 1)', [$sportId, $accountId, 'Test sport']);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (?, ?, ?, ?, ?)', [$accountId, $sportId, $time, 3600, 17.5]);
@@ -138,7 +142,7 @@ final class SumPlotFactoryTest extends TestCase
         $repository = $this->createStub(TrainingRepository::class);
         $repository->method('getStartTime')->willReturn(null);
         $factory = $this->factory($repository);
-        $year = (int) gmdate('Y');
+        $year = 2026;
 
         foreach ([
             'week',
@@ -170,7 +174,7 @@ final class SumPlotFactoryTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('Cannot create a sum chart for an account without an ID.');
-        $factory->create(new Account(), new InputBag(), '/plot');
+        $factory->create(new Account(1_700_000_000), new InputBag(), '/plot');
     }
 
     public function testGroupedTrimpKeepsDuplicateTypeLabelsAndStackedTotals(): void
@@ -179,7 +183,7 @@ final class SumPlotFactoryTest extends TestCase
         $sportId = 765433;
         $firstTypeId = 765434;
         $secondTypeId = 765435;
-        $year = (int) gmdate('Y');
+        $year = 2026;
         $time = gmmktime(12, 0, 0, 6, 15, $year);
         $this->connection->executeStatement('INSERT INTO `custom_sport` (`id`, `accountid`, `name`, `distances`) VALUES (?, ?, ?, 1)', [$sportId, $accountId, 'Test <sport>']);
         $this->connection->executeStatement('INSERT INTO `custom_type` (`id`, `accountid`, `sportid`, `name`, `abbr`) VALUES (?, ?, ?, ?, ?)', [$firstTypeId, $accountId, $sportId, 'Type A', 'A']);
@@ -216,7 +220,7 @@ final class SumPlotFactoryTest extends TestCase
 
     public function testMainSportGroupingCombinesAlternativeSportsWithoutIncludingAnotherAccount(): void
     {
-        $year = (int) gmdate('Y');
+        $year = 2026;
         $time = gmmktime(12, 0, 0, 6, 15, $year);
         $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances, is_main) VALUES (1, 1, 'Running', 1, 1), (2, 1, 'Cycling', 1, 0), (3, 1, 'Swimming', 1, 0), (4, 2, 'Foreign sport', 1, 1)");
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, trimp) VALUES (1, 1, ?, 3600, 10, 30), (1, 2, ?, 3600, 20, 40), (1, 3, ?, 3600, 2, 50), (2, 4, ?, 3600, 10, 200), (2, 1, ?, 3600, 10, 100)', [$time, $time, $time, $time, $time]);
@@ -254,6 +258,120 @@ final class SumPlotFactoryTest extends TestCase
         $this->assertStringNotContainsString('Foreign sport', (string) $main['navigation_menu']);
     }
 
+    #[DataProvider('monthlyBoundaryProvider')]
+    public function testMonthlyChartUsesTheAccountLocalDate(
+        int $timezone,
+        int $currentYear,
+        float $firstOfSixMonths,
+        float $lastMonth,
+        float $firstOfTwelveMonths
+    ): void {
+        $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances) VALUES (1, 1, 'Running', 1)");
+
+        $firstActivity = gmmktime(0, 0, 0, 1, 1, 2023);
+        foreach ([
+            [$firstActivity, 10.0],
+            [gmmktime(0, 0, 0, 2, 1, 2023), 2.0],
+            [gmmktime(0, 0, 0, 7, 1, 2023), 7.0],
+            [gmmktime(23, 59, 59, 12, 31, 2023), 12.0],
+            [gmmktime(0, 0, 0, 1, 1, 2024), 1.0],
+        ] as [$time, $distance]) {
+            $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (1, 1, ?, 3600, ?)', [$time, $distance]);
+        }
+
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+        $account->method('getTimezone')->willReturn($timezone);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn($firstActivity);
+        $factory = $this->factory($repository, clock: new MockClock('2023-12-31 12:30:00 UTC'));
+
+        foreach ([
+            ['last6months', 6, $firstOfSixMonths],
+            ['last12months', 12, $firstOfTwelveMonths],
+        ] as [$range, $count, $first]) {
+            $data = $factory->create($account, new InputBag([
+                'y' => $range,
+                'sportid' => '1',
+            ]), '/plot');
+            $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertCount($count, $spec['xAxis']['categories']);
+            $this->assertSame([0, $first], $spec['series'][0]['data'][0]);
+            $this->assertSame([$count - 1, $lastMonth], $spec['series'][0]['data'][$count - 1]);
+            $this->assertStringContainsString('>' . $currentYear . '</a>', (string) $data['navigation_menu']);
+            $this->assertStringNotContainsString('>' . ($currentYear + 1) . '</a>', (string) $data['navigation_menu']);
+        }
+
+        $future = $factory->create($account, new InputBag([
+            'y' => (string) ($currentYear + 1),
+            'sportid' => '1',
+        ]), '/plot');
+        $this->assertNull($future['chart']);
+    }
+
+    /**
+     * @return iterable<string, array{int, int, float, float, float}>
+     */
+    public static function monthlyBoundaryProvider(): iterable
+    {
+        yield 'Auckland is already in January' => [Timezone::AUCKLAND, 2024, 0.0, 1.0, 2.0];
+        yield 'Los Angeles is still in December' => [Timezone::LOS_ANGELES, 2023, 7.0, 12.0, 10.0];
+    }
+
+    #[DataProvider('weeklyBoundaryProvider')]
+    public function testWeeklyChartUsesTheAccountLocalDateAndWeekStart(int $timezone, int $weekStart, int $currentYear, float $lastTotal): void
+    {
+        $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances) VALUES (1, 1, 'Running', 1)");
+        $firstActivity = gmmktime(23, 59, 59, 12, 24, 2023);
+        foreach ([
+            [$firstActivity, 1.0],
+            [gmmktime(0, 0, 0, 12, 25, 2023), 2.0],
+            [gmmktime(23, 59, 59, 12, 30, 2023), 3.0],
+            [gmmktime(0, 0, 0, 12, 31, 2023), 4.0],
+            [gmmktime(0, 0, 0, 1, 1, 2024), 5.0],
+            [gmmktime(0, 0, 0, 1, 7, 2024), 6.0],
+        ] as [$time, $distance]) {
+            $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance) VALUES (1, 1, ?, 3600, ?)', [$time, $distance]);
+        }
+        $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, is_public) VALUES (1, 1, ?, 3600, 100, 0)', [gmmktime(0, 0, 0, 12, 31, 2023)]);
+
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+        $account->method('getTimezone')->willReturn($timezone);
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->exactly(2))->method('getStartTime')->with($account, true)->willReturn($firstActivity);
+        $factory = $this->factory($repository, [
+            'general.WEEK_START' => (string) $weekStart,
+        ], new MockClock('2023-12-31 12:30:00 UTC'));
+
+        foreach ([
+            ['last6months', 26],
+            ['last12months', 52],
+        ] as [$range, $count]) {
+            $data = $factory->create($account, new InputBag([
+                'type' => 'week',
+                'y' => $range,
+                'sportid' => '1',
+            ]), '/plot', isShared: true);
+            $spec = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertCount($count, $spec['xAxis']['categories']);
+            $this->assertSame([$count - 1, $lastTotal], $spec['series'][0]['data'][$count - 1]);
+            $this->assertStringContainsString('>' . $currentYear . '</a>', (string) $data['navigation_menu']);
+            $this->assertStringNotContainsString('>' . ($currentYear + 1) . '</a>', (string) $data['navigation_menu']);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{int, int, int, float}>
+     */
+    public static function weeklyBoundaryProvider(): iterable
+    {
+        yield 'Auckland Monday' => [Timezone::AUCKLAND, WeekStart::MONDAY, 2024, 11.0];
+        yield 'Los Angeles Monday' => [Timezone::LOS_ANGELES, WeekStart::MONDAY, 2023, 9.0];
+        yield 'Auckland Sunday' => [Timezone::AUCKLAND, WeekStart::SUNDAY, 2024, 9.0];
+        yield 'Los Angeles Sunday' => [Timezone::LOS_ANGELES, WeekStart::SUNDAY, 2024, 9.0];
+    }
+
     public function testWeek53UsesTheConfiguredWeekStart(): void
     {
         $now = new DateTimeImmutable('2021-01-03T12:00:00+00:00');
@@ -283,7 +401,7 @@ final class SumPlotFactoryTest extends TestCase
 
     public function testPublicChartsExcludePrivateActivitiesFromTotalsAndUnitSelection(): void
     {
-        $year = (int) gmdate('Y');
+        $year = 2026;
         $time = gmmktime(12, 0, 0, 6, 15, $year);
         $this->connection->executeStatement("INSERT INTO custom_sport VALUES (1, 1, 'Running', 1, 1, ?)", [SportProfile::RUNNING]);
         $this->connection->executeStatement('INSERT INTO custom_training (accountid, sportid, time, s, distance, is_public) VALUES (1, 1, ?, 3600, 12, 1), (1, 1, ?, 7200, 0, 0)', [$time, $time]);

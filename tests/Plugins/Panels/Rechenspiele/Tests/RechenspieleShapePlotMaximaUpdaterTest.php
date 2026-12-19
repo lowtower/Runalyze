@@ -18,7 +18,7 @@ final class RechenspieleShapePlotMaximaUpdaterTest extends TestCase
 {
     public function testWritesOnlyChangedMaximaForTheSuppliedAccount(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $configuration = $this->createMock(ConfigurationManager::class);
         $configuration->expects($this->once())
             ->method('getList')
@@ -45,6 +45,6 @@ final class RechenspieleShapePlotMaximaUpdaterTest extends TestCase
         $updater->expects($this->never())->method('updateMaximalAtl');
         $updater->expects($this->never())->method('updateMaximalCtl');
 
-        new RechenspieleShapePlotMaximaUpdater($configuration, $updater)->update(new Account(), null);
+        new RechenspieleShapePlotMaximaUpdater($configuration, $updater)->update(new Account(1_700_000_000), null);
     }
 }

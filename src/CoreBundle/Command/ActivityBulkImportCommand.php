@@ -317,16 +317,18 @@ class ActivityBulkImportCommand extends Command
      */
     private function checkStoreMaxZoneHR(Account $account, OutputInterface $output, MaxZoneHR $maxZoneHR): void
     {
+        $timestamp = $maxZoneHR->Time;
+        if ($timestamp === null) {
+            return;
+        }
+
         $oldUser = $this->userRepository->getLatestEntryFor($account);
 
-        // if new max differs from the stored one
         if ($oldUser instanceof User && $maxZoneHR->MaxHR != $oldUser->getPulseMax()) {
-            // clone current user and create a new one
-            $newuser = $oldUser->cloneObjectForForm();
-            $newuser->setTime($maxZoneHR->Time);
-            $newuser->setPulseMax($maxZoneHR->MaxHR);
-            $newuser->setNotes('New max pulse is set while importing main-sports activity.');
-            $this->userRepository->save($newuser, $account);
+            $newUser = $oldUser->copyForNewEntry($timestamp);
+            $newUser->setPulseMax($maxZoneHR->MaxHR);
+            $newUser->setNotes('New max pulse is set while importing main-sports activity.');
+            $this->userRepository->save($newUser, $account);
 
             $output->writeln('<fg=yellow>Max heart-rate of user is changed from ' . $oldUser->getPulseMax() . ' to ' . $maxZoneHR->MaxHR . '</>');
         }

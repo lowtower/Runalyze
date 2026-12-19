@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\EventListener;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\HttpKernel;
@@ -15,7 +16,8 @@ class AccountLastActionListener
 {
     public function __construct(
         private readonly TokenStorageInterface $token,
-        private readonly EntityManagerInterface $em
+        private readonly EntityManagerInterface $em,
+        private readonly ClockInterface $clock
     ) {}
 
     /**
@@ -30,8 +32,14 @@ class AccountLastActionListener
 
         $account = $this->token->getToken()?->getUser();
 
-        if ($account instanceof Account && $account->getLastAction() < strtotime('2 minutes ago')) {
-            $account->setLastAction();
+        if (! $account instanceof Account) {
+            return;
+        }
+
+        $now = $this->clock->now()->getTimestamp();
+
+        if ($account->getLastAction() < strtotime('2 minutes ago', $now)) {
+            $account->setLastAction($now);
             $this->em->flush();
         }
     }

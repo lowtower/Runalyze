@@ -209,7 +209,7 @@ final class EquipmentTest extends TestCase
 
     public function testSetAccountGetAccount(): void
     {
-        $account = new Account();
+        $account = new Account(1_700_000_000);
         $this->equipment->setAccount($account);
 
         $this->assertSame($account, $this->equipment->getAccount());

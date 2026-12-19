@@ -27,13 +27,13 @@ final class SportChoiceTypeTest extends TestCase
         $defaultActivityType = $this->createStub(Type::class);
         $defaultActivityType->method('getId')->willReturn(301);
 
-        $firstAccount = new Account();
+        $firstAccount = new Account(1_700_000_000);
         $firstSport = $this->createStub(Sport::class);
         $firstSport->method('getId')->willReturn(1);
         $firstSport->method('getDefaultType')->willReturn($defaultActivityType);
         $firstAccount->getSports()->add($firstSport);
 
-        $secondAccount = new Account();
+        $secondAccount = new Account(1_700_000_000);
         $secondSport = $this->createStub(Sport::class);
         $secondSport->method('getId')->willReturn(2);
         $secondAccount->getSports()->add($secondSport);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Goals\Tests;
 
-use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -15,11 +14,13 @@ use Runalyze\Bundle\CoreBundle\Entity\Plugin;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface;
+use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Plugins\Panels\Goals\GoalsPanelPresenter;
 use Runalyze\Plugins\Panels\Goals\GoalsProgressCalculator;
 use Runalyze\Plugins\Panels\Goals\GoalsTimeRangeProvider;
 use Runalyze\Plugins\Panels\Goals\GoalsTrainingDataProvider;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\MockClock;
 
 #[Group('plugin')]
 final class GoalsPanelPresenterTest extends TestCase
@@ -45,6 +46,49 @@ final class GoalsPanelPresenterTest extends TestCase
         $this->assertSame(7, $result['ranges'][0]['duration_days']);
         $this->assertSame('Current', $result['ranges'][0]['rows'][0]['name']);
         $this->assertNotContains('Goal', array_column($result['ranges'][0]['rows'], 'name'));
+    }
+
+    public function testUsesTheExplicitAccountsCalendarDateAcrossTheInternationalDateLine(): void
+    {
+        $auckland = $this->account(12, Timezone::AUCKLAND);
+        $losAngeles = $this->account(13, Timezone::LOS_ANGELES);
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->exactly(2))
+            ->method('findTrainingTotalsSince')
+            ->willReturnCallback(static function (Account $account, int $sportId, int $start) use ($auckland, $losAngeles): array {
+                self::assertSame(7, $sportId);
+                self::assertContains($account, [$auckland, $losAngeles]);
+                self::assertSame(
+                    $account === $auckland ? strtotime('2026-11-23 00:00:00 UTC') : strtotime('2026-11-16 00:00:00 UTC'),
+                    $start
+                );
+
+                return [
+                    'activity_count' => 0,
+                    'distance_sum' => 0.0,
+                ];
+            });
+        $presenter = $this->presenter($repository, [
+            'ziel_show_mon' => '0',
+            'ziel_show_hj' => '0',
+            'ziel_show_saison' => '0',
+            'ziel_show_jahr' => '0',
+        ], clock: new MockClock('2026-11-22 12:00:00 UTC'));
+
+        foreach ([
+            [$auckland, '23.11.2026', '29.11.2026'],
+            [$losAngeles, '16.11.2026', '22.11.2026'],
+        ] as [$account, $start, $end]) {
+            $installation = $this->installation($account);
+            $configuration = $presenter->getConfigurationData($account, $installation);
+            $result = $presenter->present($account, $installation);
+
+            $this->assertSame($start, $configuration['ranges'][0]['start']);
+            $this->assertSame($end, $configuration['ranges'][0]['end']);
+            $this->assertSame($start, $result['ranges'][0]['start']);
+            $this->assertSame($end, $result['ranges'][0]['end']);
+            $this->assertSame(7, $result['ranges'][0]['duration_days']);
+        }
     }
 
     public function testHonorsVisibilityGoalAndDetailsPreferences(): void
@@ -76,6 +120,31 @@ final class GoalsPanelPresenterTest extends TestCase
         $this->assertSame(['woche'], array_column($result['ranges'], 'key'));
         $this->assertSame('22.11.2026', $result['ranges'][0]['start']);
         $this->assertSame(['Goal', '6 days left', 'Me', 'Pace&nbsp;Bunny'], array_column($result['ranges'][0]['rows'], 'name'));
+    }
+
+    public function testNonFiniteStoredGoalIsIgnored(): void
+    {
+        $account = $this->account(12);
+        $repository = $this->createMock(TrainingRepository::class);
+        $repository->expects($this->once())
+            ->method('findTrainingTotalsSince')
+            ->willReturn([
+                'activity_count' => 0,
+                'distance_sum' => 0.0,
+            ]);
+        $presenter = $this->presenter($repository, [
+            'ziel_woche' => '1e999',
+            'ziel_show_mon' => '0',
+            'ziel_show_hj' => '0',
+            'ziel_show_saison' => '0',
+            'ziel_show_jahr' => '0',
+        ]);
+
+        $installation = $this->installation($account);
+        $this->assertSame(0, $presenter->getConfigurationData($account, $installation)['ranges'][0]['goal']);
+        $result = $presenter->present($account, $installation);
+        $this->assertSame(['woche'], array_column($result['ranges'], 'key'));
+        $this->assertSame([], $result['ranges'][0]['rows']);
     }
 
     public function testRejectsInstallationFromAnotherAccountWithoutReadingConfiguration(): void
@@ -225,7 +294,8 @@ final class GoalsPanelPresenterTest extends TestCase
         ?TrainingRepository $repository = null,
         array $settings = [],
         bool $mondayStart = true,
-        ?PluginConfigurationStorageInterface $storage = null
+        ?PluginConfigurationStorageInterface $storage = null,
+        ?ClockInterface $clock = null
     ): GoalsPanelPresenter {
         $repository ??= $this->createStub(TrainingRepository::class);
         if (! $storage instanceof \Runalyze\Bundle\CoreBundle\Services\PluginConfigurationStorageInterface) {
@@ -245,16 +315,16 @@ final class GoalsPanelPresenterTest extends TestCase
         $configuration = $this->createStub(ConfigurationManager::class);
         $configuration->method('getList')->willReturn($configurationList);
 
-        $clock = $this->createStub(ClockInterface::class);
-        $clock->method('now')->willReturn(new DateTimeImmutable('2026-11-22 12:00:00 UTC'));
+        $clock ??= new MockClock('2026-11-22 12:00:00 UTC');
 
         return new GoalsPanelPresenter(new GoalsTimeRangeProvider(new \Runalyze\Tests\Fake\FakeTranslator()), new GoalsTrainingDataProvider($repository), new GoalsProgressCalculator(new \Runalyze\Tests\Fake\FakeTranslator()), $configuration, $storage, $clock, new \Runalyze\Tests\Fake\FakeTranslator());
     }
 
-    private function account(int $id): Account
+    private function account(int $id, int $timezone = Timezone::UTC): Account
     {
         $account = $this->createStub(Account::class);
         $account->method('getId')->willReturn($id);
+        $account->method('getTimezone')->willReturn($timezone);
 
         return $account;
     }
