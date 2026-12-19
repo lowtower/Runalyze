@@ -154,10 +154,10 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
         $location = new Location();
         $location->setPosition(49.45, 7.75);
-        $location->setDateTime(new \\DateTime());
+        $location->setDateTime(new \DateTime());
 
         self::assertNull($openWeatherMap->loadForecast($location));
-        self::assertInstanceOf(\\Throwable::class, $openWeatherMap->getLastException());
+        self::assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
         self::assertStringContainsString('401', $openWeatherMap->getLastException()->getMessage());
     }
 
@@ -169,10 +169,10 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
         $location = new Location();
         $location->setPosition(49.45, 7.75);
-        $location->setDateTime(new \\DateTime());
+        $location->setDateTime(new \DateTime());
 
         self::assertNull($openWeatherMap->loadForecast($location));
-        self::assertInstanceOf(\\Throwable::class, $openWeatherMap->getLastException());
+        self::assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
         self::assertStringContainsString('Connection failed', $openWeatherMap->getLastException()->getMessage());
     }
 
@@ -190,7 +190,7 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 
         $location = new Location();
         $location->setPosition(49.45, 7.75);
-        $location->setDateTime(new \\DateTime());
+        $location->setDateTime(new \DateTime());
 
         $openWeatherMap->loadForecast($location);
 
