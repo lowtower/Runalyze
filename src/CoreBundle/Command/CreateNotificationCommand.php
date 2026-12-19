@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Runalyze\Bundle\CoreBundle\Command;
 
 use Doctrine\DBAL\Connection;
@@ -8,17 +10,17 @@ use Runalyze\Bundle\CoreBundle\Entity\Notification;
 use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
 use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Console\Attribute\Argument;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Helper\QuestionHelper;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Question\ConfirmationQuestion;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-#[\Symfony\Component\Console\Attribute\AsCommand(name: 'runalyze:notifications:create', description: 'Create global notifications')]
-class CreateNotificationCommand extends Command
+#[AsCommand(name: 'runalyze:notifications:create', description: 'Create global notifications')]
+class CreateNotificationCommand
 {
     public function __construct(
         #[Autowire(param: 'app.database_prefix')]
@@ -27,72 +29,76 @@ class CreateNotificationCommand extends Command
         private readonly AccountRepository $accountRepository,
         private readonly NotificationRepository $notificationRepository,
         private readonly ClockInterface $clock
-    ) {
-        parent::__construct();
-    }
+    ) {}
 
-    protected function configure(): void
-    {
-        $this
-            ->addArgument('template', InputArgument::REQUIRED, 'Template file')
-            ->addOption('lang', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Languages to select accounts')
-            ->addOption('exclude-lang', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Excluded languages to select accounts')
-            ->addOption('account', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Account ids')
-            ->addOption('lifetime', null, InputOption::VALUE_REQUIRED, 'Lifetime [days]')
-            ->addOption('force', null, InputOption::VALUE_NONE, 'Force creation of notifications without prompt')
-            ->addOption('last-action-before', null, InputOption::VALUE_OPTIONAL, 'Last action before x (timestamp)')
-            ->addOption('last-action-after', null, InputOption::VALUE_OPTIONAL, 'Last action after x (timestamp)')
-            ->addOption('registration-before', null, InputOption::VALUE_OPTIONAL, 'Registration before x (timestamp)')
-            ->addOption('registration-after', null, InputOption::VALUE_OPTIONAL, 'Registration after x (timestamp)')
-        ;
-    }
-
-    protected function execute(InputInterface $input, OutputInterface $output): int
-    {
-        if (! $this->validateInput($input, $output)) {
-            return \Symfony\Component\Console\Command\Command::FAILURE;
+    public function __invoke(
+        InputInterface $input,
+        OutputInterface $output,
+        #[Argument(description: 'Template file')]
+        string $template,
+        #[Option(description: 'Languages to select accounts')]
+        array $lang = [],
+        #[Option(description: 'Excluded languages to select accounts')]
+        array $excludeLang = [],
+        #[Option(description: 'Account ids')]
+        array $account = [],
+        #[Option(description: 'Lifetime [days]')]
+        ?string $lifetime = null,
+        #[Option(description: 'Force creation of notifications without prompt')]
+        bool $force = false,
+        #[Option(description: 'Last action before x (timestamp)')]
+        ?string $lastActionBefore = null,
+        #[Option(description: 'Last action after x (timestamp)')]
+        ?string $lastActionAfter = null,
+        #[Option(description: 'Registration before x (timestamp)')]
+        ?string $registrationBefore = null,
+        #[Option(description: 'Registration after x (timestamp)')]
+        ?string $registrationAfter = null,
+    ): int {
+        if (! $this->validateInput($template, $lang, $excludeLang, $account, $lifetime, $output)) {
+            return Command::FAILURE;
         }
 
-        if (! ($input->getOption('force'))) {
-            /** @var QuestionHelper $helper */
-            $helper = $this->getHelper('question');
-            $question = new ConfirmationQuestion('Continue with this action? (y/n)', false);
-
-            if (! $helper->ask($input, $output, $question)) {
-                return \Symfony\Component\Console\Command\Command::SUCCESS;
-            }
+        if (! $force && ! (new SymfonyStyle($input, $output))->confirm('Continue with this action?', false)) {
+            return Command::SUCCESS;
         }
 
-        $notification = $this->createNotification($input->getArgument('template'), $input->getOption('lifetime'));
+        $notification = $this->createNotification($template, $lifetime === null ? null : (int) $lifetime);
 
-        if (! empty($input->getOption('account'))) {
-            $num = $this->insertSingleNotifications($notification, $input->getOption('account'));
+        if ($account !== []) {
+            $num = $this->insertSingleNotifications($notification, $account);
         } else {
             $num = $this->insertNotificationsWithSubquery(
                 $notification,
-                $input->getOption('lang'),
-                $input->getOption('exclude-lang'),
-                $input->getOption('last-action-before'),
-                $input->getOption('last-action-after'),
-                $input->getOption('registration-before'),
-                $input->getOption('registration-after')
+                $lang,
+                $excludeLang,
+                $lastActionBefore === null ? null : (int) $lastActionBefore,
+                $lastActionAfter === null ? null : (int) $lastActionAfter,
+                $registrationBefore === null ? null : (int) $registrationBefore,
+                $registrationAfter === null ? null : (int) $registrationAfter,
             );
         }
 
         $output->writeln(sprintf('<info>%u notifications have been created.</info>', $num));
         $output->writeln('');
 
-        return \Symfony\Component\Console\Command\Command::SUCCESS;
+        return Command::SUCCESS;
     }
 
-    protected function validateInput(InputInterface $input, OutputInterface $output): bool
-    {
+    protected function validateInput(
+        string $template,
+        array $lang,
+        array $excludeLang,
+        array $accountIds,
+        ?string $lifetime,
+        OutputInterface $output
+    ): bool {
         return
-            $this->checkValidation($this->validateTemplate($input->getArgument('template')), $output, 'Template must exist in /data/views/notifications/.')
-            && $this->checkValidation($this->validateLanguage($input->getOption('lang')), $output, 'Language keys must be alphabetic strings.')
-            && $this->checkValidation($this->validateLanguage($input->getOption('exclude-lang')), $output, 'Language keys to exclude must be alphabetic strings.')
-            && $this->checkValidation($this->validateAccountIds($input->getOption('account')), $output, 'Account IDs must be integers.')
-            && $this->checkValidation($this->validateLifetime($input->getOption('lifetime')), $output, 'Lifetime must be an integer.')
+            $this->checkValidation($this->validateTemplate($template), $output, 'Template must exist in /data/views/notifications/.')
+            && $this->checkValidation($this->validateLanguage($lang), $output, 'Language keys must be alphabetic strings.')
+            && $this->checkValidation($this->validateLanguage($excludeLang), $output, 'Language keys to exclude must be alphabetic strings.')
+            && $this->checkValidation($this->validateAccountIds($accountIds), $output, 'Account IDs must be integers.')
+            && $this->checkValidation($this->validateLifetime($lifetime), $output, 'Lifetime must be an integer.')
         ;
     }
 
@@ -126,7 +132,7 @@ class CreateNotificationCommand extends Command
     {
         return array_reduce(
             $lang,
-            fn (bool $state, $value): bool => $state && ctype_alpha($value),
+            fn (bool $state, string $value): bool => $state && ctype_alpha($value),
             true
         );
     }
@@ -181,20 +187,16 @@ class CreateNotificationCommand extends Command
     /**
      * @param string[] $lang
      * @param string[] $excludeLang
-     * @param mixed $lastActionBefore
-     * @param mixed $lastActionAfter
-     * @param mixed $registrationBefore
-     * @param mixed $registrationAfter
      * @return int number of created notifications
      */
     protected function insertNotificationsWithSubquery(
         Notification $notification,
         array $lang,
         array $excludeLang,
-        $lastActionBefore,
-        $lastActionAfter,
-        $registrationBefore,
-        $registrationAfter
+        ?int $lastActionBefore,
+        ?int $lastActionAfter,
+        ?int $registrationBefore,
+        ?int $registrationAfter
     ): int {
         $accountWhere = $this->getWhereToFindRelevantAccounts($lang, $excludeLang, $lastActionBefore, $lastActionAfter, $registrationBefore, $registrationAfter);
 
@@ -222,10 +224,10 @@ class CreateNotificationCommand extends Command
     protected function getWhereToFindRelevantAccounts(
         array $lang,
         array $excludeLang,
-        $lastActionBefore,
-        $lastActionAfter,
-        $registrationBefore,
-        $registrationAfter
+        ?int $lastActionBefore,
+        ?int $lastActionAfter,
+        ?int $registrationBefore,
+        ?int $registrationAfter
     ): string {
         $whereCondition = [];
         $exclude = false;
