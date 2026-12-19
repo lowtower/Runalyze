@@ -96,6 +96,19 @@ final class WeekStartTest extends TestCase
         $this->assertSame(44, $this->Object->phpWeek(strtotime('2015-10-26 12:00:00')));
     }
 
+    public function testOmittedTimestampUsesCurrentProcessWeekEvenWithLocalFlag(): void
+    {
+        $this->Object->set(WeekStart::MONDAY);
+
+        $before = (int) date('W');
+        $defaultWeek = $this->Object->phpWeek();
+        $weekWithLocalFlag = $this->Object->phpWeek(false, true);
+        $after = (int) date('W');
+
+        $this->assertContains($defaultWeek, [$before, $after]);
+        $this->assertContains($weekWithLocalFlag, [$before, $after]);
+    }
+
     public function testLocalWeekNumberDoesNotDependOnTheProcessTimezone(): void
     {
         $timezone = date_default_timezone_get();
