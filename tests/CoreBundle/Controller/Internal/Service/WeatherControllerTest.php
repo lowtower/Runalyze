@@ -196,6 +196,7 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
             $data['location']['date']
         );
     }
+
     public function testFetchWeatherDataActionIgnoresArrayQueryParameters(): void
     {
         $data = $this->requestWeatherData($this->Account, [
@@ -212,5 +213,4 @@ final class WeatherControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertNull($data['location']['lng']);
         $this->assertSame('', $data['location']['date']);
     }
-
 }
