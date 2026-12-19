@@ -25,7 +25,9 @@ final class PromoteAdministratorCommandTest extends TestCase
             ->willReturn(null);
         $tester = new CommandTester(new PromoteAdministratorCommand($accounts));
 
-        $exitCode = $tester->execute(['username' => 'missing']);
+        $exitCode = $tester->execute([
+            'username' => 'missing',
+        ]);
 
         $this->assertSame(Command::FAILURE, $exitCode);
         $this->assertStringContainsString('Choose an existing activated account.', $tester->getDisplay());
@@ -42,7 +44,9 @@ final class PromoteAdministratorCommandTest extends TestCase
         $accounts->expects($this->never())->method('save');
         $tester = new CommandTester(new PromoteAdministratorCommand($accounts));
 
-        $exitCode = $tester->execute(['username' => 'pending']);
+        $exitCode = $tester->execute([
+            'username' => 'pending',
+        ]);
 
         $this->assertSame(Command::FAILURE, $exitCode);
         $this->assertStringContainsString('Choose an existing activated account.', $tester->getDisplay());
@@ -61,7 +65,9 @@ final class PromoteAdministratorCommandTest extends TestCase
             ->with($account);
         $tester = new CommandTester(new PromoteAdministratorCommand($accounts));
 
-        $exitCode = $tester->execute(['username' => 'runner']);
+        $exitCode = $tester->execute([
+            'username' => 'runner',
+        ]);
 
         $this->assertSame(Command::SUCCESS, $exitCode);
         $this->assertSame(UserRole::ROLE_ADMIN, $account->getRole());
@@ -79,7 +85,9 @@ final class PromoteAdministratorCommandTest extends TestCase
         $accounts->expects($this->never())->method('save');
         $tester = new CommandTester(new PromoteAdministratorCommand($accounts));
 
-        $exitCode = $tester->execute(['username' => 'admin']);
+        $exitCode = $tester->execute([
+            'username' => 'admin',
+        ]);
 
         $this->assertSame(Command::SUCCESS, $exitCode);
         $this->assertStringContainsString('The account has administrator rights.', $tester->getDisplay());
