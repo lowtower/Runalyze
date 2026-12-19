@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactory;
 use Runalyze\Bundle\CoreBundle\Component\Tool\Backup\FinderFactoryInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Exception\DirectoryNotFoundException;
@@ -107,6 +108,16 @@ final class CleanupBackupCommandTest extends TestCase
         $this->assertSame(0, $exitCode);
         $this->assertStringContainsString('Delete all backups older than 15 days', $tester->getDisplay());
         $this->assertFileDoesNotExist($file);
+    }
+
+    public function testExecuteRejectsNonNumericDaysArgument(): void
+    {
+        $tester = new CommandTester($this->createCommand());
+
+        $this->expectException(InvalidArgumentException::class);
+        $tester->execute([
+            'days' => 'invalid',
+        ]);
     }
 
     public function testExecuteUsesConfiguredPeriodWhenDaysArgumentIsZero(): void
