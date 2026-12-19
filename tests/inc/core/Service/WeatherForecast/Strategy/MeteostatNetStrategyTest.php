@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Service\WeatherForecast\Strategy;
 
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpClient\MockHttpClient;
-use Symfony\Component\HttpClient\Response\MockResponse;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 {
