@@ -10,6 +10,7 @@ use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Form\FirstAdministratorType;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Input\StringInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Form\FormError;
@@ -28,6 +29,7 @@ final class InstallController extends AbstractController
     public function __construct(
         private readonly KernelInterface $kernel,
         private readonly FirstAdministrator $firstAdministrator,
+        private readonly ClockInterface $clock,
     ) {}
 
     #[Route(path: '/install', name: 'install', methods: ['GET'], condition: "'%app.update_disabled%' == 'no'")]
@@ -40,7 +42,7 @@ final class InstallController extends AbstractController
         $this->requireFreshSetup();
 
         return $this->render('system/install.html.twig', [
-            'form' => $this->createSetupForm(new Account()),
+            'form' => $this->createSetupForm(new Account($this->clock->now()->getTimestamp())),
         ]);
     }
 
@@ -55,7 +57,7 @@ final class InstallController extends AbstractController
         }
 
         $this->requireFreshSetup();
-        $account = new Account();
+        $account = new Account($this->clock->now()->getTimestamp());
         $form = $this->createSetupForm($account)->handleRequest($request);
 
         if (! $form->isSubmitted()) {

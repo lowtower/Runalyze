@@ -6,6 +6,7 @@ namespace Runalyze\Bundle\CoreBundle\Command;
 
 use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -18,6 +19,7 @@ final class InstallAdminCommand extends Command
 {
     public function __construct(
         private readonly FirstAdministrator $firstAdministrator,
+        private readonly ClockInterface $clock,
         #[Autowire(param: 'app.locale')]
         private readonly string $locale,
     ) {
@@ -50,7 +52,7 @@ final class InstallAdminCommand extends Command
             return Command::INVALID;
         }
 
-        $account = new Account()
+        $account = new Account($this->clock->now()->getTimestamp())
             ->setUsername(trim($username))
             ->setMail(trim($email))
             ->setPlainPassword(preg_replace('/\\r?\\n\\z/', '', $password) ?? $password);
