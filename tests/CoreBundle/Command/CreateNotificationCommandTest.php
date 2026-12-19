@@ -47,6 +47,14 @@ final class CreateNotificationCommandTest extends TestCase
         $this->command = $this->createCommand();
     }
 
+    private function createCommandTester(?TestableCreateNotificationCommand $command = null): CommandTester
+    {
+        $application = new Application();
+        $application->addCommand(($command ?? $this->command)->__invoke(...));
+
+        return new CommandTester($application->get('runalyze:notifications:create'));
+    }
+
     private function createCommand(
         ?AccountRepository $accountRepository = null,
         ?NotificationRepository $notificationRepository = null
@@ -67,7 +75,7 @@ final class CreateNotificationCommandTest extends TestCase
 
     public function testExecuteRejectsUnknownTemplate(): void
     {
-        $tester = new CommandTester($this->command);
+        $tester = $this->createCommandTester();
 
         $this->assertSame(Command::FAILURE, $tester->execute([
             'template' => 'nonexistent-test-notification.yml',
@@ -77,12 +85,66 @@ final class CreateNotificationCommandTest extends TestCase
         $this->assertCount(0, $this->connection->fetchAllAssociative('SELECT * FROM `runalyze_notification`'));
     }
 
+    public function testExecuteRejectsNonNumericLifetime(): void
+    {
+        $tester = $this->createCommandTester();
+
+        $this->assertSame(Command::FAILURE, $tester->execute([
+            'template' => self::TEMPLATE,
+            '--lifetime' => 'invalid',
+            '--force' => true,
+        ]));
+        $this->assertStringContainsString('Lifetime must be an integer.', $tester->getDisplay());
+        $this->assertCount(0, $this->connection->fetchAllAssociative('SELECT * FROM `runalyze_notification`'));
+    }
+
+    public function testExecuteRejectsInvalidLanguageOptionValues(): void
+    {
+        $tester = $this->createCommandTester();
+
+        $this->assertSame(Command::FAILURE, $tester->execute([
+            'template' => self::TEMPLATE,
+            '--lang' => ['de-DE'],
+            '--force' => true,
+        ]));
+        $this->assertStringContainsString('Language keys must be alphabetic strings.', $tester->getDisplay());
+    }
+
+    public function testExecuteRejectsInvalidAccountOptionValues(): void
+    {
+        $tester = $this->createCommandTester();
+
+        $this->assertSame(Command::FAILURE, $tester->execute([
+            'template' => self::TEMPLATE,
+            '--account' => ['not-an-id'],
+            '--force' => true,
+        ]));
+        $this->assertStringContainsString('Account IDs must be integers.', $tester->getDisplay());
+    }
+
+    public function testExecuteMapsTimestampOptionsToIntegerFilters(): void
+    {
+        $matchingId = $this->insertAccount('de', 1_650_000_000, 1_600_000_000);
+        $this->insertAccount('de', 1_450_000_000, 1_600_000_000);
+
+        $tester = $this->createCommandTester();
+
+        $this->assertSame(Command::SUCCESS, $tester->execute([
+            'template' => self::TEMPLATE,
+            '--last-action-after' => '1500000000',
+            '--force' => true,
+        ]));
+
+        $rows = $this->connection->fetchAllAssociative('SELECT account_id FROM runalyze_notification');
+        $this->assertCount(1, $rows);
+        $this->assertSame($matchingId, (int) $rows[0]['account_id']);
+    }
+
     public function testExecuteDoesNotInsertNotificationsWhenConfirmationIsDeclined(): void
     {
         $this->insertAccount('de', 1_650_000_000, 1_600_000_000);
 
-        $this->command->setApplication(new Application());
-        $tester = new CommandTester($this->command);
+        $tester = $this->createCommandTester();
         $tester->setInputs(['no']);
 
         $this->assertSame(Command::SUCCESS, $tester->execute([
@@ -96,7 +158,7 @@ final class CreateNotificationCommandTest extends TestCase
         $matchingId = $this->insertAccount('de', 1_650_000_000, 1_600_000_000);
         $this->insertAccount('en', 1_650_000_000, 1_600_000_000);
 
-        $tester = new CommandTester($this->command);
+        $tester = $this->createCommandTester();
 
         $this->assertSame(Command::SUCCESS, $tester->execute([
             'template' => self::TEMPLATE,
@@ -117,7 +179,7 @@ final class CreateNotificationCommandTest extends TestCase
     {
         $this->insertAccount('de', 1_650_000_000, 1_600_000_000);
         $this->insertAccount('en', 1_650_000_000, 1_600_000_000);
-        $tester = new CommandTester($this->command);
+        $tester = $this->createCommandTester();
 
         $this->assertSame(Command::SUCCESS, $tester->execute([
             'template' => self::TEMPLATE,
@@ -165,7 +227,7 @@ final class CreateNotificationCommandTest extends TestCase
                 $this->assertSame($this->clock->now()->getTimestamp() + 2 * 86400, $notification->getExpirationAt());
             });
 
-        $tester = new CommandTester($this->createCommand($accountRepository, $notificationRepository));
+        $tester = $this->createCommandTester($this->createCommand($accountRepository, $notificationRepository));
 
         $this->assertSame(Command::SUCCESS, $tester->execute([
             'template' => self::TEMPLATE,
