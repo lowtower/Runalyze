@@ -139,6 +139,7 @@
             <file>tests/CoreBundle/Command/DeleteExpiredNotificationsCommandTest.php</file>
             <file>tests/CoreBundle/MessageHandler/PosterGenerationMessageHandlerTest.php</file>
             <file>tests/CoreBundle/Services/LegacyCacheTest.php</file>
+            <file>tests/CoreBundle/Services/Import/ActivityCacheTest.php</file>
             <file>tests/inc/core/Util/TimeTest.php</file>
             <file>tests/inc/core/Util/LocalTimeTest.php</file>
             <file>tests/inc/core/Model/Trackdata/LoopTest.php</file>
@@ -248,6 +249,7 @@
             <file>src/CoreBundle/Command/DeleteExpiredNotificationsCommand.php</file>
             <file>src/CoreBundle/MessageHandler/PosterGenerationMessageHandler.php</file>
             <file>src/CoreBundle/Services/LegacyCache.php</file>
+            <file>src/CoreBundle/Services/Import/ActivityCache.php</file>
             <file>src/CoreBundle/Component/Activity/AccountActivityViewSettings.php</file>
             <file>src/CoreBundle/Component/Activity/ActivityCalculator.php</file>
             <file>src/CoreBundle/Component/Activity/ElevationDistanceModifier.php</file>

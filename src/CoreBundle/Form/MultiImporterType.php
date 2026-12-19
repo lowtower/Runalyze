@@ -35,12 +35,14 @@ class MultiImporterType extends AbstractType
         $builder->addEventListener(FormEvents::PRE_SUBMIT, function (FormEvent $event): void {
             $data = $event->getData();
 
-            if (is_array($data['activity'])) {
-                $this->addChoicesToForm($event->getForm(), $data['activity']);
+            $activityHashes = $data['activity'] ?? null;
+
+            if (is_array($activityHashes) && array_all($activityHashes, static fn (mixed $hash): bool => is_string($hash) && $hash !== '')) {
+                $this->addChoicesToForm($event->getForm(), $activityHashes);
 
                 $event->getForm()
                     ->get('activity')
-                    ->setData($data['activity']);
+                    ->setData($activityHashes);
             }
         });
     }
