@@ -42,7 +42,7 @@ final class ContainsDisposableMailAddressValidatorIntegrationTest extends Constr
             "custom-disposable.example\n"
         );
 
-        $this->validate('test@custom-disposable.example', new ContainsDisposableMailAddress(), $this->context);
+        $this->validate('test@custom-disposable.example', new ContainsDisposableMailAddress());
 
         $this->buildViolation('Disposable email addresses are not permitted: "{{ value }}"')
             ->setParameter('{{ value }}', 'test@custom-disposable.example')
@@ -57,7 +57,7 @@ final class ContainsDisposableMailAddressValidatorIntegrationTest extends Constr
             "custom-disposable.example\n"
         );
 
-        $this->validate('test@mailinator.com', new ContainsDisposableMailAddress(), $this->context);
+        $this->validate('test@mailinator.com', new ContainsDisposableMailAddress());
 
         $this->assertNoViolation();
     }
@@ -65,7 +65,7 @@ final class ContainsDisposableMailAddressValidatorIntegrationTest extends Constr
     #[Test]
     public function testUsesFallbackWhenFileMissing(): void
     {
-        $this->validate('test@mailinator.com', new ContainsDisposableMailAddress(), $this->context);
+        $this->validate('test@mailinator.com', new ContainsDisposableMailAddress());
 
         $this->buildViolation('Disposable email addresses are not permitted: "{{ value }}"')
             ->setParameter('{{ value }}', 'test@mailinator.com')
@@ -80,7 +80,7 @@ final class ContainsDisposableMailAddressValidatorIntegrationTest extends Constr
             ''
         );
 
-        $this->validate('test@mailinator.com', new ContainsDisposableMailAddress(), $this->context);
+        $this->validate('test@mailinator.com', new ContainsDisposableMailAddress());
 
         $this->buildViolation('Disposable email addresses are not permitted: "{{ value }}"')
             ->setParameter('{{ value }}', 'test@mailinator.com')
