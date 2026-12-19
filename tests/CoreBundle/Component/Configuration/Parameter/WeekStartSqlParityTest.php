@@ -57,6 +57,20 @@ final class WeekStartSqlParityTest extends KernelTestCase
         $this->runTestsForTestData(1);
     }
 
+    public function testYearWeekAcrossIsoYearBoundaries(): void
+    {
+        foreach ([
+            '2016-01-03' => [201553, 201601],
+            '2023-12-31' => [202352, 202401],
+        ] as $date => [$monday, $sunday]) {
+            $this->Object->set(WeekStart::MONDAY);
+            $this->assertEquals($monday, $this->connection->fetchOne('SELECT ' . $this->Object->mysqlYearWeek('?'), [$date]));
+
+            $this->Object->set(WeekStart::SUNDAY);
+            $this->assertEquals($sunday, $this->connection->fetchOne('SELECT ' . $this->Object->mysqlYearWeek('?'), [$date]));
+        }
+    }
+
     protected function runTestsForTestData(int $expectedWeekIndex): void
     {
         foreach ($this->TestDates as $dateString => $week) {
@@ -65,6 +79,8 @@ final class WeekStartSqlParityTest extends KernelTestCase
                 $this->Object->phpWeek(strtotime($dateString)),
                 'PHP Week number check failed for "' . $dateString . '".'
             );
+
+            $this->assertEquals($week[$expectedWeekIndex], $this->Object->phpWeek((int) strtotime($dateString . ' UTC'), true));
 
             $this->assertEquals(
                 $week[$expectedWeekIndex],

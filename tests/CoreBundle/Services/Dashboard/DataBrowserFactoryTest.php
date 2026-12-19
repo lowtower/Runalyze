@@ -10,6 +10,7 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\RunalyzeConfigurationList;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DataBrowserView;
 use Runalyze\Bundle\CoreBundle\Component\Dataset\DatasetConfigurationLoader;
@@ -21,6 +22,7 @@ use Runalyze\Dataset\Keys;
 use Runalyze\Parameter\Application\Timezone;
 use Runalyze\Profile\View\DatasetPrivacyProfile;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\RequestContext;
@@ -205,6 +207,65 @@ final class DataBrowserFactoryTest extends TestCase
         yield 'invalid timezone falls back to UTC' => [-1, '2026-12-01', '2026-12-31 23:59:59', '2026-12-31', '2027-01-01', '2026'];
     }
 
+    #[DataProvider('ownerCalendarDates')]
+    public function testPrivateMonthUsesTheAccountsCalendarAtNewYear(int $timezone, string $start, string $end, string $today, string $otherDay, string $year): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturn([]);
+        $factory = $this->factory($connection, [
+            'data-browser.DB_DISPLAY_MODE' => 'month',
+            'data-browser.DB_SHOW_CREATELINK_FOR_DAYS' => 'true',
+        ]);
+        $browser = $factory->create($this->account($timezone), []);
+
+        $this->assertSame(strtotime($start . ' UTC'), $browser->getTimestampStart());
+        $this->assertSame(strtotime($end . ' UTC'), $browser->getTimestampEnd());
+        $todayTimestamp = (int) strtotime($today . ' UTC');
+        $this->assertStringContainsString('<strong>', $browser->dateString($todayTimestamp));
+        $this->assertStringNotContainsString('<strong>', $browser->dateString((int) strtotime($otherDay . ' UTC')));
+        $this->assertStringContainsString('activity/new?date=' . gmdate('d.m.Y', $todayTimestamp), $browser->dateString($todayTimestamp));
+        $this->assertStringContainsString('activity/new?date=' . gmdate('d.m.Y', $todayTimestamp - 86400), $browser->dateString($todayTimestamp - 86400));
+        $this->assertStringNotContainsString('activity/new', $browser->dateString($todayTimestamp + 86400));
+        $this->assertStringContainsString('opacity:.25;', $browser->dateString($todayTimestamp + 86400));
+        $this->assertStringContainsString('>' . $year . '</a>', $browser->yearLinksData()[0]['link_html']);
+    }
+
+    #[DataProvider('weekBoundaryDates')]
+    public function testPrivateWeekUsesTheAccountLocalDateAndConfiguredWeekStart(int $timezone, int $weekStart, string $start, string $end, int $week): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAllAssociative')->willReturn([]);
+        $factory = $this->factory($connection, [
+            'general.WEEK_START' => (string) $weekStart,
+        ], new MockClock('2023-12-31 12:30:00 UTC'));
+        $account = $this->account($timezone);
+        $browser = $factory->create($account, []);
+
+        $expectedStart = (int) strtotime($start . ' UTC');
+        $expectedEnd = (int) strtotime($end . ' UTC');
+        $this->assertSame($expectedStart, $browser->getTimestampStart());
+        $this->assertSame($expectedEnd, $browser->getTimestampEnd());
+        $this->assertStringContainsString($week . '. week', $browser->title());
+        $this->assertStringContainsString('start=' . $expectedStart . '&amp;end=' . $expectedEnd, $browser->title());
+
+        $incompleteRange = $factory->create($account, [
+            'start' => 1,
+        ]);
+        $this->assertSame($expectedStart, $incompleteRange->getTimestampStart());
+        $this->assertSame($expectedEnd, $incompleteRange->getTimestampEnd());
+    }
+
+    /**
+     * @return iterable<string, array{int, int, string, string, int}>
+     */
+    public static function weekBoundaryDates(): iterable
+    {
+        yield 'Auckland Monday' => [Timezone::AUCKLAND, WeekStart::MONDAY, '2024-01-01', '2024-01-07 23:59:50', 1];
+        yield 'Los Angeles Monday' => [Timezone::LOS_ANGELES, WeekStart::MONDAY, '2023-12-25', '2023-12-31 23:59:50', 52];
+        yield 'Auckland Sunday' => [Timezone::AUCKLAND, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:50', 1];
+        yield 'Los Angeles Sunday' => [Timezone::LOS_ANGELES, WeekStart::SUNDAY, '2023-12-31', '2024-01-06 23:59:50', 1];
+    }
+
     private function account(int $timezone = Timezone::UTC): Account
     {
         $account = $this->createStub(Account::class);
@@ -217,7 +278,7 @@ final class DataBrowserFactoryTest extends TestCase
     /**
      * @param array<string, mixed> $variables
      */
-    private function factory(Connection $connection, array $variables): DataBrowserFactory
+    private function factory(Connection $connection, array $variables, ?ClockInterface $clock = null): DataBrowserFactory
     {
         $translator = new FakeTranslator();
         $manager = $this->createStub(ConfigurationManager::class);
@@ -229,7 +290,7 @@ final class DataBrowserFactoryTest extends TestCase
             $manager,
             $translator,
             'custom_',
-            new MockClock('2026-12-31 23:30:00 UTC')
+            $clock ?? new MockClock('2026-12-31 23:30:00 UTC')
         );
     }
 }
