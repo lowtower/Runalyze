@@ -82,8 +82,7 @@ class NotificationsController extends AbstractController
         #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
         int $last_request = 0,
         ?Account $account = null
-    ): JsonResponse
-    {
+    ): JsonResponse {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $messages = [];
