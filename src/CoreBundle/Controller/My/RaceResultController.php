@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 #[Route(path: '/my/raceresult')]
 class RaceResultController extends AbstractController
@@ -92,7 +93,8 @@ class RaceResultController extends AbstractController
      */
     #[Route(path: '/{activityId}/delete', name: 'raceresult-delete', requirements: [
         'activityId' => '\d+',
-    ], methods: ['GET', 'POST'])]
+    ], methods: ['POST'])]
+    #[IsCsrfTokenValid('raceresult-delete', tokenKey: '_token')]
     public function raceresultDeleteAction(int $activityId, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
