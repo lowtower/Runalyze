@@ -98,8 +98,9 @@ final class ActivityCacheTest extends TestCase
     {
         $hash = $this->cache->save(new Training()->setAccount($this->owner));
 
-        $this->assertInstanceOf(Training::class, $this->cache->get($this->owner, $hash));
-        $this->assertInstanceOf(Training::class, $this->cache->get($this->owner, $hash));
+        $cached = $this->cache->get($this->owner, $hash);
+        $this->assertInstanceOf(Training::class, $cached);
+        $this->assertEquals($cached, $this->cache->get($this->owner, $hash));
 
         $this->cache->remove($this->owner, $hash);
 
