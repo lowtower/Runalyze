@@ -173,6 +173,7 @@ class SearchResults
         private readonly string $tablePrefix,
         private readonly array $filters,
         private readonly TranslatorInterface $translator,
+        private readonly int $currentTimestamp,
         private int $page = 0,
         private readonly bool $withResults = true
     ) {
@@ -474,8 +475,9 @@ class SearchResults
             return;
         }
 
-        $from = $this->parseSearchDate($fromInput);
-        $to = $this->parseSearchDate($toInput);
+        $now = LocalTime::fromServerTime($this->currentTimestamp);
+        $from = $this->parseSearchDate($fromInput, $now);
+        $to = $this->parseSearchDate($toInput, $now);
         if ($from === null || $to === null || $to <= 0 || $from > $to) {
             $conditions[] = '1 = 0';
             return;
@@ -486,7 +488,7 @@ class SearchResults
         $parameters['dateTo'] = $to + self::SECONDS_PER_DAY;
     }
 
-    private function parseSearchDate(mixed $value): ?int
+    private function parseSearchDate(mixed $value, LocalTime $now): ?int
     {
         if (! is_string($value) || preg_match('/^(\d{1,2})\.(\d{1,2})(?:\.(\d{1,4}))?\.?$/D', trim($value), $parts) !== 1) {
             return null;
@@ -494,7 +496,7 @@ class SearchResults
 
         $day = (int) $parts[1];
         $month = (int) $parts[2];
-        $year = isset($parts[3]) ? (int) $parts[3] : (int) date('Y');
+        $year = isset($parts[3]) ? (int) $parts[3] : (int) $now->format('Y');
         // Keep the short-year convention used by mktime().
         $year = match (true) {
             $year <= 69 => $year + 2000,
@@ -507,7 +509,7 @@ class SearchResults
 
         $timestamp = LocalTime::mktime(0, 0, 0, $month, $day, $year);
 
-        return $timestamp <= LocalTime::now() ? $timestamp : null;
+        return $timestamp <= $now->getTimestamp() ? $timestamp : null;
     }
 
     /**

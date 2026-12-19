@@ -2,7 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller\My;
 
-use DateTimeImmutable;
+use DateTimeZone;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\EquipmentType;
@@ -12,6 +12,7 @@ use Runalyze\Bundle\CoreBundle\Repository\EquipmentTypeRepository;
 use Runalyze\Bundle\CoreBundle\Services\AutomaticReloadFlagSetter;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,7 +26,8 @@ class EquipmentController extends AbstractController
         private readonly EquipmentRepository $equipmentRepository,
         private readonly EquipmentTypeRepository $equipmentTypeRepository,
         private readonly ConfigurationManager $configurationManager,
-        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter
+        private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly ClockInterface $clock
     ) {}
 
     #[Route(path: '/category/{typeid}/table', name: 'equipment-category-table', requirements: [
@@ -172,7 +174,7 @@ class EquipmentController extends AbstractController
         $equipment = new Equipment();
         $equipment->setAccount($account);
         $equipment->setType($equipmentType);
-        $equipment->setDateStart(new DateTimeImmutable('now'));
+        $equipment->setDateStart($this->clock->now()->setTimezone(new DateTimeZone(date_default_timezone_get())));
 
         $form = $this->createForm(Form\EquipmentType::class, $equipment, [
             'action' => $this->generateUrl('equipment-add', [

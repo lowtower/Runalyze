@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Form;
 
-use DateTimeImmutable;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Equipment;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
@@ -74,8 +73,6 @@ class EquipmentType extends AbstractType
                 'format' => 'dd.MM.yyyy',
                 'html5' => false,
                 'required' => false,
-                // #TSC: fix if new equip set current date, else use stored date
-                'data' => ($equipment->getId() === null ? new DateTimeImmutable('now') : $equipment->getDateStart()),
                 'attr' => [
                     'class' => 'pick-a-date small-size',
                     'placeholder' => 'dd.mm.YYYY',

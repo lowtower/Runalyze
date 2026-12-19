@@ -61,9 +61,11 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/my/search');
+        $crawler = $this->Client->request('GET', '/my/search');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('01.01.2027', $crawler->filter('#date-from')->attr('value'));
+        $this->assertSame('01.01.2027', $crawler->filter('#date-to')->attr('value'));
 
         $content = (string) $this->Client->getResponse()
             ->getContent();
@@ -95,6 +97,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('15.06.2020', $crawler->filter('#date-from')->attr('value'));
+        $this->assertSame('01.01.2027', $crawler->filter('#date-to')->attr('value'));
     }
 
     public function testSearchActionDisplaysOnlyResultsAfterSubmittingTheForm(): void
@@ -165,6 +168,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('01.06.2025', $crawler->filter('#date-from')->attr('value'));
+            $this->assertSame('01.06.2025', $crawler->filter('#date-to')->attr('value'));
             $this->assertSame($sport->getName(), $crawler->filter('#sportid option[value="' . $sportId . '"][selected]')->text());
             $this->assertCount(0, $crawler->filter('#sportid option[value="' . $otherSportId . '"]'));
             $this->assertSame('Account search tag', $crawler->filter('#tagid option[value="' . $tag->getId() . '"]')->text());
