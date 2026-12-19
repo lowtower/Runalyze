@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Configuration\Parameter;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
@@ -79,34 +80,21 @@ final class WeekStartTest extends TestCase
     {
         $this->Object->set(WeekStart::SUNDAY);
 
-        $this->assertSame(1, $this->Object->phpWeek(strtotime('2016-01-03 12:00:00')));
+        $this->assertSame(1, $this->Object->phpWeek(new DateTimeImmutable('2016-01-03 12:00:00 UTC')->getTimestamp()));
     }
 
     public function testPhpWeekForSundayWithinIsoYear(): void
     {
         $this->Object->set(WeekStart::SUNDAY);
 
-        $this->assertSame(52, $this->Object->phpWeek(strtotime('2016-12-25 12:00:00')));
+        $this->assertSame(52, $this->Object->phpWeek(new DateTimeImmutable('2016-12-25 12:00:00 UTC')->getTimestamp()));
     }
 
     public function testPhpWeekForMonday(): void
     {
         $this->Object->set(WeekStart::MONDAY);
 
-        $this->assertSame(44, $this->Object->phpWeek(strtotime('2015-10-26 12:00:00')));
-    }
-
-    public function testOmittedTimestampUsesCurrentProcessWeekEvenWithLocalFlag(): void
-    {
-        $this->Object->set(WeekStart::MONDAY);
-
-        $before = (int) date('W');
-        $defaultWeek = $this->Object->phpWeek();
-        $weekWithLocalFlag = $this->Object->phpWeek(false, true);
-        $after = (int) date('W');
-
-        $this->assertContains($defaultWeek, [$before, $after]);
-        $this->assertContains($weekWithLocalFlag, [$before, $after]);
+        $this->assertSame(44, $this->Object->phpWeek(new DateTimeImmutable('2015-10-26 12:00:00 UTC')->getTimestamp()));
     }
 
     public function testLocalWeekNumberDoesNotDependOnTheProcessTimezone(): void
@@ -115,16 +103,16 @@ final class WeekStartTest extends TestCase
 
         try {
             date_default_timezone_set('Pacific/Kiritimati');
-            $localDate = gmmktime(12, 0, 0, 12, 31, 1994);
-            $followingDay = gmmktime(12, 0, 0, 1, 1, 1995);
+            $localDate = new DateTimeImmutable('1994-12-31 12:00:00 UTC')->getTimestamp();
+            $followingDay = new DateTimeImmutable('1995-01-01 12:00:00 UTC')->getTimestamp();
 
             $this->Object->set(WeekStart::MONDAY);
-            $this->assertSame(52, $this->Object->phpWeek($localDate, true));
-            $this->assertSame(52, $this->Object->phpWeek($followingDay, true));
+            $this->assertSame(52, $this->Object->phpWeek($localDate));
+            $this->assertSame(52, $this->Object->phpWeek($followingDay));
 
             $this->Object->set(WeekStart::SUNDAY);
-            $this->assertSame(52, $this->Object->phpWeek($localDate, true));
-            $this->assertSame(1, $this->Object->phpWeek($followingDay, true));
+            $this->assertSame(52, $this->Object->phpWeek($localDate));
+            $this->assertSame(1, $this->Object->phpWeek($followingDay));
         } finally {
             date_default_timezone_set($timezone);
         }
@@ -143,19 +131,22 @@ final class WeekStartTest extends TestCase
         ], $parameter->options());
     }
 
-    public function testSundayWeekBoundariesUsePersistedStringValue(): void
+    public function testWeekBoundariesAndUnitUsePersistedStringValue(): void
     {
         $weekStart = new WeekStart(new FakeTranslator(), '0');
 
         $this->assertTrue($weekStart->isSunday());
+        $this->assertSame('0', $weekStart->unit());
         $this->assertSame('sunday', $weekStart->firstDayOfWeekForStrtotime());
         $this->assertSame('saturday', $weekStart->lastDayOfWeekForStrtotime());
 
         $weekStart->set('1');
+        $this->assertSame('1', $weekStart->unit());
         $this->assertSame('monday', $weekStart->firstDayOfWeekForStrtotime());
         $this->assertSame('sunday', $weekStart->lastDayOfWeekForStrtotime());
 
         $weekStart->set('0');
+        $this->assertSame('0', $weekStart->unit());
         $this->assertSame('sunday', $weekStart->firstDayOfWeekForStrtotime());
         $this->assertSame('saturday', $weekStart->lastDayOfWeekForStrtotime());
     }

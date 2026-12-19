@@ -325,14 +325,6 @@ class Account implements UserInterface, LegacyPasswordAuthenticatedUserInterface
         return $this->birthyear !== null;
     }
 
-    /**
-     * @return ?int [years]
-     */
-    public function getAge(): ?int
-    {
-        return $this->knowsBirthYear() ? (int) date('Y') - $this->birthyear : null;
-    }
-
     public function setPassword(string $password): self
     {
         $this->password = $password;
