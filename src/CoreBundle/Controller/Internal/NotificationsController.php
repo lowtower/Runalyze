@@ -8,6 +8,8 @@ use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\RouterInterface;
@@ -76,14 +78,18 @@ class NotificationsController extends AbstractController
     }
 
     #[Route(path: '', name: 'internal-notifications-list', methods: ['GET'])]
-    public function newNotificationsAction(Request $request, ?Account $account = null): JsonResponse
+    public function newNotificationsAction(
+        #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
+        int $last_request = 0,
+        ?Account $account = null
+    ): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $messages = [];
         $factory = new MessageFactory();
         $notifications = $this->notificationRepository
-            ->findAllSince($request->query->getInt('last_request'), $account);
+            ->findAllSince($last_request, $account);
 
         foreach ($notifications as $notification) {
             $message = $factory->getMessage($notification);
