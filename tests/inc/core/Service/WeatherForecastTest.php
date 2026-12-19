@@ -2,25 +2,25 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\\Tests\\Bundle\\CoreBundle\\Services\\Import;
+namespace Runalyze\Tests\Bundle\CoreBundle\Services\Import;
 
-use Runalyze\\Bundle\\CoreBundle\\Services\\Import\\WeatherForecast;
-use Runalyze\\Service\\WeatherForecast\\DatabaseCacheInterface;
-use Runalyze\\Service\\WeatherForecast\\Location;
-use Runalyze\\Service\\WeatherForecast\\Strategy\\DatabaseCache;
-use Runalyze\\Service\\WeatherForecast\\Strategy\\MeteostatNet;
-use Runalyze\\Service\\WeatherForecast\\Strategy\\OpenWeatherMap;
-use Symfony\\Component\\HttpClient\\MockHttpClient;
-use Symfony\\Component\\HttpClient\\Response\\MockResponse;
+use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
+use Runalyze\Service\WeatherForecast\DatabaseCacheInterface;
+use Runalyze\Service\WeatherForecast\Location;
+use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
+use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
+use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
-final class WeatherForecastTest extends \\PHPUnit\\Framework\\TestCase
+final class WeatherForecastTest extends \PHPUnit\Framework\TestCase
 {
     /**
-     * @return DatabaseCacheInterface&\\PHPUnit\\Framework\\MockObject\\MockObject
+     * @return DatabaseCacheInterface&\PHPUnit\Framework\MockObject\MockObject
      */
-    protected function getDatabaseCacheMock(): \\PHPUnit\\Framework\\MockObject\\MockObject
+    protected function getDatabaseCacheMock(): \PHPUnit\Framework\MockObject\MockObject
     {
-        /** @var DatabaseCacheInterface&\\PHPUnit\\Framework\\MockObject\\MockObject $mock */
+        /** @var DatabaseCacheInterface&\PHPUnit\Framework\MockObject\MockObject $mock */
         $mock = $this->createMock(DatabaseCacheInterface::class);
         $mock->method('getCachedWeatherDataFor')
             ->willReturn(null);
@@ -36,7 +36,7 @@ final class WeatherForecastTest extends \\PHPUnit\\Framework\\TestCase
             [
                 new DatabaseCache($databaseCache),
                 $openWeatherMap,
-                new MeteostatNet('', null, new \\GuzzleHttp\\Client()),
+                new MeteostatNet('', null, new \GuzzleHttp\Client()),
             ],
             $databaseCache
         );
@@ -56,12 +56,12 @@ final class WeatherForecastTest extends \\PHPUnit\\Framework\\TestCase
 
         $location = new Location();
         $location->setPosition(52.2655, 10.5518);
-        $location->setDateTime(new \\DateTime());
+        $location->setDateTime(new \DateTime());
 
         $result = $weatherForecast->loadForecast($location);
 
         $this->assertInstanceOf(
-            \\Runalyze\\Parser\\Activity\\Common\\Data\\WeatherData::class,
+            \Runalyze\Parser\Activity\Common\Data\WeatherData::class,
             $result,
             'loadForecast() should still return the (practically useless) '
             . 'WeatherData object - the point of this test is that it must '
@@ -93,11 +93,11 @@ final class WeatherForecastTest extends \\PHPUnit\\Framework\\TestCase
 
         $location = new Location();
         $location->setPosition(52.2655, 10.5518);
-        $location->setDateTime(new \\DateTime());
+        $location->setDateTime(new \DateTime());
 
         $result = $weatherForecast->loadForecast($location);
 
-        $this->assertInstanceOf(\\Runalyze\\Parser\\Activity\\Common\\Data\\WeatherData::class, $result);
+        $this->assertInstanceOf(\Runalyze\Parser\Activity\Common\Data\WeatherData::class, $result);
         $this->assertFalse($result->hasNoUsableData());
     }
 
@@ -115,7 +115,7 @@ final class WeatherForecastTest extends \\PHPUnit\\Framework\\TestCase
 
         $location = new Location();
         $location->setPosition(52.2655, 10.5518);
-        $location->setDateTime(new \\DateTime());
+        $location->setDateTime(new \DateTime());
 
         $result = $weatherForecast->loadForecast($location);
 
