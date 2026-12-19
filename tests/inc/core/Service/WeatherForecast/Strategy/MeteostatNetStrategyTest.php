@@ -182,11 +182,8 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
         $timezone = new \DateTimeZone('Europe/Berlin');
         $nowInLocationTimezone = new \DateTime('now', $timezone);
 
-        $container = [];
-        $history = \GuzzleHttp\Middleware::history($container);
-
-        $mock = new \GuzzleHttp\Handler\MockHandler([
-            new \GuzzleHttp\Psr7\Response(200, [], json_encode([
+        $client = new MockHttpClient([
+            new MockResponse(json_encode([
                 'data' => [
                     [
                         'time' => $nowInLocationTimezone->format('Y-m-d H:i:s'),
@@ -194,13 +191,6 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
                     ],
                 ],
             ])),
-        ]);
-
-        $handlerStack = \GuzzleHttp\HandlerStack::create($mock);
-        $handlerStack->push($history);
-
-        $client = new \GuzzleHttp\Client([
-            'handler' => $handlerStack,
         ]);
 
         $logger = $this->createStub(LoggerInterface::class);
@@ -215,10 +205,7 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
         $this->assertInstanceOf(
             \Runalyze\Parser\Activity\Common\Data\WeatherData::class,
             $result,
-            'loadForecast() must not crash and must return usable weather '
-            . 'data for a Location without an explicitly set DateTime, '
-            . 'using "now" in the Location\'s own timezone - not UTC or '
-            . "the test runner's ambient default timezone."
+            'loadForecast() must return weather data for a Location without an explicitly set DateTime.'
         );
         $this->assertEquals(12, $result->Temperature);
     }
