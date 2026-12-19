@@ -123,6 +123,52 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testBackupActionDoesNotDispatchGenerationFromGetParameters(): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $client->request('GET', '/my/tools/backup', [
+            'backup_export' => [
+                'fileFormat' => 'json',
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $transport = self::getContainer()->get('messenger.transport.backup');
+        $this->assertInstanceOf(InMemoryTransport::class, $transport);
+        $this->assertCount(0, $transport->getSent());
+    }
+
+    public function testBackupActionRejectsSubmissionWithoutCsrfToken(): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $client->request('POST', '/my/tools/backup', [
+            'backup_export' => [
+                'fileFormat' => 'json',
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $transport = self::getContainer()->get('messenger.transport.backup');
+        $this->assertInstanceOf(InMemoryTransport::class, $transport);
+        $this->assertCount(0, $transport->getSent());
+    }
+
+    public function testBackupActionRejectsSubmissionWithInvalidCsrfToken(): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        $client->request('POST', '/my/tools/backup', [
+            'backup_export' => [
+                'fileFormat' => 'json',
+                '_token' => 'invalid-token',
+            ],
+        ]);
+
+        $this->assertStatusCode(200, $client);
+        $transport = self::getContainer()->get('messenger.transport.backup');
+        $this->assertInstanceOf(InMemoryTransport::class, $transport);
+        $this->assertCount(0, $transport->getSent());
+    }
+
     public function testSubmittingBackupFormDispatchesBackupGenerationMessage(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
