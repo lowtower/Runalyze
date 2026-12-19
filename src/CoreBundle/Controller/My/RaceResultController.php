@@ -31,7 +31,7 @@ class RaceResultController extends AbstractController
         private readonly SportRepository $sportRepository,
         private readonly TrainingRepository $trainingRepository,
         private readonly LegacyCache $legacyCache,
-        private readonly AgeGradeLookup $ageGradeLookup
+        private readonly AgeGradeLookup $ageGradeLookup,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
@@ -98,7 +98,7 @@ class RaceResultController extends AbstractController
         'activityId' => '\d+',
     ], methods: ['POST'])]
     /**
-     * @throws AccessDeniedHttpException if the request does not contain a valid CSRF token
+     * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
      */
     public function raceresultDeleteAction(Request $request, int $activityId, ?Account $account = null): Response
     {
