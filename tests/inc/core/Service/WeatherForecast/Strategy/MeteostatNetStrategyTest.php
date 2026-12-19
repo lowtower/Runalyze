@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Runalyze\Tests\Service\WeatherForecast\Strategy;
 
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
@@ -21,7 +23,7 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
-        $this->Strategy = new MeteostatNet('test-api-key', null, new \GuzzleHttp\Client(), $this->createStub(LoggerInterface::class));
+        $this->Strategy = new MeteostatNet('test-api-key', null, new MockHttpClient(), $this->createStub(LoggerInterface::class));
 
         $this->GetUrlForMethod = new \ReflectionMethod($this->Strategy, 'getUrlFor');
 
@@ -151,37 +153,28 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
     public function testProxyIsPassedToHttpClient(): void
     {
-        /** @var \Psr\Log\LoggerInterface&\PHPUnit\Framework\MockObject\MockObject $logger */
         $logger = $this->createStub(LoggerInterface::class);
         $location = new Location();
         $location->setPosition(52.4, 10.7);
         $location->setTimezone('Europe/Berlin');
         $location->setDateTime(new \DateTime('2020-10-01 15:30:00'));
 
-        $container = [];
-        $history = \GuzzleHttp\Middleware::history($container);
+        $requestOptions = [];
+        $client = new MockHttpClient(
+            static function (string $method, string $url, array $options) use (&$requestOptions): MockResponse {
+                $requestOptions = $options;
 
-        $mock = new \GuzzleHttp\Handler\MockHandler([
-            new \GuzzleHttp\Psr7\Response(200, [], json_encode([
-                'data' => [],
-            ])),
-        ]);
-
-        $handlerStack = \GuzzleHttp\HandlerStack::create($mock);
-        $handlerStack->push($history);
-
-        $client = new \GuzzleHttp\Client([
-            'handler' => $handlerStack,
-        ]);
+                return new MockResponse('{"data":[]}');
+            }
+        );
 
         $strategy = new MeteostatNet('api-key', 'http://proxy.example:8080', $client, $logger);
-
-        // Call the public method that triggers the request.
-        // Adapt this to the actual StrategyInterface method.
         $strategy->loadForecast($location);
 
-        $this->assertCount(1, $container);
-        $this->assertSame('http://proxy.example:8080', $container[0]['options']['proxy']);
+        $this->assertSame('GET', $requestOptions['method']);
+        $this->assertSame('http://proxy.example:8080', $requestOptions['proxy']);
+        $this->assertSame('meteostat.p.rapidapi.com', $requestOptions['headers']['x-rapidapi-host']);
+        $this->assertSame('api-key', $requestOptions['headers']['x-rapidapi-key']);
     }
 
     public function testHandlesLocationWithoutDateTime(): void
@@ -232,13 +225,8 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
     public function testNetworkFailureIsCaughtAndRecordsException(): void
     {
-        $request = new \GuzzleHttp\Psr7\Request('GET', 'https://meteostat.p.rapidapi.com/point/hourly');
-        $mock = new \GuzzleHttp\Handler\MockHandler([
-            new \GuzzleHttp\Exception\RequestException('Connection refused', $request),
-        ]);
-        $handlerStack = \GuzzleHttp\HandlerStack::create($mock);
-        $client = new \GuzzleHttp\Client([
-            'handler' => $handlerStack,
+        $client = new MockHttpClient([
+            new MockResponse('', ['error' => 'Connection refused']),
         ]);
 
         $logger = $this->createStub(LoggerInterface::class);
@@ -253,7 +241,7 @@ final class MeteostatNetStrategyTest extends \PHPUnit\Framework\TestCase
 
         $this->assertNull($result);
         $this->assertInstanceOf(
-            \GuzzleHttp\Exception\RequestException::class,
+            \Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface::class,
             $strategy->getLastException()
         );
     }
