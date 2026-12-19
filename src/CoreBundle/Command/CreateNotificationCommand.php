@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Runalyze\Bundle\CoreBundle\Command;
+namespace Runalyze\\Bundle\\CoreBundle\\Command;
 
-use Doctrine\DBAL\Connection;
-use Runalyze\Bundle\CoreBundle\Component\Notifications\Message\TemplateBasedMessage;
-use Runalyze\Bundle\CoreBundle\Entity\Notification;
-use Runalyze\Bundle\CoreBundle\Repository\AccountRepository;
-use Runalyze\Bundle\CoreBundle\Repository\NotificationRepository;
-use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\Console\Attribute\Argument;
-use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Attribute\Option;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Doctrine\\DBAL\\Connection;
+use Runalyze\\Bundle\\CoreBundle\\Component\\Notifications\\Message\\TemplateBasedMessage;
+use Runalyze\\Bundle\\CoreBundle\\Entity\\Notification;
+use Runalyze\\Bundle\\CoreBundle\\Repository\\AccountRepository;
+use Runalyze\\Bundle\\CoreBundle\\Repository\\NotificationRepository;
+use Symfony\\Component\\Clock\\ClockInterface;
+use Symfony\\Component\\Console\\Attribute\\Argument;
+use Symfony\\Component\\Console\\Attribute\\AsCommand;
+use Symfony\\Component\\Console\\Attribute\\Option;
+use Symfony\\Component\\Console\\Command\\Command;
+use Symfony\\Component\\Console\\Input\\InputInterface;
+use Symfony\\Component\\Console\\Output\\OutputInterface;
+use Symfony\\Component\\Console\\Style\\SymfonyStyle;
+use Symfony\\Component\\DependencyInjection\\Attribute\\Autowire;
 
 class CreateNotificationCommand
 {
@@ -30,6 +30,11 @@ class CreateNotificationCommand
         private readonly ClockInterface $clock
     ) {}
 
+    /**
+     * @param string[] $lang
+     * @param string[] $excludeLang
+     * @param string[] $account
+     */
     #[AsCommand(name: 'runalyze:notifications:create', description: 'Create global notifications')]
     public function __invoke(
         InputInterface $input,
@@ -85,6 +90,11 @@ class CreateNotificationCommand
         return Command::SUCCESS;
     }
 
+    /**
+     * @param string[] $lang
+     * @param string[] $excludeLang
+     * @param string[] $accountIds
+     */
     protected function validateInput(
         string $template,
         array $lang,
@@ -118,7 +128,7 @@ class CreateNotificationCommand
     {
         try {
             new TemplateBasedMessage($templateName);
-        } catch (\InvalidArgumentException) {
+        } catch (\\InvalidArgumentException) {
             return false;
         }
 
