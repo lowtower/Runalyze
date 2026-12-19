@@ -229,7 +229,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', '/my/raceresult/' . $activityId . '/delete');
 
         $this->isSuccessful($client->getResponse(), false);
-        $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
+        $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
     }
 
     public function testRaceresultDeleteActionThrowsAccessDeniedForUnknownActivity(): void
@@ -279,8 +279,8 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $ownActivityId = $ownActivity->getId();
         $this->assertNotNull($activityId);
         $this->assertNotNull($ownActivityId);
-        $this->assertNotNull($this->reloadRaceresult($activityId, $otherAccount));
-        $this->assertNotNull($this->reloadRaceresult($ownActivityId, $this->Account));
+        $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $otherAccount));
+        $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($ownActivityId, $this->Account));
     }
 
     public function testRaceresultDeleteActionRejectsSafeMethodsAndMissingInvalidOrQueryTokens(): void
@@ -297,22 +297,22 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         foreach (['GET', 'HEAD'] as $method) {
             $client->request($method, $query);
             $this->assertStatusCode(405, $client);
-            $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
+            $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
         }
 
         $client->request('POST', $path);
         $this->assertStatusCode(403, $client);
-        $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
+        $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
 
         $client->request('POST', $path, [
             '_token' => 'invalid',
         ]);
         $this->assertStatusCode(403, $client);
-        $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
+        $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
 
         $client->request('POST', $query);
         $this->assertStatusCode(403, $client);
-        $this->assertNotNull($this->reloadRaceresult($activityId, $this->Account));
+        $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
     }
 
     public function testRaceresultDeleteActionRemovesRaceResultForCorrectAccount(): void
