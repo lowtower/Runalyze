@@ -29,7 +29,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $user = new User()
             ->setAccount($account)
-            ->setCurrentTimestamp()
+            ->setTime(1_700_000_000)
             ->setWeight(80.0);
 
         $this->UserRepository->save($user, $account);
@@ -51,12 +51,38 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
 
+        $this->assertSame('15.06.2026', $crawler->filter('input[name="body_values[time]"]')->attr('value'));
+
         foreach (['body_general', 'body_analysis', 'body_heartrate', 'body_sleep', 'body_notes'] as $id) {
             $legend = $crawler->filter('#' . $id . ' > legend[data-runalyze-fieldset-toggle=""]');
             $this->assertCount(1, $legend);
             $this->assertNull($legend->attr('onclick'));
             $this->assertCount(1, $legend->filter('button[type="button"][aria-expanded="true"][aria-controls="' . $id . '"]'));
         }
+    }
+
+    public function testAddActionUsesClockDateInsteadOfLatestEntryDate(): void
+    {
+        $oldUser = new User()
+            ->setAccount($this->Account)
+            ->setTime(1_700_000_000)
+            ->setPulseRest(50)
+            ->setNotes('Previous entry');
+        $this->UserRepository->save($oldUser, $this->Account);
+        $id = $oldUser->getId();
+        $this->assertNotNull($id);
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/body-values/add');
+
+        $this->assertStatusCode(200, $client);
+        $this->assertSame('15.06.2026', $crawler->filter('input[name="body_values[time]"]')->attr('value'));
+        $this->assertSame('50', $crawler->filter('input[name="body_values[pulse_rest]"]')->attr('value'));
+        $this->assertSame('', $crawler->filter('textarea[name="body_values[notes]"]')->text());
+
+        $previous = $this->reloadUser($id);
+        $this->assertInstanceOf(User::class, $previous);
+        $this->assertSame(1_700_000_000, $previous->getTime());
     }
 
     public function testAddActionSavesValidSubmissionAndLeavesWeightEmptyWhenNotProvided(): void

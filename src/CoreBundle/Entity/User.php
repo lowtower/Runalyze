@@ -103,13 +103,6 @@ class User implements IdentifiableEntityInterface, AccountRelatedEntityInterface
         return $this;
     }
 
-    public function setCurrentTimestamp(): self
-    {
-        $this->time = time();
-
-        return $this;
-    }
-
     public function getTime(): int
     {
         return $this->time;
@@ -265,11 +258,11 @@ class User implements IdentifiableEntityInterface, AccountRelatedEntityInterface
         return $this->account;
     }
 
-    public function cloneObjectForForm(): self
+    public function copyForNewEntry(int $timestamp): self
     {
         return new self()
             ->setAccount($this->account)
-            ->setCurrentTimestamp()
+            ->setTime($timestamp)
             ->setPulseMax($this->pulseMax)
             ->setPulseRest($this->pulseRest)
             ->setWeight($this->weight)
