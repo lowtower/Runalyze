@@ -4,21 +4,19 @@ declare(strict_types=1);
 
 namespace Runalyze\Tests\Service\WeatherForecast\Strategy;
 
-use GuzzleHttp\Psr7\Response;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Runalyze\Profile\Weather\Source\WeatherSourceProfile;
 use Runalyze\Profile\Weather\WeatherConditionProfile;
 use Runalyze\Service\WeatherForecast\Location;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
-use Runalyze\Tests\Service\HttpClientAwareTestCaseTrait;
 
 final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
 {
-    use HttpClientAwareTestCaseTrait;
-
     public function testEmptyResponse(): void
     {
-        $darkSky = new OpenWeatherMap('', null, $this->getMockForResponses([
-            new Response(200, [], ''),
+        $darkSky = new OpenWeatherMap('', null, new MockHttpClient([
+            new MockResponse(200, [], ''),
         ]));
 
         $location = new Location();
@@ -146,5 +144,35 @@ final class OpenWeatherMapTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($result);
         $this->assertInstanceOf(\Throwable::class, $openWeatherMap->getLastException());
         $this->assertStringContainsString('401', $openWeatherMap->getLastException()->getMessage());
+    }
+
+    public function testHttpErrorReturnsNullAndRecordsException(): void
+    {
+        $openWeatherMap = new OpenWeatherMap('invalid-key', null, new MockHttpClient([
+            new MockResponse('Unauthorized', ['http_code' => 401]),
+        ]));
+
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \\DateTime());
+
+        self::assertNull($openWeatherMap->loadForecast($location));
+        self::assertInstanceOf(\\Throwable::class, $openWeatherMap->getLastException());
+        self::assertStringContainsString('401', $openWeatherMap->getLastException()->getMessage());
+    }
+
+    public function testTransportErrorReturnsNullAndRecordsException(): void
+    {
+        $openWeatherMap = new OpenWeatherMap('some-api-key', null, new MockHttpClient([
+            new MockResponse('', ['error' => 'Connection failed']),
+        ]));
+
+        $location = new Location();
+        $location->setPosition(49.45, 7.75);
+        $location->setDateTime(new \\DateTime());
+
+        self::assertNull($openWeatherMap->loadForecast($location));
+        self::assertInstanceOf(\\Throwable::class, $openWeatherMap->getLastException());
+        self::assertStringContainsString('Connection failed', $openWeatherMap->getLastException()->getMessage());
     }
 }
