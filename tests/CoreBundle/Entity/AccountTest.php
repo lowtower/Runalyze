@@ -47,7 +47,7 @@ final class AccountTest extends TestCase
         $this->assertNull($this->Account->getDeletionHash());
         $this->assertFalse($this->Account->knowsGender());
         $this->assertFalse($this->Account->knowsBirthYear());
-        $this->assertNull($this->Account->getAge());
+        $this->assertNull($this->Account->getBirthyear());
     }
 
     public function testMailAndPlainPasswordAreEmptyForNewAccount(): void
@@ -298,21 +298,21 @@ final class AccountTest extends TestCase
         $this->assertFalse($this->Account->isMale());
     }
 
-    public function testAge(): void
+    public function testBirthyear(): void
     {
-        $this->Account->setBirthyear((int) date('Y') - 42);
+        $this->Account->setBirthyear(1980);
 
         $this->assertTrue($this->Account->knowsBirthYear());
-        $this->assertSame(42, $this->Account->getAge());
+        $this->assertSame(1980, $this->Account->getBirthyear());
     }
 
-    public function testRemovingBirthyearRemovesAge(): void
+    public function testRemovingBirthyearMakesItUnknown(): void
     {
         $this->Account->setBirthyear(1980);
         $this->Account->setBirthyear(null);
 
         $this->assertFalse($this->Account->knowsBirthYear());
-        $this->assertNull($this->Account->getAge());
+        $this->assertNull($this->Account->getBirthyear());
     }
 
     public function testSportsCollectionIsInitializedByConstructor(): void

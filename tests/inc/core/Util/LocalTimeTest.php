@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Util;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter\WeekStart;
 use Runalyze\Tests\Fake\FakeTranslator;
@@ -206,6 +207,26 @@ final class LocalTimeTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(1, $date->week($sunday));
         $this->assertSame('2015-12-28', $date->weekstart(true, $monday)->format('Y-m-d'));
         $this->assertSame('2016-01-03', $date->weekstart(true, $sunday)->format('Y-m-d'));
+    }
+
+    public function testWeekNumberDoesNotNormalizeASkippedLocalDate(): void
+    {
+        date_default_timezone_set('Pacific/Kiritimati');
+
+        $date = new LocalTime(new DateTimeImmutable('1994-12-31 12:00:00 UTC')->getTimestamp());
+        $monday = new WeekStart(new FakeTranslator(), WeekStart::MONDAY);
+        $sunday = new WeekStart(new FakeTranslator(), WeekStart::SUNDAY);
+
+        $this->assertSame(52, $date->week());
+        $this->assertSame(52, $date->week($monday));
+        $this->assertSame(52, $date->week($sunday));
+        $this->assertSame('1994-12-31', $date->format('Y-m-d'));
+
+        $date->modify('+1 day');
+
+        $this->assertSame(52, $date->week());
+        $this->assertSame(52, $date->week($monday));
+        $this->assertSame(1, $date->week($sunday));
     }
 
     public function testToday(): void

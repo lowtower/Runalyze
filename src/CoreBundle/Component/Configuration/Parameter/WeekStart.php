@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Component\Configuration\Parameter;
 
 use Runalyze\Parameter\Select;
-use Runalyze\Util\LocalTime;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -83,19 +82,11 @@ class WeekStart extends Select
     }
 
     /**
-     * With $transformToServerTime, the supplied timestamp represents a local date encoded in UTC.
-     * Otherwise, interpret the timestamp in the process timezone for legacy callers.
+     * Calculate the week number for a timezone-neutral local timestamp encoded in UTC.
      */
-    public function phpWeek(int|bool $now = false, bool $transformToServerTime = false): int
+    public function phpWeek(int $localTimestamp): int
     {
-        if ($now === false) {
-            $now = time();
-            $transformToServerTime = false;
-        }
-
-        $timestamp = $transformToServerTime ? (int) $now : LocalTime::fromServerTime((int) $now)->getTimestamp();
-
-        return (int) gmdate('W', $timestamp + ($this->isSunday() ? 86400 : 0));
+        return (int) gmdate('W', $localTimestamp + ($this->isSunday() ? 86400 : 0));
     }
 
     /**
