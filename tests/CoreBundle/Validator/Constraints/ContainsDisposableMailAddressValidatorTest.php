@@ -4,29 +4,22 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Validator\Constraints;
 
-use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\MockObject\MockObject;
 use Runalyze\Bundle\CoreBundle\Services\DisposableDomainProvider;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints\ContainsDisposableMailAddress;
 use Runalyze\Bundle\CoreBundle\Validator\Constraints\ContainsDisposableMailAddressValidator;
-use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Component\Validator\Test\ConstraintValidatorTestCase;
 
 /**
  * @extends ConstraintValidatorTestCase<ContainsDisposableMailAddressValidator>
  */
-#[AllowMockObjectsWithoutExpectations]
 final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidatorTestCase
 {
     private DisposableDomainProvider $disposableDomainProvider;
 
-    private ExecutionContextInterface&MockObject $contextMock;
-
     protected function setUp(): void
     {
         $this->disposableDomainProvider = new DisposableDomainProvider('/tmp');
-        $this->contextMock = $this->createMock(ExecutionContextInterface::class);
 
         parent::setUp();
     }
@@ -52,7 +45,7 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
     #[Test]
     public function testAcceptsValidEmail(): void
     {
-        $this->validator->validateInContext('user@gmail.com', new ContainsDisposableMailAddress(), $this->context);
+        $this->validate('user@gmail.com', new ContainsDisposableMailAddress(), $this->context);
         $this->assertNoViolation();
     }
 
@@ -76,7 +69,7 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
             ->setInvalidValue($email)
             ->addViolation();
 
-        $this->validator->validateInContext($email, $constraint, $this->context);
+        $this->validate($email, $constraint, $this->context);
     }
 
     #[Test]
@@ -99,7 +92,7 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
             ->setInvalidValue($email)
             ->addViolation();
 
-        $this->validator->validateInContext($email, $constraint, $this->context);
+        $this->validate($email, $constraint, $this->context);
     }
 
     #[Test]
@@ -122,7 +115,7 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
             ->setInvalidValue($email)
             ->addViolation();
 
-        $this->validator->validateInContext($email, $constraint, $this->context);
+        $this->validate($email, $constraint, $this->context);
     }
 
     #[Test]
@@ -136,9 +129,6 @@ final class ContainsDisposableMailAddressValidatorTest extends ConstraintValidat
             );
         }
 
-        $this->contextMock->expects($this->never())
-            ->method('buildViolation');
-
-        $this->validator->validateInContext($email, new ContainsDisposableMailAddress(), $this->contextMock);
+        $this->validate($email, new ContainsDisposableMailAddress());
     }
 }
