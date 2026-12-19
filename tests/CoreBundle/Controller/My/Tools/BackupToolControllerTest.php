@@ -165,11 +165,16 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
 
         for ($attempt = 0; $attempt < 3; ++$attempt) {
             $crawler = $client->request('GET', '/my/tools/backup');
+            $this->assertStatusCode(200, $client);
             $client->submit($this->findAndFillFileFormatForm($crawler, $attempt === 0 ? 'sql' : 'json'));
             $this->assertStatusCode(302, $client);
             $transport = self::getContainer()->get('messenger.transport.backup');
             $this->assertInstanceOf(InMemoryTransport::class, $transport);
             $this->assertCount(1, $transport->getSent());
+
+            $confirmation = $client->followRedirect();
+            $this->assertStatusCode(200, $client);
+            $this->assertStringContainsString('backup job has been created', $confirmation->filter('p.okay')->text());
         }
 
         $client->setServerParameter('REMOTE_ADDR', '198.51.100.50');
@@ -189,6 +194,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
         $this->loginClient($otherClient, $otherAccount, 'default');
         $crawler = $otherClient->request('GET', '/my/tools/backup');
+        $this->assertStatusCode(200, $otherClient);
         $otherClient->submit($this->findAndFillFileFormatForm($crawler, 'json'));
         $this->assertStatusCode(302, $otherClient);
         $transport = self::getContainer()->get('messenger.transport.backup');
