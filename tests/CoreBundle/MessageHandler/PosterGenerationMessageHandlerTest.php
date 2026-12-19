@@ -291,6 +291,7 @@ final class PosterGenerationMessageHandlerTest extends TestCase
         $this->arrangeSportOfRequestingAccount();
         $directory = $this->createJsonDirectory(withJsonFile: true);
         mkdir($directory . '/poster');
+        file_put_contents($directory . '/poster/result.png', 'Previous result');
         $svgFile = $directory . '/generated.svg';
         file_put_contents($svgFile, '<svg xmlns="http://www.w3.org/2000/svg"/>');
         $converter = $directory . '/converter';
@@ -334,6 +335,82 @@ SH
         $handler($this->createMessage());
 
         $this->assertFileEquals($svgFile, $directory . '/poster/result.png');
+        $this->assertSame(['.', '..', 'result.png'], scandir($directory . '/poster'));
+    }
+
+    public function testFailedConversionCleansTemporaryFilesAndDoesNotReplacePreviousResult(): void
+    {
+        $this->arrangeSportOfRequestingAccount();
+        $directory = $this->createJsonDirectory(withJsonFile: true);
+        mkdir($directory . '/poster');
+        $finalFile = $directory . '/poster/result.png';
+        file_put_contents($finalFile, 'Previous result');
+        $svgFile = $directory . '/generated.svg';
+        $converter = $directory . '/converter';
+        file_put_contents(
+            $converter,
+            <<<'SH'
+#!/bin/sh
+set -eu
+while [ "$#" -gt 3 ]; do shift; done
+workspace=$(dirname "$0")
+printf '%s\n' "$3" >> "$workspace/targets"
+if [ ! -f "$workspace/failed" ]; then
+    touch "$workspace/failed"
+    printf 'Partial conversion' > "$3"
+    exit 2
+fi
+cp "$1" "$3"
+SH
+        );
+        chmod($converter, 0700);
+
+        $this->generateJsonDataMock->method('getPathToJsonFiles')
+            ->willReturn($directory);
+        $this->fileHandlerMock->method('buildFinalFileName')
+            ->willReturn('result.png');
+
+        $generatePoster = $this->createMock(GeneratePoster::class);
+        $generatePoster->expects($this->exactly(2))
+            ->method('generate')
+            ->willReturnCallback(static function () use ($svgFile): string {
+                file_put_contents($svgFile, '<svg/>');
+
+                return $svgFile;
+            });
+        $generatePoster->expects($this->exactly(2))
+            ->method('deleteSvg')
+            ->willReturnCallback(static function () use ($svgFile): void {
+                new Filesystem()->remove($svgFile);
+            });
+        $this->generatePosterMock = $generatePoster;
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with('Poster creation failed');
+        $this->loggerMock = $logger;
+        $accountMailer = $this->createMock(AccountMailer::class);
+        $accountMailer->expects($this->once())
+            ->method('sendPosterGeneratedTo');
+        $this->accountMailerMock = $accountMailer;
+
+        $handler = $this->createHandler($directory, $converter);
+        $handler($this->createMessage());
+
+        $this->assertFileDoesNotExist($svgFile);
+        $this->assertSame('Previous result', file_get_contents($finalFile));
+        $this->assertSame(['.', '..', 'result.png'], scandir($directory . '/poster'));
+
+        $handler($this->createMessage());
+
+        $this->assertFileDoesNotExist($svgFile);
+        $this->assertSame('<svg/>', file_get_contents($finalFile));
+        $this->assertSame(['.', '..', 'result.png'], scandir($directory . '/poster'));
+        $targets = file($directory . '/targets', FILE_IGNORE_NEW_LINES);
+        $this->assertIsArray($targets);
+        $this->assertCount(2, $targets);
+        $this->assertNotSame($targets[0], $targets[1]);
     }
 
     public function testInvokeLogsErrorAndSendsNoMailWhenPosterCommandCannotBeBuilt(): void
