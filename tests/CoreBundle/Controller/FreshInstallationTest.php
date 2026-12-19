@@ -16,15 +16,25 @@ final class FreshInstallationTest extends WebTestCase
     // test_empty can already contain the schema created by the test setup.
     #[WithEnvironmentVariable('DATABASE_PREFIX', 'fresh_install_')]
     #[WithEnvironmentVariable('UPDATE_DISABLED', 'no')]
-    public function testInstallerChecksRequirementsBeforeTheAccountTableExists(): void
+    #[WithEnvironmentVariable('INSTALL_SETUP_SECRET_FILE', '')]
+    public function testInstallerShowsFirstAdministratorFormBeforeTheAccountTableExists(): void
     {
-        $client = self::createClient([
-            'environment' => 'test_empty',
-        ]);
-        $client->request('GET', '/install');
+        $setupSecretFile = (string) tempnam(sys_get_temp_dir(), 'runalyze-setup-');
+        file_put_contents($setupSecretFile, 'fixture-setup-key-00000000000000000000');
+        $_ENV['INSTALL_SETUP_SECRET_FILE'] = $setupSecretFile;
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.console-output', 'runalyze:install:check');
-        self::assertSelectorExists('a[href="/install/start"]');
+        try {
+            $client = self::createClient([
+                'environment' => 'test_empty',
+            ]);
+            $client->request('GET', '/install');
+
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('form[action="/install/start"]');
+            self::assertSelectorExists('input[name="first_administrator[setupSecret]"]');
+            self::assertSelectorExists('input[name="first_administrator[username]"]');
+        } finally {
+            unlink($setupSecretFile);
+        }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Runalyze\Bundle\CoreBundle\Controller;
 
+use Runalyze\Bundle\CoreBundle\Component\Account\FirstAdministrator;
 use Runalyze\Bundle\CoreBundle\Component\Account\Registration;
 use Runalyze\Bundle\CoreBundle\Component\Activity\ActivityPresentationNotFoundException;
 use Runalyze\Bundle\CoreBundle\Component\Activity\TrainingView\TrainingView;
@@ -162,12 +163,13 @@ class DefaultController extends AbstractPluginsAwareController
         Request $request,
         Registration $registration,
         ClockInterface $clock,
+        FirstAdministrator $firstAdministrator,
         #[Autowire(param: 'app.user_can_register')]
         bool $canRegister,
         #[Autowire(param: 'app.user_disable_account_activation')]
         bool $disableAccountActivation
     ): Response {
-        if (! $canRegister) {
+        if (! $canRegister || $firstAdministrator->blocksPublicRegistration()) {
             return $this->render('register/disabled.html.twig');
         }
 

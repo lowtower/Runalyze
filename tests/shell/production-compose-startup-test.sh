@@ -12,6 +12,8 @@ docker image inspect "$image" >/dev/null
 
 # Isolate this test from any existing development or production project.
 tmp="$(mktemp -d)"
+printf '%s\n' 'fixture-only-admin-password' > "$tmp/admin-password"
+chmod 644 "$tmp/admin-password"
 suffix="${tmp##*.}"
 project="runalyze-startup-ci-$$-${suffix,,}"
 tag="$project"
@@ -101,8 +103,10 @@ fi
 
 # Installation is deliberately explicit, using the same credentials, network,
 # volume mounts and runtime restrictions as the actual production service.
-timeout 240 "${compose[@]}" run --rm --no-deps --pull never database-check \
-    bash docker/prepare-production-database.sh install
+timeout 240 "${compose[@]}" run --rm --no-deps --pull never \
+    -e RUNALYZE_ADMIN_USERNAME=operator -e RUNALYZE_ADMIN_EMAIL=operator@example.org \
+    -v "$tmp/admin-password:/run/secrets/runalyze_admin_password:ro" \
+    database-check bash docker/prepare-production-database.sh install
 "${compose[@]}" rm -f database-check
 
 timeout 240 "${compose[@]}" up -d --no-build --pull never app

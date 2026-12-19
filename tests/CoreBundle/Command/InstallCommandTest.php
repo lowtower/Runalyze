@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Bundle\CoreBundle\Tests\Command;
 
+use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Bundle\CoreBundle\Command\InstallCommand;
 use RuntimeException;
@@ -18,27 +19,9 @@ final class InstallCommandTest extends TestCase
 {
     private InvocationRecorder $recorder;
 
-    private string|false $previousShellVerbosity = false;
-
     protected function setUp(): void
     {
         $this->recorder = new InvocationRecorder();
-    }
-
-    protected function tearDown(): void
-    {
-        if ($this->previousShellVerbosity !== false) {
-            putenv('SHELL_VERBOSITY=' . $this->previousShellVerbosity);
-            $this->previousShellVerbosity = false;
-        }
-
-        parent::tearDown();
-    }
-
-    private function poisonShellVerbosityAsQuiet(): void
-    {
-        $this->previousShellVerbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY=-1');
     }
 
     /**
@@ -94,10 +77,9 @@ final class InstallCommandTest extends TestCase
         $this->assertStringContainsString('RUNALYZE has been successfully installed.', $display);
     }
 
+    #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
     public function testExecuteSucceedsEvenWhenShellVerbosityWasLeftQuietByAnEarlierCommand(): void
     {
-        $this->poisonShellVerbosityAsQuiet();
-
         $tester = $this->createInstallCommandTester([
             new RecordingStubCommand('runalyze:install:check', $this->recorder),
             new RecordingStubCommand('runalyze:install:database', $this->recorder),

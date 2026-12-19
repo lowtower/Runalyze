@@ -97,7 +97,7 @@ class SwitchUserListener implements FirewallListenerInterface
             if ($requestedUser === '_exit') {
                 $this->tokenStorage->setToken($this->attemptExitUser());
             } else {
-                $this->tokenStorage->setToken($this->attemptSwitchUser($request, $requestedUser));
+                $this->switchTo($request, $requestedUser);
             }
         } catch (AuthenticationException $authenticationException) {
             throw new LogicException(sprintf('Switch User failed: "%s"', $authenticationException->getMessage()), $authenticationException->getCode(), $authenticationException);
@@ -111,15 +111,21 @@ class SwitchUserListener implements FirewallListenerInterface
         $event->setResponse($response);
     }
 
+    public function switchTo(Request $request, Account|string $target): void
+    {
+        $this->tokenStorage->setToken($this->attemptSwitchUser($request, $target));
+    }
+
     /**
      * Attempts to switch to another user.
      *
      * @throws LogicException
      * @throws AccessDeniedException
      */
-    private function attemptSwitchUser(Request $request, string $username): ?TokenInterface
+    private function attemptSwitchUser(Request $request, Account|string $target): TokenInterface
     {
-        $token = $this->tokenStorage->getToken();
+        $username = $target instanceof Account ? $target->getUserIdentifier() : $target;
+        $token = $this->tokenStorage->getToken() ?? throw new AccessDeniedException();
         $originalToken = $this->getOriginalToken($token);
 
         if ($originalToken !== false) {
@@ -130,7 +136,8 @@ class SwitchUserListener implements FirewallListenerInterface
             throw new LogicException(sprintf('You are already switched to "%s" user.', $token->getUserIdentifier()));
         }
 
-        if ($this->accessDecisionManager->decide($token, [$this->role]) === false) {
+        if (! $this->accessDecisionManager->decide($token, [$this->role])
+            || ! $this->accessDecisionManager->decide($token, ['IS_AUTHENTICATED_FULLY'])) {
             throw new AccessDeniedException();
         }
 
@@ -140,7 +147,11 @@ class SwitchUserListener implements FirewallListenerInterface
             ]);
         }
 
-        $user = $this->provider->loadUserByIdentifier($username);
+        $user = $target instanceof Account ? $target : $this->provider->loadUserByIdentifier($username);
+        if ($user instanceof Account && ! $user->isEnabled()) {
+            throw new AccessDeniedException('The target account is not active.');
+        }
+
         if ($user instanceof Account && $user->getAllowSupport() === false) {
             throw new AccessDeniedException('User does not allow access to his account (allow_support)');
         }
@@ -154,7 +165,7 @@ class SwitchUserListener implements FirewallListenerInterface
             $user,
             $this->providerKey,
             $roles,
-            $this->tokenStorage->getToken()
+            $token
         );
 
         if ($this->dispatcher instanceof EventDispatcherInterface) {
