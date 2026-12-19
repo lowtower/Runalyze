@@ -55,7 +55,7 @@ $report = sprintf(
     . "| --- | ---: | ---: | ---: |\n"
     . "| Base branch | %.4f%% | %d/%d | %d |\n"
     . "| Pull request | %.4f%% | %d/%d | %d |\n\n"
-    . "**Change:** %+d covered statements (%+.4f pp), %+d uncovered statements  \\n"
+    . "**Change:** %+d covered statements (%+.4f pp), %+d uncovered statements  \n"
     . "**Result:** %s\n\n"
     . "**Gate:** when executable statements are removed, the number of uncovered statements must not increase. Otherwise, statement coverage must not decrease.",
     $basePercentage, $baseCovered, $baseTotal, $baseUncovered,
