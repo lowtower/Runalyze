@@ -27,7 +27,7 @@ class BodyValuesController extends AbstractController
         private readonly ConfigurationManager $configurationManager,
         public AutomaticReloadFlagSetter $reloadFlagSetter,
         private readonly UserRepository $userRepository,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
@@ -95,10 +95,11 @@ class BodyValuesController extends AbstractController
     /**
      * @throws NotFoundHttpException if the entry does not belong to the account or does not exist
      */
-    #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
     /**
-     * @throws AccessDeniedHttpException if the request does not contain a valid CSRF token
+     * @throws NotFoundHttpException if the entry does not belong to the account or does not exist
+     * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
      */
+    #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
     public function deleteAction(Request $request, int $id, ?Account $account = null): RedirectResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
