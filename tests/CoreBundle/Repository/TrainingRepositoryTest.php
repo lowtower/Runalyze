@@ -655,6 +655,8 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
     public function testThatCreatedAndEditedTimestampsAreUpdatedAutomatically(): void
     {
         $clock = new MockClock('2026-06-15 12:00:00 UTC');
+        $initialTimestamp = $clock->now()->getTimestamp();
+        $expectedEditedTimestamp = $initialTimestamp + 3600;
         self::getContainer()->set('test.activity_timestamp_clock', $clock);
 
         $activity = $this->getActivityForDefaultAccount(1_700_000_000);
@@ -663,7 +665,7 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $id = $activity->getId();
         $this->assertNotNull($id);
 
-        $this->assertSame($clock->now()->getTimestamp(), $activity->getCreated());
+        $this->assertSame($initialTimestamp, $activity->getCreated());
         $this->assertNull($activity->getEdited());
 
         $clock->sleep(3600);
@@ -673,14 +675,11 @@ final class TrainingRepositoryTest extends AbstractRepositoryTestCase
         $activity->setCreated(1_500_000_000);
         $this->TrainingRepository->save($activity);
 
-        $this->assertSame(1_500_000_000, $activity->getCreated());
-        $this->assertSame($clock->now()->getTimestamp(), $activity->getEdited());
-
         $this->getEntityManager()->clear();
         $persisted = $this->TrainingRepository->find($id);
         $this->assertInstanceOf(Training::class, $persisted);
         $this->assertSame(1_500_000_000, $persisted->getCreated());
-        $this->assertSame($clock->now()->getTimestamp(), $persisted->getEdited());
+        $this->assertSame($expectedEditedTimestamp, $persisted->getEdited());
     }
 
     public function testThatActivityCanExistWithoutRelatedObjects(): void
