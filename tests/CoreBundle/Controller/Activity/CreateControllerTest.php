@@ -373,7 +373,9 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
     public static function invalidMultiImportSelections(): iterable
     {
         yield 'missing selection' => [[]];
-        yield 'nested selection' => [['activity' => [['unexpected']]]];
+        yield 'nested selection' => [[
+            'activity' => [['unexpected']],
+        ]];
     }
 
     public function testUploadActionRejectsFileNamesWithPathTraversal(): void
