@@ -3,6 +3,7 @@
 namespace Runalyze\Bundle\CoreBundle\Component\Tool\Poster;
 
 use Doctrine\ORM\Query;
+use LogicException;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\RaceresultRepository;
@@ -13,7 +14,7 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class GenerateJsonData
 {
-    protected string $Directory;
+    protected ?string $Directory = null;
 
     public function __construct(
         protected TrainingRepository $TrainingRepository,
@@ -22,19 +23,25 @@ class GenerateJsonData
         protected string $projectDir
     ) {}
 
+    /**
+     * @throws LogicException if no JSON workspace has been created
+     */
     public function getPathToJsonFiles(): string
     {
+        if ($this->Directory === null) {
+            throw new LogicException('No poster JSON workspace is active.');
+        }
+
         return $this->projectDir . '/var/tmp/' . $this->Directory;
     }
 
     public function createJsonFilesFor(Account $account, Sport $sport, int $year): void
     {
-        $this->Directory = md5($account->getId() . strtotime('now'));
+        $this->deleteGeneratedFiles();
+        $this->Directory = bin2hex(random_bytes(16));
 
         $filesystem = new Filesystem();
         $filesystem->mkdir($this->getPathToJsonFiles(), 0755);
-
-        $counter = 0;
 
         $query = $this->TrainingRepository->getQueryForJsonPosterData($account, $sport, $year);
         $result = $query->toIterable([], Query::HYDRATE_SCALAR);
@@ -47,7 +54,6 @@ class GenerateJsonData
                 'segments' => $this->getSegmentsFor($data['geohashes'], $data['distance']),
             ];
             $filesystem->dumpFile($this->getPathToJsonFiles() . '/' . date('Y-m-d-His', $data['time']) . '.json', json_encode($json));
-            $counter++;
         }
 
         $this->listSpecialFiles($account, $sport, $year);
@@ -109,7 +115,11 @@ class GenerateJsonData
 
     public function deleteGeneratedFiles(): void
     {
-        $filesystem = new Filesystem();
-        $filesystem->remove($this->getPathToJsonFiles());
+        if ($this->Directory === null) {
+            return;
+        }
+
+        new Filesystem()->remove($this->getPathToJsonFiles());
+        $this->Directory = null;
     }
 }

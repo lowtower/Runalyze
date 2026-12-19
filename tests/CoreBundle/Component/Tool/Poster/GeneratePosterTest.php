@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Bundle\CoreBundle\Tests\Component\Tool\Poster;
 
 use Doctrine\ORM\Query;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -12,6 +13,7 @@ use Runalyze\Bundle\CoreBundle\Component\Tool\Poster\GeneratePoster;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Entity\Sport;
 use Runalyze\Bundle\CoreBundle\Repository\TrainingRepository;
+use Symfony\Component\Filesystem\Filesystem;
 
 #[\PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations]
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -76,40 +78,69 @@ final class GeneratePosterTest extends TestCase
         );
     }
 
-    public function testGenerateRandomFileNameProducesAnMd5HashWithSvgExtension(): void
+    public function testGenerateRandomFileNameProducesAnOpaqueSvgFilename(): void
     {
         $generator = $this->createGenerator();
-
-        $this->invokePrivate($generator, 'generateRandomFileName', ['john', '2024']);
+        $this->invokePrivate($generator, 'generateRandomFileName');
         $filename = $this->getPrivateProperty($generator, 'Filename');
 
-        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}\.svg$/', $filename);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}\\.svg$/', $filename);
     }
 
-    public function testGenerateRandomFileNameDiffersForDifferentAthletes(): void
+    public function testIndependentGeneratorsUseDifferentSvgFilenames(): void
     {
-        $generator = $this->createGenerator();
+        $first = $this->createGenerator();
+        $second = $this->createGenerator();
+        $this->invokePrivate($first, 'generateRandomFileName');
+        $this->invokePrivate($second, 'generateRandomFileName');
 
-        $this->invokePrivate($generator, 'generateRandomFileName', ['john', '2024']);
-        $first = $this->getPrivateProperty($generator, 'Filename');
-
-        $this->invokePrivate($generator, 'generateRandomFileName', ['jane', '2024']);
-        $second = $this->getPrivateProperty($generator, 'Filename');
-
-        $this->assertNotSame($first, $second);
+        $this->assertNotSame($this->getPrivateProperty($first, 'Filename'), $this->getPrivateProperty($second, 'Filename'));
     }
 
-    public function testGenerateRandomFileNameCollidesForSameAthleteAndYearWithinSameSecond(): void
+    public function testReusingGeneratorForSameAthleteAndYearClearsThePreviousSvgAndBuildsANewCommand(): void
     {
-        $generator = $this->createGenerator();
+        $this->mockStatsResult();
+        $account = $this->createStub(Account::class);
+        $account->method('getUsername')
+            ->willReturn('john');
+        $sport = $this->createStub(Sport::class);
+        $directory = sys_get_temp_dir() . '/generate-poster-test-' . bin2hex(random_bytes(8));
+        $filesystem = new Filesystem();
+        $filesystem->mkdir($directory . '/var/poster');
 
-        $this->invokePrivate($generator, 'generateRandomFileName', ['john', '2024']);
-        $first = $this->getPrivateProperty($generator, 'Filename');
+        try {
+            $generator = $this->createGenerator($directory);
+            $generator->deleteSvg();
+            $generator->buildCommand('grid', $directory, 2024, $account, $sport, 'First', '#000', '#111', '#222', '#333');
+            $first = $this->getPrivateProperty($generator, 'Filename');
+            $this->assertIsString($first);
+            $firstPath = $directory . '/var/poster/' . $first;
+            $filesystem->dumpFile($firstPath, '<svg/>');
 
-        $this->invokePrivate($generator, 'generateRandomFileName', ['john', '2024']);
-        $second = $this->getPrivateProperty($generator, 'Filename');
+            $generator->buildCommand('grid', $directory, 2024, $account, $sport, 'Second', '#000', '#111', '#222', '#333');
+            $second = $this->getPrivateProperty($generator, 'Filename');
+            $this->assertIsString($second);
+            $this->assertNotSame($first, $second);
+            $this->assertFileDoesNotExist($firstPath);
+            $parameters = $this->getPrivateProperty($generator, 'Parameter');
+            $this->assertContains('Second', $parameters);
+            $this->assertNotContains('First', $parameters);
 
-        $this->assertSame($first, $second);
+            $secondPath = $directory . '/var/poster/' . $second;
+            $filesystem->dumpFile($secondPath, '<svg/>');
+            $generator->deleteSvg();
+            $generator->deleteSvg();
+
+            $this->assertFileDoesNotExist($secondPath);
+            $this->assertNull($this->getPrivateProperty($generator, 'Filename'));
+            $this->assertSame([], $this->getPrivateProperty($generator, 'Parameter'));
+
+            $this->expectException(LogicException::class);
+            $this->expectExceptionMessageIsOrContains('No poster command has been built.');
+            $generator->generate();
+        } finally {
+            $filesystem->remove($directory);
+        }
     }
 
     private function mockStatsResult(): void
