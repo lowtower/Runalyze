@@ -4,7 +4,6 @@ namespace Runalyze\Bundle\CoreBundle\Controller\Internal\Service;
 
 use DateTime;
 use GuzzleHttp\Exception\BadResponseException;
-use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Runalyze\Bundle\CoreBundle\Entity\Account;
 use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
@@ -18,6 +17,7 @@ use Runalyze\Service\WeatherForecast\Strategy\DarkSky;
 use Runalyze\Service\WeatherForecast\Strategy\DatabaseCache;
 use Runalyze\Service\WeatherForecast\Strategy\MeteostatNet;
 use Runalyze\Service\WeatherForecast\Strategy\OpenWeatherMap;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
