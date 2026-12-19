@@ -279,17 +279,21 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertInstanceOf(User::class, $this->reloadUser($id));
         }
 
+        $client = $this->makeAuthenticatedClient();
         $client->request('POST', $path);
         $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(User::class, $this->reloadUser($id));
 
+        $client = $this->makeAuthenticatedClient();
         $client->request('POST', $path, [
             '_token' => 'invalid',
         ]);
         $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(User::class, $this->reloadUser($id));
 
-        $client->request('POST', $query);
+        $client = $this->makeAuthenticatedClient();
+        $token = $this->deleteToken($client, $id);
+        $client->request('POST', $path . '?_token=' . rawurlencode($token));
         $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(User::class, $this->reloadUser($id));
     }
