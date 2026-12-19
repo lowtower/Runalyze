@@ -17,11 +17,11 @@ use Runalyze\Sports\Running\VO2max\Estimation\DanielsGilbertFormula;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 #[Route(path: '/my/raceresult')]
 class RaceResultController extends AbstractController
@@ -93,18 +93,16 @@ class RaceResultController extends AbstractController
 
     /**
      * @throws AccessDeniedException if the race result does not belong to the account or does not exist
+     * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
      */
     #[Route(path: '/{activityId}/delete', name: 'raceresult-delete', requirements: [
         'activityId' => '\d+',
     ], methods: ['POST'])]
-    /**
-     * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
-     */
     public function raceresultDeleteAction(Request $request, int $activityId, ?Account $account = null): Response
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('raceresult-delete', $request->request->getString('_token')))) {
+        if (! $this->csrfTokenManager->isTokenValid(new CsrfToken('raceresult-delete', $request->request->getString('_token')))) {
             throw new AccessDeniedHttpException();
         }
 
