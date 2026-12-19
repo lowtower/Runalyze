@@ -234,7 +234,7 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $client->request('POST', '/my/body-values/' . $id . '/delete');
 
         $this->isSuccessful($client->getResponse(), false);
-        $this->assertNotNull($this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
     }
 
     public function testDeleteActionThrowsNotFoundForUnknownId(): void
@@ -261,8 +261,8 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(404, $client);
-        $this->assertNotNull($this->reloadUser($id));
-        $this->assertNotNull($this->reloadUser($ownId));
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->reloadUser($ownId));
     }
 
     public function testDeleteActionRejectsSafeMethodsAndMissingInvalidOrQueryTokens(): void
@@ -276,22 +276,22 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         foreach (['GET', 'HEAD'] as $method) {
             $client->request($method, $query);
             $this->assertStatusCode(405, $client);
-            $this->assertNotNull($this->reloadUser($id));
+            $this->assertInstanceOf(User::class, $this->reloadUser($id));
         }
 
         $client->request('POST', $path);
         $this->assertStatusCode(403, $client);
-        $this->assertNotNull($this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
 
         $client->request('POST', $path, [
             '_token' => 'invalid',
         ]);
         $this->assertStatusCode(403, $client);
-        $this->assertNotNull($this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
 
         $client->request('POST', $query);
         $this->assertStatusCode(403, $client);
-        $this->assertNotNull($this->reloadUser($id));
+        $this->assertInstanceOf(User::class, $this->reloadUser($id));
     }
 
     public function testDeleteActionRemovesEntryAndRedirectsForCorrectUser(): void
