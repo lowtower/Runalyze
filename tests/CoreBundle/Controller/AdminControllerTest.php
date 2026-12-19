@@ -208,11 +208,11 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $detailsPath = '/admin/accounts/' . $target->getId();
 
         $details = $this->Client->request('GET', $detailsPath);
-        $token = (string) $details->filter('form[action$="/suspend"] input[name="_token"]')->attr('value');
+        $values = $details->filter('form[action$="/suspend"] button')->form()->getPhpValues();
 
-        $this->Client->request('POST', $detailsPath . '/suspend', ['_token' => $token]);
+        $this->Client->request('POST', $detailsPath . '/suspend', $values);
         $this->assertStatusCode(303, $this->Client);
-        $this->Client->request('POST', $detailsPath . '/suspend', ['_token' => $token]);
+        $this->Client->request('POST', $detailsPath . '/suspend', $values);
         $this->assertStatusCode(303, $this->Client);
 
         $this->getEntityManager()->refresh($target);
