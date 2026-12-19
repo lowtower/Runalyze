@@ -14,6 +14,9 @@ use Runalyze\Bundle\CoreBundle\Services\Configuration\ConfigurationManager;
 use Runalyze\Bundle\CoreBundle\Services\Import\WeatherForecast;
 use Runalyze\Service\WeatherForecast\Exception\TooOldForCurrentConditionsException;
 use RuntimeException;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
@@ -77,6 +80,35 @@ final class WeatherControllerClassifyExceptionTest extends TestCase
         );
 
         $this->assertSame('request_failed', $this->classify($exception));
+    }
+
+    private function httpExceptionWithStatus(int $statusCode): HttpExceptionInterface
+    {
+        $response = (new MockHttpClient())->request('GET', 'https://example.test/weather');
+        $mockResponse = new MockResponse('', ['http_code' => $statusCode]);
+
+        try {
+            $mockResponse->getContent();
+        } catch (HttpExceptionInterface $exception) {
+            return $exception;
+        }
+
+        throw new RuntimeException('Expected an HTTP exception.');
+    }
+
+    public function testSymfonyHttpExceptionWithStatusCode401IsClassifiedAsAuthFailed(): void
+    {
+        $this->assertSame('auth_failed', $this->classify($this->httpExceptionWithStatus(401)));
+    }
+
+    public function testSymfonyHttpExceptionWithStatusCode403IsClassifiedAsAuthFailed(): void
+    {
+        $this->assertSame('auth_failed', $this->classify($this->httpExceptionWithStatus(403)));
+    }
+
+    public function testSymfonyHttpExceptionWithStatusCode429IsClassifiedAsRateLimited(): void
+    {
+        $this->assertSame('rate_limited', $this->classify($this->httpExceptionWithStatus(429)));
     }
 
     public function testGenericThrowableIsClassifiedAsRequestFailed(): void
