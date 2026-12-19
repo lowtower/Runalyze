@@ -30,8 +30,15 @@ final readonly class FirstAdministrator
     public function hasEmptyDatabase(): bool
     {
         $schema = $this->entityManager->getConnection()->createSchemaManager();
+        $schemaObjects = array_merge($schema->listTableNames(), $schema->introspectViews());
 
-        return $schema->listTableNames() === [] && $schema->introspectViews() === [];
+        foreach ($schemaObjects as $schemaObject) {
+            if (str_starts_with($schemaObject, $this->databasePrefix)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function isPending(): bool
