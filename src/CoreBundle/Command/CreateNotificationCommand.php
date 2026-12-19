@@ -47,13 +47,13 @@ class CreateNotificationCommand
         #[Option(description: 'Force creation of notifications without prompt')]
         bool $force = false,
         #[Option(description: 'Last action before x (timestamp)')]
-        ?string $lastActionBefore = null,
+        bool|string $lastActionBefore = false,
         #[Option(description: 'Last action after x (timestamp)')]
-        ?string $lastActionAfter = null,
+        bool|string $lastActionAfter = false,
         #[Option(description: 'Registration before x (timestamp)')]
-        ?string $registrationBefore = null,
+        bool|string $registrationBefore = false,
         #[Option(description: 'Registration after x (timestamp)')]
-        ?string $registrationAfter = null,
+        bool|string $registrationAfter = false,
     ): int {
         if (! $this->validateInput($template, $lang, $excludeLang, $account, $lifetime, $output)) {
             return Command::FAILURE;
@@ -72,10 +72,10 @@ class CreateNotificationCommand
                 $notification,
                 $lang,
                 $excludeLang,
-                $lastActionBefore === null ? null : (int) $lastActionBefore,
-                $lastActionAfter === null ? null : (int) $lastActionAfter,
-                $registrationBefore === null ? null : (int) $registrationBefore,
-                $registrationAfter === null ? null : (int) $registrationAfter,
+                $lastActionBefore === false ? null : (int) $lastActionBefore,
+                $lastActionAfter === false ? null : (int) $lastActionAfter,
+                $registrationBefore === false ? null : (int) $registrationBefore,
+                $registrationAfter === false ? null : (int) $registrationAfter,
             );
         }
 
