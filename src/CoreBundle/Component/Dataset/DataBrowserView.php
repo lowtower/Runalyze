@@ -286,7 +286,7 @@ class DataBrowserView
 
         foreach ($this->Days as $i => $day) {
             $trClass = '';
-            $week = $this->getWeekStart()->phpWeek($day['date'], true);
+            $week = $this->getWeekStart()->phpWeek($day['date']);
             $month = (int) LocalTime::date('n', $day['date']);
 
             if ($i > 0 && $week != $currentWeek) {
@@ -459,7 +459,7 @@ class DataBrowserView
 
         return $this->navigationLinker->monthLink(Time::month($this->translator, $timeForLinks->format('m')), $timestampForLinks, $this->SportId) . ', '
             . $this->navigationLinker->yearLink($timeForLinks->format('Y'), $timestampForLinks, $this->SportId) . ', '
-            . $this->navigationLinker->weekLink($this->getWeekStart()->phpWeek($timestampForLinks, true) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
+            . $this->navigationLinker->weekLink($this->getWeekStart()->phpWeek($timestampForLinks) . '. ' . $this->translator->trans('week'), $timestampForLinks, false, $this->SportId);
     }
 
     private function getWeekStart(): WeekStart

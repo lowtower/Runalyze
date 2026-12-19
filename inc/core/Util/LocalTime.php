@@ -124,7 +124,9 @@ class LocalTime extends DateTime
 
     public function week(?WeekStart $weekStart = null): int
     {
-        return $weekStart?->phpWeek($this->toServerTimestamp()) ?? (int) date('W', $this->toServerTimestamp());
+        $localTimestamp = $this->getTimestamp();
+
+        return $weekStart?->phpWeek($localTimestamp) ?? (int) gmdate('W', $localTimestamp);
     }
 
     /**
