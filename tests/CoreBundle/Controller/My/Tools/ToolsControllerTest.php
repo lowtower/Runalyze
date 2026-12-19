@@ -42,6 +42,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     {
         parent::setUp();
 
+        self::getContainer()->get('app.cache.generation')->clear();
         $this->Account = $this->getDefaultAccount();
     }
 
@@ -486,6 +487,40 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(PosterGenerationMessage::class, $message);
         $this->assertSame($this->Account->getId(), $message->getAccountId());
         $this->assertSame($year, $message->getYear());
+    }
+
+    public function testPosterRateLimitBlocksAdditionalJobsButAllowsReadingThePosterPage(): void
+    {
+        $runningSport = $this->getDefaultAccountsRunningSport();
+        $year = (int) date('Y') - 2;
+        $this->insertActivityForSportAndYear($runningSport, $year);
+        $this->insertActivityForSportAndYear($runningSport, $year);
+
+        $client = $this->makeAuthenticatedClient();
+        $crawler = $client->request('GET', '/my/tools/poster');
+        $token = $crawler->filter('input[name="poster[_token]"]')->attr('value');
+        $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
+        $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
+
+        $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, 'invalid'));
+        $this->assertStatusCode(200, $client);
+        $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
+
+        for ($attempt = 0; $attempt < 10; ++$attempt) {
+            $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
+            $this->assertStatusCode(200, $client);
+            $this->assertCount(1, $this->getTransportFromClientKernel($client)->getSent());
+        }
+
+        $client->setServerParameter('REMOTE_ADDR', '198.51.100.51');
+        $client->request('GET', '/my/tools/poster');
+        $this->assertStatusCode(200, $client);
+        $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
+        $this->assertStatusCode(429, $client);
+        $retryAfter = $client->getResponse()->headers->get('Retry-After');
+        $this->assertNotNull($retryAfter);
+        $this->assertGreaterThan(time(), strtotime($retryAfter));
+        $this->assertCount(0, $this->getTransportFromClientKernel($client)->getSent());
     }
 
     public function testPosterActionShowsFlashErrorWhenNotEnoughActivitiesForChosenSport(): void
