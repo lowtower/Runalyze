@@ -58,6 +58,8 @@ final class LapWindowTableTest extends TestCase
             $translator
         );
 
+        $table->setAverage(300);
+
         $html = $table->html();
 
         $this->assertStringContainsString('Cadence', $html);
