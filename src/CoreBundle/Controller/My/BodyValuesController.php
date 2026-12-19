@@ -14,11 +14,11 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 #[Route(path: '/my/body-values')]
 class BodyValuesController extends AbstractController
@@ -93,10 +93,6 @@ class BodyValuesController extends AbstractController
     }
 
     /**
-     * @throws NotFoundHttpException if the entry does not belong to the account or does not exist
-     */
-    /**
-     * @throws NotFoundHttpException if the entry does not belong to the account or does not exist
      * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
      */
     #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
@@ -104,7 +100,7 @@ class BodyValuesController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('body-values-delete', $request->request->getString('_token')))) {
+        if (! $this->csrfTokenManager->isTokenValid(new CsrfToken('body-values-delete', $request->request->getString('_token')))) {
             throw new AccessDeniedHttpException();
         }
 
