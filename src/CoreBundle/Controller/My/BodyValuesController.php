@@ -14,7 +14,10 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfToken;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 #[Route(path: '/my/body-values')]
 class BodyValuesController extends AbstractController
@@ -23,7 +26,8 @@ class BodyValuesController extends AbstractController
         private readonly ConfigurationManager $configurationManager,
         public AutomaticReloadFlagSetter $reloadFlagSetter,
         private readonly UserRepository $userRepository,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly CsrfTokenManagerInterface $csrfTokenManager,
     ) {}
 
     #[Route(path: '/add', name: 'body-values-add', methods: ['GET', 'POST'])]
@@ -87,10 +91,17 @@ class BodyValuesController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['GET', 'POST'])]
-    public function deleteAction(int $id, ?Account $account = null): RedirectResponse
+    /**
+     * @throws AccessDeniedHttpException if the user is not authorized or the request does not contain a valid CSRF token
+     */
+    #[Route(path: '/{id}/delete', name: 'body-values-delete', methods: ['POST'])]
+    public function deleteAction(Request $request, int $id, ?Account $account = null): RedirectResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
+
+        if (! $this->csrfTokenManager->isTokenValid(new CsrfToken('body-values-delete', $request->request->getString('_token')))) {
+            throw new AccessDeniedHttpException();
+        }
 
         $user = $this->userRepository->find($id);
         if ($user === null || $user->getAccount()->getId() != $account->getId()) {
