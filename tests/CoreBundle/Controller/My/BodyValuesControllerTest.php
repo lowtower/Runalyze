@@ -268,7 +268,8 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteActionRejectsSafeMethodsAndMissingInvalidOrQueryTokens(): void
     {
         $id = $this->insertBodyValuesFor($this->Account);
-        $client = $this->makeAuthenticatedClient();
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
         $token = $this->deleteToken($client, $id);
         $path = '/my/body-values/' . $id . '/delete';
         $query = $path . '?_token=' . rawurlencode($token);
@@ -279,19 +280,24 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertInstanceOf(User::class, $this->reloadUser($id));
         }
 
-        $client = $this->makeAuthenticatedClient();
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
+        $this->deleteForm($client, $id);
         $client->request('POST', $path);
         $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(User::class, $this->reloadUser($id));
 
-        $client = $this->makeAuthenticatedClient();
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
+        $this->deleteForm($client, $id);
         $client->request('POST', $path, [
             '_token' => 'invalid',
         ]);
         $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(User::class, $this->reloadUser($id));
 
-        $client = $this->makeAuthenticatedClient();
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
         $token = $this->deleteToken($client, $id);
         $client->request('POST', $path . '?_token=' . rawurlencode($token));
         $this->assertStatusCode(403, $client);

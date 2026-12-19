@@ -289,7 +289,8 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertRaceResultFor($activity, $this->Account);
         $activityId = $activity->getId();
         $this->assertNotNull($activityId);
-        $client = $this->makeAuthenticatedClient();
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
         $token = $this->deleteToken($client, $activity);
         $path = '/my/raceresult/' . $activityId . '/delete';
         $query = $path . '?_token=' . rawurlencode($token);
@@ -300,19 +301,24 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
         }
 
-        $client = $this->makeAuthenticatedClient();
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
+        $this->deleteForm($client, $activity);
         $client->request('POST', $path);
         $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
 
-        $client = $this->makeAuthenticatedClient();
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
+        $this->deleteForm($client, $activity);
         $client->request('POST', $path, [
             '_token' => 'invalid',
         ]);
         $this->assertStatusCode(403, $client);
         $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
 
-        $client = $this->makeAuthenticatedClient();
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->Account, 'default');
         $token = $this->deleteToken($client, $activity);
         $client->request('POST', $path . '?_token=' . rawurlencode($token));
         $this->assertStatusCode(403, $client);
