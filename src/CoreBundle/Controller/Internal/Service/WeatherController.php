@@ -161,9 +161,7 @@ class WeatherController extends AbstractController
         }
 
         if ($exception instanceof BadResponseException || $exception instanceof HttpExceptionInterface) {
-            $statusCode = $exception instanceof BadResponseException
-                ? $exception->getResponse()->getStatusCode()
-                : $exception->getResponse()->getStatusCode();
+            $statusCode = $exception->getResponse()->getStatusCode();
 
             if (in_array($statusCode, [401, 403], true)) {
                 return 'auth_failed';
