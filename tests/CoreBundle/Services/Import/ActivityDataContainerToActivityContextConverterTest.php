@@ -14,6 +14,7 @@ use Runalyze\Bundle\CoreBundle\Services\Import\ActivityDataContainerToActivityCo
 use Runalyze\Bundle\CoreBundle\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use Runalyze\Parser\Activity\Common\Data\ActivityDataContainer;
 use Runalyze\Tests\Fake\FakeTranslator;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Authentication\Token\PreAuthenticatedToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 
@@ -23,6 +24,8 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
     protected ActivityDataContainerToActivityContextConverter $Converter;
 
     protected ActivityDataContainer $Container;
+
+    private MockClock $clock;
 
     protected function setUp(): void
     {
@@ -37,11 +40,13 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         );
         $translator = new FakeTranslator();
         $this->Container = new ActivityDataContainer();
+        $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
         $this->Converter = new ActivityDataContainerToActivityContextConverter(
             $this->EntityManager->getRepository(Sport::class),
             $this->EntityManager->getRepository(Type::class),
             $this->EntityManager->getRepository(Equipment::class),
             new ConfigurationManager($this->EntityManager->getRepository(Conf::class), $tokenStorage, $translator),
+            $this->clock,
             $this->getDefaultAccount()
         );
     }
@@ -167,21 +172,36 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
     {
         $this->Container->Metadata->setSportName('Running');
 
-        $beforeCall = time();
-        $activityContext = $this->Converter->getContextFor($this->Container);
-        $afterCall = time();
+        $activity = $this->Converter->getContextFor($this->Container)->getActivity();
 
-        $this->assertGreaterThanOrEqual(
-            $beforeCall,
-            $activityContext->getActivity()
-                ->getTime(),
-            'A missing timestamp should fall back to the current time, not 0 or any other placeholder.'
-        );
-        $this->assertLessThanOrEqual(
-            $afterCall,
-            $activityContext->getActivity()
-                ->getTime(),
-            'The fallback timestamp should not be in the future relative to when this test ran.'
-        );
+        $this->assertSame($this->clock->now()->getTimestamp(), $activity->getTime());
+        $this->assertNull($activity->getTimezoneOffset());
+
+        $this->clock->sleep(3600);
+        $this->Container->Metadata->setTimestamp(null, 120);
+        $nextActivity = $this->Converter->getContextFor($this->Container)->getActivity();
+
+        $this->assertSame($activity->getTime() + 3600, $nextActivity->getTime());
+        $this->assertSame(120, $nextActivity->getTimezoneOffset());
+    }
+
+    public function testThatExplicitTimestampAndTimezoneOffsetArePreserved(): void
+    {
+        $this->Container->Metadata->setTimestamp(946684800, -300);
+
+        $activity = $this->Converter->getContextFor($this->Container)->getActivity();
+
+        $this->assertSame(946684800, $activity->getTime());
+        $this->assertSame(-300, $activity->getTimezoneOffset());
+    }
+
+    public function testThatZeroTimestampIsNotReplacedByNow(): void
+    {
+        $this->Container->Metadata->setTimestamp(0, 0);
+
+        $activity = $this->Converter->getContextFor($this->Container)->getActivity();
+
+        $this->assertSame(0, $activity->getTime());
+        $this->assertSame(0, $activity->getTimezoneOffset());
     }
 }
