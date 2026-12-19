@@ -475,6 +475,10 @@ jobs:
           python3 tests/shell/symfony-version-policy-test.py
           python3 tests/shell/symfony-version-policy.py
 
+      - name: Test coverage comparison policy
+        if: matrix.check == 'qa'
+        run: php tests/shell/coverage-comparison-test.php
+
       - name: Install Composer dependencies
         if: matrix.check == 'qa'
         uses: ramsey/composer-install@v4
