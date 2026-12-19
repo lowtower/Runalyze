@@ -161,7 +161,9 @@ final class AdminController extends AbstractController
         $action = $suspend ? 'suspend' : 'restore';
 
         return $this->createFormBuilder(null, [
-            'action' => $this->generateUrl('admin_account_' . $action, ['id' => $id]),
+            'action' => $this->generateUrl('admin_account_' . $action, [
+                'id' => $id,
+            ]),
             'csrf_token_id' => $action . '-account-' . $id,
         ])->getForm();
     }
@@ -192,7 +194,9 @@ final class AdminController extends AbstractController
             : 'The account access state could not be changed.';
         $this->addFlash($changed ? 'success' : 'error', $this->translator->trans($message));
 
-        return $this->redirectToRoute('admin_account', ['id' => $id], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_account', [
+            'id' => $id,
+        ], Response::HTTP_SEE_OTHER);
     }
 
     /**
