@@ -160,21 +160,25 @@ class WeatherController extends AbstractController
             return 'too_old';
         }
 
-        if ($exception instanceof BadResponseException || $exception instanceof HttpExceptionInterface) {
+        if ($exception instanceof HttpExceptionInterface) {
             $statusCode = $exception->getResponse()->getStatusCode();
+        } elseif ($exception instanceof BadResponseException) {
+            $response = $exception->getResponse();
 
-            if (in_array($statusCode, [401, 403], true)) {
-                return 'auth_failed';
+            if ($response === null) {
+                return 'request_failed';
             }
 
-            if ($statusCode === 429) {
-                return 'rate_limited';
-            }
-
+            $statusCode = $response->getStatusCode();
+        } else {
             return 'request_failed';
         }
 
-        return 'request_failed';
+        if (in_array($statusCode, [401, 403], true)) {
+            return 'auth_failed';
+        }
+
+        return $statusCode === 429 ? 'rate_limited' : 'request_failed';
     }
 
     private function getLocationForRequest(
