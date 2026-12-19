@@ -176,6 +176,30 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testThatNewNotificationActionUsesLastRequestTimestamp(): void
+    {
+        $this->insertMessageFor($this->Account);
+
+        $client = $this->makeAuthenticatedClient();
+        $client->request('GET', '/_internal/notifications?last_request=10');
+
+        $this->assertSame('[]', $client->getResponse()->getContent());
+    }
+
+    public function testThatNewNotificationActionRejectsInvalidLastRequestValues(): void
+    {
+        $client = $this->makeAuthenticatedClient();
+
+        foreach ([
+            '/_internal/notifications?last_request=invalid',
+            '/_internal/notifications?last_request[]=10',
+        ] as $url) {
+            $client->request('GET', $url);
+
+            $this->assertStatusCode(400, $client);
+        }
+    }
+
     public function testThatNewNotificationActionReturnsCorrectTextAndLink(): void
     {
         $id = $this->insertMessageFor($this->Account);
