@@ -171,7 +171,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->submit($details->filter('form[action$="/suspend"] button')->form());
         $this->assertStatusCode(303, $this->Client);
 
-        $this->getEntityManager()->refresh($target);
+        $target = $this->reloadAccount($target);
         $this->assertTrue($target->isSuspended());
         $this->assertSame(1, $target->getAuthenticationVersion());
 
@@ -190,7 +190,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->submit($details->filter('form[action$="/restore"] button')->form());
         $this->assertStatusCode(303, $this->Client);
 
-        $this->getEntityManager()->refresh($target);
+        $target = $this->reloadAccount($target);
         $this->assertFalse($target->isSuspended());
         $this->assertSame(2, $target->getAuthenticationVersion());
 
@@ -215,7 +215,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('POST', $detailsPath . '/suspend', $values);
         $this->assertStatusCode(303, $this->Client);
 
-        $this->getEntityManager()->refresh($target);
+        $target = $this->reloadAccount($target);
         $this->assertSame(1, $target->getAuthenticationVersion());
         $details = $this->Client->request('GET', $detailsPath);
         $this->assertCount(1, $details->filter('.account-access-events tbody tr'));
@@ -231,7 +231,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('POST', '/admin/accounts/' . $target->getId() . '/suspend');
 
         $this->assertStatusCode(403, $this->Client);
-        $this->getEntityManager()->refresh($target);
+        $target = $this->reloadAccount($target);
         $this->assertFalse($target->isSuspended());
     }
 
@@ -312,7 +312,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
             'PHP_AUTH_USER' => 'empty',
             'PHP_AUTH_PW' => 'emptyPassword',
         ]);
-        $apiClient->request('GET', '/api/import/activity');
+        $apiClient->request('POST', '/api/import/activity');
 
         $this->assertStatusCode(401, $apiClient);
     }
@@ -340,5 +340,13 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->Client->request('POST', '/update/start');
         $this->assertStatusCode(403, $this->Client);
+    }
+
+    private function reloadAccount(Account $account): Account
+    {
+        $reloaded = $this->getEntityManager()->find(Account::class, $account->getId());
+        $this->assertInstanceOf(Account::class, $reloaded);
+
+        return $reloaded;
     }
 }
